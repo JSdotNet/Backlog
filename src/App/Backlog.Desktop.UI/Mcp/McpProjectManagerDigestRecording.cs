@@ -72,7 +72,7 @@ public static class McpProjectManagerDigestRecording
     /// <summary>
     /// What the digest keeps of <paramref name="entry"/> once its call answered
     /// <paramref name="result"/>: nothing for an error; for a gate decision, only one the call
-    /// recorded as the project manager's (<c>by: project-manager</c>), with the decision it
+    /// recorded as the project manager's (<c>delegated.to: project-manager</c>), with the decision it
     /// recorded — <c>decide_gate</c> answers a gate already decided with that earlier answer, the
     /// person's or the session's, which the project manager never took.
     /// </summary>
@@ -97,7 +97,7 @@ public static class McpProjectManagerDigestRecording
                 continue;
             }
 
-            if (answer?["by"]?.GetValue<string>() is not "project-manager") continue;
+            if (answer?["delegated"]?["to"]?.GetValue<string>() is not "project-manager") continue;
 
             return answer["decision"]?.GetValue<string>() is { Length: > 0 } decision
                 ? entry with { Decision = $"{decision}, under your queue approval" }

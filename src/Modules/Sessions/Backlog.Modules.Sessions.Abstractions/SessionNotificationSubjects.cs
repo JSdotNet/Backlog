@@ -40,6 +40,14 @@ public static class SessionNotificationSubjects
     /// gate was decided at the desktop, so the stage moved on without it.</summary>
     public const string ValidationDecidedReason = "Validation decided at the desktop";
 
+    /// <summary>Why the Personal Validation question about a run closes unanswered: the
+    /// repository's project manager decided it (local ADR 0080 §3).</summary>
+    public const string ValidationDecidedByProjectManagerReason = "Validation decided by the project manager";
+
+    /// <summary>Why the Personal Validation question about a run closes unanswered: the
+    /// stand-in decided it (local ADR 0081 §5).</summary>
+    public const string ValidationDecidedByStandInReason = "Validation decided by the stand-in";
+
     /// <summary>The choice that approves a run's Personal Validation.</summary>
     public const string ApproveChoice = "approve";
 

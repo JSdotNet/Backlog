@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Text.Json.Nodes;
 using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Factory.Autonomy;
@@ -533,19 +534,22 @@ public sealed class FactorySequencing(
     /// words, <c>by: session</c>. A project manager (local ADR 0080 §3) decides only a gate of its
     /// own repository's run that carries the person's queue approval — never a fixer's, a ship
     /// block's or work nobody queued, which stay the person's and are refused with
-    /// <c>sequencer.not_queued_work</c> — recorded <c>by: project-manager</c> as delegated,
-    /// "project manager, under your queue approval". It decides only while the gate is held for it:
+    /// <c>sequencer.not_queued_work</c> — and only Personal Validation, from an effective Assisted
+    /// up, where alone the engine takes a delegated answer (<c>sequencer.gate_is_the_persons</c>).
+    /// Recorded as delegated, "project manager, under your queue approval", it answers
+    /// <c>by: stand-in</c> with <c>delegated</c>. It decides only while the gate is held for it:
     /// once the hold has ended the gate is the person's, and its decision is refused with
     /// <c>sequencer.hold_ended</c>, saying to pass the gate on. It approves only with every check
-    /// of §3 Backlog can know passing — at Personal Validation the run's own checks and its pull
-    /// request's green; at every gate no protected path or decision record touched, the day's
+    /// of §3 Backlog can know passing — its session worked on no part of the run, the run's own
+    /// checks and its pull request's green, no protected path or decision record touched, the day's
     /// budget and the entry's cap not spent — and an approval is refused, saying to pass the gate
-    /// on, with <c>sequencer.checks_not_green</c>, <c>sequencer.protected_path</c>,
+    /// on, with <c>sequencer.judge_not_independent</c>, <c>sequencer.checks_not_green</c>, <c>sequencer.protected_path</c>,
     /// <c>sequencer.decision_record</c> or <c>sequencer.limit_reached</c>, or with
     /// <c>sequencer.unread_fact</c> where one of them cannot be read. Pull request checks still
     /// running, or no pull request open yet, are <c>sequencer.checks_pending</c>, which the project
     /// manager may try again within its hold. A revise or a decline is
-    /// never held back by them. The provider and model that judged it are recorded with it.
+    /// never held back by them. The provider and model that judged it are recorded with it, its own
+    /// session's where it names none; with neither known, <c>sequencer.judge_unknown</c>.
     /// </summary>
     public async Task<JsonObject> DecideGateAsync(string runId, string gate, string decision, string? note, GateDecider decider, CancellationToken cancellationToken = default)
     {
@@ -571,12 +575,14 @@ public sealed class FactorySequencing(
 
         RunQueueApproval? approval = null;
         SequencerRefusal? notPassed = null;
+        (string Provider, string Model)? judge = null;
+        SequencerRun? asked = null;
 
         if (decider.ProjectManagerOf is { } managed)
         {
             // Read before the lock: the queue lives in another context, and the run's place is
             // checked again under it.
-            var asked = Require(runId);
+            asked = Require(runId);
 
             if (!SameRepository(asked.Repository, managed))
             {
@@ -588,21 +594,28 @@ public sealed class FactorySequencing(
                     "sequencer.not_queued_work",
                     "A project manager decides a gate only inside work the person queued; this run's session was started from no entry or plan request — a fixer's, a ship block's, or nobody's — so its gate is the person's.");
 
-            // A gate nothing has waited on or listed yet has no hold read: read it now, so a
-            // decision that comes first is held to the same tick (local ADR 0080 §3).
-            if (LaneWalker.GateKind(RequireGate(asked, gate)) is SequencerSteps.PersonalValidation or SequencerSteps.Approval or SequencerSteps.NotificationAsk)
-            {
-                await HeldForProjectManagerAsync(asked, gate, cancellationToken).ConfigureAwait(false);
-            }
+            var askedKind = LaneWalker.GateKind(RequireGate(asked, gate));
+            notPassed = NotDelegable(asked, gate, askedKind);
 
-            // Read before the lock too — git, GitHub and the run files are slow — and thrown under
-            // it, once the gate is known to be undecided and still held for the project manager.
-            if (decision == SequencerSteps.Approve)
+            if (notPassed is null && askedKind == SequencerSteps.PersonalValidation)
             {
-                // The merge checks are Personal Validation's: an approval or ask gate a lane places
-                // mid-lane stands before any build or pull request, so they would always refuse it.
-                var validation = LaneWalker.GateKind(RequireGate(asked, gate)) == SequencerSteps.PersonalValidation;
-                notPassed = await ApprovalRefusalAsync(asked, validation, cancellationToken).ConfigureAwait(false);
+                // A gate nothing has waited on or listed yet has no hold read: read it now, so a
+                // decision that comes first is held to the same tick (local ADR 0080 §3).
+                await HeldForProjectManagerAsync(asked, gate, cancellationToken).ConfigureAwait(false);
+
+                // Read before the lock too — git, GitHub and the run files are slow — and thrown under
+                // it, once the gate is known to be undecided and still held for the project manager.
+                var session = await BestEffortAsync(() => _projectManagers.SessionForAsync(asked.Repository, asked.Worktree, asked.RunId, cancellationToken)).ConfigureAwait(false);
+                judge = JudgeOf(decider, session);
+
+                if (decision == SequencerSteps.Approve) notPassed = await ApprovalRefusalAsync(asked, session, cancellationToken).ConfigureAwait(false);
+
+                if (judge is null)
+                {
+                    notPassed ??= new SequencerRefusal(
+                        "sequencer.judge_unknown",
+                        "Neither the decision nor the project manager's own session says which provider and model judged the gate; name both, or pass it on to the person.");
+                }
             }
         }
 
@@ -624,6 +637,23 @@ public sealed class FactorySequencing(
 
             if (run.Decisions.TryGetValue(gate, out var held)) return DecisionAnswer(gate, held);
 
+            // The level may have been lowered since the reads above.
+            if (approval is not null && NotDelegable(run, gate, kind) is { } persons) throw persons;
+
+            if (asked is not null)
+            {
+                // The person may have answered the question while nothing waited on the gate: the
+                // first answer wins.
+                var record = await records.ReadAsync(run.Worktree, run.RunId, cancellationToken).ConfigureAwait(false);
+                if (PersonAnswer(record?.Approval, run.GateReachedAt) is { } person) return Record(run, gate, person);
+
+                // The reads above judged an earlier visit of this gate.
+                if (!StillAt(run, asked, gate))
+                {
+                    throw new SequencerRefusal("sequencer.not_at_gate", $"The run left the gate '{gate}' and came back while it was being judged: read its held gates again.");
+                }
+            }
+
             // The project manager is asked first for one tick (local ADR 0080 §3): once that hold
             // has ended the gate has gone to the person, and a decision now would race theirs.
             if (approval is not null && HoldEnded(run))
@@ -639,7 +669,7 @@ public sealed class FactorySequencing(
 
             var recorded = approval is null
                 ? new GateDecision(decision, note, null, null, SequencerSteps.BySession, null, null, _clock.GetUtcNow())
-                : new GateDecision(decision, DelegatedNote(note, approval), null, null, SequencerSteps.ByProjectManager, decider.Provider, decider.Model, _clock.GetUtcNow());
+                : new GateDecision(decision, DelegatedNote(note, approval), null, null, SequencerSteps.ByProjectManager, judge?.Provider, judge?.Model, _clock.GetUtcNow(), approval);
             run.Decisions[gate] = recorded;
             run.GateQuestions.Remove(gate, out moot);
             runs.Save(run);
@@ -669,35 +699,38 @@ public sealed class FactorySequencing(
 
     /// <summary>
     /// Why a project manager may not approve <paramref name="run"/>'s gate, or null when every
-    /// check of local ADR 0080 §3 that Backlog can know passes: at Personal Validation
-    /// (<paramref name="personalValidation"/>) the run's own merge checks and its pull request's
-    /// checks (ADR 0042) — a mid-lane approval stands before either exists — and at every gate no
-    /// protected path or decision record in the change, and
-    /// the day's budget and the entry's cap not spent (§4). A fact that cannot be read refuses:
+    /// check of local ADR 0080 §3 that Backlog can know passes: the project manager's
+    /// <paramref name="session"/> worked on no part of the run, the run's own merge checks and its
+    /// pull request's checks (ADR 0042) are green, no protected path or decision record is in the
+    /// change, and the day's budget and the entry's cap are not spent (§4). A fact that cannot be read refuses:
     /// an approval is never given on a guess. The project manager's own protected globs stay its
     /// own to check.
     /// </summary>
-    private async Task<SequencerRefusal?> ApprovalRefusalAsync(SequencerRun run, bool personalValidation, CancellationToken cancellationToken)
+    private async Task<SequencerRefusal?> ApprovalRefusalAsync(SequencerRun run, ProjectManagerSession? session, CancellationToken cancellationToken)
     {
-        if (personalValidation)
+        if (session?.WorkedOnRun is not { } worked)
         {
-            var failing = StandIn.FailingChecks(LaneWalker.Flow(LaneWalker.Parse(run.Configuration), run), run.PhaseOutcomes);
-            if (failing.Count > 0) return PassOn("sequencer.checks_not_green", "These checks of the run did not pass: " + string.Join("; ", failing) + ".");
-
-            var request = new FactGateRequest(FactGates.PrChecks, run.RunId, run.Repository, run.Worktree, run.EntryId, ApprovingReview: false);
-            var checks = await BestEffortAsync(() => _facts.ReadAsync(request, cancellationToken)).ConfigureAwait(false);
-            if (checks is null) return PassOn("sequencer.unread_fact", "The pull request's checks could not be read.");
-
-            if (checks is { Cleared: false, Pending: true })
-            {
-                return new SequencerRefusal(
-                    "sequencer.checks_pending",
-                    $"The pull request's checks have not answered yet — still running, or no pull request is open yet: {checks.Reason} "
-                    + "Try again within the hold; once it ends, pass it on to the person.");
-            }
-
-            if (!checks.Cleared) return PassOn("sequencer.checks_not_green", $"The pull request's checks are not green: {checks.Reason}");
+            return PassOn("sequencer.unread_fact", "The project manager's session could not be told from the sessions that worked on the run, so it cannot be shown to be independent of the build.");
         }
+
+        if (worked) return PassOn("sequencer.judge_not_independent", "The project manager's own session worked on this run, so it does not judge it.");
+
+        var failing = StandIn.FailingChecks(LaneWalker.Flow(LaneWalker.Parse(run.Configuration), run), run.PhaseOutcomes);
+        if (failing.Count > 0) return PassOn("sequencer.checks_not_green", "These checks of the run did not pass: " + string.Join("; ", failing) + ".");
+
+        var request = new FactGateRequest(FactGates.PrChecks, run.RunId, run.Repository, run.Worktree, run.EntryId, ApprovingReview: false);
+        var checks = await BestEffortAsync(() => _facts.ReadAsync(request, cancellationToken)).ConfigureAwait(false);
+        if (checks is null) return PassOn("sequencer.unread_fact", "The pull request's checks could not be read.");
+
+        if (checks is { Cleared: false, Pending: true })
+        {
+            return new SequencerRefusal(
+                "sequencer.checks_pending",
+                $"The pull request's checks have not answered yet — still running, or no pull request is open yet: {checks.Reason} "
+                + "Try again within the hold; once it ends, pass it on to the person.");
+        }
+
+        if (!checks.Cleared) return PassOn("sequencer.checks_not_green", $"The pull request's checks are not green: {checks.Reason}");
 
         var changed = await BestEffortAsync(() => workspace.ReadChangedPathsAsync(run.Worktree, run.TargetBranch, cancellationToken)).ConfigureAwait(false);
         if (changed is null) return PassOn("sequencer.unread_fact", "The change set could not be read, so a protected path or a decision record cannot be ruled out.");
@@ -724,6 +757,36 @@ public sealed class FactorySequencing(
             new(code, $"{why} A project manager approves a gate only with every check passing; pass it on to the person.");
     }
 
+    /// <summary>Why the gate is never a project manager's to decide, or null where it may be: the
+    /// engine takes a delegated answer at Personal Validation alone, from an effective Assisted up
+    /// (local ADR 0081 §5), and reads any other as no answer.</summary>
+    private SequencerRefusal? NotDelegable(SequencerRun run, string gate, string kind)
+    {
+        // A fact gate is nobody's to decide, which the caller says in its own words.
+        if (kind is SequencerSteps.Approval or SequencerSteps.NotificationAsk)
+        {
+            return new SequencerRefusal(
+                "sequencer.gate_is_the_persons",
+                $"The '{gate}' gate is a {kind} gate, which the lane added to ask the person; a project manager decides Personal Validation alone. Pass it on to the person.");
+        }
+
+        return EffectiveLevel(run) < AutonomyLevel.Assisted
+            ? new SequencerRefusal("sequencer.gate_is_the_persons", "At Manual only a person answers a gate; pass it on to the person.")
+            : null;
+    }
+
+    /// <summary>The provider and model that judged a project manager's decision: those it names,
+    /// its own session's for what it leaves out, or null when one stays unknown. A provider other
+    /// than its session's never borrows the session's model.</summary>
+    internal static (string Provider, string Model)? JudgeOf(GateDecider decider, ProjectManagerSession? session)
+    {
+        var provider = decider.Provider ?? session?.Provider;
+        var model = decider.Model
+            ?? (string.Equals(provider, session?.Provider, StringComparison.OrdinalIgnoreCase) ? session?.Model : null);
+
+        return string.IsNullOrWhiteSpace(provider) || string.IsNullOrWhiteSpace(model) ? null : (provider, model);
+    }
+
     /// <summary>The note a project manager's delegated decision is recorded with: what it rests
     /// on, then its own words — the line of the entry, plan or chapter that settled it.</summary>
     internal static string DelegatedNote(string? note, RunQueueApproval approval) =>
@@ -732,7 +795,7 @@ public sealed class FactorySequencing(
             : $"{GateDecider.DelegatedNote} ({approval.What}): {note.Trim()}";
 
     /// <summary>
-    /// <c>list_held_gates</c>: the decision gates <paramref name="repository"/>'s runs stand at
+    /// <c>list_held_gates</c>: the Personal Validation gates <paramref name="repository"/>'s runs stand at
     /// that are held for its project manager now (local ADR 0080 §3) — undecided, inside the hold
     /// — each with the queue approval it carries, or null where a project manager may not decide
     /// it: <c>{ gates: [{ runId, gate, kind, entryId, reachedAt, heldUntil, approval }] }</c>.
@@ -760,6 +823,8 @@ public sealed class FactorySequencing(
             {
                 continue;
             }
+
+            if (NotDelegable(run, run.Current, kind) is not null) continue;
 
             var approval = await BestEffortAsync(() => _projectManagers.ApprovalOfAsync(run.Repository, run.Worktree, run.RunId, run.EntryId, run.StartedAt, cancellationToken)).ConfigureAwait(false);
 
@@ -790,13 +855,16 @@ public sealed class FactorySequencing(
         && (run.ProjectManagerHoldUntil is not { } until || until <= _clock.GetUtcNow());
 
     /// <summary>
-    /// Whether the decision gate the run stands at is held for the repository's project manager
+    /// Whether the Personal Validation gate the run stands at is held for the repository's project manager
     /// now (local ADR 0080 §3). The first look of a visit asks whether one is checked in and, if
     /// one is, holds the gate for its tick from the run's arrival; later looks read what was kept.
     /// A project manager that cannot be read holds nothing.
     /// </summary>
     private async Task<bool> HeldForProjectManagerAsync(SequencerRun run, string gate, CancellationToken cancellationToken)
     {
+        // At Manual the gate is the person's at once: no project manager may answer it.
+        if (EffectiveLevel(run) < AutonomyLevel.Assisted) return false;
+
         if (run.ProjectManagerHoldFor == HoldKey(run)) return run.ProjectManagerHoldUntil is { } kept && _clock.GetUtcNow() < kept;
 
         var tick = await BestEffortAsync(() => _projectManagers.TickForAsync(run.Repository, cancellationToken)).ConfigureAwait(false);
@@ -864,18 +932,13 @@ public sealed class FactorySequencing(
             _gate.Release();
         }
 
-        // A decision gate goes to the repository's project manager first, held for one of its
-        // ticks (local ADR 0080 §3): nothing routes it onward meanwhile.
-        var heldForManager = !FactGates.Is(kind) && await HeldForProjectManagerAsync(run, gate, cancellationToken).ConfigureAwait(false);
+        // Personal Validation goes to the repository's project manager first, held for one of its
+        // ticks (local ADR 0080 §3): nothing routes it onward meanwhile. Every other decision gate
+        // is the person's, so it is never held.
+        var heldForManager = kind == SequencerSteps.PersonalValidation && await HeldForProjectManagerAsync(run, gate, cancellationToken).ConfigureAwait(false);
 
         // The waiting question and the facts are read through other contexts, outside the lock.
-        if (kind == SequencerSteps.NotificationAsk)
-        {
-            // Its question is asked once the hold ends; one asked already is read as before.
-            if (heldForManager && !run.GateQuestions.ContainsKey(gate)) return null;
-
-            return await AskAnswerAsync(run, gate, gateObject, cancellationToken).ConfigureAwait(false);
-        }
+        if (kind == SequencerSteps.NotificationAsk) return await AskAnswerAsync(run, gate, gateObject, cancellationToken).ConfigureAwait(false);
         if (FactGates.Is(kind)) return await FactAnswerAsync(run, gate, gateObject, kind, byWatch: false, cancellationToken).ConfigureAwait(false);
 
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
@@ -1411,7 +1474,8 @@ public sealed class FactorySequencing(
     /// A person's answer on the run's record, mapped onto the engine's decisions (local ADR 0081
     /// §5): Approve and Approve + follow-up to approve, Revise to revise, Reject to decline. Only
     /// an answer decided since the run reached the gate counts — an earlier round's does not —
-    /// and a stand-in's answer the runner echoed onto the record is no person's.
+    /// and a stand-in's answer the runner echoed onto the record, opening <c>by: stand-in</c> or
+    /// <c>by: stand-in, delegated</c>, is no person's.
     /// </summary>
     internal static GateDecision? PersonAnswer(RunApproval? approval, DateTimeOffset? reachedAt)
     {
@@ -1465,7 +1529,20 @@ public sealed class FactorySequencing(
         answer["followUpEntryId"] = decision.FollowUpEntryId?.ToString("D");
         answer["by"] = decision.By;
 
-        // The stand-in's reviewer, and the judge a project manager named for its decision.
+        // The engine's shape for a delegated answer (local ADR 0081 §5): it has no `by` for a
+        // project manager. One recorded without its queueing cannot claim the delegation.
+        if (decision is { By: SequencerSteps.ByProjectManager, Queued: { } queued })
+        {
+            answer["by"] = SequencerSteps.ByStandIn;
+            answer["delegated"] = new JsonObject
+            {
+                ["to"] = SequencerSteps.ByProjectManager,
+                ["queued"] = queued.What,
+                ["at"] = queued.ApprovedAt.ToString("O", CultureInfo.InvariantCulture),
+            };
+        }
+
+        // The stand-in's reviewer, or what judged a project manager's decision.
         if (decision.By == SequencerSteps.ByStandIn
             || (decision.By == SequencerSteps.ByProjectManager && (decision.Provider is not null || decision.Model is not null)))
         {
