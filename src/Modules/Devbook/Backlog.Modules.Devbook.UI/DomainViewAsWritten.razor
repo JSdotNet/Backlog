@@ -72,6 +72,7 @@
                       OnAddComment="@Remarks.Add"
                       OnResolveComment="@Remarks.Resolve"
                       OnEditComment="@Remarks.Edit"
+                      OnReplyComment="@Remarks.Reply"
                       OnDeleteComment="@Remarks.Delete"
                       OnRemoveResolvedComments="@Remarks.RemoveResolved"
                       CanEdit="@(EditOffered && _chapter.Chapter is { CanEdit: true })"
@@ -181,7 +182,7 @@
     private string? RemarkBranch => _view?.Branch;
 
     private DevbookRemarkCallbacks Remarks => DevbookRemarkControls.For(
-        this, RepositoryArchived, AddComment, ResolveComment, EditComment, DeleteComment, RemoveResolvedComments);
+        this, RepositoryArchived, AddComment, ResolveComment, EditComment, ReplyToComment, DeleteComment, RemoveResolvedComments);
 
     protected override void OnInitialized()
     {
@@ -525,6 +526,15 @@
         if (_annotations.Find(annotationId) is not { } annotation) return;
 
         _annotations.Edit(annotationId, DevbookNoteReplies.WithNote(annotation.Body, edited.Body));
+        RefreshComments();
+    }
+
+    /// <summary>The person's reply folded under the remark it answers.</summary>
+    private void ReplyToComment(MarkdownCommentReplied reply)
+    {
+        if (RepositoryArchived) return;
+
+        DevbookAnnotationComments.PostReply(_annotations, reply, Services.GetService<TimeProvider>());
         RefreshComments();
     }
 

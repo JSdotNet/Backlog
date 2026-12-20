@@ -191,7 +191,7 @@ A host that renders its own body names `FrontmatterSource` instead, so the strip
 
 Everything else on this pane is a reading being passed down: each chapter's status where its heading is, the mermaid fence where it was written, a copy button per heading, remarks in the margin falling back to inline when the pane narrows. A host never has to parse the same text a second time to draw those around the outside.
 
-The remarks themselves take four callbacks: `OnAddComment` for the affordance on a block, `OnEditComment` and `OnResolveComment` for an existing remark's own buttons, and `OnDeleteComment` for taking one away outright. Press the affordance and the new remark opens straight into its own textarea — the host answers with an empty body, and an empty body is what tells the view this is a fresh draft rather than something to read. There is no Save or Cancel: Enter, Tab or clicking away keeps the text, Shift+Enter is a newline, and Escape keeps nothing. Escape on that draft, or closing it empty, calls `OnDeleteComment` too, so an abandoned remark does not linger as a blank note in the margin. Selecting words in a block floats a comment button beside them — Ctrl+Alt+M does the same — which starts a remark on that block, keeping the words as its quote; the corner button keeps them too. `OnAddComment` hands back a `MarkdownCommentStart` with the block index and that quote."
+The remarks themselves take four callbacks: `OnAddComment` for the affordance on a block, `OnEditComment` and `OnResolveComment` for an existing remark's own buttons, and `OnDeleteComment` for taking one away outright; the thread story below adds `OnReplyComment`. Press the affordance and the new remark opens straight into its own textarea — the host answers with an empty body, and an empty body is what tells the view this is a fresh draft rather than something to read. There is no Save or Cancel: Enter, Tab or clicking away keeps the text, Shift+Enter is a newline, and Escape keeps nothing. Escape on that draft, or closing it empty, calls `OnDeleteComment` too, so an abandoned remark does not linger as a blank note in the margin. Selecting words in a block floats a comment button beside them — Ctrl+Alt+M does the same — which starts a remark on that block, keeping the words as its quote; the corner button keeps them too. `OnAddComment` hands back a `MarkdownCommentStart` with the block index and that quote."
            Code="@ChapterCode">
         <div class="sb-tall" data-testid="file-view-devbook">
             <FileView Name="Domain: Work"
@@ -234,7 +234,7 @@ The remarks themselves take four callbacks: `OnAddComment` for the affordance on
     </Story>
 
     <Story Name="A remark thread, resolved and open"
-           Description="A remark is a thread: the note, then each reply under it, oldest first, every reply with who said it and a `<time>` whose stored instant is on `datetime` and whose readable one is the text. The host hands the replies over already read — `MarkdownComment.Replies` — so the view never parses how they are stored, and Edit changes the note alone.
+           Description="A remark is a thread: the note, then each reply under it, oldest first, every reply with who said it and a `<time>` whose stored instant is on `datetime` and whose readable one is the text. The host hands the replies over already read — `MarkdownComment.Replies` — so the view never parses how they are stored, and Edit changes the note alone. With `OnReplyComment` bound, every remark said — resolved or open — offers Reply, which opens a box under its replies; posting raises a `MarkdownCommentReplied`, the remark's id and the trimmed text, and the host hands the remark back with the reply last among its `Replies`.
 
 Resolve is one toggle on `aria-pressed`: “○ Resolve” while open, “✓ Resolved” in the success tint once dealt with, and a resolved card dims until pointed at or focused. The header counts the remarks and, with `OnRemoveResolvedComments` bound, offers Remove resolved behind a confirm drawn in its place — Cancel puts the button back, Remove raises the callback once."
            Code="@ThreadCode"
@@ -249,6 +249,7 @@ Resolve is one toggle on `aria-pressed`: “○ Resolve” while open, “✓ Re
                       Comments="@_thread"
                       OnResolveComment="ResolveThread"
                       OnEditComment="EditThread"
+                      OnReplyComment="ReplyToThread"
                       OnDeleteComment="DeleteThread"
                       OnRemoveResolvedComments="RemoveResolvedThread" />
         </div>
@@ -510,6 +511,13 @@ Tab through this one and then the arbitration story above. A supplied body gives
     private void EditThread(MarkdownComment edited) =>
         _thread = [.. _thread.Select(remark => remark.Id == edited.Id ? edited : remark)];
 
+    /// <summary>The reply joins the end of its remark's thread, which is what a
+    /// host's fold does with the stored body; resolved stays resolved.</summary>
+    private void ReplyToThread(MarkdownCommentReplied reply) =>
+        _thread = [.. _thread.Select(remark => remark.Id == reply.CommentId
+            ? remark with { Replies = [.. remark.Replies ?? [], new MarkdownCommentReply("You", reply.Body, When: "just now")] }
+            : remark)];
+
     private void DeleteThread(string id) =>
         _thread = [.. _thread.Where(remark => remark.Id != id)];
 
@@ -524,6 +532,7 @@ Tab through this one and then the arbitration story above. A supplied body gives
                   Comments="@remarks"
                   OnResolveComment="Resolve"
                   OnEditComment="Edit"
+                  OnReplyComment="Reply"
                   OnDeleteComment="Delete"
                   OnRemoveResolvedComments="RemoveResolved" />
 
@@ -534,6 +543,13 @@ Tab through this one and then the arbitration story above. A supplied body gives
                     Replies: [new("claude/handle-remarks", "A sitting.", "2026-12-05T09:15:00Z", "5 Dec 2026, 10:15", "5 December 2026, 10:15:00 UTC+01:00")]),
                 new("t2", 2, "Does a plan order tasks, or goals?", "Reviewer", "yesterday")
             ];
+
+            // The host folds the reply into its store and hands the remark back
+            // with it last among its Replies.
+            private void Reply(MarkdownCommentReplied reply) =>
+                remarks = [.. remarks.Select(r => r.Id == reply.CommentId
+                    ? r with { Replies = [.. r.Replies ?? [], new MarkdownCommentReply("You", reply.Body, When: "just now")] }
+                    : r)];
         }
         """;
 

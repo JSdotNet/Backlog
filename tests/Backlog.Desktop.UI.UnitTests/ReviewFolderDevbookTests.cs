@@ -113,6 +113,33 @@ public sealed class ReviewFolderDevbookTests : IDisposable
             StringComparison.Ordinal));
     }
 
+    /// <summary>A reply on a review folder's file is the person's, folded under the
+    /// remark it answers and read back as its last reply by "You".</summary>
+    [Fact]
+    public void A_reply_on_a_review_folders_file_shows_as_the_last_reply_by_you()
+    {
+        using var context = Panel(out _, alias: AppDefaults);
+        var annotations = new SessionDevbookAnnotationStore();
+        var remark = annotations.Add(AppDefaults, "defaults/guides/setup.md", 0, "someone");
+        annotations.Edit(remark.Id, "Check the setup order.");
+        context.Services.AddSingleton<IDevbookAnnotationStore>(annotations);
+        var component = Render(context, "guides/setup.md", AppDefaults);
+        var start = $"[data-testid='markdown-comment-reply-start-{remark.Id:D}']";
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(start)));
+
+        component.Find(start).Click();
+        var box = $"[data-testid='markdown-comment-reply-editor-{remark.Id:D}']";
+        component.Find(box).Input("Done in that order.");
+        component.Find(box).KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
+
+        component.WaitForAssertion(() => Assert.Equal(
+            "You",
+            component.Find($"[data-testid='markdown-comment-reply-{remark.Id:D}-0'] .md-comment__author").TextContent));
+        var (note, replies) = DevbookNoteReplies.Split(annotations.Find(remark.Id)!.Body);
+        Assert.Equal("Check the setup order.", note);
+        Assert.Equal((DevbookLocalAuthor.Name, "Done in that order."), (Assert.Single(replies).By, replies[0].Body));
+    }
+
     /// <summary>requirements.md#requirement-only-a-record-in-adr-or-tdr-carries-a-state.</summary>
     [Fact]
     public void Any_other_file()

@@ -72,6 +72,20 @@ Cancel.
 | A draft opened with words selected in its block | Keeps them as its quote, muted above the body and clamped to three lines |
 | Ctrl+Alt+M with such a selection | The floating button's press, shown or not |
 
+A remark's reply box keeps these keys with one exception: focus leaving it posts
+nothing. Only one box, edit or reply, is open at a time.
+
+| Act in a reply box | Result |
+|---|---|
+| Enter or Tab | Posts the reply last under the remark; its resolved state stays |
+| Shift+Enter | Newline in the box |
+| Focus leaves the box | Posts nothing; the box stays open with its draft |
+| Escape | Closes the box, posting nothing; the hosting pane stays open |
+| Enter or Tab with nothing typed | Closes the box; nothing is posted or deleted |
+
+**Why:** a posted reply cannot be edited or deleted, so it is not an entry that can
+be taken back, and the commit-on-leave row does not cover it.
+
 ### Optimistic UI
 
 ```meta
