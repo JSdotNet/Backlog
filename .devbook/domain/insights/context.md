@@ -3,13 +3,13 @@
 ```meta
 type: context
 c4: [backlog.desktop.insights]
-related: [.devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#2-insights]
+related: [.devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts]
 ```
 
 Insights turns the work the person and their agents do into personal insight for
 that one person, on the [dashboard](features.md#personal-productivity-dashboard),
 and owns none of the work it reads. Monitoring & Dashboard merged into it under
-[local ADR 0073 §2](../../arc42/adr/0073-the-bounded-contexts-are-redrawn.md#2-insights);
+[local ADR 0085 §1](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts);
 its code is `Backlog.Modules.Insights`. The screen and its settings page are named
 Insights; a surface id, settings address or shell file stored as `dashboard` by an older
 build still reads as Insights (§10).
@@ -21,9 +21,9 @@ dashboard that reads across the other contexts and points at what needs the pers
 and the choices that shape how a week is read: the weekly reset of the assistant's
 allowance and the monthly spend budget for each assistant, which stay on each device.
 The hour grids outline the reader's [working week](../work/context.md#working-week),
-which [Work](../work/context.md) owns with the rest of capacity (local ADR 0073 §1).
+which [Work](../work/context.md) owns with the rest of capacity (local ADR 0085 §1).
 
-Outside it: task and plan work, repository state and completion decisions, which [Work](../work/context.md) and [Repositories](../repositories/domain.md#repository-registry) answer; agent session facts, which [Sessions](../sessions/domain.session-log.md#session-log) answers; drift verdicts, which [Devbook](../devbook/domain.md#sync-verdict) answers. Insights writes into none of them: an item on the dashboard only points at the tab that holds its evidence. Team monitoring and scanning across repositories are not part of it (local ADR 0073 §2). The model is in [domain.md](domain.md).
+Outside it: task and plan work, repository state and completion decisions, which [Work](../work/context.md) and [Repositories](../repositories/domain.md#repository-registry) answer; agent session facts, which [Sessions](../sessions/domain.session-log.md#session-log) answers; drift verdicts, which [Devbook](../devbook/domain.md#sync-verdict) answers. Insights writes into none of them: an item on the dashboard only points at the tab that holds its evidence. Team monitoring and scanning across repositories are not part of it (local ADR 0085 §1). The model is in [domain.md](domain.md).
 
 ## Weekly usage reset
 
@@ -114,4 +114,4 @@ How the [dashboard](features.md#personal-productivity-dashboard) reads its sourc
 
 ## Over MCP
 
-This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0073 §6). It reads run usage, which `list_run_usage` answers from [Sessions](../sessions/context.md#over-mcp).
+This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0085 §2). It reads run usage, which `list_run_usage` answers from [Sessions](../sessions/context.md#over-mcp).

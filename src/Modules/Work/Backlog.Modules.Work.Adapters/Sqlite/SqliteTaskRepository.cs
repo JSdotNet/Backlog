@@ -16,7 +16,7 @@ namespace Backlog.Modules.Work.Adapters.Sqlite;
 /// tombstoned by saving it with <c>deleted_at</c> set, and both reads here exclude such a row.
 /// </summary>
 /// <remarks>
-/// Decision: local ADR 0003.
+/// Decision: local ADR 0086 §1.
 /// Term: .devbook/domain/work/domain.md#tombstone
 /// </remarks>
 public sealed class SqliteTaskRepository : ITaskRepository
@@ -52,7 +52,7 @@ public sealed class SqliteTaskRepository : ITaskRepository
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
 
         // A write under a change set records it in the same transaction (local ADR
-        // 0071 §2); one under none stays the single statement it always was. A save
+        // 0086 §7); one under none stays the single statement it always was. A save
         // refused as stale throws before the commit, so its change set rolls back
         // with it.
         await using var journal = await ChangeSetTransaction.BeginAsync(connection, cancellationToken).ConfigureAwait(false);
@@ -413,7 +413,7 @@ public sealed class SqliteTaskRepository : ITaskRepository
         try
         {
             // The change journal's tables, then the triggers that journal this one
-            // (local ADR 0071 §2) — after Schema, because the triggers name its
+            // (local ADR 0086 §7) — after Schema, because the triggers name its
             // columns.
             await SqliteJournal.EnsureAsync(connection, cancellationToken).ConfigureAwait(false);
             await SqliteSchema.EnsureSetUpAsync(connection, JournalSchema, cancellationToken).ConfigureAwait(false);
@@ -568,7 +568,7 @@ public sealed class SqliteTaskRepository : ITaskRepository
             // follow-up is a relationship between two entries, and `EnumMap.ParseType`
             // does not know the word, so a row carrying it would throw on every read.
             // This rewrites it to the type those entries always were. Idempotent by
-            // construction: after it runs, no row matches it again (local ADR 0006's
+            // construction: after it runs, no row matches it again (local ADR 0086 §4's
             // third shape).
             "UPDATE tasks SET type = 'task' WHERE type = 'follow_up';",
 
@@ -584,7 +584,7 @@ public sealed class SqliteTaskRepository : ITaskRepository
             // travel and would stay invisible to the person's other machine for
             // good. deleted_at gets no equivalent — there, null is the value.
             // After it runs no row matches it again — see
-            // .devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md.
+            // .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md.
             "UPDATE tasks SET updated_at = created_at WHERE updated_at IS NULL;",
 
             // And one value the tick needs seeding with. Until the checkbox became

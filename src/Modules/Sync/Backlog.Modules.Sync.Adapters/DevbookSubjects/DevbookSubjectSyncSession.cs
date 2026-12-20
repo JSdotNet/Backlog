@@ -233,7 +233,7 @@ public sealed partial class DevbookSubjectSyncSession
         Error? Applied(PullDevbookSubjectsResponse feed)
         {
             pulled += feed.Subjects.Count;
-            // One applied page is one sync change set (local ADR 0071 §2).
+            // One applied page is one sync change set (local ADR 0086 §7).
             using (ChangeContext.Begin(ChangeActor.Sync, "applying a Devbook subject sync page"))
             {
                 applied += _merge.Apply(feed.Subjects).Applied;

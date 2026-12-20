@@ -18,7 +18,7 @@ namespace Backlog.Modules.Work.Adapters.UnitTests.Sync;
 
 /// <summary>
 /// Work's answer to the task exchange for its whole documents and the phone's impediment edits
-/// (local ADR 0078): each document goes to the module's own port and its answer comes back as
+/// (local ADR 0085 §11): each document goes to the module's own port and its answer comes back as
 /// the exchange's outcome, and a head composed without a document's port keeps none of it —
 /// <see cref="TaskFeedDocumentOutcome.NotKept"/>, nothing listed, not kept — so the exchange logs
 /// and counts it exactly as it did a head without the port (decision Q3).

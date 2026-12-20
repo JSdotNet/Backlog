@@ -173,7 +173,7 @@ public class ModuleAssemblyReferenceTests
 
     /// <summary>The projects that own a decision: everything under
     /// <c>src/Modules</c> but the <c>.UI</c> screens, the <c>.Api</c> host and the
-    /// <c>.Adapters</c> (local ADR 0074 §2) — the same set
+    /// <c>.Adapters</c> (local ADR 0085 §8) — the same set
     /// <see cref="ModuleBoundaryTests"/> holds to its csproj rule.</summary>
     private static IEnumerable<FileInfo> DomainProjects() =>
         Repository.ProjectsUnder("src", "Modules")

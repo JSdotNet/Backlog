@@ -8,7 +8,7 @@ namespace Backlog.Modules.Repositories.Adapters.Sync;
 /// <summary>Repositories' half of the task exchange, for a head that composes the GitHub
 /// adapter: the GitHub settings replication port. Repositories answers it because the
 /// registry and the accounts it reads by are Repositories' own, the way Work's adapters
-/// answer the task replication port (local ADR 0074 §2; local ADR 0078).</summary>
+/// answer the task replication port (local ADR 0085 §8 and §11).</summary>
 public static class RepositoriesSyncRegistration
 {
     /// <summary>

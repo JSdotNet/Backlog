@@ -4,7 +4,7 @@ using Backlog.Modules.Devbook.Abstractions.Rules;
 namespace Backlog.Modules.Devbook.Remarks;
 
 /// <summary>
-/// Devbook's rule for a remark that arrived from another device (local ADR 0074 §3): an
+/// Devbook's rule for a remark that arrived from another device (local ADR 0085 §10): an
 /// arriving version wins only when it is a later version — newer by <c>UpdatedAt</c>, or a
 /// tombstone of the very version held. Word for word the replica's
 /// <c>AnnotationChangePrecedence.Supersedes</c>, over the local remark: a pull may never move

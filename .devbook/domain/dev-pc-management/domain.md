@@ -24,10 +24,10 @@ the registry holds are in [its invariants](domain.invariants.md#machine-registry
 ```meta
 type: entity
 aliases: [machine_id, MachineId, IMachineRegistry]
-related: [.devbook/domain/dev-pc-management/domain.invariants.md#machine-registry, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md, .devbook/domain/work/domain.md#device]
+related: [.devbook/domain/dev-pc-management/domain.invariants.md#machine-registry, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/domain/work/domain.md#device]
 ```
 
-A single development PC. This context owns it (local ADR 0073 §7). It is built
+A single development PC. This context owns it (local ADR 0085 §3). It is built
 over Sync's device identity, the [Device](../work/domain.md#device) the shared
 kernel mints once per installation:
 
@@ -233,7 +233,7 @@ aliases: [TeamToolsBaseline]
 The team's required versions for all tracked tools: `tools`
 (name → Tool Baseline), `last_updated`, `updated_by`. The
 [tool catalog](features.md#copilot-tool-catalog) declares it, and this context
-owns it (local ADR 0073 §5).
+owns it (local ADR 0085 §1).
 
 ### Fleet Health Snapshot
 

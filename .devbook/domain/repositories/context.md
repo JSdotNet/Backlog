@@ -23,11 +23,11 @@ It also owns the state of the registered repositories' pull requests:
 
 A pull request is a fact about a registered repository. This context already decides which repositories are read from GitHub, and with which account. Health counts the open pull requests of a repository; readiness says what each one waits on. Both come from the same reads. Local [ADR 0042](../../arc42/adr/0042-repository-management-owns-pull-request-state.md#1-repository-management-owns-pull-request-state) widens the subject this way.
 
-It reads each registered repository's technologies, their ratings and approved versions from that repository's devbook `tech/` folder, through [Devbook](../devbook/context.md)'s reader, for [portfolio technology adoption](features.md#portfolio-technology-adoption) (local ADR 0073 §5). The registry is built; scanning, health scoring and that read are planned.
+It reads each registered repository's technologies, their ratings and approved versions from that repository's devbook `tech/` folder, through [Devbook](../devbook/context.md)'s reader, for [portfolio technology adoption](features.md#portfolio-technology-adoption) (local ADR 0085 §1). The registry is built; scanning, health scoring and that read are planned.
 
-It holds each repository's named [environments](domain.md#environment), such as its local harness, development, staging, production and dashboards, each with a launch link. It also holds a [no-repository group](domain.md#no-repository-group) for a destination no repository owns ([Environment quick access](features.md#environment-quick-access)). Environment folded into this context, which was renamed Repositories from Repository Management (local [ADR 0073 §3](../../arc42/adr/0073-the-bounded-contexts-are-redrawn.md#3-repositories)). Environments are built: the module keeps their rules, `environments.json` keeps them per device beside `github.json`, and Settings → Repositories shows each repository's on its card and the no-repository group's on a card of its own. This context stores no credential for one, only where it is kept.
+It holds each repository's named [environments](domain.md#environment), such as its local harness, development, staging, production and dashboards, each with a launch link. It also holds a [no-repository group](domain.md#no-repository-group) for a destination no repository owns ([Environment quick access](features.md#environment-quick-access)). Environment folded into this context, which was renamed Repositories from Repository Management (local [ADR 0085 §1](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts)). Environments are built: the module keeps their rules, `environments.json` keeps them per device beside `github.json`, and Settings → Repositories shows each repository's on its card and the no-repository group's on a card of its own. This context stores no credential for one, only where it is kept.
 
-Pull request state is built in this context's module, `Backlog.Modules.Repositories` (local ADR 0073 §3). Its `.Abstractions` project holds the contract every reader uses, and the rules every screen shares:
+Pull request state is built in this context's module, `Backlog.Modules.Repositories` (local ADR 0085 §1). Its `.Abstractions` project holds the contract every reader uses, and the rules every screen shares:
 
 - the readiness verdict;
 - the stacks;
@@ -67,4 +67,4 @@ The flag is marked `DEV` in the feature catalog in `AppFeatures.cs`, the setting
 
 ## Over MCP
 
-This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0073 §6). A tool's `repository` argument is resolved against the registered repositories and never registers one (local ADR 0012 §4).
+This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0085 §2). A tool's `repository` argument is resolved against the registered repositories and never registers one (local ADR 0012 §4).

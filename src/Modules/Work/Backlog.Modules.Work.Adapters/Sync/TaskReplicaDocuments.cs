@@ -6,7 +6,7 @@ using Backlog.Modules.Work.Tasks.DomainModels;
 namespace Backlog.Modules.Work.Adapters.Sync;
 
 /// <summary>
-/// How a task is written on the task feed, in both directions (local ADR 0074 §2): the one
+/// How a task is written on the task feed, in both directions (local ADR 0085 §8): the one
 /// place the wire shape and the aggregate meet, so "what leaves this machine" and "what is
 /// written into it" are read together. Which copy wins is not decided here but by
 /// <see cref="Backlog.Modules.Work.Tasks.Services.TaskReplicaMerge"/>.

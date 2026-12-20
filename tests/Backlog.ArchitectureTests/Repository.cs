@@ -129,7 +129,7 @@ internal static class Repository
         }
 
         // Each context's stores in backlog.db are registered by its own adapter (local ADR
-        // 0074 §2), beside AddSqlite. Work's goal stores register under Goals/ in Work's
+        // 0085 §8), beside AddSqlite. Work's goal stores register under Goals/ in Work's
         // adapters (local ADR 0075 §3).
         foreach (var (registered, module, folder) in new[]
         {

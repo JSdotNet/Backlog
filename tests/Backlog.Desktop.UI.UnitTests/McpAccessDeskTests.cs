@@ -264,7 +264,7 @@ public sealed class McpAccessDeskTests : IDisposable
         Assert.Equal(["work:read", "runs:write"], _grants.Find(grant.Id)!.Scopes);
     }
 
-    /// <summary>An agent still asking by the Work scopes' old names (local ADR 0073 §10) asks
+    /// <summary>An agent still asking by the Work scopes' old names (local ADR 0085 §4) asks
     /// for the new scopes, registering or asking for more.</summary>
     [Fact]
     public async Task An_agent_asking_by_the_old_scope_names_asks_for_the_new_ones()

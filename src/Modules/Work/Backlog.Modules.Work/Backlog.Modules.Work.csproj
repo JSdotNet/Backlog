@@ -1,8 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Work module — the Work bounded context (.devbook/domain/work, local ADRs 0073 §1
-    and 0075 §1): the Task, the Plan, the Goal and the Impediment, four aggregates in
+    Work module — the Work bounded context (.devbook/domain/work, local ADRs 0085 §1 and 0075 §1): the Task, the Plan, the Goal and the Impediment, four aggregates in
     one context. Tasks, Roadmap Planning and Goals merged into it, so each keeps its own
     folder and namespace:
       Tasks/     Backlog.Modules.Work.Tasks — the Task aggregate, its slices and services
@@ -24,21 +23,21 @@
       Extensions/    AddTasksModule() / AddRoadmapModule() / AddGoalsModule() composition roots for hosts
     Ports such as ITaskRepository live here; adapters live in Backlog.Modules.Work.Adapters.
     This project may reference the shared kernel, its own Abstractions and another
-    context's published surface (local ADR 0074 §4), and nothing else in the solution. Hosts go the other way: they call the handlers
+    context's published surface (local ADR 0085 §5), and nothing else in the solution. Hosts go the other way: they call the handlers
     and hold the DTOs, never the aggregates.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Work</RootNamespace>
     <!-- The Work component's one-line description in the C4 workspace:
          devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
-    <Description>Tasks, plans, goals and impediments (local ADRs 0073 §1, 0075): entries, sub-items and the entry text language, the Tasks pane, the Roadmap view over planned work, and the Goals view and stand-up.</Description>
+    <Description>Tasks, plans, goals and impediments (local ADRs 0085 §1, 0075): entries, sub-items and the entry text language, the Tasks pane, the Roadmap view over planned work, and the Goals view and stand-up.</Description>
     <C4Tags>Core</C4Tags>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <ProjectReference Include="..\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
-    <!-- Sessions' published surface: the agent activity a roadmap day's actual hours are counted from, and the request queue a finished entry or plan closes its requests in (local ADR 0074 §3). -->
+    <!-- Sessions' published surface: the agent activity a roadmap day's actual hours are counted from, and the request queue a finished entry or plan closes its requests in (local ADR 0085 §10). -->
     <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
   </ItemGroup>
 

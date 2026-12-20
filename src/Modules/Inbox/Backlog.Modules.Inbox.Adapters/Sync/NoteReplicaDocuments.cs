@@ -8,7 +8,7 @@ namespace Backlog.Modules.Inbox.Adapters.Sync;
 /// <summary>
 /// How a note is written on the task feed (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>): a task-shaped
 /// document under the note's own id with the kind token <see cref="TaskFeedKinds.Note"/>, as local ADR 0009 set for
-/// <c>capture</c>; the Inbox's mapping, beside <see cref="NoteReplication"/> (local ADR 0078). The token is the same
+/// <c>capture</c>; the Inbox's mapping, beside <see cref="NoteReplication"/> (local ADR 0085 §11). The token is the same
 /// word as <see cref="InboxEnumMap.NoteKind"/>, since a note's kind and its document's kind are one fact.
 /// </summary>
 public static class NoteReplicaDocuments

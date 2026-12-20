@@ -53,7 +53,7 @@ public class DesktopDomainBoundaryTests
 
     /// <summary>Every UI project folder of each context: its screens and, for
     /// Devbook, the pane's published surface (<c>Backlog.Modules.Devbook.Contracts.UI</c>,
-    /// local ADR 0073 §9), which is the same context's code and is read by the same
+    /// local ADR 0085 §3), which is the same context's code and is read by the same
     /// rules.</summary>
     private static readonly Dictionary<string, string[]> ContextFolders = Repository.ProjectsUnder("src", "Modules")
         .Where(Repository.IsUserInterface)
@@ -150,7 +150,7 @@ public class DesktopDomainBoundaryTests
     /// would leave every rule below iterating nothing — green for the wrong
     /// reason. These anchors are the contexts there are today: the three the
     /// list used to name, the ones it missed, and Work, which Tasks and Roadmap
-    /// merged into (local ADR 0073 §1).
+    /// merged into (local ADR 0085 §1).
     /// </summary>
     [Fact]
     public void The_contexts_are_read_from_the_module_folders()
@@ -380,7 +380,7 @@ public class DesktopDomainBoundaryTests
     /// <summary>Each context's screens: the <c>Backlog.Modules.&lt;Folder&gt;.UI</c>
     /// project of its module folder, which names the context and its namespace. A
     /// second UI project in the folder, such as Devbook's published pane surface
-    /// (<c>Backlog.Modules.Devbook.Contracts.UI</c>, local ADR 0073 §9), is the same
+    /// (<c>Backlog.Modules.Devbook.Contracts.UI</c>, local ADR 0085 §3), is the same
     /// context's: <see cref="ContextFolders"/> holds it, and the rules read it too.</summary>
     private static IEnumerable<FileInfo> ModuleUiProjects() =>
         Repository.ProjectsUnder("src", "Modules")

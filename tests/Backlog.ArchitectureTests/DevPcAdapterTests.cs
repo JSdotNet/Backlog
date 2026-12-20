@@ -9,7 +9,7 @@ namespace Backlog.ArchitectureTests;
 ///
 /// <para>The production <c>IDevToolService</c> used to sit inside the MAUI head,
 /// then in <c>Backlog.Infrastructure.DevPc</c>, a project named after a context
-/// that also held the context's rules. Local ADR 0074 puts the rules — the tool
+/// that also held the context's rules. Local ADR 0085 §9 puts the rules — the tool
 /// catalog seed, the command lines and refresh ordering, what an "Update all"
 /// runs and the last-run record it keeps, and a row's status wording — in
 /// <c>Backlog.Modules.DevPc</c>, and the code that starts processes and reads
@@ -31,11 +31,11 @@ public class DevPcAdapterTests
     private static readonly string[] AllowedAdapterReferences =
         [
             Module, Abstractions, "Backlog.Modules.Work.Abstractions", "Backlog.Modules.Sessions.Abstractions",
-            // The workspace settings store the tools view preferences are kept in (local ADR 0074 §2).
+            // The workspace settings store the tools view preferences are kept in (local ADR 0085 §8).
             "Backlog.Infrastructure.FileSystem"
         ];
 
-    /// <summary>The only projects the module may see (local ADR 0074 §4).</summary>
+    /// <summary>The only projects the module may see (local ADR 0085 §5).</summary>
     private static readonly string[] AllowedModuleReferences = [Abstractions, "Backlog.SharedKernel"];
 
     [Fact]
@@ -61,7 +61,7 @@ public class DevPcAdapterTests
             "The desktop head still carries its own DevToolService.cs.");
     }
 
-    /// <summary>The rules local ADR 0074 §3 names for this context sit in the
+    /// <summary>The rules local ADR 0085 §10 names for this context sit in the
     /// module, and the adapter keeps none of them.</summary>
     [Theory]
     [InlineData("DevToolCatalogSeed.cs", "class DevToolCatalogSeed")]

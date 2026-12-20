@@ -63,7 +63,7 @@ public class RoadmapToolsTests
         Assert.Equal(mine, contradiction.NodeId);
         Assert.Equal(release, contradiction.DependsOnId);
 
-        // get_roadmap, the tool's name before the Work merge (local ADR 0073 §10), is an
+        // get_roadmap, the tool's name before the Work merge (local ADR 0085 §4), is an
         // alias: it answers exactly what get_planned_work answers.
         var alias = await tools.GetRoadmapAsync("JSdotNet/Backlog", TestContext.Current.CancellationToken);
         Assert.Equal(answer.Items.Select(item => item.Title), alias.Items.Select(item => item.Title));

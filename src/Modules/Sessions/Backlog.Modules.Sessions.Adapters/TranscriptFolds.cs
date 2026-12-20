@@ -10,7 +10,7 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// refusal onto an <see cref="AgentLimitHit"/>. Events are only ever appended, so a resumed
 /// read maps the new lines' events and no others.
 /// </summary>
-/// <remarks>Decision: local ADR 0074 §1</remarks>
+/// <remarks>Decision: local ADR 0085 §9</remarks>
 internal sealed class ClaudeActivityFold : IActivityEventParser
 {
     private readonly ClaudeTranscriptEvents _transcript;

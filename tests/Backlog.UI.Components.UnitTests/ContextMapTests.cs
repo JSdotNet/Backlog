@@ -192,7 +192,7 @@ public sealed class ContextMapTests
 
     /// <summary>A context folder the map's fence labels <c>(composition, not a
     /// context)</c> is listed as a composition, under its bare name, with its lines,
-    /// and is no part of the product (local ADR 0073 §6). The shell's "composition
+    /// and is no part of the product (local ADR 0085 §2). The shell's "composition
     /// root" holds no folder and stays no card.</summary>
     [Fact]
     public void A_folder_the_fence_labels_a_composition_is_listed_as_one()
@@ -722,7 +722,7 @@ public sealed class ContextMapTests
         // and devbook 1.38.0 neither writes a subdomain tag on a generated component nor
         // lets the workspace reopen one to add it, so its card reads untagged until it can.
         Assert.All(map.Contexts, c => Assert.True(c.Named || c.Slug is "devbook", $"{c.Slug} names no tagged element"));
-        // The shell and the Calendar are compositions, never contexts (local ADR 0073 §6):
+        // The shell and the Calendar are compositions, never contexts (local ADR 0085 §2):
         // the shell holds no folder, and the Calendar's element's Composition tag lists it as one.
         Assert.DoesNotContain(map.Contexts, c => c.Slug is "shell");
         Assert.True(map.Contexts.Single(c => c.Slug is "calendar").IsComposition);

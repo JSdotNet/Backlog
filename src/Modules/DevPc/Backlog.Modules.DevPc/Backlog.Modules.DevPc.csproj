@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Dev PC Management module - the DevPc bounded context's rules (local ADR 0074 §3):
+    Dev PC Management module - the DevPc bounded context's rules (local ADR 0085 §10):
     what the tool catalog is and how one is seeded from a machine, which commands a
     tool is checked and changed with and in what order its sources are refreshed,
     what goes into an "Update all" and the last-run record it leaves, and what a
@@ -16,7 +16,7 @@
       DevToolLastRunRecord        what a kept last run must carry and what it masks
       DevToolStatus               a row's status line and version columns
     This project may reference the shared kernel and its own Abstractions, and
-    nothing else in the solution (local ADR 0074 §4).
+    nothing else in the solution (local ADR 0085 §5).
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.DevPc</RootNamespace>

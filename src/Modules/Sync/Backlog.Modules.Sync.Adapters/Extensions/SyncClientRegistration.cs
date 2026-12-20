@@ -93,7 +93,7 @@ public static class SyncClientRegistration
         // are resolved when they are needed, not here: a host that composed no
         // notifications asks and closes nothing. What is asked and closed is the Notifications
         // context's (IPairingNotices, its AddNotificationsSync), and its answer handler and probe
-        // ask back through IPairings, which the pairings answer (local ADR 0078, Q2).
+        // ask back through IPairings, which the pairings answer (local ADR 0085 §11, Q2).
         services.TryAddSingleton(sp => new PairingSubjects(
             sp.GetService<IPairingNotices>,
             sp.GetService<TimeProvider>(),
@@ -203,7 +203,7 @@ public static class SyncClientRegistration
         // than the session for the reason the two lines above are transient.
         services.TryAddSingleton<TaskSyncWorker>();
 
-        // What an owner may ask of the loop (local ADR 0078, decision Q6): Work's roadmap
+        // What an owner may ask of the loop (local ADR 0085 §11, decision Q6): Work's roadmap
         // waits for its first pull before its first read (local ADR 0018), answering its own
         // IRoadmapCatchUp over this in AddWorkSync. Here because the loop is: a head without
         // task replication has no pull to wait for and registers none, and the roadmap reads
@@ -226,7 +226,7 @@ public static class SyncClientRegistration
     /// <c>TryAdd</c>, so a host or a test that has already chosen its own store keeps it.
     /// </para>
     /// </summary>
-    /// <remarks>Decision: local ADR 0078</remarks>
+    /// <remarks>Decision: local ADR 0085 §11</remarks>
     /// <param name="folderPath">A per-user, per-installation folder. Never the workspace root,
     /// which a file-sync product may carry to a device that would adopt this watermark.</param>
     public static IServiceCollection AddSessionSyncStores(this IServiceCollection services, string folderPath)
@@ -249,7 +249,7 @@ public static class SyncClientRegistration
     /// </summary>
     /// <remarks>A head starts the loop by resolving <see cref="SessionSyncWorker"/> once after
     /// <c>Build()</c>: it is a singleton with a timer, not an <c>IHostedService</c>.</remarks>
-    /// <remarks>Decision: local ADR 0078 §2</remarks>
+    /// <remarks>Decision: local ADR 0085 §11</remarks>
     public static IServiceCollection AddSessionSyncClient(this IServiceCollection services, Uri baseAddress)
     {
         ArgumentNullException.ThrowIfNull(baseAddress);
@@ -284,7 +284,7 @@ public static class SyncClientRegistration
         // cycles its own guard exists to prevent.
         services.TryAddSingleton<SessionSyncWorker>();
 
-        // What the Sessions context may ask of the loop (local ADR 0078 §3): send every
+        // What the Sessions context may ask of the loop (local ADR 0085 §11): send every
         // record again once the pane's update button amended them. The Sessions adapters
         // answer ISessionRecordPublisher over it, so neither side sees the other.
         services.TryAddSingleton<ISessionSyncTrigger, SessionSyncTrigger>();
@@ -502,7 +502,7 @@ public static class SyncClientRegistration
     /// the replica client, the merge, the exchange and the loop that runs it.
     /// <para>
     /// Opt-in: it takes the <see cref="IEventReplication"/> Events answers (<c>AddEventsSync()</c>,
-    /// local ADR 0078) and an <see cref="IKnowledgeEventSyncStateStore"/> (<see cref="AddKnowledgeEventSyncStore"/>).
+    /// local ADR 0085 §11) and an <see cref="IKnowledgeEventSyncStateStore"/> (<see cref="AddKnowledgeEventSyncStore"/>).
     /// A head resolves <see cref="KnowledgeEventSyncWorker"/> once after <c>Build()</c>.
     /// </para>
     /// </summary>
@@ -556,7 +556,7 @@ public static class SyncClientRegistration
     /// the client, the exchange and the two-minute loop that runs it on an owner desktop.
     /// <para>
     /// Opt-in: it takes <see cref="INotificationReplication"/> (<c>AddNotificationsSync()</c> on an
-    /// owner head, local ADR 0078) and an <see cref="INotificationSyncStateStore"/> (<see cref="AddNotificationSyncStore"/>).
+    /// owner head, local ADR 0085 §11) and an <see cref="INotificationSyncStateStore"/> (<see cref="AddNotificationSyncStore"/>).
     /// A head resolves <see cref="NotificationSyncWorker"/> and <see cref="NotificationNudgeListener"/> once after <c>Build()</c>.
     /// </para>
     /// </summary>

@@ -1,8 +1,8 @@
 # ADR 0079: Domain rules are named, return Result and are proved by knockout tests
 
 ```meta
-date: 2026-12-19
-related: [".devbook/arc42/adr/guidelines/0006-application-layer.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md", ".devbook/arc42/adr/0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md", ".devbook/arc42/08-crosscutting-concepts.md", ".devbook/arc42/09-architecture-decisions.md"]
+date: 2026-12-20
+related: [".devbook/arc42/adr/guidelines/0006-application-layer.md", ".devbook/arc42/adr/guidelines/0010-testing.md", ".devbook/arc42/adr/guidelines/0015-immutable-domain-layer.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md", ".devbook/arc42/08-crosscutting-concepts.md", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog]
 c4-touches: [backlog.desktop.work, backlog.desktop.repositories]
 ```
@@ -31,7 +31,11 @@ Amended 2026-12-17 by plan `jsdotnet-domain-to-app-defaults`: §1 and §2 put `R
 package with its analyzers, and §1 and §9 name the domain markers.
 Amended 2026-12-19 by plan `backlog-uses-jsdotnet-packages`: §1 and Consequences take the five
 packages from nuget.org, switched in PR #2711, in place of the copy this repository built first.
-A **local** decision; bare ADR numbers are local.
+A **local** decision; bare ADR numbers are local. It applies inherited
+[ADR 0010](guidelines/0010-testing.md), which asks for a knockout proof of every named rule, and
+§10 ships the base type of inherited [ADR 0015](guidelines/0015-immutable-domain-layer.md).
+That one is still proposed upstream and binds only the pilot: plan step `r12-immutable-goal` makes
+`Goal` immutable, and every other class aggregate stays on `AggregateRoot<TId>`.
 
 ## Context
 
@@ -39,7 +43,7 @@ A **local** decision; bare ADR numbers are local.
 ```
 
 The devbook holds the rule inventory as prose: some 365 `Enforced at:` lines across the contexts
-ADR 0073 drew. Each invariant's meta names its unit tests, and the rules are enforced inside the
+ADR 0085 §1 drew. Each invariant's meta names its unit tests, and the rules are enforced inside the
 aggregates — `TaskItem.ChangeStatus` throws `InvalidStatusTransitionException`. Nothing shows
 those tests would fail if a rule went missing: a test that passes whatever the rule does is
 vacuous, and today's suite cannot tell it from one that proves the rule.
@@ -191,7 +195,7 @@ An invariant is in one of three states:
 
 ### 7. Scope
 
-The contexts are the ones ADR 0073 redrew: Tasks, Roadmap and Progress are Work; Environment is
+The contexts are the ones ADR 0085 §1 redrew: Tasks, Roadmap and Progress are Work; Environment is
 Repositories. Insights, whose invariants are all `Enforced at: open`, adopts the package when it
 is implemented; so does every open invariant elsewhere.
 
@@ -333,6 +337,7 @@ aggregate.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | Status cites inherited ADRs 0010 and 0015 and names the pilot, `Goal`. No decision changes. | Plan `backlog-solution-refactor`, entry `adr-architecture`, after the app defaults were imported again. |
 | 2026-12-19 | Amended in place: §1 and Consequences take the five packages from nuget.org by `PackageReference`, published from `JSdotNet/app-defaults`. `src/Libraries/JSdotNet.Domain/`, its `JSdotNet.Domain.slnx` and the `domain-library` CI job are gone, and `JSdotNet.*` is exempt from the 72-hour minimum publish age. | Entry `amend-adr-packages` of plan `backlog-uses-jsdotnet-packages`: the packages are published, and PR #2711 replaced the copy built here. The person decided the exemption on 2026-12-19: "Exclude my own packages from the 72 hour rule". |
 | 2026-12-17 | Amended in place: §1 and §9 make `IAggregateRoot` a marker with no member, add the marker `IEntity`, and move the version and events to `IVersionedAggregateRoot`. Backlog's own `IAggregateRoot` is gone, and its eight aggregates carry the package's. | Entry `reshape-library` of plan `jsdotnet-domain-to-app-defaults`: those eight hold no version and raise no events, and moving members off an interface after the first publish would be a breaking change. |
 | 2026-12-17 | Amended in place: §1 and §2 name `JSRES001` and `JSRES002`, shipped in `JSdotNet.Results`, which replace Backlog's `ResultPayloadCastTests` and `ResultSwitchStatementTests`. | Entry `results-analyzers` of plan `jsdotnet-domain-to-app-defaults`: the two architecture tests scanned Backlog's `src/` for text, and an analyzer also reaches another application that takes the package, at build time. |

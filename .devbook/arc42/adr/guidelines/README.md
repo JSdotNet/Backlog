@@ -45,8 +45,8 @@ What separates these records from their siblings is **authorship, not kind**:
 - **`.devbook/arc42/09-architecture-decisions.md`** links to both and says which
   decision governs which part of the system.
 
-The two sequences are independent. **Inherited ADR 0003** (solution structure) and
-**local ADR 0003** (SQLite as the canonical store) are different decisions, so always
+The two sequences are independent. **Inherited ADR 0004** (observability) and
+**local ADR 0004** (the generated devbook database) are different decisions, so always
 say which set you mean. "Org ADR" and "app-defaults ADR" name the inherited set.
 
 ## Index

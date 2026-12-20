@@ -2,7 +2,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// The machine a test's tools adapter manages. Every host supplies Dev PCs' Machine
-/// (local ADR 0073 §7), so the per-PC folder a test reads is this machine's id,
+/// (local ADR 0085 §3), so the per-PC folder a test reads is this machine's id,
 /// never the name of the box the suite runs on.
 /// </summary>
 internal static class TestMachine

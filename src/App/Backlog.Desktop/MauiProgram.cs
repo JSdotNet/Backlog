@@ -123,7 +123,7 @@ public static partial class MauiProgram
             BackupStatePath = Path.Combine(appData, "backup-state.json"),
             // The MCP audit log, per installation and never in the workspace root.
             McpAuditLogPath = Path.Combine(appData, "mcp-audit.db"),
-            // The MCP grants, copied into every agent checkpoint (local ADR 0071 §7): an
+            // The MCP grants, copied into every agent checkpoint (local ADR 0086 §12): an
             // agent holding agents:grant writes them. This head's alone (ADR 0058 §9).
             CheckpointedHeadFiles = new[] { Path.Combine(appData, FileMcpGrantStore.FileName) },
             // The URL on the Settings page, per machine and never in the workspace.
@@ -170,7 +170,7 @@ public static partial class MauiProgram
                 sp.GetService<ILogger<DevToolService>>())
             {
                 QuestionHookScriptPath = AskBacklogHook.PathUnder(appData),
-                // Dev PCs' Machine keys the per-PC folder (local ADR 0073 §7).
+                // Dev PCs' Machine keys the per-PC folder (local ADR 0085 §3).
                 Machine = sp.GetRequiredService<IMachineRegistry>().Current
             },
             // Beside settings.json in the same per-user folder, and never in the
@@ -400,7 +400,7 @@ public static partial class MauiProgram
         // above run at once when a reply lands, with the two-minute poll as its fallback.
         _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.Notifications.NotificationNudgeListener>();
 
-        // And the backlog.db bootstrap (local ADR 0074 §6): every context's tables set up in one
+        // And the backlog.db bootstrap (local ADR 0085 §4): every context's tables set up in one
         // order, in the background. Each store still sets its own up on open, so nothing waits on it.
         _ = app.Services.GetRequiredService<Backlog.Infrastructure.Sqlite.SqliteBootstrapWorker>();
 

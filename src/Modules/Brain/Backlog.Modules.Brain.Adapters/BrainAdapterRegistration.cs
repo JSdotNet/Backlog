@@ -198,7 +198,7 @@ public static class BrainAdapterRegistration
             new EventsBrainNotes(sp.GetRequiredService<IBrainFolderSource>())));
 
         // A harvested event's Talk notes, written into the Brain's inbox through the note
-        // writer above and archived in the Inbox (local ADR 0073 §8). Replace, for the same
+        // writer above and archived in the Inbox (local ADR 0085 §3). Replace, for the same
         // reason: the Events registration leaves a stand-in that keeps every note where it is.
         // Scoped, for the Inbox's scoped port it holds; a host without the Inbox keeps every
         // note where it is.

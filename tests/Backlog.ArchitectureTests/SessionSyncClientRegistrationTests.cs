@@ -86,7 +86,7 @@ public class SessionSyncClientRegistrationTests
 
     /// <summary>
     /// Which sessions go, the record each goes as and where the pulled ones are kept are the
-    /// Sessions context's (local ADR 0078): its adapters' <c>AddSessionsSync</c> registers
+    /// Sessions context's (local ADR 0085 §11): its adapters' <c>AddSessionsSync</c> registers
     /// <c>ISessionReplication</c>, the replicated sources and the pane's republish. Without it
     /// the exchange is registered and unconstructable, the other machines' sessions never
     /// reach the pane, and the update button sends nothing.

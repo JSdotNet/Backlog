@@ -6,7 +6,7 @@ namespace Backlog.Modules.Events.Adapters.Mcp;
 
 /// <summary>
 /// Events' MCP tool group, with its scope and notice. Events' inbound surface, shipped from
-/// its adapters (local ADR 0074 §2); the channel composes it into the catalog.
+/// its adapters (local ADR 0085 §8); the channel composes it into the catalog.
 /// </summary>
 public static class EventsMcpTools
 {

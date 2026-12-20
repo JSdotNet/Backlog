@@ -4,14 +4,14 @@
 index: root
 type: context
 c4: [backlog.desktop.work]
-related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#1-work, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md, .devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#1-work-owns-goals-and-impediments, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md, .devbook/arc42/08-crosscutting-concepts.md#feature-enablement, .devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md]
+related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md, .devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#1-work-owns-goals-and-impediments, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md, .devbook/arc42/08-crosscutting-concepts.md#feature-enablement, .devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md]
 code: [src/Modules/Work]
 ```
 
 Work holds the person's work across projects and repositories as the person works it:
 a goal, the plans that reach it, the tasks that carry them out, and what holds them
 back. It is a core context. Tasks and Roadmap Planning merged into it under
-[local ADR 0073 §1](../../arc42/adr/0073-the-bounded-contexts-are-redrawn.md#1-work),
+[local ADR 0085 §1](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts),
 and Goals under
 [local ADR 0075 §1](../../arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#1-work-owns-goals-and-impediments);
 its code is `Backlog.Modules.Work`, the task under `Backlog.Modules.Work.Tasks` and the
@@ -299,7 +299,7 @@ Which hours the reader meant to be working, as seven independent days. Each day 
 
 It is capacity, so it belongs to Work with the pace and the day overrides; it moved
 here from Insights under
-[local ADR 0073 §1](../../arc42/adr/0073-the-bounded-contexts-are-redrawn.md#1-work).
+[local ADR 0085 §1](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts).
 [Insights](../insights/context.md) reads it for the dashboard and never writes it.
 
 On the dashboard the working week is presentation only. The hour grids outline the hours the week claims, and nothing else changes: no figure is recomputed and no work is excluded. Agent-active time at eleven at night counts as much as time at eleven in the morning. A grid that quietly dropped out-of-hours work would answer a different question from the one its tile is named for. The outline lets the reader see the difference.
@@ -367,7 +367,7 @@ The date two-week iterations are counted from; each window starts on it or a who
 
 ## Over MCP
 
-Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0073 §6). Its groups are always listed: Work has no switch.
+Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0085 §2). Its groups are always listed: Work has no switch.
 
 - `WorkTools`: `list_entries` and `get_plan_items`.
 - `RoadmapTools`: `get_planned_work`, and `get_roadmap`, its old name, kept as an alias.

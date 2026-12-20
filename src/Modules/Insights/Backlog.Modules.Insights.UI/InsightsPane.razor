@@ -341,7 +341,7 @@
     /// shape of "not asked yet", and the option the filter falls back to anyway.</summary>
     private IReadOnlyList<SelectorOption> _machineOptions = [];
 
-    /// <summary>Dev PCs owns the Machine and Insights reads it (local ADR 0073 §7).</summary>
+    /// <summary>Dev PCs owns the Machine and Insights reads it (local ADR 0085 §3).</summary>
     [Inject]
     private IMachineRegistry Machines { get; set; } = default!;
 

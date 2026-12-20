@@ -6,7 +6,7 @@
   </PropertyGroup>
 
   <!--
-    Cosmos DB, the technology (local ADR 0074 §1): the account's one client and
+    Cosmos DB, the technology (local ADR 0085 §9): the account's one client and
     its registration, the options that name the database and every container,
     the readiness gate, the lazy container handle, the JSON contract the
     documents are written with and the bounded per-document batch writer. It

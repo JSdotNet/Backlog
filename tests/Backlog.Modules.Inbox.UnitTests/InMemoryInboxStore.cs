@@ -25,7 +25,7 @@ internal sealed class InMemoryInboxStore : IInboxItemRepository, IInboxOrganizer
     public List<Guid> ItemWrites { get; } = [];
 
     /// <summary>The change set current at each item save and delete, in order
-    /// (local ADR 0071 §2).</summary>
+    /// (local ADR 0086 §7).</summary>
     public List<ChangeSet?> WriteChangeSets { get; } = [];
 
     public void Seed(InboxItem item) => Items[item.Id] = item;

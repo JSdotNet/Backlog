@@ -69,11 +69,11 @@ public static class BacklogMcpServerRegistration
 
         // The caller's principal, per request, for the tools that must know which grant
         // called them: request_access and the granting tools (local ADR 0058 §5), and
-        // propose_restore, which names it (local ADR 0071 §5). Set by the filter below before
+        // propose_restore, which names it (local ADR 0086 §10). Set by the filter below before
         // any tool runs.
         services.TryAddScoped<McpCallContext>();
 
-        // The change sets MCP writes are grouped into (local ADR 0071 §3), held across the
+        // The change sets MCP writes are grouped into (local ADR 0086 §8), held across the
         // stateless transport's per-call scopes.
         services.TryAddSingleton(provider => new McpChangeSets(provider.GetService<TimeProvider>()));
 
@@ -126,7 +126,7 @@ public static class BacklogMcpServerRegistration
             // an agent's mistake can be put back from.
             .WithRequestFilters(filters => filters.AddCallToolFilter(AgentCheckpointFilter.Filter))
             // Inside the audit filter, so a write's change set keeps that call's correlation
-            // id, and last, so a refused call opens none (local ADR 0071 §3).
+            // id, and last, so a refused call opens none (local ADR 0086 §8).
             .WithRequestFilters(filters => filters.AddCallToolFilter(next => McpChangeSetFilter.Filter(next, caller)));
     }
 

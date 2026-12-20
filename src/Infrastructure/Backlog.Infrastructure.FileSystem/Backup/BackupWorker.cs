@@ -14,7 +14,7 @@ namespace Backlog.Infrastructure.FileSystem;
 /// The timer is a one-shot re-armed after every run, because a schedule is a
 /// time of day rather than a period.
 /// </summary>
-/// <remarks>Decision: local ADR 0010</remarks>
+/// <remarks>Decision: local ADR 0086 §14</remarks>
 public sealed partial class BackupWorker : IDisposable
 {
     /// <summary>Where the backup lands in the repository. A folder of its own
@@ -321,7 +321,7 @@ public sealed partial class BackupWorker : IDisposable
     /// raw read, which in WAL mode misses the newest writes. The temporary file is
     /// deleted, or left for the operating system when it cannot be.
     /// </summary>
-    /// <remarks>Decision: local ADR 0010</remarks>
+    /// <remarks>Decision: local ADR 0086 §14</remarks>
     private async Task<byte[]?> CopyDatabaseAsync(CancellationToken cancellationToken)
     {
         var source = _settings.DatabasePath;

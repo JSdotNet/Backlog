@@ -13,7 +13,7 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Modules.Work.Adapters.Sync;
 
 /// <summary>
-/// Work's answer to the task exchange's port (local ADR 0074 §2, local ADR 0078): the push reads
+/// Work's answer to the task exchange's port (local ADR 0085 §8 and §11): the push reads
 /// the tasks changed here through <see cref="ITaskRepository"/>, and a pulled document is read by
 /// <see cref="TaskReplicaDocuments"/> and offered to <see cref="TaskReplicaMerge"/>. Work's whole
 /// documents are mapped by their <c>*ReplicaDocuments</c> to each one's replication port; the

@@ -356,7 +356,7 @@ public sealed class SqliteImpedimentRepositoryTests : IDisposable
     }
 
     /// <summary>A file a build before the rename wrote keeps its impediments in
-    /// <c>progress_impediments</c> (local ADR 0073 §10): the first open copies them into
+    /// <c>progress_impediments</c> (local ADR 0085 §4): the first open copies them into
     /// <c>work_impediment</c> as they were, and the old table stays in the file unread.</summary>
     [Fact]
     public async Task Impediments_a_build_before_the_rename_kept_in_progress_impediments_are_carried_over()

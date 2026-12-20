@@ -138,7 +138,7 @@ reads, and a reply is a mailbox its owner instance empties. They do not ride the
 
 This is ADR 0011's reasoning for `annotations`. Serverless billing charges nothing
 per container to trade against it. The owner keeps SQLite as its local store, as
-ADR 0003 does for tasks.
+ADR 0086 §1 does for tasks.
 
 ### 4. The feed is the truth, and the realtime channel only nudges
 

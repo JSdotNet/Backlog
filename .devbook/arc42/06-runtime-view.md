@@ -10,7 +10,7 @@ related: [".devbook/arc42/05-building-block-view.md"]
 related: [".devbook/arc42/05-building-block-view.md#desktop-app"]
 ```
 
-Creating a task writes its SQLite row locally first (local ADR 0003), then asynchronously creates
+Creating a task writes its SQLite row locally first (local ADR 0086 §1), then asynchronously creates
 one GitHub issue per targeted repo.
 
 ![Capturing an item and pushing it to GitHub](c4:capture-to-issue)
@@ -296,7 +296,7 @@ sequenceDiagram
   - a `DeletedAt` hides the row, which is kept so page order never changes the result;
   - a non-task document never becomes a row: a `capture` is the Inbox's (ADR 0009), a `note` folds into its own view (ADR 0025).
 - **Preferences are kept, not folded.** A `my-day-preferences` document is taken out of the page, the later `UpdatedAt` wins, and it is saved in the same transaction. The phone never writes it and reads `clearsOvernight: true` until one arrives (ADR 0032).
-- **The roadmap plan is kept the same way.** A `work-plan` document is taken out of the page whole. Desktops write the plan under `work-plan` (local ADR 0073 §10), and the phone still reads a `roadmap-plan` one, which the replica keeps until the plan is next edited. The later `UpdatedAt` wins, and it is saved in the same transaction. The phone reads only each item's `tag` and `myDayOn` off it and never writes it (local ADR 0072 §8). A file from a build without its table pulls the feed from the start once; a file that kept it as `roadmap_plan` renames it to `work_plan` and keeps its cursor.
+- **The roadmap plan is kept the same way.** A `work-plan` document is taken out of the page whole. Desktops write the plan under `work-plan` (local ADR 0085 §4), and the phone still reads a `roadmap-plan` one, which the replica keeps until the plan is next edited. The later `UpdatedAt` wins, and it is saved in the same transaction. The phone reads only each item's `tag` and `myDayOn` off it and never writes it (local ADR 0072 §8). A file from a build without its table pulls the feed from the start once; a file that kept it as `roadmap_plan` renames it to `work_plan` and keeps its cursor.
 - **My Day is arithmetic.** The phone applies the desktop's rule ([My Day](../domain/work/requirements.task.md#my-day), [one rule](../domain/work/domain.invariants.md#invariant-a-task-and-a-plan-are-in-my-day-by-one-rule)) over `task_view` and the kept preferences (ADR 0032 §5). A plan's stamp is the `myDayOn` of the items carrying its tag, matched by the roadmap's slug. The phone has no session queue, so a plan's run state reads off its entries alone.
 - **Other rows are one open list.** Timed tasks come first by agenda start, then the untimed in My Day order, with Done today below (`.devbook/domain/work/features.task.md#my-day`). A carried row has no agenda time and sits with the untimed.
 - **A rejected cursor starts over.** `sync.cursor_malformed` or `sync.cursor_expired` drops the cursor and pulls from the beginning; kept rows fold to the same result. Any other failure keeps the list with one line saying why.
@@ -439,7 +439,7 @@ related: [".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc4
 
 > Not built. No scheduler, package-registry scan or health score exists in the
 > code; the diagram is the intended flow. Repositories publishes no signal:
-> Insights reads the health it records (local ADR 0073 §2).
+> Insights reads the health it records (local ADR 0085 §1).
 
 ```mermaid
 sequenceDiagram

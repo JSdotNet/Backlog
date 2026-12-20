@@ -34,7 +34,7 @@ public static class EventsAdaptersRegistration
 
         // Every Talk note stays in the Inbox on harvest until a host composes the Brain —
         // Backlog.Modules.Brain.Adapters' registration then replaces this with the writer that
-        // files it into the Brain's inbox and archives it (local ADR 0073 §8).
+        // files it into the Brain's inbox and archives it (local ADR 0085 §3).
         services.TryAddSingleton<IEventTalkNotes, NoEventTalkNotes>();
 
         return services;

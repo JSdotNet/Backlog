@@ -7,7 +7,7 @@ namespace Backlog.Infrastructure.FileSystem;
 /// The per-machine caches the Insights view's GitHub clients keep, registered in one
 /// place both desktop heads reach through their shared composition. The contexts'
 /// own workspace stores register through their adapters' <c>Add&lt;Context&gt;WorkspaceStores</c>
-/// (local ADR 0074 §2).
+/// (local ADR 0085 §8).
 /// </summary>
 /// <remarks>
 /// Here because the GitHub adapter may never see this project (<c>ModuleBoundaryTests</c>).

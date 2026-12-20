@@ -147,7 +147,7 @@ public sealed partial class RepositoryAliasFollower : IDisposable
 
         // Read on the raising thread, before the flow is cut: a rename made in Settings
         // opens its change set before the registry save, so the re-key joins the set
-        // that holds the rename's entries and inbox items (local ADR 0071 §2).
+        // that holds the rename's entries and inbox items (local ADR 0086 §7).
         var rename = ChangeContext.Current;
 
         // Started off the registry save's flow, so the pass carries none of its

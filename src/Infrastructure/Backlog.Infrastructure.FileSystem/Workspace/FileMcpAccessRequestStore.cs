@@ -172,7 +172,7 @@ public sealed class FileMcpAccessRequestStore : IMcpAccessRequestStore
         record.GrantId!,
         record.Kind,
         record.Name ?? string.Empty,
-        // A request made under a scope's old name asks for it under the new one (local ADR 0073 §10).
+        // A request made under a scope's old name asks for it under the new one (local ADR 0085 §4).
         [.. McpScopes.Resolve(record.Scopes ?? [])],
         record.Executable,
         record.Folder,

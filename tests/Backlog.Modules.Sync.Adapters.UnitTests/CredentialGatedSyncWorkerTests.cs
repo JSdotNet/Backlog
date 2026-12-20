@@ -10,7 +10,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests;
 /// credential stored, no cycle runs however long the clock goes on, and the first
 /// cycle runs once one is stored. The work a worker starts on a caller's flow — a
 /// requested cycle, the loop's timer — does not take that caller's change set (local
-/// ADR 0071 §2). Written once here, run once per worker by each worker's own test
+/// ADR 0086 §7). Written once here, run once per worker by each worker's own test
 /// class, which supplies its fixture.
 /// <para>
 /// The Devbook subject and knowledge event workers assert their cycle's summary

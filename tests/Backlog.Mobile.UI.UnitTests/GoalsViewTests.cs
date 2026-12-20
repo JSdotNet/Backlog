@@ -619,7 +619,7 @@ public sealed class SqliteGoalsViewStoreTests : IDisposable
     }
 
     /// <summary>A phone on a build before the rename kept this view as <c>progress_view</c>
-    /// and <c>progress_cursor</c> (local ADR 0073 §10): the first store over that file renames
+    /// and <c>progress_cursor</c> (local ADR 0085 §4): the first store over that file renames
     /// them, so its rows and its cursor carry over, and a cursor reset later stays reset.</summary>
     [Fact]
     public async Task A_view_kept_under_the_progress_name_is_carried_over_and_never_set_back()

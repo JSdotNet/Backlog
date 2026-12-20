@@ -1,7 +1,7 @@
 # ADR 0009: Frontend
 
 ```meta
-related: [".devbook/design/color-scheme.md", ".devbook/design/typography-and-layout.md", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/arc42/adr/0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/design/color-scheme.md", ".devbook/design/typography-and-layout.md", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/09-architecture-decisions.md"]
 ```
 
 Inherited from the organization's app-defaults ADR 0009 (dated 2026-12-15,
@@ -39,7 +39,7 @@ React, Angular, Vue and Svelte are not options.
 ## Deviations and gaps
 
 - **Each module ships its own `.UI` project**, and the apps under `src/App/` compose them
-  ([local ADR 0067](../0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md)).
+  ([local ADR 0085 §5](../0085-solution-structure-modules-use-case-files-and-contracts.md)).
 - **The API clients are hand-written** over the shared contract assembly (local ADR 0065).
 - **One ServiceDefaults serves services and MAUI heads.** There is no separate MAUI project for it.
 - **The component library and the catalog are projects of their own**, under `src/Core/` and

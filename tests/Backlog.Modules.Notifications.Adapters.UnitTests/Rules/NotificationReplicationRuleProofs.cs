@@ -8,7 +8,7 @@ namespace Backlog.Modules.Notifications.Adapters.UnitTests.Rules;
 
 /// <summary>
 /// The proof of the Notifications reply rule the owner's half of the exchange,
-/// <see cref="NotificationReplication"/>, declares (local ADR 0078, local ADR 0079 §4): run with
+/// <see cref="NotificationReplication"/>, declares (local ADR 0085 §11, local ADR 0079 §4): run with
 /// its rule on and again knocked out, passing only when the knockout turns it red. The id is the
 /// invariant chapter's <c>rule:</c> in <c>.devbook/domain/notifications/domain.invariants.md</c>.
 /// </summary>

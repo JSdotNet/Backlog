@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-09-16
-related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/sync/context.md", ".devbook/domain/devbook/context.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/domain/devbook/features.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce"]
+related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/sync/context.md", ".devbook/domain/devbook/context.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/domain/devbook/features.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce"]
 c4: [backlog.desktop.devbook, backlog.cloud, backlog.cloudDb]
 ```
 
@@ -175,8 +175,8 @@ recorded.**
   lists the derived knowledge layer among the state that deliberately stays on
   the machine. A remark kept there is lost on the next generator run and can
   never leave the machine — the opposite of both requirements.
-- *A table in `backlog.db`.* Local ADR 0003's file already has three owners
-  (Tasks, Roadmap, Inbox) and local ADR 0006 warns that every added shape moves
+- *A table in `backlog.db`.* Local ADR 0086 §1's file already has three owners
+  (Tasks, Roadmap, Inbox) and local ADR 0086 §4 warns that every added shape moves
   the additive-bootstrapping mechanism towards its limit. A remark on a
   repository's chapter is Devbook's, not Tasks'.
 - *The devbook `annotation` fence.* The devbook convention has its own note —
@@ -368,7 +368,7 @@ Negative, and accepted:
   exchange's summary and offers its two resets; the annotation loop has neither
   a button nor a reset. Whoever adds them must copy the pending-flag mechanism
   `TaskSyncWorker` uses, not only the method.
-- **Not in the backup.** Local ADR 0010 backs up the database and only the
+- **Not in the backup.** Local ADR 0086 §14 backs up the database and only the
   database; the remark files under the storage folder are carried by a move
   and by replication, not by the backup.
 - **Emulator-only TTL blindness**, as for every tombstone here: expiry is

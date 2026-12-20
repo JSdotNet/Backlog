@@ -4,7 +4,7 @@ using Backlog.Modules.Work.Tasks.Services;
 namespace Backlog.Modules.Work.Tasks.UnitTests;
 
 /// <summary>
-/// Work's rule for a task copy from another device, read on its own (local ADR 0074 §3). The
+/// Work's rule for a task copy from another device, read on its own (local ADR 0085 §10). The
 /// exchange that routes copies to it is covered end to end in the Sync adapters' suite.
 /// </summary>
 public sealed class TaskReplicaPrecedenceTests

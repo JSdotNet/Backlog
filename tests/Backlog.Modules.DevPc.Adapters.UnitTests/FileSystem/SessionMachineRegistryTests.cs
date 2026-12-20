@@ -6,7 +6,7 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.DevPc.Adapters.UnitTests.FileSystem;
 
 /// <summary>
-/// Dev PCs' machines (local ADR 0073 §7): this device, and the machines the session
+/// Dev PCs' machines (local ADR 0085 §3): this device, and the machines the session
 /// records that arrived name. The failure this is about is a filter that can only ever
 /// empty the surface, so a machine is known exactly when there are records behind it.
 /// </summary>

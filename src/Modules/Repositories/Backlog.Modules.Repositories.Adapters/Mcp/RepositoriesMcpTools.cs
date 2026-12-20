@@ -5,7 +5,7 @@ namespace Backlog.Modules.Repositories.Adapters.Mcp;
 
 /// <summary>
 /// The Repositories context's MCP tool group, with the scope its one tool requires. Shipped from
-/// its adapters (local ADR 0074 §2); the channel composes it into the catalog.
+/// its adapters (local ADR 0085 §8); the channel composes it into the catalog.
 /// </summary>
 public static class RepositoriesMcpTools
 {

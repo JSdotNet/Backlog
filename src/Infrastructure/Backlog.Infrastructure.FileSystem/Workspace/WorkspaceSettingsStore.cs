@@ -119,7 +119,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
         TrayHintShown = settings?.Tray?.HintShown ?? false;
 
         // Absent, or a number that is not one of the offered periods, reads as the
-        // default (local ADR 0071 §6).
+        // default (local ADR 0086 §11).
         ChangeHistoryDays = ChangeHistoryRetention.Normalize(settings?.ChangeHistoryDays);
 
         ActivityCacheDirectory = Path.Combine(appData, ActivityCacheFolderName);
@@ -188,7 +188,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     public event Action? BackupChanged;
 
     /// <summary>How many days the change journal keeps a revision and its change
-    /// set (local ADR 0071 §6): one of <see cref="ChangeHistoryRetention.Offered"/>,
+    /// set (local ADR 0086 §11): one of <see cref="ChangeHistoryRetention.Offered"/>,
     /// <see cref="ChangeHistoryRetention.DefaultDays"/> until somebody chooses
     /// otherwise.</summary>
     public int ChangeHistoryDays { get; private set; }
@@ -389,7 +389,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     private const string SpendCacheFolderName = "spend-cache";
 
     /// <summary>The usage read log's file name. Stored, and Insights' usage read log
-    /// keeps the same literal (local ADR 0074 §6); its tests pin the two together.</summary>
+    /// keeps the same literal (local ADR 0085 §4); its tests pin the two together.</summary>
     private const string UsageReadsFileName = "usage-reads.json";
 
     private static string? Clean(string? path) => string.IsNullOrWhiteSpace(path) ? null : path.Trim();
@@ -419,7 +419,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// and autonomy records (local ADR 0081 §1). This list is the whole of what a
     /// move carries: anything else in the root is the person's and stays.</summary>
     /// <remarks>The tools catalog's and the Devbook stores' folders are written as the
-    /// literals their owners keep (local ADR 0074 §6), so this project sees no context;
+    /// literals their owners keep (local ADR 0085 §4), so this project sees no context;
     /// the DevPc and Devbook adapters' tests pin each to its owner's name.</remarks>
     public static IReadOnlyList<string> OwnedRootFolders { get; } =
     [
@@ -1019,7 +1019,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
 
     /// <summary>The scopes of <paramref name="scopes"/> the Unauthenticated row offers, once each,
     /// in <see cref="McpScopes.All"/>'s order. A row saved under a scope's old name (local ADR
-    /// 0073 §10) holds it under its new one.</summary>
+    /// 0085 §4) holds it under its new one.</summary>
     private static IReadOnlyList<string> OfferableUnauthenticated(IEnumerable<string?> scopes)
     {
         var held = McpScopes.Resolve(scopes.OfType<string>()).ToHashSet(StringComparer.Ordinal);

@@ -142,7 +142,7 @@ builder.Services.AddDesktopComposition(new DesktopCompositionOptions
     AzureMapsSettings = _ => CreateLocalDevelopmentAzureMapsSettingsStore(builder.Environment.ContentRootPath),
     // The desktop head's own tools adapter, configured to read the catalog and run
     // nothing: a browser session operates the pane without touching the machine.
-    // Dev PCs' Machine keys the per-PC folder (local ADR 0073 §7).
+    // Dev PCs' Machine keys the per-PC folder (local ADR 0085 §3).
     DevToolService = sp => DevToolService.CatalogOnly(
         sp.GetRequiredService<ITaskStore>(),
         sp.GetRequiredService<Backlog.Modules.DevPc.Abstractions.IMachineRegistry>().Current),
@@ -304,7 +304,7 @@ _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.Notifications.
 // so the listener hears there is no hub and the two-minute poll carries on alone.
 _ = app.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.Notifications.NotificationNudgeListener>();
 
-// And the backlog.db bootstrap (local ADR 0074 §6): every context's tables set up in one
+// And the backlog.db bootstrap (local ADR 0085 §4): every context's tables set up in one
 // order, in the background. Each store still sets its own up on open, so nothing waits on it.
 _ = app.Services.GetRequiredService<Backlog.Infrastructure.Sqlite.SqliteBootstrapWorker>();
 

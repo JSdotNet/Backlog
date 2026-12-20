@@ -23,7 +23,7 @@ namespace Backlog.Modules.Devbook.Adapters.FileSystem;
 public sealed class DevbookSubjectStateStore : IDevbookSubjectStateStore, IDevbookSyncDirectionStore, IRepositoryAliasKeyedStore, IJournalledDocumentStore
 {
     /// <summary>What <c>revisions.document_kind</c> calls a subject's state (local
-    /// ADR 0071 §2).</summary>
+    /// ADR 0086 §7).</summary>
     public const string DocumentKind = "devbook-subject";
 
     /// <summary>The folders whose Markdown the import reads, by the key the
@@ -67,7 +67,7 @@ public sealed class DevbookSubjectStateStore : IDevbookSubjectStateStore, IDevbo
     /// one-time import of the directions the Markdown states. None composed, none
     /// imported: the map holds what is set.</param>
     /// <param name="journal">Where each state's prior document is recorded before its
-    /// file is written (local ADR 0071 §2). None composed, nothing is journalled.</param>
+    /// file is written (local ADR 0086 §7). None composed, nothing is journalled.</param>
     public DevbookSubjectStateStore(
         Func<string> rootDirectory,
         TimeProvider? time = null,
@@ -180,7 +180,7 @@ public sealed class DevbookSubjectStateStore : IDevbookSubjectStateStore, IDevbo
         var written = 0;
         var importedAt = _time.GetUtcNow();
 
-        // One change set for the whole import (local ADR 0071 §2), rather than an
+        // One change set for the whole import (local ADR 0086 §7), rather than an
         // unknown writer's per document, unless the caller already named one.
         using var change = ChangeContext.BeginIfNone(ChangeActor.System, "Devbook import");
 
@@ -668,7 +668,7 @@ public sealed class DevbookSubjectStateStore : IDevbookSubjectStateStore, IDevbo
         return _journal?.Record(DocumentKind, id.ToString("D"), before is null ? null : Image(before), after?.UpdatedAt);
     }
 
-    // --- Restoring (local ADR 0071 §4) ----------------------------------------
+    // --- Restoring (local ADR 0086 §9) ----------------------------------------
 
     IReadOnlyCollection<string> IJournalledDocumentStore.DocumentKinds { get; } = [DocumentKind];
 

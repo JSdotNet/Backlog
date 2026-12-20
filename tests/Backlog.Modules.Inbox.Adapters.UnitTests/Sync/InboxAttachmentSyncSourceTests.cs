@@ -4,7 +4,7 @@ using Backlog.Modules.Sync.Abstractions.Services;
 namespace Backlog.Modules.Inbox.Adapters.UnitTests.Sync;
 
 /// <summary>
-/// The Inbox's attachment source over Sync's downloads (local ADR 0014; local ADR 0078 §3): the
+/// The Inbox's attachment source over Sync's downloads (local ADR 0014; local ADR 0085 §11): the
 /// bytes pass through, any failure but a gone blob passes through, and a gone blob is said in the
 /// words the person reads on the file row.
 /// </summary>

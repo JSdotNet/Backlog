@@ -128,8 +128,8 @@ public sealed class McpGrantDelegationTests : IDisposable
         Assert.Equal(["work:read"], _grants.Find(request.GrantId)!.Scopes);
     }
 
-    /// <summary>A granter or a worker still naming a Work scope by its old name (local ADR 0073
-    /// §10) grants and edits the new scope, and the old admin name is no more delegable.</summary>
+    /// <summary>A granter or a worker still naming a Work scope by its old name (local ADR 0085
+    /// §4) grants and edits the new scope, and the old admin name is no more delegable.</summary>
     [Fact]
     public async Task A_granter_naming_the_old_scope_names_grants_the_new_ones()
     {

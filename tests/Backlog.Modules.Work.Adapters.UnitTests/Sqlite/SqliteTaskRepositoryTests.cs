@@ -1352,7 +1352,7 @@ public sealed class SqliteTaskRepositoryTests : IDisposable
     /// instead, once, in place. Once a file is stamped the setup does not run
     /// again, so the row stands for a file last set up before the stamp existed —
     /// one that carries none. (A build that old writing into a file this one has
-    /// already stamped would leave its row unfixed; local ADR 0006 records that.)
+    /// already stamped would leave its row unfixed; local ADR 0086 §4 records that.)
     /// </summary>
     [Fact]
     public async Task A_row_written_with_the_retired_follow_up_type_reads_back_as_a_task()

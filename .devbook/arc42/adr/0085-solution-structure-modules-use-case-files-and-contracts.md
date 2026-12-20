@@ -1,0 +1,461 @@
+# ADR 0085: Solution structure: modules, use-case files and contracts
+
+```meta
+date: 2026-12-20
+related: [".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/guidelines/0006-application-layer.md", ".devbook/arc42/adr/guidelines/0009-frontend.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/09-architecture-decisions.md"]
+c4: [backlog.desktop, backlog.mobile, backlog.desktop.work, backlog.desktop.insights, backlog.desktop.repositories, backlog.desktop.devPc, backlog.desktop.sync]
+c4-touches: [backlog.desktop.brain, backlog.desktop.devbook, backlog.desktop.events, backlog.desktop.calendar, backlog.desktop.inbox, backlog.desktop.sessions, backlog.desktop.notifications, backlog.desktop.shell, backlog.desktop.mcp]
+```
+
+Backlog is a modular monolith with one module per bounded context. A module is its own
+project, a `.Contracts` project and a `.UI` project. Inside it a use case is one file, storage
+sits beside the use cases, and no technology reaches `Domain/`. Sync alone keeps its adapters
+in projects of their own.
+
+## Status
+
+```meta
+```
+
+Accepted, 2026-12-20, in plan `backlog-solution-refactor`. A **local** decision: it applies
+inherited ADRs 0003, 0005, 0006 and 0009 to this repository and keeps the differences it names.
+Every bare ADR number below means the local one.
+
+The bounded contexts (§1 to §3), the infrastructure rule (§9) and the Sync ports (§11) are
+built. The module's new inside is decided and arrives step by step:
+
+| Section | Today | Plan step that changes it |
+| --- | --- | --- |
+| §5 | Seven domain folders are named `DomainModels/` | `r1-domain-folders` |
+| §6 | A use case is a folder of several files, and only five modules have handlers | `pilot-tasks-use-case-files`, then each `wave3-*` step |
+| §7 | The contracts project is `.Abstractions` and holds service ports and shared DTOs | `pilot-work-contracts`, `pilot-tasks-drop-facades`, then each `wave3-*` step |
+| §8 | Storage, MCP and file-system code sit in an `.Adapters` project per module | `pilot-fold-work-adapters`, then each `wave3-*` step |
+| §12 | A handler runs undecorated | `r23-handler-pipeline`, `r11-domain-events`, `r26-unit-of-work` |
+
+Until its step lands, a module follows the *Today* column, and the tests of §13 hold it there.
+
+## Context
+
+```meta
+```
+
+This record merges ADR 0067 (module UI projects), 0073 (the bounded contexts redrawn), 0074
+(infrastructure by technology) and 0078 (Sync participant ports), and adds the solution refactor.
+
+**The boundaries hold; the inside of a module costs too much.** One change to a task passes a
+screen, a façade, a port, a handler, a shared DTO, a mapper and an adapter in another project.
+The façades add nothing to the handlers behind them, and one DTO serves several use cases, so
+none of them can change it alone.
+
+**Two earlier reasons have lapsed.** ADR 0074 kept technology out of the module project because
+inherited ADR 0003 forbade it there. The 2026-12-20 version puts storage inside the module and
+keeps only the domain clean. ADR 0074 also rejected folding the adapters for that same reason.
+
+**Sync is different in code.** `Backlog.Modules.Sync.Adapters` is the client half: HTTP clients,
+device keys and the push and pull loops of the desktop and the phone. It references Sync's
+contracts and the shared kernel, and neither Sync's domain nor SQLite. `Backlog.Modules.Sync`
+holds the service's domain, and only the cloud half references it: `Backlog.Modules.Sync.Api`
+and `Backlog.Modules.Sync.Api.Adapters`, on Cosmos DB, Blob Storage, Web PubSub and
+Notification Hubs.
+
+## Decision
+
+```meta
+```
+
+### 1. The bounded contexts
+
+```meta
+```
+
+| Subdomain | Contexts |
+| --- | --- |
+| Core | Capture, Inbox, Work, Brain, Devbook |
+| Supporting | Sessions, Insights, Repositories, Dev PCs, Events |
+| Generic | Sync, Notifications |
+| Not classified yet | Factory (ADR 0081), which has a module and no `domain/` chapter |
+
+- **Work** holds tasks, plans and goals, with **Task**, **Plan**, **Goal** and **Impediment**
+  as separate aggregates (ADR 0075 for the last two). A task owns its execution priority, a
+  plan its planning priority and sequence, and neither writes or derives the other's value.
+  Capacity belongs to Work: pace, the working week and day overrides.
+- **Insights** reads Work, Sessions, Repositories and Dev PCs, and owns no work. Team
+  monitoring and multi-repository scanning are dropped as ideas.
+- **Repositories** holds each repository's named environments, each with a launch link. A
+  destination with no repository sits in a no-repository group. In Sessions, *Environment*
+  means only where a session ran.
+- **Technology Stack is no context.** A repository's technologies and ratings live in the
+  devbook `tech/` folder, and the tools a machine must have in Dev PCs' catalog. Adoption
+  across repositories is a Repositories read through Devbook's reader.
+
+On the context map an arrow points from supplier to consumer, and an edge with nothing built
+behind it is dashed.
+
+### 2. Generic, composition and channel
+
+```meta
+```
+
+Sync, Notifications and the change journal ([ADR 0086 §7](0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#7-the-change-journal))
+are **generic**. The Calendar and the desktop shell are **compositions**, not contexts: they
+read contracts and own no state. The MCP server is a **channel**. The agent grants and scopes
+(ADRs 0058, 0059 and 0069) belong to it and not to a context.
+
+### 3. Who owns a shared thing
+
+```meta
+```
+
+- **Machine.** Dev PCs owns the **Machine**, over Sync's device identity. Insights and the
+  tools pane read it.
+- **Talk notes.** When an event is marked Harvested, each linked Talk note is written as a new
+  note in the Brain's inbox, the event links it by that Brain path, and the Inbox note is
+  archived. A path that `tend-brain` later files away shows as missing, and the person relinks
+  it. Events links only into Work and the Brain, and depends on the Inbox only for triage.
+- **The Devbook pane in the Brain.** `Backlog.Modules.Brain.UI` reaches it through
+  `Backlog.Modules.Devbook.Contracts.UI`, which publishes the pane mode, the atlas and Lobes,
+  the scope, and the chapter content, editor and parser. Brain.UI and Devbook.UI never
+  reference each other.
+
+### 4. Stored values and names
+
+```meta
+```
+
+**A context rename renames what it stored, once.** Feature-flag keys, settings files and keys,
+SQLite tables, sync document kinds and MCP tool names that carried an old context name are
+renamed. Each rename ships with a migration and a compatibility read of the old value, which
+stays until no paired device can still send it. A renamed MCP tool keeps its old name as an
+alias.
+
+**A code move renames nothing stored.** These are literal strings, named after what the owner
+stores, and they survive every project, folder and namespace move:
+
+- the SQLite tables in `backlog.db`
+- `devbook.db`, the `devbook-cache` folder and the other workspace file and folder names
+- the Cosmos containers
+- the replica document kinds, settings files, MCP tool names, the CNG key name and the
+  `HttpClient` names
+
+Two values derive from the assembly. The `generatedBy` stamp in `devbook.db` takes the assembly's
+name, and a schema resource keeps an explicit `LogicalName` in its project file.
+
+### 5. A module's projects
+
+```meta
+```
+
+| Project | Holds |
+| --- | --- |
+| `Backlog.Modules.<C>` | The domain, the use cases, the ports, the storage and adapters, one registration |
+| `Backlog.Modules.<C>.Contracts` | What other code sends to the module (§7) |
+| `Backlog.Modules.<C>.UI` | The module's screens, as a Razor class library |
+
+**Areas.** An area is one aggregate with its use cases, and a module with several areas gives
+each a folder. Work has `Tasks/`, `Plans/` and `Goals/`.
+
+```text
+Backlog.Modules.Work/
+├── Tasks/
+│   ├── Domain/            the aggregate, its rules and value objects
+│   ├── Storage/           repositories, read ports' SQL, mappings, DDL
+│   ├── CreateTask.cs      one file per use case
+│   └── ITaskRepository.cs
+├── Sync/                  a slice folder: the answer to one outside port
+└── WorkModuleRegistration.cs
+```
+
+**A domain folder is named `Domain/`** in every module.
+
+**The UI stays with its module.** A module's screens live in its own `.UI` project and register
+their surfaces there (ADR 0043). The shared components are `src/Core/Backlog.UI.Components`. The
+heads and shells under `src/App/` compose the module libraries, and the hosts under
+`src/Harness/` serve them in a browser. Only shell-wide chrome goes in a `src/App/` shell. This
+meets inherited ADR 0009's rule that the UI is its own app: no UI code is in an Api project.
+
+**Who references what:**
+
+| Project | May reference | Never |
+| --- | --- | --- |
+| `Backlog.Infrastructure.<Technology>` | `Backlog.SharedKernel`, other technology projects | any `Backlog.Modules.*` project |
+| `Backlog.Modules.<C>` | its own and other modules' `.Contracts`, technology projects | another module's implementation, any `.UI` |
+| `Backlog.Modules.<C>.Contracts` | `Backlog.SharedKernel` | its own module, any technology project |
+| `Backlog.Modules.<C>.UI` | its own module and `.Contracts`, other modules' `.Contracts`, technology projects | another module's implementation |
+| composition roots | every module they register | — |
+
+Sync differs, as §11 says. While a module still has an `.Adapters` project, that project
+references its module, the published surfaces and technology, and the module references neither.
+
+### 6. A use case is one file
+
+```meta
+```
+
+A use case is a `static class` named after it, in one file in its area's folder. It holds its
+`Command` or `Query`, its `Response`, its `Handler` and, where an agent calls it, its MCP `Tool`.
+A command or query that other code sends is declared in `.Contracts` instead (§7).
+
+- **A response per use case.** The handler builds its own `Response`. No use case returns
+  another's, and there is no `DataTransferObjects/` folder or mapper per aggregate.
+- **A query projects into its response.** It reads the columns it needs through a read port,
+  and loads no aggregate.
+- **No façade.** A screen, an MCP tool and another module inject `ICommandHandler<,>` or
+  `IQueryHandler<,>`. No service port such as `ITaskItems` sits in front of a handler.
+- **One registration.** `Add<C>Module` registers every handler under its interface, inside
+  the pipeline of §12.
+
+### 7. Contracts hold what callers send
+
+```meta
+```
+
+`Backlog.Modules.<C>.Contracts` is the renamed `.Abstractions` project. It holds:
+
+- **the commands and queries** other code sends, each with its response;
+- **`I…Spec` interfaces.** A domain behaviour that takes more than one data input takes one
+  spec, and the command implements it. The clock, ids and services stay separate parameters;
+- **wire records**, such as those of §11.
+
+Two things beside them stay. A rule several callers apply is published as a pure function, as
+the entry text parser (ADR 0002) and the pull request verdict (ADR 0042) are. Sync's participant
+ports are interfaces in Sync's contracts, because Sync and the owner both need them (§11).
+
+`Backlog.Modules.Devbook.Contracts.Database` and `.Contracts.UI` stay: each publishes a surface
+to one consuming layer.
+
+### 8. Storage and adapters sit in their module
+
+```meta
+```
+
+Each `.Adapters` project folds into its module. This replaces ADR 0074 §4's rule that a module
+sees no technology. A folder rule takes over the project's job: nothing under `Domain/` uses a
+SQLite, MCP, HTTP or file-system namespace.
+
+| Adapter | Where it sits |
+| --- | --- |
+| Repositories, read ports, mappings and bootstrap DDL | `<Area>/Storage/` |
+| An MCP tool | Its use case's file (§6) |
+| A port answered over a technology or another context | A slice folder named for what it does |
+| A replication port's answer | The owner's `Sync/` folder (§11) |
+
+- **The context that declares a port owns the join.** A join over another module's published
+  surface lives with the port's owner, never with the supplier, and references that module's
+  contracts only. A replication port is the exception: Sync declares it and the owner of the
+  data answers it.
+- **A module's tables are declared in the module that owns them.** No code touches another
+  module's table.
+- **The channel composes the MCP tools.** A module publishes its tools as one static
+  `McpToolSet`. `BacklogMcpTools` in `Backlog.Desktop.UI` lists every set once, so the desktop
+  listener and the web harness cannot list different tools. The module's registration adds no
+  tool, and `Backlog.Infrastructure.Mcp` keeps the host, the transport and the scope checks.
+
+Every module follows this but Sync.
+
+### 9. Infrastructure knows technology only
+
+```meta
+```
+
+A project under `src/Infrastructure/` is named `Backlog.Infrastructure.<Technology>`, for a
+storage engine, a protocol, an external service or a file format. It knows no bounded context:
+
+- **No reference to a module**, and no project, folder or namespace named after one.
+- **Only context-free code:** clients, connections and pooling, the bootstrap runner, file-store
+  primitives, and readers that return the technology's own model, such as a Claude transcript
+  or an RSS item.
+- **No module port.** The module answers its own ports (§8).
+
+A technology one context alone uses gets no project. Its code sits in that context until a
+second context needs it, as Roslyn does in Devbook.
+
+A workspace store whose contract one context alone reads belongs to that context. One that
+answers no module port stays in `Backlog.Infrastructure.FileSystem`, even when its name mentions
+a context:
+
+| Store | Why it stays |
+| --- | --- |
+| `ShowArchivedRepositories` | Answers the kernel's `IShowArchivedRepositories`, which Work's and the Inbox's screens and the shell's navigation store read |
+| `WorkingHoursSettingsStore` | Answers the kernel's `IWorkingHoursSettings`, which Work and Insights read |
+| `PullRequestDetailCache`, `ActivityListingCache`, `AiCreditUsageCache` | Answer the GitHub clients' own cache contracts, declared in `Backlog.Infrastructure.GitHub` |
+| `RepositoryAliasMapping`, `StoredPresence` | Parts of the shared workspace settings file `WorkspaceSettingsStore` keeps |
+| `FileMcpGrantStore`, `FileMcpAccessRequestStore`, `McpInstalledGrants` | The MCP channel's grant and access-request files, which no context owns |
+| `DeviceIdentityStore`, `AppFeatureSettingsStore` | Answer the host-wide kernel contracts `IDeviceIdentitySource` and `IAppFeatureSettings` |
+| `ShellWindowStore`, `ShellNavigationStore` | Keep the desktop shell's own window and navigation state |
+| `SyncedFolderDetector` | A file-system fact, which `WorkspaceSettingsStore` and the Brain's folder setup both use |
+
+An `InternalsVisibleTo` that names a module's project is not a reference. The rule allows it when
+the technology keeps a member for one door, as `Backlog.Infrastructure.GitHub` does for the
+replica half of its settings store.
+
+### 10. A rule belongs to its module
+
+```meta
+```
+
+A rule an adapter would decide sits in the module of the context it belongs to: which question
+to ask, when an alert is raised or ended, what becomes a task, which tool needs a refresh. The
+devbook chapter format, its parser and its write guard are Devbook's language and sit in
+`Backlog.Modules.Devbook`.
+
+An exchange rule stays in Sync. Picking one server copy per page is the exchange's own rule, as
+`TaskFeedMerge.Wins`, `AnnotationMergeOutcome` and `KnowledgeEventMergeOutcome` are. Whether that
+copy beats the local one is the owner's rule, behind its participant port (§11).
+
+### 11. Sync stays apart, and its ports carry the owner's decisions
+
+```meta
+```
+
+**Two halves, two projects beside the module.** `Backlog.Modules.Sync.Adapters` and
+`Backlog.Modules.Sync.Api.Adapters` stay projects, and `Backlog.Modules.Sync` references no
+`Backlog.Infrastructure.*` project. The halves share the contracts and nothing else. Folding the
+client half into `Backlog.Modules.Sync` would put the service's domain on every device, and the
+device key stores and sync loops in the cloud host.
+
+**The wire is the exchange's language.** A payload that crosses the wire, with its kind strings,
+attachment schemes and byte limits, lives in Sync's contracts, not in an owner's. The phone
+reads it there and references no owner. Type names may change. The JSON property names, kind
+strings and limits stay byte for byte, pinned by a round-trip test over a recorded payload.
+
+**One participant port per owning context,** named `I<Context>Replication`, declared in Sync's
+contracts and answered by the owner. Beside `ListChangedSince` and `Offer` it carries one
+operation per decision the owner makes, answered with an outcome the exchange can act on:
+
+| Stays in Sync (the exchange) | Behind the port (the owner) |
+| --- | --- |
+| Transport, watermarks, retries, ordering by server time, idempotency of a processed record, deleting a consumed server record | Whether an inbound record is accepted, refused or already settled, and why |
+| Device roster and pairing checks, the audit line for a refused device | Whether the sender may act on this item |
+| Picking one server copy per id | Whether that copy beats the local one |
+| Uploading bytes and reporting the upload | Which files belong to a push, and recording that they were sent |
+| Routing a feed record by its kind string | What a kind means and where it is stored |
+
+| Port | Owner | Exchanges |
+| --- | --- | --- |
+| `ITaskReplication` | Work | tasks, goals, impediments, iterations, My Day, roadmap |
+| `INotificationReplication` | Notifications | notifications |
+| `ISessionReplication` | Sessions | sessions, with the replica store and the replicated sources |
+| `IEventReplication` | Events | knowledge events, event attachments |
+| `INoteReplication` | Inbox | notes, inbox attachments |
+| `IGitHubSettingsReplication` | Repositories | the GitHub feed kinds |
+| `IAnnotationReplication`, `IDevbookSubjectReplication` | Devbook | remarks, subject states |
+| `IFactoryConfigurationReplication` | Factory | factory configurations |
+
+An owner that needs to start an exchange calls a trigger port Sync declares, such as
+`ISessionSyncTrigger`. So neither side's adapters reference the other's, and `Sync.Adapters`
+references no module but Sync.
+
+### 12. The handler pipeline
+
+```meta
+```
+
+One pipeline wraps every handler, whoever calls it. From outer to inner:
+
+| Step | What it does | Query |
+| --- | --- | --- |
+| Tracing | An activity and a log scope per call, with the rule id on a failure (ADR 0082) | yes |
+| Validation | Checks the attributes on the command or query | yes |
+| Errors | Turns an unexpected exception into a `Failure` | yes |
+| Unit of work | One connection and one transaction ([ADR 0086 §5](0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#5-one-unit-of-work-per-command)) | no |
+| Events | Handles the events the command raised, inside that transaction ([ADR 0086 §6](0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#6-domain-events)) | no |
+
+One small `Decorate` helper in `Backlog.SharedKernel` does the wiring. There is no mediator and
+no scanning library. An expected outcome stays a `Result` (ADR 0079 §3).
+
+### 13. The tests that hold the rules
+
+```meta
+```
+
+All of them are in `tests/Backlog.ArchitectureTests`.
+
+| Rule | Held today by | Added or changed by |
+| --- | --- | --- |
+| §5, §9: infrastructure references no module | `No_infrastructure_project_references_a_module_project` | — |
+| §9: nothing in infrastructure is named after a context | `No_infrastructure_project_folder_or_namespace_names_a_context` | — |
+| §9: the infrastructure graph has no cycle | `InfrastructureGraphTests` | — |
+| §5: a module never references another module | `A_module_never_references_another_module` | — |
+| §5, §7: contracts never reference their own module | `Abstractions_never_reference_their_own_module`, `Every_module_publishes_an_abstractions_project` | Renamed with `.Contracts` |
+| §5: a screen asks only published surfaces | `A_module_ui_asks_only_its_own_modules_published_surface`, `A_module_ui_may_take_an_adapter_but_never_another_modules_implementation` | — |
+| §5: a screen does no file or process I/O | `ModuleUiIoTests` | — |
+| §8, until a module is folded: no technology in the module | `A_module_references_neither_its_adapters_nor_a_technology`, `A_module_never_references_infrastructure`, `An_adapters_project_references_only_its_module_and_published_surfaces` | Each fold step narrows them |
+| §8: no technology namespace under `Domain/` | — | `pilot-fold-work-adapters` |
+| §5: no folder is named `DomainModels` | — | `r1-domain-folders` |
+| §6: a use-case class holds at most one handler, its result type is its own, and a tool calls one handler | — | `pilot-tasks-use-case-files` |
+| §6: no query handler depends on a write repository | — | `pilot-tasks-queries-project` |
+| §6: every handler resolves from its `Add<C>Module` | — | `r3-handler-registration` |
+| §11: Sync's client half references no module but Sync | `Sync_client_adapters_reference_no_module_but_sync` | — |
+| §11: `Backlog.Modules.Sync` references no `Infrastructure.*` | `A_module_references_neither_its_adapters_nor_a_technology` | Keeps holding for Sync after the folds |
+| §12: every handler resolves wrapped, in this order | — | `r23-handler-pipeline` |
+
+The context names these tests use are the folder names under `src/Modules/`, so a new context is
+covered with no change. An exception carries a written reason.
+
+## Why
+
+```meta
+```
+
+- **A use case is read and changed in one place.** Its input, its answer, its logic and its
+  tool sit in one file, and no other use case depends on its shape.
+- **A context is changed in one folder.** Its rules, storage, tools and screens all sit under
+  `src/Modules/<C>/`.
+- **The domain stays clean by a rule a test checks,** which costs less than a project per module.
+- **The phone stays small.** It reads Sync's wire records and takes no owner's code.
+
+## Rejected
+
+```meta
+```
+
+- **Keep one `.Adapters` project per module.** It held the technology out of the module while
+  inherited ADR 0003 asked for that. It now only splits one change over two projects.
+- **One `{Module}.Data.{Provider}` project per module and technology.** About thirty projects,
+  for no rule a folder test cannot hold.
+- **Fold Sync's adapters too.** §11 says what each host would then carry.
+- **A mediator.** A handler interface and one `Decorate` helper give the same pipeline.
+- **Move every module's UI into one project under `src/App/`.** It would undo the module-owned
+  surfaces of ADR 0043, and the tests would have to police folders inside one project.
+- **An owner's contracts project for the payloads the phone reads.** It puts an exchange format
+  in the owner and an owner reference on the phone.
+- **A replication port that only maps.** Sync would keep deciding replies and closures for the
+  owner.
+- **One port per feed kind.** Seven Work ports for one owner and one registration.
+- **Keep tasks and the roadmap as two modules under one context.** The adapters between them
+  were the evidence for the merge.
+- **Keep old context names in stored values.** A stored `roadmap` or `progress` token keeps the
+  old boundary alive in every database and feed.
+- **Keep a Talk note in the Inbox.** It breaks ADR 0054's one-home rule.
+
+## Consequences
+
+```meta
+```
+
+- **A module project references technology.** Only the folder test of §13 keeps it out of the
+  domain, so that test lands with the first fold.
+- **Both shapes live side by side** until the last `wave3-*` step. The *Status* table says which
+  one a module follows.
+- **A response is written per use case,** so similar records repeat instead of being shared.
+- **Adding a feed kind is an owner change plus a kind string.** Sync's adapters stay blind to
+  the owner.
+- **A device on an older build keeps sending an old token,** so each compatibility read of §4
+  stays until no paired device can carry it.
+- **A Talk note's link can break** when `tend-brain` files it, and the person relinks it.
+
+## History
+
+```meta
+```
+
+| Date | Change | Why |
+| --- | --- | --- |
+| 2026-12-20 | One record for the solution structure, merging ADRs 0067, 0073, 0074 and 0078. New: `Domain/` folders, one file per use case, `.Contracts`, no façades, a response per use case, the handler pipeline, and `.Adapters` folded into each module but Sync, which replaces 0074 §4. | Plan `backlog-solution-refactor`, after the inherited ADRs were imported again on 2026-12-20. |
+| 2026-12-03 | One participant port per owning context carries the owner's decisions, and the wire payloads live in Sync's contracts (was ADR 0078). Copy-ordering rules stay in Sync. | Sync still called five owners' services directly. |
+| 2026-12-03 | Goals merged into Work, reversing ADR 0073 §4 ([ADR 0075](0075-goals-merge-into-work-and-the-roadmap-draws-them.md)). | A goal is drawn and planned beside the work it holds. |
+| 2026-12-02 | Infrastructure by technology accepted: every exception list in `InfrastructureKnowsNoContextTests` is empty (was ADR 0074). §9's table of workspace stores was recorded. | The last move of plan `infra-by-technology`. |
+| 2026-12-02 | The task feed writes the plan under `work-plan`; desktop and phone still read `roadmap-plan`. | Every paired device runs a build that reads `work-plan`. |
+| 2026-11-27 | Infrastructure named by technology and one `.Adapters` project per context proposed (was ADR 0074). | Infrastructure should not know the boundary. |
+| 2026-11-26 | Eighteen contexts redrawn to thirteen: Work, Insights, Repositories and Goals; Technology Stack dissolved (was ADR 0073). Stored names renamed with a compatibility read: the table `roadmap_plan` to `work_plan`, the scopes `tasks:*` to `work:*`, the codes `progress.*` to `goals.*`, the tool `get_roadmap` to `get_planned_work`. | The boundary review of plan `boundary-redesign`. |
+| 2026-11-25 | Module-owned UI libraries composed by the apps under `src/App/` (was ADR 0067). | The difference from inherited ADR 0009 had no local decision. |

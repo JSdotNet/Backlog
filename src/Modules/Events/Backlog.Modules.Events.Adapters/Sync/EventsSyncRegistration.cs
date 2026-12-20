@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Events.Adapters.Sync;
 
 /// <summary>Events' half of the knowledge event exchange and of the attachment requests on the
-/// task exchange (local ADR 0078): what a head that composes <c>AddEventsModule()</c> registers
+/// task exchange (local ADR 0085 §11): what a head that composes <c>AddEventsModule()</c> registers
 /// beside <c>AddKnowledgeEventSyncClient</c> and <c>AddTaskSyncClient</c>.</summary>
 public static class EventsSyncRegistration
 {

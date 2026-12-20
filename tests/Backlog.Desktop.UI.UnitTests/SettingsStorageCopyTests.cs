@@ -16,7 +16,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// <para>
 /// This screen is the only place the app gives storage advice, and the advice it
 /// used to give - every entry is its own markdown file, so point this at a synced
-/// folder - stopped being true when local ADR 0003 made the store one SQLite
+/// folder - stopped being true when local ADR 0086 §1 made the store one SQLite
 /// database. Somebody followed it onto OneDrive, which cannot merge a binary
 /// file, and lost committed status edits to six conflicted copies. That is R9 in
 /// <c>.devbook/arc42/11-risks-and-technical-debt.md</c>, and its mitigation says the copy

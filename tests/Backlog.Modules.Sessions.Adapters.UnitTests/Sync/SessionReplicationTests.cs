@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Sessions.Adapters.UnitTests.Sync;
 
 /// <summary>
-/// The Sessions half of the session exchange (local ADR 0078): which of this machine's
+/// The Sessions half of the session exchange (local ADR 0085 §11): which of this machine's
 /// sessions the push may send and the record each goes as, where a pull's records are kept,
 /// and the pane's republish over Sync's trigger. The exchange's own tests in Sync's suite drive
 /// the same answer over a scripted wire.

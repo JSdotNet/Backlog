@@ -4,7 +4,7 @@ namespace Backlog.Modules.Sync.Abstractions.Services;
 
 /// <summary>
 /// The port the annotation exchange reads this device's remarks from and hands other devices'
-/// remarks to (local ADR 0074 §2), as <see cref="ITaskReplication"/> is for tasks. Devbook
+/// remarks to (local ADR 0085 §8), as <see cref="ITaskReplication"/> is for tasks. Devbook
 /// answers it in its adapters: the wire shape is mapped there, and which copy wins against the
 /// one this device holds is Devbook's rule. The exchange reduces a page to one copy per remark
 /// and never looks inside one.

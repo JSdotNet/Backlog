@@ -34,7 +34,7 @@ public readonly record struct MachineId(Guid Value)
 }
 
 /// <summary>
-/// One development PC, as Dev PC Management owns it (local ADR 0073 §7): built over
+/// One development PC, as Dev PC Management owns it (local ADR 0085 §3): built over
 /// Sync's device identity, so the box is the same machine to the tools pane, to
 /// Insights' filter and to a paired device.
 /// </summary>

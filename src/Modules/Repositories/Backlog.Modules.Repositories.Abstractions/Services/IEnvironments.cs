@@ -3,7 +3,7 @@ using Backlog.Modules.Repositories.Abstractions.Environments;
 namespace Backlog.Modules.Repositories.Abstractions.Services;
 
 /// <summary>
-/// The registry's named environments (local ADR 0073 §3): each registered repository's own and
+/// The registry's named environments (local ADR 0085 §1): each registered repository's own and
 /// the no-repository group's. Every edit is saved as it is made and answers null or the reason it
 /// was refused.
 /// </summary>

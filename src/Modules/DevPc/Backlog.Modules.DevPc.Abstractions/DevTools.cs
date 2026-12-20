@@ -881,7 +881,7 @@ public sealed record DevToolConfigurationPaths(string CatalogPath, string PcConf
 
     /// <summary>
     /// Where this machine's choices were kept before its folder was keyed by
-    /// <see cref="Machine"/> (local ADR 0073 §7): the folder named after the machine's
+    /// <see cref="Machine"/> (local ADR 0085 §3): the folder named after the machine's
     /// normalised name. Set only on paths keyed by a machine, and only where the two
     /// folders differ; <see cref="DevToolConfiguration.AdoptLegacyPcFolder"/> reads it.
     /// </summary>
@@ -889,7 +889,7 @@ public sealed record DevToolConfigurationPaths(string CatalogPath, string PcConf
 
     /// <summary>
     /// The default paths with the per-PC folder keyed by <paramref name="machine"/>'s
-    /// id rather than its name (local ADR 0073 §7), so a rename keeps the machine's
+    /// id rather than its name (local ADR 0085 §3), so a rename keeps the machine's
     /// choices and two machines sharing a name keep their own.
     /// </summary>
     public static DevToolConfigurationPaths CreateDefault(Machine machine, string? startPath = null, string? storageRootDirectory = null) =>
@@ -1005,7 +1005,7 @@ public static class DevToolConfiguration
     /// <summary>
     /// Copies the per-PC folder kept under the machine's name to its id, once
     /// (.devbook/domain/dev-pc-management/domain.invariants.md#invariant-per-pc-choices-follow-the-machine;
-    /// local ADR 0073 §7). Staged in a sibling and moved into place, so a reader never sees half a copy.
+    /// local ADR 0085 §3). Staged in a sibling and moved into place, so a reader never sees half a copy.
     /// </summary>
     /// <returns>The paths to use: <paramref name="paths"/> unless the copy failed.</returns>
     public static DevToolConfigurationPaths AdoptLegacyPcFolder(DevToolConfigurationPaths paths)

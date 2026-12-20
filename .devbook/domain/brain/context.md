@@ -4,7 +4,7 @@
 index: root
 type: context
 c4: [backlog.desktop.brain]
-related: [.devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md, .devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md, .devbook/arc42/05-building-block-view.md, .devbook/arc42/08-crosscutting-concepts.md]
+related: [.devbook/arc42/adr/0040-the-brain-is-its-own-bounded-context.md, .devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/arc42/05-building-block-view.md, .devbook/arc42/08-crosscutting-concepts.md]
 ```
 
 The Brain is one person's own notes: one devbook-shaped folder per user, outside every repository (local ADR 0026). It is also the scope of everything that person files against no repository (local ADR 0027). Its notes are [Knowledge Notes](domain.md#knowledge-note), organized under [areas](domain.md#para-category), linked to [Work](../work/domain.task.md#task) by id and, one way, into a repository's devbook. The person and their agent own its structure, as a repository owns its devbook.
@@ -68,7 +68,7 @@ It ships off, marked in development, while the Lobes atlas is finished. How a sw
 
 ## Over MCP
 
-This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) (local ADRs 0012, 0073 §6). The Brain is a scope on Devbook's groups instead: `repository: "#brain"` reads, captures into and lists the review dates of the Brain through [`DevbookTools`](../devbook/context.md#over-mcp). `DecisionTools` and `SyncDirectionTools` refuse the scope, since the Brain keeps no workflow state and no sync direction.
+This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) (local ADRs 0012, 0085 §2). The Brain is a scope on Devbook's groups instead: `repository: "#brain"` reads, captures into and lists the review dates of the Brain through [`DevbookTools`](../devbook/context.md#over-mcp). `DecisionTools` and `SyncDirectionTools` refuse the scope, since the Brain keeps no workflow state and no sync direction.
 
 The scope is `#brain`, not the empty string the shell stores (local ADR 0027 §5): no GitHub owner or name holds a `#`, and a configured repository line starting with one is a comment, so it matches no repository and is checked first. From outside, `#brain:<path from the Brain's root>` addresses a note; a plan's Knowledge Ref and a task's Devbook references may hold it (local ADR 0053), and it resolves for the Brain's owner only. `capture_note` writes source `manual` and answers the note's path. `list_brain_reviews` answers the notes whose `review` date has come, a value that is no date as a warning, and under `toArchive` each finished plan's project note still in the projects area (local ADR 0052 §5). An action an assistant hears goes through `capture_to_inbox`.
 
@@ -97,6 +97,6 @@ The mechanism behind each row, and the one-way rules, are [Strategic rules](../.
 |---|---|---|---|---|
 | [Inbox](../inbox/domain.md#inbox-item) | OHS + Published Language (Inbox = supplier) | Published event, `ItemTriaged` (knowledge route) | `.devbook/domain/inbox/domain.md#itemtriaged` | A Knowledge Note for each item routed **To Brain**. |
 | [Work](../work/domain.task.md#task) | Partnership | Reference read model plus bi-directional link | `.devbook/domain/brain/domain.md#cross-linking` | Counting the notes that name a task. |
-| [Events](../events/context.md) | One-way reference (Brain = supplier) | In-process write and read through adapters ([building block view](../../arc42/05-building-block-view.md#desktop-app)) | A note's path from the Brain's root; local ADR 0073 §8 | A Knowledge Note for each harvested Talk note, which never names the event. |
+| [Events](../events/context.md) | One-way reference (Brain = supplier) | In-process write and read through adapters ([building block view](../../arc42/05-building-block-view.md#desktop-app)) | A note's path from the Brain's root; local ADR 0085 §3 | A Knowledge Note for each harvested Talk note, which never names the event. |
 
 An item routed **To Brain** from the Inbox may be a capture or an Inbox note; the Brain treats them alike. A harvested Talk note arrives the same way, source `inbox`, its words unchanged. When `tend-brain` files it away from the inbox area, the event's link to its old path reads as missing, as any moved note's does.

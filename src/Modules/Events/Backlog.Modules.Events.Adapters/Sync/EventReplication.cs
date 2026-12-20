@@ -8,7 +8,7 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Events.Adapters.Sync;
 
 /// <summary>
-/// Events' answer to <see cref="IEventReplication"/> (local ADR 0078): a knowledge event or
+/// Events' answer to <see cref="IEventReplication"/> (local ADR 0085 §11): a knowledge event or
 /// series document mapped to Events' own replica shapes and handed to
 /// <see cref="IKnowledgeEventReplication"/>, whose rule decides whether a copy beats the local
 /// one, and an attachment request handed to <see cref="IEventAttachmentRequests"/> while the

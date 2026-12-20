@@ -8,7 +8,7 @@ using Microsoft.Data.Sqlite;
 namespace Backlog.Modules.Work.Adapters.Sqlite;
 
 /// <summary>
-/// The <c>tasks</c> table as the change journal reads and restores it (local ADR 0071 §2 and §4).
+/// The <c>tasks</c> table as the change journal reads and restores it (local ADR 0086 §7 and §9).
 /// A task reads as its entry text, the text the pane and <c>read_item</c> show. A restore saves the
 /// before-image through <see cref="ITaskRepository"/> after
 /// <see cref="Tasks.DomainModels.TaskItem.Supersede"/> stamps it later than the version it

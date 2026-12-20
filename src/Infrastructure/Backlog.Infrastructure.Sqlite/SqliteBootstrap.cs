@@ -4,7 +4,7 @@ namespace Backlog.Infrastructure.Sqlite;
 
 /// <summary>
 /// One owner's setup of its tables in <c>backlog.db</c>, registered by the adapter that
-/// owns them (local ADR 0074 §6): the schema definitions it opens with, in the order it
+/// owns them (local ADR 0085 §4): the schema definitions it opens with, in the order it
 /// sets them up. This project knows no owner; <see cref="SqliteBootstrapRunner"/> runs them all.
 /// </summary>
 /// <param name="Name">Who registered it, for a log line and a test.</param>
@@ -13,14 +13,14 @@ namespace Backlog.Infrastructure.Sqlite;
 /// <param name="Schemas">Its setup, a table before the triggers that journal it.</param>
 public sealed record SqliteBootstrap(string Name, int Order, IReadOnlyList<SqliteSchemaDefinition> Schemas)
 {
-    /// <summary>The shared change journal's own tables (local ADR 0071 §2), set up before
+    /// <summary>The shared change journal's own tables (local ADR 0086 §7), set up before
     /// any owner's: every journalled owner's triggers write into them.</summary>
     public const int JournalOrder = 0;
 }
 
 /// <summary>
 /// Runs every registered <see cref="SqliteBootstrap"/> against a database, in one known
-/// order (local ADR 0006, local ADR 0074 §6). Each setup is stamp-gated, so a second run
+/// order (local ADR 0086 §4, local ADR 0085 §4). Each setup is stamp-gated, so a second run
 /// changes nothing. A store still sets its own tables up on open, so a store used alone or
 /// a file swapped in under a running app stays right.
 /// </summary>

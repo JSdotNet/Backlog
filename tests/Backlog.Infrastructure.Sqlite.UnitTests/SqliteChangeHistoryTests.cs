@@ -9,7 +9,7 @@ using Backlog.Modules.Work.Adapters.Sqlite;
 namespace Backlog.Infrastructure.Sqlite.UnitTests;
 
 /// <summary>
-/// The change journal stays bounded (local ADR 0071 §6): a prune drops the revisions
+/// The change journal stays bounded (local ADR 0086 §11): a prune drops the revisions
 /// and change sets older than the cutoff and keeps the rest, and a clear drops all.
 /// </summary>
 [Collection(SqlitePoolClearingCollection.Name)]

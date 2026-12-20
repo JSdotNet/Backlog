@@ -5,7 +5,7 @@ using Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
 namespace Backlog.Mobile.UI.Notifications;
 
 /// <summary>
-/// A pushed notification as the phone reads it (local ADR 0039, local ADR 0078 decision Q1):
+/// A pushed notification as the phone reads it (local ADR 0039, local ADR 0085 §11 decision Q1):
 /// Sync's envelope (<see cref="NotificationPayload{TNotification}"/>) around the owner's
 /// <see cref="NotificationSnapshot"/>, read as every reader takes a snapshot
 /// (<see cref="NotificationSnapshot.WithOriginRead"/>).

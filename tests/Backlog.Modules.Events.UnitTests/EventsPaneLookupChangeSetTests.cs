@@ -5,7 +5,7 @@ namespace Backlog.Modules.Events.UnitTests;
 
 /// <summary>
 /// The background address look-up after a save writes under the change set that queued it
-/// (local ADR 0071 §2): the look-up's save moves the event's stamp, so filed anywhere else it
+/// (local ADR 0086 §7): the look-up's save moves the event's stamp, so filed anywhere else it
 /// would make restoring that write a conflict. A look-up nobody's write queued — Look up
 /// pending, or Look up now — is the system's own pass, never a fresh person set.
 /// </summary>
@@ -54,7 +54,7 @@ public sealed class EventsPaneLookupChangeSetTests : EventsPaneFixture
     /// <summary>A look-up waiting its turn serves every place change made before it starts,
     /// and records the address the last one set, so it files under that write's set: filed
     /// under the first, restoring the first would find no conflict and wipe the later
-    /// address (local ADR 0071 §4).</summary>
+    /// address (local ADR 0086 §9).</summary>
     [Fact]
     public async Task A_waiting_look_up_that_serves_a_later_place_change_saves_under_the_later_set()
     {

@@ -270,7 +270,7 @@ public sealed class DecisionTools(
     // Destructive: a removed note is a tombstone, gone from every panel. Idempotent:
     // a second call finds nothing resolved left and answers no ids. Only resolved
     // notes go, and the removal joins the caller's change set, so a restore brings
-    // them back (local ADR 0071).
+    // them back (local ADR 0086 §7).
     [McpServerTool(
         Name = RemoveResolvedNotes,
         Title = "Remove the resolved review notes at a devbook address",

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Devbook module - the Devbook context's own language and rules (local ADR 0074 §3):
+    Devbook module - the Devbook context's own language and rules (local ADR 0085 §10):
       Chapters/  Backlog.Modules.Devbook.Chapters - the chapter format: the Markdown
                  parser, the heading and block helpers, the chapter reference, the
                  sync reading and its import, and the write guard that says which

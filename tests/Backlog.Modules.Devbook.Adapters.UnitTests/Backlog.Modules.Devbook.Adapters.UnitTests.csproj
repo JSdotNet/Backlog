@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Devbook adapters' suite (local ADR 0074 §6): the database, its builder
+    The Devbook adapters' suite (local ADR 0085 §4): the database, its builder
     and readers, the Roslyn code index, fingerprints and scenarios. It holds the cross-language contract ADR 0004 names
     as this change's main risk: every database these tests read is created from
     the DDL in tools/devbook/devbook-schema.mjs, read from disk at test time,

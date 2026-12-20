@@ -617,7 +617,7 @@ public sealed class TrackerTools(
     /// otherwise the version read here before the entry. Null only on a port that keeps no versions,
     /// where the save is unpinned.
     /// </summary>
-    /// <remarks>Rule: local ADR 0071 §7 (a save built on an older <c>updated_at</c> is refused).</remarks>
+    /// <remarks>Rule: local ADR 0086 §12 (a save built on an older <c>updated_at</c> is refused).</remarks>
     private async Task<(TaskItemDto Entry, DateTimeOffset? Version)> ReadPinnedAsync(
         Guid id,
         DateTimeOffset? expectedUpdatedAt,

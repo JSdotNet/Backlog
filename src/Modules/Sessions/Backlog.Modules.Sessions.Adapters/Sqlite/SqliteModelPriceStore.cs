@@ -14,7 +14,7 @@ namespace Backlog.Modules.Sessions.Adapters.Sqlite;
 /// in Settings, one row per model in the <c>model_prices</c> table of the same
 /// <c>backlog.db</c> the <c>claude_api_requests</c> live in.
 /// <para>
-/// Created by idempotent DDL on every open (local ADR 0003). A rate is invariant decimal
+/// Created by idempotent DDL on every open (local ADR 0086 §1). A rate is invariant decimal
 /// text, not REAL, so 0.30 reads back as 0.30; an empty rate is NULL, unknown, never free.
 /// A save replaces the table whole, in one transaction, in the page's order.
 /// </para>

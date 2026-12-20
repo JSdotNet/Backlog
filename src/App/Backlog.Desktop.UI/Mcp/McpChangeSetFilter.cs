@@ -19,7 +19,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// A read-only tool, or a host without <see cref="McpChangeSets"/>, runs with none.
 /// </summary>
 /// <remarks>
-/// Decision: local ADR 0071 §3. Inside the audit filter for its correlation id, and last, so a
+/// Decision: local ADR 0086 §8. Inside the audit filter for its correlation id, and last, so a
 /// call a filter refuses opens no change set.
 /// </remarks>
 public static class McpChangeSetFilter

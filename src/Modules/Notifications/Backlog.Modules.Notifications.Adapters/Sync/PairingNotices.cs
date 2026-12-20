@@ -6,7 +6,7 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Notifications.Adapters.Sync;
 
 /// <summary>
-/// The Notifications context's answer to <see cref="IPairingNotices"/> (local ADR 0078, Q2): the
+/// The Notifications context's answer to <see cref="IPairingNotices"/> (local ADR 0085 §11, Q2): the
 /// pairing question and the not-refused alert published through <see cref="INotifications"/> as
 /// <see cref="PairingQuestion"/> words them, and every notification about an ended pairing
 /// closed with <see cref="SyncNotificationSubjects.EndedReason"/>. A head that composed no

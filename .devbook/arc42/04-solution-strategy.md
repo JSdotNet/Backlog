@@ -39,7 +39,7 @@ related: [".devbook/arc42/07-deployment-view.md#cloud-deployment-azure"]
 | YouTube / website / email fetching | Desktop workers | Keep external credentials off the cloud |
 | GitHub issue sync | Desktop (`gh` CLI / API) | Direct calls, no relay needed |
 | Full-text search | Desktop, over the devbook SQLite database in app storage | Fast local search, no cloud index cost |
-| Tasks / Devbook CRUD | Desktop local storage | Tasks live in `backlog.db` (local ADR 0003); devbook chapters stay markdown in their repository |
+| Tasks / Devbook CRUD | Desktop local storage | Tasks live in `backlog.db` (local ADR 0086 §1); devbook chapters stay markdown in their repository |
 | Sync coordination, webhook forwarding, push, PC registry | Cloud | Cross-device concerns only |
 
 ## Technology Choices

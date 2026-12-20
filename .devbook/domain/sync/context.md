@@ -288,7 +288,7 @@ Its key and where a person's choice is kept are [Sync and Notifications adapters
 
 ## Over MCP
 
-This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) (local ADRs 0012, 0073 §6). The sync service runs a `/mcp` endpoint of its own for the claude.ai connector, apart from this channel: it files a capture on the replica, and the desktop picks it up at its next sync (local [ADR 0058 §8](../../arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#8-a-remote-agent-reaches-backlog-through-oauth-21-on-the-sync-service)).
+This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) (local ADRs 0012, 0085 §2). The sync service runs a `/mcp` endpoint of its own for the claude.ai connector, apart from this channel: it files a capture on the replica, and the desktop picks it up at its next sync (local [ADR 0058 §8](../../arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md#8-a-remote-agent-reaches-backlog-through-oauth-21-on-the-sync-service)).
 
 ## Interfaces
 

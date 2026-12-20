@@ -180,7 +180,7 @@ public sealed class SqliteTaskViewStoreTests : IDisposable
         Assert.Equal("pos:41", new SqliteTaskViewStore(_path).ReadCursor());
     }
 
-    /// <summary>Local ADR 0073 §10: a phone upgraded from a build that kept the plan in
+    /// <summary>Local ADR 0085 §4: a phone upgraded from a build that kept the plan in
     /// <c>roadmap_plan</c> reads it on from <c>work_plan</c>, and keeps its cursor — the
     /// plan was never folded away, so there is nothing to pull again.</summary>
     [Fact]

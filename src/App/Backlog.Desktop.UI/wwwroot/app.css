@@ -4630,7 +4630,7 @@ h1, h2, h3 {
     margin: 0;
 }
 
-/* --- Settings · a repository's environments (local ADR 0073 §3) ------------ */
+/* --- Settings · a repository's environments (local ADR 0085 §1) ------------ */
 
 /* One row per environment: its name and marks, the link it opens, the hints
    that say how to reach it, then its acts. A list rather than a table: an
@@ -6645,7 +6645,7 @@ a.pull-request-detail-checks__name:hover {
     font-size: var(--font-size-sm);
 }
 
-/* The Changes view (local ADR 0071): the change journal read back, one column that
+/* The Changes view (local ADR 0086 §7): the change journal read back, one column that
    scrolls on its own, its title row beside Refresh. */
 .changes-view {
     display: flex;

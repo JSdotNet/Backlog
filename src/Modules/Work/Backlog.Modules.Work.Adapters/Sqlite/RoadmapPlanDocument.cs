@@ -122,7 +122,7 @@ internal sealed record RoadmapItemDocument
     /// ruling 5). Omitted once a person has placed it, so a hand-made item costs no
     /// key. Additive for the reason <see cref="Tag"/> is: a document written before
     /// imports placed anything has no key, and every item in it reads as placed by a
-    /// person — which is what each of them was. No version bump, per ADR 0006.</summary>
+    /// person — which is what each of them was. No version bump, per ADR 0086 §4.</summary>
     public string? PlacedByImport { get; init; }
 
     /// <summary>Whether a person fixed where this item ends, overriding the forecast for
@@ -131,7 +131,7 @@ internal sealed record RoadmapItemDocument
     /// a bool. The name is spelled out rather than left to the camelCase policy: it is
     /// persisted and synced, and a renamed property would silently read every pin as
     /// unset. Additive, absent means false — an older document has no pins — so no
-    /// version bump, per ADR 0006.</summary>
+    /// version bump, per ADR 0086 §4.</summary>
     [JsonPropertyName("endPinned")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool EndPinned { get; init; }
@@ -141,7 +141,7 @@ internal sealed record RoadmapItemDocument
     /// name is spelled out for the reason <see cref="EndPinned"/>'s is: it is persisted and
     /// synced, and a renamed property would silently reopen every completed item. Additive,
     /// absent means open — an older document completed nothing — so no version bump, per
-    /// ADR 0006.</summary>
+    /// ADR 0086 §4.</summary>
     [JsonPropertyName("completedOn")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public DateOnly? CompletedOn { get; init; }
@@ -151,7 +151,7 @@ internal sealed record RoadmapItemDocument
     /// item costs no key. Spelled out for the reason <see cref="CompletedOn"/>'s name is: it
     /// is persisted and synced on the task feed with the whole document (ADR 0018), and a
     /// renamed property would silently take every plan off My Day. Additive, absent means
-    /// on none, so no version bump, per ADR 0006 — and an older build keeps the key it does
+    /// on none, so no version bump, per ADR 0086 §4 — and an older build keeps the key it does
     /// not read, because a replica copy is stored verbatim.</summary>
     [JsonPropertyName("myDayOn")]
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]

@@ -1,7 +1,7 @@
 # ADR 0003: Solution structure
 
 ```meta
-related: [".devbook/arc42/05-building-block-view.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md", ".devbook/arc42/adr/0074-infrastructure-is-organised-by-technology-never-by-context.md", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/05-building-block-view.md", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/09-architecture-decisions.md"]
 ```
 
 Inherited from the organization's app-defaults ADR 0003 (as of 2026-12-20,
@@ -49,7 +49,7 @@ main project has `<C4Tags>` ([0014](0014-generated-c4-model.md)).
   `Backlog.Modules.<Context>` project, an `.Abstractions` project that publishes its contracts, and
   an `.Adapters` project.
 - Work is split into areas, `Tasks/`, `Plans/` and `Goals/`, each with its own domain, features and
-  repository ports (local ADR 0073 §1, local ADR 0075).
+  repository ports (local ADR 0085 §1, local ADR 0075).
 - Capture, Inbox, Repositories, Sync and Work group their handlers by feature, one folder per use case
   under `Features/`.
 - The boundaries are tests, not review alone: `ModuleBoundaryTests`, `ModuleSurfaceTests`,
@@ -60,17 +60,17 @@ main project has `<C4Tags>` ([0014](0014-generated-c4-model.md)).
 **Deviations**, kept on purpose:
 
 - **Sync keeps `Backlog.Modules.Sync.Adapters` as a project of its own.** One module serves two kinds
-  of host. `Sync.Adapters` is the client half, for the desktop and phone, whose stores are SQLite.
-  `Sync.Api.Adapters` is the cloud half, on Cosmos DB. One project would make each host carry the
-  other's providers.
+  of host. `Sync.Adapters` is the client half, for the desktop and phone: it calls the sync service
+  and references only Sync's contracts and the shared kernel. `Sync.Api.Adapters` is the cloud half,
+  on Cosmos DB. One project would make each host carry the other's providers (local ADR 0085 §11).
 - **Each module carries a `.UI` project**, Repositories excepted
-  ([local ADR 0067](../0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md)).
+  ([local ADR 0085 §5](../0085-solution-structure-modules-use-case-files-and-contracts.md)).
   Module screens render in the desktop process, so a module publishes its Razor components and shell
   surfaces beside its contracts.
 - **Modules sit under `src/Modules/`**, not at the top of `src/`. Fourteen contexts beside `App`,
   `Aspire`, `Core`, `Harness` and `Infrastructure` would make a flat `src/` unreadable.
 - **`src/Infrastructure/` is a folder the decision does not name.** It holds technology projects that
-  know no context and that the modules' adapters are written over (local ADR 0074 §1).
+  know no context and that the modules' adapters are written over (local ADR 0085 §9).
 - **Rules several callers apply sit in the contracts project** as pure functions, although the
   decision keeps logic out of it. `EntryTextParser` is there because the entry text format is the
   published contract (local ADR 0002), and `PullRequestVerdict.Of` and its siblings because three

@@ -106,7 +106,7 @@ namespace Backlog.Desktop.Composition;
 /// </summary>
 /// <remarks>
 /// Shared so a test starting the web harness puts the MAUI head's registrations in front of
-/// provider validation; nothing asks which head it runs in. Decision: local ADR 0067.
+/// provider validation; nothing asks which head it runs in. Decision: local ADR 0085 §5.
 /// </remarks>
 public static partial class DesktopCompositionRegistration
 {
@@ -199,7 +199,7 @@ public static partial class DesktopCompositionRegistration
             configuration: options.Configuration?.GetSection(SpecManagerOptions.SectionName));
 
         services.AddRoadmapModule();
-        // Where the task and the plan meet inside Work (local ADR 0073 §1), after both
+        // Where the task and the plan meet inside Work (local ADR 0085 §1), after both
         // halves of the module so the scoped ports the joins capture exist.
         services.AddWorkJoins();
 
@@ -212,7 +212,7 @@ public static partial class DesktopCompositionRegistration
         // put behind it below, once AddGitHub() and AddWorkspaceCaches() have run.
         services.AddRepositoriesModule();
         // An environment's command runs in a console window of its own on this machine,
-        // in place of the module's refusal (local ADR 0073 §3).
+        // in place of the module's refusal (local ADR 0085 §1).
         services.Replace(ServiceDescriptor.Singleton<IEnvironmentCommandRunner, ConsoleEnvironmentCommandRunner>());
 
         // Notifications (local ADR 0039): this desktop owns what it publishes, kept in the
@@ -246,7 +246,7 @@ public static partial class DesktopCompositionRegistration
         // The MCP ask tool's questions: the asking session polls get_answer, so its handler
         // only takes the answer, which stops the startup pass replaying it on every start.
         services.AddNotificationAnswerHandler<McpNotificationAnswers>();
-        // An agent's restore proposal (local ADR 0071 §5): Restore shows the Changes view on
+        // An agent's restore proposal (local ADR 0086 §10): Restore shows the Changes view on
         // the change set's confirmation panel, which still asks; Keep does nothing.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<INotificationAnswerHandler, RestoreProposalAnswers>(sp => new RestoreProposalAnswers(
             sp.GetRequiredService<MainWindowSurfaces>(),
@@ -365,12 +365,12 @@ public static partial class DesktopCompositionRegistration
         // state: one record per tool call, written by the call filter both hosts install.
         services.AddSingleton<IMcpAuditLog>(_ => new SqliteMcpAuditLog(options.McpAuditLogPath));
         services.AddSingleton<BackupWorker>();
-        // The change journal's daily prune and its clear action (local ADR 0071 §6),
+        // The change journal's daily prune and its clear action (local ADR 0086 §11),
         // over the same workspace settings and clock.
         services.AddSingleton<ChangeHistoryWorker>();
         // The checkpoint the MCP server takes before an agent's write (AgentCheckpointFilter):
         // a folder beside backlog.db, following the root as the stores it copies do, and
-        // holding the per-user settings files the change journal leaves out (local ADR 0071 §8).
+        // holding the per-user settings files the change journal leaves out (local ADR 0086 §13).
         services.AddSingleton(sp => new AgentCheckpoints(
             () => sp.GetRequiredService<WorkspaceSettingsStore>().RootDirectory,
             sp.GetService<TimeProvider>(),
@@ -386,13 +386,13 @@ public static partial class DesktopCompositionRegistration
         services.AddSyncClient(SyncServiceAddress);
         services.AddTaskSyncClient(SyncServiceAddress);
         // Work's half of it: the task store above, mapped to and from the feed's documents
-        // behind ITaskReplication (local ADR 0074 §2).
+        // behind ITaskReplication (local ADR 0085 §8).
         services.AddWorkSync();
         // The Inbox's half: captures and notes, and the files they name, behind
-        // INoteReplication and over ISyncAttachmentDownloads (local ADR 0078).
+        // INoteReplication and over ISyncAttachmentDownloads (local ADR 0085 §11).
         services.AddInboxSync();
         // Events' half: knowledge events and series, and the phone's attachment requests, behind
-        // IEventReplication (local ADR 0078). Asked by the knowledge event exchange too.
+        // IEventReplication (local ADR 0085 §11). Asked by the knowledge event exchange too.
         services.AddEventsSync();
         // Where the owner signs in to register this desktop as a first device or to
         // recover (local ADR 0058 §1): the person's own browser, back to a loopback.
@@ -461,7 +461,7 @@ public static partial class DesktopCompositionRegistration
         services.AddCalendarSurface();
         services.AddRoadmapSurface();
         services.AddGoalsSurface();
-        // The change journal read back (local ADR 0071): a view the shell's own
+        // The change journal read back (local ADR 0086 §7): a view the shell's own
         // project draws, since no module owns the journal.
         global::Backlog.Desktop.UI.Changes.ChangesSurfaceRegistration.AddChangesSurface(services);
         services.AddDevbookSurface();
@@ -690,12 +690,12 @@ public static partial class DesktopCompositionRegistration
         // after the readers they push from; both answer to the same Sync switch as
         // the task loop.
         services.AddSessionSyncClient(SyncServiceAddress);
-        // Sessions' half of it (local ADR 0078): which sessions go and as what, the records
+        // Sessions' half of it (local ADR 0085 §11): which sessions go and as what, the records
         // pulled from the feed — kept in the same per-installation folder as the exchange's
         // progress — and the sources that show them.
         services.AddSessionsSync(options.SessionSyncFolder);
         services.AddAnnotationSyncClient(SyncServiceAddress);
-        // Devbook's half of it (local ADR 0074 §2): the remark mapping and its rule.
+        // Devbook's half of it (local ADR 0085 §8): the remark mapping and its rule.
         services.AddDevbookSync();
         // And devbook subject state, the annotations' sibling: the states the panels and
         // the MCP tools set travel to this person's other desktops on the same switch.
@@ -717,7 +717,7 @@ public static partial class DesktopCompositionRegistration
         // through its own scope rather than the window's rows. Each port is asked for per
         // push, so one this head did not compose leaves its notifications not known.
         services.AddSingleton<INotificationRepositorySource>(PublishedNotificationRepositories.Compose);
-        // Notifications' half of it (local ADR 0078): what each notification is pushed as, its
+        // Notifications' half of it (local ADR 0085 §11): what each notification is pushed as, its
         // screenshots, the owner check and the reply gate behind INotificationReplication, the
         // pairing questions behind IPairingNotices, and the screenshot files the centre draws.
         services.AddNotificationsSync();
@@ -738,7 +738,7 @@ public static partial class DesktopCompositionRegistration
         services.AddAgentActivitySource();
 
         // Dev PCs' machines: this device and the machines Sessions' records name, read by
-        // the Insights filter and, for this device, by the tools pane (local ADR 0073 §7).
+        // the Insights filter and, for this device, by the tools pane (local ADR 0085 §3).
         services.AddDevPcAdapters();
 
         return services;
@@ -849,7 +849,7 @@ public static partial class DesktopCompositionRegistration
                 () => sp.GetRequiredService<WorkspaceSettingsStore>().RootDirectory,
                 folders: sp.GetRequiredService<IDevbookFolderSource>(),
                 journal: sp.GetService<IDocumentRevisionJournal>()));
-        // Journalled beside backlog.db (local ADR 0071 §2), so a restore writes a remark
+        // Journalled beside backlog.db (local ADR 0086 §7), so a restore writes a remark
         // back through this store.
         services.AddSingleton<IJournalledDocumentStore>(sp => sp.GetRequiredService<DevbookAnnotationStore>());
         services.AddSingleton<IDevbookAnnotationStore>(sp =>
@@ -857,7 +857,7 @@ public static partial class DesktopCompositionRegistration
                 sp.GetRequiredService<DevbookAnnotationStore>(),
                 sp.GetService<INotifications>,
                 sp.GetService<ILogger<RemarkNotificationStore>>()));
-        // Devbook's rule for a remark another device changed (local ADR 0074 §3): the
+        // Devbook's rule for a remark another device changed (local ADR 0085 §10): the
         // annotation exchange hands each copy here, and it is written through the store above
         // only when it is a later version.
         services.AddSingleton<IDevbookAnnotationReplication>(sp =>

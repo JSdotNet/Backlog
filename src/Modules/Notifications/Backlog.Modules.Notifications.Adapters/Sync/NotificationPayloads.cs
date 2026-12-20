@@ -8,7 +8,7 @@ namespace Backlog.Modules.Notifications.Adapters.Sync;
 
 /// <summary>
 /// Between the owner's <see cref="NotificationSnapshot"/> and the sync exchange's wire, in both
-/// directions (local ADR 0039, local ADR 0078): the Notifications context's half of the
+/// directions (local ADR 0039, local ADR 0085 §11): the Notifications context's half of the
 /// notification exchange. The envelope — <see cref="NotificationPayload{TNotification}"/>, the
 /// rejections, the repository, the attachment references — is Sync's published language; what
 /// goes in it, the preview, the wire state and which refusal is which reason are decided here.

@@ -240,7 +240,7 @@ A note the event points at, of one of two kinds:
   its path from the Brain's root, as `ItemTriaged.note_path` names it.
 - **Talk**: an Inbox [note](../inbox/domain.md#note), named by its id, until the
   event is harvested. The [Harvest Task Policy](#harvest-task-policy) then writes
-  it into the Brain and puts a Brain link in its place (local ADR 0073 §8).
+  it into the Brain and puts a Brain link in its place (local ADR 0085 §3).
 
 The link also keeps the note's title as it read when linked, or none when it had none. The phone shows a
 Brain note by that title only, because it cannot see the Brain. A Brain note moved
@@ -318,7 +318,7 @@ request untouched until the flag is on.
 
 ```meta
 type: domain-service
-related: [.devbook/domain/events/domain.invariants.md#harvest-task-policy, .devbook/domain/events/features.md#harvest-task, .devbook/domain/events/requirements.md#harvest-task, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md, .devbook/domain/brain/domain.md#knowledge-note]
+related: [.devbook/domain/events/domain.invariants.md#harvest-task-policy, .devbook/domain/events/features.md#harvest-task, .devbook/domain/events/requirements.md#harvest-task, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/domain/brain/domain.md#knowledge-note]
 ```
 
 ```mermaid
@@ -347,7 +347,7 @@ its Harvest [Event Task Link](#event-task-link). Marking the event Harvested
 [raises no notification](requirements.md#requirement-the-harvest-raises-no-notification).
 
 Marking the event Harvested also gives each Talk note one home, the Brain (local
-ADR 0073 §8, ADR 0054), as
+ADR 0085 §3, ADR 0054), as
 [the requirement](requirements.md#requirement-harvested-files-the-talk-notes-into-the-brain) says. A note is
 open in the Inbox while Unprocessed or Deferred. It is written through the Brain's
 note writer, as To Brain writes one, and its [Note Link](#note-link) becomes a Brain

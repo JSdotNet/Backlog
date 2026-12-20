@@ -50,7 +50,7 @@ public class DevbookBuilderParityTests : IDisposable
         Assert.True(Rows(app, "chapter", "id").Count > 500, "this repository's corpus came out nearly empty");
 
         // `meta` is left out of the comparison, so the one stamp each writer signs is
-        // checked here: the app's names the assembly that built it (local ADR 0074 §6),
+        // checked here: the app's names the assembly that built it (local ADR 0085 §4),
         // the Node writer's names its script.
         Assert.Equal(typeof(DevbookDatabaseBuilder).Assembly.GetName().Name, Meta(app, DevbookDatabaseSchema.GeneratedByKey));
         Assert.Equal("Backlog.Modules.Devbook.Adapters", DevbookDatabaseBuilder.GeneratedBy);

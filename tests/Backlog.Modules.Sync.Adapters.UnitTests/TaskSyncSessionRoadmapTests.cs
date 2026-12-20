@@ -83,7 +83,7 @@ public sealed class TaskSyncSessionRoadmapTests
         Assert.Equal(Morning.AddMinutes(5), state.Current.DocumentWatermark(RoadmapReplicaDocuments.WrittenPlanType));
     }
 
-    /// <summary>Local ADR 0073 §10, the second step: the push mark is keyed by the written
+    /// <summary>Local ADR 0085 §4, the second step: the push mark is keyed by the written
     /// token, so a device that last sent the plan under <c>roadmap-plan</c> has no mark under
     /// <c>work-plan</c> and sends the unchanged plan once more under the new token — and
     /// then not again.</summary>

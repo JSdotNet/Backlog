@@ -122,7 +122,7 @@ has shipped and the feature leaves `DEV`.
 
 ## Over MCP
 
-Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0073 §6).
+Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0085 §2).
 
 - `SessionTools`: `list_sessions`.
 - `SurfaceTools`: the delivery surface, `start_run`, `update_stage`, `set_run_context`, `record_prompt`, `get_run`, `list_runs`, `finish_run` and `open_dashboard`.

@@ -145,7 +145,7 @@ internal static class Annotations
         new(change, deviceId, serverTimestamp);
 }
 
-/// <summary>Devbook's answer to the annotation exchange (local ADR 0074 §2), over a test store.</summary>
+/// <summary>Devbook's answer to the annotation exchange (local ADR 0085 §8), over a test store.</summary>
 internal static class AnnotationReplicationDoubles
 {
     public static Backlog.Modules.Devbook.Adapters.Sync.AnnotationReplication Over(InMemoryDevbookAnnotationStore store) =>

@@ -4,7 +4,7 @@ namespace Backlog.Modules.Sync.Abstractions.Services;
 
 /// <summary>
 /// The port the devbook subject exchange reads this device's subject states from and hands
-/// other devices' states to (local ADR 0074 §2), as <see cref="IAnnotationReplication"/> is for
+/// other devices' states to (local ADR 0085 §8), as <see cref="IAnnotationReplication"/> is for
 /// remarks. Devbook answers it in its adapters: the wire shape is mapped there, and whether an
 /// arriving state can be filed, and whether it replaces the one this device holds, is Devbook's
 /// rule. The exchange reduces a page to one copy per subject and never looks inside one.

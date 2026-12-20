@@ -125,7 +125,7 @@ internal sealed record NotificationDocument(
         AcknowledgedFromDeviceId);
 
     /// <summary>A task subject stored under the context it carried before Tasks and Roadmap
-    /// Planning merged into Work reads under the new one (local ADR 0073 §10), so closing a
+    /// Planning merged into Work reads under the new one (local ADR 0085 §4), so closing a
     /// task's notifications, the startup probe and the repository filing all find it. The
     /// row is rewritten under the new context the next time it is saved.</summary>
     private static NotificationSubject? CurrentSubject(NotificationSubject? subject) =>

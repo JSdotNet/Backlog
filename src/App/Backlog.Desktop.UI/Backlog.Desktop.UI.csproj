@@ -139,7 +139,7 @@
          makes never gaining one its stated rule. -->
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
     <!-- Each context's MCP tool group ships from its adapters' Mcp/ folder (local ADR
-         0074 §2); Mcp/BacklogMcpTools composes their sets into the channel's catalog. -->
+         0085 §8); Mcp/BacklogMcpTools composes their sets into the channel's catalog. -->
     <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
     <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications.Adapters\Backlog.Modules.Notifications.Adapters.csproj" />
     <ProjectReference Include="..\..\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />

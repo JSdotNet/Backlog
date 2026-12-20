@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-10
-related: [".devbook/arc42/adr/0010-backup-is-the-database-committed-to-a-repository.md", ".devbook/arc42/11-risks-and-technical-debt.md#technical-debt"]
+related: [".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/11-risks-and-technical-debt.md#technical-debt"]
 severity: high
 ```
 
@@ -12,7 +12,7 @@ severity: high
 ```
 
 **Identified** — 2026-12-10, while scoping how to keep the request log out of the backup
-(local ADR 0010, History, 2026-12-10). No remedy is built yet; a flow-code run takes it.
+(local ADR 0086 §14, History, 2026-12-10). No remedy is built yet; a flow-code run takes it.
 
 ## The debt
 
@@ -42,7 +42,7 @@ The PUT needs that `sha` to replace an existing file: "Required if you are updat
 (same page, "Create or update file contents").
 
 Every realistic backup copy is between 1 and 100 MB: today's 83.1 MiB copy, and the
-3.1 MiB copy that local ADR 0010's proposal would leave. The docs do not say what GitHub
+3.1 MiB copy that local ADR 0086 §14's proposal would leave. The docs do not say what GitHub
 answers there, so the lookup rests on undocumented behaviour.
 
 ## Impact

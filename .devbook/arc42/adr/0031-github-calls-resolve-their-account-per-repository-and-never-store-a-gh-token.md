@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-10-15
-related: [".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/tech/desktop.md#github-cli", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization"]
+related: [".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/tech/desktop.md#github-cli", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization"]
 c4: [backlog.desktop, github, claude]
 c4-touches: [backlog.desktop.sessions]
 ```
@@ -169,7 +169,7 @@ the source still reads the two default folders.
 ```
 
 The new fields (`account` on a registry row, `accounts` in `github.json`, the
-Claude account list) follow ADR 0006's discipline by convention: each one is
+Claude account list) follow ADR 0086 §4's discipline by convention: each one is
 added, idempotent and unversioned. An unbound workspace writes a registry
 byte-identical to the one it had before. A repository's existing token is not
 turned into an account, because the login it belongs to is unknown.

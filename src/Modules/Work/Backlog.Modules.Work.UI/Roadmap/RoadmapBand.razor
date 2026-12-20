@@ -503,7 +503,7 @@
     {
         try
         {
-            // The projection's own pass, not a person's gesture (local ADR 0071 §3), so it
+            // The projection's own pass, not a person's gesture (local ADR 0086 §8), so it
             // always opens a system set of its own. Joining a current one would file the
             // plan under the task write that happened to trigger it, and restoring that
             // gesture would then take back the roadmap's keeping up.
@@ -1462,7 +1462,7 @@
 
     /// <summary>
     /// Runs one write of the person's gesture under a person change set labelled
-    /// <paramref name="label"/>, unless one is current (local ADR 0071 §3). The scope
+    /// <paramref name="label"/>, unless one is current (local ADR 0086 §8). The scope
     /// holds the write alone: the reload and any keep-up after it run outside it, so the
     /// keep-up projection's own pass is never filed under the person's gesture.
     /// </summary>
@@ -1561,7 +1561,7 @@
     {
         // Heard on the writer's flow: a task saved inside a person's change set raises
         // the work change there. The reload is the band's own, so it starts with none
-        // (local ADR 0071 §2). The detach covers only a raise off the dispatcher: on the
+        // (local ADR 0086 §7). The detach covers only a raise off the dispatcher: on the
         // renderer's own thread InvokeAsync runs the lambda inline, writer's set and all.
         // What guarantees the keep-up's system set is KeepUpWithWorkAsync's Begin, never
         // BeginIfNone, so keep it that way.

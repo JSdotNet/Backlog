@@ -457,7 +457,7 @@ and on every reschedule that actually moves a date.
 ```meta
 type: domain-service
 aliases: [in_my_day_on, myday, InMyDay, MyDay]
-related: [.devbook/domain/work/domain.invariants.md#my-day, .devbook/domain/work/features.task.md#my-day, .devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.plan.md#roadmap-item, .devbook/domain/work/domain.task.md#agenda-time, .devbook/domain/work/context.md#clear-my-day-overnight, .devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#1-work]
+related: [.devbook/domain/work/domain.invariants.md#my-day, .devbook/domain/work/features.task.md#my-day, .devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.plan.md#roadmap-item, .devbook/domain/work/domain.task.md#agenda-time, .devbook/domain/work/context.md#clear-my-day-overnight, .devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts]
 ```
 
 The set of tasks and plans a person picked to work on today, and the one rule that

@@ -22,7 +22,7 @@ public sealed record ContextMapContext(string Id, string Name, string Kind, stri
     public bool IsCore => string.Equals(Kind, "core", StringComparison.Ordinal);
 
     /// <summary>Whether the map names the folder a composition rather than a context
-    /// (local ADR 0073 §6): its <see cref="Kind"/> is <c>composition</c>, it is counted
+    /// (local ADR 0085 §2): its <see cref="Kind"/> is <c>composition</c>, it is counted
     /// among neither the core nor the supporting contexts, and it has no subdomain type.</summary>
     public bool IsComposition => string.Equals(Kind, ContextMaps.CompositionKind, StringComparison.Ordinal);
 
@@ -176,8 +176,8 @@ public static partial class ContextMaps
         var mermaid = MermaidFence(Chapter(chapters, "context map") ?? markdown);
         var (nodes, edges) = Graph(mermaid);
 
-        // A part the map names a composition rather than a context (local ADR 0073
-        // §6): a fence node labelled "(composition, not a context)", or a bullet of
+        // A part the map names a composition rather than a context (local ADR 0085
+        // §2): a fence node labelled "(composition, not a context)", or a bullet of
         // the parts that are not contexts reading "**Calendar** — a composition".
         var labelled = new HashSet<string>(StringComparer.Ordinal);
         for (var i = 0; i < nodes.Count; i++)
@@ -299,7 +299,7 @@ public static partial class ContextMaps
     };
 
     /// <summary>The <see cref="ContextMapContext.Kind"/> of a part the map names a
-    /// composition rather than a context (local ADR 0073 §6).</summary>
+    /// composition rather than a context (local ADR 0085 §2).</summary>
     public const string CompositionKind = "composition";
 
     /// <summary>The subdomain classes an element carries as a tag.</summary>
@@ -309,7 +309,7 @@ public static partial class ContextMaps
     /// for the element its <c>context.md</c> names in <c>c4</c>, classed by its subdomain tag;
     /// one line per pair of contexts the relationships join, keeping the DDD pattern a
     /// description opens with. A context with no element is listed with no line; a
-    /// <c>Composition</c> element is listed as a composition (local ADR 0073 §6).</summary>
+    /// <c>Composition</c> element is listed as a composition (local ADR 0085 §2).</summary>
     /// <param name="contextMap">A <c>context-map.md</c> beside the workspace, whose title,
     /// published languages and strategic rules are kept; <see langword="null"/> when absent.</param>
     /// <param name="concepts">The cross-cutting concepts chapter, read for the published

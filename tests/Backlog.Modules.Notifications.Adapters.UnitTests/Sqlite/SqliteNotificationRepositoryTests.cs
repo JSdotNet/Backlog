@@ -275,7 +275,7 @@ public sealed class SqliteNotificationRepositoryTests : IDisposable
             read!.AnswerSpec!.Choices.Select(choice => (choice.Id, choice.TakesText, choice.Placeholder)));
     }
 
-    /// <summary>Local ADR 0073 §10: a task subject a build before the Work merge stored under
+    /// <summary>Local ADR 0085 §4: a task subject a build before the Work merge stored under
     /// the context <c>tasks</c> reads under <c>work</c>, so closing the task's notifications
     /// and the startup probe still find it. Any other subject reads as stored.</summary>
     [Fact]

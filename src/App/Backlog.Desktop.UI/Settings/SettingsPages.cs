@@ -98,7 +98,7 @@ public static class SettingsPages
     /// The page ids an older build gave out, each with the id the page has now, so a link
     /// or a card address saved by that build still opens the page.
     /// </summary>
-    /// <remarks>Decision: local ADR 0073 §10</remarks>
+    /// <remarks>Decision: local ADR 0085 §4</remarks>
     public static IReadOnlyDictionary<string, string> RetiredIds { get; } =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {

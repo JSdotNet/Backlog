@@ -14,7 +14,7 @@ namespace Backlog.Desktop.UI.Mcp;
 /// and a checkpoint that fails is logged there and never stops the call. A host that composes no
 /// <see cref="AgentCheckpoints"/> passes every call through.
 /// </summary>
-/// <remarks>Decision: local ADR 0071 §7. Installed last, so a refused call costs no copy.</remarks>
+/// <remarks>Decision: local ADR 0086 §12. Installed last, so a refused call costs no copy.</remarks>
 public static class AgentCheckpointFilter
 {
     /// <summary>Whether a call to <paramref name="tool"/> may write: any tool not annotated

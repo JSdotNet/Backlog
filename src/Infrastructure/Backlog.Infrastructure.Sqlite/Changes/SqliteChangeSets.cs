@@ -5,7 +5,7 @@ using Microsoft.Data.Sqlite;
 namespace Backlog.Infrastructure.Sqlite.Changes;
 
 /// <summary>
-/// The change journal's <c>change_sets</c> table (local ADR 0071 §2). A change set is
+/// The change journal's <c>change_sets</c> table (local ADR 0086 §7). A change set is
 /// recorded by the first journalled write made under it, inside that write's own
 /// transaction, so one that wrote nothing leaves no row and one that did is never missing;
 /// later writes under it leave the row as it is.

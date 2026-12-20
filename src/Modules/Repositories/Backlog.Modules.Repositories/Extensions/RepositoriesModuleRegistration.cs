@@ -34,7 +34,7 @@ public static class RepositoriesModuleRegistration
             sp.GetRequiredService<TimeProvider>(),
             sp.GetService<ILogger<PullRequests>>()));
 
-        // The registry's named environments (local ADR 0073 §3): the rules here, over a
+        // The registry's named environments (local ADR 0085 §1): the rules here, over a
         // store a host with a per-device file replaces, and a command runner a host that
         // can start a process replaces.
         services.TryAddSingleton<IEnvironmentStore, InMemoryEnvironmentStore>();

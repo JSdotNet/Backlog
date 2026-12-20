@@ -5,7 +5,7 @@ using Backlog.SharedKernel.Changes;
 namespace Backlog.Modules.Work.Tasks.UnitTests;
 
 /// <summary>
-/// An Inbox batch route is one change set (local ADR 0071 §2): the import an Inbox
+/// An Inbox batch route is one change set (local ADR 0086 §7): the import an Inbox
 /// decision makes writes under that decision's change set, so restoring it takes back
 /// the items and the plan they became together. Any other import opens its own.
 /// </summary>

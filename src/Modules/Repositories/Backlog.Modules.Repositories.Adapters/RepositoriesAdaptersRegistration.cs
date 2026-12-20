@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Repositories.Adapters;
 
 /// <summary>
-/// Puts GitHub behind Repositories' pull-request contract (local ADR 0042, local ADR 0074 §2):
+/// Puts GitHub behind Repositories' pull-request contract (local ADR 0042, local ADR 0085 §8):
 /// the pull-request source and the registry, in place of the fallbacks
 /// <c>AddRepositoriesModule()</c> registers.
 /// </summary>
@@ -49,7 +49,7 @@ public static class RepositoriesAdaptersRegistration
                 repository => sp.GetRequiredService<GitHubSettingsStore>().Current.Find(repository),
                 sp.GetRequiredService<IGitHubPullRequestProposalClient>())));
         // The registry's named environments, on this device beside github.json and
-        // following its renames (local ADR 0073 §3).
+        // following its renames (local ADR 0085 §1).
         services.Replace(ServiceDescriptor.Singleton<IEnvironmentStore>(sp =>
             new EnvironmentsFileStore(sp.GetRequiredService<GitHubSettingsStore>())));
 

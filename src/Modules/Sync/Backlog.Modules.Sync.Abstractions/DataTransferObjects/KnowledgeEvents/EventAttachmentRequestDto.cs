@@ -6,7 +6,7 @@ namespace Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
 /// Plain data, with no serialization attribute; <see cref="EventAttachmentReplicaDocuments"/>
 /// writes and reads it on the task feed, and Events' adapters map it to Events' own request.
 /// </summary>
-/// <remarks>Term: .devbook/domain/events/domain.md#attachment-request; decision: local ADR 0078 §1</remarks>
+/// <remarks>Term: .devbook/domain/events/domain.md#attachment-request; decision: local ADR 0085 §11</remarks>
 /// <param name="RequestId">The request's own id: the document it travelled as.</param>
 /// <param name="EventId">The knowledge event, or <see cref="Guid.Empty"/> when the document named none.</param>
 /// <param name="NoteId">The Inbox note, or <see cref="Guid.Empty"/> when the document named none.</param>

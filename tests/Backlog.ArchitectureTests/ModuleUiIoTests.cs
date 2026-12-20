@@ -29,7 +29,7 @@ public sealed partial class ModuleUiIoTests
         // Backlog.Modules.Devbook.Adapters.
         "src/Modules/Devbook/Backlog.Modules.Devbook.UI/Arc42Devbook.cs",
         "src/Modules/Devbook/Backlog.Modules.Devbook.UI/C4Devbook.cs",
-        // The atlas reader moved to the pane's published surface (local ADR 0073 §9)
+        // The atlas reader moved to the pane's published surface (local ADR 0085 §3)
         // with its graph-file fallback.
         "src/Modules/Devbook/Backlog.Modules.Devbook.Contracts.UI/DevbookAtlas.cs",
         "src/Modules/Devbook/Backlog.Modules.Devbook.UI/DevbookFolderOpenService.cs",

@@ -17,7 +17,7 @@ namespace Backlog.Modules.Inbox.Adapters.Sqlite;
 /// Local-first store for the Inbox module — items and their files, lists and groups — in its own tables of
 /// <c>backlog.db</c>; it never reads another module's (guideline ADR 0005). One class for both
 /// <see cref="IInboxItemRepository"/> and <see cref="IInboxOrganizerRepository"/>, as both are one file. Tables come
-/// from idempotent DDL (local ADR 0003), added columns from <see cref="Schema"/> (local ADR 0006). Lists, groups and
+/// from idempotent DDL (local ADR 0086 §1), added columns from <see cref="Schema"/> (local ADR 0086 §4). Lists, groups and
 /// items are hard-deleted; a deleted item leaves only what the phone is owed (<c>inbox_deleted_captures</c>) or, for any
 /// other, its id in <c>inbox_dismissed_captures</c> (.devbook/domain/inbox/domain.invariants.md#invariant-a-deleted-item-still-owes-the-phone-what-it-owed).
 /// </summary>
@@ -61,7 +61,7 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
     /// <summary>
     /// Saves <paramref name="item"/> as <see cref="SaveAsync"/> does, but only while its row still holds the stamp
     /// <paramref name="held"/> — or, with it null, while there is no row — so a restore never writes over a later edit
-    /// (local ADR 0071 §4). True when it wrote. A row written where none was held drops the deleted- and
+    /// (local ADR 0086 §9). True when it wrote. A row written where none was held drops the deleted- and
     /// dismissed-capture rows a delete left for the id, so no tombstone goes to the phone for an item that exists again.
     /// </summary>
     internal Task<bool> SaveIfHeldAsync(InboxItem item, string? held, CancellationToken cancellationToken = default) =>
@@ -75,7 +75,7 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
 
         // One transaction for the row and its files, so a reader never sees an
         // item with half its attachments — the rows are replaced whole below. The
-        // transaction names the current change set (local ADR 0071 §2), so the
+        // transaction names the current change set (local ADR 0086 §7), so the
         // revision the trigger writes is filed under it.
         await using var journal = await ChangeSetTransaction
             .BeginAsync(connection, requireTransaction: true, cancellationToken)
@@ -369,7 +369,7 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
 
         // One transaction, so the item never goes without its acknowledgement
         // staying behind when it owes one. It names the current change set (local
-        // ADR 0071 §2), so the delete trigger files the item's before-image under it.
+        // ADR 0086 §7), so the delete trigger files the item's before-image under it.
         await using var journal = await ChangeSetTransaction
             .BeginAsync(connection, requireTransaction: true, cancellationToken)
             .ConfigureAwait(false);
@@ -641,7 +641,7 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
         SqliteJournal.OpenJournalledAsync(databasePath, Schema, JournalSchema, cancellationToken);
 
     /// <summary>The triggers that write an <c>inbox-item</c> revision for every insert
-    /// into, update of and delete from <c>inbox_items</c> (local ADR 0071 §2), the
+    /// into, update of and delete from <c>inbox_items</c> (local ADR 0086 §7), the
     /// before-image keyed by every column <see cref="ItemColumns"/> names. An item is
     /// deleted outright, with no tombstone, so the delete is journalled too: restoring
     /// it writes the row back. The attachment rows are the files' bookkeeping and are
@@ -657,7 +657,7 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
     private static IReadOnlyList<string> ItemColumnNames =>
         ItemColumns.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
 
-    // --- Restoring (local ADR 0071 §4) ----------------------------------------
+    // --- Restoring (local ADR 0086 §9) ----------------------------------------
 
     /// <summary>The item a before-image holds, read as a stored row is, or null when the
     /// image does not read as one — an older shape, or one written by hand.</summary>
@@ -691,7 +691,7 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
 
     /// <summary>
     /// Takes the item back to <paramref name="beforeJson"/>, a change set's before-image, while its row still holds the
-    /// stamp <paramref name="held"/> (local ADR 0071 §4); true when it wrote. A route or an archive is undone through
+    /// stamp <paramref name="held"/> (local ADR 0086 §9); true when it wrote. A route or an archive is undone through
     /// <see cref="InboxItem.ReturnFromBacklog"/> or <see cref="InboxItem.Restore"/>, which settle the replica's side; any
     /// other change gets the prior row back with today's files and replica bookkeeping, and a note's change is pushed again.
     /// </summary>
@@ -813,7 +813,7 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
                 -- NOT NULL, unlike the tasks table's updated_at: that column
                 -- was added to a populated table and had to tolerate null.
                 -- These three ship with their tables, so no row has ever
-                -- lacked one (local ADR 0006's asymmetry note).
+                -- lacked one (local ADR 0086 §4's asymmetry note).
                 updated_at           TEXT NOT NULL
             );
 
@@ -824,7 +824,7 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
             -- The files a capture arrived with (local ADR 0014), one row each.
             -- A table of its own added beside the others rather than a column
             -- on inbox_items: additive, so a database written before it
-            -- simply has none (local ADR 0006). The first five columns are
+            -- simply has none (local ADR 0086 §4). The first five columns are
             -- what the capture said and never change; the last three are
             -- this machine's copy.
             CREATE TABLE IF NOT EXISTS inbox_item_attachments (
@@ -844,7 +844,7 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
             -- What is left of a deleted replica-backed item until the phone
             -- has its tombstone (local ADR 0009): enough to rebuild the
             -- capture document, and nothing else. A table of its own, so the
-            -- item row really is gone, and additive (local ADR 0006).
+            -- item row really is gone, and additive (local ADR 0086 §4).
             CREATE TABLE IF NOT EXISTS inbox_deleted_captures (
                 id           TEXT PRIMARY KEY NOT NULL,
                 title        TEXT NOT NULL,
@@ -864,7 +864,7 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
 
         // Columns added after inbox_items had rows. Every column above shipped
         // with its table; these arrive on a database written before them, so
-        // each carries a default a row written then can stand on (local ADR 0006).
+        // each carries a default a row written then can stand on (local ADR 0086 §4).
         columns:
         [
             new("inbox_items", "dismissed_suggestions", "TEXT NOT NULL DEFAULT '[]'"),

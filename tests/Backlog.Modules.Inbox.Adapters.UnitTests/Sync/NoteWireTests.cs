@@ -8,7 +8,7 @@ namespace Backlog.Modules.Inbox.Adapters.UnitTests.Sync;
 
 /// <summary>
 /// A note's document on the task feed, recorded in Sync's adapters before the note mapping moved
-/// here (local ADR 0078): a plain note and a meeting with tags and a file. Each goes out as
+/// here (local ADR 0085 §11): a plain note and a meeting with tags and a file. Each goes out as
 /// recorded, and a recorded one reads back into the Inbox's note and goes out unchanged.
 /// </summary>
 public sealed class NoteWireTests

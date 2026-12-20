@@ -2,7 +2,7 @@
 namespace Backlog.Modules.Events.Abstractions;
 
 /// <summary>
-/// The Inbox and the Brain, as Events may use them when an event is harvested (local ADR 0073 §8):
+/// The Inbox and the Brain, as Events may use them when an event is harvested (local ADR 0085 §3):
 /// a Talk note leaves the Inbox for the Brain. Nothing written through it names the event; a host
 /// without a Brain answers that every Talk note stays where it is.
 /// </summary>

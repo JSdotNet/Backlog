@@ -234,14 +234,14 @@ public sealed class SqliteImpedimentRepository : IImpedimentRepository, IImpedim
         SqliteJournal.OpenJournalledAsync(databasePath, Schema, JournalSchema, cancellationToken);
 
     /// <summary>The triggers that write an <c>impediment</c> revision for every write of
-    /// an impediment row (local ADR 0071 §2).</summary>
+    /// an impediment row (local ADR 0086 §7).</summary>
     internal static readonly SqliteSchemaDefinition JournalSchema = new(
         owner: "journal:work_impediment",
         ddl: SqliteJournal.Triggers("work_impediment", "impediment", ["id", "document", "created_at", "updated_at"]));
 
     /// <summary>
     /// The table's migration: idempotent DDL run on any open the file is not yet stamped
-    /// for (local ADR 0003, ADR 0006), under its own stamp. An existing <c>backlog.db</c>
+    /// for (local ADR 0086 §1 and §4), under its own stamp. An existing <c>backlog.db</c>
     /// gains the table and loses nothing. A file holding <c>goals_impediments</c> or
     /// <c>progress_impediments</c> has their rows copied over, <c>goals_impediments</c> first
     /// so its rows win, and those tables stay unread (local ADR 0075 §5).

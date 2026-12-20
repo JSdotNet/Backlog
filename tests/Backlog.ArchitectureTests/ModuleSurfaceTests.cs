@@ -41,9 +41,9 @@ public class ModuleSurfaceTests
             .Where(name => !name.EndsWith(".Abstractions", StringComparison.Ordinal))
             .Where(name => !name.EndsWith(".Api", StringComparison.Ordinal))
             // A context's adapters answer its module's ports; they publish nothing
-            // of their own (local ADR 0074 §2).
+            // of their own (local ADR 0085 §8).
             .Where(name => !name.EndsWith(".Adapters", StringComparison.Ordinal))
-            // A .Contracts.* project is itself a published surface (local ADR 0074 §4).
+            // A .Contracts.* project is itself a published surface (local ADR 0085 §5).
             .Where(name => !name.Contains(".Contracts.", StringComparison.Ordinal))
             .ToList();
 

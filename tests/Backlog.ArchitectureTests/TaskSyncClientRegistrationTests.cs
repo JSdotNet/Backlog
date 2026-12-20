@@ -4,11 +4,11 @@ namespace Backlog.ArchitectureTests;
 /// <c>AddTaskSyncClient</c> (see <c>SyncClientRegistration</c> in
 /// <c>Backlog.Modules.Sync.Adapters</c>) registers <c>TaskFeedMerge</c> and
 /// <c>TaskSyncSession</c>, and both of those need Work's <c>ITaskReplication</c>
-/// (<c>AddWorkSync</c>, local ADR 0074 §2) over an <c>ITaskRepository</c> — which also carries
+/// (<c>AddWorkSync</c>, local ADR 0085 §8) over an <c>ITaskRepository</c> — which also carries
 /// Work's goals, impediments, roadmap and settings documents and answers the roadmap's
-/// catch-up over the loop (local ADR 0078); the captures,
+/// catch-up over the loop (local ADR 0085 §11); the captures,
 /// notes and attachment requests on the same feed go to the Inbox's and Events' halves
-/// (<c>AddInboxSync</c>, <c>AddEventsSync</c>, local ADR 0078) — a host
+/// (<c>AddInboxSync</c>, <c>AddEventsSync</c>, local ADR 0085 §11) — a host
 /// that calls it without registering one builds cleanly and only dies later, inside
 /// <c>IServiceProvider</c> validation, the moment something asks for the session
 /// rather than at the call itself.
@@ -39,7 +39,7 @@ public class TaskSyncClientRegistrationTests
 {
     private static readonly string[] Roots = ["src/App", "src/Harness"];
 
-    /// <summary>The owners' halves of the task feed (local ADR 0074 §2, local ADR 0078), each by
+    /// <summary>The owners' halves of the task feed (local ADR 0085 §8 and §11), each by
     /// its open paren, so a comment naming one is not read as the call.</summary>
     private static readonly string[] OwnerHalves = ["AddWorkSync(", "AddInboxSync(", "AddEventsSync("];
 

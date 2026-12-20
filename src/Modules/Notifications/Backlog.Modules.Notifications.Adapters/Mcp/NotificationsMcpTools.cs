@@ -7,7 +7,7 @@ namespace Backlog.Modules.Notifications.Adapters.Mcp;
 /// <summary>
 /// The notification tools and the change sets an agent's restore is proposed from, with the
 /// scope each tool requires and the notice each write raises. Notifications' inbound
-/// surface, shipped from its adapters (local ADR 0074 §2); the channel composes it into the
+/// surface, shipped from its adapters (local ADR 0085 §8); the channel composes it into the
 /// catalog. The change tools ride here because a restore proposal is an ask: it publishes a
 /// question and writes nothing else.
 /// </summary>
@@ -49,7 +49,7 @@ public static class NotificationsMcpTools
         typeof(ClearTools),
         [ClearTools.ClearNotifications]);
 
-    /// <summary>The change sets and the restore proposal (local ADR 0071), always listed.</summary>
+    /// <summary>The change sets and the restore proposal (local ADR 0086 §7), always listed.</summary>
     public static McpToolGroup Changes => ChangeTools.Group;
 
     /// <summary>Notifications' groups, scopes and notices.</summary>

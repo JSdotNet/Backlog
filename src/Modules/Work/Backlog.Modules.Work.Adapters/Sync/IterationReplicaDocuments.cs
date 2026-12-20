@@ -8,7 +8,7 @@ namespace Backlog.Modules.Work.Adapters.Sync;
 /// <summary>
 /// How the iteration settings are written on the task feed (local ADR 0036 §1): one whole
 /// document, the length and the two-week start together, under one constant id, with the kind
-/// token <c>iteration-settings</c>. Work's mapping half (local ADR 0078): the exchange routes it
+/// token <c>iteration-settings</c>. Work's mapping half (local ADR 0085 §11): the exchange routes it
 /// by its token; what the document says, and which copy wins, is the store's, behind
 /// <see cref="IIterationSettingsReplication"/>.
 /// </summary>

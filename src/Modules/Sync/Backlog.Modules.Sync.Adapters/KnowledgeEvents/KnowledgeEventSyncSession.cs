@@ -259,7 +259,7 @@ public sealed partial class KnowledgeEventSyncSession
         async Task<Error?> AppliedAsync(PullKnowledgeEventsResponse feed)
         {
             pulled += feed.Events.Count;
-            // One applied page is one sync change set (local ADR 0071 §2).
+            // One applied page is one sync change set (local ADR 0086 §7).
             using (ChangeContext.Begin(ChangeActor.Sync, "applying a knowledge event sync page"))
             {
                 applied += (await _merge.ApplyAsync(feed.Events, cancellationToken).ConfigureAwait(false)).Applied;

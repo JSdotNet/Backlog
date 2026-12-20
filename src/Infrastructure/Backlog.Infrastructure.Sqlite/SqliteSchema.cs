@@ -125,7 +125,7 @@ public static class SqliteSchema
     }
 
     /// <summary>The whole of an owner's setup, every statement idempotent (local
-    /// ADR 0006): the DDL, then each missing column, then the statements that need
+    /// ADR 0086 §4): the DDL, then each missing column, then the statements that need
     /// those columns — and the stamp last, so a setup that fails halfway leaves
     /// none and runs again on the next open.</summary>
     private static async Task SetUpAsync(
@@ -182,10 +182,10 @@ public static class SqliteSchema
     }
 
     /// <summary>Copies the rows of a table under its prior name into the table under its
-    /// new name, when the file still has the prior one (local ADR 0073 §10). A row the new
+    /// new name, when the file still has the prior one (local ADR 0085 §4). A row the new
     /// table already holds is kept as it is, so the copy is idempotent. It runs only inside a
     /// setup, so once: a row written to the prior table afterwards stays where it was
-    /// written, and that table stays in the file, unread (local ADR 0006).</summary>
+    /// written, and that table stays in the file, unread (local ADR 0086 §4).</summary>
     private static async Task CopyRenamedAsync(
         SqliteConnection connection,
         SqliteRenamedTable renamed,
@@ -256,12 +256,12 @@ public static class SqliteSchema
 }
 
 /// <summary>A column added to a table that may already have rows: additive, and
-/// nullable or defaulted (local ADR 0006). Every part is a compile-time constant
+/// nullable or defaulted (local ADR 0086 §4). Every part is a compile-time constant
 /// from the owning repository and never anything a caller supplies, which is
 /// what makes composing the DDL by string safe.</summary>
 public sealed record SqliteColumn(string Table, string Name, string Definition);
 
-/// <summary>A table renamed after files already held it (local ADR 0073 §10): the setup
+/// <summary>A table renamed after files already held it (local ADR 0085 §4): the setup
 /// copies <paramref name="Columns"/> of every row of <paramref name="From"/> into
 /// <paramref name="To"/>, which the owner's DDL creates. Every part is a compile-time
 /// constant from the owning repository, as <see cref="SqliteColumn"/>'s are.</summary>
@@ -284,7 +284,7 @@ public sealed class SqliteSchemaDefinition
     /// <param name="columns">Columns added after their table already had rows.</param>
     /// <param name="afterColumns">Statements that need those columns — seeds,
     /// rewrites of a retired value, an index over an added column — run after them,
-    /// in order. Each idempotent by construction (local ADR 0006).</param>
+    /// in order. Each idempotent by construction (local ADR 0086 §4).</param>
     /// <param name="renamedTables">Tables the DDL creates under a new name, whose rows
     /// are copied over from the prior name right after it.</param>
     public SqliteSchemaDefinition(

@@ -555,7 +555,7 @@ else
             @if (changesSession is not null)
             {
                 @* What this session's agent wrote to the backlog, from the row as from
-                   the detail panel (local ADR 0071). A sibling of the row button like the
+                   the detail panel (local ADR 0086 §7). A sibling of the row button like the
                    tag chip, in a column of its own at the row's end, so pressing it never
                    selects the row too. *@
                 <AppButton Variant="ButtonVariant.Secondary"
@@ -741,7 +741,7 @@ else
                 @if (OnOpenChanges.HasDelegate && row.Session is { } changed)
                 {
                     @* What this session's agent wrote to the backlog, in the Changes
-                       view narrowed to it (local ADR 0071). A session that wrote nothing
+                       view narrowed to it (local ADR 0086 §7). A session that wrote nothing
                        still offers it: the view says so, which answers the question. *@
                     <AppButton Variant="ButtonVariant.Secondary"
                                CssClass="sessions-detail__changes"

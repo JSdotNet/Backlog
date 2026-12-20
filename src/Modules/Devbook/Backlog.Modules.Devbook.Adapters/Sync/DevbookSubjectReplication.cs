@@ -8,7 +8,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Devbook.Adapters.Sync;
 
 /// <summary>
-/// Devbook's answer to the devbook subject exchange's port (local ADR 0074 §2): the push reads
+/// Devbook's answer to the devbook subject exchange's port (local ADR 0085 §8): the push reads
 /// the states changed here through <see cref="IDevbookSubjectStateStore"/> as wire documents,
 /// and a pulled document is read by <see cref="DevbookSubjectReplicaDocuments"/> and handed to
 /// <see cref="IDevbookSubjectStateStore.Apply"/>.

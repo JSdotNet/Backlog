@@ -9,7 +9,7 @@ namespace Backlog.Modules.Work.Tasks.Features.ReconcileRepositoryIds;
 /// and after the workspace root moves; an entry naming a renamed coordinate follows the rename.
 /// <para>
 /// Rewrites through <c>TaskItem.RenameRepository</c> so issue links move with the assignment.
-/// Idempotent, so it needs no version column (local ADR 0003); the metadata line is composed
+/// Idempotent, so it needs no version column (local ADR 0086 §1); the metadata line is composed
 /// from these fields, so no markdown is rewritten.
 /// </para>
 /// </summary>

@@ -6,7 +6,7 @@
   </PropertyGroup>
 
   <!--
-    The web as a technology (local ADR 0074 §1): fetching a document over HTTP and
+    The web as a technology (local ADR 0085 §9): fetching a document over HTTP and
     reading what it says, each reader returning its own model and knowing no
     bounded context:
       Feeds/      FeedFetcher, the one capped, timed HTTP path through the named

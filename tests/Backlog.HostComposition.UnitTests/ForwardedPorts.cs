@@ -10,7 +10,7 @@ namespace Backlog.HostComposition.UnitTests;
 
 /// <summary>
 /// The ports a desktop head registers by forwarding to another project's
-/// registration (local ADR 0074 §2; local ADR 0078), asserted the same way for the
+/// registration (local ADR 0085 §8 and §11), asserted the same way for the
 /// MAUI head and the desktop harness.
 /// </summary>
 internal static class ForwardedPorts
@@ -25,7 +25,7 @@ internal static class ForwardedPorts
         Assert.Same(replication, services.GetRequiredService<IGitHubSettingsReplication>());
 
         // The task exchange's captures and notes go to the Inbox's answer, and the files
-        // they name come through the Inbox's source over Sync's downloads (local ADR 0078).
+        // they name come through the Inbox's source over Sync's downloads (local ADR 0085 §11).
         Assert.Equal(
             "Backlog.Modules.Inbox.Adapters",
             services.GetRequiredService<INoteReplication>().GetType().Assembly.GetName().Name);
@@ -35,14 +35,14 @@ internal static class ForwardedPorts
         Assert.NotNull(services.GetRequiredService<ISyncAttachmentDownloads>());
 
         // The knowledge event exchange and the phone's attachment requests go to Events'
-        // answer (local ADR 0078).
+        // answer (local ADR 0085 §11).
         Assert.Equal(
             "Backlog.Modules.Events.Adapters",
             services.GetRequiredService<IEventReplication>().GetType().Assembly.GetName().Name);
 
         // Tasks and every Work document on the task feed go to Work's answer, and the
         // roadmap's first read waits for the loop's first pull through Work's catch-up over
-        // Sync's trigger, which the loop answers (local ADR 0078, decision Q6).
+        // Sync's trigger, which the loop answers (local ADR 0085 §11, decision Q6).
         Assert.Equal(
             "Backlog.Modules.Work.Adapters",
             services.GetRequiredService<ITaskReplication>().GetType().Assembly.GetName().Name);
@@ -54,7 +54,7 @@ internal static class ForwardedPorts
             services.GetRequiredService<ITaskFeedTrigger>().GetType().Assembly.GetName().Name);
 
         // The session exchange lists and keeps through the Sessions answer, and the pane's
-        // republish goes over Sync's trigger, which the loop answers (local ADR 0078).
+        // republish goes over Sync's trigger, which the loop answers (local ADR 0085 §11).
         Assert.Equal(
             "Backlog.Modules.Sessions.Adapters",
             services.GetRequiredService<ISessionReplication>().GetType().Assembly.GetName().Name);
@@ -70,7 +70,7 @@ internal static class ForwardedPorts
 
         // The notification exchange writes, checks and closes through the Notifications answer,
         // which raises the pairing question too and reads the screenshots; the pairings it asks
-        // about stay Sync's (local ADR 0078).
+        // about stay Sync's (local ADR 0085 §11).
         Assert.Equal(
             "Backlog.Modules.Notifications.Adapters",
             services.GetRequiredService<INotificationReplication>().GetType().Assembly.GetName().Name);

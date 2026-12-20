@@ -301,7 +301,7 @@ public sealed class ContextMapWorkspaceTests
         var map = ContextMaps.FromWorkspace(C4DslReader.Read(composed), elements, sources);
 
         // A composition reads contracts and owns no state: it is drawn, with its
-        // lines, but is no context and no part of the product (local ADR 0073 §6).
+        // lines, but is no context and no part of the product (local ADR 0085 §2).
         Assert.Equal(["work", "events", "calendar"], map.Contexts.Select(c => c.Slug));
         var calendar = map.Context("calendar")!;
         Assert.Equal(("composition", true, true), (calendar.Kind, calendar.IsComposition, calendar.Named));

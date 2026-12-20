@@ -12,7 +12,7 @@
     IInboxBacklogTarget, are declared in Abstractions and registered by the host,
     never here.
     This project may reference the shared kernel, its own Abstractions and another
-    context's published surface (local ADR 0074 §4), and nothing else in the solution.
+    context's published surface (local ADR 0085 §5), and nothing else in the solution.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Inbox</RootNamespace>
@@ -25,7 +25,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <ProjectReference Include="..\Backlog.Modules.Inbox.Abstractions\Backlog.Modules.Inbox.Abstractions.csproj" />
-    <!-- Tasks' published grammar, which an item routed to the backlog is written in (InboxEntryText, local ADR 0074 §3). -->
+    <!-- Tasks' published grammar, which an item routed to the backlog is written in (InboxEntryText, local ADR 0085 §10). -->
     <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
   </ItemGroup>
 

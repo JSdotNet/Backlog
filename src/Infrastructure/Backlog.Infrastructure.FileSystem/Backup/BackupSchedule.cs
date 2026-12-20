@@ -20,7 +20,7 @@ public enum BackupCadence
 /// too so switching back and forth keeps the chosen day. A rule, not a timer:
 /// it answers the next and last slot in local time; the worker arms the timer.
 /// </summary>
-/// <remarks>Decision: local ADR 0010</remarks>
+/// <remarks>Decision: local ADR 0086 §14</remarks>
 public sealed record BackupSchedule(BackupCadence Cadence, TimeOnly At, DayOfWeek Day)
 {
     /// <summary>Nothing scheduled, with the time and day a person most often

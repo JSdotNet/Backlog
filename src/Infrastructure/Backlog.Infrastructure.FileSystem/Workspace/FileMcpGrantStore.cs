@@ -266,8 +266,8 @@ public sealed class FileMcpGrantStore : IMcpGrantStore
 
         foreach (var record in file.Grants)
         {
-            // A grant stored under a scope's old name holds it under the new one (local ADR 0073
-            // §10). Read so rather than rewritten: the version stays, so no token it holds is
+            // A grant stored under a scope's old name holds it under the new one (local ADR 0085
+            // §4). Read so rather than rewritten: the version stays, so no token it holds is
             // retired and the person approves nothing again; the next write stores the new name.
             record.Scopes = [.. McpScopes.Resolve(record.Scopes ?? [])];
 

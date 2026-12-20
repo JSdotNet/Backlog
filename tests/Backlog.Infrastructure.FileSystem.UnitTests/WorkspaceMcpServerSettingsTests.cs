@@ -255,7 +255,7 @@ public class WorkspaceMcpServerSettingsTests : IDisposable
         Assert.Equal([McpScopes.DevbookRead, McpScopes.InboxCapture], Store().McpServerUnauthenticatedScopes);
     }
 
-    /// <summary>A row saved before the Work scopes were renamed (local ADR 0073 §10) holds them
+    /// <summary>A row saved before the Work scopes were renamed (local ADR 0085 §4) holds them
     /// under their new names, and the old admin name stays locked.</summary>
     [Fact]
     public void A_row_saved_under_the_old_scope_names_reads_under_the_new_ones()

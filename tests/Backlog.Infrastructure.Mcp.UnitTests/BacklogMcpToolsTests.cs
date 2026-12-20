@@ -28,7 +28,7 @@ public class BacklogMcpToolsTests
     public void The_published_tools_are_the_ones_the_items_name()
     {
         // A set, not a sequence: each module's adapters ship their own groups (local ADR
-        // 0074 §2), and the order the channel composes them in is not part of the contract.
+        // 0085 §8), and the order the channel composes them in is not part of the contract.
         string[] published =
             [
                 "list_entries",
@@ -44,13 +44,13 @@ public class BacklogMcpToolsTests
                 "set_devbook_references",
                 "list_devbook_references",
 
-                // The change journal's two agent tools (local ADR 0071 §5), beside the
+                // The change journal's two agent tools (local ADR 0086 §10), beside the
                 // tracker's: read the change sets, propose a restore the person confirms.
                 "list_change_sets",
                 "propose_restore",
 
                 // The planned work, and get_roadmap, its name before Tasks and Roadmap
-                // Planning merged into Work, kept as an alias (local ADR 0073 §10).
+                // Planning merged into Work, kept as an alias (local ADR 0085 §4).
                 "get_planned_work",
                 "get_roadmap",
                 "list_knowledge_contexts",
@@ -732,7 +732,7 @@ public class BacklogMcpToolsTests
 
     // --- across every context's groups ----------------------------------------------------
     // These read the whole composed catalog, so they stay here when each context's own tool
-    // tests live in its adapters' test project (local ADR 0074 §6).
+    // tests live in its adapters' test project (local ADR 0085 §4).
 
     /// <summary>
     /// No delete tool, and no route to one.
@@ -758,7 +758,7 @@ public class BacklogMcpToolsTests
     /// restorable, and is never a backlog entry's archive.
     /// <c>devbook_remove_resolved_notes</c> is the third, and it is no entry's either: it removes
     /// only review notes already marked resolved, each a tombstone, and the removal joins the
-    /// caller's change set, so a restore brings every one back (local ADR 0071).
+    /// caller's change set, so a restore brings every one back (local ADR 0086 §7).
     /// </para>
     /// </summary>
     [Fact]
@@ -799,7 +799,7 @@ public class BacklogMcpToolsTests
         Assert.All(BacklogMcpTools.Tracker.ToolNames, name => Assert.True(BacklogMcpTools.IsExposed(name, features)));
     }
 
-    /// <summary>No tool restores directly (local ADR 0071 §5): no served tool class is handed
+    /// <summary>No tool restores directly (local ADR 0086 §10): no served tool class is handed
     /// the restore port, so none can reach it.</summary>
     [Fact]
     public void No_tool_class_takes_the_restore_port()

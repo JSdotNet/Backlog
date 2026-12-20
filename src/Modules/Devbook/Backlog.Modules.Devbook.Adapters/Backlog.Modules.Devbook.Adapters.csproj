@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Devbook context's adapters (local ADR 0074 §2), its folders named by technology:
+    The Devbook context's adapters (local ADR 0085 §8), its folders named by technology:
       Sqlite/      Backlog.Modules.Devbook.Adapters.Sqlite - the generated devbook
                    database (local ADRs 0004 and 0015): its builder and Building/
                    rows, its refresher, its index reader, full-text search, and
@@ -21,7 +21,7 @@
     The database is its own file with its own lifecycle - a build output rebuilt
     whole from the devbook folders, never migrated - which is why it is not a table
     set in Backlog.Infrastructure.Sqlite's task store. Roslyn has no project of its
-    own: only this context uses it (local ADR 0074 §1).
+    own: only this context uses it (local ADR 0085 §9).
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Devbook.Adapters</RootNamespace>
@@ -60,11 +60,11 @@
          raised and ended (.devbook/domain/notifications/context.md). -->
     <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
     <!-- Sync's published surface, for Sync/: Devbook answers the annotation exchange's
-         IAnnotationReplication, mapping a remark to and from its wire document (local ADR 0074 §2). -->
+         IAnnotationReplication, mapping a remark to and from its wire document (local ADR 0085 §8). -->
     <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <!-- The file-store primitives and the workspace settings store its workspace stores
-         write with (local ADR 0074 §2). -->
+         write with (local ADR 0085 §8). -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
   </ItemGroup>
 
@@ -80,9 +80,9 @@
 
   <ItemGroup>
     <!-- Its MCP tool group (Mcp/), an inbound adapter: the tool classes, their payloads and
-         DevbookMcpTools, the set the channel composes into its catalog (local ADR 0074 §2).
+         DevbookMcpTools, the set the channel composes into its catalog (local ADR 0085 §8).
          Backlog.Infrastructure.Mcp holds the group shape and the gating; the tool tests
-         live in this project's own test project, under Mcp/ (local ADR 0074 §6); the
+         live in this project's own test project, under Mcp/ (local ADR 0085 §4); the
          composed-catalog checks in Backlog.Infrastructure.Mcp.UnitTests read the tool names. -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
     <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />

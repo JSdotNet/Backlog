@@ -97,7 +97,7 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
     private const string DevbookId = "devbook";
 
     /// <summary>The Insights surface's id, and the id it was stored under while the
-    /// module was named Dashboard (local ADR 0073 §10): a file written before the
+    /// module was named Dashboard (local ADR 0085 §4): a file written before the
     /// rename reopens on Insights, and the next save writes the new id.</summary>
     private const string InsightsId = "insights";
     private const string RetiredDashboardId = "dashboard";

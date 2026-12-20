@@ -9,7 +9,7 @@ namespace Backlog.Modules.Work.Abstractions.Tasks.Services;
 /// </summary>
 /// <remarks>No matching rule of its own, so no tool second-guesses what a repository is
 /// called; beside <see cref="IRepositoryDirectory"/> because every context's MCP tool
-/// group asks it and none may reference another's (local ADR 0074 §2).</remarks>
+/// group asks it and none may reference another's (local ADR 0085 §8).</remarks>
 public static class RepositoryScope
 {
     /// <summary>The code every unknown-repository answer carries.</summary>

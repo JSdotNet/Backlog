@@ -60,7 +60,7 @@ public sealed partial class McpAccessDesk : IAgentGrants
         IReadOnlyList<string>? scopes,
         CancellationToken cancellationToken = default)
     {
-        // A scope asked for under its old name is the scope it now names (local ADR 0073 §10).
+        // A scope asked for under its old name is the scope it now names (local ADR 0085 §4).
         if (scopes is not null) scopes = McpScopes.Resolve(scopes);
 
         McpGrant granter;

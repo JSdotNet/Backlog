@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-11-24
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/11-risks-and-technical-debt.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/domain/capture/domain.md#capture", ".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/domain.md#device"]
+related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/11-risks-and-technical-debt.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/domain/capture/domain.md#capture", ".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/domain.md#device"]
 c4: [backlog.cloud, backlog.cloudDb]
 c4-touches: [backlog.taskStore, backlog.mobile, backlog.ide, backlog.desktop.sessions]
 ```
@@ -21,7 +21,7 @@ true before it could be accepted are true.
 
 **The prerequisite it named is discharged.** `updated_at` and `deleted_at` are
 columns on the `tasks` table now, added by the guarded additive `ALTER TABLE` local
-ADR 0006 permits and seeded for pre-existing rows from `created_at`, which is the
+ADR 0086 §4 permits and seeded for pre-existing rows from `created_at`, which is the
 only honest value a row that predates the column has
 (`src/Infrastructure/Backlog.Infrastructure.Sqlite/SqliteTaskRepository.cs`).
 Last-write-wins is expressible, so the design below has something to stand on.
@@ -47,7 +47,7 @@ is still on screen.
 > every device. On the device side, `TaskSyncSession` drives the exchange,
 > `TaskReplicaMerge` is the single place the replica overwrites local canonical
 > data, and a file-backed store holds the push watermark and the pull cursor —
-> not in `backlog.db`, which local ADR 0006 warns against growing, and not in
+> not in `backlog.db`, which local ADR 0086 §4 warns against growing, and not in
 > workspace settings, which live under the root whose syncing is the whole
 > hazard.
 >
@@ -170,12 +170,12 @@ is still on screen.
 
 A **local** decision, numbered in the local sequence — not to be confused with
 inherited ADR 0005 (persistence and messaging) under `.devbook/arc42/adr/guidelines/`.
-Every reference below to ADR 0001–0005 without a qualifier means the local one.
+Every reference below to an ADR without a qualifier means the local one.
 
-It **amends** local ADR 0003 rather than superseding it. ADR 0003's decision —
+It **amends** local ADR 0086 §1 rather than superseding it. ADR 0086 §1's decision —
 that the canonical task store is one local SQLite database, and that a task's
 content is markdown text inside it — survives this record intact. What changes is
-the answer to a question ADR 0003 did not ask: what happens when the same person
+the answer to a question ADR 0086 §1 did not ask: what happens when the same person
 runs the desktop on two machines.
 
 ## Scope
@@ -188,7 +188,7 @@ the person is not sitting at, and a capture is made on a phone precisely so it c
 be dealt with on a desktop — and a transport that carries tasks past them would
 leave the two channels that most need it exactly where they are.
 
-- **Tasks.** The aggregate local ADR 0003 made canonical in local SQLite,
+- **Tasks.** The aggregate local ADR 0086 §1 made canonical in local SQLite,
   replicated and reconciled as the rest of this record describes.
 - **Session records.** What the coding agents have been doing, as
   `.devbook/domain/sessions/domain.session-log.md#session-log` models it — machine-stamped,
@@ -243,13 +243,13 @@ pre-ADR-0003 world in which every entry was its own markdown file:
 > without this app. Point this at a synced or version-controlled folder and the
 > backlog travels with it.
 
-Since ADR 0003 that is one binary file, and OneDrive cannot merge one. Two
+Since ADR 0086 §1 that is one binary file, and OneDrive cannot merge one. Two
 machines writing `backlog.db` through a file-sync product produced six conflicted
 copies — `backlog-JS-DESKTOP.db` through `backlog-JS-DESKTOP-6.db` — and status
 edits made on one machine were silently reverted on the other. WAL mode makes it
 worse: the `-wal` and `-shm` sidecars sync independently of the database, so a
 sidecar arriving without its matching file rolls back transactions that were
-already committed. ADR 0003 predicted this in its Negative consequences and
+already committed. ADR 0086 §1 predicted this in its Negative consequences and
 accepted the trade; the accepted trade turned out to be the primary workflow.
 
 **File sync is the wrong mechanism, not the wrong idea.** The requirement
@@ -281,7 +281,7 @@ written, the `tasks` table carried `created_at` and no modification timestamp, a
 last-write-wins is not expressible without one — no sync design of any shape could
 proceed until the aggregate could say when it last changed. It can now: `updated_at`
 and `deleted_at` were added additively and the existing rows were seeded, exactly as
-local ADR 0006 requires. When this record was accepted that was the only part of it
+local ADR 0086 §4 requires. When this record was accepted that was the only part of it
 that was built; the note under **Status** says what has been built since.
 
 ## Decision
@@ -710,18 +710,18 @@ positions, so moving a row past *k* others necessarily moves *k* of them; no
 amount of care makes a drag touch one row while rank means "index in the list".
 The rank key therefore becomes sparse — a nullable column **added alongside**
 `sort_order` and seeded where it is null, leaving the existing column as it
-stands. That is two of the three shapes local ADR 0006 permits, *"Add a column"*
+stands. That is two of the three shapes local ADR 0086 §4 permits, *"Add a column"*
 and *"Seed a new column for existing rows"*, and it is the same pattern
 `updated_at` itself uses here.
 
 **Re-keying `sort_order` in place is forbidden, and not as a matter of taste.**
-ADR 0006 rules out *"any `UPDATE` that overwrites a value the previous version
+ADR 0086 §4 rules out *"any `UPDATE` that overwrites a value the previous version
 wrote deliberately"*, which a person's hand-made ordering is precisely. Nor could
 such a statement be written safely: multiplying every rank to open gaps is not
 idempotent — on the next open it multiplies again — where that record requires
 every statement be *"idempotent by construction rather than by bookkeeping: true
 after it runs, and matching nothing the next time"*. Done that way the change
-would trip ADR 0006's own boundary and supersede it, buying the versioned
+would trip ADR 0086 §4's own boundary and supersede it, buying the versioned
 migration mechanism it exists to defer.
 
 Three alternatives were weighed and rejected:
@@ -898,9 +898,9 @@ Three further things make it the wrong change to make first:
   can share a name, so a file named from it is neither stable nor unique — and
   adopting it would leave two device identities free to disagree. Naming the file
   from the pairing identity means the rename cannot precede pairing.
-- **Renaming an existing database is not additive.** Local ADR 0006 permits three
+- **Renaming an existing database is not additive.** Local ADR 0086 §4 permits three
   shapes and this is none of them; it is precisely the non-additive change that
-  supersedes 0006 and forces a versioned migration mechanism to be built. Spending
+  supersedes that section and forces a versioned migration mechanism to be built. Spending
   that on a file name, against a hazard the sync service removes anyway, inverts
   the order of the work.
 
@@ -925,7 +925,7 @@ Once the sync service ships, the workspace root goes back to being a local folde
 and the hazard is structural rather than advisory. Per-device filenames stay
 available then as belt and braces, on terms this record states in advance: named
 from the pairing identity, and adopted for **new roots only**, leaving an existing
-`backlog.db` where it is so the change stays additive and ADR 0006 stands. That is
+`backlog.db` where it is so the change stays additive and ADR 0086 §4 stands. That is
 a judgement for the slice that builds sync, not a prerequisite for it.
 
 ### Deployment
@@ -1017,7 +1017,7 @@ Negative:
 
 - **A modification timestamp was a schema change to a store with live user data**,
   and this repository had no migration mechanism — the gap inherited ADR 0005
-  records. This decision forced that story to be written, and it was: local ADR 0006
+  records. This decision forced that story to be written, and it was: local ADR 0086 §4
   names additive, idempotent bootstrapping as the mechanism, and `updated_at` and
   `deleted_at` were its first live-data change. That cost has been paid, and it was
   paid before this record was accepted rather than after.
@@ -1048,16 +1048,16 @@ Negative:
   referencing a file it does not have and has no way to fetch. For tasks this is
   deferred rather than solved, and it is stated here so that "the task synced" is
   not read as "everything about the task synced".
-- **A second store to keep consistent.** ADR 0003's own argument against
+- **A second store to keep consistent.** ADR 0086 §1's own argument against
   many-files was that no two of them can be allowed to disagree; a replica is by
   definition a second copy that can. The change feed and the tombstones exist to
   bound that, not to eliminate it.
 - **The sparse rank key is a second schema change riding the same mechanism.**
-  ADR 0006 noted that its bootstrap ran on every open, so its cost grew with the
+  ADR 0086 §4 noted that its bootstrap ran on every open, so its cost grew with the
   number of statements; this adds a column and a seeding `UPDATE` to that list,
   and moves the mechanism nearer the boundary at which it stops being enough.
   *Amended 2026-10-13: the bootstrap now runs only on an open whose file is not
-  stamped with the store's current schema definition (local ADR 0006), so the
+  stamped with the store's current schema definition (local ADR 0086 §4), so the
   list's cost is paid once per file per definition rather than on every open.*
 - **Two callers derive rank from a list index and have to stop.** The importer
   starts new entries at `existing.Count`
@@ -1094,10 +1094,10 @@ Neutral:
   (`SqliteTaskRepository.cs:179`) — so the sparse key needs its own answer for a
   row nobody has ordered.
 - Nothing here makes Azure canonical for anything, and nothing here changes what
-  canonical means for a task. ADR 0003 stands.
+  canonical means for a task. ADR 0086 §1 stands.
 - The database file keeps the name `backlog.db` on every device, so nothing that
   reads a workspace root by that name changes: `WorkspaceSettingsStore.DatabasePath`,
-  local ADR 0010's backup, and the tests that pin the path all stand as written.
+  local ADR 0086 §14's backup, and the tests that pin the path all stand as written.
 
 ## Open questions
 

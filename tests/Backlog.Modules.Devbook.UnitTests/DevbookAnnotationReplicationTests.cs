@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Devbook.UnitTests;
 
 /// <summary>
-/// Devbook's rule for a remark another device changed, read on its own (local ADR 0074 §3).
+/// Devbook's rule for a remark another device changed, read on its own (local ADR 0085 §10).
 /// The annotation exchange that hands copies to it is covered in the Sync adapters' suite.
 /// </summary>
 public sealed class DevbookAnnotationReplicationTests

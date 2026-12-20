@@ -13,7 +13,7 @@ namespace Backlog.Modules.Work.Tasks.UnitTests;
 /// Completing a repeating entry leaves it completed and creates the next
 /// occurrence beside it. These tests drive the real save use case, because the
 /// spawn is deliberately part of saving rather than a policy behind an event: this
-/// context publishes no domain events yet, and ADR 0006 already declined to put a
+/// context publishes no domain events yet, and inherited ADR 0006 already declined to put a
 /// mediator between a caller and the use case it means.
 /// <para>
 /// Completing is the tick — the <c>completed:</c> token — and not the status
@@ -332,7 +332,7 @@ public sealed class RecurringTaskTests
     }
 
     /// <summary>The successor is the system's change set, not the tick's (local ADR
-    /// 0071 §2), so taking back the person's tick is a decision apart from the spawn.</summary>
+    /// 0086 §7), so taking back the person's tick is a decision apart from the spawn.</summary>
     [Fact]
     public async Task The_successor_is_saved_under_a_system_change_set_of_its_own()
     {

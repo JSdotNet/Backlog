@@ -9,7 +9,7 @@
       INotificationSnapshots    what the owner's adapters read the notifications
                                 off to carry them to the other devices (they
                                 answer Sync's INotificationReplication, local
-                                ADR 0078)
+                                ADR 0085 §11)
       INotificationRepositorySource
                                 which repository each pushed notification is
                                 about, which the desktop's shell answers

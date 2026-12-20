@@ -135,7 +135,7 @@ public sealed class TaskReplicaMergeRoadmapTests
         Assert.Equal([task.Id], tasks.Writes);
     }
 
-    /// <summary>Local ADR 0073 §10: a paired device on a build before the rename still
+    /// <summary>Local ADR 0085 §4: a paired device on a build before the rename still
     /// pushes the plan under <c>roadmap-plan</c>, and the replica keeps what it pushed. It
     /// is read as the plan, whole, and never as a task.</summary>
     [Fact]

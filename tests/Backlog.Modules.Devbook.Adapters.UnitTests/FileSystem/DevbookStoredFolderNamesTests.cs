@@ -5,8 +5,8 @@ namespace Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem;
 
 /// <summary>
 /// The workspace store and the checkpoints name the Devbook stores' folders under the root
-/// as literals, so FileSystem sees no context (local ADR 0074 §1). They are stored names
-/// (§6): a move carries them and a checkpoint copies them, so each literal must stay the
+/// as literals, so FileSystem sees no context (local ADR 0085 §9). They are stored names
+/// (§4): a move carries them and a checkpoint copies them, so each literal must stay the
 /// name its store writes under.
 /// </summary>
 public sealed class DevbookStoredFolderNamesTests

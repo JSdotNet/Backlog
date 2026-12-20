@@ -128,7 +128,7 @@ public sealed partial class DevbookModuleRegistrationTests
     }
 
     /// <summary>
-    /// Where each Devbook piece outside the UI project lives (local ADR 0074 §3).
+    /// Where each Devbook piece outside the UI project lives (local ADR 0085 §10).
     /// The chapter format is Devbook's language, so its parser,
     /// heading helpers, chapter reference, sync reading and write guard sit in the
     /// module's <c>Chapters/</c>, with the remark alert rules in <c>Remarks/</c>. What reads
@@ -186,7 +186,7 @@ public sealed partial class DevbookModuleRegistrationTests
     }
 
     /// <summary>
-    /// The project this all used to live in is gone (local ADR 0074 §3): nothing
+    /// The project this all used to live in is gone (local ADR 0085 §10): nothing
     /// under <c>src/Infrastructure</c> is named for the Devbook context.
     /// </summary>
     [Fact]
@@ -196,7 +196,7 @@ public sealed partial class DevbookModuleRegistrationTests
 
         Assert.False(
             Directory.Exists(old) && Directory.EnumerateFiles(old, "*.cs*", SearchOption.TopDirectoryOnly).Any(),
-            "Backlog.Infrastructure.Devbook is back; the module and its adapters are its home (local ADR 0074 §3).");
+            "Backlog.Infrastructure.Devbook is back; the module and its adapters are its home (local ADR 0085 §10).");
     }
 
     /// <summary>

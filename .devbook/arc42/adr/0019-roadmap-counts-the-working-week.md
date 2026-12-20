@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-10-03
-related: [".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/work/context.md#story-points-a-week", ".devbook/domain/work/features.plan.md#placing-a-plan-in-time", ".devbook/domain/work/features.plan.md#carrying-the-pace-with-the-person", ".devbook/domain/work/features.plan.md#reading-the-near-term-closely", ".devbook/domain/work/domain.md#working-week", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/context.md#working-week", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/domain/sessions/domain.md", ".devbook/domain/sessions/domain.session-log.md#activity-window", ".devbook/domain/work/domain.md#day-override", ".devbook/domain/work/domain.md#working-stretch", ".devbook/domain/work/domain.md#actual-hours", ".devbook/domain/work/features.plan.md#blocking-and-unblocking-a-day", ".devbook/domain/work/features.plan.md#setting-days-off-in-a-list", ".devbook/domain/insights/features.md#hours-worked", ".devbook/domain/insights/domain.md#office-hours"]
+related: [".devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md", ".devbook/arc42/adr/0018-roadmap-plan-and-pace-ride-the-task-feed.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/work/context.md#story-points-a-week", ".devbook/domain/work/features.plan.md#placing-a-plan-in-time", ".devbook/domain/work/features.plan.md#carrying-the-pace-with-the-person", ".devbook/domain/work/features.plan.md#reading-the-near-term-closely", ".devbook/domain/work/domain.md#working-week", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/context.md#working-week", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/domain/sessions/domain.md", ".devbook/domain/sessions/domain.session-log.md#activity-window", ".devbook/domain/work/domain.md#day-override", ".devbook/domain/work/domain.md#working-stretch", ".devbook/domain/work/domain.md#actual-hours", ".devbook/domain/work/features.plan.md#blocking-and-unblocking-a-day", ".devbook/domain/work/features.plan.md#setting-days-off-in-a-list", ".devbook/domain/insights/features.md#hours-worked", ".devbook/domain/insights/domain.md#office-hours"]
 c4: [backlog.desktop.work]
 c4-touches: [backlog.desktop.insights, backlog.desktop.sessions, backlog.cloud]
 ```
@@ -212,7 +212,7 @@ pace file. A pulled document that carries `workingWeek` replaces both, at the
 inbound stamp. So `working-hours.json` stays as the device's copy, always equal
 to the last value the device held, and the dashboard keeps reading it.
 
-**An absent key has a defined reading**, within ADR 0006's terms for an additive
+**An absent key has a defined reading**, within ADR 0086 §4's terms for an additive
 key. A pace file or document without `workingWeek` reads the device's own
 `working-hours.json`, or the default week when that file is missing. A
 `workingWeek` without `overrides` reads as no overrides. The device writes the
@@ -408,7 +408,7 @@ Neutral:
 - The time axis is unchanged. Columns stay even, so a drag, a snap and the
   keyboard moves keep their step.
 - `planning-velocity.json` gains one additive key with a defined absent reading,
-  and that key gains an additive array. Both are within ADR 0006's terms, as
+  and that key gains an additive array. Both are within ADR 0086 §4's terms, as
   ADR 0018 already notes for its stamp.
 - The sync service does not change. It still never looks inside the document.
 - The override set grows over the years. At a few dozen dates a year, it stays

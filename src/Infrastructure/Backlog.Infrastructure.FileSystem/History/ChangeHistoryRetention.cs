@@ -1,7 +1,7 @@
 namespace Backlog.Infrastructure.FileSystem;
 
 /// <summary>
-/// The numbers that keep the change journal bounded (local ADR 0071 §6): the periods
+/// The numbers that keep the change journal bounded (local ADR 0086 §11): the periods
 /// the person may keep it for. The backup's size limit is <see cref="BackupUploadLimit"/>'s:
 /// the backup leaves the journal out, so its retention does not move that figure.
 /// </summary>

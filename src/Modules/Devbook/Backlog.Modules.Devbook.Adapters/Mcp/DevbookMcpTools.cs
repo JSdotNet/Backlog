@@ -6,8 +6,8 @@ namespace Backlog.Modules.Devbook.Adapters.Mcp;
 /// <summary>
 /// The Devbook's MCP tool groups — reading chapters and their notes, the subjects' workflow
 /// state, and the sync directions — with the scope each tool requires and the notice each
-/// write raises. The Devbook's inbound surface, shipped from its adapters (local ADR 0074
-/// §2); the channel composes it into the catalog. Always listed: the Devbook is not
+/// write raises. The Devbook's inbound surface, shipped from its adapters (local ADR 0085
+/// §8); the channel composes it into the catalog. Always listed: the Devbook is not
 /// switchable. The Brain is a scope of these tools (<c>#brain</c>), read through the personal
 /// source; the Brain's own two tools ship from the Brain's adapters.
 /// </summary>
@@ -63,7 +63,7 @@ public static class DevbookMcpTools
             [DecisionTools.ResolveNote] = McpScopes.DevbookWrite,
 
             // Destructive, yet devbook:write like its siblings: it removes only resolved notes,
-            // each a tombstone, and the removal is restorable through the change set (ADR 0071).
+            // each a tombstone, and the removal is restorable through the change set (ADR 0086 §7).
             [DecisionTools.RemoveResolvedNotes] = McpScopes.DevbookWrite,
             [DecisionTools.SetState] = McpScopes.DevbookWrite,
         },

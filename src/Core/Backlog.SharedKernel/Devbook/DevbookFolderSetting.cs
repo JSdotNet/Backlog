@@ -4,7 +4,7 @@ namespace Backlog.SharedKernel.Devbook;
 /// One configured devbook folder: which area it is, what it is called, where
 /// it conventionally sits, and whether somebody has pointed it somewhere else.
 /// Devbook's published language, in the kernel so the GitHub technology project
-/// that stores the list references no module (local ADR 0074 §1).
+/// that stores the list references no module (local ADR 0085 §9).
 /// </summary>
 public sealed record DevbookFolderSetting(string Key, string DisplayName, string DefaultRelativePath, bool SupportsPathOverride = true)
 {

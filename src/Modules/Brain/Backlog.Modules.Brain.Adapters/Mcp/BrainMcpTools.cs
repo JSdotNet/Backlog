@@ -6,7 +6,7 @@ namespace Backlog.Modules.Brain.Adapters.Mcp;
 /// <summary>
 /// The Brain's MCP tool group — writing a new note and listing the review dates — with the
 /// scope each tool requires and the notice the write raises. The Brain's inbound surface,
-/// shipped from its adapters (local ADR 0074 §2); the channel composes it into the catalog.
+/// shipped from its adapters (local ADR 0085 §8); the channel composes it into the catalog.
 /// </summary>
 public static class BrainMcpTools
 {

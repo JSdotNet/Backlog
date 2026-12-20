@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Work.Extensions;
 
 /// <summary>
-/// Where the task and the plan meet inside Work (local ADR 0073 §1): the plan's tags
+/// Where the task and the plan meet inside Work (local ADR 0085 §1): the plan's tags
 /// offered to the task tag picker (<see cref="IRoadmapTagSource"/>), Import's <c>plan</c>
 /// entries laid out on the plan (<see cref="IRoadmapPlanIntake"/>), the plan filter
 /// chip's queue (<see cref="IPlanTagSessionRequests"/>), the shelf of imported plans

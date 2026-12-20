@@ -229,7 +229,7 @@ public sealed class InsightsSettingsTests
     }
 
     /// <summary>The page's address was <c>settings/dashboard</c> until the module was
-    /// renamed (local ADR 0073 §10); a link saved before then still opens it.</summary>
+    /// renamed (local ADR 0085 §4); a link saved before then still opens it.</summary>
     [Fact]
     public void The_retired_dashboard_address_opens_the_insights_page()
     {

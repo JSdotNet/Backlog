@@ -5,8 +5,8 @@ namespace Backlog.Infrastructure.Mcp;
 /// <summary>
 /// The channel's own tools: the agent grants and the requests for them (local ADR 0058 §5),
 /// and <c>open_window</c> (local ADR 0043 §7). The agent grants and scopes belong to the MCP
-/// channel, not to a context (local ADR 0073 §6), so these are the groups this project keeps
-/// while every context's group ships from that context's adapters (local ADR 0074 §2).
+/// channel, not to a context (local ADR 0085 §2), so these are the groups this project keeps
+/// while every context's group ships from that context's adapters (local ADR 0085 §8).
 /// <see cref="McpToolCatalog"/> always includes them.
 /// </summary>
 public static class ChannelMcpTools

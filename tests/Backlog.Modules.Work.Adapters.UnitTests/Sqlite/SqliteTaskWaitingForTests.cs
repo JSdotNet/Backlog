@@ -9,7 +9,7 @@ namespace Backlog.Modules.Work.Adapters.UnitTests.Sqlite;
 /// <summary>
 /// A task's waiting-for in the local store: two columns beside the task, brought
 /// into a database an earlier build created by the additive schema step (local
-/// ADR 0006).
+/// ADR 0086 §4).
 /// </summary>
 [Collection(SqlitePoolClearingCollection.Name)]
 public sealed class SqliteTaskWaitingForTests : IDisposable

@@ -1504,7 +1504,7 @@ public sealed class HomeWorkspaceSurfaceTests
     }
 
     /// <summary>
-    /// Changes is a main view (local ADR 0071, ADR 0022 §1) opened from the footer's
+    /// Changes is a main view (local ADR 0086 §7, ADR 0022 §1) opened from the footer's
     /// Settings menu, between Show archived and the Settings link, not from the
     /// header: it replaces the task list inside the workspace, closes the menu, and
     /// pressing it again changes nothing.

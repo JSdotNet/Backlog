@@ -66,7 +66,7 @@ internal sealed class InMemoryKnowledgeEvents : IKnowledgeEventRepository
     private readonly List<ChangeSet?> _saveChangeSets = [];
 
     /// <summary>The change set current at each save that was written, in order (local ADR
-    /// 0071 §2): lookups save from the thread pool, so a copy.</summary>
+    /// 0086 §7): lookups save from the thread pool, so a copy.</summary>
     public IReadOnlyList<ChangeSet?> SaveChangeSets
     {
         get

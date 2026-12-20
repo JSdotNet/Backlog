@@ -7,7 +7,7 @@ namespace Backlog.SharedKernel.Mcp;
 /// serves. A scope decides which grant may call a tool that is listed; a tool group's feature
 /// flag still decides whether it is listed at all (local ADR 0012 §7). <see cref="DevbookDecide"/>
 /// is named only to show the boundary: no grant holds it (local ADR 0058 §7).
-/// <see cref="Resolve(string)"/> reads a stored <c>tasks:*</c> name as its Work scope (local ADR 0073 §10).
+/// <see cref="Resolve(string)"/> reads a stored <c>tasks:*</c> name as its Work scope (local ADR 0085 §4).
 /// </summary>
 public static class McpScopes
 {
@@ -20,7 +20,7 @@ public static class McpScopes
     /// <summary>Delete a goal and any bulk change.</summary>
     public const string WorkAdmin = "work:admin";
 
-    /// <summary>The scope names retired by local ADR 0073 §10, each to the name it now goes by.</summary>
+    /// <summary>The scope names retired by local ADR 0085 §4, each to the name it now goes by.</summary>
     public static IReadOnlyDictionary<string, string> Renamed { get; } = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["tasks:read"] = WorkRead,

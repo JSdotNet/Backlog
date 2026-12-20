@@ -18,7 +18,7 @@ using Wire = Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEven
 namespace Backlog.Modules.Events.Adapters.UnitTests.Sync;
 
 /// <summary>
-/// Events' answer to the exchanges' port (local ADR 0078): a knowledge event or series document
+/// Events' answer to the exchanges' port (local ADR 0085 §11): a knowledge event or series document
 /// mapped to Events' own shapes and offered to its replication port, which decides; an attachment
 /// request applied only while the <c>events</c> area is on; and what a head that composes less of
 /// Events answers, so the exchange's counts and log lines stay as they were.

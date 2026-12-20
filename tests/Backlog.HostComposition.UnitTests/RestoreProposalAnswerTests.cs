@@ -15,7 +15,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.HostComposition.UnitTests;
 
 /// <summary>
-/// The answer to an agent's restore proposal (local ADR 0071 §5), in the desktop harness's
+/// The answer to an agent's restore proposal (local ADR 0086 §10), in the desktop harness's
 /// own composition: the proposal is asked over the real <c>/mcp</c> endpoint, answered through
 /// the notification centre, and handed by the real delivery to every handler the host
 /// registers for the <c>mcp</c> source, with the real change journal and restore beside them.

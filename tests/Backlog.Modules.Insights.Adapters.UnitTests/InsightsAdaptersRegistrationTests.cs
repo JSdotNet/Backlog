@@ -12,7 +12,7 @@ namespace Backlog.Modules.Insights.Adapters.UnitTests;
 /// <summary>
 /// What a host gets for calling <c>AddInsightsAdapters()</c>: every Insights port a
 /// provider answers, each a singleton, the joins with Sessions, Devbook and Work, and one
-/// call to get them (local ADR 0074 §2).
+/// call to get them (local ADR 0085 §8).
 /// </summary>
 public sealed class InsightsAdaptersRegistrationTests
 {
@@ -51,7 +51,7 @@ public sealed class InsightsAdaptersRegistrationTests
     public void The_project_has_one_registration_entry_point()
     {
         // The provider adapters, and apart from them the usage read log in the workspace
-        // folder (moved from FileSystem's workspace caches, local ADR 0074 §2).
+        // folder (moved from FileSystem's workspace caches, local ADR 0085 §8).
         Assert.Equal(
             ["AddInsightsAdapters", "AddInsightsWorkspaceStores"],
             RegistrationEntryPoints(typeof(InsightsAdaptersRegistration).Assembly).Order(StringComparer.Ordinal));

@@ -1,6 +1,6 @@
 namespace Backlog.Modules.Sync.Abstractions;
 
-/// <summary>The gate the notification exchange answers to (local ADR 0039, local ADR 0078).</summary>
+/// <summary>The gate the notification exchange answers to (local ADR 0039, local ADR 0085 §11).</summary>
 public static class NotificationExchange
 {
     /// <summary>The feature key the exchange needs on beside <see cref="SyncFeatures.Sync"/> — the

@@ -6,7 +6,7 @@ namespace Backlog.Modules.DevPc.Adapters.UnitTests;
 
 /// <summary>
 /// The per-PC folder keyed by Dev PCs' Machine rather than the machine's name (local
-/// ADR 0073 §7), and the compatibility read that adopts a folder an older build named
+/// ADR 0085 §3), and the compatibility read that adopts a folder an older build named
 /// after the machine.
 /// </summary>
 public sealed class DevToolMachineFolderTests : IDisposable

@@ -295,7 +295,7 @@ public sealed partial class FactoryConfigurationSyncSession
         Error? Applied(PullFactoryConfigurationsResponse feed)
         {
             pulled += feed.Configurations.Count;
-            // One applied page is one sync change set (local ADR 0071 §2).
+            // One applied page is one sync change set (local ADR 0086 §7).
             using (ChangeContext.Begin(ChangeActor.Sync, "applying a factory configuration sync page"))
             {
                 applied += _merge.Apply(feed.Configurations).Applied;

@@ -128,7 +128,7 @@ tests: unit:dotnet:Backlog.Modules.Work.Plans.UnitTests.RoadmapPlanTests.Plannin
 ```
 
 Setting an item's Planning Priority never writes to its linked Task.
-The two are different judgements made for different reasons, and collapsing them would mean reprioritising a plan by touching an issue. This and the next rule are the split of *priority* inside Work: a task owns its execution priority, a plan its planning priority and sequence (local ADR 0073 §1).
+The two are different judgements made for different reasons, and collapsing them would mean reprioritising a plan by touching an issue. This and the next rule are the split of *priority* inside Work: a task owns its execution priority, a plan its planning priority and sequence (local ADR 0085 §1).
 
 Enforced at: structure — `Prioritise()`
 

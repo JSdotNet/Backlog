@@ -8,7 +8,7 @@ namespace Backlog.Modules.DevPc.Adapters.FileSystem;
 
 /// <summary>
 /// The machines this installation knows: this device, and every machine that has
-/// sent this one a session record (local ADR 0073 §7).
+/// sent this one a session record (local ADR 0085 §3).
 /// </summary>
 /// <remarks>
 /// Rule: .devbook/domain/dev-pc-management/domain.invariants.md#invariant-a-machine-is-known-by-its-device-identity.

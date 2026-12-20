@@ -18,7 +18,7 @@ namespace Backlog.Modules.Insights.Adapters;
 /// <c>GitHubSettingsStore</c>, <c>IClaudeUsageClient</c>, <c>ClaudeSettingsStore</c>
 /// (and <c>IClaudeCodeUsageCache</c> when the host composes one).
 /// </summary>
-/// <remarks>Decision: local ADR 0074 §2</remarks>
+/// <remarks>Decision: local ADR 0085 §8</remarks>
 public static class InsightsAdaptersRegistration
 {
     public static IServiceCollection AddInsightsAdapters(this IServiceCollection services)

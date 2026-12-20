@@ -67,7 +67,7 @@ public sealed class NoteSyncTests
 
     /// <summary>A head that composes the Inbox's half but keeps no inbox store: the port
     /// answers that it keeps none, and the note is held exactly as on a head without the
-    /// port — not applied, not skipped (local ADR 0078, Q3).</summary>
+    /// port — not applied, not skipped (local ADR 0085 §11, Q3).</summary>
     [Fact]
     public async Task A_note_on_a_head_whose_inbox_keeps_none_is_held_on_the_replica()
     {

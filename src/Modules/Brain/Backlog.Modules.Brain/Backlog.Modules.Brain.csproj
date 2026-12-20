@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Brain module - the Brain context's rules (local ADR 0074 §3):
+    The Brain module - the Brain context's rules (local ADR 0085 §10):
       BrainPickup       a Brain note made into backlog work - a task or a plan -
                         and the link written back into the note
       InboxBrainTarget  the Inbox's To Brain routing: which note an item becomes,
@@ -10,7 +10,7 @@
     Neither touches a folder or a database: they speak to the Brain's own ports,
     which Backlog.Modules.Brain.Adapters answers. This project may reference the
     shared kernel, its own Abstractions and other modules' Abstractions, and
-    nothing else in the solution (local ADR 0074 §4).
+    nothing else in the solution (local ADR 0085 §5).
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Brain</RootNamespace>

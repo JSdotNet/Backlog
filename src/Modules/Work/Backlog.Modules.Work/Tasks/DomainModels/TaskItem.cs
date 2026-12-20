@@ -710,7 +710,7 @@ public sealed class TaskItem : AggregateRoot<Guid>
 
     /// <summary>Makes this task, an earlier version of itself rebuilt from the change journal,
     /// the latest version over the one the store holds now, its deletion state included: it
-    /// takes the held stamps, then moves past them as any edit does (local ADR 0071 §4).</summary>
+    /// takes the held stamps, then moves past them as any edit does (local ADR 0086 §9).</summary>
     /// <param name="heldUpdatedAt">The stamp the store holds now.</param>
     /// <param name="heldDeletedAt">The deletion the store holds now, or null.</param>
     public Result Supersede(DateTimeOffset heldUpdatedAt, DateTimeOffset? heldDeletedAt)

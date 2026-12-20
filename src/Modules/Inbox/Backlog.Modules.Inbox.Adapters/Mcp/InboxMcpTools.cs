@@ -5,7 +5,7 @@ namespace Backlog.Modules.Inbox.Adapters.Mcp;
 
 /// <summary>
 /// The Inbox's MCP tool group, with the scope each tool requires and the notice each write
-/// raises. The Inbox's inbound surface, shipped from its adapters (local ADR 0074 §2); the
+/// raises. The Inbox's inbound surface, shipped from its adapters (local ADR 0085 §8); the
 /// channel composes it into the catalog.
 /// </summary>
 public static class InboxMcpTools

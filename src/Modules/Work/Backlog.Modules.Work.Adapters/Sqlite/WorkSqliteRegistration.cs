@@ -53,7 +53,7 @@ public static class WorkSqliteRegistration
         services.AddSingleton<SqliteJournalledKind>(sp => new TaskJournalledKind(sp.GetRequiredService<ITaskRepository>()));
 
         // A plan revision journalled before Tasks and Roadmap Planning merged into Work
-        // (local ADR 0073 §10) keeps its old kind, and restores into the renamed table.
+        // (local ADR 0085 §4) keeps its old kind, and restores into the renamed table.
         services.AddSingleton<SqliteJournalledKind>(PlanJournalledKind);
 
         return services;

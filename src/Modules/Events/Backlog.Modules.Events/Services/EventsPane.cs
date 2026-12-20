@@ -129,7 +129,7 @@ internal sealed partial class EventsPane(
     /// Called only from async methods, whose end also restores the flow's mark.</summary>
     private WriteMark BeginWrite()
     {
-        // The pane's write is the person's change set (local ADR 0071 §2), unless an MCP
+        // The pane's write is the person's change set (local ADR 0086 §7), unless an MCP
         // call already named an agent's. Set here, in a synchronous method, so the caller's
         // flow carries it until the mark is disposed.
         var mark = new WriteMark(_identity, ChangeContext.BeginIfNone(ChangeActor.Person, "Events pane edit"));
@@ -274,7 +274,7 @@ internal sealed partial class EventsPane(
             // unmarked, as after SetPlaceAsync, so work this save started and that announces a
             // change while the call is out is heard as made elsewhere. The answer's save marks itself.
             // The answer's save files under this write's change set, read before the mark puts the
-            // flow's back (local ADR 0071 §2).
+            // flow's back (local ADR 0086 §7).
             var origin = ChangeContext.Current;
             mark.Dispose();
             if (LookupDue(added) is not null) _ = QueueLookUp(added.Id, retry: false, origin, setsPlace: true);
@@ -319,7 +319,7 @@ internal sealed partial class EventsPane(
     public async Task<Result<KnowledgeEventDto>> SetPlaceAsync(Guid id, PlaceDto? place, CancellationToken cancellationToken = default)
     {
         // Opened here rather than only around the save, so the lookup the save queues joins the
-        // same change set as the place it looks up (local ADR 0071 §2).
+        // same change set as the place it looks up (local ADR 0086 §7).
         using var change = ChangeContext.BeginIfNone(ChangeActor.Person, "Events pane edit");
         KnowledgeEvent found;
         using (await LockAsync(id, cancellationToken).ConfigureAwait(false))
@@ -591,7 +591,7 @@ internal sealed partial class EventsPane(
     /// geocoder said, or null when nothing was sent. It sends the address the event holds when its turn
     /// comes: one Not looked up yet, or with <paramref name="retry"/> (Look up now) one not found too.
     /// The answer's save files under <paramref name="origin"/>, or under the latest write's change set
-    /// when <paramref name="setsPlace"/>; null is the system's own pass (local ADR 0071 §2, §4).
+    /// when <paramref name="setsPlace"/>; null is the system's own pass (local ADR 0086 §7 and §9).
     /// </summary>
     /// <remarks>Runs on the thread pool without the flow's context: no self-write mark or caller's token reaches it.</remarks>
     private Task<GeocodeAnswer?> QueueLookUp(Guid id, bool retry, ChangeSet? origin, bool setsPlace)

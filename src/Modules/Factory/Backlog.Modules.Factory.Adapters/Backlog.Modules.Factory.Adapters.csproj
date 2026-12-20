@@ -51,12 +51,12 @@
   <ItemGroup>
     <!-- The module: the record these files are read into and the store port they answer. -->
     <ProjectReference Include="..\Backlog.Modules.Factory\Backlog.Modules.Factory.csproj" />
-    <!-- The factory configuration exchange's wire shape and port (local ADR 0074 §2). -->
+    <!-- The factory configuration exchange's wire shape and port (local ADR 0085 §8). -->
     <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
     <!-- CachePaths, which makes an alias safe as a file name. It also brings
          Infrastructure.GitHub, whose default-branch safeguards a raise reads (GitHub/). -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
-    <!-- The MCP tool group's shape and the SDK's attributes (local ADR 0074 §2). -->
+    <!-- The MCP tool group's shape and the SDK's attributes (local ADR 0085 §8). -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
     <!-- The delivery surface's port, read for a run's stages and approval, and the start_run
          sequencing port Sessions declares (local ADR 0081 §1). -->

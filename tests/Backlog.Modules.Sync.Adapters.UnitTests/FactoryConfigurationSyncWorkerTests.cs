@@ -134,7 +134,7 @@ public sealed class FactoryConfigurationSyncWorkerTests
     }
 
     /// <summary>A sync asked for inside a gesture is nobody's gesture: its cycle runs with
-    /// no change set (local ADR 0071 §2).</summary>
+    /// no change set (local ADR 0086 §7).</summary>
     [Fact]
     public async Task A_request_made_inside_a_change_set_runs_its_cycle_with_none()
     {

@@ -43,11 +43,11 @@ public class ModuleBoundaryTests
         // belongs unless a pane renders on another context's pane. The next entry
         // needs the context map's say-so in its Relationship, as these have.
         ("Backlog.Modules.Brain.UI", "Backlog.Modules.Devbook.Contracts.UI",
-            "Customer/Supplier: the Brain conforms to the Devbook pane's mode extension point, through the pane's published surface rather than its screens (local ADR 0040 §2, ADR 0073 §9; .devbook/domain/devbook/dependencies.md)"),
+            "Customer/Supplier: the Brain conforms to the Devbook pane's mode extension point, through the pane's published surface rather than its screens (local ADR 0040 §2, ADR 0085 §3; .devbook/domain/devbook/dependencies.md)"),
         ("Backlog.Modules.Brain.UI", "Backlog.Modules.Devbook.Abstractions",
             "Customer/Supplier: the Brain answers Devbook's personal-source port and opens repository chapters in its published language (local ADR 0040 §2, ADR 0027 §6; .devbook/domain/devbook/dependencies.md)"),
         ("Backlog.Modules.Insights.UI", "Backlog.Modules.DevPc.Abstractions",
-            "Customer/Supplier: Dev PCs owns the Machine and Insights' machine filter reads it through the registry port (local ADR 0073 §7; .devbook/domain/dev-pc-management/dependencies.md)"),
+            "Customer/Supplier: Dev PCs owns the Machine and Insights' machine filter reads it through the registry port (local ADR 0085 §3; .devbook/domain/dev-pc-management/dependencies.md)"),
     ];
 
     [Fact]
@@ -313,7 +313,7 @@ public class ModuleBoundaryTests
                 .Where(reference => names.Contains(reference, StringComparer.OrdinalIgnoreCase))
                 .Where(reference => !reference.StartsWith(OwningModuleOf(self), StringComparison.OrdinalIgnoreCase))
                 // A module and its adapters may take another context's published surface
-                // (local ADR 0074 §4); its contract never does.
+                // (local ADR 0085 §5); its contract never does.
                 .Where(reference => self.EndsWith(".Abstractions", StringComparison.OrdinalIgnoreCase)
                                  || !IsPublishedSurface(reference))
                 .ToList();
@@ -435,8 +435,8 @@ public class ModuleBoundaryTests
     /// <c>Backlog.Modules.Sessions.Abstractions</c> because it is phrased in terms of
     /// <c>AgentActivityRun</c>, which lives there. The half that decides where bytes
     /// land on disk is the Sessions adapters' <c>FileSystem/</c> folder, over the
-    /// workspace root <c>Backlog.Infrastructure.FileSystem</c> knows (local ADR 0074
-    /// §2). The build already catches the cycle, so
+    /// workspace root <c>Backlog.Infrastructure.FileSystem</c> knows (local ADR 0085
+    /// §8). The build already catches the cycle, so
     /// what this stops is the fix somebody reaches for next: moving the port into
     /// infrastructure, or giving the Sessions module a reference to the file-system
     /// adapter, to make one call site legal.</para>
@@ -451,7 +451,7 @@ public class ModuleBoundaryTests
         Assert.NotEmpty(infrastructure);
 
         // The adapters project answers the module's ports over technology, so it is the
-        // one Sessions project that may reach into src/Infrastructure (local ADR 0074 §2).
+        // one Sessions project that may reach into src/Infrastructure (local ADR 0085 §8).
         var sessions = Repository.ProjectsUnder("src", "Modules", "Sessions")
             .Where(project => !project.Name.EndsWith(".Adapters.csproj", StringComparison.OrdinalIgnoreCase))
             .ToDictionary(project => Path.GetFileNameWithoutExtension(project.Name), StringComparer.OrdinalIgnoreCase);
@@ -492,7 +492,7 @@ public class ModuleBoundaryTests
     /// whether it <em>is</em> one, and for a while this one was — the transcript
     /// readers and the delivery-run stores sat in
     /// <c>Backlog.Modules.Sessions.UI/Adapters</c>. They moved to
-    /// <c>Backlog.Infrastructure.Sessions</c>, and that project split by local ADR 0074:
+    /// <c>Backlog.Infrastructure.Sessions</c>, and that project split by local ADR 0085 §9:
     /// the rules into <c>Backlog.Modules.Sessions</c>, the transcript formats into
     /// <c>Backlog.Infrastructure.Claude</c> and <c>Backlog.Infrastructure.Copilot</c>,
     /// the rest into <c>Backlog.Modules.Sessions.Adapters</c>, composed by the two hosts.
@@ -541,7 +541,7 @@ public class ModuleBoundaryTests
         Assert.True(sessions.ContainsKey(adapter), $"{adapter} is not under src/Modules/Sessions.");
 
         // Which question to ask, how a question is relayed and when an alert is raised
-        // are the module's rules (local ADR 0074 §3), never an adapter's.
+        // are the module's rules (local ADR 0085 §10), never an adapter's.
         foreach (var rule in new[] { "ValidationQuestions.cs", "SessionAlertPublisher.cs", "QuestionRelayEscalation.cs", "CapacityReader.cs" })
         {
             Assert.True(
@@ -609,7 +609,7 @@ public class ModuleBoundaryTests
         Assert.Equal([abstractions], reachedFromTheModule, StringComparer.OrdinalIgnoreCase);
 
         // Events' own adapters answer the module's ports, so they reference it (local ADR
-        // 0074 §2); no other project under src/Modules may.
+        // 0085 §8); no other project under src/Modules may.
         var referencingTheModule = modules.Values
             .Where(project => !Path.GetFileNameWithoutExtension(project.Name).Equals(module + ".Adapters", StringComparison.OrdinalIgnoreCase))
             .Where(project => Repository.ReferencedProjectNames(project).Contains(module, StringComparer.OrdinalIgnoreCase))
@@ -705,7 +705,7 @@ public class ModuleBoundaryTests
     /// reached into the Inbox's aggregate would be a second place the Inbox's
     /// rules could be bypassed. The build would not catch that reference; this
     /// does. The feeds and pages it reads are <c>Backlog.Infrastructure.Web</c>'s,
-    /// which knows no context (local ADR 0074), and
+    /// which knows no context (local ADR 0085 §9), and
     /// <c>Backlog.Infrastructure.Capture</c> is gone.</para>
     /// </summary>
     [Fact]
@@ -739,7 +739,7 @@ public class ModuleBoundaryTests
 
     /// <summary>
     /// Events' cross-context joins are answered in its own <c>Backlog.Modules.Events.Adapters</c>,
-    /// under <c>FileSystem/</c> (local ADR 0074 §2), through Tasks' <em>published</em> surface and
+    /// under <c>FileSystem/</c> (local ADR 0085 §8), through Tasks' <em>published</em> surface and
     /// Events' own ports (local ADR 0050 §3). The Calendar's Events layer is the Calendar's own
     /// join, in its adapters; the Calendar scan below holds it there.
     ///
@@ -784,7 +784,7 @@ public class ModuleBoundaryTests
     /// <summary>
     /// The scan above is only as good as its reach: one that read no signature would pass on
     /// any adapter. The SQLite repository behind Events, in Events' own adapters (local ADR
-    /// 0074 §2), is the one place that must name the Events implementation, so the same scan
+    /// 0085 §8), is the one place that must name the Events implementation, so the same scan
     /// over it has to find it.
     /// </summary>
     [Fact]
@@ -803,7 +803,7 @@ public class ModuleBoundaryTests
 
     /// <summary>
     /// The Calendar's Plans layer, working week, Events layer and Tasks layer are answered in its
-    /// own <c>Backlog.Modules.Calendar.Adapters</c>, under <c>FileSystem/</c> (local ADR 0074 §2),
+    /// own <c>Backlog.Modules.Calendar.Adapters</c>, under <c>FileSystem/</c> (local ADR 0085 §8),
     /// through the Calendar's own ports and the <em>published</em> surfaces of Roadmap, Events and
     /// Tasks (local ADR 0055 §2, local ADR 0056 §2) — never their implementations. The same
     /// compiled-assembly scan as the events joins above: a reference that brought an
@@ -1071,12 +1071,12 @@ public class ModuleBoundaryTests
 
     /// <summary>A context's adapters: it answers the module's ports over a
     /// technology, so it is not a domain project. What it may reference is local
-    /// ADR 0074 §4, which <see cref="InfrastructureKnowsNoContextTests"/> holds.</summary>
+    /// ADR 0085 §5, which <see cref="InfrastructureKnowsNoContextTests"/> holds.</summary>
     private static bool IsAdapters(FileInfo project) =>
         project.Name.EndsWith(".Adapters.csproj", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Another context's published surface: its <c>.Abstractions</c> or a
-    /// <c>.Contracts.*</c> project, which a module may take (local ADR 0074 §4).</summary>
+    /// <c>.Contracts.*</c> project, which a module may take (local ADR 0085 §5).</summary>
     private static bool IsPublishedSurface(string reference) =>
         reference.EndsWith(".Abstractions", StringComparison.OrdinalIgnoreCase)
         || reference.Contains(".Contracts.", StringComparison.OrdinalIgnoreCase);
@@ -1107,7 +1107,7 @@ public class ModuleBoundaryTests
 
     /// <summary>A context's screens taking the UI surface that same context publishes
     /// to another's (<c>Backlog.Modules.Devbook.UI</c> on
-    /// <c>Backlog.Modules.Devbook.Contracts.UI</c>, local ADR 0073 §9). Only that
+    /// <c>Backlog.Modules.Devbook.Contracts.UI</c>, local ADR 0085 §3). Only that
     /// direction: the published surface never reaches back onto its own screens.</summary>
     private static bool IsOwnPublishedSurface(string from, string to) =>
         to.Equals(OwningModuleOf(from) + ".Contracts.UI", StringComparison.OrdinalIgnoreCase)

@@ -6,9 +6,9 @@ namespace Backlog.HostComposition.UnitTests;
 /// The MCP tool names the channel serves, pinned.
 /// <para>
 /// Each context's tool group moved out of <c>Backlog.Infrastructure.Mcp</c> into that
-/// context's <c>.Adapters/Mcp</c>, and the channel now composes them (local ADR 0074 §2). A
+/// context's <c>.Adapters/Mcp</c>, and the channel now composes them (local ADR 0085 §8). A
 /// tool name is a wire contract with every skill, hook and flow that calls it, and a stored
-/// value the ADR's §6 keeps unchanged — so a group left out of the composition, or a name
+/// value the ADR's §4 keeps unchanged — so a group left out of the composition, or a name
 /// spelled differently on the way, would be a tool that silently stops answering. This list
 /// is the set the server published before the move, written out rather than read off the
 /// catalog: a test that compared the catalog with itself would assert nothing.

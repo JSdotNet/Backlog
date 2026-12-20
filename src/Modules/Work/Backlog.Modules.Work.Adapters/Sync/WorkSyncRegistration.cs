@@ -15,7 +15,7 @@ public static class WorkSyncRegistration
     /// the exchange that asks for it, over the head's <c>ITaskRepository</c> and whichever of Work's
     /// document replication ports, clock and logging are registered; a port left out is a document
     /// this head does not keep. Also <see cref="RoadmapCatchUp"/> behind <see cref="IRoadmapCatchUp"/>,
-    /// over the loop's <see cref="ITaskFeedTrigger"/> (local ADR 0078).
+    /// over the loop's <see cref="ITaskFeedTrigger"/> (local ADR 0085 §11).
     /// </summary>
     public static IServiceCollection AddWorkSync(this IServiceCollection services)
     {

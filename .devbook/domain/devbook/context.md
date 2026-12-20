@@ -317,7 +317,7 @@ is retired after that release.
 
 ## Over MCP
 
-Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0073 §6).
+Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0085 §2).
 
 - `DevbookTools`: `list_knowledge_contexts`, `read_knowledge_chapter`, `list_annotations`, `resolve_annotation`, `capture_note` and `list_brain_reviews`. The [Brain](../brain/context.md#over-mcp) is a scope on it, `#brain`, not a second group.
 - `DecisionTools`: `devbook_get_state`, `devbook_set_state`, `devbook_list_notes`, `devbook_post_note` and `devbook_resolve_note`: a subject's workflow state and its review notes (local ADR 0044).
@@ -347,9 +347,9 @@ All three are always listed. `DecisionTools` and `SyncDirectionTools` compose tw
 | --- | --- |
 | `Backlog.Modules.Devbook.Abstractions` | The ports, and the reading rules the builder and the pane share |
 | `Backlog.Modules.Devbook.UI` | The pane and its panels, the C4 surface among them |
-| `Backlog.Modules.Devbook.Contracts.UI` | What the pane publishes to a mode from another context: `IDevbookPaneMode`, the atlas and Lobes, the scope, and the chapter content, editor and parser (local ADR 0073 §9) |
-| `Backlog.Modules.Devbook` | The chapter format, its parser and the write guard, and the remark rules (local ADR 0074 §3) |
-| `Backlog.Modules.Devbook.Adapters` | The database builder and refresher, search, the folder and scenario readers, the C# code reader, the remark store's notification decorator and the devbook MCP tool groups (local ADR 0074 §2) |
+| `Backlog.Modules.Devbook.Contracts.UI` | What the pane publishes to a mode from another context: `IDevbookPaneMode`, the atlas and Lobes, the scope, and the chapter content, editor and parser (local ADR 0085 §3) |
+| `Backlog.Modules.Devbook` | The chapter format, its parser and the write guard, and the remark rules (local ADR 0085 §10) |
+| `Backlog.Modules.Devbook.Adapters` | The database builder and refresher, search, the folder and scenario readers, the C# code reader, the remark store's notification decorator and the devbook MCP tool groups (local ADR 0085 §8) |
 | `Backlog.Modules.Devbook.Contracts.Database` | The devbook database's reader published to other contexts: `DevbookDatabase`, `DevbookDatabaseLocation`, the row records and `IDevbookDatabaseRefresher` |
 
 `code` names `Backlog.Modules.Devbook.Adapters` and `Backlog.Modules.Devbook.Abstractions`,

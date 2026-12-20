@@ -34,7 +34,7 @@ The same row lists further conventions that were left behind with them: caching,
 versioning, idempotency, background jobs, Blazor guidance, CI/CD, database migrations,
 feature flags, the Aspire start script, Copilot instruction setup and agent skill
 authoring. Several of those have since been covered elsewhere, such as the `run` skill
-for the Aspire start script and local ADR 0006 for migrations. They are not part of this
+for the Aspire start script and local ADR 0086 §4 for migrations. They are not part of this
 record; each is picked up when the work it governs comes up.
 
 ## Origin

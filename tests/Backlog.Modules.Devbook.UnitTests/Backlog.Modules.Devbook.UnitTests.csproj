@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Devbook module's own suite (local ADR 0074 §6): the chapter parser, the
+    The Devbook module's own suite (local ADR 0085 §4): the chapter parser, the
     sync reading and its import, and the remark alert rules - no database, no
     Roslyn, no adapter. The adapters' suites are Backlog.Modules.Devbook.Adapters.UnitTests.
   -->

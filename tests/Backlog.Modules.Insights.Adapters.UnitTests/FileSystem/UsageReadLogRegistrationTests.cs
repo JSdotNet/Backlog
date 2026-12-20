@@ -8,7 +8,7 @@ namespace Backlog.Modules.Insights.Adapters.UnitTests.FileSystem;
 /// <summary>
 /// What a host gets from <c>AddInsightsWorkspaceStores()</c>: the usage read log, a
 /// singleton over the file the workspace store names beside the per-user settings and
-/// never under the backlog root (local ADR 0074 §2 moved it here from FileSystem's
+/// never under the backlog root (local ADR 0085 §8 moved it here from FileSystem's
 /// workspace caches).
 /// </summary>
 public sealed class UsageReadLogRegistrationTests

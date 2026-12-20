@@ -37,7 +37,7 @@ public static class InboxSqliteRegistration
 }
 
 /// <summary>
-/// An inbox item as the change journal restores it (local ADR 0071 §4): an item a triage
+/// An inbox item as the change journal restores it (local ADR 0086 §9): an item a triage
 /// routed or archived is reopened through the item's own way back, which withdraws the
 /// replica's acknowledgement. An item the change set captured has no tombstone of its own
 /// and stays.

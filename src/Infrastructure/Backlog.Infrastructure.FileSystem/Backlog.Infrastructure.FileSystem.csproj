@@ -5,7 +5,7 @@
     feature-flag files that genuinely are files on local disk, the editors, backup,
     checkpoints and logging, and the file-store primitives (StampedJsonFile, CachePaths)
     the contexts' own .Adapters/FileSystem folders write with. It references no module
-    (local ADR 0074 §1); each context's workspace stores live in its adapters (§2).
+    (local ADR 0085 §9); each context's workspace stores live in its adapters (§8).
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Infrastructure.FileSystem</RootNamespace>
@@ -25,7 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Technology only (local ADR 0074 §1): the shared kernel, the GitHub adapter for
+    <!-- Technology only (local ADR 0085 §9): the shared kernel, the GitHub adapter for
          the repository registry and the caches its clients keep, and Sqlite for where
          the task database lives. The contexts' workspace stores live in their own
          .Adapters/FileSystem folders and write with the primitives here. -->

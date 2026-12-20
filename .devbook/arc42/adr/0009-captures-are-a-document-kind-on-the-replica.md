@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-09-15
-related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/sync/context.md", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md", ".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/domain/inbox/domain.md#inbox-item", ".devbook/domain/inbox/dependencies.md", ".devbook/domain/capture/domain.md#capture"]
+related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/domain/sync/context.md", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/domain/inbox/domain.md#inbox-item", ".devbook/domain/inbox/dependencies.md", ".devbook/domain/capture/domain.md#capture"]
 c4: [backlog.desktop.inbox, backlog.cloud]
 c4-touches: [backlog.mobile, backlog.ide, backlog.cloudDb, backlog.taskStore]
 ```
@@ -162,7 +162,7 @@ Neutral:
   task-shaped document in `tasks`; local ADR 0005's Scope and Compute tables
   need no edit. What this record changes is one token's value and who writes a
   tombstone.
-- `inbox_items`, `inbox_lists` and `inbox_groups` fall under local ADR 0003's
-  idempotent `IF NOT EXISTS` DDL for their creation and under local ADR 0006's
+- `inbox_items`, `inbox_lists` and `inbox_groups` fall under local ADR 0086 §1's
+  idempotent `IF NOT EXISTS` DDL for their creation and under local ADR 0086 §4's
   three shapes for any column added later, exactly as `roadmap_plan` does.
   Lists and groups are hard-deleted, not tombstoned: nothing replicates them.

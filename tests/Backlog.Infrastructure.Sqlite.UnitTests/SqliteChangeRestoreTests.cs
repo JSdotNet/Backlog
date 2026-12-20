@@ -12,7 +12,7 @@ using Backlog.SharedKernel.Changes;
 namespace Backlog.Infrastructure.Sqlite.UnitTests;
 
 /// <summary>
-/// Restoring a change set (local ADR 0071 §4): its revisions walked newest first, each
+/// Restoring a change set (local ADR 0086 §9): its revisions walked newest first, each
 /// document written back as a later save, a document changed since kept unless the
 /// person restores it anyway, and the restore recorded as a change set of its own that
 /// the restored one points at.
@@ -293,7 +293,7 @@ public sealed class SqliteChangeRestoreTests : IDisposable
     [Fact]
     public async Task A_plan_revision_journalled_under_the_kind_before_the_Work_merge_restores_into_the_renamed_table()
     {
-        // Local ADR 0073 §10: a plan revision journalled before Tasks and Roadmap Planning
+        // Local ADR 0085 §4: a plan revision journalled before Tasks and Roadmap Planning
         // merged into Work carries the kind roadmap-plan. It is still a step of its change
         // set, and restoring it writes the plan back into work_plan.
         var plans = new SqliteRoadmapPlanRepository(_temp.Path);
@@ -594,7 +594,7 @@ public sealed class SqliteChangeRestoreTests : IDisposable
     }
 
     /// <summary>What the roadmap plan is journalled under, and what a build before
-    /// Tasks and Roadmap Planning merged into Work called it (local ADR 0073 §10).</summary>
+    /// Tasks and Roadmap Planning merged into Work called it (local ADR 0085 §4).</summary>
     private const string PlanKind = "work-plan";
 
     private const string LegacyPlanKind = "roadmap-plan";

@@ -322,7 +322,7 @@ public sealed class SettingsBackupTests
     }
 
     /// <summary>The Change history card: how long the journal is kept, 90 days
-    /// until somebody picks 30 or 365 (local ADR 0071 §6).</summary>
+    /// until somebody picks 30 or 365 (local ADR 0086 §11).</summary>
     [Fact]
     public void The_change_history_card_offers_30_90_and_365_days_with_90_chosen()
     {
@@ -378,7 +378,7 @@ public sealed class SettingsBackupTests
     /// <summary>The Backup card warns once the last backup's base64 upload is past
     /// 80 MiB of GitHub's 100 MiB file limit. A 60 MiB copy encodes to exactly
     /// 80 MiB and says nothing; one byte more warns. It reads the copy, which leaves
-    /// the change journal out (local ADR 0071 §6), so it no longer offers clearing
+    /// the change journal out (local ADR 0086 §11), so it no longer offers clearing
     /// the history as the way to shrink it.</summary>
     [Theory]
     [InlineData(60L * 1024 * 1024, false)]
