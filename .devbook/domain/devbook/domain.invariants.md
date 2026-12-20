@@ -13,7 +13,7 @@ type: invariants
 related: [.devbook/domain/devbook/domain.md#remark]
 ```
 
-> The rules a Remark is held to as it is changed, stored and replicated. The record `DevbookAnnotation` has no behaviour of its own: each rule is a named guard or effect (local ADR 0079), declared in `DevbookAnnotationRules` or on the one type that keeps it, and the annotation store, the replication and the replica documents apply them, so `Enforced at:` names the rule and where it is applied.
+> The rules a Remark is held to as it is changed, stored and replicated. The record `DevbookAnnotation` has no behaviour of its own: each rule is a named guard or effect (local ADR 0079), declared in `DevbookAnnotationRules` or on the one type that keeps it. The annotation store, the replication and the replica documents apply them, so `Enforced at:` names the rule and where it is applied.
 
 ### Invariant: Each change stamps the remark later than the copy it changed
 
@@ -142,7 +142,7 @@ type: invariants
 related: [.devbook/domain/devbook/domain.md#subject-state]
 ```
 
-> The rules a Subject State is held to as it is set, stored and replicated. The record `DevbookSubjectState` has no behaviour of its own: each rule is a named guard or effect (local ADR 0079), declared in `DevbookSubjectStateRules` or on the one type that keeps it; `DevbookSubjectRules` decides every operation through them, and the stores and the replica documents keep the rest, so `Enforced at:` names the rule and where it is applied.
+> The rules a Subject State is held to as it is set, stored and replicated. The record `DevbookSubjectState` has no behaviour of its own: each rule is a named guard or effect (local ADR 0079), declared in `DevbookSubjectStateRules` or on the one type that keeps it. `DevbookSubjectRules` decides every operation through them, and the stores and the replica documents keep the rest, so `Enforced at:` names the rule and where it is applied.
 
 ### Invariant: A refused operation writes nothing
 

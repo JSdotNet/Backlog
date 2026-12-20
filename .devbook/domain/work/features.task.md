@@ -727,10 +727,10 @@ related: [.devbook/domain/work/requirements.task.md#checkpoint-before-an-agents-
 ```
 
 Before an agent's tool writes to the backlog, the app keeps a checkpoint on this
-machine, so an agent's mistake can be put back by hand: a consistent copy of the
-database and of the devbook state and remarks stores, taken at most every 30
-minutes, the newest 10 kept. [A failed checkpoint lets the write go on](requirements.task.md#checkpoint-before-an-agents-write).
-Settings → Storage &
-backup lists them read-only, with when each was taken, its size, and
-**Show in folder**. Going back is a file copy the person makes with the app closed,
-as for a backup.
+machine, so an agent's mistake can be put back by hand. A checkpoint is a
+consistent copy of the database and of the devbook state and remarks stores,
+taken at most every 30 minutes, with the newest 10 kept.
+[A failed checkpoint lets the write go on](requirements.task.md#checkpoint-before-an-agents-write).
+Settings → Storage & backup lists them read-only, with when each was taken, its
+size, and **Show in folder**. Going back is a file copy the person makes with
+the app closed, as for a backup.

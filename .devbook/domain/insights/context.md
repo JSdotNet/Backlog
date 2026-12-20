@@ -16,12 +16,13 @@ build still reads as Insights (§10).
 
 It has no journey: the dashboard only reads work that the other contexts' journeys already walk, and the backlog works without it, so its requirements are proved below the end-to-end level.
 
-Inside the boundary: the productivity ledger and the summaries read off it, the
+Inside the boundary are the productivity ledger and the summaries read off it, the
 dashboard that reads across the other contexts and points at what needs the person,
-and the choices that shape how a week is read: the weekly reset of the assistant's
-allowance and the monthly spend budget for each assistant, which stay on each device.
-The hour grids outline the reader's [working week](../work/context.md#working-week),
-which [Work](../work/context.md) owns with the rest of capacity (local ADR 0085 §1).
+and the choices that shape how a week is read. Those choices are the weekly reset
+of the assistant's allowance and the monthly spend budget for each assistant, and
+they stay on each device. The hour grids outline the reader's
+[working week](../work/context.md#working-week), which [Work](../work/context.md)
+owns with the rest of capacity (local ADR 0085 §1).
 
 Outside it: task and plan work, repository state and completion decisions, which [Work](../work/context.md) and [Repositories](../repositories/domain.md#repository-registry) answer; agent session facts, which [Sessions](../sessions/domain.session-log.md#session-log) answers; drift verdicts, which [Devbook](../devbook/domain.md#sync-verdict) answers. Insights writes into none of them: an item on the dashboard only points at the tab that holds its evidence. Team monitoring and scanning across repositories are not part of it (local ADR 0085 §1). The model is in [domain.md](domain.md).
 
@@ -94,7 +95,9 @@ The settings screen lists it from the feature catalog in `AppFeatures.cs`, and a
 
 Neither vendor offers a personal usage history: Anthropic documents the Admin API as unavailable to individual accounts, and GitHub has no endpoint for an individual Copilot subscriber's own usage, only a manual export from its billing page. That is why [local usage accumulation](features.md#local-usage-accumulation) would count the tokens each Claude response reports.
 
-Backlog records when each usage source was last read: each Claude organization and the GitHub AI-credit report. A source keeps the time of its last successful read and, when its latest read failed, that time and a one-line reason; a later success clears the failure. A Claude organization counts as read when Anthropic answered any day in the window, because a day still being aggregated is routinely refused. GitHub counts as read when any month answered. A window answered wholly from the settled-day cache asks nothing and records nothing, and neither does a cancelled read. The record is this device's runtime state, kept in `usage-reads.json` in the per-user folder: it survives a restart and never travels through the settings sync or the workspace. Settings reads it through a read model that raises a change on each recorded read.
+Backlog records when each usage source was last read: each Claude organization and the GitHub AI-credit report. A source keeps the time of its last successful read and, when its latest read failed, that time and a one-line reason; a later success clears the failure. A Claude organization counts as read when Anthropic answered any day in the window, because a day still being aggregated is routinely refused. GitHub counts as read when any month answered. A window answered wholly from the settled-day cache asks nothing and records nothing, and neither does a cancelled read.
+
+The record is this device's runtime state, kept in `usage-reads.json` in the per-user folder: it survives a restart and never travels through the settings sync or the workspace. Settings reads it through a read model that raises a change on each recorded read.
 
 The AI providers settings page builds its overview from that record. GitHub's figure is the identities usage is read as: every configured account, or this machine's own sign-in when there is none. Several Claude organizations show the most recent failure while any is failing, and the most recent success otherwise. Claude and GitHub are offered with this flag, so a tile stands only over a card that is there.
 

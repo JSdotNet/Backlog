@@ -31,7 +31,7 @@ Apply the gate literally:
   the same way.
 - **A missing specification is not an exemption.** Ad-hoc requests with no story,
   acceptance criteria, or approved design still route through `flow-code`; its Scope
-  Discovery stage derives the missing scope.
+  stage derives the missing scope.
 - **Unmet preconditions are not an exemption.** If the flow's stated inputs are absent,
   invoke it anyway and derive them inside it.
 - Never proceed straight from exploration to implementation.
@@ -143,8 +143,6 @@ design: it reads each sync unit's direction from the `backlog` MCP server and la
 as a draft pull request a person validates, the way `delivery-schedule`'s scheduled skills do —
 so it is no flow and adds no execution path beside the gate.
 
-`.agents/rules/context-loading.md` says how a change confined to `.devbook/` is verified.
-
 ## Delivery surfaces
 
 Every flow reports its stages to the bound delivery surfaces — the `delivery-surface-*`
@@ -244,57 +242,24 @@ Path-scoped rules are authored once under `.agents/rules/` and wrapped in
 - `.agents/rules/mcp-usage.md` — guidance authority order and which MCP servers remain in use.
 - `.claude/skills/run-backlog/SKILL.md` — the `run` procedure; `.agents/skills/` holds the
   `capture`, `diagnose` and `estimate` procedures.
-- `plugins/backlog-tools/skills/import-plan/SKILL.md` — generates a Backlog import
-  plan (ADR 0007) from an agreed specification; user-invoked only.
-- `plugins/backlog-tools/skills/run-plan-item/SKILL.md` — runs one item of such a
-  plan pasted back out of the Backlog app, after checking it is still outstanding.
-- `plugins/backlog-desktop/skills/execute-plan/SKILL.md` — runs a whole plan by
-  running its prompt entries in nested sessions, one worktree and pull request each; user-invoked only.
-- `plugins/backlog-tools/skills/final-check/SKILL.md` — closes a finished plan once, in the
-  session that wrote it: what each entry implemented, that it all builds, and the accepted gaps
-  fixed through the gate; user-invoked only.
-- `plugins/backlog-tools/skills/catch-up/SKILL.md` — brings a long-running session level with
-  its base branch and re-checks its artifacts, import plans, branch and pull requests against
-  what landed; no flow, its repository changes go through the gate.
-- `plugins/backlog-tools/skills/import-inbox/SKILL.md` — turns an export from another
-  to-do tool into an inbox import manifest (ADR 0017); user-invoked only.
-- `plugins/backlog-tools/skills/handle-remarks/SKILL.md` — handles the reading notes left
-  on Devbook chapters in the Backlog app, answering and resolving each in the app's store.
-- `plugins/backlog-tools/skills/close-merged/SKILL.md` — moves the Backlog entries whose
-  pull request merged into the default branch or a `plan/` branch to Done.
-- `plugins/backlog-desktop/skills/dispatch-sessions/SKILL.md` — the Manager session that
-  dispatches the app's session requests (local ADR 0038) and delivers the answers the app
-  accepted to the sessions waiting on them (local ADR 0041); started by the person under `/loop`, no flow.
-- `plugins/backlog-tools/skills/tend-brain/SKILL.md` — tends a person's Brain folder (local
-  ADR 0092 §1) by its own root rules, once or under `/loop`; no flow.
-- `plugins/backlog-herdr/skills/orchestrator/SKILL.md` — the herdr dispatcher: the same
-  session requests and answers as `dispatch-sessions`, each session a herdr tab in its own
-  worktree; started by the person under `/loop`, no flow.
-- `plugins/backlog-herdr/skills/project-manager/SKILL.md` — one repository's project manager in
-  herdr: answers its sessions' questions from the plan and arc42 chapters 1, 2 and 10, approves a
-  gate only inside work the person queued when every check passes, judged in a fresh context, and
-  passes every other to the person, steers a stuck session, follows up a blocked run, reviews open
-  pull requests read only with a verdict note and a merge order, closes merged entries and
-  releases what its finished sessions used; it queues nothing and changes no repository file;
-  started by the person under `/loop`, no flow.
-- `plugins/backlog-herdr/skills/execute-plan/SKILL.md` — runs a whole plan in herdr, each
-  prompt entry a child session of the plan's tab in its own worktree; user-invoked only.
-- `plugins/backlog-herdr/skills/sequencer/SKILL.md` — answers one `delivery.sequencer@1` operation
-  for the flow-runner by relaying it to Backlog while the repository's project manager is checked
-  in, else unavailable; no flow.
-- `plugins/backlog-herdr/skills/pr-walkthrough/SKILL.md` — walks the person through a pull
-  request before they review it, step by step against its lines, and keeps their remarks for the
-  herdr Remarks tab; posts nothing to GitHub; user-invoked only.
-- `plugins/backlog-herdr/skills/pr-review/SKILL.md` — reviews a pull request at its head commit
-  and drafts remarks for the herdr Remarks tab, replacing its own undecided ones on a rerun; posts
-  nothing to GitHub; user-invoked only.
-- `plugins/backlog-tools/skills/weekly-review/SKILL.md` — runs the GTD weekly review over the
-  Inbox, the Brain and the backlog and reports what to clarify, chase, plan or drop; no flow.
-- `plugins/backlog-tools/skills/weekly-cost-analysis/SKILL.md` — reports what the delivery runs
-  on this machine cost in tokens, across every repository, from `list_run_usage`; no flow.
-- `plugins/backlog-tools/skills/track-goals/SKILL.md` — keeps the goals current: attaches a
-  task or plan whose dependencies, one or more, one goal holds; proposes the rest, pull request
-  links and impediments; and reports each goal's next step, once or under `/loop`; no flow.
-- `plugins/backlog-tools/skills/devbook-sweep/SKILL.md` — levels a devbook and its code in the
-  direction Backlog keeps per sync unit, as draft pull requests; the per-repository routine's
-  target, no flow.
+- The skills *Delivery gate* describes:
+  - `plugins/backlog-tools/skills/catch-up/SKILL.md`
+  - `plugins/backlog-tools/skills/close-merged/SKILL.md`
+  - `plugins/backlog-tools/skills/devbook-sweep/SKILL.md`
+  - `plugins/backlog-tools/skills/final-check/SKILL.md`
+  - `plugins/backlog-tools/skills/handle-remarks/SKILL.md`
+  - `plugins/backlog-tools/skills/import-inbox/SKILL.md`
+  - `plugins/backlog-tools/skills/import-plan/SKILL.md`
+  - `plugins/backlog-tools/skills/run-plan-item/SKILL.md`
+  - `plugins/backlog-tools/skills/tend-brain/SKILL.md`
+  - `plugins/backlog-tools/skills/track-goals/SKILL.md`
+  - `plugins/backlog-tools/skills/weekly-cost-analysis/SKILL.md`
+  - `plugins/backlog-tools/skills/weekly-review/SKILL.md`
+  - `plugins/backlog-desktop/skills/dispatch-sessions/SKILL.md`
+  - `plugins/backlog-desktop/skills/execute-plan/SKILL.md`
+  - `plugins/backlog-herdr/skills/execute-plan/SKILL.md`
+  - `plugins/backlog-herdr/skills/orchestrator/SKILL.md`
+  - `plugins/backlog-herdr/skills/pr-review/SKILL.md`
+  - `plugins/backlog-herdr/skills/pr-walkthrough/SKILL.md`
+  - `plugins/backlog-herdr/skills/project-manager/SKILL.md`
+  - `plugins/backlog-herdr/skills/sequencer/SKILL.md`

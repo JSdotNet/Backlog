@@ -3,7 +3,8 @@
 //
 //   node .devbook/_tools/devbook-meta/build.mjs           # check every adopted scope, write nothing
 //   node .devbook/_tools/devbook-meta/build.mjs --check   # the same, spelled out; CI runs this,
-//                                                         # demo-template.mjs --check included
+//                                                         # demo-template.mjs --check and
+//                                                         # code-links.mjs included
 //   node .devbook/_tools/devbook-meta/build.mjs --print   # check, and emit the documents as JSON on stdout
 //   node .devbook/_tools/devbook-meta/build.mjs --write   # check, and write the derived _meta/ artifacts
 //   node .devbook/_tools/devbook-meta/build.mjs --scope tech     # .tech and .devbook/tech spell the same scope
@@ -56,6 +57,7 @@ import { buildNamingDocument, namingPathFor } from "./naming.mjs";
 import { buildScenariosDocument, scenariosPathFor } from "./scenarios-index.mjs";
 import { templateProblems } from "./demo-template.mjs";
 import { writeTrace } from "./trace.mjs";
+import { checkCodeLinks } from "./code-links.mjs";
 
 const args = process.argv.slice(2);
 const printMode = args.includes("--print");
@@ -181,6 +183,16 @@ for (const scope of scopes) {
 // Every demo's managed region against the repository's template: written to no
 // artifact, since it is a property of the HTML files and not of the graph.
 for (const problem of await templateProblems(REPO_ROOT, folders)) {
+    log(`  [${problem.severity}] ${problem.message}`);
+    if (problem.severity === "error") errorCount++;
+}
+
+// Every devbook link a code comment carries, after "See": the one pass that reads
+// outside .devbook/, so a comment's link to a moved or deleted chapter fails here
+// and not in review. Written to no artifact: it is a property of the code.
+const codeLinks = await checkCodeLinks(REPO_ROOT);
+log(`checked code comments              ${String(codeLinks.links).padStart(4)} devbook links`);
+for (const problem of codeLinks.problems) {
     log(`  [${problem.severity}] ${problem.message}`);
     if (problem.severity === "error") errorCount++;
 }

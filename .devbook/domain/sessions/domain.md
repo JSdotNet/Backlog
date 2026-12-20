@@ -726,8 +726,9 @@ branch and asks the person nothing.
 
 A ship request is never a click. The Factory's ship flow queues one when a pull request of a
 run at Dark fails its checks, falls behind or conflicts with its base, or gets a comment from
-someone the repository trusts, and only for a run an entry request started, Started or Linked:
-it starts in that request's clone folder and closes with the entry (local
+someone the repository trusts. It does so only for a run an entry request started, Started or
+Linked. The ship request starts in that request's clone folder and closes with the entry
+(local
 [ADR 0081 §6](../../arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md#6-a-session-may-start-without-a-click-in-two-cases)).
 Its brief names the block, the repository, the number and the head alone.
 
@@ -806,10 +807,10 @@ They are this machine's, kept in `backlog.db` (`SqliteAgentLimitStore`), and do 
 - **An entry's spend** — the same tokens of every run whose references name the entry, on any day.
 - **The paused repositories** — each repository whose last three dispatched
   [Session Requests](#session-request), in the order they were asked, failed. A request fails
-  when its session's run finished `blocked`, or its session ended without finishing a run; it
-  lands when the run finished `done` or `parked`, which resets the count; a cancelled request, or
-  one whose session is still running, counts neither way. Only requests asked after the
-  repository's last resume count.
+  when its session's run finished `blocked`, or its session ended without finishing a run. It
+  lands when the run finished `done` or `parked`, which resets the count. A cancelled
+  request, or one whose session is still running, counts neither way. Only requests asked
+  after the repository's last resume count.
 
 **What it holds.** A Requested request is held, first match wins: by the kill switch; by its
 repository's pause; by the daily budget once today's spend reached it; by the per-item cap once

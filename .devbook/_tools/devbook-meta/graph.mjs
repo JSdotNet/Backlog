@@ -1145,7 +1145,7 @@ export async function buildGraph(repoRoot, folders = null) {
  * graph keeps only the first, since a reference has to be unambiguous; a
  * link written against GitHub's page may name either.
  */
-function fileAnchors(chapters) {
+export function fileAnchors(chapters) {
     const seen = new Map();
     const result = new Set();
     for (const { slug } of chapters) {

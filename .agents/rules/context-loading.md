@@ -47,24 +47,19 @@ call a run complete without the person's explicit approval.
 
 `.devbook/config.json` binds them; read it rather than a copy here.
 
-- **Specialist agents** — `architecture:architect` for the architecture role,
-  `qa:qa` for QA, `domain-design:domain-architect` for domain, `ux-design:ux-designer` for
-  UX, `documentation:documentation` for docs, and `csharp-coding:coding` for
-  implementation. Product and security are deliberately unbound.
+- **Specialist agents** — product and security are deliberately unbound.
 - **Procedures** — `.claude/skills/run-backlog/SKILL.md` (the `run` skill) starts the
   Aspire AppHost and says what healthy looks like and which harness answers which question;
   under `.agents/skills/`, `capture.md` places evidence; `diagnose.md` finds a cause from
   logs and traces; `estimate.md` sizes work. A flow's `phase-verify` calls `run` rather than guessing a command.
 - **Resource state for QA** — the `qa:qa` agent and its monitor read this worktree's AppHost
-  through the Aspire CLI (`aspire describe`, `aspire logs`, `aspire otel`, each with
-  `--apphost`), the way `run` and `diagnose.md` do; `.mcp.json` configures no Aspire MCP
-  server, and a QA brief names the commands rather than an MCP tool.
+  through the Aspire CLI, per `.agents/rules/mcp-usage.md`.
 - **QA depth** — the engine picks it from the change kind: full Playwright QA with capture
   for new behaviour, targeted checks for a fix, startup-only for a dependency move, and
   skipped when nothing runs. `policy` in the config caps it at `full`.
 - **Checked-in end-to-end tests** — `tests/Backlog.EndToEndTests` is the repeatable form of
   scenarios QA has already walked, such as `ConferenceDayTests`.
-  - Run it in Validation when the change touches a flow it covers:
+  - Run it in Verify when the change touches a flow it covers:
     `$env:BACKLOG_E2E='1'; dotnet test --project tests\Backlog.EndToEndTests`. It starts
     and stops its own isolated AppHost, so stop this worktree's first (or set
     `BACKLOG_E2E_ATTACH=1` to use it). Its screenshots and error logs under
@@ -76,10 +71,8 @@ call a run complete without the person's explicit approval.
 A change that runs nothing — `.devbook/`, `.agents/`, `.claude/`, `.github/`, or
 `README.md` alone — is verified by review plus the devbook checks:
 `node .devbook/_tools/devbook-meta/build.mjs --check`, `node tools/devbook/check-metadata.mjs`
-and `node tools/devbook/build-database.mjs --check`. Every rule here keeps `name`,
-`description` and `paths`, and its wrappers stay derived from it:
-`.claude/rules/<topic>.md` copies `paths`, and
-`.github/instructions/<topic>.instructions.md` sets `applyTo` to `paths`, comma-joined.
+and `node tools/devbook/build-database.mjs --check`. Every rule here and its wrappers keep the shape
+`.agents/rules/README.md` gives.
 
 ## Context loading by flow and agent
 

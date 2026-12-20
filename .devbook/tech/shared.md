@@ -201,7 +201,7 @@ Razor Components rendered inside the MAUI shell's embedded WebView, through
 ```meta
 rating: adopted
 type: framework
-version: "11.0.0"
+version: "11.0.1"
 depends-on: [".devbook/tech/shared.md#aspnet-core", ".devbook/tech/shared.md#c-language"]
 related: [".devbook/tech/testing.md#bunit", ".devbook/design/component-libraries.md"]
 ```
@@ -256,7 +256,7 @@ The web host underneath every HTTP surface in the solution
 ```meta
 rating: adopted
 type: framework
-version: "17.0.0"
+version: "17.0.1"
 depends-on: [".devbook/tech/shared.md#aspnet-core", ".devbook/tech/shared.md#c-language"]
 related: [".devbook/tech/tooling.md#aspire-cli", ".devbook/tech/shared.md#opentelemetry", ".devbook/arc42/07-deployment-view.md"]
 alternatives: ["Docker Compose only", "no orchestration"]
@@ -394,7 +394,7 @@ The ADO.NET provider the SQLite adapter is written against.
 ```meta
 rating: adopted
 type: package
-version: "11.0.0"
+version: "11.0.1"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
 ```
 
@@ -411,7 +411,7 @@ The container abstraction each module registers itself into.
 ```meta
 rating: adopted
 type: package
-version: "11.0.0"
+version: "11.0.1"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
 ```
 
@@ -431,7 +431,7 @@ depends-on: [".devbook/tech/shared.md#net-runtime"]
 ```meta
 rating: adopted
 type: package
-version: "11.0.1"
+version: "11.1.0"
 depends-on: [".devbook/tech/shared.md#microsoftextensionshttp"]
 related: [".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md"]
 ```
@@ -478,7 +478,7 @@ The resilience pipeline library under the HTTP resilience handlers.
 ```meta
 rating: adopted
 type: package
-version: "11.0.1"
+version: "11.1.0"
 depends-on: [".devbook/tech/shared.md#net-aspire"]
 ```
 
@@ -494,7 +494,7 @@ Logical-name resolution for service endpoints.
 ```meta
 rating: adopted
 type: package
-version: "11.0.0"
+version: "11.0.1"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
 related: [".devbook/tech/shared.md#opentelemetry"]
 ```
