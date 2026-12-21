@@ -1,7 +1,9 @@
 using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.SharedKernel.Handlers;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -27,7 +29,7 @@ internal interface ISpecManagerLinkedWorkLookup
 
 /// <summary>
 /// <see cref="ISpecManagerLinkedWorkLookup"/> over the Work context's published
-/// <see cref="ITaskItems"/> and, where a host composes one, the Sessions context's
+/// <c>GetTask</c> handler and, where a host composes one, the Sessions context's
 /// <see cref="IAgentSessionSource"/>. An adapter may see both; the id it asks for is the
 /// one the sync gave the task (<see cref="LinkedTaskIds"/>), so nothing is searched. The
 /// session record is read once a minute at most, since a pull may publish several
@@ -48,9 +50,9 @@ internal sealed class SpecManagerLinkedWorkLookup(IServiceScopeFactory scopes, T
 
         var scope = scopes.CreateAsyncScope();
         await using var _ = scope.ConfigureAwait(false);
-        if (scope.ServiceProvider.GetService<ITaskItems>() is not { } tasks) return null;
+        if (scope.ServiceProvider.GetService<IQueryHandler<GetTask.Query, TaskView?>>() is not { } tasks) return null;
 
-        var task = await tasks.GetAsync(taskId, cancellationToken).ConfigureAwait(false);
+        var task = await tasks.Handle(new GetTask.Query(taskId), cancellationToken).ConfigureAwait(false);
         if (task is null) return null;
 
         var sessions = task.Projections

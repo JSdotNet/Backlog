@@ -113,10 +113,10 @@ public class SaveTaskFromTextRepositoryResolutionTests
     {
         var store = new InMemoryTaskRepository();
 
-        var result = await new SaveTaskFromText.Handler(store, directory)
+        var result = await new SaveTaskFromTextHandler(store, directory)
             .Handle(new SaveTaskFromText.Command(null, rawText, 0));
 
-        Assert.IsType<Ok<SavedTaskDto>>(result.Value);
+        Assert.IsType<Ok<SaveTaskFromText.Response>>(result.Value);
         return store.Entries.Values.Single();
     }
 }

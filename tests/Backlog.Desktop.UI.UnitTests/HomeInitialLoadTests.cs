@@ -123,7 +123,7 @@ public sealed class HomeInitialLoadTests
 
         // Written through the real use case, so the store is left exactly as the
         // app leaves it — index and all.
-        var saved = Assert.IsType<Ok<SavedTaskDto>>((await TasksTestHost.EntriesFor(store).SaveFromTextAsync(null, entryText, 0)).Value).Value;
+        var saved = Assert.IsType<Ok<SaveTaskFromText.Response>>((await TasksTestHost.EntriesFor(store).SaveFromTextAsync(null, entryText, 0)).Value).Value;
 
         var gitHubSettings = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
 
@@ -203,7 +203,7 @@ public sealed class HomeInitialLoadTests
         // reconcile leaves a recorded pull request's owner/name as it was written.
         context.Services.AddScoped(sp => new TasksDesktopState(
             TasksTestHost.TaskStoreFor(sp.GetRequiredService<WorkspaceSettingsStore>()),
-            TasksTestHost.EntriesFor(TasksTestHost.RepositoryFor(sp.GetRequiredService<WorkspaceSettingsStore>()), new ConfiguredRepositoryDirectory()),
+            TasksTestHost.EntriesFor(TasksTestHost.RepositoryFor(sp.GetRequiredService<WorkspaceSettingsStore>()), new ConfiguredRepositoryDirectory()).DesktopHandlers(),
             sp.GetRequiredService<GitHubIntegration>(),
             TasksCopilotCli.Unavailable,
             toasts: sp.GetRequiredService<IToastChannel>(),

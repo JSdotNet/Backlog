@@ -98,7 +98,7 @@ public class EntryWaitingForTests
         entry.SetWaitingFor(new WaitingFor("Jansen Roofing", new DateOnly(2026, 11, 20)));
         entry.SetDependsOn(["a1b2c3"]);
 
-        var rewritten = EntryTextParser.ToRawText(entry.ToDto());
+        var rewritten = EntryTextParser.ToRawText(entry.ToView());
 
         Assert.Contains(
             "`blocked:2026-10-05` `waiting:Jansen Roofing` `followup:2026-11-20` `after:a1b2c3`",
@@ -109,7 +109,7 @@ public class EntryWaitingForTests
         TaskEntryFields.ApplyToExisting(reparsed, EntryTextParser.Parse(rewritten));
 
         Assert.Equal(entry.WaitingFor, reparsed.WaitingFor);
-        Assert.Equal(rewritten, EntryTextParser.ToRawText(reparsed.ToDto()));
+        Assert.Equal(rewritten, EntryTextParser.ToRawText(reparsed.ToView()));
     }
 
     [Fact]

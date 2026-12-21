@@ -203,7 +203,7 @@ public sealed class FileFollowUpTests
         var result = await File(store, GatedEntry.ById(gated.Id), text);
 
         var followUp = store.Entries[Assert.IsType<Ok<Guid>>(result.Value).Value];
-        var raw = EntryTextParser.ToRawText(followUp.ToDto());
+        var raw = EntryTextParser.ToRawText(followUp.ToView());
         var parsed = EntryTextParser.Parse(raw);
 
         Assert.Single(EntryTextParser.SplitSegments(raw));
@@ -256,7 +256,7 @@ public sealed class FileFollowUpTests
     public async Task The_plan_imported_again_keeps_the_follow_up()
     {
         var store = new InMemoryTaskRepository();
-        var import = new ImportPlan.Handler(store, new FakeRepositoryDirectory());
+        var import = new ImportPlanHandler(store, new FakeRepositoryDirectory());
         const string plan = "# Show the empty state\n`prompt` `+notifications` `id:t41`\n";
         await import.Handle(new ImportPlan.Command(plan), TestContext.Current.CancellationToken);
         // The gated entry is the one a run was working, so it is under way when the
@@ -267,7 +267,7 @@ public sealed class FileFollowUpTests
         var filed = await File(store, GatedEntry.ByPlanItem("notifications", "t41"), "Words");
         var reimported = await import.Handle(new ImportPlan.Command(plan), TestContext.Current.CancellationToken);
 
-        Assert.IsType<Ok<ImportPlanResultDto>>(reimported.Value);
+        Assert.IsType<Ok<ImportPlan.Response>>(reimported.Value);
         var followUp = store.Entries[Assert.IsType<Ok<Guid>>(filed.Value).Value];
         Assert.Null(followUp.DeletedAt);
         Assert.Contains("+notifications", followUp.Tags);
@@ -286,7 +286,7 @@ public sealed class FileFollowUpTests
     }
 
     private static EntryTextParser.ParsedEntry Reparse(TaskItem entry) =>
-        EntryTextParser.Parse(EntryTextParser.ToRawText(entry.ToDto()));
+        EntryTextParser.Parse(EntryTextParser.ToRawText(entry.ToView()));
 
     private static Task<Result<Guid>> File(InMemoryTaskRepository store, GatedEntry gated, string text, Guid? notification = null) =>
         new FileFollowUp.Handler(store, TimeProvider.System)

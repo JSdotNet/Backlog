@@ -12,22 +12,47 @@ namespace Backlog.Modules.Work.UnitTests.Tasks;
 /// The shape of a Tasks use case (local ADR 0085 §6): one <c>public static class</c> in its area
 /// holding its request, its answer, at most one handler and, when an agent reaches it, the MCP
 /// <c>Tool</c> that only maps its arguments to the request — so a tool calls exactly one handler —
-/// and an aggregate behaviour that takes its data as one argument.
+/// and an aggregate behaviour that takes its data as one argument. A use case another context
+/// sends is split at the assembly line (§7): its request and its <c>Response</c> in Work.Contracts,
+/// its handler <c>&lt;UseCase&gt;Handler</c> in the module, and no façade between them.
 /// </summary>
 public sealed class UseCaseFileTests
 {
     private const string TasksNamespace = "Backlog.Modules.Work.Tasks";
 
+    private const string ContractsNamespace = "Backlog.Modules.Work.Contracts.Tasks";
+
     private static readonly Type[] HandlerKinds = [typeof(ICommandHandler<,>), typeof(ICommandHandler<>), typeof(IQueryHandler<,>)];
 
-    private static Assembly Work => typeof(ChangeTaskStatus).Assembly;
+    private static Assembly Work => typeof(TransitionItem).Assembly;
+
+    private static Assembly Contracts => typeof(Backlog.Modules.Work.Contracts.Tasks.ChangeTaskStatus).Assembly;
 
     /// <summary>The use-case classes: the public static classes directly in the Tasks namespace.</summary>
-    private static List<Type> UseCases() =>
+    private static List<Type> UseCases() => StaticClassesIn(Work, TasksNamespace);
+
+    /// <summary>The published use-case classes: the public static classes directly in Work.Contracts' Tasks namespace.</summary>
+    private static List<Type> PublishedUseCases() =>
+    [
+        .. StaticClassesIn(Contracts, ContractsNamespace)
+            .Where(type => type.GetNestedType("Command") is not null || type.GetNestedType("Query") is not null)
+    ];
+
+    private static List<Type> StaticClassesIn(Assembly assembly, string @namespace) =>
+    [
+        .. assembly.GetTypes().Where(type =>
+            type is { IsClass: true, IsAbstract: true, IsSealed: true, IsNested: false, IsPublic: true }
+            && type.Namespace == @namespace)
+    ];
+
+    /// <summary>Every Tasks handler in the module: a use case's nested handler, or the
+    /// <c>&lt;UseCase&gt;Handler</c> of a published one.</summary>
+    private static List<Type> Handlers() =>
     [
         .. Work.GetTypes().Where(type =>
-            type is { IsClass: true, IsAbstract: true, IsSealed: true, IsNested: false, IsPublic: true }
-            && type.Namespace == TasksNamespace)
+            type is { IsClass: true, IsAbstract: false }
+            && type.Namespace == TasksNamespace
+            && HandlerInterfaces(type).Any())
     ];
 
     private static IEnumerable<Type> HandlerInterfaces(Type type) =>
@@ -37,7 +62,7 @@ public sealed class UseCaseFileTests
     public void A_use_case_class_holds_at_most_one_handler()
     {
         var useCases = UseCases();
-        Assert.Contains(typeof(ChangeTaskStatus), useCases);
+        Assert.Contains(typeof(SyncLinkedTasks), useCases);
         Assert.Contains(typeof(TransitionItem), useCases);
 
         var offenders = useCases
@@ -112,6 +137,93 @@ public sealed class UseCaseFileTests
 
         Assert.True(offenders.Count == 0, string.Join('\n', offenders));
     }
+
+    /// <summary>
+    /// A use case another context sends keeps its request and its answer in Work.Contracts and
+    /// its one handler in the module, named for it, and handling that request - so a caller
+    /// injects <c>ICommandHandler&lt;…&gt;</c> or <c>IQueryHandler&lt;…&gt;</c> and nothing else.
+    /// </summary>
+    [Fact]
+    public void A_published_use_case_has_its_one_handler_in_the_module()
+    {
+        var published = PublishedUseCases();
+        Assert.Contains(typeof(Backlog.Modules.Work.Contracts.Tasks.ChangeTaskStatus), published);
+        Assert.Contains(typeof(Backlog.Modules.Work.Contracts.Tasks.ListTasks), published);
+
+        var offenders = new List<string>();
+        foreach (var useCase in published)
+        {
+            var request = useCase.GetNestedType("Command") ?? useCase.GetNestedType("Query")!;
+            var handlers = Handlers()
+                .Where(handler => HandlerInterfaces(handler).Any(contract => contract.GenericTypeArguments[0] == request))
+                .ToList();
+
+            if (handlers is not [var only])
+                offenders.Add($"{useCase.Name}: {handlers.Count} handlers in the module, not one");
+            else if (only.Name != useCase.Name + "Handler" || only.IsNested)
+                offenders.Add($"{useCase.Name}: handled by {only.FullName}, not {TasksNamespace}.{useCase.Name}Handler");
+        }
+
+        Assert.True(offenders.Count == 0, string.Join('\n', offenders));
+    }
+
+    /// <summary>
+    /// The command handlers whose answer is a wire record of the MCP surface rather than a type of
+    /// their own use case, each with its written reason (local ADR 0085 §13).
+    /// </summary>
+    private static readonly IReadOnlyDictionary<Type, string> SharedAnswers = new Dictionary<Type, string>
+    {
+        [typeof(CreateItem.Handler)] = "create_item answers the EntryRefPayload find_item answers too: one wire shape for an entry reference across the tool surface.",
+        [typeof(SetItemDevbookReferences.Handler)] = "set_devbook_references answers the DevbookReferencesPayload list_devbook_references answers: the write and the read describe the same references.",
+    };
+
+    /// <summary>
+    /// A command handler's result type is its own (local ADR 0085 §6): nested in its use-case
+    /// class, in the module or in Work.Contracts, or a Sync contract - unwrapped from
+    /// <c>Result&lt;T&gt;</c> - or it answers a bare <c>Result</c> or nothing. No shared DTO.
+    /// </summary>
+    [Fact]
+    public void A_command_handlers_result_type_is_declared_in_its_use_case()
+    {
+        var commandHandlers = Handlers()
+            .SelectMany(handler => HandlerInterfaces(handler)
+                .Where(contract => contract.GetGenericTypeDefinition() == typeof(ICommandHandler<,>))
+                .Select(contract => (Handler: handler, Command: contract.GenericTypeArguments[0], Result: contract.GenericTypeArguments[1])))
+            .ToList();
+
+        Assert.True(commandHandlers.Count >= 20, $"Only {commandHandlers.Count} Tasks command handlers found.");
+
+        var offenders = new List<string>();
+        foreach (var (handler, command, result) in commandHandlers)
+        {
+            if (result == typeof(Result)) continue;
+
+            var answer = Answer(result);
+            var useCase = command.DeclaringType;
+
+            var own = useCase is not null && answer.DeclaringType == useCase;
+            var sync = answer.Namespace?.StartsWith("Backlog.Modules.Sync.", StringComparison.Ordinal) == true;
+
+            if (!own && !sync && !SharedAnswers.ContainsKey(handler))
+                offenders.Add($"{handler.Name} answers {answer.FullName}, not a type of {useCase?.FullName}");
+        }
+
+        Assert.True(
+            offenders.Count == 0,
+            "A command handler answers a type its use case declares - its Response - or a Sync contract. "
+            + "Nest the type in the use case, or list the handler with its reason:\n" + string.Join('\n', offenders));
+
+        // An exception stays honest: it names a handler that still answers a shared type.
+        var stale = SharedAnswers.Keys
+            .Where(handler => !commandHandlers.Any(row => row.Handler == handler && Answer(row.Result).DeclaringType != row.Command.DeclaringType))
+            .Select(handler => handler.FullName)
+            .ToList();
+        Assert.True(stale.Count == 0, "These exceptions no longer apply; remove them:\n" + string.Join('\n', stale));
+    }
+
+    /// <summary>What a handler answers, unwrapped from <c>Result&lt;T&gt;</c>.</summary>
+    private static Type Answer(Type result) =>
+        result.IsGenericType && result.GetGenericTypeDefinition() == typeof(Result<>) ? result.GenericTypeArguments[0] : result;
 
     /// <summary>
     /// The public behaviours of the Tasks aggregate that take more than one data argument, each with

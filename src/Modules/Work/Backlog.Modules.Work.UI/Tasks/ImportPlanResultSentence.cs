@@ -1,3 +1,4 @@
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 
 namespace Backlog.Modules.Work.UI.Tasks;
@@ -14,7 +15,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// </summary>
 public static class ImportPlanResultSentence
 {
-    public static string Describe(ImportPlanResultDto result)
+    public static string Describe(ImportPlan.Response result)
     {
         ArgumentNullException.ThrowIfNull(result);
 

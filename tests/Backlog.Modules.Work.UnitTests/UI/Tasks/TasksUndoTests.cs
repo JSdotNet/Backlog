@@ -344,7 +344,7 @@ public sealed class TasksUndoTests
             () => $"The debounced save never landed; the store holds: {stored}");
     }
 
-    private static async Task<TaskItemDto> StoredAsync(TasksPaneHost host, Guid id) =>
+    private static async Task<TaskView> StoredAsync(TasksPaneHost host, Guid id) =>
         (await host.EntriesElsewhere().ListAsync(TestContext.Current.CancellationToken)).Single(entry => entry.Id == id);
 
     private static List<Guid> OrderOf(TasksPaneHost host) =>

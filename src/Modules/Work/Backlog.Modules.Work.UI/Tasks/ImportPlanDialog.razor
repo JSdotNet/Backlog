@@ -5,7 +5,7 @@
     picking a file fills the box, so what is about to be imported is on screen
     either way and there is never a question of which of the two won.
 
-    A dumb dialog on purpose. It knows nothing about EntryTextParser, ITaskItems
+    A dumb dialog on purpose. It knows nothing about EntryTextParser, the Tasks handlers
     or what a plan is — it hands an ImportPlanSubmission to OnImport and shows
     whatever error the caller hands back. The parsing and the upsert both live
     in the module; this is a place to type or drop text. The preview line is no

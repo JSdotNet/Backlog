@@ -4,6 +4,7 @@ using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Work.Goals.Services;
 
@@ -15,7 +16,7 @@ namespace Backlog.Modules.Work.Goals.Services;
 /// Both ports are resolved per call because they are scoped; a host that composes no task
 /// port reads no tasks. <see cref="ReadAsync"/> is virtual so tests can hand in fixed tasks.
 /// </remarks>
-public class GoalTasks(Func<ITaskItems?> tasks, Func<IRepositoryDirectory?> repositories)
+public class GoalTasks(Func<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>?> tasks, Func<IRepositoryDirectory?> repositories)
 {
     /// <summary>A read with no task port behind it, for a test double to override.</summary>
     protected GoalTasks() : this(() => null, () => null)
@@ -31,13 +32,13 @@ public class GoalTasks(Func<ITaskItems?> tasks, Func<IRepositoryDirectory?> repo
         cancellationToken.ThrowIfCancellationRequested();
         if (tasks() is not { } items) return [];
 
-        var backlog = await items.ListAsync(cancellationToken).ConfigureAwait(false);
+        var backlog = await items.Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false);
         return Select(backlog, query, repositories()?.Repositories ?? []);
     }
 
     /// <summary>The tasks <paramref name="query"/> asks for, in the goals' words.</summary>
     internal static IReadOnlyList<GoalsTaskDto> Select(
-        IReadOnlyList<TaskItemDto> backlog,
+        IReadOnlyList<TaskView> backlog,
         GoalsTaskQuery query,
         IReadOnlyList<TasksRepositoryRef> registry)
     {
@@ -64,7 +65,7 @@ public class GoalTasks(Func<ITaskItems?> tasks, Func<IRepositoryDirectory?> repo
         // resolve them, so a slug the import left behind still finds its step.
         var index = new DependencyResolution.CandidateIndex(
             [.. backlog.Select(entry => new DependencyResolution.Candidate(entry.Id, entry.ImportItemId, entry.ImportPlanId))]);
-        var byId = new Dictionary<Guid, TaskItemDto>();
+        var byId = new Dictionary<Guid, TaskView>();
         foreach (var entry in backlog) byId.TryAdd(entry.Id, entry);
 
         return [.. selected.Select(pair => pair.Task with { WaitsOnOpenWork = WaitsOnOpenWork(pair.Entry, index, byId) })];
@@ -73,9 +74,9 @@ public class GoalTasks(Func<ITaskItems?> tasks, Func<IRepositoryDirectory?> repo
     /// <summary>Whether one of <paramref name="entry"/>'s dependencies names a task that is
     /// not done — neither Done nor completed — or names no live task at all.</summary>
     private static bool WaitsOnOpenWork(
-        TaskItemDto entry,
+        TaskView entry,
         DependencyResolution.CandidateIndex index,
-        Dictionary<Guid, TaskItemDto> byId)
+        Dictionary<Guid, TaskView> byId)
     {
         if (entry.DependsOn is not { Count: > 0 } declared) return false;
 
@@ -85,7 +86,7 @@ public class GoalTasks(Func<ITaskItems?> tasks, Func<IRepositoryDirectory?> repo
                 || (predecessor.Status != EntryStatus.Done && predecessor.CompletedOn is null));
     }
 
-    internal static GoalsTaskDto ToGoalsTask(TaskItemDto entry, IReadOnlyDictionary<string, string> aliasById) =>
+    internal static GoalsTaskDto ToGoalsTask(TaskView entry, IReadOnlyDictionary<string, string> aliasById) =>
         new(
             entry.Id,
             entry.Title,

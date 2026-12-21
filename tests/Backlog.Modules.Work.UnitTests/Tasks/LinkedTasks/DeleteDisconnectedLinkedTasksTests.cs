@@ -136,8 +136,8 @@ public sealed class DeleteDisconnectedLinkedTasksTests
 
         var result = await DeleteAsync(StubTaskConnector.Id, Repo);
 
-        var ok = Assert.IsType<Ok<int>>(result.Value);
-        Assert.Equal(3, ok.Value);
+        var ok = Assert.IsType<Ok<DeleteDisconnectedLinkedTasks.Response>>(result.Value);
+        Assert.Equal(3, ok.Value.Deleted);
         Assert.All([ready, done, archived], task => Assert.NotNull(task.DeletedAt));
         Assert.All([otherSource, local, connected], task => Assert.Null(task.DeletedAt));
 
@@ -194,7 +194,7 @@ public sealed class DeleteDisconnectedLinkedTasksTests
         Assert.Equal(2, first.Created);
 
         _targets.Remove(StubTaskConnector.Id, Repo);
-        Assert.Equal(2, Assert.IsType<Ok<int>>((await DeleteAsync(StubTaskConnector.Id, Repo)).Value).Value);
+        Assert.Equal(2, Assert.IsType<Ok<DeleteDisconnectedLinkedTasks.Response>>((await DeleteAsync(StubTaskConnector.Id, Repo)).Value).Value.Deleted);
         var tombstonedAt = _tasks.Entries.Values.ToDictionary(task => task.Id, task => task.UpdatedAt);
 
         connector.Items[0] = connector.Items[0] with { Title = "Renamed at the source" };
@@ -228,7 +228,7 @@ public sealed class DeleteDisconnectedLinkedTasksTests
         Assert.Equal(1, (await SyncAsync(connector)).Restored);
 
         var id = LinkedTaskIds.For(StubTaskConnector.Id, "I_1");
-        await new DeleteTask.Handler(_tasks).Handle(new DeleteTask.Command(id), TestContext.Current.CancellationToken);
+        await new DeleteTaskHandler(_tasks).Handle(new DeleteTask.Command(id), TestContext.Current.CancellationToken);
         var again = await SyncAsync(connector);
 
         Assert.Equal((0, 1), (again.Restored, again.SkippedTombstoned));
@@ -241,16 +241,16 @@ public sealed class DeleteDisconnectedLinkedTasksTests
         await new ListDisconnectedSources.Handler(_tasks, _targets)
             .Handle(new ListDisconnectedSources.Query(), TestContext.Current.CancellationToken);
 
-    private async Task<Result<int>> DeleteAsync(string connectorId, string target) =>
+    private async Task<Result<DeleteDisconnectedLinkedTasks.Response>> DeleteAsync(string connectorId, string target) =>
         await new DeleteDisconnectedLinkedTasks.Handler(_tasks, _targets)
             .Handle(new DeleteDisconnectedLinkedTasks.Command(connectorId, target), TestContext.Current.CancellationToken);
 
-    private async Task<LinkedTaskSyncSummary> SyncAsync(StubTaskConnector connector)
+    private async Task<SyncLinkedTasks.Response> SyncAsync(StubTaskConnector connector)
     {
         var result = await new SyncLinkedTasks.Handler([connector], _tasks, _targets, new ManualTimeProvider(Now))
             .Handle(new SyncLinkedTasks.Command(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
 
-        var ok = Assert.IsType<Ok<LinkedTaskSyncSummary>>(result.Value);
+        var ok = Assert.IsType<Ok<SyncLinkedTasks.Response>>(result.Value);
         return ok.Value;
     }
 

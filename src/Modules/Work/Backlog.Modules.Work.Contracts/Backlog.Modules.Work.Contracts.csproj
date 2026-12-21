@@ -4,7 +4,11 @@
     The Work module's public surface — everything a host or another module is
     allowed to see (.devbook/arc42/adr/guidelines/0003-solution-structure.md), one folder per aggregate:
       Tasks/   Backlog.Modules.Work.Contracts.Tasks
-               DataTransferObjects/  what a caller receives instead of the task
+               <UseCase>.cs          the commands and queries callers send, each with its
+                                     Response (local ADR 0085 §6, §7); the module holds
+                                     their <UseCase>Handler
+               TaskView              the one read record of a task the modules share
+               DataTransferObjects/  the parts of that record, and Sync's wire copies
                EntryTextParser       the entry text format, this context's published
                                      language (.devbook/domain/work); pure text in, text out
                Enums                 the vocabulary those DTOs and that text are written in
@@ -30,6 +34,15 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+  </ItemGroup>
+
+  <!-- The validation source generator builds the metadata of the [ValidatableType] commands this
+       project publishes, such as SetPlannedHours.Command, which AddWorkContractsValidation() registers
+       for the handler pipeline (local ADR 0085 §7, §12). JSdotNet.Validation, for the RuleAdapter a
+       command's [Rule<T>] asks through. -->
+  <ItemGroup>
+    <PackageReference Include="JSdotNet.Validation" />
+    <PackageReference Include="Microsoft.Extensions.Validation" />
   </ItemGroup>
 
   <ItemGroup>

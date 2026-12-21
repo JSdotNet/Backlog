@@ -2,6 +2,7 @@ using System.ComponentModel;
 
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Mcp;
 using Backlog.SharedKernel.Handlers;
@@ -20,13 +21,15 @@ namespace Backlog.Modules.Work.Tasks;
 /// </remarks>
 public static class SetItemDevbookReferences
 {
-    [OutsideUnitOfWork("Sets the references through the Tasks port, whose command runs in its own unit of work, then reads the devbook.")]
+    [OutsideUnitOfWork("Sets the references through the SetDevbookReferences handler, whose command runs in its own unit of work, then reads the devbook.")]
     public sealed record Command(Guid Id, string Repository, IReadOnlyList<string> References, DateTimeOffset? ExpectedUpdatedAt = null);
 
-    /// <param name="entries">The Tasks port.</param>
+    /// <param name="setReferences">The screens' use case that replaces a task's Devbook references.</param>
     /// <param name="repositories">Resolves an <c>owner/name</c> to a known repository; never registers one (local ADR 0093 §4).</param>
     /// <param name="devbookReferences">Resolves an entry's Devbook references in the repository the call names.</param>
-    public sealed class Handler(ITaskItems entries, IRepositoryDirectory repositories, IDevbookReferenceResolver devbookReferences)
+    public sealed class Handler(
+        ICommandHandler<SetDevbookReferences.Command, Result<SetDevbookReferences.Response>> setReferences,
+        IRepositoryDirectory repositories, IDevbookReferenceResolver devbookReferences)
         : ICommandHandler<Command, DevbookReferencesPayload>
     {
         public async Task<DevbookReferencesPayload> Handle(Command command, CancellationToken cancellationToken = default)
@@ -36,14 +39,13 @@ public static class SetItemDevbookReferences
             // Before the write, so an owner/name nobody registered changes nothing.
             var scope = RepositoryScope.Resolve(repositories, command.Repository).ValueOrThrow();
 
-            var saved = await (command.ExpectedUpdatedAt is { } version
-                    ? entries.SetDevbookReferencesAsync(command.Id, command.References ?? [], version, cancellationToken)
-                    : entries.SetDevbookReferencesAsync(command.Id, command.References ?? [], cancellationToken))
+            var saved = await setReferences
+                .Handle(new SetDevbookReferences.Command(command.Id, command.References ?? [], command.ExpectedUpdatedAt), cancellationToken)
                 .ConfigureAwait(false);
 
             // What the entry kept, not what was sent: the module drops repeats and
             // normalises spellings, and the answer has to describe the entry.
-            return await devbookReferences.ResolvedAsync(saved.ValueOrThrow(), scope, cancellationToken).ConfigureAwait(false);
+            return await devbookReferences.ResolvedAsync(saved.ValueOrThrow().Entry, scope, cancellationToken).ConfigureAwait(false);
         }
     }
 

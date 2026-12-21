@@ -1,6 +1,7 @@
 using Backlog.Desktop.UI.Changes;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.Mcp;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Goals.Storage;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Notifications.Adapters.Mcp;
@@ -76,11 +77,11 @@ public sealed class RestoreProposalAnswerTests
     private static async Task<(Guid Id, ChangeSet Agent)> SaveAsAgentAsync(IServiceProvider services)
     {
         using var scope = services.CreateScope();
-        var tasks = scope.ServiceProvider.GetRequiredService<ITaskItems>();
+        var tasks = new ModuleTasks(scope.ServiceProvider);
         var agent = ChangeSet.Start(ChangeActor.Agent, "an agent's run");
         using (ChangeContext.Enter(agent))
         {
-            var saved = Assert.IsType<Ok<SavedTaskDto>>((await tasks.SaveFromTextAsync(null, "# Written by the agent\n`task`\n", 0, cancellationToken: Ct)).Value).Value;
+            var saved = Assert.IsType<Ok<SaveTaskFromText.Response>>((await tasks.SaveFromTextAsync(null, "# Written by the agent\n`task`\n", 0, cancellationToken: Ct)).Value).Value;
             return (saved.Entry.Id, agent);
         }
     }
@@ -118,7 +119,7 @@ public sealed class RestoreProposalAnswerTests
     private static async Task<string> StateAsync(IServiceProvider services, Guid id, Guid changeSetId)
     {
         using var scope = services.CreateScope();
-        var tasks = scope.ServiceProvider.GetRequiredService<ITaskItems>();
+        var tasks = new ModuleTasks(scope.ServiceProvider);
         var databasePath = scope.ServiceProvider.GetRequiredService<RootedSqliteGoalRepository>().DatabasePath;
         var entry = await services.GetRequiredService<IChangeJournal>().FindAsync(changeSetId, Ct);
         Assert.NotNull(entry);

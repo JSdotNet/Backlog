@@ -643,7 +643,7 @@ public sealed class GitHubPushFlowTests : IDisposable
         var saving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         calls.Before = name =>
         {
-            if (name == nameof(Backlog.Modules.Work.Contracts.Tasks.Services.ITaskItems.SaveFromTextAsync)) saving.TrySetResult();
+            if (name == nameof(TaskHandlersDouble.SaveFromTextAsync)) saving.TrySetResult();
         };
         var hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         calls.HoldSaves = hold;
@@ -664,7 +664,7 @@ public sealed class GitHubPushFlowTests : IDisposable
         Assert.Contains("`!done`", live.RawText.Split("## Step one")[0], StringComparison.Ordinal);
 
         clock.Advance(TimeSpan.FromSeconds(1));
-        TaskItemDto? stored = null;
+        TaskView? stored = null;
         await Polling.WaitUntilAsync(
             async () =>
             {
@@ -2072,7 +2072,7 @@ public sealed class GitHubPushFlowTests : IDisposable
 
     /// <summary>Types <paramref name="prose"/> as the entry's body through the detail
     /// pane's markdown block and lets its debounced save land.</summary>
-    private static async Task TypeBodyAndLetItSaveAsync(Harness harness, FakeTimeProvider clock, Backlog.Modules.Work.Contracts.Tasks.Services.ITaskItems entries, Guid id, string prose)
+    private static async Task TypeBodyAndLetItSaveAsync(Harness harness, FakeTimeProvider clock, TaskHandlersDouble entries, Guid id, string prose)
     {
         var row = harness.State.Rows.Single(r => r.Id == id);
         harness.State.ChangeBody(row, $"Do it. {prose}\n\n## Step one\n`task` `!in-progress`\n");

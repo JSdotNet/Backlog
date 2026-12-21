@@ -40,7 +40,7 @@ public sealed class RouteBatchWithRemovedRepositoryTests : IDisposable
         var workspace = new Workspace("JSdotNet/Backlog");
         var tasks = new RecordingTaskItems(existing: 0);
         var handler = new RouteBatchToBacklogCommandHandler(
-            store, store, new InboxBacklogTarget(tasks, workspace), new FakeTimeProvider(Noon));
+            store, store, new InboxBacklogTarget(tasks, tasks, tasks, tasks, workspace), new FakeTimeProvider(Noon));
 
         // When both are routed to the backlog in one batch
         var result = await handler.Handle(new RouteBatchToBacklogCommand([stale.Id, other.Id]), TestContext.Current.CancellationToken);

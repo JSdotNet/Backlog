@@ -2,6 +2,7 @@ using Backlog.Modules.Work.Contracts.Goals;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Goals.Domain;
 using Backlog.Modules.Work.Goals.Features.AttachWork;
@@ -77,7 +78,7 @@ public static class GoalsModuleRegistration
         // module's own keeps Week in memory; the tasks and the pace are read in process.
         services.TryAddSingleton<IIterationSettings, InMemoryIterationSettings>();
         services.TryAddScoped(sp => new GoalTasks(
-            () => sp.GetService<ITaskItems>(),
+            () => sp.GetService<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>(),
             () => sp.GetService<IRepositoryDirectory>()));
         services.TryAddScoped(sp => new StandUpPace(() => sp.GetService<IPlanningVelocity>()));
         services.AddHandlers(handlers => handlers

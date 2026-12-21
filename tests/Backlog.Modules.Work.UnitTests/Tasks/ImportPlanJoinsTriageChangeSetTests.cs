@@ -24,9 +24,9 @@ public sealed class ImportPlanJoinsTriageChangeSetTests
 
         using (ChangeContext.Enter(triage))
         {
-            var result = await new ImportPlan.Handler(store, new FakeRepositoryDirectory())
+            var result = await new ImportPlanHandler(store, new FakeRepositoryDirectory())
                 .Handle(new ImportPlan.Command(Plan, SourceInboxId: InboxItem), Ct);
-            Assert.IsType<Ok<ImportPlanResultDto>>(result.Value);
+            Assert.IsType<Ok<ImportPlan.Response>>(result.Value);
         }
 
         Assert.Equal(2, store.SavedUnder.Count);
@@ -42,7 +42,7 @@ public sealed class ImportPlanJoinsTriageChangeSetTests
 
         using (ChangeContext.Enter(triage))
         {
-            await new ImportPlan.Handler(store, new FakeRepositoryDirectory())
+            await new ImportPlanHandler(store, new FakeRepositoryDirectory())
                 .Handle(new ImportPlan.Command(Plan, SourceInboxIds: sources), Ct);
         }
 
@@ -57,7 +57,7 @@ public sealed class ImportPlanJoinsTriageChangeSetTests
 
         using (ChangeContext.Enter(gesture))
         {
-            await new ImportPlan.Handler(store, new FakeRepositoryDirectory())
+            await new ImportPlanHandler(store, new FakeRepositoryDirectory())
                 .Handle(new ImportPlan.Command(Plan), Ct);
         }
 
@@ -73,7 +73,7 @@ public sealed class ImportPlanJoinsTriageChangeSetTests
     {
         var store = new InMemoryTaskRepository();
 
-        await new ImportPlan.Handler(store, new FakeRepositoryDirectory())
+        await new ImportPlanHandler(store, new FakeRepositoryDirectory())
             .Handle(new ImportPlan.Command(Plan, SourceInboxId: InboxItem), Ct);
 
         var saved = Assert.Single(store.SavedUnder.Values.Distinct());

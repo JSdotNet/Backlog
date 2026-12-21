@@ -133,7 +133,7 @@ the impediment reach each other inside the context, so no row names any of them;
 - **Calendar:** Neither module references the other, and Work's UI registers nothing for
   the Calendar. No filter, open task or selection crosses: the Calendar reads the tasks
   under the window's repository scope alone. The due date is written through
-  `ITaskItems.SetDueAsync` (ADR 0099 §2). Pressing a task on the Calendar opens it in the
+  the `SetTaskDue` command (ADR 0099 §2). Pressing a task on the Calendar opens it in the
   Tasks view by the `tasks` surface id and its `entry` key (local ADR 0098 §5). No Work
   type holds an event id.
 - **Desktop shell:** These find their task through the port

@@ -263,11 +263,11 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
 
         using (var scope = _provider.CreateScope())
         {
-            var tasks = scope.ServiceProvider.GetRequiredService<ITaskItems>();
+            var tasks = new ModuleTasks(scope.ServiceProvider);
             foreach (var entry in await tasks.ListAsync(TestContext.Current.CancellationToken))
             {
                 List<PlannedHoursDto> blocks = [.. Enumerable.Range(0, 10).Select(day => new PlannedHoursDto(today.AddDays(day), 24m))];
-                var planned = Assert.IsType<Ok<TaskItemDto>>((await tasks.SetPlannedHoursAsync(entry.Id, blocks, TestContext.Current.CancellationToken)).Value).Value;
+                var planned = Assert.IsType<Ok<TaskView>>((await tasks.SetPlannedHoursAsync(entry.Id, blocks, TestContext.Current.CancellationToken)).Value).Value;
                 Assert.Equal(10, planned.PlannedHours.Count);
             }
         }
@@ -297,7 +297,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         Guid taskId;
         using (var scope = _provider.CreateScope())
         {
-            taskId = (await scope.ServiceProvider.GetRequiredService<ITaskItems>().ListAsync(TestContext.Current.CancellationToken))
+            taskId = (await new ModuleTasks(scope.ServiceProvider).ListAsync(TestContext.Current.CancellationToken))
                 .First(entry => entry.Title == "First step").Id;
         }
 
@@ -313,7 +313,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         // The hours were kept, so the window below stands still with them on the task.
         using (var scope = _provider.CreateScope())
         {
-            var task = (await scope.ServiceProvider.GetRequiredService<ITaskItems>().ListAsync(TestContext.Current.CancellationToken))
+            var task = (await new ModuleTasks(scope.ServiceProvider).ListAsync(TestContext.Current.CancellationToken))
                 .Single(entry => entry.Id == taskId);
             Assert.Equal(6m, Assert.Single(task.PlannedHours, hours => hours.On == before.Start).Hours);
         }
@@ -423,13 +423,13 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         Assert.Equal(1, heard);
     }
 
-    private async Task<ImportPlanResultDto> ImportAsync(string document, bool layOut = false)
+    private async Task<ImportPlan.Response> ImportAsync(string document, bool layOut = false)
     {
         using var scope = _provider.CreateScope();
-        var result = await scope.ServiceProvider.GetRequiredService<ITaskItems>()
+        var result = await new ModuleTasks(scope.ServiceProvider)
             .ImportPlanAsync(document, layOutOnRoadmap: layOut, cancellationToken: TestContext.Current.CancellationToken);
 
-        return Assert.IsType<Ok<ImportPlanResultDto>>(result.Value).Value;
+        return Assert.IsType<Ok<ImportPlan.Response>>(result.Value).Value;
     }
 
     private async Task<RoadmapPlanDto> PlanAsync()
@@ -452,7 +452,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
     private async Task<List<Guid>> TaskIdsAsync()
     {
         using var scope = _provider.CreateScope();
-        var entries = await scope.ServiceProvider.GetRequiredService<ITaskItems>().ListAsync(TestContext.Current.CancellationToken);
+        var entries = await new ModuleTasks(scope.ServiceProvider).ListAsync(TestContext.Current.CancellationToken);
         return [.. entries.Select(entry => entry.Id).Order()];
     }
 }

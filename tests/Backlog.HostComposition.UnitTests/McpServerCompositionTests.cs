@@ -71,7 +71,7 @@ public class McpServerCompositionTests
     /// From a scope and not from the root, because that is where it happens:
     /// <c>McpServerOptions.ScopeRequests</c> is left at its default <c>true</c>
     /// so that <c>request.Services</c> is a per-request scope, and
-    /// <c>ITaskItems</c> and <c>IRoadmapPlanning</c> are registered
+    /// <c>TaskHandlersDouble</c> and <c>IRoadmapPlanning</c> are registered
     /// <c>AddScoped</c>. Resolving them from the root provider would throw here
     /// under scope validation, which is the point.
     /// </para>

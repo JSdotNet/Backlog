@@ -3,7 +3,7 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Work.Contracts.Tasks.Services;
 
 /// <summary>
-/// PORT — what a task's Devbook references (<see cref="DataTransferObjects.TaskItemDto.DevbookReferences"/>)
+/// PORT — what a task's Devbook references (<see cref="DataTransferObjects.TaskView.DevbookReferences"/>)
 /// point at right now, and what a person could point one at. Neither method throws
 /// for a reference it cannot place: a <see cref="DevbookReferenceState"/> says so.
 /// </summary>

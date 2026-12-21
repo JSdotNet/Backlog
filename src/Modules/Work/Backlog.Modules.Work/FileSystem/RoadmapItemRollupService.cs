@@ -1,16 +1,18 @@
 using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Plans;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Work.FileSystem;
 
 /// <summary>
-/// Answers Work's <see cref="IRoadmapItemRollup"/> from the backlog (<see cref="ITaskItems"/>)
+/// Answers Work's <see cref="IRoadmapItemRollup"/> from the backlog (the <c>ListTasks</c> handler)
 /// and the devbook chapters (the devbook database, else <c>_meta/graph.json</c>);
 /// <see cref="RoadmapItemRollupBuilder"/> owns the arithmetic (local ADR 0085 §8). Linked
 /// sessions are read only to date an entry with no <c>started:</c> or <c>completed:</c>;
@@ -19,7 +21,7 @@ namespace Backlog.Modules.Work.FileSystem;
 /// </summary>
 public sealed class RoadmapItemRollupService : IRoadmapItemRollup
 {
-    private readonly Func<ITaskItems> _entries;
+    private readonly Func<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>> _entries;
     private readonly Func<string> _rootDirectory;
     private readonly IAgentSessionSource? _sessions;
     private readonly TimeProvider _time;
@@ -35,7 +37,7 @@ public sealed class RoadmapItemRollupService : IRoadmapItemRollup
     /// <param name="brainNotes">This device's Brain notes, or null in a host that has
     /// no Brain.</param>
     public RoadmapItemRollupService(
-        ITaskItems entries,
+        IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>> entries,
         Func<string> rootDirectory,
         IAgentSessionSource? sessions = null,
         TimeProvider? time = null,
@@ -54,7 +56,7 @@ public sealed class RoadmapItemRollupService : IRoadmapItemRollup
     /// <param name="brainNotes">This device's Brain notes, or null in a host that has
     /// no Brain.</param>
     public RoadmapItemRollupService(
-        Func<ITaskItems> entries,
+        Func<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>> entries,
         Func<string> rootDirectory,
         IAgentSessionSource? sessions = null,
         TimeProvider? time = null,
@@ -69,7 +71,7 @@ public sealed class RoadmapItemRollupService : IRoadmapItemRollup
         _brainNotes = brainNotes;
     }
 
-    private static Func<ITaskItems> Pinned(ITaskItems entries)
+    private static Func<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>> Pinned(IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>> entries)
     {
         ArgumentNullException.ThrowIfNull(entries);
         return () => entries;
@@ -79,7 +81,7 @@ public sealed class RoadmapItemRollupService : IRoadmapItemRollup
     {
         ArgumentNullException.ThrowIfNull(item);
 
-        var backlog = await _entries().ListAsync(cancellationToken).ConfigureAwait(false);
+        var backlog = await _entries().Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false);
         var knowledge = ReadGraphNodes();
         var sessions = await ReadSessionsAsync(
             backlog.Where(entry => RoadmapItemRollupBuilder.Gathers(item, entry)),
@@ -102,7 +104,7 @@ public sealed class RoadmapItemRollupService : IRoadmapItemRollup
     {
         ArgumentNullException.ThrowIfNull(plan);
 
-        var backlog = await _entries().ListAsync(cancellationToken).ConfigureAwait(false);
+        var backlog = await _entries().Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false);
         var knowledge = ReadGraphNodes();
         var sessions = await ReadSessionsAsync(
             backlog.Where(entry => plan.Items.Any(item => RoadmapItemRollupBuilder.Gathers(item, entry))),
@@ -128,7 +130,7 @@ public sealed class RoadmapItemRollupService : IRoadmapItemRollup
     /// </para>
     /// </summary>
     private async Task<IReadOnlyDictionary<string, RoadmapSessionActivity>?> ReadSessionsAsync(
-        IEnumerable<TaskItemDto> gathered,
+        IEnumerable<TaskView> gathered,
         CancellationToken cancellationToken)
     {
         if (_sessions is null) return null;

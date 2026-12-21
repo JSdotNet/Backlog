@@ -1,12 +1,10 @@
-using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Mcp;
 using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Microsoft.Extensions.Validation;
 
 namespace Backlog.Modules.Work.Tasks.Extensions;
 
@@ -28,32 +26,34 @@ public static class TasksModuleRegistration
         // composed its own keeps it.
         services.TryAddSingleton<ITaskChangeSignal, TaskChangeSignal>();
 
-        // The metadata of this assembly's [ValidatableType] commands, which the pipeline's
-        // validation step reads (local ADR 0085 §12). The call has to be made from this
-        // assembly: the generator registers the metadata of the assembly whose code calls it.
-        services.AddValidation();
+        // The metadata of the [ValidatableType] commands Work.Contracts publishes, which the
+        // pipeline's validation step reads (local ADR 0085 §12). Registered by that assembly:
+        // the generator registers the metadata of the assembly whose code calls AddValidation.
+        services.AddWorkContractsValidation();
 
         services.AddHandlers(handlers =>
         {
-            handlers.AddScoped<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskItemDto>>, ListTasks.Handler>();
-            handlers.AddScoped<IQueryHandler<GetTask.Query, TaskItemDto?>, GetTask.Handler>();
-            handlers.AddScoped<IQueryHandler<GetTaskVersion.Query, DateTimeOffset?>, GetTaskVersion.Handler>();
-            handlers.AddScoped<IQueryHandler<CountTasks.Query, int>, CountTasks.Handler>();
-            handlers.AddScoped<ICommandHandler<SaveTaskFromText.Command, Result<SavedTaskDto>>, SaveTaskFromText.Handler>();
-            handlers.AddScoped<ICommandHandler<CreateTaskIfAbsent.Command, Result<bool>>, CreateTaskIfAbsent.Handler>();
-            handlers.AddScoped<ICommandHandler<LinkTaskToIssue.Command, Result<TaskItemDto>>, LinkTaskToIssue.Handler>();
-            handlers.AddScoped<ICommandHandler<UnlinkTaskFromIssue.Command, Result<TaskItemDto>>, UnlinkTaskFromIssue.Handler>();
-            handlers.AddScoped<ICommandHandler<SetDevbookReferences.Command, Result<TaskItemDto>>, SetDevbookReferences.Handler>();
-            handlers.AddScoped<ICommandHandler<SetPlannedHours.Command, Result<TaskItemDto>>, SetPlannedHours.Handler>();
-            handlers.AddScoped<ICommandHandler<SetTaskDue.Command, Result<TaskItemDto>>, SetTaskDue.Handler>();
-            handlers.AddScoped<ICommandHandler<ChangeTaskStatus.Command, Result<TaskItemDto>>, ChangeTaskStatus.Handler>();
-            handlers.AddScoped<ICommandHandler<DeleteTask.Command>, DeleteTask.Handler>();
-            handlers.AddScoped<ICommandHandler<ReorderTasks.Command>, ReorderTasks.Handler>();
-            handlers.AddScoped<ICommandHandler<RecordTaskUsage.Command>, RecordTaskUsage.Handler>();
-            handlers.AddScoped<ICommandHandler<ImportPlan.Command, Result<ImportPlanResultDto>>, ImportPlan.Handler>();
-            handlers.AddScoped<ICommandHandler<ReconcileRepositoryIds.Command, Result<int>>, ReconcileRepositoryIds.Handler>();
-            handlers.AddScoped<ICommandHandler<RenameRepository.Command, Result<int>>, RenameRepository.Handler>();
-            handlers.AddScoped<ICommandHandler<RefileRepositoryTasks.Command, Result<int>>, RefileRepositoryTasks.Handler>();
+            // The published use cases: the screens, the tools and other modules inject these
+            // handlers by their Contracts request and response (local ADR 0085 §6, §7).
+            handlers.AddScoped<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>, ListTasksHandler>();
+            handlers.AddScoped<IQueryHandler<GetTask.Query, TaskView?>, GetTaskHandler>();
+            handlers.AddScoped<IQueryHandler<GetTaskVersion.Query, DateTimeOffset?>, GetTaskVersionHandler>();
+            handlers.AddScoped<IQueryHandler<CountTasks.Query, int>, CountTasksHandler>();
+            handlers.AddScoped<ICommandHandler<SaveTaskFromText.Command, Result<SaveTaskFromText.Response>>, SaveTaskFromTextHandler>();
+            handlers.AddScoped<ICommandHandler<CreateTaskIfAbsent.Command, Result<CreateTaskIfAbsent.Response>>, CreateTaskIfAbsentHandler>();
+            handlers.AddScoped<ICommandHandler<LinkTaskToIssue.Command, Result<LinkTaskToIssue.Response>>, LinkTaskToIssueHandler>();
+            handlers.AddScoped<ICommandHandler<UnlinkTaskFromIssue.Command, Result<UnlinkTaskFromIssue.Response>>, UnlinkTaskFromIssueHandler>();
+            handlers.AddScoped<ICommandHandler<SetDevbookReferences.Command, Result<SetDevbookReferences.Response>>, SetDevbookReferencesHandler>();
+            handlers.AddScoped<ICommandHandler<SetPlannedHours.Command, Result<SetPlannedHours.Response>>, SetPlannedHoursHandler>();
+            handlers.AddScoped<ICommandHandler<SetTaskDue.Command, Result<SetTaskDue.Response>>, SetTaskDueHandler>();
+            handlers.AddScoped<ICommandHandler<ChangeTaskStatus.Command, Result<ChangeTaskStatus.Response>>, ChangeTaskStatusHandler>();
+            handlers.AddScoped<ICommandHandler<DeleteTask.Command, Result>, DeleteTaskHandler>();
+            handlers.AddScoped<ICommandHandler<ReorderTasks.Command, Result>, ReorderTasksHandler>();
+            handlers.AddScoped<ICommandHandler<RecordTaskUsage.Command>, RecordTaskUsageHandler>();
+            handlers.AddScoped<ICommandHandler<ImportPlan.Command, Result<ImportPlan.Response>>, ImportPlanHandler>();
+            handlers.AddScoped<ICommandHandler<ReconcileRepositoryIds.Command, Result<ReconcileRepositoryIds.Response>>, ReconcileRepositoryIdsHandler>();
+            handlers.AddScoped<ICommandHandler<RenameRepository.Command, Result<RenameRepository.Response>>, RenameRepositoryHandler>();
+            handlers.AddScoped<ICommandHandler<RefileRepositoryTasks.Command, Result<RefileRepositoryTasks.Response>>, RefileRepositoryTasksHandler>();
 
             // The agent operations, each the handler its MCP tool calls (local ADR 0085 §6). They answer
             // the tool's payload and refuse with an McpException, as the tools did, so the pipeline's
@@ -79,9 +79,7 @@ public static class TasksModuleRegistration
         // registered its own clock keeps it.
         services.TryAddSingleton(TimeProvider.System);
 
-        services.AddScoped<ITaskItems, TaskItems>();
-
-        // A port of its own beside ITaskItems, for the Sessions adapter that files the
+        // A port of its own, for the Sessions adapter that files the
         // follow-up an Approve + follow-up answer asks for; it reads the same clock.
         services.AddScoped<ITaskFollowUps, FileFollowUp.Handler>();
 

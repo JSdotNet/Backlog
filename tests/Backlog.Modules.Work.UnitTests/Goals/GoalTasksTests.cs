@@ -18,7 +18,7 @@ public class GoalTasksTests
     private static readonly TasksRepositoryRef BacklogRepository = new("backlog", "JSdotNet", "Backlog");
     private static readonly TasksRepositoryRef ToolsRepository = new("tools", "JSdotNet", "Tools");
 
-    private static TaskItemDto Entry(
+    private static TaskView Entry(
         string title,
         EntryStatus status = EntryStatus.Ready,
         string[]? tags = null,
@@ -45,7 +45,7 @@ public class GoalTasksTests
             BlockedSince: blockedSince);
 
     private static IReadOnlyList<GoalsTaskDto> Select(
-        IReadOnlyList<TaskItemDto> backlog,
+        IReadOnlyList<TaskView> backlog,
         GoalsTaskQuery query) =>
         GoalTasks.Select(backlog, query, [BacklogRepository, ToolsRepository]);
 
@@ -241,41 +241,41 @@ public class GoalTasksTests
     /// <summary>The backlog's port, answering its list and refusing every write, so a
     /// write this read made would fail the test rather than pass unnoticed.</summary>
     // Differs from RecordingTaskItems: answers a fixed list, counts the reads and refuses every write.
-    private sealed class ListOnlyTaskItems(IReadOnlyList<TaskItemDto> entries) : ITaskItems
+    private sealed class ListOnlyTaskItems(IReadOnlyList<TaskView> entries) : TaskHandlersDouble
     {
         public int Lists { get; private set; }
 
-        public Task<IReadOnlyList<TaskItemDto>> ListAsync(CancellationToken cancellationToken = default)
+        public override Task<IReadOnlyList<TaskView>> ListAsync(CancellationToken cancellationToken = default)
         {
             Lists++;
             return Task.FromResult(entries);
         }
 
-        public Task<Result<SavedTaskDto>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default) =>
+        public override Task<Result<SaveTaskFromText.Response>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result<ImportPlanResultDto>> ImportPlanAsync(string rawText, string? defaultRepo = null, IReadOnlyDictionary<string, string>? repoMatches = null, string? sourceInboxId = null, IReadOnlyDictionary<string, string>? sourceInboxIds = null, bool layOutOnRoadmap = false, CancellationToken cancellationToken = default) =>
+        public override Task<Result<ImportPlan.Response>> ImportPlanAsync(string rawText, string? defaultRepo = null, IReadOnlyDictionary<string, string>? repoMatches = null, string? sourceInboxId = null, IReadOnlyDictionary<string, string>? sourceInboxIds = null, bool layOutOnRoadmap = false, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<TaskItemDto>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result<TaskItemDto>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result<TaskItemDto>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 }

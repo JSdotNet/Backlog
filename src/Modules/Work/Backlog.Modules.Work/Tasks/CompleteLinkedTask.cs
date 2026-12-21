@@ -39,7 +39,7 @@ public static partial class CompleteLinkedTask
         ITaskRepository tasks,
         IConnectedTargets targets,
         ILogger<Handler>? log = null)
-        : ICommandHandler<Command, Result<LinkedTaskWriteBackOutcome>>
+        : ICommandHandler<Command, Result<CompleteLinkedTask.Outcome>>
     {
         /// <summary>The longest refusal recorded, in characters, ellipsis included.</summary>
         internal const int RefusalLimit = 300;
@@ -49,21 +49,21 @@ public static partial class CompleteLinkedTask
 
         private readonly ILogger _log = log ?? NullLogger<Handler>.Instance;
 
-        public async Task<Result<LinkedTaskWriteBackOutcome>> Handle(
+        public async Task<Result<CompleteLinkedTask.Outcome>> Handle(
             Command command,
             CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(command);
 
             var task = await tasks.GetAsync(command.TaskId, cancellationToken);
-            if (task?.SourceRef is not { } source || task.Status != EntryStatus.Done) return LinkedTaskWriteBackOutcome.NotAsked;
-            if (source.NormalisedState is NormalisedSourceState.Done or NormalisedSourceState.Dropped) return LinkedTaskWriteBackOutcome.NotAsked;
+            if (task?.SourceRef is not { } source || task.Status != EntryStatus.Done) return CompleteLinkedTask.Outcome.NotAsked;
+            if (source.NormalisedState is NormalisedSourceState.Done or NormalisedSourceState.Dropped) return CompleteLinkedTask.Outcome.NotAsked;
 
             var connector = connectors.FirstOrDefault(candidate =>
                 string.Equals(candidate.Descriptor.Id, source.ConnectorId, StringComparison.Ordinal));
-            if (connector is null || !connector.Capabilities.CanComplete) return LinkedTaskWriteBackOutcome.NotAsked;
+            if (connector is null || !connector.Capabilities.CanComplete) return CompleteLinkedTask.Outcome.NotAsked;
 
-            if (targets.Get(source.ConnectorId, source.Target) is not { CompleteAtSource: true }) return LinkedTaskWriteBackOutcome.NotAsked;
+            if (targets.Get(source.ConnectorId, source.Target) is not { CompleteAtSource: true }) return CompleteLinkedTask.Outcome.NotAsked;
 
             string? refusal;
             try
@@ -89,10 +89,10 @@ public static partial class CompleteLinkedTask
             if (refusal is not null)
             {
                 LogCompletionRefused(_log, source.ConnectorId, source.DisplayKey, refusal);
-                return LinkedTaskWriteBackOutcome.Refused;
+                return CompleteLinkedTask.Outcome.Refused;
             }
 
-            return LinkedTaskWriteBackOutcome.Completed;
+            return CompleteLinkedTask.Outcome.Completed;
         }
 
         /// <summary>The first line of <paramref name="refusal"/>, trimmed, and cut to
@@ -144,20 +144,20 @@ public static partial class CompleteLinkedTask
         [LoggerMessage(Level = LogLevel.Information, Message = "{Connector} refused to complete {Item}: {Refusal}")]
         private static partial void LogCompletionRefused(ILogger logger, string connector, string item, string refusal);
     }
-}
 
-/// <summary>What one write-back did.</summary>
-public enum LinkedTaskWriteBackOutcome
-{
-    /// <summary>The source was not asked: the task is not a linked task that is
-    /// done here and open there, its target is not connected or has
-    /// <see cref="ConnectedTarget.CompleteAtSource"/> off, or its connector is not
-    /// installed or cannot complete.</summary>
-    NotAsked,
+    /// <summary>What one write-back did.</summary>
+    public enum Outcome
+    {
+        /// <summary>The source was not asked: the task is not a linked task that is
+        /// done here and open there, its target is not connected or has
+        /// <see cref="ConnectedTarget.CompleteAtSource"/> off, or its connector is not
+        /// installed or cannot complete.</summary>
+        NotAsked,
 
-    /// <summary>The source finished the item.</summary>
-    Completed,
+        /// <summary>The source finished the item.</summary>
+        Completed,
 
-    /// <summary>The source refused, and the task says why.</summary>
-    Refused,
+        /// <summary>The source refused, and the task says why.</summary>
+        Refused,
+    }
 }

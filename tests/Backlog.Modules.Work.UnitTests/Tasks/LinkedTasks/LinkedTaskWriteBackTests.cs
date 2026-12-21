@@ -198,7 +198,7 @@ public sealed class LinkedTaskWriteBackTests
     [Fact]
     public async Task A_refusal_asks_for_no_sync()
     {
-        var handler = new GatedHandler { Outcome = LinkedTaskWriteBackOutcome.Refused };
+        var handler = new GatedHandler { Outcome = CompleteLinkedTask.Outcome.Refused };
         handler.Gate.SetResult();
         using var writeBack = WriteBack(handler);
 
@@ -258,7 +258,7 @@ public sealed class LinkedTaskWriteBackTests
         Assert.Equal(typeof(LinkedTaskWriteBack), port.ImplementationType);
 
         var handler = Assert.Single(services, descriptor =>
-            descriptor.ServiceType == typeof(ICommandHandler<CompleteLinkedTask.Command, Result<LinkedTaskWriteBackOutcome>>));
+            descriptor.ServiceType == typeof(ICommandHandler<CompleteLinkedTask.Command, Result<CompleteLinkedTask.Outcome>>));
         Assert.Equal(ServiceLifetime.Scoped, handler.Lifetime);
 
         // Registered inside the handler pipeline (local ADR 0085 §12), so it resolves wrapped.
@@ -266,7 +266,7 @@ public sealed class LinkedTaskWriteBackTests
         services.AddSingleton<IConnectedTargets>(new InMemoryConnectedTargets());
         using var provider = services.BuildServiceProvider();
         using var scope = provider.CreateScope();
-        object resolved = scope.ServiceProvider.GetRequiredService<ICommandHandler<CompleteLinkedTask.Command, Result<LinkedTaskWriteBackOutcome>>>();
+        object resolved = scope.ServiceProvider.GetRequiredService<ICommandHandler<CompleteLinkedTask.Command, Result<CompleteLinkedTask.Outcome>>>();
         while (resolved is IHandlerDecorator step) resolved = step.Inner;
         Assert.IsType<CompleteLinkedTask.Handler>(resolved);
     }
@@ -291,7 +291,7 @@ public sealed class LinkedTaskWriteBackTests
     /// <summary>The handler as the requester sees it: held at a gate until the test
     /// opens it, then recording the task it finished or throwing. Counts how many
     /// runs were inside it at once.</summary>
-    private sealed class GatedHandler : ICommandHandler<CompleteLinkedTask.Command, Result<LinkedTaskWriteBackOutcome>>
+    private sealed class GatedHandler : ICommandHandler<CompleteLinkedTask.Command, Result<CompleteLinkedTask.Outcome>>
     {
         private readonly Lock _lock = new();
         private readonly List<(int Count, TaskCompletionSource Reached)> _waits = [];
@@ -301,7 +301,7 @@ public sealed class LinkedTaskWriteBackTests
 
         public Exception? Failure { get; init; }
 
-        public LinkedTaskWriteBackOutcome Outcome { get; init; } = LinkedTaskWriteBackOutcome.Completed;
+        public CompleteLinkedTask.Outcome Outcome { get; init; } = CompleteLinkedTask.Outcome.Completed;
 
         /// <summary>Waits at the gate with the token, so a cancellation ends the wait.</summary>
         public bool HonourCancellation { get; init; }
@@ -330,7 +330,7 @@ public sealed class LinkedTaskWriteBackTests
             }
         }
 
-        public async Task<Result<LinkedTaskWriteBackOutcome>> Handle(CompleteLinkedTask.Command command, CancellationToken cancellationToken = default)
+        public async Task<Result<CompleteLinkedTask.Outcome>> Handle(CompleteLinkedTask.Command command, CancellationToken cancellationToken = default)
         {
             lock (_lock)
             {

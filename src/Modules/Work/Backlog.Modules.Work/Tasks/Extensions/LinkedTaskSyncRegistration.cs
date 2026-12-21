@@ -46,22 +46,22 @@ public static class LinkedTaskSyncRegistration
         services.TryAddSingleton(TimeProvider.System);
         services.AddHandlers(handlers =>
         {
-            handlers.AddScoped<ICommandHandler<SyncLinkedTasks.Command, Result<LinkedTaskSyncSummary>>, SyncLinkedTasks.Handler>();
+            handlers.AddScoped<ICommandHandler<SyncLinkedTasks.Command, Result<SyncLinkedTasks.Response>>, SyncLinkedTasks.Handler>();
 
             // Write-back rides on the same registration: it needs the same connectors and
             // the same connected targets, so a head that syncs linked tasks can finish
             // them at the source, and one that does not leaves the save asking nobody.
-            handlers.AddScoped<ICommandHandler<CompleteLinkedTask.Command, Result<LinkedTaskWriteBackOutcome>>, CompleteLinkedTask.Handler>();
+            handlers.AddScoped<ICommandHandler<CompleteLinkedTask.Command, Result<CompleteLinkedTask.Outcome>>, CompleteLinkedTask.Handler>();
 
             // Deleting what a disconnected source left behind needs the same connected
             // targets the sync reads, to tell a disconnected source from a connected one.
             handlers.AddScoped<IQueryHandler<ListDisconnectedSources.Query, IReadOnlyList<DisconnectedSource>>, ListDisconnectedSources.Handler>();
-            handlers.AddScoped<ICommandHandler<DeleteDisconnectedLinkedTasks.Command, Result<int>>, DeleteDisconnectedLinkedTasks.Handler>();
+            handlers.AddScoped<ICommandHandler<DeleteDisconnectedLinkedTasks.Command, Result<DeleteDisconnectedLinkedTasks.Response>>, DeleteDisconnectedLinkedTasks.Handler>();
 
             // Restoring a connected target's deleted tasks reads the same targets, to
             // refuse a pair disconnected since its card offered the restore.
             handlers.AddScoped<IQueryHandler<ListDeletedLinkedSources.Query, IReadOnlyList<DeletedLinkedSource>>, ListDeletedLinkedSources.Handler>();
-            handlers.AddScoped<ICommandHandler<RestoreDeletedLinkedTasks.Command, Result<int>>, RestoreDeletedLinkedTasks.Handler>();
+            handlers.AddScoped<ICommandHandler<RestoreDeletedLinkedTasks.Command, Result<RestoreDeletedLinkedTasks.Response>>, RestoreDeletedLinkedTasks.Handler>();
         });
 
         // One, because the schedule is what it holds: a second would be a second

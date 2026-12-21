@@ -36,9 +36,9 @@ public sealed class InboxBatchDependencyImportTests : IDisposable
             .BuildServiceProvider();
     }
 
-    private ITaskItems Tasks => _provider.GetRequiredService<ITaskItems>();
+    private TaskHandlersDouble Tasks => new ModuleTasks(_provider);
 
-    private InboxBacklogTarget Target => new(Tasks, new NoRepositories());
+    private InboxBacklogTarget Target => new(Tasks, Tasks, Tasks, Tasks, new NoRepositories());
 
     [Fact]
     public async Task A_dependency_inside_the_batch_resolves_to_the_entry_made_in_the_same_import()
@@ -102,7 +102,7 @@ public sealed class InboxBatchDependencyImportTests : IDisposable
         Assert.Equal([gone], waiting.DependsOn);
     }
 
-    private async Task<Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects.TaskItemDto> EntryAsync(Guid id) =>
+    private async Task<Backlog.Modules.Work.Contracts.Tasks.TaskView> EntryAsync(Guid id) =>
         Assert.Single(await Tasks.ListAsync(TestContext.Current.CancellationToken), entry => entry.Id == id);
 
     public void Dispose()

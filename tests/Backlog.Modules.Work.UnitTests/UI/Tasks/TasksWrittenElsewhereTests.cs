@@ -156,7 +156,7 @@ public sealed class TasksWrittenElsewhereTests : IDisposable
 
         TasksDesktopState Window() => new(
             taskStore,
-            TasksTestHost.EntriesFor(repository),
+            TasksTestHost.EntriesFor(repository).DesktopHandlers(),
             integration,
             taskWrites: signal);
 
@@ -170,7 +170,7 @@ public sealed class TasksWrittenElsewhereTests : IDisposable
         return (first, second);
     }
 
-    private async Task<(TasksDesktopState State, ITaskItems Entries, TaskChangeSignal Signal)> BuildAsync()
+    private async Task<(TasksDesktopState State, TaskHandlersDouble Entries, TaskChangeSignal Signal)> BuildAsync()
     {
         var temp = new TemporaryDirectory("backlog-written-elsewhere");
         _tempDirs.Add(temp);
@@ -186,7 +186,7 @@ public sealed class TasksWrittenElsewhereTests : IDisposable
         var entries = TasksTestHost.EntriesFor(TasksTestHost.RepositoryFor(store, signal));
         var state = new TasksDesktopState(
             TasksTestHost.TaskStoreFor(store),
-            entries,
+            entries.DesktopHandlers(),
             integration,
             taskWrites: signal);
 

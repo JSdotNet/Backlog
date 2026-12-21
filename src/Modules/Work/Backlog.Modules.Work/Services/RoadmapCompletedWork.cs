@@ -1,13 +1,15 @@
 using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Work.Services;
 
 /// <summary>
 /// Answers the plan side's <see cref="IRoadmapCompletedWork"/> from the backlog, through
-/// <see cref="ITaskItems"/>: every entry with a completion day on or after the one
+/// the <c>ListTasks</c> handler: every entry with a completion day on or after the one
 /// asked for, and an estimate, with the repositories it was filed under — every repository's
 /// work, each id turned back into the alias a pace is kept under.
 /// </summary>
@@ -16,10 +18,10 @@ namespace Backlog.Modules.Work.Services;
 /// Term: .devbook/domain/work/context.md#story-points-a-week (local ADR 0096)</remarks>
 public sealed class RoadmapCompletedWork : IRoadmapCompletedWork
 {
-    private readonly Func<ITaskItems> _entries;
+    private readonly Func<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>> _entries;
     private readonly Func<IRepositoryDirectory> _repositories;
 
-    public RoadmapCompletedWork(Func<ITaskItems> entries, Func<IRepositoryDirectory> repositories)
+    public RoadmapCompletedWork(Func<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>> entries, Func<IRepositoryDirectory> repositories)
     {
         ArgumentNullException.ThrowIfNull(entries);
         ArgumentNullException.ThrowIfNull(repositories);
@@ -40,7 +42,7 @@ public sealed class RoadmapCompletedWork : IRoadmapCompletedWork
         DateOnly since,
         CancellationToken cancellationToken = default)
     {
-        var backlog = await _entries().ListAsync(cancellationToken).ConfigureAwait(false);
+        var backlog = await _entries().Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false);
         return Completed(backlog, since, _repositories().Repositories);
     }
 
@@ -50,7 +52,7 @@ public sealed class RoadmapCompletedWork : IRoadmapCompletedWork
     /// configured repository, so it counts toward the global pace and no other.
     /// </summary>
     internal static IReadOnlyList<CompletedEffortDto> Completed(
-        IReadOnlyList<TaskItemDto> backlog,
+        IReadOnlyList<TaskView> backlog,
         DateOnly since,
         IReadOnlyList<TasksRepositoryRef> repositories)
     {

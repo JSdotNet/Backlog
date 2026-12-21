@@ -74,10 +74,10 @@ public sealed class SaveTaskFromTextWriteBackTests
         var task = Linked(EntryStatus.Ready);
         var store = new InMemoryTaskRepository(task);
 
-        var result = await new SaveTaskFromText.Handler(store, new FakeRepositoryDirectory())
+        var result = await new SaveTaskFromTextHandler(store, new FakeRepositoryDirectory())
             .Handle(new SaveTaskFromText.Command(task.Id, "# Ship the installer\n`task` `!done`\n", 0), TestContext.Current.CancellationToken);
 
-        Assert.IsType<Ok<SavedTaskDto>>(result.Value);
+        Assert.IsType<Ok<SaveTaskFromText.Response>>(result.Value);
         Assert.Equal(EntryStatus.Done, store.Entries[task.Id].Status);
     }
 
@@ -111,10 +111,10 @@ public sealed class SaveTaskFromTextWriteBackTests
 
     private async Task SaveAsync(InMemoryTaskRepository store, Guid id, string rawText)
     {
-        var result = await new SaveTaskFromText.Handler(store, new FakeRepositoryDirectory(), _writeBack)
+        var result = await new SaveTaskFromTextHandler(store, new FakeRepositoryDirectory(), _writeBack)
             .Handle(new SaveTaskFromText.Command(id, rawText, 0), TestContext.Current.CancellationToken);
 
-        Assert.IsType<Ok<SavedTaskDto>>(result.Value);
+        Assert.IsType<Ok<SaveTaskFromText.Response>>(result.Value);
     }
 
     private static TaskItem Linked(EntryStatus status)

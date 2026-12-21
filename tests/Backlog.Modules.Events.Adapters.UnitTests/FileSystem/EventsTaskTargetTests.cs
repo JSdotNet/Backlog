@@ -9,7 +9,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Events.Adapters.UnitTests.FileSystem;
 
 /// <summary>
-/// Events' task target over Tasks' published <see cref="ITaskItems"/>
+/// Events' task target over Tasks' published <see cref="TaskHandlersDouble"/>
 /// (<c>.devbook/domain/events/requirements.md#prep-tasks</c>): a prep task is filed with no
 /// repository, so it lands under the Brain scope, and the text Tasks receives says nothing about
 /// the event — and nothing a title holds becomes a step, a second entry or a fence.
@@ -48,7 +48,7 @@ public sealed class EventsTaskTargetTests
     public async Task Filing_appends_after_the_backlog_with_no_repository_and_answers_the_id()
     {
         var tasks = new RecordingTasks(existing: 4);
-        var target = new EventsTaskTarget(tasks, new Signal());
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Signal());
 
         var filed = await target.FileAsync("Book hotel in Antwerp", TestContext.Current.CancellationToken);
 
@@ -64,7 +64,7 @@ public sealed class EventsTaskTargetTests
     public async Task A_refused_save_is_answered_as_it_came()
     {
         var tasks = new RecordingTasks(existing: 0) { Refuse = true };
-        var target = new EventsTaskTarget(tasks, new Signal());
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Signal());
 
         var filed = await target.FileAsync("Book hotel", TestContext.Current.CancellationToken);
 
@@ -78,7 +78,7 @@ public sealed class EventsTaskTargetTests
     public async Task Filing_once_passes_the_id_the_text_and_the_end_of_the_backlog_and_answers_filed()
     {
         var tasks = new RecordingTasks(existing: 3);
-        var target = new EventsTaskTarget(tasks, new Signal());
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Signal());
         var id = new Guid("0b6f4c1e-2d3a-8b5c-9e7f-1a2b3c4d5e6f");
 
         var filed = await target.FileOnceAsync(id.ToString("D"), "Harvest Techorama\nBelgium", TestContext.Current.CancellationToken);
@@ -96,7 +96,7 @@ public sealed class EventsTaskTargetTests
     {
         var id = Guid.NewGuid();
         var tasks = new RecordingTasks(existing: 0) { HeldIds = { id } };
-        var target = new EventsTaskTarget(tasks, new Signal());
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Signal());
 
         var filed = await target.FileOnceAsync(id.ToString("D"), "Harvest Techorama Belgium", TestContext.Current.CancellationToken);
 
@@ -108,7 +108,7 @@ public sealed class EventsTaskTargetTests
     public async Task A_refused_filing_once_is_answered_as_it_came()
     {
         var tasks = new RecordingTasks(existing: 0) { Refuse = true };
-        var target = new EventsTaskTarget(tasks, new Signal());
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Signal());
 
         var filed = await target.FileOnceAsync(Guid.NewGuid().ToString("D"), "Harvest Techorama Belgium", TestContext.Current.CancellationToken);
 
@@ -119,7 +119,7 @@ public sealed class EventsTaskTargetTests
     public async Task Filing_once_under_an_id_that_is_no_guid_is_refused_and_writes_nothing()
     {
         var tasks = new RecordingTasks(existing: 0);
-        var target = new EventsTaskTarget(tasks, new Signal());
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Signal());
 
         var filed = await target.FileOnceAsync("not-a-task", "Harvest Techorama Belgium", TestContext.Current.CancellationToken);
 
@@ -133,7 +133,7 @@ public sealed class EventsTaskTargetTests
         var tasks = new RecordingTasks(existing: 0);
         var hotel = tasks.Hold("Book hotel", EntryStatus.InProgress);
         var budget = tasks.Hold("Ask about training budget", EntryStatus.Done);
-        var target = new EventsTaskTarget(tasks, new Signal());
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Signal());
 
         var found = await target.LookupAsync(
             [hotel.ToString("D"), budget.ToString("D").ToUpperInvariant(), Guid.NewGuid().ToString("D"), "not-a-task"],
@@ -151,7 +151,7 @@ public sealed class EventsTaskTargetTests
     {
         var tasks = new RecordingTasks(existing: 2);
         var harvest = tasks.Hold("Harvest Techorama Belgium", EntryStatus.Draft);
-        var target = new EventsTaskTarget(tasks, new Signal());
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Signal());
 
         var completed = await target.CompleteAsync(harvest.ToString("D"), TestContext.Current.CancellationToken);
 
@@ -173,7 +173,7 @@ public sealed class EventsTaskTargetTests
         clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("CET-test", TimeSpan.FromHours(1), "CET", "CET"));
         var tasks = new RecordingTasks(existing: 0);
         var harvest = tasks.Hold("Harvest Techorama Belgium", EntryStatus.Draft, "## Write the takeaways\n`task` `!draft`\n");
-        var target = new EventsTaskTarget(tasks, new Signal(), clock);
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Signal(), clock);
 
         await target.CompleteAsync(harvest.ToString("D"), TestContext.Current.CancellationToken);
 
@@ -190,7 +190,7 @@ public sealed class EventsTaskTargetTests
     {
         var tasks = new RecordingTasks(existing: 0);
         var harvest = tasks.Hold("Harvest Techorama Belgium", finished);
-        var target = new EventsTaskTarget(tasks, new Signal());
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Signal());
 
         var completed = await target.CompleteAsync(harvest.ToString("D"), TestContext.Current.CancellationToken);
 
@@ -205,7 +205,7 @@ public sealed class EventsTaskTargetTests
     public async Task Completing_a_task_this_backlog_does_not_hold_is_refused(string taskId)
     {
         var tasks = new RecordingTasks(existing: 1);
-        var target = new EventsTaskTarget(tasks, new Signal());
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Signal());
 
         var completed = await target.CompleteAsync(taskId, TestContext.Current.CancellationToken);
 
@@ -217,7 +217,8 @@ public sealed class EventsTaskTargetTests
     public void A_task_written_anywhere_on_this_machine_is_heard()
     {
         var signal = new Signal();
-        var target = new EventsTaskTarget(new RecordingTasks(existing: 0), signal);
+        var tasks = new RecordingTasks(existing: 0);
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, signal);
         var heard = 0;
         void Listen() => heard++;
 
@@ -240,9 +241,9 @@ public sealed class EventsTaskTargetTests
 
     /// <summary>The Tasks facade at the boundary: what it was asked to save, and the entries it holds.</summary>
     // Differs from RecordingTaskItems: holds entries, applies updates and records create-if-absent.
-    private sealed class RecordingTasks(int existing) : ITaskItems
+    private sealed class RecordingTasks(int existing) : TaskHandlersDouble
     {
-        private readonly List<TaskItemDto> _held = [.. Enumerable.Range(0, existing).Select(i => Entry(Guid.NewGuid(), $"Existing {i}", EntryStatus.Ready))];
+        private readonly List<TaskView> _held = [.. Enumerable.Range(0, existing).Select(i => Entry(Guid.NewGuid(), $"Existing {i}", EntryStatus.Ready))];
 
         public List<(Guid Id, Guid? EntryId, string RawText, int Order, string? SourceInboxId)> Saves { get; } = [];
 
@@ -263,12 +264,12 @@ public sealed class EventsTaskTargetTests
 
         public EntryStatus StatusOf(Guid id) => _held.Single(entry => entry.Id == id).Status;
 
-        public Task<IReadOnlyList<TaskItemDto>> ListAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<TaskItemDto>>([.. _held]);
+        public override Task<IReadOnlyList<TaskView>> ListAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<TaskView>>([.. _held]);
 
-        public Task<Result<SavedTaskDto>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default)
+        public override Task<Result<SaveTaskFromText.Response>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default)
         {
-            if (Refuse) return Task.FromResult(Result.Failure<SavedTaskDto>(Error.Validation("entry.needs_title", "An entry needs a title line before it can be saved.")));
+            if (Refuse) return Task.FromResult(Result.Failure<SaveTaskFromText.Response>(Error.Validation("entry.needs_title", "An entry needs a title line before it can be saved.")));
 
             if (id is { } existing)
             {
@@ -277,15 +278,15 @@ public sealed class EventsTaskTargetTests
                 var parsed = EntryTextParser.Parse(rawText);
                 _held[at] = _held[at] with { Title = parsed.Title, Status = parsed.Status ?? _held[at].Status };
                 Saves.Add((existing, id, rawText, order, sourceInboxId));
-                return Task.FromResult(Result.Success(new SavedTaskDto(_held[at])));
+                return Task.FromResult(Result.Success(new SaveTaskFromText.Response(_held[at])));
             }
 
             var created = Guid.NewGuid();
             Saves.Add((created, id, rawText, order, sourceInboxId));
-            return Task.FromResult(Result.Success(new SavedTaskDto(Entry(created, EntryTextParser.Parse(rawText).Title, EntryStatus.Draft))));
+            return Task.FromResult(Result.Success(new SaveTaskFromText.Response(Entry(created, EntryTextParser.Parse(rawText).Title, EntryStatus.Draft))));
         }
 
-        public Task<Result<bool>> CreateFromTextIfAbsentAsync(Guid id, string rawText, int order, CancellationToken cancellationToken = default)
+        public override Task<Result<bool>> CreateFromTextIfAbsentAsync(Guid id, string rawText, int order, CancellationToken cancellationToken = default)
         {
             if (Refuse) return Task.FromResult(Result.Failure<bool>(Error.Validation("entry.needs_title", "An entry needs a title line before it can be saved.")));
             if (HeldIds.Contains(id) || _held.Exists(entry => entry.Id == id)) return Task.FromResult(Result.Success(false));
@@ -294,32 +295,32 @@ public sealed class EventsTaskTargetTests
             return Task.FromResult(Result.Success(true));
         }
 
-        public Task<Result<ImportPlanResultDto>> ImportPlanAsync(string rawText, string? defaultRepo = null, IReadOnlyDictionary<string, string>? repoMatches = null, string? sourceInboxId = null, IReadOnlyDictionary<string, string>? sourceInboxIds = null, bool layOutOnRoadmap = false, CancellationToken cancellationToken = default) =>
+        public override Task<Result<ImportPlan.Response>> ImportPlanAsync(string rawText, string? defaultRepo = null, IReadOnlyDictionary<string, string>? repoMatches = null, string? sourceInboxId = null, IReadOnlyDictionary<string, string>? sourceInboxIds = null, bool layOutOnRoadmap = false, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<TaskItemDto>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result<TaskItemDto>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result<TaskItemDto>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) =>
+        public override Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        private static TaskItemDto Entry(Guid id, string title, EntryStatus status) =>
+        private static TaskView Entry(Guid id, string title, EntryStatus status) =>
             new(id, title, string.Empty, EntryType.Task, Priority.Medium, status, null, [], 0, 0, 0, []);
     }
 }

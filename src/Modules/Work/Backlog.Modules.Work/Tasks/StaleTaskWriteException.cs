@@ -7,8 +7,8 @@ namespace Backlog.Modules.Work.Tasks;
 /// <see cref="Domain.TaskItem.LoadedUpdatedAt"/>. Nothing was written.
 /// </summary>
 /// <remarks>
-/// An exception so a writer that ignores it fails loudly; <c>TaskItems</c> answers it as
-/// <c>tasks.stale_write</c> and retries a usage record once, so the handler pipeline's errors
+/// An exception so a writer that ignores it fails loudly; each task handler answers it as
+/// <c>tasks.stale_write</c> (<c>StaleWriteRefusal</c>) and the usage record retries once, and the handler pipeline's errors
 /// step lets it through (<see cref="IExpectedHandlerException"/>).
 /// Rule: .devbook/domain/work/requirements.task.md#requirement-a-write-made-on-an-older-version-is-refused
 /// </remarks>

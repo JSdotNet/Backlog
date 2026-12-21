@@ -7,8 +7,8 @@ namespace Backlog.Modules.Work.Contracts.Tasks.Services;
 /// (<see cref="TaskEntryErrorCodes.StaleWrite"/>).
 /// <para>
 /// Published rather than kept in the module, because a write the caller pins to the
-/// version it read (<see cref="ITaskItems.GetUpdatedAtAsync"/>) is refused by the
-/// port's own default as well as by the module — one wording for both.
+/// version it read (<c>GetTaskVersion</c>) is refused by the module's handlers, and a
+/// test double or a caller outside the module answers it the same way — one wording for all.
 /// </para>
 /// </summary>
 public static class StaleTaskWrites

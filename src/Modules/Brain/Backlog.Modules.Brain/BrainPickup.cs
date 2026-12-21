@@ -5,11 +5,12 @@ using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Brain;
 
 /// <summary>Answers <see cref="IBrainPickup"/>: a Brain note made into backlog work, over Work's
-/// <see cref="ITaskItems"/> and the Brain's <see cref="IBrainNoteLinkWriter"/>.</summary>
+/// Work's task handlers and the Brain's <see cref="IBrainNoteLinkWriter"/>.</summary>
 /// <remarks>Here because only an adapter may see the Brain, Tasks and the Inbox at once;
 /// a refused link never undoes the work (<c>.devbook/domain/brain/requirements.md#requirement-a-refused-link-keeps-the-work</c>); the task's <c>#brain:</c> reference: local ADR 0092 §13.</remarks>
 public sealed class BrainPickup : IBrainPickup
@@ -20,13 +21,19 @@ public sealed class BrainPickup : IBrainPickup
     /// <summary>What Create task answers in a host that composes no backlog.</summary>
     public const string NoBacklog = "The backlog is not available here.";
 
-    private readonly ITaskItems? _tasks;
+    private readonly IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>? _list;
+    private readonly IQueryHandler<GetTask.Query, TaskView?>? _get;
+    private readonly ICommandHandler<SaveTaskFromText.Command, Result<SaveTaskFromText.Response>>? _save;
+    private readonly ICommandHandler<SetDevbookReferences.Command, Result<SetDevbookReferences.Response>>? _setReferences;
     private readonly IBrainFolderSource _brain;
     private readonly IBrainNoteLinkWriter _links;
     private readonly IRepositoryDirectory? _repositories;
 
     public BrainPickup(
-        ITaskItems? tasks,
+        IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>? list,
+        IQueryHandler<GetTask.Query, TaskView?>? get,
+        ICommandHandler<SaveTaskFromText.Command, Result<SaveTaskFromText.Response>>? save,
+        ICommandHandler<SetDevbookReferences.Command, Result<SetDevbookReferences.Response>>? setReferences,
         IBrainFolderSource brain,
         IBrainNoteLinkWriter links,
         IRepositoryDirectory? repositories = null)
@@ -34,7 +41,10 @@ public sealed class BrainPickup : IBrainPickup
         ArgumentNullException.ThrowIfNull(brain);
         ArgumentNullException.ThrowIfNull(links);
 
-        _tasks = tasks;
+        _list = list;
+        _get = get;
+        _save = save;
+        _setReferences = setReferences;
         _brain = brain;
         _links = links;
         _repositories = repositories;
@@ -63,7 +73,7 @@ public sealed class BrainPickup : IBrainPickup
 
     public string? CreateTaskUnavailableReason =>
         _brain.BrainRoot is null ? NoBrain
-        : _tasks is null ? NoBacklog
+        : _list is null || _save is null || _setReferences is null ? NoBacklog
         : null;
 
     public Task<BrainPickupResult> CreateTaskAsync(string notePath, string? line = null, CancellationToken cancellationToken = default) =>
@@ -83,7 +93,9 @@ public sealed class BrainPickup : IBrainPickup
     private async Task<BrainPickupResult> CreateAsync(string notePath, IReadOnlyList<string?> lines, string? life, CancellationToken cancellationToken)
     {
         if (CreateTaskUnavailableReason is { } unavailable) return BrainPickupResult.Failed(unavailable);
-        var tasks = _tasks!;
+        var list = _list!;
+        var save = _save!;
+        var setReferences = _setReferences!;
 
         if (await ReadNoteAsync(notePath, cancellationToken).ConfigureAwait(false) is not { } note)
         {
@@ -100,15 +112,15 @@ public sealed class BrainPickup : IBrainPickup
             .ToList();
 
         // Appended after everything the person has ranked, as a routed item is.
-        var order = (await tasks.ListAsync(cancellationToken).ConfigureAwait(false)).Count;
+        var order = (await list.Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false)).Count;
         var created = new List<Guid>(targets.Count);
 
         foreach (var (title, repo) in targets)
         {
-            var saved = await tasks.SaveFromTextAsync(null, TaskText(title, repo, life), order++, cancellationToken: cancellationToken).ConfigureAwait(false);
+            var saved = await save.Handle(new SaveTaskFromText.Command(null, TaskText(title, repo, life), order++), cancellationToken).ConfigureAwait(false);
             var stopped = saved switch
             {
-                Ok<SavedTaskDto>(var savedTask) => await ReferAsync(savedTask.Entry.Id).ConfigureAwait(false),
+                Ok<SaveTaskFromText.Response>(var savedTask) => await ReferAsync(savedTask.Entry.Id).ConfigureAwait(false),
                 Failure { Error: var refused } => created.Count == 0
                     ? BrainPickupResult.Failed($"The task was not created: {refused.Message}")
                     : await LinkTasksAsync(note.Path, created, $"Only {created.Count} of {targets.Count} tasks were created: {refused.Message}", cancellationToken).ConfigureAwait(false),
@@ -124,7 +136,7 @@ public sealed class BrainPickup : IBrainPickup
         {
             created.Add(id);
 
-            var referenced = await tasks.SetDevbookReferencesAsync(id, [reference], cancellationToken).ConfigureAwait(false);
+            var referenced = await setReferences.Handle(new SetDevbookReferences.Command(id, [reference]), cancellationToken).ConfigureAwait(false);
             if (referenced is Failure { Error: var firstError })
             {
                 return await LinkTasksAsync(note.Path, created, $"The task does not point back at the note: {firstError.Message}", cancellationToken).ConfigureAwait(false);
@@ -139,13 +151,13 @@ public sealed class BrainPickup : IBrainPickup
         ArgumentNullException.ThrowIfNull(taskIds);
         ArgumentException.ThrowIfNullOrWhiteSpace(fromPath);
         ArgumentException.ThrowIfNullOrWhiteSpace(toPath);
-        if (_tasks is not { } tasks) return 0;
+        if (_get is not { } get || _setReferences is not { } setReferences) return 0;
 
         var from = fromPath.Replace('\\', '/');
         var repointed = 0;
         foreach (var raw in taskIds.Distinct(StringComparer.OrdinalIgnoreCase))
         {
-            if (!Guid.TryParse(raw.Trim(), out var id) || await tasks.GetAsync(id, cancellationToken).ConfigureAwait(false) is not { } task) continue;
+            if (!Guid.TryParse(raw.Trim(), out var id) || await get.Handle(new GetTask.Query(id), cancellationToken).ConfigureAwait(false) is not { } task) continue;
 
             var moved = false;
             var references = task.DevbookReferences
@@ -163,7 +175,7 @@ public sealed class BrainPickup : IBrainPickup
                 .ToList();
             if (!moved) continue;
 
-            if (await tasks.SetDevbookReferencesAsync(id, references, cancellationToken).ConfigureAwait(false) is not Failure) repointed++;
+            if (await setReferences.Handle(new SetDevbookReferences.Command(id, references), cancellationToken).ConfigureAwait(false) is not Failure) repointed++;
         }
 
         return repointed;

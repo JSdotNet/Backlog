@@ -33,7 +33,7 @@ public class RoadmapItemRollupBuilderBrainTests
     private static RoadmapBrainNote Note(string path, string title, int? effort, string? slug = null, string? titleSlug = null, params string[] roadmap) =>
         new(path, slug, title, effort, roadmap, titleSlug);
 
-    private static TaskItemDto Entry(string title, string tag, int? effort, EntryStatus status) =>
+    private static TaskView Entry(string title, string tag, int? effort, EntryStatus status) =>
         new(Guid.NewGuid(), title, "", EntryType.Task, Priority.Medium, status, null, [tag], 0, 0, 0, [], Effort: effort);
 
     [Fact]

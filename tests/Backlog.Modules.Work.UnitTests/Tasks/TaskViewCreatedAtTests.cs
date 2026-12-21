@@ -14,7 +14,7 @@ namespace Backlog.Modules.Work.UnitTests.Tasks;
 /// a pane that can only say "Created" with nothing after it.
 /// </para>
 /// </summary>
-public sealed class TaskItemDtoCreatedAtTests
+public sealed class TaskViewCreatedAtTests
 {
     private static readonly DateTimeOffset Stamped = new(2026, 3, 9, 14, 22, 0, TimeSpan.Zero);
 
@@ -33,7 +33,7 @@ public sealed class TaskItemDtoCreatedAtTests
             sourceInboxId: null,
             createdAt: Stamped);
 
-        Assert.Equal(Stamped, entry.ToDto().CreatedAt);
+        Assert.Equal(Stamped, entry.ToView().CreatedAt);
     }
 
     /// <summary>The Inbox item an entry was routed from is published on the same
@@ -55,7 +55,7 @@ public sealed class TaskItemDtoCreatedAtTests
             sourceInboxId: source,
             createdAt: Stamped);
 
-        Assert.Equal(source, entry.ToDto().SourceInboxId);
+        Assert.Equal(source, entry.ToView().SourceInboxId);
     }
 
     /// <summary>A save reloads the aggregate and applies the parsed text on top,
@@ -80,7 +80,7 @@ public sealed class TaskItemDtoCreatedAtTests
         entry.Rename("Write the release notes");
         entry.ChangeStatus(EntryStatus.Ready, new DateOnly(2026, 1, 1));
 
-        Assert.Equal(Stamped, entry.ToDto().CreatedAt);
+        Assert.Equal(Stamped, entry.ToView().CreatedAt);
         Assert.NotEqual(Stamped, entry.UpdatedAt);
     }
 }

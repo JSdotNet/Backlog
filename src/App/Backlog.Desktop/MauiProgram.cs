@@ -205,7 +205,7 @@ public static partial class MauiProgram
         // composes it once and a second registration would be a second listener
         // fighting the first for one port. It takes the provider itself, because
         // the listener it builds has a container of its own and forwards every
-        // port into this one rather than composing a second ITaskItems.
+        // port into this one rather than composing a second set of Tasks handlers.
         builder.Services.TryAddSingleton<McpServerWorker>();
         // The link tokens that admit a browser to the listener's pop-out pages
         // (local ADR 0098 §10): one set for the app's life, so a token minted by an

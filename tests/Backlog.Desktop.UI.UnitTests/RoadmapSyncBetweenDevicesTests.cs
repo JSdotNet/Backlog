@@ -772,7 +772,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
         public async Task EntryAsync(string text)
         {
             using var scope = _provider.CreateScope();
-            var saved = await scope.ServiceProvider.GetRequiredService<ITaskItems>()
+            var saved = await new ModuleTasks(scope.ServiceProvider)
                 .SaveFromTextAsync(null, text, 0, cancellationToken: Cancellation);
             Assert.IsNotType<Failure>(saved.Value);
         }

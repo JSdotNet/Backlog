@@ -1,5 +1,6 @@
 extern alias DesktopHarness;
 
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Goals.Storage;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
@@ -33,13 +34,13 @@ public sealed class ImportPlanChangeSetTests
     {
         using var harness = new Harness();
         using var scope = harness.Services.CreateScope();
-        var tasks = scope.ServiceProvider.GetRequiredService<ITaskItems>();
+        var tasks = new ModuleTasks(scope.ServiceProvider);
         var databasePath = scope.ServiceProvider.GetRequiredService<RootedSqliteGoalRepository>().DatabasePath;
 
         var before = (await JournalRows.ReadAsync(databasePath, Ct)).Select(row => row.Sequence).DefaultIfEmpty(0).Max();
 
         var result = await tasks.ImportPlanAsync(Document, cancellationToken: Ct);
-        var imported = Assert.IsType<Ok<ImportPlanResultDto>>(result.Value).Value;
+        var imported = Assert.IsType<Ok<ImportPlan.Response>>(result.Value).Value;
         Assert.Equal(2, imported.Created);
         Assert.Equal(1, imported.Roadmap?.Created);
 

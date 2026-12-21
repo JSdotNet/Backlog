@@ -30,8 +30,8 @@ public sealed class SetPlannedHoursTests
 
         var result = await Handle(store, entry.Id, [new(Monday.AddDays(2), 2m), new(Monday, 3m)]);
 
-        var ok = Assert.IsType<Ok<TaskItemDto>>(result.Value);
-        Assert.Equal([new PlannedHoursDto(Monday, 3m), new PlannedHoursDto(Monday.AddDays(2), 2m)], ok.Value.PlannedHours);
+        var ok = Assert.IsType<Ok<SetPlannedHours.Response>>(result.Value);
+        Assert.Equal([new PlannedHoursDto(Monday, 3m), new PlannedHoursDto(Monday.AddDays(2), 2m)], ok.Value.Entry.PlannedHours);
         Assert.Equal([Monday, Monday.AddDays(2)], store.Entries[entry.Id].PlannedHours.Select(block => block.On));
         Assert.Equal(1, store.Writes);
     }
@@ -46,7 +46,7 @@ public sealed class SetPlannedHoursTests
 
         var result = await Handle(store, entry.Id, [new(Monday, 3m), new(Monday, 5m)]);
 
-        Assert.Equal([new PlannedHoursDto(Monday, 5m)], Assert.IsType<Ok<TaskItemDto>>(result.Value).Value.PlannedHours);
+        Assert.Equal([new PlannedHoursDto(Monday, 5m)], Assert.IsType<Ok<SetPlannedHours.Response>>(result.Value).Value.Entry.PlannedHours);
     }
 
     [Fact]
@@ -58,7 +58,7 @@ public sealed class SetPlannedHoursTests
 
         var result = await Handle(store, entry.Id, [new(Monday, 2.4m)]);
 
-        Assert.Equal(2.5m, Assert.Single(Assert.IsType<Ok<TaskItemDto>>(result.Value).Value.PlannedHours).Hours);
+        Assert.Equal(2.5m, Assert.Single(Assert.IsType<Ok<SetPlannedHours.Response>>(result.Value).Value.Entry.PlannedHours).Hours);
     }
 
     [Fact]
@@ -71,8 +71,8 @@ public sealed class SetPlannedHoursTests
 
         var result = await Handle(store, entry.Id, []);
 
-        var ok = Assert.IsType<Ok<TaskItemDto>>(result.Value);
-        Assert.Empty(ok.Value.PlannedHours);
+        var ok = Assert.IsType<Ok<SetPlannedHours.Response>>(result.Value);
+        Assert.Empty(ok.Value.Entry.PlannedHours);
         Assert.Empty(store.Entries[entry.Id].PlannedHours);
     }
 
@@ -94,7 +94,7 @@ public sealed class SetPlannedHoursTests
 
         var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(ErrorType.Validation, error.Type);
-        Assert.Equal(SetPlannedHours.Handler.InvalidHoursCode, error.Code);
+        Assert.Equal(SetPlannedHoursHandler.InvalidHoursCode, error.Code);
         // One rule, one sentence: the save words its refusal as the editor's form does.
         Assert.Equal(Assert.IsType<Failure>(PlannedHoursRules.WithinADay.Enforce((decimal)hours).Value).Error.Message, error.Message);
         Assert.Equal(0, store.Writes);
@@ -120,11 +120,11 @@ public sealed class SetPlannedHoursTests
         await store.SaveAsync(entry, TestContext.Current.CancellationToken);
         await Handle(store, entry.Id, [new(Monday, 3m)]);
 
-        var saved = await new SaveTaskFromText.Handler(store, new FakeRepositoryDirectory()).Handle(
+        var saved = await new SaveTaskFromTextHandler(store, new FakeRepositoryDirectory()).Handle(
             new SaveTaskFromText.Command(entry.Id, "# Refactor sync, renamed\n`task` `!ready`\n\nA new body.\n", 0),
             TestContext.Current.CancellationToken);
 
-        var savedOk = Assert.IsType<Ok<SavedTaskDto>>(saved.Value);
+        var savedOk = Assert.IsType<Ok<SaveTaskFromText.Response>>(saved.Value);
         Assert.Equal([new PlannedHoursDto(Monday, 3m)], savedOk.Value.Entry.PlannedHours);
         Assert.Equal([PlannedHoursBlock.Create(Monday, 3m)], store.Entries[entry.Id].PlannedHours);
         Assert.DoesNotContain("3h", store.Entries[entry.Id].ContentMd, StringComparison.Ordinal);
@@ -144,19 +144,19 @@ public sealed class SetPlannedHoursTests
             .AddSingleton<ITaskRepository>(store)
             .BuildServiceProvider();
         await using var scope = services.CreateAsyncScope();
-        var handler = scope.ServiceProvider.GetRequiredService<ICommandHandler<SetPlannedHours.Command, Result<TaskItemDto>>>();
+        var handler = scope.ServiceProvider.GetRequiredService<ICommandHandler<SetPlannedHours.Command, Result<SetPlannedHours.Response>>>();
 
         var refused = await handler.Handle(new SetPlannedHours.Command(Guid.NewGuid(), [new(Monday, 0m)]), TestContext.Current.CancellationToken);
         var cleared = await handler.Handle(new SetPlannedHours.Command(Guid.NewGuid(), []), TestContext.Current.CancellationToken);
 
         Assert.Equal(PlannedHoursRules.WithinADay.Id, Assert.IsType<Failure>(refused.Value).Error.Code);
-        Assert.Equal(SetPlannedHours.Handler.NotFound, Assert.IsType<Failure>(cleared.Value).Error);
+        Assert.Equal(SetPlannedHoursHandler.NotFound, Assert.IsType<Failure>(cleared.Value).Error);
     }
 
-    private static Task<Result<TaskItemDto>> Handle(
+    private static Task<Result<SetPlannedHours.Response>> Handle(
         InMemoryTaskRepository store,
         Guid id,
         IReadOnlyList<PlannedHoursDto> blocks) =>
-        new SetPlannedHours.Handler(store)
+        new SetPlannedHoursHandler(store)
             .Handle(new SetPlannedHours.Command(id, blocks), TestContext.Current.CancellationToken);
 }

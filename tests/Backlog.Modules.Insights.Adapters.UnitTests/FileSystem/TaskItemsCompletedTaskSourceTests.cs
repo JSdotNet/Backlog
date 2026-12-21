@@ -46,7 +46,7 @@ public class TaskItemsCompletedTaskSourceTests
         Assert.Equal(["backlog"], only.RepositoryAliases);
     }
 
-    private static TaskItemDto Entry(DateOnly? completedOn, int? effort, params string[] repoIds) =>
+    private static TaskView Entry(DateOnly? completedOn, int? effort, params string[] repoIds) =>
         new(
             Guid.NewGuid(),
             "Step",

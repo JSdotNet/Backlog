@@ -156,7 +156,7 @@ public sealed class LinkedTaskSyncWorkerTests
     public async Task A_target_that_synced_logs_what_it_did_at_information()
     {
         var log = new CapturingLogger<LinkedTaskSyncWorker>();
-        _handler.Summary = new LinkedTaskSyncSummary(Fetched: 5, Created: 2, Restored: 4, Updated: 1, Unchanged: 1, SkippedTombstoned: 1, SkippedUntouched: 0, Vanished: 3);
+        _handler.Summary = new SyncLinkedTasks.Response(Fetched: 5, Created: 2, Restored: 4, Updated: 1, Unchanged: 1, SkippedTombstoned: 1, SkippedUntouched: 0, Vanished: 3);
         using var worker = new LinkedTaskSyncWorker(
             new HandlerScopeFactory(_handler), new InMemoryConnectedTargets(new ConnectedTarget("stub", "a")), [new StubTaskConnector()], _time, log);
 
@@ -178,7 +178,7 @@ public sealed class LinkedTaskSyncWorkerTests
     [Fact]
     public async Task A_sync_that_restored_tasks_says_so()
     {
-        _handler.Summary = new LinkedTaskSyncSummary(Fetched: 3, Created: 1, Restored: 2, Updated: 0, Unchanged: 0, SkippedTombstoned: 0, SkippedUntouched: 0, Vanished: 0);
+        _handler.Summary = new SyncLinkedTasks.Response(Fetched: 3, Created: 1, Restored: 2, Updated: 0, Unchanged: 0, SkippedTombstoned: 0, SkippedUntouched: 0, Vanished: 0);
         using var worker = new LinkedTaskSyncWorker(
             new HandlerScopeFactory(_handler), new InMemoryConnectedTargets(new ConnectedTarget("stub", "a")), [new StubTaskConnector()], _time);
 

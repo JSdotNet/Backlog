@@ -1,6 +1,8 @@
 using Backlog.Modules.Factory.Sequencing;
 using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Factory.Adapters.Gates;
@@ -95,9 +97,9 @@ public sealed class SessionProjectManagerGates(
         var scope = scopes.CreateAsyncScope();
         await using (scope.ConfigureAwait(false))
         {
-            if (scope.ServiceProvider.GetService<ITaskItems>() is not { } tasks) return [];
+            if (scope.ServiceProvider.GetService<IQueryHandler<GetTask.Query, TaskView?>>() is not { } tasks) return [];
 
-            var entry = await tasks.GetAsync(entryId, cancellationToken).ConfigureAwait(false);
+            var entry = await tasks.Handle(new GetTask.Query(entryId), cancellationToken).ConfigureAwait(false);
             if (entry is null) return [];
 
             return [.. entry.Tags.Where(tag => tag.StartsWith('+')), .. entry.ImportPlanId is { } plan ? [plan] : Array.Empty<string>()];

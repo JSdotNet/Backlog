@@ -53,7 +53,7 @@ public sealed class McpChangeSetsTests
         var id = Guid.NewGuid();
         var entries = new RecordingTaskItems();
         entries.Held.Add((id, "Ship the journal"));
-        await using var services = new ServiceCollection().AddSingleton<ITaskItems>(entries).BuildServiceProvider();
+        await using var services = entries.RegisterIn(new ServiceCollection()).BuildServiceProvider();
 
         var changeSet = await McpChangeSetFilter.ChangeSetForAsync(
             new McpChangeSets(_clock), Grant, "transition", Arguments($$"""{"id":"{{id}}"}"""), services,

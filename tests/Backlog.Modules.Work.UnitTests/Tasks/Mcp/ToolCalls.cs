@@ -15,7 +15,7 @@ namespace Backlog.Modules.Work.UnitTests.Tasks.Mcp;
 /// argument the tool maps wrongly fails here.
 /// </summary>
 internal sealed class TrackerToolCalls(
-    ITaskItems entries,
+    TaskHandlersDouble entries,
     IRepositoryDirectory repositories,
     IDevbookReferenceResolver devbookReferences,
     TimeProvider? clock = null,
@@ -50,7 +50,7 @@ internal sealed class TrackerToolCalls(
             .FindItemAsync(id, repoId, externalId, title, status, repository, tag, cancellationToken);
 
     public Task<Work.Tasks.ReadItem.Response> ReadItemAsync(Guid id, CancellationToken cancellationToken = default) =>
-        new Work.Tasks.ReadItem.Tool(new Work.Tasks.ReadItem.Handler(entries)).ReadItemAsync(id, cancellationToken);
+        new Work.Tasks.ReadItem.Tool(new Work.Tasks.ReadItem.Handler(entries, entries)).ReadItemAsync(id, cancellationToken);
 
     public Task<TransitionItem.Response> TransitionAsync(
         Guid id,
@@ -58,7 +58,7 @@ internal sealed class TrackerToolCalls(
         string? sessionId = null,
         DateTimeOffset? expectedUpdatedAt = null,
         CancellationToken cancellationToken = default) =>
-        new TransitionItem.Tool(new TransitionItem.Handler(entries))
+        new TransitionItem.Tool(new TransitionItem.Handler(entries, entries, entries))
             .TransitionAsync(id, status, sessionId, expectedUpdatedAt, cancellationToken);
 
     public Task<SetItemBlocked.Response> SetBlockedAsync(
@@ -67,7 +67,7 @@ internal sealed class TrackerToolCalls(
         string? sessionId = null,
         DateTimeOffset? expectedUpdatedAt = null,
         CancellationToken cancellationToken = default) =>
-        new SetItemBlocked.Tool(new SetItemBlocked.Handler(entries, clock))
+        new SetItemBlocked.Tool(new SetItemBlocked.Handler(entries, entries, entries, clock))
             .SetBlockedAsync(id, blocked, sessionId, expectedUpdatedAt, cancellationToken);
 
     public Task<CommentOnItem.Response> CommentAsync(
@@ -76,7 +76,7 @@ internal sealed class TrackerToolCalls(
         string? sessionId = null,
         DateTimeOffset? expectedUpdatedAt = null,
         CancellationToken cancellationToken = default) =>
-        new CommentOnItem.Tool(new CommentOnItem.Handler(entries, clock))
+        new CommentOnItem.Tool(new CommentOnItem.Handler(entries, entries, entries, entries, clock))
             .CommentAsync(id, text, sessionId, expectedUpdatedAt, cancellationToken);
 
     public Task<Work.Tasks.LinkChange.Response> LinkChangeAsync(
@@ -95,7 +95,7 @@ internal sealed class TrackerToolCalls(
         string sessionId,
         DateTimeOffset? expectedUpdatedAt = null,
         CancellationToken cancellationToken = default) =>
-        new Work.Tasks.LinkSession.Tool(new Work.Tasks.LinkSession.Handler(entries, repositories, sessionRequests, features, sessions))
+        new Work.Tasks.LinkSession.Tool(new Work.Tasks.LinkSession.Handler(entries, entries, entries, repositories, sessionRequests, features, sessions))
             .LinkSessionAsync(id, repository, sessionId, expectedUpdatedAt, cancellationToken);
 
     public Task<EntryRefPayload> CreateItemAsync(
@@ -103,7 +103,7 @@ internal sealed class TrackerToolCalls(
         string? repository = null,
         string? sessionId = null,
         CancellationToken cancellationToken = default) =>
-        new Work.Tasks.CreateItem.Tool(new Work.Tasks.CreateItem.Handler(entries, repositories))
+        new Work.Tasks.CreateItem.Tool(new Work.Tasks.CreateItem.Handler(entries, entries, repositories))
             .CreateItemAsync(rawText, repository, sessionId, cancellationToken);
 
     public Task<DevbookReferencesPayload> SetDevbookReferencesAsync(
@@ -125,7 +125,7 @@ internal sealed class TrackerToolCalls(
 }
 
 /// <summary><c>list_entries</c> and <c>get_plan_items</c> over one port, each its real Tool over its real Handler.</summary>
-internal sealed class WorkToolCalls(ITaskItems entries, IRepositoryDirectory repositories)
+internal sealed class WorkToolCalls(TaskHandlersDouble entries, IRepositoryDirectory repositories)
 {
     public const string ListEntries = Work.Tasks.ListEntries.Tool.Name;
     public const string GetPlanItems = Work.Tasks.GetPlanItems.Tool.Name;
@@ -139,7 +139,7 @@ internal sealed class WorkToolCalls(ITaskItems entries, IRepositoryDirectory rep
 
 /// <summary><c>start_session</c> over its ports, its real Tool over its real Handler.</summary>
 internal sealed class EntrySessionToolCalls(
-    ITaskItems entries,
+    TaskHandlersDouble entries,
     IRepositoryDirectory repositories,
     IEntrySessionRequests requests,
     IRoadmapTagSource roadmap,

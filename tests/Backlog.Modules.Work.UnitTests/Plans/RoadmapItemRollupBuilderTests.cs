@@ -32,7 +32,7 @@ public class RoadmapItemRollupBuilderTests
             Tag: tag,
             KnowledgeRefs: knowledgeRefs);
 
-    private static TaskItemDto Entry(
+    private static TaskView Entry(
         Guid id,
         string title,
         string[] tags,
@@ -575,7 +575,7 @@ public class RoadmapItemRollupBuilderTests
     {
         var id = Guid.NewGuid();
         var item = Item("sync", id: id);
-        IReadOnlyList<TaskItemDto> backlog =
+        IReadOnlyList<TaskView> backlog =
         [
             Entry(Guid.NewGuid(), "Done", tags: ["+sync"], effort: 5, status: EntryStatus.Done),
             Entry(Guid.NewGuid(), "Doing", tags: ["+sync"], effort: null, status: EntryStatus.InProgress)

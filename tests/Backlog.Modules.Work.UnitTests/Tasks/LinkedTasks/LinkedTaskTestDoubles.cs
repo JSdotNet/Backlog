@@ -178,7 +178,7 @@ internal sealed class ManualTimeProvider(DateTimeOffset now) : TimeProvider
 
 /// <summary>The sync handler as the worker sees it, recording what it was asked
 /// to run and answering a failure for the targets the test names.</summary>
-internal sealed class RecordingSyncHandler : ICommandHandler<SyncLinkedTasks.Command, Result<LinkedTaskSyncSummary>>
+internal sealed class RecordingSyncHandler : ICommandHandler<SyncLinkedTasks.Command, Result<SyncLinkedTasks.Response>>
 {
     public List<SyncLinkedTasks.Command> Commands { get; } = [];
 
@@ -193,9 +193,9 @@ internal sealed class RecordingSyncHandler : ICommandHandler<SyncLinkedTasks.Com
     public Dictionary<string, Task> Holding { get; } = [];
 
     /// <summary>What a sync that succeeds answers.</summary>
-    public LinkedTaskSyncSummary Summary { get; set; } = new(0, 0, 0, 0, 0, 0, 0, 0);
+    public SyncLinkedTasks.Response Summary { get; set; } = new(0, 0, 0, 0, 0, 0, 0, 0);
 
-    public async Task<Result<LinkedTaskSyncSummary>> Handle(SyncLinkedTasks.Command command, CancellationToken cancellationToken = default)
+    public async Task<Result<SyncLinkedTasks.Response>> Handle(SyncLinkedTasks.Command command, CancellationToken cancellationToken = default)
     {
         Commands.Add(command);
         if (Holding.TryGetValue(command.Target, out var hold)) await hold;

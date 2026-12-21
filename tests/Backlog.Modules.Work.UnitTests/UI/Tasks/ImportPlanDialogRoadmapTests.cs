@@ -101,7 +101,7 @@ public sealed class ImportPlanDialogRoadmapTests
     [Fact]
     public void An_ordinary_task_import_reads_exactly_as_it_always_did()
     {
-        var sentence = ImportPlanResultSentence.Describe(new ImportPlanResultDto(2, 0, 0, 0, 0, []));
+        var sentence = ImportPlanResultSentence.Describe(new ImportPlan.Response(2, 0, 0, 0, 0, []));
 
         Assert.Equal("Imported: 2 created, 0 replaced, 0 updated, 0 skipped, 0 removed.", sentence);
     }
@@ -109,7 +109,7 @@ public sealed class ImportPlanDialogRoadmapTests
     [Fact]
     public void The_result_reports_both_halves()
     {
-        var sentence = ImportPlanResultSentence.Describe(new ImportPlanResultDto(
+        var sentence = ImportPlanResultSentence.Describe(new ImportPlan.Response(
             2, 0, 0, 0, 0, [],
             new RoadmapIntakeResultDto(1, 1, 1, ["No tag"], ["Sized"], ["shared"], [new ImportUnresolvedDependencyDto("+a", "first")]),
             [new ImportUnresolvedDependencyDto("first", "the-item")]));
@@ -125,7 +125,7 @@ public sealed class ImportPlanDialogRoadmapTests
     [Fact]
     public void A_roadmap_refusal_says_the_tasks_were_kept()
     {
-        var sentence = ImportPlanResultSentence.Describe(new ImportPlanResultDto(
+        var sentence = ImportPlanResultSentence.Describe(new ImportPlan.Response(
             2, 0, 0, 0, 0, [],
             RoadmapIntakeResultDto.Refused("That dependency would make a cycle.")));
 
@@ -137,7 +137,7 @@ public sealed class ImportPlanDialogRoadmapTests
     [Fact]
     public void An_import_filed_under_an_archived_repository_says_it_stays_archived()
     {
-        var sentence = ImportPlanResultSentence.Describe(new ImportPlanResultDto(
+        var sentence = ImportPlanResultSentence.Describe(new ImportPlan.Response(
             3, 0, 0, 0, 0, [],
             ArchivedRepositories: ["innovadis-dev/Budgetbeheer"]));
 

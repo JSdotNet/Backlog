@@ -21,7 +21,7 @@ public sealed class ReorderTasksTests
         var third = Ranked("Third", 2);
         var store = new RecordingTaskRepository(first, second, third);
 
-        await new ReorderTasks.Handler(store).Handle(
+        await new ReorderTasksHandler(store).Handle(
             new ReorderTasks.Command([second.Id, first.Id, third.Id]),
             TestContext.Current.CancellationToken);
 
@@ -41,7 +41,7 @@ public sealed class ReorderTasksTests
         var second = Ranked("Second", 1);
         var store = new RecordingTaskRepository(first, second);
 
-        await new ReorderTasks.Handler(store).Handle(
+        await new ReorderTasksHandler(store).Handle(
             new ReorderTasks.Command([first.Id, second.Id]),
             TestContext.Current.CancellationToken);
 
@@ -58,7 +58,7 @@ public sealed class ReorderTasksTests
         var second = Ranked("Second", 1);
         var store = new RecordingTaskRepository(first, second);
 
-        await new ReorderTasks.Handler(store).Handle(
+        await new ReorderTasksHandler(store).Handle(
             new ReorderTasks.Command([second.Id, second.Id]),
             TestContext.Current.CancellationToken);
 
@@ -77,7 +77,7 @@ public sealed class ReorderTasksTests
         gone.MarkDeleted();
         var store = new RecordingTaskRepository(first, gone);
 
-        await new ReorderTasks.Handler(store).Handle(
+        await new ReorderTasksHandler(store).Handle(
             new ReorderTasks.Command([Guid.NewGuid(), gone.Id, first.Id]),
             TestContext.Current.CancellationToken);
 

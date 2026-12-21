@@ -211,7 +211,7 @@ public class EntryTextParserTests
         var entry = new TaskItem("Ship the installer @bob #deploy", string.Empty, EntryType.Task, Priority.Medium);
         entry.SetTags(["@bob", "deploy"]);
 
-        var raw = EntryTextParser.ToRawText(entry.ToDto());
+        var raw = EntryTextParser.ToRawText(entry.ToView());
 
         Assert.DoesNotContain("@bob`", raw, StringComparison.Ordinal);
         Assert.Contains("`#deploy`", raw, StringComparison.Ordinal);
@@ -225,11 +225,11 @@ public class EntryTextParserTests
         var entry = new TaskItem("Ship the installer @bob #deploy", string.Empty, EntryType.Task, Priority.Medium);
         entry.SetTags(["@bob", "deploy"]);
 
-        var once = EntryTextParser.Parse(EntryTextParser.ToRawText(entry.ToDto()));
+        var once = EntryTextParser.Parse(EntryTextParser.ToRawText(entry.ToView()));
 
         var reloaded = new TaskItem(once.Title, once.Body, EntryType.Task, Priority.Medium);
         reloaded.SetTags(once.Tags);
-        var twice = EntryTextParser.Parse(EntryTextParser.ToRawText(reloaded.ToDto()));
+        var twice = EntryTextParser.Parse(EntryTextParser.ToRawText(reloaded.ToView()));
 
         Assert.Equal("Ship the installer @bob #deploy", once.Title);
         Assert.Equal(["deploy", "@bob"], once.Tags);
@@ -250,7 +250,7 @@ public class EntryTextParserTests
         var entry = new TaskItem("Add the connector", "Display key: the issue #number.", EntryType.Task, Priority.Medium);
         entry.SetTags(["+external-task-connectors", "number"]);
 
-        var raw = EntryTextParser.ToRawText(entry.ToDto());
+        var raw = EntryTextParser.ToRawText(entry.ToView());
         var parsed = EntryTextParser.Parse(raw);
 
         Assert.DoesNotContain("`#number`", raw, StringComparison.Ordinal);
@@ -464,7 +464,7 @@ public class EntryTextParserTests
         var entry = new TaskItem("Ship the installer", string.Empty, EntryType.Task, Priority.Medium);
         entry.SetTags(["+release-q4", "deploy", "@bob"]);
 
-        var raw = EntryTextParser.ToRawText(entry.ToDto());
+        var raw = EntryTextParser.ToRawText(entry.ToView());
 
         Assert.Contains("`+release-q4`", raw, StringComparison.Ordinal);
         Assert.Contains("`#deploy`", raw, StringComparison.Ordinal);
@@ -482,11 +482,11 @@ public class EntryTextParserTests
         var entry = new TaskItem("Ship the installer +release-q4", string.Empty, EntryType.Task, Priority.Medium);
         entry.SetTags(["+release-q4", "deploy"]);
 
-        var once = EntryTextParser.Parse(EntryTextParser.ToRawText(entry.ToDto()));
+        var once = EntryTextParser.Parse(EntryTextParser.ToRawText(entry.ToView()));
 
         var reloaded = new TaskItem(once.Title, once.Body, EntryType.Task, Priority.Medium);
         reloaded.SetTags(once.Tags);
-        var twice = EntryTextParser.Parse(EntryTextParser.ToRawText(reloaded.ToDto()));
+        var twice = EntryTextParser.Parse(EntryTextParser.ToRawText(reloaded.ToView()));
 
         // On the line and in the title, and still one tag: the union de-duplicates
         // the two readings, so writing it to the line does not double it.
@@ -762,7 +762,7 @@ public class EntryTextParserTests
         entry.SetImportItemId("deploy-specmanager");
         entry.SetRepoIds(["specmanager", "backlog-desktop"]);
 
-        var raw = EntryTextParser.ToRawText(entry.ToDto());
+        var raw = EntryTextParser.ToRawText(entry.ToView());
 
         Assert.Equal(
             "`task` `*high` `!draft` `after:a1b2c3` `id:deploy-specmanager` `repo:specmanager` `repo:backlog-desktop`",
@@ -819,7 +819,7 @@ public class EntryTextParserTests
         entry.SetImportItemId(once.ImportItemId);
         entry.SetRepoIds(once.RepoIds ?? []);
 
-        var raw = EntryTextParser.ToRawText(entry.ToDto());
+        var raw = EntryTextParser.ToRawText(entry.ToView());
         var twice = EntryTextParser.Parse(raw);
 
         Assert.Equal("deploy-specmanager", once.ImportItemId);
@@ -827,7 +827,7 @@ public class EntryTextParserTests
         Assert.Equal(once.RepoIds, twice.RepoIds);
         // Writing the same text again lands the same line — no data lost on the
         // second trip through.
-        Assert.Equal(raw, EntryTextParser.ToRawText(entry.ToDto()));
+        Assert.Equal(raw, EntryTextParser.ToRawText(entry.ToView()));
     }
 
     [Fact]
@@ -945,7 +945,7 @@ public class EntryTextParserTests
         var entry = new TaskItem("Title", string.Empty, EntryType.Task, Priority.Medium);
         entry.SetCompletedOn(new DateOnly(2026, 9, 22));
 
-        var rewritten = EntryTextParser.ToRawText(entry.ToDto());
+        var rewritten = EntryTextParser.ToRawText(entry.ToView());
 
         Assert.Contains("`completed:2026-09-22`", rewritten, StringComparison.Ordinal);
         Assert.Equal(new DateOnly(2026, 9, 22), EntryTextParser.Parse(rewritten).CompletedOn);
@@ -978,7 +978,7 @@ public class EntryTextParserTests
         entry.SetStartedOn(new DateOnly(2026, 9, 2));
         entry.SetCompletedOn(new DateOnly(2026, 9, 22));
 
-        var rewritten = EntryTextParser.ToRawText(entry.ToDto());
+        var rewritten = EntryTextParser.ToRawText(entry.ToView());
 
         Assert.Contains("`started:2026-09-02` `completed:2026-09-22`", rewritten, StringComparison.Ordinal);
         var reparsed = EntryTextParser.Parse(rewritten);
@@ -1036,14 +1036,14 @@ public class EntryTextParserTests
         entry.SetCompletedOn(new DateOnly(2026, 9, 22));
         entry.SetBlockedSince(new DateOnly(2026, 10, 5));
 
-        var rewritten = EntryTextParser.ToRawText(entry.ToDto());
+        var rewritten = EntryTextParser.ToRawText(entry.ToView());
 
         Assert.Contains("`started:2026-09-02` `completed:2026-09-22` `blocked:2026-10-05`", rewritten, StringComparison.Ordinal);
         Assert.Equal(new DateOnly(2026, 10, 5), EntryTextParser.Parse(rewritten).BlockedSince);
 
         var reparsedEntry = new TaskItem("Title", string.Empty, EntryType.Task, Priority.Medium);
         TaskEntryFields.ApplyToExisting(reparsedEntry, EntryTextParser.Parse(rewritten));
-        Assert.Equal(rewritten, EntryTextParser.ToRawText(reparsedEntry.ToDto()));
+        Assert.Equal(rewritten, EntryTextParser.ToRawText(reparsedEntry.ToView()));
     }
 
     [Fact]
@@ -1447,7 +1447,7 @@ public class EntryTextParserTests
     {
         var entry = new TaskItem("Ship it", string.Empty, EntryType.Task, Priority.High);
 
-        var raw = EntryTextParser.ToRawText(entry.ToDto());
+        var raw = EntryTextParser.ToRawText(entry.ToView());
 
         Assert.Contains("`*high`", raw);
         Assert.Contains("`!draft`", raw);
@@ -1460,7 +1460,7 @@ public class EntryTextParserTests
         var before = EntryTextParser.Parse("# Ship it\n`idea` `critical` `draft`\n");
 
         var entry = new TaskItem("Ship it", string.Empty, before.Type!.Value, before.Priority!.Value);
-        var after = EntryTextParser.Parse(EntryTextParser.ToRawText(entry.ToDto()));
+        var after = EntryTextParser.Parse(EntryTextParser.ToRawText(entry.ToView()));
 
         Assert.Equal(before.Type, after.Type);
         Assert.Equal(before.Priority, after.Priority);
@@ -1475,7 +1475,7 @@ public class EntryTextParserTests
         Assert.Equal(EntryType.Test, parsed.Type);
 
         var entry = new TaskItem("Try the export by hand", string.Empty, EntryType.Test, Priority.Medium);
-        var raw = EntryTextParser.ToRawText(entry.ToDto());
+        var raw = EntryTextParser.ToRawText(entry.ToView());
 
         Assert.Contains("`test`", raw);
         Assert.Equal(EntryType.Test, EntryTextParser.Parse(raw).Type);
@@ -1490,7 +1490,7 @@ public class EntryTextParserTests
         entry.SetArea("repos");
         entry.SetTags(["beta"]);
 
-        var raw = EntryTextParser.ToRawText(entry.ToDto());
+        var raw = EntryTextParser.ToRawText(entry.ToView());
         var parsed = EntryTextParser.Parse(raw);
 
         Assert.Equal("Ship it", parsed.Title);
@@ -1517,7 +1517,7 @@ public class EntryTextParserTests
         entry.SetInMyDayOn(new DateOnly(2026, 8, 19));
         entry.SetDependsOn(["a1b2c3", "d4e5f6"]);
 
-        var raw = EntryTextParser.ToRawText(entry.ToDto());
+        var raw = EntryTextParser.ToRawText(entry.ToView());
         var parsed = EntryTextParser.Parse(raw);
 
         Assert.Equal(
@@ -1616,7 +1616,7 @@ public class EntryTextParserTests
         entry.SetDependsOn(["a1b2c3"]);
         entry.SetEffort(8);
 
-        var raw = EntryTextParser.ToRawText(entry.ToDto());
+        var raw = EntryTextParser.ToRawText(entry.ToView());
         var parsed = EntryTextParser.Parse(raw);
 
         Assert.Equal(
@@ -1632,14 +1632,14 @@ public class EntryTextParserTests
 
         var entry = new TaskItem("Size me", once.Body, once.Type!.Value, once.Priority!.Value);
         entry.SetEffort(once.Effort);
-        var raw = EntryTextParser.ToRawText(entry.ToDto());
+        var raw = EntryTextParser.ToRawText(entry.ToView());
 
         var twice = EntryTextParser.Parse(raw);
 
         Assert.Equal(13, once.Effort);
         Assert.Equal(once.Effort, twice.Effort);
         // Writing the same text again lands the same line.
-        Assert.Equal(raw, EntryTextParser.ToRawText(entry.ToDto()));
+        Assert.Equal(raw, EntryTextParser.ToRawText(entry.ToView()));
     }
 
     [Fact]

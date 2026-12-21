@@ -187,7 +187,7 @@ public sealed class InboxBacklogTargetTests
     public async Task Each_repository_becomes_its_own_entry_in_rank_order_with_the_items_id()
     {
         var tasks = new RecordingTaskItems(existing: 3);
-        var target = new InboxBacklogTarget(tasks, Known());
+        var target = new InboxBacklogTarget(tasks, tasks, tasks, tasks, Known());
         var request = new InboxRouteRequestDto(Item, "Ship the thing", string.Empty, null, [], ["JSdotNet/Backlog", "JSdotNet/Other"]);
 
         var result = await target.CreateTasksAsync(request, TestContext.Current.CancellationToken);
@@ -209,7 +209,7 @@ public sealed class InboxBacklogTargetTests
         var tasks = new RecordingTaskItems(existing: 0);
         var request = new InboxRouteRequestDto(Item, "Ship the thing", string.Empty, null, [], []);
 
-        await new InboxBacklogTarget(tasks, Known()).CreateTasksAsync(request, TestContext.Current.CancellationToken);
+        await new InboxBacklogTarget(tasks, tasks, tasks, tasks, Known()).CreateTasksAsync(request, TestContext.Current.CancellationToken);
 
         Assert.DoesNotContain(EntryTextParser.Parse(Assert.Single(tasks.Saves).RawText).Tags, tag => tag.StartsWith('+'));
     }
@@ -220,7 +220,7 @@ public sealed class InboxBacklogTargetTests
         var tasks = new RecordingTaskItems(existing: 0);
         var request = new InboxRouteRequestDto(Item, "Call the dentist", string.Empty, null, [], []);
 
-        var result = await new InboxBacklogTarget(tasks, Known()).CreateTasksAsync(request, TestContext.Current.CancellationToken);
+        var result = await new InboxBacklogTarget(tasks, tasks, tasks, tasks, Known()).CreateTasksAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Single(Assert.IsType<Ok<IReadOnlyList<Guid>>>(result.Value).Value);
         Assert.Equal(0, Assert.Single(tasks.Saves).Order);
@@ -240,7 +240,7 @@ public sealed class InboxBacklogTargetTests
         var tasks = new RecordingTaskItems(existing: 0);
         var request = new InboxRouteRequestDto(Item, "Write the release notes", "Notes.", null, ["docs"], [], EntryType: entryType);
 
-        await new InboxBacklogTarget(tasks, Known()).CreateTasksAsync(request, TestContext.Current.CancellationToken);
+        await new InboxBacklogTarget(tasks, tasks, tasks, tasks, Known()).CreateTasksAsync(request, TestContext.Current.CancellationToken);
 
         var raw = Assert.Single(tasks.Saves).RawText;
         Assert.StartsWith(metadataOpens, raw.Split('\n')[1], StringComparison.Ordinal);
@@ -261,7 +261,7 @@ public sealed class InboxBacklogTargetTests
         var request = new InboxRouteRequestDto(Item, "Read the caching article", "Notes.", null, [], ["JSdotNet/Backlog", "JSdotNet/Other"],
             Attached: [new("Caching article", "https://example.com/caching"), new("Same article\nagain", null)]);
 
-        await new InboxBacklogTarget(tasks, Known()).CreateTasksAsync(request, TestContext.Current.CancellationToken);
+        await new InboxBacklogTarget(tasks, tasks, tasks, tasks, Known()).CreateTasksAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(2, tasks.Saves.Count);
         Assert.All(tasks.Saves, save =>
@@ -318,7 +318,7 @@ public sealed class InboxBacklogTargetTests
         var tasks = new RecordingTaskItems(existing: 0) { FailOnSave = 2 };
         var request = new InboxRouteRequestDto(Item, "Ship it", string.Empty, null, [], ["a/one", "a/two"]);
 
-        var result = await new InboxBacklogTarget(tasks, Known()).CreateTasksAsync(request, TestContext.Current.CancellationToken);
+        var result = await new InboxBacklogTarget(tasks, tasks, tasks, tasks, Known()).CreateTasksAsync(request, TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("entry.needs_title", error.Code);
@@ -352,7 +352,7 @@ public sealed class InboxBacklogTargetTests
             ],
             BatchTag);
 
-        var result = await new InboxBacklogTarget(tasks, Known()).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
+        var result = await new InboxBacklogTarget(tasks, tasks, tasks, tasks, Known()).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Null(result.DocumentRefused);
         Assert.Empty(result.Refused);
@@ -391,7 +391,7 @@ public sealed class InboxBacklogTargetTests
             ],
             BatchTag);
 
-        await new InboxBacklogTarget(tasks, Known()).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
+        await new InboxBacklogTarget(tasks, tasks, tasks, tasks, Known()).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
 
         var import = Assert.Single(tasks.Imports);
         Assert.Null(import.SourceInboxId);
@@ -420,7 +420,7 @@ public sealed class InboxBacklogTargetTests
             ],
             BatchTag);
 
-        var result = await new InboxBacklogTarget(tasks, Known()).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
+        var result = await new InboxBacklogTarget(tasks, tasks, tasks, tasks, Known()).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal([Item, Other], result.Routed.Select(routed => routed.InboxItemId));
         Assert.Equal(2, result.Routed[0].TaskIds.Count);
@@ -446,7 +446,7 @@ public sealed class InboxBacklogTargetTests
             ],
             BatchTag);
 
-        var result = await new InboxBacklogTarget(tasks, Known()).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
+        var result = await new InboxBacklogTarget(tasks, tasks, tasks, tasks, Known()).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(refusal, result.DocumentRefused);
         Assert.Empty(result.Routed);
@@ -467,7 +467,7 @@ public sealed class InboxBacklogTargetTests
             ],
             BatchTag);
 
-        var result = await new InboxBacklogTarget(tasks, Known()).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
+        var result = await new InboxBacklogTarget(tasks, tasks, tasks, tasks, Known()).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Null(result.DocumentRefused);
         Assert.Equal([Item], result.Routed.Select(routed => routed.InboxItemId));
@@ -495,7 +495,7 @@ public sealed class InboxBacklogTargetTests
             ],
             BatchTag);
 
-        var result = await new InboxBacklogTarget(tasks, Known()).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
+        var result = await new InboxBacklogTarget(tasks, tasks, tasks, tasks, Known()).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
 
         var refused = Assert.Single(result.Refused);
         Assert.Equal(Item, refused.Id);
@@ -523,7 +523,7 @@ public sealed class InboxBacklogTargetTests
             ],
             BatchTag);
 
-        var result = await new InboxBacklogTarget(tasks, repositories).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
+        var result = await new InboxBacklogTarget(tasks, tasks, tasks, tasks, repositories).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
 
         var refused = Assert.Single(result.Refused);
         Assert.Equal(Other, refused.Id);
@@ -544,7 +544,7 @@ public sealed class InboxBacklogTargetTests
             [new InboxRouteRequestDto(Item, "Removed since", string.Empty, null, [], ["gone/away"])],
             BatchTag);
 
-        var result = await new InboxBacklogTarget(tasks, Known()).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
+        var result = await new InboxBacklogTarget(tasks, tasks, tasks, tasks, Known()).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Empty(tasks.Imports);
         Assert.Empty(result.Routed);
@@ -563,7 +563,7 @@ public sealed class InboxBacklogTargetTests
             [new InboxRouteRequestDto(Item, "One", string.Empty, null, [], [" jsdotnet/backlog "])],
             BatchTag);
 
-        var result = await new InboxBacklogTarget(tasks, Known()).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
+        var result = await new InboxBacklogTarget(tasks, tasks, tasks, tasks, Known()).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Empty(result.Refused);
         Assert.Single(result.Routed);
@@ -585,7 +585,7 @@ public sealed class InboxBacklogTargetTests
             ],
             BatchTag);
 
-        await new InboxBacklogTarget(tasks, Known()).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
+        await new InboxBacklogTarget(tasks, tasks, tasks, tasks, Known()).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
 
         var parsed = EntryTextParser.SplitSegments(Assert.Single(tasks.Imports).RawText).Select(EntryTextParser.Parse).ToList();
         Assert.Equal(3, parsed.Count);
@@ -610,7 +610,7 @@ public sealed class InboxBacklogTargetTests
             ],
             BatchTag);
 
-        var result = await new InboxBacklogTarget(tasks, Known()).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
+        var result = await new InboxBacklogTarget(tasks, tasks, tasks, tasks, Known()).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(Other, Assert.Single(result.Refused).Id);
         Assert.Equal(Item, Assert.Single(result.Routed).InboxItemId);
@@ -636,7 +636,7 @@ public sealed class InboxBacklogTargetTests
         var tasks = new RecordingTaskItems(existing: 0);
         var request = new InboxRouteRequestDto(Item, "Ship the thing", "Notes.", null, ["deploy"], ["JSdotNet/Backlog", "JSdotNet/Other"]);
 
-        var result = await new InboxBacklogTarget(tasks, Known()).CreateTasksAsync(request, TestContext.Current.CancellationToken);
+        var result = await new InboxBacklogTarget(tasks, tasks, tasks, tasks, Known()).CreateTasksAsync(request, TestContext.Current.CancellationToken);
 
         Assert.IsType<Ok<IReadOnlyList<Guid>>>(result.Value);
         Assert.Equal(2, tasks.Saves.Count);
@@ -664,7 +664,7 @@ public sealed class InboxBacklogTargetTests
         var tasks = new RecordingTaskItems(existing: 0);
         var request = new InboxRouteRequestDto(Item, "Ship the thing", string.Empty, null, [], ["JSdotNet/Backlog", "JSdotNet/Other", "a/one"]);
 
-        await new InboxBacklogTarget(tasks, Known()).CreateTasksAsync(request, TestContext.Current.CancellationToken);
+        await new InboxBacklogTarget(tasks, tasks, tasks, tasks, Known()).CreateTasksAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Equal(3, tasks.Saves.Count);
         Assert.Equal(
@@ -687,7 +687,7 @@ public sealed class InboxBacklogTargetTests
         var tasks = new RecordingTaskItems(existing: 0);
         var request = new InboxRouteRequestDto(Item, "Ship the thing", "Notes.", null, ["deploy"], ["JSdotNet/Backlog"]);
 
-        await new InboxBacklogTarget(tasks, Known()).CreateTasksAsync(request, TestContext.Current.CancellationToken);
+        await new InboxBacklogTarget(tasks, tasks, tasks, tasks, Known()).CreateTasksAsync(request, TestContext.Current.CancellationToken);
 
         var raw = Assert.Single(tasks.Saves).RawText;
         Assert.DoesNotContain("Same capture in:", raw, StringComparison.Ordinal);
@@ -731,7 +731,7 @@ public sealed class InboxBacklogTargetTests
             ],
             BatchTag);
 
-        var result = await new InboxBacklogTarget(tasks, Known()).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
+        var result = await new InboxBacklogTarget(tasks, tasks, tasks, tasks, Known()).CreateBatchTasksAsync(request, TestContext.Current.CancellationToken);
 
         Assert.Null(result.DocumentRefused);
         Assert.Empty(result.Refused);

@@ -1,14 +1,22 @@
-namespace Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+
+namespace Backlog.Modules.Work.Contracts.Tasks;
 
 /// <summary>A backlog entry as anything outside the module sees it: what it says, not what it can do.
 /// <paramref name="CreatedAt"/> is null only on a hand-built record, read as "not saved yet".</summary>
 /// <remarks>
+/// The one read record of a task the module publishes (local ADR 0085 §6): the screens, the
+/// Calendar, the Inbox, Insights, Factory and the Brain read the same fields, so they share it,
+/// and every task query and every task command's <c>Response</c> carries it rather than a shape
+/// of its own. <c>TaskViewProjection.ToView</c> in the module is its one projection.
+/// <para>
 /// The metadata line is rebuilt from this record (<see cref="EntryTextParser.ToRawText"/>), so a
 /// text-carried field it omits is lost on the next save; <c>UpdatedAt</c> and <c>DeletedAt</c> are
 /// never text-carried. Members from <paramref name="CreatedAt"/> on sit last so positional callers compile.
 /// Fields: .devbook/domain/work/model.task.md#fields
+/// </para>
 /// </remarks>
-public sealed record TaskItemDto(
+public sealed record TaskView(
     Guid Id,
     string Title,
     string Body,

@@ -306,7 +306,7 @@ public sealed class HomeInboxWiringTests
     public async Task A_task_written_outside_the_pane_reloads_the_tasks_pane()
     {
         using var harness = CreateHarness(inboxOpenOnStart: false);
-        var saved = Assert.IsType<Ok<SavedTaskDto>>((await harness.Entries.SaveFromTextAsync(null, "# Moved along by an agent\n`task` `!ready`\n", 0, cancellationToken: TestContext.Current.CancellationToken)).Value).Value;
+        var saved = Assert.IsType<Ok<SaveTaskFromText.Response>>((await harness.Entries.SaveFromTextAsync(null, "# Moved along by an agent\n`task` `!ready`\n", 0, cancellationToken: TestContext.Current.CancellationToken)).Value).Value;
 
         var component = Render(harness);
         var state = State(harness);
@@ -643,14 +643,14 @@ public sealed class HomeInboxWiringTests
 
         // One change signal and one set of use cases for the pane and for the
         // test's writes outside it, which is how the hosts compose them: the
-        // MCP server's tools and the pane both hold the singleton ITaskItems.
+        // MCP server's tools and the pane both hold the singleton TaskHandlersDouble.
         var taskWrites = new TaskChangeSignal();
         var entries = TasksTestHost.EntriesFor(TasksTestHost.RepositoryFor(store, taskWrites));
 
         TasksTestHost.AddToastChannel(context.Services);
         context.Services.AddScoped(sp => new TasksDesktopState(
             TasksTestHost.TaskStoreFor(sp.GetRequiredService<WorkspaceSettingsStore>()),
-            entries,
+            entries.DesktopHandlers(),
             sp.GetRequiredService<GitHubIntegration>(),
             TasksCopilotCli.Unavailable,
             taskWrites: taskWrites));
@@ -689,7 +689,7 @@ public sealed class HomeInboxWiringTests
         TemporaryDirectory Temp,
         BunitContext Context,
         ShellNavigationStore ShellNavigation,
-        ITaskItems Entries,
+        TaskHandlersDouble Entries,
         FakeInboxItems Inbox,
         OnePullReplica? Replica = null) : IDisposable
     {

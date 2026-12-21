@@ -87,7 +87,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     private const string DevbookRefusedTestId = "entry-devbook-refused";
 
     private readonly ITaskStore _store;
-    private readonly ITaskItems _entryUseCases;
+    private readonly TasksDesktopHandlers _tasks;
     private readonly GitHubIntegration _gitHub;
     private readonly TasksIssues _issues;
     private readonly TasksCopilotCli _copilot;
@@ -144,7 +144,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>Set inside the asynchronous flow of each write this list makes,
     /// so the signal that write raises can be told from one raised by somebody
-    /// else. See <see cref="SelfAttributedTaskItems"/>.</summary>
+    /// else. See <see cref="WritingHereAsync{T}"/>.</summary>
     private readonly AsyncLocal<bool> _writingHere = new();
 
     /// <summary>Where a failure the reader may not be looking at is announced, or
@@ -156,8 +156,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <summary>The last saved state of each persisted row, as the module
     /// describes it. Held so a badge or a GitHub link can be read without
     /// re-parsing text — never to change an entry, which only ever happens by
-    /// saving its text through <see cref="ITaskItems"/>.</summary>
-    private readonly Dictionary<Guid, TaskItemDto> _entries = new();
+    /// saving its text through the <c>SaveTaskFromText</c> handler.</summary>
+    private readonly Dictionary<Guid, TaskView> _entries = new();
 
     /// <summary>What Ctrl+Z takes back. See <see cref="UndoAsync"/>.</summary>
     private readonly TaskUndoHistory _history = new();
@@ -264,9 +264,46 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// running alongside it is still recorded.</summary>
     private readonly AsyncLocal<bool> _outsideHistory = new();
 
+    /// <summary>
+    /// Runs one write this list makes, marked as its own so the signal it raises is
+    /// told from one raised by somebody else, inside the person's change set unless
+    /// one is open (local ADR 0086 §7).
+    /// </summary>
+    /// <remarks>The mark is an <see cref="AsyncLocal{T}"/> set inside the write, not
+    /// <see cref="ITaskChangeSignal.Suppress"/>, which would also silence the sync worker.</remarks>
+    private async Task<T> WritingHereAsync<T>(string what, Func<Task<T>> write)
+    {
+        _writingHere.Value = true;
+        using var change = ChangeContext.BeginIfNone(ChangeActor.Person, what);
+        return await write();
+    }
+
+    /// <summary>A write of this list's own that joins whatever change set is open: a
+    /// usage record, or the repository-id housekeeping nobody asked for.</summary>
+    private async Task<T> WritingHereAsync<T>(Func<Task<T>> write)
+    {
+        _writingHere.Value = true;
+        return await write();
+    }
+
+    /// <inheritdoc cref="WritingHereAsync{T}(Func{Task{T}})"/>
+    private async Task WritingHereAsync(Func<Task> write)
+    {
+        _writingHere.Value = true;
+        await write();
+    }
+
+    /// <summary>The entry a use case answered with, or its refusal.</summary>
+    private static Result<TaskView> EntryOf<T>(Result<T> result, Func<T, TaskView> entry) => result switch
+    {
+        Ok<T>(var value) => entry(value),
+        Failure failure => failure.Error,
+        _ => throw new InvalidOperationException("A result is either a value or a failure."),
+    };
+
     public TasksDesktopState(
         ITaskStore store,
-        ITaskItems entryUseCases,
+        TasksDesktopHandlers tasks,
         GitHubIntegration gitHub,
         TasksCopilotCli? copilot = null,
         IRoadmapTagSource? roadmapTags = null,
@@ -287,7 +324,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         _store = store;
         _timeProvider = timeProvider ?? TimeProvider.System;
-        _entryUseCases = new SelfAttributedTaskItems(entryUseCases, _writingHere);
+        _tasks = tasks;
         _gitHub = gitHub;
         _issues = new TasksIssues(gitHub);
         _copilot = copilot ?? TasksCopilotCli.Unavailable;
@@ -2090,10 +2127,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     {
         SetSaveState(AppSaveState.Saving);
 
-        Result<ImportPlanResultDto> result;
+        Result<ImportPlan.Response> result;
         try
         {
-            result = await _entryUseCases.ImportPlanAsync(rawText, defaultRepo, repoMatches, layOutOnRoadmap: layOutOnRoadmap);
+            result = await WritingHereAsync("importing a plan", () => _tasks.ImportPlan.Handle(new ImportPlan.Command(rawText, defaultRepo, repoMatches, LayOutOnRoadmap: layOutOnRoadmap)));
         }
         catch
         {
@@ -2105,11 +2142,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         return result switch
         {
-            Ok<ImportPlanResultDto>(var imported) => await ImportedAsync(imported),
+            Ok<ImportPlan.Response>(var imported) => await ImportedAsync(imported),
             Failure { Error: var error } => error.Message,
         };
 
-        async Task<string> ImportedAsync(ImportPlanResultDto imported)
+        async Task<string> ImportedAsync(ImportPlan.Response imported)
         {
             await ReloadRowsAsync();
             Changed?.Invoke();
@@ -2250,7 +2287,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
                 // Somebody saved the entry between the read the delete was made on
                 // and its write, so nothing was deleted: the row stays, reloaded as
                 // the store holds it, and says so, as a stale save does.
-                var deleted = await _entryUseCases.DeleteAsync(id);
+                var deleted = await WritingHereAsync("deleting an entry", () => _tasks.Delete.Handle(new DeleteTask.Command(id)));
                 Error? refusal = deleted switch
                 {
                     Failure failure => failure.Error,
@@ -2412,7 +2449,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// the editor closes it, so one typing session is one Ctrl+Z.
     /// </para>
     /// </summary>
-    private void RecordSave(TaskItemDto entry, bool created, string? before, bool open)
+    private void RecordSave(TaskView entry, bool created, string? before, bool open)
     {
         if (_replaying || _outsideHistory.Value) return;
 
@@ -3436,10 +3473,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         try
         {
-            var version = await _entryUseCases.GetUpdatedAtAsync(id);
+            var version = await _tasks.Version.Handle(new GetTaskVersion.Query(id));
             if (version is null) return (false, null);
 
-            var stored = await _entryUseCases.GetAsync(id);
+            var stored = await _tasks.Get.Handle(new GetTask.Query(id));
             if (stored is null) return (false, null);
 
             var changed = !string.Equals(
@@ -3903,10 +3940,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     {
         SetSaveState(AppSaveState.Saving);
 
-        Result<TaskItemDto> saved;
+        Result<TaskView> saved;
         try
         {
-            saved = await _entryUseCases.SetDevbookReferencesAsync(id, references, _untilDisposed);
+            saved = EntryOf(await WritingHereAsync("setting Devbook references", () => _tasks.SetDevbookReferences.Handle(new SetDevbookReferences.Command(id, references), _untilDisposed)), answered => answered.Entry);
         }
         catch (OperationCanceledException) when (_untilDisposed.IsCancellationRequested)
         {
@@ -3920,11 +3957,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         await (saved switch
         {
-            Ok<TaskItemDto>(var entry) => Saved(entry),
+            Ok<TaskView>(var entry) => Saved(entry),
             Failure { Error: var error } => Refused(error),
         });
 
-        Task Saved(TaskItemDto entry)
+        Task Saved(TaskView entry)
         {
             _entries[entry.Id] = entry;
 
@@ -4034,10 +4071,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     {
         SetSaveState(AppSaveState.Saving);
 
-        Result<TaskItemDto> saved;
+        Result<TaskView> saved;
         try
         {
-            saved = await _entryUseCases.SetPlannedHoursAsync(id, blocks, _untilDisposed);
+            saved = EntryOf(await WritingHereAsync("planning hours", () => _tasks.SetPlannedHours.Handle(new SetPlannedHours.Command(id, blocks), _untilDisposed)), answered => answered.Entry);
         }
         catch (OperationCanceledException) when (_untilDisposed.IsCancellationRequested)
         {
@@ -4054,11 +4091,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         return saved switch
         {
-            Ok<TaskItemDto>(var entry) => Saved(entry),
+            Ok<TaskView>(var entry) => Saved(entry),
             Failure { Error: var error } => Refused(error),
         };
 
-        Result Saved(TaskItemDto entry)
+        Result Saved(TaskView entry)
         {
             _entries[entry.Id] = entry;
 
@@ -4129,10 +4166,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         if (await FlushBeforeWorkLinkAsync(row, "Save the entry before linking work to it.") is { } refused) return refused;
 
-        Result<TaskItemDto> linked;
+        Result<TaskView> linked;
         try
         {
-            linked = await _entryUseCases.LinkToIssueAsync(id, repo, key, targetType, _untilDisposed);
+            linked = EntryOf(await WritingHereAsync("linking an entry", () => _tasks.Link.Handle(new LinkTaskToIssue.Command(id, repo, key, targetType), _untilDisposed)), answered => answered.Entry);
         }
         catch (Exception) when (!_untilDisposed.IsCancellationRequested)
         {
@@ -4143,11 +4180,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         return linked switch
         {
-            Ok<TaskItemDto>(var updated) => Linked(updated),
+            Ok<TaskView>(var updated) => Linked(updated),
             Failure { Error: var error } => NotLinked(error),
         };
 
-        string? Linked(TaskItemDto updated)
+        string? Linked(TaskView updated)
         {
             _entries[id] = updated;
 
@@ -4176,7 +4213,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     }
 
     /// <summary>Takes an AI session or a pull request off an entry, by hand, through
-    /// <see cref="ITaskItems.UnlinkFromIssueAsync"/>, the counterpart of
+    /// the <c>UnlinkTaskFromIssue</c> handler, the counterpart of
     /// <see cref="LinkWorkAsync"/>. A link the entry does not hold is answered as done.
     /// Returns null on success, else the sentence to show.</summary>
     /// <param name="repository">The repository the link was recorded under, as
@@ -4196,10 +4233,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         if (await FlushBeforeWorkLinkAsync(row, "Save the entry before unlinking work from it.") is { } refused) return refused;
 
-        Result<TaskItemDto> unlinked;
+        Result<TaskView> unlinked;
         try
         {
-            unlinked = await _entryUseCases.UnlinkFromIssueAsync(id, repo, key, targetType, _untilDisposed);
+            unlinked = EntryOf(await WritingHereAsync("unlinking an entry", () => _tasks.Unlink.Handle(new UnlinkTaskFromIssue.Command(id, repo, key, targetType), _untilDisposed)), answered => answered.Entry);
         }
         catch (Exception) when (!_untilDisposed.IsCancellationRequested)
         {
@@ -4210,11 +4247,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         return unlinked switch
         {
-            Ok<TaskItemDto>(var updated) => Unlinked(updated),
+            Ok<TaskView>(var updated) => Unlinked(updated),
             Failure { Error: var error } => NotUnlinked(error),
         };
 
-        string? Unlinked(TaskItemDto updated)
+        string? Unlinked(TaskView updated)
         {
             _entries[id] = updated;
             RefreshRowFromEntry(row, updated, rewriteText: true);
@@ -4288,13 +4325,13 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
             // GitHub made the issue; the module is what remembers it, and hands
             // back the entry with the projection already on it.
-            var linked = await _entryUseCases.LinkToIssueAsync(
+            var linked = await WritingHereAsync("linking an entry", () => _tasks.Link.Handle(new LinkTaskToIssue.Command(
                 id,
                 link.RepoFullName,
                 link.IssueNumber.ToString(),
-                EntryProjectionDto.IssueTargetType);
+                EntryProjectionDto.IssueTargetType)));
 
-            if (linked is Ok<TaskItemDto>(var updated))
+            if (linked is Ok<LinkTaskToIssue.Response>({ Entry: var updated }))
             {
                 _entries[id] = updated;
 
@@ -5154,7 +5191,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         try
         {
             await _copilot.StartFromEntryAsync(row.RawText, _store.RootDirectory);
-            await _entryUseCases.RecordUsageAsync(id, TasksCopilotCli.UsageAction);
+            await WritingHereAsync(() => _tasks.RecordUsage.Handle(new RecordTaskUsage.Command(id, TasksCopilotCli.UsageAction)));
             SetSaveState(AppSaveState.Saved);
         }
         catch (CopilotCliException ex)
@@ -5205,7 +5242,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     {
         try
         {
-            _ = await _entryUseCases.ReconcileRepositoryIdsAsync();
+            _ = await WritingHereAsync(() => _tasks.ReconcileRepositoryIds.Handle(new ReconcileRepositoryIds.Command()));
         }
         catch (Exception)
         {
@@ -5357,10 +5394,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     {
         if (row.Id is not { } id || !_entries.TryGetValue(id, out var loaded)) return;
 
-        TaskItemDto? stored;
+        TaskView? stored;
         try
         {
-            stored = (await _entryUseCases.ListAsync()).FirstOrDefault(entry => entry.Id == id);
+            stored = (await _tasks.List.Handle(new ListTasks.Query())).FirstOrDefault(entry => entry.Id == id);
         }
         catch (Exception)
         {
@@ -5417,13 +5454,13 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             ChangeActor.Person,
             created ? "adding an entry" : $"editing “{row.PreviewTitle}”");
 
-        Result<SavedTaskDto> saved;
+        Result<SaveTaskFromText.Response> saved;
         try
         {
             var order = Math.Max(Rows.IndexOf(row), 0);
             saved = row.Id is { } pinnedId && expectedUpdatedAt is { } version
-                ? await _entryUseCases.SaveFromTextAsync(pinnedId, text, order, version)
-                : await _entryUseCases.SaveFromTextAsync(row.Id, text, order);
+                ? await WritingHereAsync("saving an entry", () => _tasks.Save.Handle(new SaveTaskFromText.Command(pinnedId, text, order, ExpectedUpdatedAt: version)))
+                : await WritingHereAsync("saving an entry", () => _tasks.Save.Handle(new SaveTaskFromText.Command(row.Id, text, order)));
         }
         catch (Exception exception)
         {
@@ -5439,7 +5476,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         return saved switch
         {
-            Ok<SavedTaskDto>(var savedTask) => Applied(savedTask),
+            Ok<SaveTaskFromText.Response>(var savedTask) => Applied(savedTask),
             Failure { Error: var error } => await RefusedAsync(error),
         };
 
@@ -5491,7 +5528,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             return error;
         }
 
-        Result Applied(SavedTaskDto savedTask)
+        Result Applied(SaveTaskFromText.Response savedTask)
         {
             // Out of the refusal, so the next one is announced again.
             row.PlanRefused = false;
@@ -5537,10 +5574,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         if (row.Id is { } id)
         {
-            TaskItemDto? stored = null;
+            TaskView? stored = null;
             try
             {
-                stored = await _entryUseCases.GetAsync(id);
+                stored = await _tasks.Get.Handle(new GetTask.Query(id));
             }
             catch (Exception)
             {
@@ -5597,7 +5634,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         Result reordered;
         try
         {
-            reordered = await _entryUseCases.ReorderAsync(ids);
+            reordered = await WritingHereAsync("reordering", () => _tasks.Reorder.Handle(new ReorderTasks.Command(ids)));
         }
         catch
         {
@@ -5634,10 +5671,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     {
         _storeMayBeAhead = true;
 
-        IReadOnlyList<TaskItemDto> stored;
+        IReadOnlyList<TaskView> stored;
         try
         {
-            stored = await _entryUseCases.ListAsync();
+            stored = await _tasks.List.Handle(new ListTasks.Query());
         }
         catch (Exception)
         {
@@ -5758,7 +5795,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         Changed?.Invoke();
     }
 
-    private static void RefreshRowFromEntry(EntryRow row, TaskItemDto entry, bool rewriteText)
+    private static void RefreshRowFromEntry(EntryRow row, TaskView entry, bool rewriteText)
     {
         row.Type = entry.Type;
         row.Priority = entry.Priority;
@@ -5806,7 +5843,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         var rows = new List<EntryRow>();
         var previous = Rows.Where(r => r.Id is not null).DistinctBy(r => r.Id).ToDictionary(r => r.Id!.Value);
 
-        foreach (var entry in await _entryUseCases.ListAsync())
+        foreach (var entry in await _tasks.List.Handle(new ListTasks.Query()))
         {
             _entries[entry.Id] = entry;
 

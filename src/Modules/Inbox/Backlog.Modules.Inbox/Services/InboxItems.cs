@@ -41,7 +41,7 @@ namespace Backlog.Modules.Inbox.Services;
 
 /// <summary>
 /// The published <see cref="IInboxItems"/> port, wired to the feature slices
-/// behind it. Deliberately nothing but mapping, as <c>TaskItems</c> is: every
+/// behind it. Deliberately nothing but mapping: every
 /// rule lives in a handler or in the aggregate, so there is no third place to
 /// look. What it answers itself — <see cref="BrainUnavailableReason"/> and
 /// <see cref="ToEventOffered"/> — are reads of a target's own property and not

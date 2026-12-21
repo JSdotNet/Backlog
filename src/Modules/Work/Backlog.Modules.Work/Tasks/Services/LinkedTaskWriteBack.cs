@@ -146,7 +146,7 @@ public sealed partial class LinkedTaskWriteBack : ILinkedTaskWriteBack, IDisposa
                 // flow suppressed in Request carries no person's in.
                 using var change = ChangeContext.Begin(ChangeActor.System, "completing a linked task at its source");
                 var outcome = await CompleteAsync(taskId).ConfigureAwait(false);
-                if (outcome == LinkedTaskWriteBackOutcome.Completed) ScheduleSync();
+                if (outcome == CompleteLinkedTask.Outcome.Completed) ScheduleSync();
             }
             finally
             {
@@ -165,26 +165,26 @@ public sealed partial class LinkedTaskWriteBack : ILinkedTaskWriteBack, IDisposa
 
     /// <summary>The handler, in a scope of its own that ends with it — the follow-up
     /// sync is asked for outside it.</summary>
-    private async Task<LinkedTaskWriteBackOutcome> CompleteAsync(Guid taskId)
+    private async Task<CompleteLinkedTask.Outcome> CompleteAsync(Guid taskId)
     {
         var scope = _scopes.CreateAsyncScope();
         await using (scope.ConfigureAwait(false))
         {
             var handler = scope.ServiceProvider
-                .GetRequiredService<ICommandHandler<CompleteLinkedTask.Command, Result<LinkedTaskWriteBackOutcome>>>();
+                .GetRequiredService<ICommandHandler<CompleteLinkedTask.Command, Result<CompleteLinkedTask.Outcome>>>();
 
             var result = await handler.Handle(new CompleteLinkedTask.Command(taskId), _stopping).ConfigureAwait(false);
             return result switch
             {
-                Ok<LinkedTaskWriteBackOutcome>(var outcome) => outcome,
+                Ok<CompleteLinkedTask.Outcome>(var outcome) => outcome,
                 Failure { Error: var error } => NotRun(error),
             };
         }
 
-        LinkedTaskWriteBackOutcome NotRun(Error error)
+        CompleteLinkedTask.Outcome NotRun(Error error)
         {
             LogCompletionDidNotRun(_log, taskId, error.Code, error.Message);
-            return LinkedTaskWriteBackOutcome.NotAsked;
+            return CompleteLinkedTask.Outcome.NotAsked;
         }
     }
 

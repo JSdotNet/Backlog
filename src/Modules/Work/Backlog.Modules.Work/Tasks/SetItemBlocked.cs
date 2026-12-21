@@ -19,7 +19,7 @@ namespace Backlog.Modules.Work.Tasks;
 /// <remarks>Term: .devbook/domain/work/domain.task.md#readiness</remarks>
 public static class SetItemBlocked
 {
-    [OutsideUnitOfWork("Saves the entry's text through the Tasks port, whose command runs in its own unit of work.")]
+    [OutsideUnitOfWork("Saves the entry's text through the SaveTaskFromText handler, whose command runs in its own unit of work.")]
     public sealed record Command(Guid Id, bool Blocked, DateTimeOffset? ExpectedUpdatedAt = null);
 
     /// <summary>
@@ -37,9 +37,15 @@ public static class SetItemBlocked
         DateOnly? BlockedSince,
         bool Changed);
 
-    /// <param name="entries">The Tasks port, through which the write goes as entry text (local ADR 0096).</param>
+    /// <param name="versions">The version the store holds of a task, which the save is pinned to.</param>
+    /// <param name="get">One task by its id.</param>
+    /// <param name="save">The text save, through which the write goes as entry text (local ADR 0096).</param>
     /// <param name="clock">Dates the block; null for <see cref="TimeProvider.System"/>.</param>
-    public sealed class Handler(ITaskItems entries, TimeProvider? clock = null) : ICommandHandler<Command, Response>
+    public sealed class Handler(
+        IQueryHandler<GetTaskVersion.Query, DateTimeOffset?> versions,
+        IQueryHandler<GetTask.Query, TaskView?> get,
+        ICommandHandler<SaveTaskFromText.Command, Result<SaveTaskFromText.Response>> save,
+        TimeProvider? clock = null) : ICommandHandler<Command, Response>
     {
         private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
@@ -47,7 +53,7 @@ public static class SetItemBlocked
         {
             ArgumentNullException.ThrowIfNull(command);
 
-            var (entry, version) = await entries.ReadPinnedAsync(command.Id, command.ExpectedUpdatedAt, cancellationToken).ConfigureAwait(false);
+            var (entry, version) = await versions.ReadPinnedAsync(get, command.Id, command.ExpectedUpdatedAt, cancellationToken).ConfigureAwait(false);
 
             // Already where the call asked. Saving anyway would restamp the entry and
             // push an edit nobody made to every other device - and on the marking side
@@ -60,7 +66,7 @@ public static class SetItemBlocked
             var today = DateOnly.FromDateTime(_clock.GetLocalNow().DateTime);
             var rewritten = EntryTextParser.WithBlocked(EntryTextParser.ToRawText(entry), command.Blocked ? today : null);
 
-            var saved = await entries.SavePinnedAsync(entry, rewritten, version, cancellationToken).ConfigureAwait(false);
+            var saved = await save.SavePinnedAsync(entry, rewritten, version, cancellationToken).ConfigureAwait(false);
 
             var result = saved.ValueOrThrow().Entry;
 

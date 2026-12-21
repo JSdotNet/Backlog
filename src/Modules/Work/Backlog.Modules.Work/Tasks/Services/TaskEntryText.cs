@@ -14,6 +14,6 @@ public static class TaskEntryText
     public static string Of(TaskItem task)
     {
         ArgumentNullException.ThrowIfNull(task);
-        return EntryTextParser.ToRawText(task.ToDto());
+        return EntryTextParser.ToRawText(task.ToView());
     }
 }

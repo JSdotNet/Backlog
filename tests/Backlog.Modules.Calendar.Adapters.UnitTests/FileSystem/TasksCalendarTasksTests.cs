@@ -14,7 +14,7 @@ namespace Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem;
 /// The Calendar's Tasks layer port, answered over Tasks' published port (local ADR 0099
 /// §2, <c>.devbook/domain/calendar/requirements.md</c>): the dated tasks due in the window
 /// and every block of planned hours in it, in the Calendar's words; the due date and the
-/// hours written back through <see cref="ITaskItems"/>; and, in a host composed without
+/// hours written back through <see cref="TaskHandlersDouble"/>; and, in a host composed without
 /// Tasks, a port that reads Off and refuses every write.
 /// </summary>
 public sealed class TasksCalendarTasksTests
@@ -35,7 +35,7 @@ public sealed class TasksCalendarTasksTests
             inside,
             Entry("After", dueOn: Monday.AddDays(7)),
             Entry("Undated"));
-        using var calendar = new TasksCalendarTasks(items);
+        using var calendar = Calendar(items);
 
         var read = await calendar.ReadAsync(TheWeek, Ct);
 
@@ -50,7 +50,7 @@ public sealed class TasksCalendarTasksTests
     public async Task The_first_and_last_days_of_the_window_are_in_it()
     {
         var items = new FakeTaskItems(Entry("First", dueOn: TheWeek.First), Entry("Last", dueOn: TheWeek.Last));
-        using var calendar = new TasksCalendarTasks(items);
+        using var calendar = Calendar(items);
 
         var read = await calendar.ReadAsync(TheWeek, Ct);
 
@@ -69,7 +69,7 @@ public sealed class TasksCalendarTasksTests
             dueOn: Monday,
             status: EntryStatus.Archived,
             hours: [new PlannedHoursDto(Monday, 2m)]));
-        using var calendar = new TasksCalendarTasks(items);
+        using var calendar = Calendar(items);
 
         // When the Calendar shows today
         var read = await calendar.ReadAsync(new CalendarWindow(Monday, Monday), Ct);
@@ -87,7 +87,7 @@ public sealed class TasksCalendarTasksTests
     {
         // Given a weekly task due Monday 16 November
         var weekly = Entry("Weekly review", dueOn: Monday, recurrence: new Recurrence(1, RecurrenceUnit.Week));
-        using var calendar = new TasksCalendarTasks(new FakeTaskItems(weekly));
+        using var calendar = Calendar(new FakeTaskItems(weekly));
 
         // When the Calendar shows the month
         var read = await calendar.ReadAsync(new CalendarWindow(new DateOnly(2026, 10, 26), new DateOnly(2026, 12, 6)), Ct);
@@ -106,7 +106,7 @@ public sealed class TasksCalendarTasksTests
     public async Task A_ticked_task_or_one_done_is_done(EntryStatus status, bool ticked, CalendarTaskStatus expected)
     {
         var items = new FakeTaskItems(Entry("One", dueOn: Monday, status: status, completedOn: ticked ? Monday : null));
-        using var calendar = new TasksCalendarTasks(items);
+        using var calendar = Calendar(items);
 
         var read = await calendar.ReadAsync(TheWeek, Ct);
 
@@ -119,7 +119,7 @@ public sealed class TasksCalendarTasksTests
         var items = new FakeTaskItems(
             Entry("Weekly", dueOn: Monday, recurrence: new Recurrence(1, RecurrenceUnit.Week), repoIds: ["acme/app", "acme/api"]),
             Entry("Once", dueOn: Monday));
-        using var calendar = new TasksCalendarTasks(items);
+        using var calendar = Calendar(items);
 
         var read = await calendar.ReadAsync(TheWeek, Ct);
 
@@ -139,7 +139,7 @@ public sealed class TasksCalendarTasksTests
             new PlannedHoursDto(Monday.AddDays(1), 2m),
         ]);
         var undated = Entry("Undated", hours: [new PlannedHoursDto(Monday.AddDays(3), 1.5m)]);
-        using var calendar = new TasksCalendarTasks(new FakeTaskItems(dated, undated));
+        using var calendar = Calendar(new FakeTaskItems(dated, undated));
 
         var read = await calendar.ReadAsync(TheWeek, Ct);
 
@@ -159,7 +159,7 @@ public sealed class TasksCalendarTasksTests
     {
         var signal = new TaskChangeSignal();
         var store = new FakeTaskStore();
-        using var calendar = new TasksCalendarTasks(new FakeTaskItems(), signal, store);
+        using var calendar = Calendar(new FakeTaskItems(), signal, store);
         var said = 0;
         calendar.Changed += () => said++;
 
@@ -174,7 +174,7 @@ public sealed class TasksCalendarTasksTests
     {
         var signal = new TaskChangeSignal();
         var store = new FakeTaskStore();
-        var calendar = new TasksCalendarTasks(new FakeTaskItems(), signal, store);
+        var calendar = Calendar(new FakeTaskItems(), signal, store);
         var said = 0;
         calendar.Changed += () => said++;
 
@@ -192,7 +192,7 @@ public sealed class TasksCalendarTasksTests
     {
         var task = Entry("Refactor sync", dueOn: Monday);
         var items = new FakeTaskItems(task);
-        using var calendar = new TasksCalendarTasks(items);
+        using var calendar = Calendar(items);
 
         var refusal = await calendar.SetDueDateAsync(task.Id, Monday.AddDays(2), Ct);
 
@@ -204,7 +204,7 @@ public sealed class TasksCalendarTasksTests
     public async Task A_refused_due_date_comes_back_in_words()
     {
         var items = new FakeTaskItems { Refusal = Error.NotFound("entry.not_found", "That entry no longer exists.") };
-        using var calendar = new TasksCalendarTasks(items);
+        using var calendar = Calendar(items);
 
         var refusal = await calendar.SetDueDateAsync(Guid.NewGuid(), Monday, Ct);
 
@@ -218,7 +218,7 @@ public sealed class TasksCalendarTasksTests
     {
         var task = Entry("Refactor sync", hours: [new PlannedHoursDto(Monday.AddDays(2), 1m)]);
         var items = new FakeTaskItems(task);
-        using var calendar = new TasksCalendarTasks(items);
+        using var calendar = Calendar(items);
 
         Assert.Null(await calendar.SetPlannedHoursAsync(task.Id, Monday, 3m, Ct));
 
@@ -232,7 +232,7 @@ public sealed class TasksCalendarTasksTests
     {
         var task = Entry("Refactor sync", hours: [new PlannedHoursDto(Monday, 1m), new PlannedHoursDto(Monday.AddDays(2), 1m)]);
         var items = new FakeTaskItems(task);
-        using var calendar = new TasksCalendarTasks(items);
+        using var calendar = Calendar(items);
 
         await calendar.SetPlannedHoursAsync(task.Id, Monday, 4m, Ct);
 
@@ -244,7 +244,7 @@ public sealed class TasksCalendarTasksTests
     {
         var task = Entry("Refactor sync", hours: [new PlannedHoursDto(Monday, 1m), new PlannedHoursDto(Monday.AddDays(2), 1m)]);
         var items = new FakeTaskItems(task);
-        using var calendar = new TasksCalendarTasks(items);
+        using var calendar = Calendar(items);
 
         await calendar.SetPlannedHoursAsync(task.Id, Monday, null, Ct);
 
@@ -256,7 +256,7 @@ public sealed class TasksCalendarTasksTests
     {
         var task = Entry("Refactor sync", hours: [new PlannedHoursDto(Monday, 2m)]);
         var items = new FakeTaskItems(task);
-        using var calendar = new TasksCalendarTasks(items);
+        using var calendar = Calendar(items);
 
         Assert.Null(await calendar.SetPlannedHoursAsync(task.Id, Monday, 2m, Ct));
         Assert.Null(await calendar.SetPlannedHoursAsync(task.Id, Monday.AddDays(1), null, Ct));
@@ -269,7 +269,7 @@ public sealed class TasksCalendarTasksTests
     {
         var task = Entry("Refactor sync");
         var items = new FakeTaskItems(task) { Refusal = Error.Validation(PlannedHoursRules.WithinADay.Id, "Planned hours of 25 are not more than 0 and at most 24.") };
-        using var calendar = new TasksCalendarTasks(items);
+        using var calendar = Calendar(items);
 
         var refusal = await calendar.SetPlannedHoursAsync(task.Id, Monday, 25m, Ct);
 
@@ -280,7 +280,7 @@ public sealed class TasksCalendarTasksTests
     public async Task Hours_for_a_task_that_is_gone_are_refused()
     {
         var items = new FakeTaskItems();
-        using var calendar = new TasksCalendarTasks(items);
+        using var calendar = Calendar(items);
 
         Assert.NotNull(await calendar.SetPlannedHoursAsync(Guid.NewGuid(), Monday, 2m, Ct));
         Assert.Empty(items.HoursWrites);
@@ -294,7 +294,7 @@ public sealed class TasksCalendarTasksTests
         var task = Entry("Refactor sync");
         var gate = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var items = new FakeTaskItems(task) { ReadGate = gate.Task };
-        using var calendar = new TasksCalendarTasks(items);
+        using var calendar = Calendar(items);
 
         var monday = calendar.SetPlannedHoursAsync(task.Id, Monday, 2m, Ct);
         var tuesday = calendar.SetPlannedHoursAsync(task.Id, Monday.AddDays(1), 3m, Ct);
@@ -327,8 +327,7 @@ public sealed class TasksCalendarTasksTests
     [Fact]
     public void AddCalendarAdapters_answers_the_calendars_tasks_over_the_tasks_port_one_per_scope()
     {
-        var services = new ServiceCollection()
-            .AddScoped<ITaskItems>(_ => new FakeTaskItems())
+        var services = new FakeTaskItems().RegisterIn(new ServiceCollection())
             .AddSingleton<ITaskChangeSignal, TaskChangeSignal>()
             .AddCalendarAdapters()
             .AddCalendarAdapters();
@@ -358,7 +357,7 @@ public sealed class TasksCalendarTasksTests
         Assert.False((await port.ReadAsync(TheWeek, Ct)).Available);
     }
 
-    private static TaskItemDto Entry(
+    private static TaskView Entry(
         string title,
         DateOnly? dueOn = null,
         EntryStatus status = EntryStatus.Ready,
@@ -397,9 +396,13 @@ public sealed class TasksCalendarTasksTests
     /// makes, recorded. A refusal, when set, answers both writes. A saved list of blocks is
     /// kept, so the next read sees it; a read gate, when set, holds every read until it opens.</summary>
     // Differs from RecordingTaskItems: holds a task list, records the due and planned-hours writes, and can refuse them or gate every read.
-    private sealed class FakeTaskItems(params TaskItemDto[] tasks) : ITaskItems
+    /// <summary>The adapter over <paramref name="tasks"/>, which answers every handler it sends to.</summary>
+    private static TasksCalendarTasks Calendar(TaskHandlersDouble tasks, ITaskChangeSignal? signal = null, ITaskStore? store = null) =>
+        new(tasks, tasks, tasks, tasks, signal, store);
+
+    private sealed class FakeTaskItems(params TaskView[] tasks) : TaskHandlersDouble
     {
-        private readonly List<TaskItemDto> _tasks = [.. tasks];
+        private readonly List<TaskView> _tasks = [.. tasks];
 
         public Error? Refusal { get; init; }
 
@@ -409,19 +412,19 @@ public sealed class TasksCalendarTasksTests
 
         public List<(Guid Id, IReadOnlyList<PlannedHoursDto> Blocks)> HoursWrites { get; } = [];
 
-        public async Task<IReadOnlyList<TaskItemDto>> ListAsync(CancellationToken cancellationToken = default)
+        public override async Task<IReadOnlyList<TaskView>> ListAsync(CancellationToken cancellationToken = default)
         {
             if (ReadGate is { } gate) await gate;
             lock (_tasks) return [.. _tasks];
         }
 
-        public Task<Result<TaskItemDto>> SetDueAsync(Guid id, DateOnly? dueOn, CancellationToken cancellationToken = default)
+        public override Task<Result<TaskView>> SetDueAsync(Guid id, DateOnly? dueOn, CancellationToken cancellationToken = default)
         {
             DueWrites.Add((id, dueOn));
             return Answer(id);
         }
 
-        public Task<Result<TaskItemDto>> SetPlannedHoursAsync(Guid id, IReadOnlyList<PlannedHoursDto> blocks, CancellationToken cancellationToken = default)
+        public override Task<Result<TaskView>> SetPlannedHoursAsync(Guid id, IReadOnlyList<PlannedHoursDto> blocks, CancellationToken cancellationToken = default)
         {
             lock (_tasks)
             {
@@ -433,41 +436,41 @@ public sealed class TasksCalendarTasksTests
             return Answer(id);
         }
 
-        private Task<Result<TaskItemDto>> Answer(Guid id)
+        private Task<Result<TaskView>> Answer(Guid id)
         {
             lock (_tasks)
             {
-                return Task.FromResult<Result<TaskItemDto>>(
-                    Refusal is { } refusal ? (Result<TaskItemDto>)refusal : (_tasks.FirstOrDefault(task => task.Id == id) ?? Entry("Answered")));
+                return Task.FromResult<Result<TaskView>>(
+                    Refusal is { } refusal ? (Result<TaskView>)refusal : (_tasks.FirstOrDefault(task => task.Id == id) ?? Entry("Answered")));
             }
         }
 
-        public Task<Result<SavedTaskDto>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default) =>
+        public override Task<Result<SaveTaskFromText.Response>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<TaskItemDto>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result<TaskItemDto>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result<TaskItemDto>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) =>
+        public override Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result<ImportPlanResultDto>> ImportPlanAsync(
+        public override Task<Result<ImportPlan.Response>> ImportPlanAsync(
             string rawText,
             string? defaultRepo = null,
             IReadOnlyDictionary<string, string>? repoMatches = null,

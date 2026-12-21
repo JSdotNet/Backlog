@@ -261,7 +261,7 @@ graph TB
   Work --> Sqlite
   Work -->|"pace, view choices, project notes\n(Backlog.Modules.Work/FileSystem)"| FileSystem
   Inbox --> Sqlite
-  Inbox -->|"IInboxBacklogTarget (Inbox.Adapters)\nover ITaskItems"| Work
+  Inbox -->|"IInboxBacklogTarget (Inbox.Adapters)\nover the Tasks handlers"| Work
   Insights -->|"spend sources (Insights.Adapters)"| Claude
   RepoMgmt -->|"IPullRequestSource, IRegisteredRepositories\n(Repositories.Adapters)"| GitHubInfra
   RepoMgmt -->|"ISettledPullRequestStore\n(Repositories.Adapters)"| FileSystem
@@ -352,7 +352,7 @@ Work.UI draws the Goals view and the weekly review, and its own screens read goa
 
 **Events** is `Backlog.Modules.Events`, with its `.Abstractions` and `.UI` (local ADR 0101). Its stores are the `events_knowledge_events` and `events_series` tables in `backlog.db`. Its pane is a takeover behind the `events` feature, and its `HarvestTaskWorker` runs the harvest task filing after start-up and at each day turn. No other module sees it and it sees none, so three adapters carry its joins:
 
-- `EventsTaskTarget`, in `Backlog.Modules.Events.Adapters/FileSystem/`, answers `IEventTaskTarget` over Tasks' `ITaskItems`. It is the one place a prep or harvest task becomes entry text.
+- `EventsTaskTarget`, in `Backlog.Modules.Events.Adapters/FileSystem/`, answers `IEventTaskTarget` over Tasks' handlers: `CountTasks`, `GetTask`, `SaveTaskFromText` and `CreateTaskIfAbsent`. It is the one place a prep or harvest task becomes entry text.
 - `EventsBrainNotes`, in `Backlog.Modules.Brain.Adapters`, answers `IEventBrainNotes`: whether a note is at the path an event links, and its title. It writes nothing to the Brain.
 - `InboxEventTarget`, in `Backlog.Modules.Inbox.Adapters/FileSystem/`, answers the Inbox's `IInboxEventTarget` over `IKnowledgeEvents`, so an item routed To Event becomes a Spotted event.
 
@@ -360,7 +360,7 @@ The Sync Client's `KnowledgeEventSyncWorker` replicates the events through `IKno
 
 **Calendar** is `Backlog.Modules.Calendar`, with its `.Abstractions` and `.UI` (local ADR 0099). It owns no data: its services are the read policies of the Tasks, Plans and Events layers, one per window. Its `.UI` draws the calendar grid itself, `CalendarGrid`, and Work.UI registers nothing for it (local ADR 0099). Its own `Backlog.Modules.Calendar.Adapters`, under `FileSystem/`, answers its ports (local ADR 0085 §8):
 
-- `TasksCalendarTasks` answers `ICalendarTasks` over Tasks' `ITaskItems`, `ITaskStore` and `ITaskChangeSignal`. In a host with no Tasks module, `NoCalendarTasks` answers it, and the Calendar draws plans and events alone.
+- `TasksCalendarTasks` answers `ICalendarTasks` over Tasks' `ListTasks`, `GetTask`, `SetTaskDue` and `SetPlannedHours` handlers, `ITaskStore` and `ITaskChangeSignal`. In a host with no Tasks module, `NoCalendarTasks` answers it, and the Calendar draws plans and events alone.
 
 - `RoadmapCalendarPlans` and `RoadmapCalendarCapacity` answer `ICalendarPlans` and `ICalendarCapacity` over Work's plan ports. They are the Calendar's adapters: their other end is the Calendar, not Work.
 - `EventsCalendarEvents` answers `ICalendarEvents` over Events' `IKnowledgeEventReader`. With the `events` area off it reads nothing, and the Calendar offers no events.
@@ -455,7 +455,7 @@ A followed reference's `#anchor` reaches a scenarios file as a `DevbookFocus`, p
 - route to backlog;
 - the list and group organiser.
 
-The Inbox reaches Work only through the `IInboxBacklogTarget` port. `InboxBacklogTarget` in `Backlog.Modules.Inbox.Adapters/FileSystem/` answers it over Work's `ITaskItems`. What the entry text says is the Inbox module's `InboxEntryText`, written in Work's published task grammar (local ADR 0085 §10). A batch goes through `CreateBatchTasksAsync` as one multi-entry document into Work's `ImportPlanAsync`. The adapter maps created entries back to items by `import_item_id` and names each entry's item as its source. `Backlog.Modules.Inbox.UI` references its own Abstractions and nothing of Tasks (local ADR 0087 §7).
+The Inbox reaches Work only through the `IInboxBacklogTarget` port. `InboxBacklogTarget` in `Backlog.Modules.Inbox.Adapters/FileSystem/` answers it over Work's Tasks handlers. What the entry text says is the Inbox module's `InboxEntryText`, written in Work's published task grammar (local ADR 0085 §10). A batch goes through `CreateBatchTasksAsync` as one multi-entry document into Work's `ImportPlan` handler. The adapter maps created entries back to items by `import_item_id` and names each entry's item as its source. `Backlog.Modules.Inbox.UI` references its own Abstractions and nothing of Tasks (local ADR 0087 §7).
 
 The Inbox calls no model (local ADR 0095 §2). It keeps one unbound port, `IInboxRecordingTranscriber`, for a meeting recording's transcription (local ADR 0095 §6): no adapter answers it, so each recording row's Transcribe button is shown disabled with "No transcription service is set up".
 
@@ -581,7 +581,7 @@ related: [".devbook/domain/brain/context.md#brain-folder", ".devbook/domain/inbo
 ```
 
 - **The Brain folder setting.** `BrainSettingsStore`, in `Backlog.Modules.Brain.Adapters`, keeps the path in `brain.settings.json`, a file of its own beside the workspace's `settings.json` in the app's per-user folder, and never as a key of `settings.json`.
-- **The Inbox's routes.** `IInboxBacklogTarget` and `IInboxBrainTarget` are declared in `Backlog.Modules.Inbox.Abstractions`; neither is an async event. The Tasks route carries `InboxRouteRequestDto` and the To Brain route `InboxBrainNoteRequestDto`. `InboxBrainTarget`, the To Brain routing in `Backlog.Modules.Brain`, writes through the Brain's `IBrainNoteWriter`, the writer the Devbook pane's Capture uses, which `Backlog.Modules.Brain.Adapters` answers. Work's tags in use reach the Inbox through `IBacklogTagSource`, over `ITaskItems`; `InboxBacklogTagSource` in `Backlog.Modules.Inbox.Adapters/FileSystem/` answers it.
+- **The Inbox's routes.** `IInboxBacklogTarget` and `IInboxBrainTarget` are declared in `Backlog.Modules.Inbox.Abstractions`; neither is an async event. The Tasks route carries `InboxRouteRequestDto` and the To Brain route `InboxBrainNoteRequestDto`. `InboxBrainTarget`, the To Brain routing in `Backlog.Modules.Brain`, writes through the Brain's `IBrainNoteWriter`, the writer the Devbook pane's Capture uses, which `Backlog.Modules.Brain.Adapters` answers. Work's tags in use reach the Inbox through `IBacklogTagSource`, over the `ListTasks` handler; `InboxBacklogTagSource` in `Backlog.Modules.Inbox.Adapters/FileSystem/` answers it.
 - **Insights' sources.** Each port in `Backlog.Modules.Insights.Abstractions` is answered by an adapter in `Backlog.Modules.Insights.Adapters`:
 
 | Port | Adapter | Over |

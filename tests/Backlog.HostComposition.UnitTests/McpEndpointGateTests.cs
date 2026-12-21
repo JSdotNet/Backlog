@@ -272,7 +272,7 @@ public class McpEndpointGateTests
     /// <c>request.Services</c>. If that provider were ever the <em>first</em>
     /// request's scope — the scope ASP.NET Core disposes when that request ends —
     /// the second call would throw <c>ObjectDisposedException</c> resolving
-    /// <c>ITaskItems</c>, and every client in the product would work exactly once.
+    /// a Tasks handler, and every client in the product would work exactly once.
     /// The bridge in <c>McpServerWorker</c> rests on the same property, one
     /// container further out.
     /// </para>

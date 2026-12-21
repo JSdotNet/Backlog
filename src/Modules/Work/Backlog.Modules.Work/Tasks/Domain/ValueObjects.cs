@@ -136,8 +136,9 @@ public sealed record PlannedHoursBlock
     /// <summary>How many hours, in quarters of an hour.</summary>
     public decimal Hours { get; }
 
-    /// <summary>A planned-hours figure is kept in quarters of an hour, rounded to the nearest.</summary>
-    public static readonly Effect InQuarters = Rule.Effect("work.task.planned-hours-in-quarters");
+    /// <summary>A planned-hours figure is kept in quarters of an hour, rounded to the nearest:
+    /// <see cref="PlannedHoursRules.InQuarters"/>, which the command's rule adapter applies too.</summary>
+    public static readonly Effect InQuarters = PlannedHoursRules.InQuarters;
 
     /// <summary>A block of <paramref name="hours"/> on <paramref name="on"/>, rounded to
     /// the nearest quarter of an hour, or null when that is no more than zero or more
@@ -162,11 +163,7 @@ public sealed record PlannedHoursBlock
     /// <summary>The figure a block keeps of <paramref name="hours"/>, before the rule judges it.</summary>
     internal static decimal Kept(decimal hours) => Quarters(hours);
 
-    private static decimal Quarters(decimal hours)
-    {
-        return InQuarters.Apply(hours, 0, static (figure, _) =>
-            Math.Round(figure * 4m, MidpointRounding.AwayFromZero) / 4m);
-    }
+    private static decimal Quarters(decimal hours) => PlannedHoursRules.Kept(hours);
 
     /// <summary>As <see cref="TryCreate"/>, refusing a value out of range with an
     /// <see cref="ArgumentOutOfRangeException"/>.</summary>

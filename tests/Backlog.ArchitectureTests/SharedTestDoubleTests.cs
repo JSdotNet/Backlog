@@ -73,6 +73,11 @@ public partial class SharedTestDoubleTests
     /// implements, mapped to the double that implements it.</summary>
     private static readonly HashSet<string> LifetimeInterfaces = new(StringComparer.Ordinal) { "IDisposable", "IAsyncDisposable" };
 
+    /// <summary>The generic handler interfaces: <c>TaskHandlersDouble</c> implements them for the Tasks
+    /// requests only, and a handler double for any other request is no copy of it. With the type
+    /// arguments dropped the scan could not tell the two apart.</summary>
+    private static readonly HashSet<string> HandlerInterfaces = new(StringComparer.Ordinal) { "ICommandHandler", "IQueryHandler" };
+
     private static Dictionary<string, string> SharedDoubleInterfaces()
     {
         var covered = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -83,7 +88,7 @@ public partial class SharedTestDoubleTests
             {
                 // A product port is what a copy would duplicate; disposing is how a test
                 // double lets go of what it holds, and every fixture class has it too.
-                foreach (var implemented in Interfaces(declaration.Groups["bases"].Value).Where(name => !LifetimeInterfaces.Contains(name)))
+                foreach (var implemented in Interfaces(declaration.Groups["bases"].Value).Where(name => !LifetimeInterfaces.Contains(name) && !HandlerInterfaces.Contains(name)))
                 {
                     covered.TryAdd(implemented, declaration.Groups["name"].Value);
                 }

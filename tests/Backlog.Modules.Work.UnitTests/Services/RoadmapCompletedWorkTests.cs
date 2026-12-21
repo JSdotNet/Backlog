@@ -25,7 +25,7 @@ public class RoadmapCompletedWorkTests
     [Fact]
     public void Only_estimated_work_finished_since_the_day_is_counted()
     {
-        TaskItemDto[] backlog =
+        TaskView[] backlog =
         [
             Entry("before", completedOn: Since.AddDays(-1), effort: 5),
             Entry("on the day", completedOn: Since, effort: 3),
@@ -49,7 +49,7 @@ public class RoadmapCompletedWorkTests
     [Fact]
     public void Each_entry_carries_the_aliases_of_the_repositories_it_was_filed_under()
     {
-        TaskItemDto[] backlog =
+        TaskView[] backlog =
         [
             Entry("one", Since, 3, "JSdotNet/Backlog"),
             Entry("two", Since, 5, "jsdotnet/backlog", "JSdotNet/Site", "JSdotNet/Backlog"),
@@ -95,7 +95,7 @@ public class RoadmapCompletedWorkTests
     [Fact]
     public void Archiving_a_repository_leaves_the_work_counted_over_a_past_range_unchanged()
     {
-        TaskItemDto[] backlog =
+        TaskView[] backlog =
         [
             Entry("backlog work", Since.AddDays(2), 3, "JSdotNet/Backlog"),
             Entry("site work", Since.AddDays(5), 5, "JSdotNet/Site"),
@@ -159,7 +159,7 @@ public class RoadmapCompletedWorkTests
             (paceAfter.LastTwoWeeks, paceAfter.LastFourWeeks, paceAfter.LastEightWeeks));
     }
 
-    private static TaskItemDto Entry(string title, DateOnly? completedOn, int? effort, params string[] repoIds) =>
+    private static TaskView Entry(string title, DateOnly? completedOn, int? effort, params string[] repoIds) =>
         new(Guid.NewGuid(), title, string.Empty, EntryType.Task, Priority.Medium,
             completedOn is null ? EntryStatus.Ready : EntryStatus.Done,
             null, [], 0, 0, 0, [],

@@ -1,13 +1,15 @@
 using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Work.Services;
 
 /// <summary>
 /// Answers the plan side's <see cref="IImportedPlanSource"/> from the backlog, through
-/// <see cref="ITaskItems"/>: every task carrying an <c>import_plan_id</c>, grouped
+/// the <c>ListTasks</c> handler: every task carrying an <c>import_plan_id</c>, grouped
 /// by it and totalled.
 /// <para>
 /// The same arrangement as <see cref="RoadmapItemRollupService"/> — the band asks
@@ -21,10 +23,10 @@ public sealed class ImportedPlanSource : IImportedPlanSource
     /// tag written with it, so an id without it is a legacy plan's bare tag.</summary>
     private const char PlanSigil = '+';
 
-    private readonly ITaskItems _entries;
+    private readonly IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>> _entries;
     private readonly IRepositoryDirectory _repositories;
 
-    public ImportedPlanSource(ITaskItems entries, IRepositoryDirectory repositories)
+    public ImportedPlanSource(IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>> entries, IRepositoryDirectory repositories)
     {
         ArgumentNullException.ThrowIfNull(entries);
         ArgumentNullException.ThrowIfNull(repositories);
@@ -34,7 +36,7 @@ public sealed class ImportedPlanSource : IImportedPlanSource
 
     public async Task<IReadOnlyList<ImportedPlanDto>> ListAsync(CancellationToken cancellationToken = default)
     {
-        var backlog = await _entries.ListAsync(cancellationToken).ConfigureAwait(false);
+        var backlog = await _entries.Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false);
         return Summarise(backlog, _repositories.Repositories);
     }
 
@@ -44,7 +46,7 @@ public sealed class ImportedPlanSource : IImportedPlanSource
     /// registry does not know is kept as written, the nearest thing to an alias there is.
     /// </summary>
     internal static IReadOnlyList<ImportedPlanDto> Summarise(
-        IReadOnlyList<TaskItemDto> backlog,
+        IReadOnlyList<TaskView> backlog,
         IReadOnlyList<TasksRepositoryRef> repositories)
     {
         var aliasById = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -60,7 +62,7 @@ public sealed class ImportedPlanSource : IImportedPlanSource
                      .GroupBy(entry => entry.ImportPlanId!, StringComparer.Ordinal))
         {
             var aliases = new List<string>();
-            var tasksByAlias = new Dictionary<string, List<TaskItemDto>>(StringComparer.OrdinalIgnoreCase);
+            var tasksByAlias = new Dictionary<string, List<TaskView>>(StringComparer.OrdinalIgnoreCase);
             foreach (var entry in group)
             {
                 // Distinct per task, so a task naming one repository twice counts once.

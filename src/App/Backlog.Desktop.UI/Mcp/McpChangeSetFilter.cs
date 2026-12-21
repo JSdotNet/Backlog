@@ -4,6 +4,7 @@ using System.Text.Json;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel.Changes;
+using Backlog.SharedKernel.Handlers;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -126,11 +127,11 @@ public static class McpChangeSetFilter
             return TitleOfEntryText(arguments) is { } title ? $"{tool} on {title}" : tool;
         }
 
-        if (Guid.TryParse(target, out var id) && services?.GetService<ITaskItems>() is { } entries)
+        if (Guid.TryParse(target, out var id) && services?.GetService<IQueryHandler<GetTask.Query, TaskView?>>() is { } entries)
         {
             try
             {
-                if (await entries.GetAsync(id, cancellationToken).ConfigureAwait(false) is { } entry
+                if (await entries.Handle(new GetTask.Query(id), cancellationToken).ConfigureAwait(false) is { } entry
                     && !string.IsNullOrWhiteSpace(entry.Title))
                 {
                     return $"{tool} on {entry.Title.Trim()}";

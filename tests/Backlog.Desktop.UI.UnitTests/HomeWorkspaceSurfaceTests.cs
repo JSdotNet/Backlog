@@ -3570,15 +3570,15 @@ public sealed class HomeWorkspaceSurfaceTests
 
     /// <summary>The Calendar's layers and its Tasks port over the harness's own store,
     /// composed as the hosts compose them (local ADR 0099 §2): the adapter over the module's
-    /// <c>ITaskItems</c>, so a chip is a stored entry.</summary>
+    /// handlers, so a chip is a stored entry.</summary>
     private static void AddCalendarTasks(IServiceCollection services)
     {
         services.AddCalendarModule();
         services.AddScoped<ICalendarTasks>(sp =>
-            new Backlog.Modules.Calendar.Adapters.FileSystem.TasksCalendarTasks(
-                TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>()),
-                null,
-                null));
+        {
+            var tasks = TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>());
+            return new Backlog.Modules.Calendar.Adapters.FileSystem.TasksCalendarTasks(tasks, tasks, tasks, tasks, null, null);
+        });
     }
 
     private static Harness CreateHarness(

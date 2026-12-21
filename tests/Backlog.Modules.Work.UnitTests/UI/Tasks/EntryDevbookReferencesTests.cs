@@ -13,7 +13,7 @@ namespace Backlog.Modules.Work.UI.UnitTests;
 /// drop one and add another, and a way to open one in the Devbook pane.
 /// <para>
 /// The references are the entry's own field rather than tokens in its text, so
-/// every write here goes through <see cref="ITaskItems.SetDevbookReferencesAsync"/>
+/// every write here goes through <see cref="TaskHandlersDouble.SetDevbookReferencesAsync"/>
 /// and is asserted against the store, not the markdown. What a reference resolves
 /// to comes from <see cref="FakeDevbookReferenceResolver"/>; the adapter that reads a
 /// real folder is tested where it lives.

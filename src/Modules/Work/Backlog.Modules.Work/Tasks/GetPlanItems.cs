@@ -1,6 +1,7 @@
 using System.ComponentModel;
 
 using Backlog.Infrastructure.Mcp;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Mcp;
 using Backlog.SharedKernel.Handlers;
@@ -21,8 +22,8 @@ public static class GetPlanItems
     /// <summary>The entries of one import plan — imported or filed under its tag since — in rank order.</summary>
     public sealed record Response(string PlanId, int Count, IReadOnlyList<EntryPayload> Entries);
 
-    /// <param name="entries">The Tasks port.</param>
-    public sealed class Handler(ITaskItems entries) : IQueryHandler<Query, Response>
+    /// <param name="list">The backlog in rank order.</param>
+    public sealed class Handler(IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>> list) : IQueryHandler<Query, Response>
     {
         public async Task<Response> Handle(Query query, CancellationToken cancellationToken = default)
         {
@@ -37,7 +38,7 @@ public static class GetPlanItems
                     "A plan id is required — the plan tag the entries carry, sigil and all."));
             }
 
-            var all = await entries.ListAsync(cancellationToken).ConfigureAwait(false);
+            var all = await list.Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false);
 
             // Ordinal, and the caller's value used exactly as it arrived. The stored
             // value carries the plan tag's `+` sigil (ImportPlan.Command.SharedTag),

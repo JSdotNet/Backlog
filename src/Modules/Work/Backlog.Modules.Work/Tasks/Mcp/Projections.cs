@@ -19,7 +19,7 @@ namespace Backlog.Modules.Work.Tasks.Mcp;
 /// </summary>
 internal static class Projections
 {
-    internal static EntryPayload Entry(TaskItemDto entry) => new(
+    internal static EntryPayload Entry(TaskView entry) => new(
         entry.Id,
         entry.Title,
         entry.Body,

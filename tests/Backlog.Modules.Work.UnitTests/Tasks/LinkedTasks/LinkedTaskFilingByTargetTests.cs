@@ -59,7 +59,7 @@ public sealed class LinkedTaskFilingByTargetTests
     {
         var result = await new SyncLinkedTasks.Handler([_connector], _tasks, targets, _time, registry)
             .Handle(new SyncLinkedTasks.Command(StubTaskConnector.Id, target), TestContext.Current.CancellationToken);
-        Assert.IsType<Ok<LinkedTaskSyncSummary>>(result.Value);
+        Assert.IsType<Ok<SyncLinkedTasks.Response>>(result.Value);
     }
 
     private static SourceItem Item(string externalId) =>

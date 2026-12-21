@@ -1,37 +1,45 @@
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Work.Tasks;
 
-/// <summary>The <c>RecordTaskUsage</c> use case, one file (local ADR 0085 §6).</summary>
-public static class RecordTaskUsage
+/// <summary>The handler of the <c>RecordTaskUsage</c> use case, whose request
+/// <c>Backlog.Modules.Work.Contracts</c> publishes for the screens and modules that send it
+/// (local ADR 0085 §6, §7).</summary>
+public sealed class RecordTaskUsageHandler(ITaskRepository entries)
+    : ICommandHandler<RecordTaskUsage.Command>
 {
-    /// <summary>
-    /// Notes that an entry was actually used for something — copied into a prompt,
-    /// handed to an agent. This is what makes the Insights context's
-    /// <c>AIWorkLogged</c> signal possible (see <c>.devbook/domain/work/dependencies.md</c>), so it
-    /// is recorded on the entry rather than left in a log nobody reads.
-    /// </summary>
-    public sealed record Command(Guid Id, string Action);
-
-    public sealed class Handler(ITaskRepository entries)
-        : ICommandHandler<Command>
+    /// <summary>Records a usage event. A usage event is no edit and restamps nothing, so a
+    /// refused save only means somebody saved the entry in between: the handler reads it again
+    /// and records the event on that version, once. A caller recording usage after a write that
+    /// landed — a comment — must not be told the write failed.</summary>
+    public async Task Handle(RecordTaskUsage.Command command, CancellationToken cancellationToken = default)
     {
-        public async Task Handle(Command command, CancellationToken cancellationToken = default)
+        ArgumentNullException.ThrowIfNull(command);
+
+        try
         {
-            ArgumentNullException.ThrowIfNull(command);
+            await RecordAsync(command, cancellationToken);
+        }
+        catch (StaleTaskWriteException)
+        {
+            await RecordAsync(command, cancellationToken);
+        }
+    }
 
-            var entry = await entries.GetAsync(command.Id, cancellationToken);
-            if (entry is null) return;
+    private async Task RecordAsync(RecordTaskUsage.Command command, CancellationToken cancellationToken)
+    {
+        var entry = await entries.GetAsync(command.Id, cancellationToken);
+        if (entry is null) return;
 
-            entry.RecordUsage(command.Action);
+        entry.RecordUsage(command.Action);
 
-            // Noting a use changes nothing a person would take back, so the change
-            // journal skips it (local ADR 0086 §7).
-            using (ChangeContext.Unjournalled())
-            {
-                await entries.SaveAsync(entry, cancellationToken);
-            }
+        // Noting a use changes nothing a person would take back, so the change
+        // journal skips it (local ADR 0086 §7).
+        using (ChangeContext.Unjournalled())
+        {
+            await entries.SaveAsync(entry, cancellationToken);
         }
     }
 }

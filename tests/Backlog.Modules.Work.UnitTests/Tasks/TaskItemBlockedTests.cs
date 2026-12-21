@@ -90,7 +90,7 @@ public sealed class TaskItemBlockedTests
 
         // The DTO is what the canonical line is rebuilt from, so a mark the DTO
         // did not carry would be destroyed by the next save.
-        Assert.Equal(Day, entry.ToDto().BlockedSince);
+        Assert.Equal(Day, entry.ToView().BlockedSince);
     }
 
     /// <summary>What was in the way of last week's occurrence is not known to be
@@ -125,10 +125,10 @@ public sealed class TaskItemBlockedTests
 
     private static async Task<Guid> Save(InMemoryTaskRepository store, Guid? id, string rawText)
     {
-        var result = await new SaveTaskFromText.Handler(store, new FakeRepositoryDirectory())
+        var result = await new SaveTaskFromTextHandler(store, new FakeRepositoryDirectory())
             .Handle(new SaveTaskFromText.Command(id, rawText, 0));
 
-        var ok = Assert.IsType<Ok<SavedTaskDto>>(result.Value);
+        var ok = Assert.IsType<Ok<SaveTaskFromText.Response>>(result.Value);
         return ok.Value.Entry.Id;
     }
 }
