@@ -1,0 +1,405 @@
+/* Backlog.Modules.DevPc.UI — the Dev PCs app's own screens: the header, the first start, the
+   overview and Settings (the Dev PCs app design's Main, Overview and Settings artboards). Served at
+   _content/Backlog.Modules.DevPc.UI/devpcs.css and linked by the Dev PCs head and its harness after
+   components.css, whose tokens these use, and devpc.css, the tools pane's. */
+
+.devpcs-app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background: var(--color-background);
+    color: var(--color-text-primary);
+    font-family: var(--font-family-base);
+    line-height: 1.5;
+}
+
+/* The header: the app's name, the three views, and a line when the list is a kept copy. */
+.devpcs-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs) var(--spacing-lg);
+    padding: var(--spacing-xs) var(--spacing-xl);
+    border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.devpcs-header__name {
+    font-family: var(--font-family-heading);
+    font-weight: 600;
+    font-size: var(--font-size-lg);
+}
+
+.devpcs-header__nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--spacing-md);
+}
+
+.devpcs-header__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    cursor: pointer;
+}
+
+.devpcs-header__link--current {
+    color: var(--color-text-primary);
+    font-weight: 600;
+    box-shadow: inset 0 -2px 0 var(--color-primary);
+}
+
+.devpcs-header__note {
+    margin-left: auto;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+/* A page: one column, centred, wider for the overview's table. */
+.devpcs-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xl);
+    width: 100%;
+    max-width: 864px;
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: var(--spacing-xl) var(--spacing-xl) calc(var(--spacing-xl) * 1.5);
+}
+
+.devpcs-page--wide {
+    max-width: 1120px;
+}
+
+.devpcs-page__head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-md) var(--spacing-xl);
+    align-items: flex-end;
+    justify-content: space-between;
+}
+
+.devpcs-page__title {
+    display: flex;
+    flex: 1 1 420px;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.devpcs-heading {
+    margin: 0;
+    font-family: var(--font-family-heading);
+    font-weight: 600;
+    font-size: 2.25rem;
+    line-height: 1.25;
+}
+
+.devpcs-lead {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-lg);
+}
+
+.devpcs-lead--small {
+    font-size: var(--font-size-base);
+}
+
+.devpcs-quiet {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.devpcs-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    box-sizing: border-box;
+    padding: var(--spacing-lg);
+    border-radius: 16px;
+    background: var(--color-background-alt);
+}
+
+.devpcs-card__title {
+    margin: 0;
+    font-size: var(--font-size-xl);
+    font-weight: 600;
+}
+
+.devpcs-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm) var(--spacing-lg);
+    align-items: center;
+}
+
+/* A row of a list: what it is on the left, its one press on the right. */
+.devpcs-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs) var(--spacing-lg);
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0;
+    border-top: var(--border-width) solid var(--color-border);
+}
+
+.devpcs-needs .devpcs-row:first-child {
+    border-top: 0;
+}
+
+.devpcs-needs {
+    gap: 0;
+    padding-block: var(--spacing-xs);
+}
+
+.devpcs-row__text {
+    flex: 1 1 360px;
+}
+
+.devpcs-row__name {
+    font-weight: 600;
+}
+
+/* The first start: the setup steps beside the page. */
+.devpcs-start {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+}
+
+.devpcs-start__steps {
+    flex: 1 1 240px;
+    max-width: 300px;
+    box-sizing: border-box;
+    padding: var(--spacing-xl);
+}
+
+.devpcs-start__steps ol {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.devpcs-start__step {
+    display: flex;
+    gap: var(--spacing-sm);
+    align-items: center;
+    color: var(--color-text-secondary);
+}
+
+.devpcs-start__step::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--color-border-strong);
+    border-radius: 50%;
+}
+
+.devpcs-start__step--current {
+    color: var(--color-text-primary);
+    font-weight: 600;
+}
+
+.devpcs-start__step--current::before {
+    width: 14px;
+    height: 14px;
+    border: 0;
+    background: var(--color-primary);
+}
+
+.devpcs-start__main {
+    display: flex;
+    flex: 999 1 560px;
+    flex-direction: column;
+    gap: var(--spacing-xl);
+    min-width: 0;
+    box-sizing: border-box;
+    padding: var(--spacing-xl) var(--spacing-xl) 48px;
+}
+
+.devpcs-start__intro {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    max-width: 680px;
+}
+
+.devpcs-start__main > .devpcs-card,
+.devpcs-else {
+    max-width: 760px;
+}
+
+.devpcs-else {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.devpcs-else__title {
+    margin: 0 0 var(--spacing-xs);
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+}
+
+/* Where the list is read from. */
+.devpcs-source {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.devpcs-source__legend {
+    margin-bottom: var(--spacing-sm);
+    padding: 0;
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+}
+
+.devpcs-source__options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.devpcs-source__option {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 44px;
+    padding: var(--spacing-xs) var(--spacing-sm) var(--spacing-xs) 36px;
+    position: relative;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.devpcs-source__option::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 10px;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--color-border-strong);
+    border-radius: 50%;
+}
+
+.devpcs-source__option--checked::before {
+    border-color: var(--color-primary);
+    background: radial-gradient(circle, var(--color-primary) 45%, transparent 50%);
+}
+
+.devpcs-source__hint {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.devpcs-source__checkout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+    padding-left: 32px;
+}
+
+.devpcs-source__path {
+    flex: 1 1 320px;
+    min-width: 0;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: 8px;
+    background: var(--color-background);
+    color: var(--color-text-primary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-sm);
+}
+
+.devpcs-source__status {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.devpcs-source__status--found {
+    color: var(--color-success-text);
+}
+
+.devpcs-source__status--problem {
+    color: var(--color-error-text);
+}
+
+.devpcs-import {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm) 0;
+}
+
+/* The overview's list per kind. */
+.devpcs-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.devpcs-table-scroll {
+    overflow-x: auto;
+}
+
+.devpcs-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--font-size-sm);
+}
+
+.devpcs-table th,
+.devpcs-table td {
+    padding: var(--spacing-sm) var(--spacing-md) var(--spacing-sm) 0;
+    border-bottom: var(--border-width) solid var(--color-border);
+    font-weight: 400;
+    text-align: left;
+}
+
+.devpcs-table thead th {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.devpcs-table tbody tr:last-child th,
+.devpcs-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.devpcs-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-link);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.devpcs-tools {
+    flex: 1;
+    min-height: 0;
+    padding: var(--spacing-md);
+}

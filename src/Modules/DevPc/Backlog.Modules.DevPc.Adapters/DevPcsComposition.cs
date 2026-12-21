@@ -1,0 +1,53 @@
+using Backlog.Modules.DevPc.Abstractions;
+using Backlog.Modules.DevPc.Adapters.FileSystem;
+using Backlog.Modules.DevPc.Adapters.ToolList;
+
+namespace Backlog.Modules.DevPc.Adapters;
+
+/// <summary>
+/// The Dev PCs app's services over one folder, built alike by the app head and its harness so the
+/// two cannot drift; each host registers them and decides only what reads the list's rows.
+/// </summary>
+/// <param name="Folders">The app's folder on this PC.</param>
+/// <param name="Settings">Its settings file.</param>
+/// <param name="ToolService">The tools service over the list the settings name; also the list it has open.</param>
+/// <param name="Import">The one-time import of old per-PC choices.</param>
+/// <param name="Preferences">The tools pane's choices, in the same settings file.</param>
+/// <remarks>Decision: local ADR 0103 §1, §4, §5.</remarks>
+public sealed record DevPcsComposition(
+    DevPcsFolders Folders,
+    IDevPcsSettingsStore Settings,
+    DevPcsToolService ToolService,
+    IPerPcChoicesImport Import,
+    IToolsViewPreferences Preferences)
+{
+    /// <summary>What every host's tools service is built over: this PC, named without an identity,
+    /// since the app keeps its choices beside its settings rather than in a per-PC folder.</summary>
+    public static PcFolder ThisPc { get; } = new("this-pc", Environment.MachineName);
+
+    /// <param name="folders">The app's folder on this PC.</param>
+    /// <param name="http">What reads GitHub, with no credential on it.</param>
+    /// <param name="serviceFor">Builds the tools service over a list file and this PC's choices file:
+    /// the CLI-running one in the app, the catalog-only one in the harness.</param>
+    /// <param name="gitHubBase">Where the list is read from on GitHub; the repository's main branch when null.</param>
+    public static DevPcsComposition Create(
+        DevPcsFolders folders,
+        HttpClient http,
+        Func<DevToolConfigurationPaths, IDevToolService> serviceFor,
+        Uri? gitHubBase = null)
+    {
+        ArgumentNullException.ThrowIfNull(folders);
+        ArgumentNullException.ThrowIfNull(http);
+        ArgumentNullException.ThrowIfNull(serviceFor);
+
+        var settings = new DevPcsSettingsStore(folders.SettingsPath);
+        var reader = new ToolListReader(folders, http, gitHubBase);
+
+        return new DevPcsComposition(
+            folders,
+            settings,
+            new DevPcsToolService(settings, reader, catalogPath => serviceFor(folders.PathsFor(catalogPath))),
+            new PerPcChoicesImport(folders),
+            new ToolsViewPreferences(folders.SettingsPath));
+    }
+}

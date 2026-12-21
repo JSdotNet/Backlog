@@ -1,3 +1,4 @@
+@using ToolState = global::Backlog.Modules.DevPc.Abstractions.DevToolState
 @inject IDevToolService DevTools
 @inject IServiceProvider Services
 @implements IDisposable
@@ -1205,39 +1206,10 @@
 
     // ------------------------------------------------------------ row state
 
-    /// <summary>What a row's status chip says: one word for where the row stands,
-    /// which is also what decides whether it needs action.</summary>
-    private enum ToolState
-    {
-        Current,
-        Update,
-        Missing,
-        Off,
-        Confirmed,
-        NotConfirmed,
-        Unknown
-    }
+    /// <summary>Where a row stands, by the rule the Dev PCs overview reads too.</summary>
+    private static ToolState StateOf(DevToolInfo tool) => DevToolStates.Of(tool);
 
-    /// <summary>
-    /// Where a row stands (.devbook/domain/dev-pc-management/requirements.md#requirement-each-kind-tab-counts-the-entries-that-need-action):
-    /// switched off first, whatever it reports; then a row confirmed by hand and a marketplace; then
-    /// the version rows, where a drifted registration is an update. Missing counts whether or not anything can install it.
-    /// </summary>
-    private static ToolState StateOf(DevToolInfo tool) => tool switch
-    {
-        { ConfiguredEnabled: false } => ToolState.Off,
-        { ConfirmedByHand: true } => tool.Acknowledged ? ToolState.Confirmed : ToolState.NotConfirmed,
-        { Kind: DevToolKind.Marketplace } => tool.Installed ? ToolState.Current : ToolState.Missing,
-        _ when tool.CanUpdate || tool.CanReRegister => ToolState.Update,
-        _ when tool.CanInstall => ToolState.Missing,
-        _ when ReportsDetection(tool) => tool.Installed ? ToolState.Current : ToolState.Missing,
-        { Installed: false } => ToolState.Missing,
-        { AvailableVersionKnown: false } => ToolState.Unknown,
-        _ => ToolState.Current
-    };
-
-    private static bool IsOutstanding(ToolState state) =>
-        state is ToolState.Update or ToolState.Missing or ToolState.NotConfirmed;
+    private static bool IsOutstanding(ToolState state) => DevToolStates.IsOutstanding(state);
 
     /// <summary>
     /// Whether a row still wants something done about it — what the tab badges
@@ -1967,10 +1939,7 @@
     /// configured" came to read "—" opposite "Version unknown", which is three
     /// words about a lookup nobody attempted.</para>
     /// </summary>
-    private static bool ReportsDetection(DevToolInfo tool) =>
-        tool.Kind is DevToolKind.Application
-        && !tool.ConfirmedByHand
-        && string.Equals(tool.InstalledVersion.Trim(), DevToolOutput.NoVersion, StringComparison.Ordinal);
+    private static bool ReportsDetection(DevToolInfo tool) => DevToolStates.ReportsDetection(tool);
 
     /// <summary>What the Installed column reads, which is not always a version.
     ///
@@ -2972,7 +2941,7 @@
     }
 
     /// <summary>Whether a row's state is one the Overview's figures count.</summary>
-    private static bool IsCounted(ToolState state) => state is not (ToolState.Off or ToolState.Unknown);
+    private static bool IsCounted(ToolState state) => DevToolStates.IsCounted(state);
 
     /// <summary>A missing row this pane can install — a press of Install, or Add
     /// for a marketplace — rather than one somebody installs by hand.</summary>

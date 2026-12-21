@@ -1,0 +1,131 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Backlog.Modules.DevPc.Abstractions;
+
+namespace Backlog.Modules.DevPc.Adapters.FileSystem;
+
+/// <summary>
+/// Answers <see cref="IDevPcsSettingsStore"/> from the Dev PCs app's settings file:
+/// <c>{ "list": { "source", "checkoutPath" }, "firstStartDone", "importOffered", "pane": … }</c>.
+/// It owns every key but <c>pane</c>, which <see cref="ToolsViewPreferences"/> keeps in the same file.
+/// </summary>
+/// <remarks>Decision: local ADR 0103 §5.</remarks>
+public sealed class DevPcsSettingsStore : IDevPcsSettingsStore
+{
+    private const string ListName = "list";
+    private const string SourceName = "source";
+    private const string CheckoutPathName = "checkoutPath";
+    private const string FirstStartDoneName = "firstStartDone";
+    private const string ImportOfferedName = "importOffered";
+
+    private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
+
+    private readonly string _path;
+
+    /// <param name="path">The settings file, <see cref="DevPcsFolders.SettingsPath"/>.</param>
+    public DevPcsSettingsStore(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+
+        _path = path;
+    }
+
+    /// <summary>The file this store reads and writes.</summary>
+    public string Path => _path;
+
+    public DevPcsSettings Load()
+    {
+        if (Read() is not { } root) return new DevPcsSettings();
+
+        var list = root[ListName] as JsonObject;
+
+        return new DevPcsSettings
+        {
+            Source = string.Equals(StringOf(list?[SourceName]), "checkout", StringComparison.OrdinalIgnoreCase)
+                ? ToolListSource.Checkout
+                : ToolListSource.GitHub,
+            CheckoutPath = StringOf(list?[CheckoutPathName]) is { Length: > 0 } checkout ? checkout : null,
+            FirstStartDone = BoolOf(root[FirstStartDoneName]),
+            ImportOffered = BoolOf(root[ImportOfferedName])
+        };
+    }
+
+    /// <summary>Writes the settings over a fresh read, so the pane's choices and any key a later
+    /// version added stay. A file that is there but is not JSON this store reads is the person's,
+    /// and is left as it is.</summary>
+    public bool Save(DevPcsSettings settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+
+        JsonObject root;
+        if (Read() is { } read)
+        {
+            root = read;
+        }
+        else if (HasContent(_path))
+        {
+            return false;
+        }
+        else
+        {
+            root = [];
+        }
+
+        var list = new JsonObject { [SourceName] = settings.Source is ToolListSource.Checkout ? "checkout" : "github" };
+        if (!string.IsNullOrWhiteSpace(settings.CheckoutPath)) list[CheckoutPathName] = settings.CheckoutPath.Trim();
+
+        root[ListName] = list;
+        root[FirstStartDoneName] = settings.FirstStartDone;
+        root[ImportOfferedName] = settings.ImportOffered;
+
+        try
+        {
+            Directory.CreateDirectory(System.IO.Path.GetDirectoryName(_path) ?? Environment.CurrentDirectory);
+
+            var temp = _path + ".tmp";
+            File.WriteAllText(temp, root.ToJsonString(WriteOptions));
+            File.Move(temp, _path, overwrite: true);
+
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>The file as a JSON object; null when it is missing, empty, locked or not an object.</summary>
+    private JsonObject? Read()
+    {
+        try
+        {
+            if (!File.Exists(_path)) return null;
+
+            var text = File.ReadAllText(_path);
+
+            return string.IsNullOrWhiteSpace(text) ? null : JsonNode.Parse(text) as JsonObject;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static bool HasContent(string path)
+    {
+        try
+        {
+            return new FileInfo(path) is { Exists: true, Length: > 0 };
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return true;
+        }
+    }
+
+    private static string? StringOf(JsonNode? node) =>
+        node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+
+    private static bool BoolOf(JsonNode? node) =>
+        node is JsonValue value && value.TryGetValue<bool>(out var flag) && flag;
+}

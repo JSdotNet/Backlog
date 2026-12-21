@@ -62,7 +62,7 @@ later stages all use it.
 - **Healthy** means `sync`, `desktop-web-harness`, `mobile-web-harness` and `ui-storybook`
   are all `Running`. `mobile-web-harness` waits for `sync`, so a short delay before it starts
   is normal.
-- **Not started is healthy.** `desktop`, `mobile-android`, `mobile-maui-android-emulator`,
+- **Not started is healthy.** `desktop`, `devpcs`, `mobile-android`, `mobile-maui-android-emulator`,
   `mobile-tunnel`, `ide-vscode-build` and `ide-vscode-host` use `WithExplicitStart()`, so
   sitting `NotStarted` is the healthy state, not a failure. Start one only when the task
   needs that channel. Start `mobile-tunnel` before `mobile-maui-android-emulator`: the
@@ -90,6 +90,7 @@ from `aspire describe --apphost <same path>` for this run. The dashboard URL is 
 | Aspire dashboard | Did it start, and what is failing? Resource states, console output, structured logs, traces. |
 | `desktop-web-harness` | Does a desktop screen work? This is the main UI target: every pane (Tasks, Dashboard, Roadmap, Sessions, Devbook, DevPc, Settings), and any screen at phone width by resizing the viewport. |
 | `mobile-web-harness` | Does Inbox quick-capture work? Its root is a capture box plus an inbox list whose Triage button acks through `sync`. It hosts no other pane. |
+| `devpcs-web-harness` | Does a Dev PCs screen work? The second app's first start, Overview, tool list and Settings, over a list read from GitHub or a checkout and a settings folder under the harness's own `obj`. It installs nothing. |
 | `ui-storybook` | Does a shared component look and behave right on its own? It hosts `Backlog.UI.Components` alone, with no app or cloud behind it, next to the design chapters that govern each component. |
 | `sync`, and `openapi/v1.json` on it | Does the sync API accept and answer this call? The OpenAPI document is served only in Development. |
 

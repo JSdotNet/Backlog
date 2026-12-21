@@ -1,0 +1,165 @@
+@namespace Backlog.Modules.DevPc.UI.DevPcs
+@inject IDevPcsSettingsStore SettingsStore
+@inject IDevPcsToolList ToolList
+@inject DevPcsFolders Folders
+
+@*
+    Dev PCs' Settings (the design's Settings artboard): where the list comes from, and what is
+    different on this PC — its herdr account folders, which never go into the list (local ADR
+    0103 §4, §5). Disk space, AI sessions, app updates and the Backlog link are later entries of
+    the plan and are not drawn until they are built.
+*@
+<main class="devpcs-page" data-testid="devpcs-settings">
+    <div class="devpcs-page__head">
+        <h1 class="devpcs-heading">Settings</h1>
+        @if (_saved is { Length: > 0 } saved)
+        {
+            <p role="status" class="devpcs-quiet" data-testid="devpcs-settings-saved">@saved</p>
+        }
+    </div>
+
+    <section class="devpcs-card" aria-labelledby="devpcs-settings-list">
+        <h2 id="devpcs-settings-list" class="devpcs-card__title">Tool list</h2>
+        <ToolListSourceFields Source="_source"
+                              SourceChanged="OnSourceChangedAsync"
+                              CheckoutPath="@_checkoutPath"
+                              CheckoutPathChanged="OnCheckoutPathChanged"
+                              Reading="ToolList.Current" />
+        <div class="devpcs-actions">
+            <AppButton Variant="ButtonVariant.Secondary" Busy="_reading" BusyLabel="Reading" OnClick="ApplySourceAsync" TestId="devpcs-settings-read-list">Read the list</AppButton>
+        </div>
+        <p class="devpcs-quiet">Other PCs get your changes once they are on the main branch. Without a connection, Dev PCs uses the last version it read.</p>
+    </section>
+
+    <section aria-labelledby="devpcs-settings-pc">
+        <h2 id="devpcs-settings-pc" class="devpcs-card__title">Different on this PC</h2>
+        <div class="devpcs-row">
+            <div class="devpcs-row__text">
+                <div>herdr account folders</div>
+                <p class="devpcs-quiet">@HerdrLine They stay on this PC and never go into the list.</p>
+            </div>
+            <AppButton Variant="ButtonVariant.Secondary"
+                       OnClick="() => _editingHerdr = !_editingHerdr"
+                       aria-expanded="@(_editingHerdr ? "true" : "false")"
+                       aria-label="Change the herdr account folders"
+                       TestId="devpcs-settings-herdr-change">Change</AppButton>
+        </div>
+        @if (_editingHerdr)
+        {
+            <div class="devpcs-import">
+                <TextArea Label="One folder per line" @bind-Value="_herdrText" TestId="devpcs-settings-herdr-folders" />
+                <div class="devpcs-actions">
+                    <AppButton Variant="ButtonVariant.Primary" OnClick="SaveHerdrAsync" TestId="devpcs-settings-herdr-save">Save folders</AppButton>
+                </div>
+            </div>
+        }
+        @if (!_settings.ImportOffered)
+        {
+            <div class="devpcs-row">
+                <div class="devpcs-row__text">
+                    <div>Choices from Backlog</div>
+                    <p class="devpcs-quiet">Take the tools you switched off for this PC in Backlog over once.</p>
+                </div>
+                <AppButton Variant="ButtonVariant.Secondary" OnClick="() => _importOpen = !_importOpen" aria-expanded="@(_importOpen ? "true" : "false")" TestId="devpcs-settings-import-open">Import choices</AppButton>
+            </div>
+            @if (_importOpen)
+            {
+                <ImportChoicesFields Imported="OnImported" SetAside="SetImportAside" />
+            }
+        }
+    </section>
+</main>
+
+@code {
+    private DevPcsSettings _settings = new();
+    private ToolListSource _source;
+    private string? _checkoutPath;
+    private bool _reading;
+    private bool _editingHerdr;
+    private bool _importOpen;
+    private string? _herdrText;
+    private IReadOnlyList<string> _herdr = [];
+    private string? _saved;
+
+    private DevToolConfigurationPaths Paths => Folders.PathsFor(ToolList.Current?.CatalogPath ?? Folders.ListCopyPath);
+
+    private string HerdrLine => _herdr.Count switch
+    {
+        0 => "None named.",
+        1 => "1 folder.",
+        var count => $"{count} folders."
+    };
+
+    protected override async Task OnInitializedAsync()
+    {
+        _settings = SettingsStore.Load();
+        _source = _settings.Source;
+        _checkoutPath = _settings.CheckoutPath;
+
+        await LoadHerdrAsync();
+    }
+
+    private async Task OnSourceChangedAsync(ToolListSource source)
+    {
+        _source = source;
+        await ApplySourceAsync();
+    }
+
+    private void OnCheckoutPathChanged(string? path) => _checkoutPath = path;
+
+    /// <summary>Saves where the list comes from and reads it from there.</summary>
+    private async Task ApplySourceAsync()
+    {
+        _reading = true;
+        try
+        {
+            _settings = SettingsStore.Load() with { Source = _source, CheckoutPath = _checkoutPath };
+            _saved = SettingsStore.Save(_settings) ? "All changes saved" : "The settings file could not be written.";
+            await ToolList.ReloadAsync();
+        }
+        finally
+        {
+            _reading = false;
+        }
+    }
+
+    private async Task LoadHerdrAsync()
+    {
+        _herdr = await DevToolConfiguration.ReadHerdrAccountsAsync(Paths);
+        _herdrText = string.Join(Environment.NewLine, _herdr);
+    }
+
+    private async Task SaveHerdrAsync()
+    {
+        var folders = (_herdrText ?? string.Empty)
+            .Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+        try
+        {
+            await DevToolConfiguration.WriteHerdrAccountsAsync(Paths, folders);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _saved = $"The folders could not be saved: {ex.Message}";
+            return;
+        }
+
+        await LoadHerdrAsync();
+
+        _editingHerdr = false;
+        _saved = "All changes saved";
+    }
+
+    private void OnImported(string message)
+    {
+        _saved = message;
+        SetImportAside();
+    }
+
+    private void SetImportAside()
+    {
+        _settings = SettingsStore.Load() with { ImportOffered = true };
+        SettingsStore.Save(_settings);
+        _importOpen = false;
+    }
+}

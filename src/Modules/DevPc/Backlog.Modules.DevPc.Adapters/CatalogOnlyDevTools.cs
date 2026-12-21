@@ -80,13 +80,20 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
     /// <summary>The stamp of the list the last listing read, which the next write to it is held to.</summary>
     private string? _loadedStamp;
 
-    public CatalogOnlyDevTools(string catalogPath, PcFolder pc)
+    /// <summary>This PC's own file when the host keeps it apart from the list; null keeps it in the
+    /// per-PC folder beside the list.</summary>
+    private readonly string? _pcConfigPath;
+
+    /// <param name="pcConfigPath">This PC's choices file, when the host keeps it apart from the list
+    /// (local ADR 0103 §5); null keeps it in <paramref name="pc"/>'s folder beside the list.</param>
+    public CatalogOnlyDevTools(string catalogPath, PcFolder pc, string? pcConfigPath = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(catalogPath);
         ArgumentNullException.ThrowIfNull(pc);
 
         _catalogPath = catalogPath;
         _pc = pc;
+        _pcConfigPath = pcConfigPath;
     }
 
     public async Task<DevToolCatalog> ListAsync(CancellationToken ct = default)
@@ -757,8 +764,10 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
     }
 
     private DevToolConfigurationPaths Paths =>
-        DevToolConfiguration.AdoptLegacyPcFolder(
-            DevToolConfigurationPaths.FromCatalogPath(_catalogPath, _pc));
+        _pcConfigPath is { Length: > 0 } pcConfigPath
+            ? new DevToolConfigurationPaths(Environment.ExpandEnvironmentVariables(_catalogPath), pcConfigPath)
+            : DevToolConfiguration.AdoptLegacyPcFolder(
+                DevToolConfigurationPaths.FromCatalogPath(_catalogPath, _pc));
 
     private static IEnumerable<JsonNode> GetArray(JsonNode root, string name) =>
         root[name]?.AsArray().Where(node => node is not null).Cast<JsonNode>() ?? [];

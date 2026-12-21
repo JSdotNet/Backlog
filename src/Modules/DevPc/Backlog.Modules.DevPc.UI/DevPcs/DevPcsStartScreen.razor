@@ -1,0 +1,150 @@
+@namespace Backlog.Modules.DevPc.UI.DevPcs
+@inject IDevPcsSettingsStore SettingsStore
+@inject IDevPcsToolList ToolList
+@inject IServiceProvider Services
+
+@*
+    The first start (the design's Main artboard): where the tool list comes from, checked before
+    anything else happens, and the one-time offer to take old per-PC choices over from a folder the
+    person points at (local ADR 0103 §4, §5). Review, Install and Finish by hand are the setup run,
+    a later entry of the plan: the steps are drawn so the person sees where this screen sits.
+*@
+<div class="devpcs-start" data-testid="devpcs-start">
+    <nav class="devpcs-start__steps" aria-label="Setup">
+        <ol>
+            <li aria-current="step" class="devpcs-start__step devpcs-start__step--current">Tool list</li>
+            <li class="devpcs-start__step">Review</li>
+            <li class="devpcs-start__step">Install</li>
+            <li class="devpcs-start__step">Finish by hand</li>
+        </ol>
+    </nav>
+    <main class="devpcs-start__main">
+        <div class="devpcs-start__intro">
+            <h1 class="devpcs-heading">Where is your tool list?</h1>
+            <p class="devpcs-lead">The list says what belongs on your PCs. Dev PCs reads it, compares it with this PC, and shows you every step before it installs anything.</p>
+        </div>
+
+        <section class="devpcs-card" aria-labelledby="devpcs-start-own">
+            <h2 id="devpcs-start-own" class="devpcs-card__title">Use your tool list</h2>
+            <ToolListSourceFields Source="_source"
+                                  SourceChanged="OnSourceChangedAsync"
+                                  CheckoutPath="@_checkoutPath"
+                                  CheckoutPathChanged="OnCheckoutPathChanged"
+                                  Reading="_reading" />
+            <div class="devpcs-actions">
+                <AppButton Variant="ButtonVariant.Secondary" Busy="_checking" BusyLabel="Reading" OnClick="CheckListAsync" TestId="devpcs-start-check-list">Read the list</AppButton>
+                <AppButton Variant="ButtonVariant.Primary"
+                           Disabled="@(_reading is not { Found: true })"
+                           OnClick="StartAsync"
+                           TestId="devpcs-start-continue">Check this PC</AppButton>
+                <span class="devpcs-quiet">Nothing is installed yet.</span>
+            </div>
+            @if (_saveProblem is { } saveProblem)
+            {
+                <Alert Message="@saveProblem" TestId="devpcs-start-save-problem" />
+            }
+        </section>
+
+        @if (_imported is { } imported)
+        {
+            <Alert BaseClass="devpcs-source__status" CssClass="devpcs-source__status--found" Role="status" Message="@imported" TestId="devpcs-start-imported" />
+        }
+
+        @if (!_settings.ImportOffered)
+        {
+            <section class="devpcs-else" aria-labelledby="devpcs-start-else">
+                <h2 id="devpcs-start-else" class="devpcs-else__title">Something else?</h2>
+                <div class="devpcs-row">
+                    <span class="devpcs-row__text">You switched tools off for this PC in Backlog before. Take those choices over once.</span>
+                    <AppButton Variant="ButtonVariant.Ghost" OnClick="() => _importOpen = !_importOpen" aria-expanded="@(_importOpen ? "true" : "false")" TestId="devpcs-start-import-open">Import choices</AppButton>
+                </div>
+                @if (_importOpen)
+                {
+                    <ImportChoicesFields Imported="OnImportedAsync" SetAside="SetImportAsideAsync" />
+                }
+            </section>
+        }
+    </main>
+</div>
+
+@code {
+    /// <summary>Raised once the list is chosen and the first start is behind the person.</summary>
+    [Parameter]
+    public EventCallback Finished { get; set; }
+
+    private DevPcsSettings _settings = new();
+    private ToolListSource _source;
+    private string? _checkoutPath;
+    private ToolListReading? _reading;
+    private bool _checking;
+    private bool _importOpen;
+    private string? _imported;
+    private string? _saveProblem;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _settings = SettingsStore.Load();
+        _source = _settings.Source;
+        _checkoutPath = _settings.CheckoutPath;
+
+        await CheckListAsync();
+    }
+
+    private async Task OnSourceChangedAsync(ToolListSource source)
+    {
+        _source = source;
+        await CheckListAsync();
+    }
+
+    private void OnCheckoutPathChanged(string? path)
+    {
+        _checkoutPath = path;
+        _reading = null;
+    }
+
+    /// <summary>Saves the choice and reads the list from it, so the status line says what was found.</summary>
+    private async Task CheckListAsync()
+    {
+        _checking = true;
+        try
+        {
+            _settings = _settings with { Source = _source, CheckoutPath = _checkoutPath };
+            Save(_settings);
+            _reading = await ToolList.ReloadAsync();
+        }
+        finally
+        {
+            _checking = false;
+        }
+    }
+
+    private async Task StartAsync()
+    {
+        _settings = SettingsStore.Load() with { Source = _source, CheckoutPath = _checkoutPath, FirstStartDone = true };
+        Save(_settings);
+
+        await Finished.InvokeAsync();
+    }
+
+    /// <summary>Saves <paramref name="settings"/>; a file that cannot be written is said, since the
+    /// next start would otherwise open on this screen again without a reason.</summary>
+    private void Save(DevPcsSettings settings) =>
+        _saveProblem = SettingsStore.Save(settings)
+            ? null
+            : "Your choice could not be saved, so Dev PCs will ask again next time. The settings file cannot be read or written.";
+
+    private Task OnImportedAsync(string message)
+    {
+        _imported = message;
+        return SetImportAsideAsync();
+    }
+
+    private Task SetImportAsideAsync()
+    {
+        _settings = SettingsStore.Load() with { ImportOffered = true };
+        Save(_settings);
+        _importOpen = false;
+
+        return Task.CompletedTask;
+    }
+}
