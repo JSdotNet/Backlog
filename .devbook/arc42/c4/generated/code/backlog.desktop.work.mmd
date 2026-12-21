@@ -14,7 +14,7 @@ classDiagram
         +Rename(string? title) Result~Goal~
         +ChangeOutcome(string? outcome) Result~Goal~
         +ChangeDueDate(DateOnly? dueDate) Result~Goal~
-        +Edit(string? title, string? outcome, DateOnly? dueDate) Result~Goal~
+        +Edit(IEditGoalSpec edit) Result~Goal~
         +Holds(GoalAttachment item) bool
         +Delete() Result~Goal~
         +Detach(GoalAttachment item) Result~Goal~
@@ -36,7 +36,7 @@ classDiagram
         +DateOnly RaisedOn
         +DateOnly? ResolvedOn
         +Rename(string? title) Result
-        +MoveTo(ImpedimentState state, DateOnly on, string? with) Result
+        +MoveTo(IMoveImpedimentSpec move, DateOnly today) Result
         +SetCheckAgain(DateOnly? checkAgain) Result
         +EditNote(string? note) Result
         +HoldBack(HeldBackItem item) Result
@@ -53,15 +53,15 @@ classDiagram
         +Contradictions() IReadOnlyList~PlanContradiction~
         +TagsInUse() IReadOnlyList~PlanningTag~
         +ItemsTagged(PlanningTag tag) IReadOnlyList~RoadmapItem~
-        +AddItem(string title, PlannedWindow window, PlanningPriority priority, RepositoryScope? scope, PlanningLane? lane, Guid? taskId, string? notes, PlanningTag? tag, KnowledgeReferences? knowledgeRefs) Result~RoadmapItem~
-        +Reschedule(Guid itemId, PlannedWindow window, PlanningLane? lane) Result~RoadmapItem~
+        +AddItem(IRoadmapItemSpec spec) Result~RoadmapItem~
+        +Reschedule(Guid itemId, IRescheduleItemSpec spec) Result~RoadmapItem~
         +PinEnd(Guid itemId, DateOnly end) Result~RoadmapItem~
         +UnpinEnd(Guid itemId) Result~RoadmapItem~
         +CompleteItem(Guid itemId, DateOnly on) Result~RoadmapItem~
-        +PutPlanOnMyDay(PlanningTag tag, DateOnly? on) Result~IReadOnlyList~RoadmapItem~~
+        +PutPlanOnMyDay(IPutPlanOnMyDaySpec spec) Result~IReadOnlyList~RoadmapItem~~
         +ReopenItem(Guid itemId) Result~RoadmapItem~
         +Prioritise(Guid itemId, PlanningPriority priority) Result~RoadmapItem~
-        +UpdateItem(Guid itemId, string title, PlannedWindow window, PlanningPriority priority, RepositoryScope? scope, PlanningLane? lane, Guid? taskId, string? notes, PlanningTag? tag, KnowledgeReferences? knowledgeRefs) Result~RoadmapItem~
+        +UpdateItem(Guid itemId, IRoadmapItemSpec spec) Result~RoadmapItem~
         +AddImportedItem(string title, PlanningTag tag, PlannedWindow window, ImportPlacement placement, PlanningPriority priority, RepositoryScope? scope, string? notes, KnowledgeReferences? knowledgeRefs) Result~RoadmapItem~
         +ReviseFromImport(Guid itemId, string title, PlanningPriority priority, RepositoryScope? scope, string? notes) Result~RoadmapItem~
         +PlaceByImport(Guid itemId, PlannedWindow window, ImportPlacement placement) Result~RoadmapItem~
@@ -69,8 +69,8 @@ classDiagram
         +ClearDependencies(Guid nodeId) Result
         +Rename(Guid itemId, string title) Result~RoadmapItem~
         +RemoveItem(Guid itemId) Result
-        +AddMilestone(string title, DateOnly on, MilestoneKind kind, RepositoryScope? scope, PlanningLane? lane, bool isPlanWide) Result~Milestone~
-        +UpdateMilestone(Guid milestoneId, string title, DateOnly on, MilestoneKind kind, RepositoryScope? scope, PlanningLane? lane, bool isPlanWide) Result~Milestone~
+        +AddMilestone(IMilestoneSpec spec) Result~Milestone~
+        +UpdateMilestone(Guid milestoneId, IMilestoneSpec spec) Result~Milestone~
         +RemoveMilestone(Guid milestoneId) Result
         +AddDependency(Guid nodeId, Guid dependsOnId) Result
         +RemoveDependency(Guid nodeId, Guid dependsOnId) Result

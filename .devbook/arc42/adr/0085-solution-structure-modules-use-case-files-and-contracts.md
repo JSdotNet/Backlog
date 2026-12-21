@@ -27,14 +27,14 @@ built. The module's new inside is decided and arrives step by step:
 | Section | Today | Plan step that changes it |
 | --- | --- | --- |
 | §5 | Work's screen tests under `UI/` still declare `Backlog.Modules.Work.UI.UnitTests` | No step yet (`r2-test-namespaces` moved Tasks and Plans only) |
-| §6 | Only Tasks' queries project through a read port; Plans', Goals', the Inbox's and every other module's query handlers still load their aggregate through the write repository | Each `wave3-*` step adds its area's read port, `wave3-work-plans-goals` first |
-| §6 | Plans, Goals and every other module keep a use case as a folder of several files, and only five modules have handlers | Each `wave3-*` step, `wave3-work-plans-goals` first |
+| §6 | Only Work's queries project through a read port, in each of its three areas; the Inbox's and every other module's query handlers still load their aggregate through the write repository | Each later `wave3-*` step adds its module's read port |
+| §6 | Every module but Work keeps a use case as a folder of several files, and only five modules have handlers | Each later `wave3-*` step |
 | §6 | Repositories' pull-request handlers are built inside the one `PullRequests` over its cache, not registered | No step yet |
-| §7 | Work's contracts project is `.Contracts` and holds the Tasks use cases other code sends; every other module's is still `.Abstractions`, and it and Work's Plans and Goals areas still hold service ports and shared DTOs | Each `wave3-*` step renames its module's `.Abstractions`, adding the module to `Repository.ContractsModules`, and replaces its ports with handlers |
-| §7 | One spec so far, a pilot on a behaviour with one data input: `ChangeTaskStatus.Command` implements `IChangeTaskStatusSpec`, whose `TaskId` the task checks against its own, and `TaskItem.ChangeStatus` takes it | Each `wave3-*` step, as it touches a behaviour with more than one data input |
+| §7 | Work's contracts project is `.Contracts` and holds the use cases other code sends in all three areas; every other module's is still `.Abstractions`, and it still holds service ports and shared DTOs | Each later `wave3-*` step renames its module's `.Abstractions`, adding the module to `Repository.ContractsModules`, and replaces its ports with handlers |
+| §7 | Specs only in Work: Tasks' pilot `IChangeTaskStatusSpec`, on a behaviour with one data input, and the plan's and the goal's `IRoadmapItemSpec`, `IRescheduleItemSpec`, `IPutPlanOnMyDaySpec`, `IMilestoneSpec`, `IEditGoalSpec` and `IMoveImpedimentSpec`; five `TaskItem` behaviours and three import behaviours of the plan take several data inputs, each with its reason in the test of §13 | Each later `wave3-*` step, as it touches a behaviour with more than one data input |
 | §8 | Every module but Work keeps its storage, MCP and file-system code in an `.Adapters` project | Each `wave3-*` step, adding its module to `Repository.FoldedModules` |
-| §8 | Work's adapters sit in its folders and Tasks' tools in their use-case files, but Plans' and Goals' tools still sit in `<Area>/Mcp/`, and its cross-area adapters at the module root in folders named for their technology: `FileSystem/`, `GitHub/`, `SpecManager/` | `wave3-work-plans-goals` for the tools; no step yet for the root folders |
-| §12 | Tracing, validation, errors, unit of work and events wrap every registered handler but Repositories' pull-request handlers; only the goal raises events, and only `SetPlannedHours.Command` is validatable | Each `wave3-*` step for the commands it touches |
+| §8 | Work's adapters sit in its folders and its tools in their use-case files, but its cross-area adapters sit at the module root in folders named for their technology: `FileSystem/`, `GitHub/`, `SpecManager/` | No step yet |
+| §12 | Tracing, validation, errors, unit of work and events wrap every registered handler but Repositories' pull-request handlers; only the goal and the plan raise events, and only `SetPlannedHours.Command` is validatable | Each `wave3-*` step for the commands it touches |
 | §12 | Only the goal's handlers save a new version of their aggregate, over the `Version` they loaded (ADR 0079 §10); every other handler changes its aggregate in place | One step per aggregate, after the pilot `r12-immutable-goal` |
 
 Until its step lands, a module follows the *Today* column, and the tests of §13 hold it there.
@@ -226,7 +226,8 @@ A command or query that other code sends is declared in `.Contracts` instead (§
   trimmed area, is written out in the projection, and a test compares the two on the same rows.
   The port writes no row of the aggregate, begins no transaction of its own and tracks nothing;
   it opens the file as the repository's reads do, so a command that reads after its own write reads that write. Tasks'
-  queries are the pattern each later module's read port follows.
+  queries are the pattern each later module's read port follows; Plans' `IPlanReads` and Goals'
+  `IGoalReads` and `IImpedimentReads` follow it.
 - **No façade.** A screen, an MCP tool and another module inject `ICommandHandler<,>` or
   `IQueryHandler<,>`. No service port sits in front of a handler. A screen that needs many
   handlers may take them as one parameter object, such as Work.UI's `TasksDesktopHandlers`,
@@ -240,9 +241,11 @@ A command or query that other code sends is declared in `.Contracts` instead (§
   or `Query` from its arguments and returns what the handler answers. The tool's name is its
   `Name` constant. A tool use case is named for the agent operation, such as `TransitionItem`
   for `transition`, so it sits beside the screen's `ChangeTaskStatus` until their responses
-  meet. Its handler answers the tool's payload and refuses with the `McpException` a session
-  reads. The wire records several tools share stay in `<Area>/Mcp/`, with the helpers their
-  handlers share.
+  meet; where the screens' use case already holds the operation's name, the tool's takes
+  `ForAgent`, as `CreateGoalForAgent` for `create_goal` beside `CreateGoal`. Its handler answers
+  the tool's payload and refuses with the `McpException` a session reads. The wire records
+  several tools share stay in `<Area>/Mcp/`, with the helpers their handlers share. An old tool
+  name still listed is a use case of its own, as `GetRoadmap` beside `GetPlannedWork`.
 
 Work's Tasks area is the pattern every later module follows:
 
@@ -322,6 +325,12 @@ SQLite, MCP, HTTP or file-system namespace.
   `IInboxOutsideWrites` raises `IInboxChangeSignal` for a write from outside its pane, and the
   Sessions module's `DeliveryRunWrites` raises `IDeliveryRunChangeSignal` for each run write. The
   pull keeps `ITaskChangeSignal.Suppress()`, so a merged replica is not heard as a local edit.
+  An aggregate that raises a domain event needs no signal: the plan's `PlanChanged` and the goal's
+  `GoalChanged` have one handler that raises the notice its readers re-read on, published in
+  `.Contracts` as `IPlanChangeNotice` and `IGoalChangeNotice`, and one that hands the change to the
+  sync loop, both after the commit; a pulled copy raises the notice alone, so it is never pushed
+  back. The impediment raises no event yet, so `IImpedimentChangeNotice` is still raised after
+  its save.
 
 Every module follows this but Sync.
 
@@ -472,8 +481,10 @@ result is not always a `Result`:
   `[Durable]` handler's outbox row ([ADR 0086 §6](0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#6-domain-events)).
   A handler's refusal becomes the command's `Failure`, or a `DomainEventRefusedException` for a
   handler that answers no `Result`, and the unit of work rolls back. A command in no unit of work
-  still has its events handled. A module registers its event handlers with
-  `services.AddEventHandlers(handlers => …)`.
+  still has its events handled. A command sent inside another leaves its events to the outer
+  command's step when it tracks into the outer's unit of work; one that begins its own, under an
+  outer command marked `[OutsideUnitOfWork]`, drains its own before that unit of work commits. A
+  module registers its event handlers with `services.AddEventHandlers(handlers => …)`.
 
 ### 13. The tests that hold the rules
 
@@ -501,15 +512,15 @@ architecture tests reference no project.
 | §5: no folder is named `DomainModels` | `No_folder_under_src_is_named_DomainModels` | — |
 | §8: no adapter type raises a module's change signal, in an `.Adapters` project or a folded module's adapter folder | `No_adapters_type_raises_a_module_signal`, `The_modules_still_raise_their_signals`, `The_scan_reads_a_folded_modules_adapter_folders_and_not_its_raisers` | `pilot-fold-work-adapters` added the folder form |
 | §5: every `dotnet` `tests` id in a chapter names a real test, by its namespace now | `tools/devbook/check-metadata.mjs` | `r2-test-namespaces` |
-| §6: a use-case class holds at most one handler, every Tasks tool is the nested `Tool` of a use case, a tool takes only its own use case's handler and publishes one tool, and a public `TaskItem` behaviour takes at most one data argument besides the clock, ids and services | `UseCaseFileTests` (`Backlog.Modules.Work.UnitTests`); four `TaskItem` behaviours are its written exceptions | `pilot-tasks-use-case-files`, for Tasks; each `wave3-*` step widens it to its module |
-| §6: a command handler's result type is its own, a bare `Result` or nothing, or a Sync contract; a use case published in `.Contracts` has its one `XHandler` in the module | `A_command_handlers_result_type_is_declared_in_its_use_case`, `A_published_use_case_has_its_one_handler_in_the_module` in `UseCaseFileTests`; `CreateItem` and `SetItemDevbookReferences`, which answer a wire record a query tool answers too, are its written exceptions | `pilot-tasks-drop-facades`, for Tasks; each `wave3-*` step widens it to its module |
-| §6: no query handler depends on a write repository or another query's handler, and each reads through its area's read port | `No_query_handler_depends_on_a_write_repository` in `UseCaseFileTests`; `SqliteTaskReadsTests` (`Backlog.Modules.Work.UnitTests`) compares each read with the aggregate loaded from the same rows | `pilot-tasks-queries-project`, for Tasks; each `wave3-*` step widens it to its module |
+| §6: in each of Work's areas, a handler sits directly in its area's namespace, a use-case class holds at most one handler, every tool is the nested `Tool` of a use case, a tool takes only its own use case's handler and publishes one tool, and a public behaviour of `TaskItem`, `RoadmapPlan`, `Goal` or `Impediment` takes at most one data argument besides the clock, ids and services | `UseCaseFileTests` (`Backlog.Modules.Work.UnitTests`), a theory over Tasks, Plans and Goals; five `TaskItem` behaviours and the plan's `AddImportedItem`, `ReviseFromImport` and `PlaceByImport` are its written exceptions | `pilot-tasks-use-case-files`, for Tasks; `wave3-work-plans-goals` widened it to Plans and Goals; each later `wave3-*` step widens it to its module |
+| §6: a command handler's result type is its own, a bare `Result` or nothing, or a Sync contract; a use case published in `.Contracts` has its one `XHandler` in the module | `A_command_handlers_result_type_is_declared_in_its_use_case`, `A_published_use_case_has_its_one_handler_in_the_module` in `UseCaseFileTests`; `CreateItem` and `SetItemDevbookReferences`, which answer a wire record a query tool answers too, and the eight goal and impediment tools that answer the `GoalPayload` or `ImpedimentPayload` every tool of theirs answers, are its written exceptions | `pilot-tasks-drop-facades`, for Tasks; `wave3-work-plans-goals` widened it to Plans and Goals; each later `wave3-*` step widens it to its module |
+| §6: no query handler depends on a write repository or another query's handler, and each reads through its area's read port, an `I…Reads` in the area | `No_query_handler_depends_on_a_write_repository` in `UseCaseFileTests`; `SqliteTaskReadsTests`, `SqlitePlanReadsTests`, `SqliteGoalReadsTests` and `SqliteImpedimentReadsTests` (`Backlog.Modules.Work.UnitTests`) compare each read with the aggregate loaded from the same rows | `pilot-tasks-queries-project`, for Tasks; `wave3-work-plans-goals` widened it to Plans and Goals; each later `wave3-*` step widens it to its module |
 | §6: every handler resolves, under each handler interface it implements, from its `Add<C>Module` | `ModuleHandlerRegistrationTests` (`Backlog.HostComposition.UnitTests`); Repositories' pull-request handlers are its written exception | — |
 | §11: Sync's client half references no module but Sync | `Sync_client_adapters_reference_no_module_but_sync` | — |
 | §11: `Backlog.Modules.Sync` references no `Infrastructure.*` | `A_module_references_neither_its_adapters_nor_a_technology` | Keeps holding for Sync after the folds |
 | §12: every handler resolves wrapped in its kind's pipeline, in this order | `ModuleHandlerRegistrationTests` | — |
 | §12: the unit-of-work step commits a success, rolls back a failure or an exception, and lets a nested command join | `UnitOfWorkStepTests` (`Backlog.SharedKernel.UnitTests`) | — |
-| §12: the events step hands each event on inside the unit of work, queues a durable handler's, and a refusal or a rollback drops them | `EventsStepTests` (`Backlog.SharedKernel.UnitTests`), `OutboxTests` (`Backlog.Infrastructure.Sqlite.UnitTests`) | — |
+| §12: the events step hands each event on inside the unit of work, queues a durable handler's, and a refusal or a rollback drops them; a nested command in a unit of work of its own hands its own on | `EventsStepTests` (`Backlog.SharedKernel.UnitTests`), `OutboxTests` (`Backlog.Infrastructure.Sqlite.UnitTests`) | `wave3-work-plans-goals` added the nested case |
 | §12: a validatable request is handled by a handler that answers a `Result` | `Every_validatable_request_is_handled_by_a_handler_that_answers_a_result` | — |
 
 The context names these tests use are the folder names under `src/Modules/`, so a new context is
@@ -575,6 +586,7 @@ covered with no change. An exception carries a written reason.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | §6 to §8 carried out for Work's Plans and Goals: each use case is one file in its area, its tool nested in it; `IRoadmapPlanning`, `IGoals`, `IImpediments` and `IStandUp` are deleted, and the use cases other code sends keep their `Command` or `Query` and `Response` in `Work.Contracts`; each query reads through `IPlanReads`, `IGoalReads` or `IImpedimentReads`, and loads no aggregate. The plan raises `PlanChanged`, which replaces its change signal; its handlers and the goal's raise the published `IPlanChangeNotice` and `IGoalChangeNotice` and push to sync after the commit. §12: a nested command in a unit of work of its own drains its own events. The published tool list is byte-identical. §13's Work rules are theories over the three areas. | Plan `backlog-solution-refactor`, entry `wave3-work-plans-goals` (proposals R11, R14, R15, R16, R22 and R25). |
 | 2026-12-21 | §6 piloted on Tasks: a query projects into its response. `ITaskReads` sits beside `ITaskRepository` and `SqliteTaskReads` beside the repository in `Tasks/Storage/`; the eleven Tasks query handlers take it and load no `TaskItem`, and the composing ones read it rather than another query's handler. `ListDisconnectedSources` and `ListDeletedLinkedSources` read a `Row` of their own. Each read answers what the aggregate answered, and `SqliteTaskReadsTests` holds it on the same rows. `Tasks/Features/README.md` is deleted. The published tool list is byte-identical. §13 gains the read-port rule. This is the read side every later module takes. | Plan `backlog-solution-refactor`, entry `pilot-tasks-queries-project` (proposals R25 and R7). |
 | 2026-12-21 | §6 and §7 piloted on Tasks, with no façade and no shared DTO: `ITaskItems`, `TaskItems`, `SavedTaskDto`, `ImportPlanResultDto` and `TaskItemMapper` are deleted, and Work.UI's `SelfAttributedTaskItems` with them. The nineteen use cases other code sends keep their `Command` or `Query` and `Response` in `Work.Contracts` and their `XHandler` in the module; screens, tools and other modules inject the handlers. `TaskItemDto` is `TaskView`, the one read record several contexts share. Linked-task sync, delete and restore answer a nested `Response`. The published tool list is byte-identical. §13 gains the result-type and published-handler rules. This is the shape every later module takes. | Plan `backlog-solution-refactor`, entry `pilot-tasks-drop-facades` (proposals R15 and R16). |
 | 2026-12-21 | §6 piloted on Tasks: each use case is one `public static class` in `Tasks/`, its `Features/` slice folders gone but for the README `pilot-tasks-queries-project` deletes, with `Command` or `Query` and `Handler` nested and their helpers in `Tasks/Services/`. `TrackerTools`, `WorkTools` and `EntrySessionTools` dissolve into thirteen agent-operation use cases, each a `Command` or `Query`, a `Response` where one tool alone answers it, a `Handler` and the `Tool` that only maps; the published tool list is byte-identical. §6 gains the rule for a tool and the folder pattern later modules follow; §13 gains `UseCaseFileTests`. | Plan `backlog-solution-refactor`, entry `pilot-tasks-use-case-files` (proposals R14 and R22). |

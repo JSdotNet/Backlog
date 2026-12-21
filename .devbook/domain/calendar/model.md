@@ -96,7 +96,7 @@ classDiagram
     class Tasks {
         <<context>>
     }
-    class RoadmapPlanning {
+    class Plans {
         <<context>>
     }
     class Events {
@@ -120,8 +120,8 @@ classDiagram
     EventsLayer --> CalendarEventsDto : holds
     Calendar --> ICalendarCapacity : reads a day's working hours
     ICalendarTasks ..> Tasks : answered over
-    ICalendarPlans ..> RoadmapPlanning : answered over
-    ICalendarCapacity ..> RoadmapPlanning : answered over
+    ICalendarPlans ..> Plans : answered over
+    ICalendarCapacity ..> Plans : answered over
     ICalendarEvents ..> Events : answered over
 ```
 
