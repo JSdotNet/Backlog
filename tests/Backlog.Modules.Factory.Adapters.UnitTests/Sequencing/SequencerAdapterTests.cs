@@ -197,6 +197,33 @@ public sealed class SequencerAdapterTests : IDisposable
     }
 
     [Fact]
+    public async Task The_branchs_gh_merge_base_is_the_target_before_its_upstream()
+    {
+        var workspace = new GitRunWorkspace(Git(new()
+        {
+            ["symbolic-ref --quiet --short HEAD"] = new(0, "plan-orchestrator/entry-3\n"),
+            ["config --get branch.plan-orchestrator/entry-3.gh-merge-base"] = new(0, "plan/orchestrator\n"),
+            ["rev-parse --abbrev-ref --symbolic-full-name @{upstream}"] = new(0, "origin/main\n"),
+            ["symbolic-ref --quiet --short refs/remotes/origin/HEAD"] = new(0, "origin/main\n"),
+        }));
+
+        Assert.Equal(new RunBranches("plan/orchestrator", "main"), await workspace.ReadBranchesAsync(_temp.Path, Cancellation));
+    }
+
+    [Fact]
+    public async Task A_branch_with_no_upstream_reads_its_gh_merge_base_as_the_target()
+    {
+        var workspace = new GitRunWorkspace(Git(new()
+        {
+            ["symbolic-ref --quiet --short HEAD"] = new(0, "orchestrator/fix-12\n"),
+            ["config --get branch.orchestrator/fix-12.gh-merge-base"] = new(0, "main\n"),
+            ["symbolic-ref --quiet --short refs/remotes/origin/HEAD"] = new(0, "origin/main\n"),
+        }));
+
+        Assert.Equal(new RunBranches("main", "main"), await workspace.ReadBranchesAsync(_temp.Path, Cancellation));
+    }
+
+    [Fact]
     public async Task The_change_set_is_the_branchs_diff_and_the_working_tree_with_both_names_of_a_rename()
     {
         var workspace = new GitRunWorkspace(Git(new()

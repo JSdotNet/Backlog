@@ -36,14 +36,20 @@ plugin.
 | §1 | Claims the worktree, tab and `backlog.worktree` label at a session's start | `orchestrator` skill (#2540) |
 | §1 | Works out the room left in code, and counts a resumed plan's children | `orchestrator` skill (#2667, #2714) |
 | §1 | Routes the questions a project manager passes up, and reports each tick | `orchestrator` skill |
+| §1 | Resumes a usage-limit stop under the account recorded at its start, and never a plan's child | `orchestrator` skill |
+| §1 | Labels a plan's child sessions with their worktree | `execute-plan` skill |
 | §2 | A grant bound to one repository, and the `project-manager` loop kind | App, `mcpServer.grants.projectManagers` (#2539, #2564) |
 | §2 | Steers, follows up blocked sessions, moves merged entries to Done | `project-manager` skill (#2549) |
 | §2 | Reviews pull requests with a verdict and a merge order | `project-manager` skill (#2558) |
 | §2 | Watches a plan's child sessions, a resumed plan's older ones included | `project-manager` skill (#2562, #2708, #2714) |
 | §2 | Releases finished work, except a worktree any Claude still runs in | `project-manager` skill (#2667, #2714) |
+| §2 | Releases `execute-plan`'s finished children under the same rules | `project-manager` and `execute-plan` skills |
 | §2 | The digest of every kind of record, earlier days included | App, the project manager's card (#2550, #2564, #2708) |
 | §3 | Holds questions and gates for one tick; refuses late answers and decisions | App (#2550, #2561, #2708) |
+| §3 | Holds the person's Personal Validation question for that tick, and asks it once if undecided | App |
 | §3 | Records a delegated approval, tied to the request the run started from | App (#2550, #2561) |
+| §3 | Matches a request that names the Claude Desktop session id | App |
+| §3 | Knows a herdr run's target branch from the merge base its starter writes | App, `orchestrator` and `execute-plan` skills |
 | §3 | Judges a gate in a fresh context | `project-manager` skill (#2558) |
 | §3 | Refuses an approval that fails a check Backlog can know itself | App, `decide_gate` (#2667) |
 | §3 | A plan's entries wait at their gates while a project manager is checked in | `execute-plan` skill (#2560) |
@@ -143,7 +149,10 @@ pull requests. It adds three duties:
     else, on a fixed brief built from the repository, the branch and its head commit alone, as
     ADR 0038 §6 builds a fixer's.
   - **A session stopped on a usage limit resumes** once that limit resets, in its own worktree and
-    tab, through the launcher's resume command. It resumes no session that ended any other way.
+    tab, through the launcher's resume command, under the account recorded at its start (§7). It
+    resumes no session that ended any other way, and no plan's child session: a child shares its
+    plan session's account and stops with it, and the plan session's own Resume reaches each live
+    child. Relaunching a child in a new tab would detach it from the plan's wait.
   - **A long-idle session is flagged** where no project manager has checked in for its repository:
     one with no transcript activity for 30 minutes reaches the person as a notification. Where
     one has, watching progress is the project manager's (§2).
@@ -151,8 +160,8 @@ pull requests. It adds three duties:
     tab and hands the session its worktree, so every container the session starts — Aspire
     `--isolated` runs and its devcontainer included — carries the label
     `backlog.worktree=<path>`. Volumes and networks carry no label: §2 releases them with
-    their containers and by name. The orchestrator releases nothing: that is the repository's
-    project manager's (§2).
+    their containers and by name. `execute-plan` hands each child session its worktree the same
+    way. The orchestrator releases nothing: that is the repository's project manager's (§2).
 - **Reporting.** It reports across projects: what started, what was held and why, what failed and
   what paused, read from Backlog. It warns early when the day's spend rate would reach the daily
   budget (§4) before the day ends.
@@ -196,7 +205,8 @@ person queues, by a click, and it starts no session. Each tick it:
    proposes a merge order. A verdict only advises: it approves, marks ready, merges and posts to
    GitHub nothing.
 8. **Moves** its repository's entries whose pull request merged to Done.
-9. **Releases** what its repository's finished sessions used, once a session's pull request merged
+9. **Releases** what its repository's finished sessions used, the orchestrator's sessions and
+   `execute-plan`'s child sessions alike, once a session's pull request merged
    or closed and its tab ended: the worktree, freeing its disk, and the tab. It also removes the
    Docker containers labelled with that worktree and their anonymous volumes — `docker compose
    down -v` where every container of the compose project carries the label, `docker rm -v` one
@@ -206,7 +216,8 @@ person queues, by a click, and it starts no session. Each tick it:
    warned about, never removed. It reads the kill switch and the limits by a check-in of its own
    when it releases, and releases nothing while the switch is on or they cannot be read. It never
    touches a resumed session until the orchestrator has recorded its new terminal. It keeps what
-   it released in its own state and only reads the orchestrator's. It skips a worktree with
+   it released in its own state and only reads the records the orchestrator and `execute-plan`
+   keep. It skips a worktree with
    uncommitted changes and says so, releases nothing of another repository's, and never runs
    `docker system prune`. Where no project manager has checked in for a repository, nothing of
    it is released: the worktree, its disk, its tab and its labelled resources stay until one
@@ -242,6 +253,10 @@ recorded as the project manager's. Once the hold ends the question or gate is th
 project manager's answer or decision after it is refused, saying to pass it on. With no project
 manager checked in, ADR 0041 applies unchanged and every gate is the person's.
 
+The person's notification asking to approve or revise a held Personal Validation waits with the
+gate. Backlog sends it once when the hold ends undecided, and never when the project manager
+decided the gate.
+
 **Queueing is the approval.** The person's click that queues a plan or a single entry approves
 that work: its entries, their acceptance criteria and its budget. Inside that approval the
 project manager approves a step's gate only when every check passes:
@@ -254,7 +269,8 @@ project manager approves a step's gate only when every check passes:
 
 The approval is recorded as delegated, naming the project manager and the queueing it rests on:
 the request the run was started from — the one whose session runs it, or for a plan's entry the
-plan request whose session still runs the plan, queued before the run started. An older request
+plan request whose session still runs the plan, queued before the run started. A request matches
+whether it names that session by its Claude Desktop id or its transcript id. An older request
 for the same entry approves no later run of it. A
 check that fails sends the gate to the person with the reason, and the session waits. Every
 fixer's gate, a decision record, a protected path, and a change of scope or budget go
@@ -288,6 +304,9 @@ Backlog holds the checks it can know itself. It refuses a project manager's `app
 | `sequencer.decision_record` | The change touches a decision record or chapter under `.devbook/` |
 | `sequencer.limit_reached` | The day's budget or the entry's cap is spent |
 | `sequencer.unread_fact` | One of these facts cannot be read, the sessions that worked on the run included |
+
+A herdr run's target branch, which the checks read, is the merge base its starter writes on the
+branch (`gh-merge-base`), else its upstream (ADR 0081 §1).
 
 If the pull request's checks are still running, or no pull request is open yet, the approval is
 refused with `sequencer.checks_pending`. The project manager tries again on its next tick, within
@@ -493,6 +512,7 @@ Negative:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-20 | §1: a session stopped on a usage limit resumes under the account recorded at its start, and the orchestrator resumes no plan's child, which the plan session's Resume reaches. §1 and §2: `execute-plan` labels its children with their worktree, and the project manager releases them from their own records under the same rules. §3: the person's Personal Validation question waits out the project manager's hold and is asked once if the hold ends undecided; a herdr run's target branch is the merge base its starter writes; a request naming the Claude Desktop session id matches. | Plan `orchestrator-pm-roles`'s fourth final check found approvals refused for an unknown target, the person asked during the hold, plan children never released, and a resume under the clone's current account. |
 | 2026-12-20 | §3 amended: a pull request whose Personal Validation a project manager approved leaves draft, and this repository's auto-merge workflow may merge it into `main` without the person. Every other merge stays the person's, and no agent merges. Status: this repository binds the sequencer and commits `.devbook/factory.json`, so gate approval is set up. | The person decided it, in their words "Start with auto-merge"; §3 sent every merge to the person, which an approved pull request leaving draft would have broken. Plan `orchestrator-pm-roles`, item `bind-backlog-sequencer`. |
 | 2026-12-20 | §3, proposed and built: a project manager decides Personal Validation alone, from an effective Assisted up. An `approval` gate, a notification `ask` and every gate at Manual go to the person without a hold, and its decision there is refused. Its approval is also refused when its own session worked on the run. | The delivery engine takes a delegated answer at that gate only, and leaves the judge's independence to Backlog (ADR 0081 §5). Plan `orchestrator-pm-roles`, item `send-delegated-approval`. |
 | 2026-12-20 | Status brought level with what landed: every section is built, by section and pull request, and what is not built or not proved is named. §2 points at ADR 0058 §4 for the tools a project manager's grant reaches, where it kept a shorter list. No decision changes. | The code entries of plan `orchestrator-pm-roles` left this record to one closing pass, item `close-devbook-status`. |

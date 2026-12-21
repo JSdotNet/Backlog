@@ -50,6 +50,7 @@
                           OnAddComment="@(OnAddComment.HasDelegate ? EventCallback.Factory.Create<MarkdownCommentStart>(this, AddRemarkAsync) : default)"
                           OnResolveComment="@OnResolveComment"
                           OnEditComment="@OnEditComment"
+                          OnReplyComment="@OnReplyComment"
                           OnDeleteComment="@OnDeleteComment"
                           OnRemoveResolvedComments="@OnRemoveResolvedComments" />
         </section>
@@ -223,6 +224,12 @@
 
     [Parameter]
     public EventCallback<MarkdownComment> OnEditComment { get; set; }
+
+    /// <summary>Raised with the remark's id and the trimmed text when a reader posts a
+    /// reply — see <c>MarkdownView.OnReplyComment</c>. None while the repository is
+    /// archived.</summary>
+    [Parameter]
+    public EventCallback<MarkdownCommentReplied> OnReplyComment { get; set; }
 
     [Parameter]
     public EventCallback<string> OnDeleteComment { get; set; }

@@ -1,8 +1,8 @@
 # backlog-herdr
 
 The herdr half of the Backlog tooling. Install it under herdr beside
-[`backlog-tools`](../backlog-tools/README.md), the shared plugin, which it declares as a
-dependency; Claude Desktop installs [`backlog-desktop`](../backlog-desktop/README.md); both may share one `~/.claude`.
+[`backlog-tools`](../backlog-tools/README.md), the shared plugin, which its four Backlog skills need;
+Claude Desktop installs [`backlog-desktop`](../backlog-desktop/README.md); both may share one `~/.claude`.
 
 It holds six skills, [`orchestrator`](#the-orchestrator), [`project-manager`](#the-project-manager), [`execute-plan`](#execute-plan), [`sequencer`](#the-sequencer), [`pr-walkthrough`](#pr-walkthrough) and [`pr-review`](#pr-review), beside the herdr layout and mods below,
 the `start-claude.ps1` launcher and the [pull-request hook](#pull-requests). It is the home of
@@ -14,9 +14,17 @@ never in `backlog-tools`.
 and `docs/herdr-reference/` the command list and API schema of the herdr versions it was
 measured against.
 
-The plugin ships both manifests: `.claude-plugin/plugin.json` for Claude Code, carrying the
-dependency on `backlog-tools`, and `.github/plugin/plugin.json` for GitHub Copilot, which lists
-the skills only — the hook is Claude Code's.
+The plugin ships both manifests: `.claude-plugin/plugin.json` for Claude Code and
+`.github/plugin/plugin.json` for GitHub Copilot, which lists the skills only — the hook is Claude
+Code's. Neither declares a dependency on `backlog-tools`: Claude Code refuses to load a plugin whose
+dependency is not installed, and the herdr IDE needs none of it. The mods, the layout, the launcher,
+the hooks, `pr-walkthrough` and `pr-review` work with `backlog-tools` not installed: the two review
+skills shape their reply per this plugin's own `resources/review-reply.md`, and the
+[Agents](#agents) rows of tend-brain and the Goal tracker, whose skills are `backlog-tools`', show
+only while it is installed. The four skills that stay with Backlog — `orchestrator`,
+`project-manager`, `execute-plan` and `sequencer` — read `backlog-tools`' resources as they run, so
+each says to install it and stops when it is missing. A mod still reads a repository's
+`.devbook/backlog-tools.json`, a file and not the plugin.
 
 ## A mod's grant on Backlog's listener
 
@@ -35,12 +43,12 @@ card draws it locked, and no agent can ask for it or be granted it.
 | Read the session queue and the answers waiting delivery | `list_session_requests`, `list_deliveries` |
 | Read session states | `list_sessions` |
 | Read delivery runs and their stages. No mod calls them: they read [the run files](#the-run-files); mods installed before 0.58.0 still do | `list_runs`, `get_run` |
-| Read devbook chapters, their notes and a record's workflow state; the last is asked by no mod since 0.57.0 | `devbook_list_contexts`, `devbook_list_chapters`, `devbook_read_chapter`, `devbook_list_notes`, `list_annotations`, `devbook_get_state` |
+| Read devbook chapters, their notes and a record's workflow state. No mod calls them: the Devbook tab reads git and [its own notes](#chapter-notes); mods installed before 0.59.0 still do | `devbook_list_contexts`, `devbook_list_chapters`, `devbook_read_chapter`, `devbook_list_notes`, `list_annotations`, `devbook_get_state` |
 | Read the needs-you list | `list_needs_you`: the open questions |
 | Read Backlog's repositories: owner/name, alias, clone folder, archived — never a token. No mod calls it: they read [the IDE's own list](#repositories); mods installed before 0.55.0 still do | `list_repositories` |
 | Answer a question | `answer_question`, as this desktop |
 | Start a session for a prompt entry | `start_session` |
-| Post a Devbook note | `devbook_post_note` |
+| Post a Devbook note. No mod calls it since 0.59.0 | `devbook_post_note` |
 | Pause or resume dispatching | `set_dispatch_paused` |
 | Read Backlog's limits on the agents: today's budget, the kill switch, the paused repositories | `get_agent_limits` |
 | Stop or release every orchestrating agent | `set_kill_switch` |
@@ -48,12 +56,20 @@ card draws it locked, and no agent can ask for it or be granted it.
 | Note a changed line for a session | `POST /change-notes`, for a Changes mod older than 0.54.0; no mod here calls it |
 
 `devbook_list_contexts`, `devbook_list_chapters` and `devbook_read_chapter` need a Backlog app newer
-than v0.1.172: an older one refuses them as `served under no scope`, so the Devbook tab shows no note counts and the
-`project-manager` skill reads no arc42 chapter until the app updates. The Devbook tab calls Backlog for its notes alone: its
-note counts, a chapter's notes and Post note.
+than v0.1.172: an older one refuses them as `served under no scope`, so the `project-manager` skill
+reads no arc42 chapter until the app updates. The Devbook tab calls Backlog for nothing.
 
 Every other tool, every route but `/mcp` and `/change-notes`, and `request_access` answer 403.
 `/change-notes` admits `herdr:mods` alone.
+
+This list is one of the two things the plugin still holds to Backlog's source, both in
+`tests/backlog-contract.test.mjs`: every tool a mod calls must be on the grant's list in
+`src/App/Backlog.Desktop.UI/Mcp/McpModAccess.cs`, and the `run-stages` fence language and its
+no-evidence words in `mods/backlog-notify/stages.js` must be the ones `RunStagesFence.cs` and
+`ValidationQuestions.cs` write. Both can break a mod when Backlog changes. The test reads Backlog
+from `BACKLOG_SOURCE`, else from the checkout the plugin sits in, and skips with neither.
+Everything else the plugin once copied from Backlog — its theme, its texts, the always-protected
+paths, its devbook test corpus — it owns and follows no Backlog file.
 
 **Obtaining a token.** The grant's id is a label, not a secret, recorded in the app's
 `settings.json` — `%LOCALAPPDATA%\Backlog\settings.json`, `Backlog.Debug` for a Debug build —
@@ -104,7 +120,7 @@ model turn.
 
 | Port operation | herdr |
 | --- | --- |
-| Start | `git worktree add -b herdr/<name> D:/worktrees/herdr/<repo>/<name>` in the clone folder, then `herdr-app do tab.new` with that folder, `argv` running `pwsh -NoExit -File start-claude.ps1 --backlog-unattended orchestrator --backlog-worktree <folder> --session-id <new id>` with the entry-session profile's flags ([Launch settings](#launch-settings); `--permission-mode auto` when none is set) and the `--config-dir` of the account chosen for the clone's `origin` repository ([Accounts](#accounts); none for Default), and the brief as `task` — a plan's brief, which the app writes for `/backlog-desktop:execute-plan`, as `/backlog-herdr:execute-plan` with the same tag and landing (`herdrBrief`), every other brief unchanged; the marker lets the session open its own pull request ([Pull requests](#pull-requests)), and `-NoExit` keeps the launcher's own shell, marked and on the same account, once Claude ends |
+| Start | `git worktree add -b herdr/<name> D:/worktrees/herdr/<repo>/<name>` in the clone folder, then `git config branch.herdr/<name>.gh-merge-base <default branch>`, the branch `origin/HEAD` names, which Backlog reads as the run's target (local ADR 0081 §1) and `gh pr create` as the base (a failed read or write is answered as `mergeBaseUnset`, and the start goes on), then `herdr-app do tab.new` with that folder, `argv` running `pwsh -NoExit -File start-claude.ps1 --backlog-unattended orchestrator --backlog-worktree <folder> --session-id <new id>` with the entry-session profile's flags ([Launch settings](#launch-settings); `--permission-mode auto` when none is set) and the `--config-dir` of the account chosen for the clone's `origin` repository ([Accounts](#accounts); none for Default), and the brief as `task` — a plan's brief, which the app writes for `/backlog-desktop:execute-plan`, as `/backlog-herdr:execute-plan` with the same tag and landing (`herdrBrief`), every other brief unchanged; the marker lets the session open its own pull request ([Pull requests](#pull-requests)), and `-NoExit` keeps the launcher's own shell, marked and on the same account, once Claude ends |
 | Report id | that new id — Claude's transcript id, the one its `link_session` carries |
 | List | `hc ls --json --all`: the sessions started here by transcript id, and the person's own Claude terminals by address |
 | Read state | the terminal's status: `working` working, `blocked` waiting, `idle` or `done` idle; a live terminal that has not reported yet working |
@@ -116,7 +132,8 @@ started — the `--outlive-parent` semantics, without the flag only `hc run` tak
 recorded against its request and transcript id in `~/.config/herdr-app/backlog/orchestrator-sessions.json`,
 and its terminal is labelled `claude.session=<id>` and `backlog.request=<id>`, so an answer for
 the transcript id the session linked reaches its tab. Once the Agents tab lists an account, a start
-also records the account it runs under and why; `dispatch` and `mend` answer both as `account` and
+also records the account it runs under and why, with its config folder, a Default chosen on purpose
+and its plugin-cache file, so a resume runs under the same account; `dispatch` and `mend` answer both as `account` and
 `accountReason`, and the tick report adds an `Accounts:` line. With none, all three read as before. `BACKLOG_HERDR_WORKTREES` moves the
 worktree root. Run it or `dispatch-sessions` on a machine, never both: they claim under one
 dispatcher name.
@@ -157,8 +174,8 @@ paused repositories again from `list_session_requests`.
 | Sessions at once | `sessions`, 10 by default, passed as `--sessions <n>`, counts entries, plans, fixers and the working child sessions of the plans it started — the `hc ls` rows whose `parent` is a plan's terminal, or one it was resumed away from (`herdr-call.mjs count`'s `children`) — so a wide plan holds single entries back. `herdr-call.mjs room` answers the room left (`roomLeft`: `sessions` less the working sessions — the check-in's `capacity` figure plus this tick's starts, else the host's — the working fixers and the children; none on `hasRoom: false`); `dispatch` answers `no-room` without it, and `red`, `resume` and `mend` start no more than it, a given `[max]` only lowering it |
 | Plans at once | `plans`, 2 by default, passed as `--plans <n>`: a plan request answers `held` with `hold: "plans"`, `all: false`, while that many plan sessions it started run; an entry request still starts |
 | A red default branch | `herdr-call.mjs red <folder> [max]`, per mend folder before the queue, reads the head of the default branch's check runs and statuses. Red — one settled red, none running — is kept in `orchestrator-red.json` (two hours at most), and every later start of that repository answers `held` with `hold: "red-branch"`, its bot pull requests' fixers too, until a read finds it green. The branch's own fixer, `CI fix <owner/name>@<branch> <commit>`, starts ahead of the queue on a fixed brief from the repository, the branch and the commit alone; at most two per commit, held only by Backlog's kill switch, budget and pause |
-| A merge leaves pull requests behind | `herdr-call.mjs mend <folder> [max]`, after the red bot pull requests and with the room they left, lists the open pull requests on the default branch, the repository's own (never a fork's), drafts included, that GitHub reads `BEHIND` or in conflict. Each gets an update fixer, `Update <owner/name>#<number>`, on a fixed brief from the repository, the number and the head commit alone that runs `delivery:update-pr-branch` on its branch, pushes there and stops at Personal Validation for the person: taken in the merge order the project manager last reported (each `pm-call.mjs verdict` records it in Backlog's digest; `mend` reads the newest of the last week's with `list_digest`), the rest oldest first. One with its update fixer or a red pull request's fixer still open is `fixing`; one whose branch a working session of the orchestrator has checked out, or that is recorded against a session it started — its worktree had it checked out at a mend, working or parked at Personal Validation — until that session's tab ends, is `watched`; and two at one head of the default branch `gave-up` until the next merge. Held by the fixers' limits, a red default branch included; counted among `count`'s `fixers`; recorded as a fixer, so its gate goes to the person |
-| A usage limit | `herdr-call.mjs resume [max]` reads the transcript of each session it started (`<config dir>/projects/<folder>/<id>.jsonl`). One that ends on Claude Code's usage-limit message waits until the reset it names — a unix time, or an hour in a named zone — else five hours; then it is relaunched in a new tab on its worktree through `start-claude.ps1 --resume <id>`, its account and marker kept, or, while Claude still runs in its tab, sent one fixed line to carry on. A resume is a start under Backlog's kill switch, budget and pause, and the session counts as no failed one |
+| A merge leaves pull requests behind | `herdr-call.mjs mend <folder> [max]`, after the red bot pull requests and with the room they left, lists the open pull requests on the default branch, the repository's own (never a fork's), drafts included, that are behind the default branch's head by GitHub's compare (`gh api repos/<owner>/<name>/compare/<base head>...<head> --jq .behind_by`, whatever the merge state says; a failed compare reads not behind until the next mend), that GitHub reads `BEHIND`, or that are in conflict. Each gets an update fixer, `Update <owner/name>#<number>`, on a fixed brief from the repository, the number and the head commit alone that runs `delivery:update-pr-branch` on its branch, pushes there and stops at Personal Validation for the person: taken in the merge order the project manager last reported (each `pm-call.mjs verdict` records it in Backlog's digest; `mend` reads the newest of the last week's with `list_digest`), the rest oldest first. One with its update fixer or a red pull request's fixer still open is `fixing`; one whose branch a working session of the orchestrator has checked out, or that is recorded against a session it started in the same repository — its worktree had it checked out at a mend, working or parked at Personal Validation — until that session's tab ends, is `watched`; a row that names no repository still watches; and two at one head of the default branch `gave-up` until the next merge. Held by the fixers' limits, a red default branch included; counted among `count`'s `fixers`; recorded as a fixer, so its gate goes to the person |
+| A usage limit | `herdr-call.mjs resume [max]` reads the transcript of each session it started (`<config dir>/projects/<folder>/<id>.jsonl`). One that ends on Claude Code's usage-limit message waits until the reset it names — a unix time, or an hour in a named zone — else five hours; then it is relaunched in a new tab on its worktree through `start-claude.ps1 --resume <id>`, its marker kept and under the account recorded at its start, not the clone's current one (a record from before accounts were kept resumes as before), or, while Claude still runs in its tab, sent one fixed line to carry on. A resume is a start under Backlog's kill switch, budget and pause, and the session counts as no failed one. A plan's child sessions are not in these records: the plan session stops on the same limit, and its own Resume reaches each live child (local ADR 0080 §1) |
 | Liveness | `herdr-call.mjs idle [minutes]` lists the running sessions with no transcript activity for 30 minutes that wait on no question, in a repository whose project manager has not ticked in 40 minutes (its heartbeat in `~/.config/herdr-app/backlog/project-manager/checked-in/`); the skill `notify`s the person once per idle spell and never stops one |
 | A question passed up | Answered in its inbox file (below) |
 | Each tick | `herdr-call.mjs report`: a few lines, the turn's last message in the orchestrator's own tab — the limits with a budget forecast from the day's spend rate (when it runs out at this pace, or how much of it the day spends), a red branch, the queue and its holds, answers, resumes and the next reset, fixers, questions, idle sessions and sessions ended in a row |
@@ -187,7 +204,7 @@ person queues, and the orchestrator starts — and reads the repository's goals 
 | Answers a waiting question of one of its sessions that the entry, its plan and the chapters settle; Backlog hands the answer to the session (local ADR 0041 §3) | `list_needs_you`, `answer_question` |
 | Passes a question that crosses projects — the budget, a cap, capacity, a paused repository, another repository its machine works in — up to the orchestrator as one file in its inbox, in the shape above; next tick it answers the session with the orchestrator's answer, or notifies the person with its reason, and removes the file | `orchestrator-inbox/<id>.json`, `answer_question`, `notify` |
 | Leaves a question it cannot settle to the person, on the top bar's bell (`backlog-topbar`) and in Notifications (`backlog-notify`) where it already waits | — |
-| Decides each Personal Validation gate Backlog holds for it for one tick (local ADR 0080 §3); Backlog holds no other gate for it, since the delivery engine takes a delegated answer there alone. A gate with no queue approval — every fixer's, any run the person did not queue — goes to the person unjudged. Any other passes the scripted checks first: no protected path (the app stand-in's always-protected list and the `protected` argument's globs) and no decision record or devbook chapter touched against the branch the run targets, its pull request's checks green or else the run's Review, Build & Test and Verify done, today's budget not spent and the entry's spend under its cap; its head commit is read again before the approval goes out. Then a judge in a fresh context — a sub-agent on `gateModel`, or `gateProvider`'s own command line, by `assets/gate-judge.md` — reads the entry, its plan, the diff and its evidence. `facts` and `decide` take `--gate-provider` and `--gate-model`; with neither the judge runs on this session's, and `decide` passes `decide_gate` the provider and model that judged it — the settings, else the judge's own report. It approves through `decide_gate` only when every check passed and the judge found it in scope, with its evidence, and approved; anything else, or a refusal from Backlog, it passes to the person with every reason. It never revises or declines a gate | `list_held_gates`, `get_run`, `git`, `gh pr list`, `decide_gate`, `notify` |
+| Decides each Personal Validation gate Backlog holds for it for one tick (local ADR 0080 §3); Backlog holds no other gate for it, since the delivery engine takes a delegated answer there alone. A gate with no queue approval — every fixer's, any run the person did not queue — goes to the person unjudged. Any other passes the scripted checks first: no protected path (the always-protected list, first copied from the app stand-in's and the `protected` argument's globs) and no decision record or devbook chapter touched against the branch the run targets, its pull request's checks green or else the run's Review, Build & Test and Verify done, today's budget not spent and the entry's spend under its cap; its head commit is read again before the approval goes out. Then a judge in a fresh context — a sub-agent on `gateModel`, or `gateProvider`'s own command line, by `assets/gate-judge.md` — reads the entry, its plan, the diff and its evidence. `facts` and `decide` take `--gate-provider` and `--gate-model`; with neither the judge runs on this session's, and `decide` passes `decide_gate` the provider and model that judged it — the settings, else the judge's own report. It approves through `decide_gate` only when every check passed and the judge found it in scope, with its evidence, and approved; anything else, or a refusal from Backlog, it passes to the person with every reason. It never revises or declines a gate | `list_held_gates`, `get_run`, `git`, `gh pr list`, `decide_gate`, `notify` |
 | Watches the sessions the orchestrator started for its repository, fixers included, and the herdr children of a plan session it started there — the entry sessions `execute-plan` runs under the plan's tab, or under one the plan was resumed away from, each whose worktree is in that repository — never a person's own: one with no transcript activity for `stall` minutes (30), or whose run passed one stage three times, is stuck. It reads the run, the entry and the plan and sends one message — a nudge, a fact from the entry or plan, a review finding to look at — to the terminal labelled `claude.session=<id>`, never `--force`, once per stuck spell. A steer never answers a gate, stops a session, changes its brief or runs a command | `list_sessions`, `list_runs`, `get_run`, `hc ls`, `hc get`, `git remote`, `hc send` |
 | Follows up a run of one of those sessions, a plan's children included, that ended `blocked`: notifies the person once with why and a proposal to retry, split or drop; the person decides | `get_run`, `notify` |
 | Reviews, read only, each open pull request of its repository at a new head commit: its fit to its entry and plan, its readiness — checks, behind its base, conflicts, open review threads — and the open pull requests whose files it overlaps. One verdict per head commit — `ready`, `fix` or `hold`, a `ready` refused for a draft, while GitHub disagrees or while the review threads are unread — recorded against the entry `find_item` names for it as a note — held and handed back until `noted` — and the order to merge in: a stacked parent and an earlier overlapping pull request first, then ready before fix before hold. It never posts to GitHub, approves, marks ready or merges | `gh pr list`, `gh api graphql` (review threads), `gh pr view`, `gh pr diff`, `find_item`, `comment` |
@@ -211,9 +228,12 @@ repository and never merges.
 
 ### Release
 
-Each tick `pm-call.mjs release <owner/name>` looks at every session the orchestrator started for its
-repository — a request's or a fixer's, read from `orchestrator-sessions.json`, which it never
-writes — that it has not released yet (local ADR 0080 §2 item 9). One whose tab ended (its
+Each tick `pm-call.mjs release <owner/name>` looks at every session started for its repository
+that it has not released yet: a request's or a fixer's, read from `orchestrator-sessions.json`, and
+an `execute-plan` child, read from `plan-children.json`. It never writes either file. A
+`plan-children.json` that does not parse is said on stderr, and the orchestrator's sessions are still
+released. A child is released under the same rules below, through `git -C` on the clone it belongs
+to, so it outlives the plan session's own worktree (local ADR 0080 §2 item 9). One whose tab ended (its
 terminal gone, finished or back to a bare shell) and whose pull request merged or closed — the
 newest `gh pr list --head` finds on the branch its worktree has checked out, else on its `herdr/`
 branch — goes through the herdr adapter's Clean Up above; a session still running, or whose pull
@@ -255,7 +275,7 @@ starts runs this skill, not `backlog-desktop`'s, both installed in one `~/.claud
 
 | | herdr |
 | --- | --- |
-| Start | `assets/children-call.mjs start`: the entry branch's worktree under `D:/worktrees/herdr/<repo>/` (`BACKLOG_HERDR_WORKTREES` moves it), then `hc run --bg --keep` from the plan's terminal running `start-claude.ps1 --backlog-unattended plan --session-id <new id>`, the entry-session profile's flags ([Launch settings](#launch-settings); `--permission-mode auto` when none is set), the `--config-dir` of the plan repository's account, else of the account the plan session runs under, else the entry sessions' ([Accounts](#accounts)), and `<brief>`; its answer names the `account` and `accountReason`; the marker lets the child open its own pull request ([Pull requests](#pull-requests)) |
+| Start | `assets/children-call.mjs start`: the entry branch's worktree under `D:/worktrees/herdr/<repo>/` (`BACKLOG_HERDR_WORKTREES` moves it), then `hc run --bg --keep` from the plan's terminal running `start-claude.ps1 --backlog-unattended plan --session-id <new id>`, the entry-session profile's flags ([Launch settings](#launch-settings); `--permission-mode auto` when none is set), `--backlog-worktree <folder>` when the launcher takes it ([Claim](#claim)), the `--config-dir` of the plan repository's account, else of the account the plan session runs under, else the entry sessions' ([Accounts](#accounts)), and `<brief>`; its answer names the `account` and `accountReason`. A newly cut branch gets `gh-merge-base` set to the branch it was cut from, `plan/<slug>` or a stacked parent, without `origin/`; an existing branch keeps its own. Each child started is recorded in `~/.config/herdr-app/backlog/plan-children.json`, with its clone, worktree, branch, entry, terminal and account, for the project manager's [Release](#release); the marker lets the child open its own pull request ([Pull requests](#pull-requests)) |
 | Tab | labels `herdr.space` (the plan tab's own) and `herdr.tab` (a new one), so the child shows as its own tab under the plan, then `herdr-app do tab.rename` names that tab `<n> - <Title>`, cut to 60 characters, so the sidebar shows the plan's numbering rather than herdr's tab counter (herdr-app refuses a tab it has not seen yet, so the rename is tried up to five times a second apart, each try bounded to 10 seconds; a failed rename leaves the number, answered as `tabNamed: false`, and the start goes on); `backlog.entry` and `claude.session` say which entry and conversation |
 | Wait | `hc wait --children any`, which answers on a child's news — a turn ended, it blocked, failed or exited — instead of polling; herdr also types a note into the plan session when a child blocks, fails or exits. A plan session resumed in a new tab still lists the children it started before (`children-call.mjs children`, through the orchestrator's record), and waits on those with `hc wait <parent> --children any`, the terminal they were started under |
 | Read, steer | `hc read`, `hc send` (never `--force`: a blocked child waits on the person) |
@@ -277,8 +297,9 @@ operation — `get_configuration`, `start_run`, `next_step`, `complete_step`, `w
 answers inside a flow already past the delivery gate, so it is no flow.
 
 herdr has no request/response transport into a session (`hc send` only types), so the provider is
-Backlog itself, reached while the repository's [project manager](#the-project-manager) holds the
-gates. `assets/sequencer-call.mjs <operation> @<args.json>` sends the operation as a `tools/call`
+Backlog itself. Starting a run needs the repository's [project manager](#the-project-manager) to hold
+the gates; an operation on a run Backlog already holds is relayed whatever its heartbeat (local
+ADR 0081 §8). `assets/sequencer-call.mjs <operation> @<args.json>` sends the operation as a `tools/call`
 of the same name and arguments to the app's loopback listener under its "Backlog delivery" grant
 (`mcpServer.grants.delivery`, which holds `factory:sequence`), its token through
 `hooks/backlog-grant.mjs`, and prints Backlog's answer verbatim, plain JSON or server-sent events.
@@ -287,7 +308,8 @@ of the same name and arguments to the app's loopback listener under its "Backlog
 
 | Case | Answer |
 | --- | --- |
-| No project manager heartbeat for the repository in the last 40 minutes (`managerOf`, read through `skills/execute-plan/assets/manager-heartbeats.mjs`) | `{ "unavailable": true, "reason" }`, exit 0 |
+| `get_configuration` or `start_run` with no project manager heartbeat for the repository in the last 40 minutes (`managerOf`, read through `skills/execute-plan/assets/manager-heartbeats.mjs`) | `{ "unavailable": true, "reason" }`, exit 0 |
+| `next_step`, `complete_step`, `wait_gate` or `decide_gate`, whatever the heartbeat | Backlog's answer |
 | No delivery grant in `settings.json` (`BACKLOG_MCP_TOKEN` is not a fallback here), or no headers helper | unavailable |
 | Backlog not listening, dropping the answer, timed out, answering 401, 403 or any other non-2xx status, or a listener that answers no JSON-RPC | unavailable |
 | A JSON-RPC error or a tool result marked `isError` | the tool's error on stderr, exit 1 — never unavailable |
@@ -504,21 +526,27 @@ clone's diff.
 
 A click on a line of a session's uncommitted diff opens a note editor: the line, the side when a split
 row has two, and the note. The mod keeps its notes itself: it needs neither the Backlog app nor a
-GitHub remote, only `node`. **Save note** adds it to one file, outside every repository:
+GitHub remote, only `node`. **Save note** adds it to one file, outside every repository, which also
+holds the notes the [Devbook tab](#chapter-notes) leaves on a chapter:
 
 ```text
 <herdr app home>/backlog/change-notes.json
-  [{ id, repository, worktree, branch, head, path, side: "old" | "new", line, quote, body,
-     terminal, session, entry, createdAt, sentAt, state: "open" | "resolved", resolvedAt }]
+  [{ id, kind?, repository, worktree, branch, head, path, side, line, section?, heading?, quote,
+     body, terminal, session, entry, createdAt, sentAt, state: "open" | "resolved", resolvedAt }]
 ```
 
-`head` is the commit the diff was read at and `quote` the line's text. The file is changed only
-through the mod's `change-notes.mjs`, with the lock and rename of [pr-walkthrough](#pr-walkthrough)'s
-`remarks-store.mjs`, copied byte for byte. Every open note is kept, and the last 200 resolved ones.
+A note on a line has no `kind`, as every note kept before 0.59.0, `side` `"old"` or `"new"` and a
+`line`; `head` is the commit the diff was read at and `quote` the line's text. A note on a chapter
+has `kind: "chapter"`, `side` and `line` null, `section` its heading's slug and `heading` its text
+(both null for the chapter as a whole), and `quote` the words it was left on. Each tab lists its own
+kind. The file is changed only through the mod's `change-notes.mjs`, with the lock and rename of
+[pr-walkthrough](#pr-walkthrough)'s `remarks-store.mjs`, copied byte for byte. Every open note is
+kept, and the last 200 resolved ones.
 
 | `node change-notes.mjs` | Does |
 | --- | --- |
 | `add` | keeps a note; refuses a path outside the repository, a line under 1, a side not `new` or `old`, and an empty note or one over 8000 characters |
+| `add --kind chapter` | keeps a note on a chapter, at `--section <slug>` (with `--heading`) or the chapter as a whole; refuses a section that is no heading's slug |
 | `read --id <id>` | prints the note as JSON |
 | `sent --id <id>` | marks it sent |
 | `resolve --id <id>` | marks it resolved |
@@ -534,7 +562,8 @@ In the branch part a click on a changed line keeps upstream's review notes, copi
 clipboard, instead.
 
 The model is `changes.js` and `change-notes.js`, each held by its test file; `CHANGES.md` lists
-what differs from upstream.
+what differs from upstream. `backlog-devbook` carries a copy of `change-notes.js`, byte for byte,
+held by `tests/shared-copies.test.mjs`.
 
 ## The chat
 
@@ -784,9 +813,8 @@ desktop app does, from the Markdown in the session's worktree (its pane's folder
 terminal's), and draws it as soon as it opens. Its tab is drawn while *This session* lists a
 chapter for any reason — Referenced, Changed or Noted, or, for a project manager, read by it
 (`session-list.js` `hasContent`) — and, for a question,
-when its evidence names the devbook. With no folder known it says so rather than waiting, and
-every Backlog read gives up after 20 seconds (timed with `cx.sleep`: herdr has no `setTimeout`),
-so one that hangs never stops the next read. Parsing the chapters and their delivery states runs
+when its evidence names the devbook. With no folder known it says so rather than waiting. It calls
+the Backlog app for nothing; where the app is installed, its links open it. Parsing the chapters and their delivery states runs
 in slices of 10 ms: herdr stops a script turn that runs too long, and a whole devbook in one turn
 is more than that; a read still busy after two minutes was stopped, and the next tick starts again.
 
@@ -803,14 +831,15 @@ lists arc42 chapters 1, 2 and 10, the ones it reads.
 | States | the filter's popover: Built, Building, Planned and Drift toggles with their counts; a state toggled off is struck through and its chapters, requirements and invariants leave the list | the delivery states below |
 | This session | a 30 px strip under the bar: a teal dot, "This session", the session's name and its entry's title and how many chapters relate, and an "Only these" toggle that narrows the list to them. Pressed, it unfolds into each chapter related to the session with an 8 px dot in its sync verdict's ink — the header badge's verdict, none when it has none — and a chip per reason | see below |
 | Body | one region under the strip, its scrollbar always drawn: the picked area's list; an open chapter, under a back bar that returns to the area; the C4 view; or Quality's proof per boundary | — |
-| List | the picked area's subfolders and chapters, the domain by context, then by aggregate (Task: Domain, Model, Invariants, Features, Requirements); arc42 holds its C4 chapters and its quality chapter, ADR its decision records; each row with its kind tag, its status in the desktop's word and tone, a 64 px built/building bar with `built/total` on a requirement or invariant row and on a closed group, its open notes, and a 7 px teal dot on a chapter related to the session and on each group holding one | `git -C <worktree> ls-files .devbook` (tracked and untracked, ignored files left out), the picked area's chapters read with `readTextFile`; read again every 30 seconds, after a note is posted and when another area is picked |
+| List | the picked area's subfolders and chapters, the domain by context, then by aggregate (Task: Domain, Model, Invariants, Features, Requirements); arc42 holds its C4 chapters and its quality chapter, ADR its decision records; each row with its kind tag, its status in the desktop's word and tone, a 64 px built/building bar with `built/total` on a requirement or invariant row and on a closed group, its open notes, and a 7 px teal dot on a chapter related to the session and on each group holding one | `git -C <worktree> ls-files .devbook` (tracked and untracked, ignored files left out), the picked area's chapters read with `readTextFile`; read again every 30 seconds and when another area is picked |
 | Quality | the desktop's Quality tab: a boundary picker — Architecture, then each bounded context, each with how many of its claims block the next testing level — over the boundary's proof: the trace's commit, run and testing level, the blocking count, the testing-level ladder, a bar per kind of claim by highest linked level, its shape, then its claims grouped by the first flag that blocks them, each row with its level chips, proof mark and level-tagged flags. A claim opens its chapter's Requirement view at that rule, its card shown | the latest `trace.json` on `origin/evidence/main` (else `evidence/main`), `git show` from the session's checkout; the domain requirements and invariants files and arc42 10 with `readTextFile`; `mods/backlog-devbook/quality-proof.js` ports `Backlog.Modules.Devbook/Quality`, held by `quality-proof.test.mjs`; an untraced claim carries no `no run` or `stale run` flag, since herdr has no scenario catalog to check runs against |
-| Notes | each chapter's open notes, the default branch's; in the reading pane, each section's too — see below | `devbook_list_chapters`; a section's with `devbook_list_notes`; the only Backlog calls the tab makes, beside Post note |
+| Notes | each chapter's open notes, left from any worktree of the repository; in the reading pane, each section's too — see [Chapter notes](#chapter-notes) | `<herdr app home>/backlog/change-notes.json`, read every 2 seconds and at once after a note is saved or sent |
 | Chapter header | the chapter's path in mono 11 px, its kind tag and title, then a chip row: its status, its sync verdict, the session's reasons and its open notes — see below | the chapter's own `meta`, the verdicts, "This session" and the note counts |
 | Chapter | the chosen chapter's body as Markdown, selectable, below the title and `meta` block the header draws; above it, a "changed here" mark for each heading the session's worktree added or renamed | `readTextFile` from the worktree, else `git cat-file blob` from the default branch, into `TextView.markdown`; the headings against `git show <merge-base>:<path>`, a renamed chapter's at its old path |
-| Links | LINKS at the chapter's foot: a chip per C4 element, citing decision, related and depends-on chapter and referencing entry, then Open in Backlog — see below | the tree's chapter models, the open entries of the sessions in herdr and the session's |
-| Note box | opens on a selection; Post note sends the selected words quoted, then the note, to the section the selection starts in. Notes land on the default branch, so the box first checks that address against the chapter's copy where the worktree's HEAD left the default branch, whenever the worktree's text differs from it — committed, uncommitted or unpushed, whatever *This session* lists (`note-target.js` `defaultCopy`): a chapter new on the branch, or a section whose heading that copy lacks, says so in the box before Post note, and the note goes to the nearest enclosing heading the copy has, else to the chapter; a renamed chapter's note goes to its path there | `devbook_post_note`, kind `comment`, with the session's `sessionId`; the address against `git show <merge-base>:<path>` |
-| Footer | the repository, where the list was read — `worktree <folder>`, or `Default branch · origin/main as of <date time>`, when the remote's branch last moved here — and whether notes reach Backlog: `no notes: Backlog does not answer` when its last call failed, `no notes: Backlog is not set up here` without the app, which also draws no note box | the reflog of `refs/remotes/origin/<branch>` |
+| Links | LINKS at the chapter's foot: a chip per C4 element, citing decision, related and depends-on chapter and referencing entry, then Open in Backlog — see below | the tree's chapter models, the open entries of the sessions in herdr and the session's; an entry chip and Open in Backlog only where the Backlog app is installed: its `settings.json` is in `%LOCALAPPDATA%\Backlog` or `Backlog.Debug` (`backlog-app.js`) |
+| Note box | opens on a selection while the tab follows a session in a worktree; it names the section the selection starts in, and Save note keeps the note for that session — see [Chapter notes](#chapter-notes) | `change-notes.mjs add --kind chapter` |
+| Notes bar | over the footer, while the session followed has chapter notes: each note's words and place, with Send to session, then *Sent* or *Resolved*; a click on the place opens its chapter | the same file |
+| Footer | the repository and where the list was read — `worktree <folder>`, or `Default branch · origin/main as of <date time>`, when the remote's branch last moved here | the reflog of `refs/remotes/origin/<branch>` |
 
 What reaches across areas — a decision record's touches, the quality chapter's journeys, the C4
 view's DOCUMENTED BY and the LINKS row's reverse scan — reads every chapter of the worktree on its
@@ -824,7 +853,7 @@ fetched, never newer. The footer says `Default branch` and when that ref last mo
 `.devbook/` folder there, and the tab says so in place of the list. Only `.devbook/` is read,
 not a root-level legacy folder. `mods/backlog-devbook/default-branch.js` holds it, held by
 `default-branch.test.mjs`. The repository is the worktree's GitHub `origin`; a worktree without
-one still draws its devbook but takes no note.
+one still draws its devbook and takes notes, counted for that worktree alone.
 
 A chapter is related to the session for any of three reasons, each a chip in its own colour; one
 the session only read is not:
@@ -833,24 +862,18 @@ the session only read is not:
 | --- | --- | --- |
 | Referenced | the session's Backlog entry names it in its Devbook references, a `#brain:` one never | `#F2C14E` |
 | Changed | the worktree changes it against where it left the default branch: `git diff --name-status -M <merge-base> -- .devbook` (committed or not) and `git ls-files --others --exclude-standard -- .devbook`, the merge base taken with `origin/HEAD`, else `origin/main`; with no merge base, the untracked files alone | `#7FD1C1` |
-| Noted | an open note on it was posted with this session's id | `#F0A868` |
+| Noted | an open note on it was left for this session | `#F0A868` |
 
 The entry is the one the session's transcript names, by its `link_session` call, else a pasted
 `entry` marker with the title on the line under it; its title, status and Devbook references are
 those its `read_item`, `transition` and `set_devbook_references` calls last answered, so the tab
 never asks Backlog for it. `mods/backlog-devbook/session-facts.js` folds each transcript, held by
 `session-facts.test.mjs`. The session is the
-terminal's `claude.session` label, else the Claude in its process tree. A note carries the
-session's id when the session posted it — its `devbook_post_note` calls and the ids they answered,
-read off its transcript — or when this tab posted it, which passes `sessionId` and records the
-note's id in `<appHome>/backlog/devbook-session-notes.json`, since `devbook_list_notes` answers no
-session id; either counts while `devbook_list_notes` lists it open. The list is read just after
-the tree, then every 30 seconds and after a note is posted — each tick while a long transcript is
-still being read, 4 MB at a time — and the open chapter and its marks are read again with it. A
-Backlog that does not answer leaves the list as it is; the footer says notes are down, and the
-Noted and note counts wait for it. Entry and chapter text is drawn as text, never run.
-`mods/backlog-devbook/backlog-notes.js` holds every Backlog call the tab makes, held by
-`backlog-notes.test.mjs`. `mods/backlog-devbook/session-list.js` holds the
+terminal's `claude.session` label, else the Claude in its process tree. The list is read just after
+the tree, then every 30 seconds and after a note is saved, sent or resolved — each tick while a
+long transcript is still being read, 4 MB at a time — and the open chapter and its marks are read
+again with it. Entry and chapter text is drawn as text, never run.
+`mods/backlog-devbook/session-list.js` holds the
 reasons and each row's verdict dot (`rowVerdict`, the header's `chapterVerdict` in `verdictTones`'
 ink), held by `session-list.test.mjs`; `claude-session.js` finds the session and its transcript.
 
@@ -862,15 +885,33 @@ other kind reads as Markdown. In the arc42 view and in Markdown, Mermaid sequenc
 draw in place of their source, and class diagrams outside a model chapter (the Diagram artboard,
 below).
 
-A section with open notes on the default branch carries their count in the orange badge the tree
-row carries for the whole chapter: in Markdown, the body is drawn a section at a time from each such
-heading, the heading as a row at its level's size with the badge beside it and the words under it
-still selectable Markdown; in the arc42 view, on its row of IN THIS CHAPTER. The counts are a
-section's open notes, a note on the chapter as a whole counting for none, asked with
-`devbook_list_notes` when the chapter opens and with each re-read, only of a chapter the tree counts
-notes on or one the branch renamed, whose notes are at its default-branch path.
-`mods/backlog-devbook/section-notes.js` counts them and splits the body as pure functions, held by
-`section-notes.test.mjs`.
+A section with open notes carries their count in the orange badge the tree row carries for the
+whole chapter: in Markdown, the body is drawn a section at a time from each such heading, the
+heading as a row at its level's size with the badge beside it and the words under it still
+selectable Markdown; in the arc42 view, on its row of IN THIS CHAPTER. The counts are a section's
+open notes, a note on the chapter as a whole counting for none. A note stays on the path it was
+left at: a chapter renamed afterwards starts with none. `mods/backlog-devbook/section-notes.js`
+counts them and splits the body as pure functions, held by `section-notes.test.mjs`.
+
+### Chapter notes
+
+A note on a chapter is for a session: the one the tab follows, which handles it as it handles a
+note on a line in [the Changes tab](#the-changes-tab). It never reaches the Backlog app, and
+Backlog's own Devbook notes do not show here. Selecting words opens the note box; it names the
+section the selection starts in (`devbook.js` `noteSection`: the last heading at or before it, else
+the chapter as a whole). **Save note** runs `backlog-changes`' `change-notes.mjs add --kind chapter`
+with the session's terminal, transcript, entry, worktree, repository, branch and HEAD commit and the
+selected words as its quote, into the Changes tab's file, so both tabs keep one list through one
+script. With no session followed, or none in a worktree, the box says so instead.
+
+The session's chapter notes list in the notes bar over the footer: open ones first, then the
+resolved. **Send to session** types one line into its terminal (`hc send`), naming the chapter and
+its section (`<path>#<slug>`) and the note id, with the `read` and `resolve` commands in full, then
+marks the note sent; the note's words never go through the terminal, and a send that fails says
+why under the notes. Once the session resolves it, the bar says *Resolved* within 2 seconds. A project manager follows the same rule for the notes left
+on its own session. Counts in the tree, the header and on each section are the open chapter notes
+of the repository, left from any of its worktrees; *Noted* marks the chapters an open note left for
+this session is on.
 
 The header's
 verdict badge is the chapter's latest sync verdict — its file's own, else the most serious of its
@@ -917,7 +958,7 @@ without its `ADR nnnn:` prefix. The body, top to bottom:
 | DECISION | each `### n.` subsection of `## Decision` as a numbered row, marked amending (`#7FD1C1`) when the session's branch changes its text against the merge base, else built (`#72C086`) once the record is Built or Superseded, else planned (`#8595AD`) | `git show <merge-base>:<path>` |
 | CONTEXT | the Context section's first paragraph; a debt record's "The debt" | the record |
 | TOUCHES | `c4` elements in the accent, `c4-touches` plain, each domain chapter `related` names with the built/total of the section or rule it points at, then "builds on" the records `related` names and "cited by" the records whose `related` names this one; a chip opens its chapter in the tab | the tree's chapter models and their delivery |
-| Whole record | a toggle that shows the record's Markdown, where a selection still posts a note | — |
+| Whole record | a toggle that shows the record's Markdown, where a selection still opens the note box | — |
 
 The track is the record's own Status section; the tab asks Backlog for no workflow state.
 `mods/backlog-devbook/adr-view.js` holds the record's facts, track, rows, context and touches as
@@ -938,13 +979,13 @@ header reads it as Markdown again, where a selection still takes a note:
 The states are the tab's delivery states below, from the same tree read; an entry chip opens the
 entry in Backlog's Tasks and the feature chip its chapter in the tab.
 `mods/backlog-devbook/requirement-view.js` reads the chapter as pure functions, held by
-`requirement-view.test.mjs`, which also reads Backlog's own task requirements and invariants;
+`requirement-view.test.mjs`;
 `requirement-pane.js` draws it.
 
 A numbered arc42 chapter, `.devbook/arc42/NN-*.md` with NN from 01 to 12 — the quality chapter
 only when it does not open as the Quality artboard below — opens as the arc42 view,
 the design's Arc42 artboard; an arc42 / Markdown switch under the header reads it as Markdown
-again. A selection takes a note in either, posted to the section it starts in:
+again. A selection takes a note in either, left on the section it starts in:
 
 | Part | Shows |
 | --- | --- |
@@ -959,7 +1000,7 @@ a key the workspace does not define, or a session with no worktree still reads a
 chapter under `arc42/c4/` named for the view, or whose `c4` lists it, else this chapter switched
 to its Markdown.
 `mods/backlog-devbook/arc42-view.js` reads the strip, sections, breadcrumb, blocks and modules as
-pure functions, held by `arc42-view.test.mjs`, which also reads Backlog's own chapter 05;
+pure functions, held by `arc42-view.test.mjs`;
 `arc42-pane.js` draws them.
 
 arc42's quality chapter (`10-quality…`) opens as the design's Quality artboard when its Quality
@@ -968,7 +1009,7 @@ scenarios, proved and unproved, then one card per table row: the id in the accen
 attribute, its state, and the target, with the scenario as the card's tooltip. A bullet under the
 table that opens with a scenario's id in bold (`- **Q9:** …`) shows inside that card; the
 section's other words follow the cards, and a toggle shows the whole chapter, where a selection
-still posts a note.
+still opens the note box.
 
 | State | When | Colour |
 | --- | --- | --- |
@@ -980,8 +1021,7 @@ holds nothing that would set one. The test lines are `git grep -n -i -F <chapter
 the worktree's test files (`tests/`, `test/`, `*Tests/`, `*.test.*`, `*.spec.*`, `*Tests.cs`, `*_test.*`,
 `.devbook/_tools/` left out), kept a minute; the default branch read with git has no worktree to
 grep, so there only the chapter's own `tests:` and journeys prove a scenario. `mods/backlog-devbook/quality-view.js` reads the
-chapter, the journeys and the test lines as pure functions, held by `quality-view.test.mjs`, which
-also reads Backlog's own chapter 10; `quality-artboard.js` reads the worktree and draws it.
+chapter, the journeys and the test lines as pure functions, held by `quality-view.test.mjs`; `quality-artboard.js` reads the worktree and draws it.
 
 A chapter whose own `meta` says `type: model` — Backlog's `model.md` and `model.<aggregate>.md` —
 opens as the design's Model artboard, four tabs under the header:
@@ -991,7 +1031,7 @@ opens as the design's Model artboard, four tabs under the header:
 | Diagram | the chapter's Mermaid `classDiagram` on the diagram surface below, laid out from a graph: each aggregate root in the accent with its first four members (`name : Type`) and "+ N fields" (and "+ N methods"), the first root in the top rank; entities on a solid edge and value objects in teal in the ranks under it, any other stereotype solid and a class with none (another context's type) dashed; each relation between two of them a connector labelled with its far end's cardinality and its words ("0..*  contains"), an arrow on `-->` and `..>` only; each enumeration a dashed tag. Picking a box or a tag shows all its members under the surface | the `mermaid` block under `## Model diagram`, else the first `classDiagram` |
 | Fields · n | one row per `###` group of `## Fields` — its name, its field count and how many of the invariants its `Rules:` links name are enforced: "n enforced" in `#72C086`, "e/n enforced · k open" in `#F0A868`, "—" when it links none; a row opens to the group's question and each field with its meaning | the invariants pages the links point at, a link to a heading naming every invariant under it |
 | Invariants · e/n | the matching invariants page's invariants under their headings, each enforced (`#72C086`) or open (`#F0A868`) by its `Enforced at:`; a row, or "Open the invariants page", opens that page in the tab | `domain.invariants.md` beside `model.md`, `domain.<aggregate>.invariants.md` beside `model.<aggregate>.md` |
-| Source | the chapter as Markdown, where a selection still posts a note | — |
+| Source | the chapter as Markdown, where a selection still opens the note box | — |
 
 The arrows read are `*--`, `o--`, `-->`, `..>`, `<|--` and `<|..`, each also written the other way
 round (`--*`, `--o`, `<--`, `<..`, `--|>`, `..|>`), and the plain `--` and `..`, each with its
@@ -999,18 +1039,18 @@ cardinalities and label; the whole of a composition, the source of an associatio
 of an inheritance is its top end. A two-way arrow is not drawn. The invariants pages are read from the
 worktree, else from the default branch with git. `mods/backlog-devbook/model-view.js` reads the
 diagram, the graph, the groups and the tallies as pure functions, held by `model-view.test.mjs`,
-which also reads Backlog's own Task model; `model-artboard.js` reads the pages and draws it.
+which also reads Backlog's Task model as frozen in `tests/fixtures/frozen-devbook/`; `model-artboard.js` reads the pages and draws it.
 
-A posted note is a default-branch Devbook note, so `handle-remarks` finds it with
-`devbook_list_notes` and answers it there. The Instructions folder, whose root is the whole clone,
-is not listed, and an archived repository takes no note.
+A note saved here is the session's to handle ([Chapter notes](#chapter-notes)), never a Backlog
+Devbook note, so `handle-remarks` does not see it. The Instructions folder, whose root is the whole
+clone, is not listed.
 
 `mods/backlog-devbook/devbook-source.js` holds the chapter model — the folder, the display name,
 the fenced `meta` block under each heading (`type`, `status`, `tests`, `related`, `depends-on`,
 `c4`, `c4-touches`, `code`, `date`), the heading tree with its slugs — and the status words and
 tones ported from `DevbookStatus.cs`, held by `devbook-source.test.mjs` over the fixture devbook in
-`tests/fixtures/devbook/`. `mods/backlog-devbook/devbook.js` holds the tree, the section and the
-note body, held by `devbook.test.mjs`.
+`tests/fixtures/devbook/`. `mods/backlog-devbook/devbook.js` holds the tree and the sections a
+note is left on, held by `devbook.test.mjs`.
 
 Every requirement, invariant and chapter has one delivery state, on one scale every view of the tab
 draws; Drift outranks Built, and Built outranks Building:
@@ -1173,9 +1213,10 @@ Partial types merge. In the Mermaid an inheritance is inherits, a composition, a
 association holds, anything else references.
 
 `mods/backlog-devbook/c4-model.js` parses the DSL, lays each level out and derives the states and
-DOCUMENTED BY as pure functions, held by `c4-model.test.mjs`, which also reads Backlog's own
-workspace; `c4-code.js` reads the C# and the generated Mermaid, groups the lenses' tabs and lays a
-tab out, held by `c4-code.test.mjs`, which also reads Backlog's own Work code; `c4-artboard.js` reads
+DOCUMENTED BY as pure functions, held by `c4-model.test.mjs`, which also reads Backlog's
+workspace as frozen in `tests/fixtures/frozen-devbook/`; `c4-code.js` reads the C# and the generated Mermaid, groups the lenses' tabs and lays a
+tab out, held by `c4-code.test.mjs`, which also reads Backlog's generated Work code view, frozen
+there too; `c4-artboard.js` reads
 the worktree and draws it, and `c4-open.js` holds the three ways in.
 
 ## Artifacts
@@ -1416,7 +1457,9 @@ nothing in any other session.
 The Agents tab of the [Backlog settings dialog](#layout-settings) (the gear on the Agents header,
 or the palette's **Backlog agents settings**) holds what each start launches with, in `<herdr app home>/backlog/agent-settings.json`. Every launch site
 reads it through its own copy of `mods/backlog-agents/agent-settings.js`, held byte for byte by
-`tests/shared-copies.test.mjs`. A change applies to the next start.
+`tests/shared-copies.test.mjs`. A change applies to the next start. tend-brain's and the Goal
+tracker's rows show while `backlog-tools` is installed in `~/.claude` or any account's folder, so an
+agent can still be moved to the account that has it.
 
 | Setting | For | Launches with |
 | --- | --- | --- |
@@ -1684,10 +1727,9 @@ rules, held by `tests/install-mods.test.mjs`, which also runs the script end to 
 
 ## The Backlog theme
 
-`theme/backlog-theme.js` is the one module every Backlog mod imports for its look: Backlog's dark
-design tokens from the `:root` block of `src/Core/Backlog.UI.Components/wwwroot/components.css` —
-the colours, the Inter, Poppins and Fira Code families, type sizes, weights, spacing, radii and
-border widths, in px at 16px to the rem — the state colours the design draws for working, needs
+`theme/backlog-theme.js` is the one module every Backlog mod imports for its look: the plugin's own
+dark design tokens in `theme/tokens.json` — the colours, the Inter, Poppins and Fira Code families,
+type sizes, weights, spacing, radii and border widths, in px — the state colours the design draws for working, needs
 you, done and idle, herdr's theme colour names, `palette` (below), and five helpers that style an
 element a mod built and return it: `row`, `badge`, `sectionHeader`, `button` and `message`.
 
@@ -1705,23 +1747,25 @@ row(h_flex().id("agent-x"), { selected }).child(...).child(badge(div(), { tone: 
 message(h_flex().mx(8), { tone: "warning", marker: div() }).child(div().flex_1().min_w(0).child(text));
 ```
 
-| State | Colour | Stylesheet token |
+| State | Colour | Token |
 | --- | --- | --- |
-| working | `#7FD1C1` | `--color-band-2` |
-| needs you (herdr's `blocked`) | `#F0A868` | `--color-band-4` |
-| done | `#72C086` | `--color-success-text` |
-| idle | `#8595AD` | `--color-band-5` |
+| working | `#7FD1C1` | `state.working` |
+| needs you (herdr's `blocked`) | `#F0A868` | `state.needsYou` |
+| done | `#72C086` | `state.done` |
+| idle | `#8595AD` | `state.idle` |
 
-The module is generated: `node plugins/backlog-herdr/theme/generate.mjs` rewrites it from the
-stylesheet, appending the hand-written `theme/helpers.js`, copies it byte for byte into every
+The module is generated: `node plugins/backlog-herdr/theme/generate.mjs` rewrites it from
+`tokens.json`, appending the hand-written `theme/helpers.js`, copies it byte for byte into every
 `local:` mod's folder `mods.lock.json` lists — a herdr mod imports only from its own folder, so each
 imports `./backlog-theme.js` and the copy travels with the mod — and sets the root of
 `layouts/backlog.json` from the same values — `theme` (herdr's dark `graphite`, for its ANSI
 colours), `colors` (every herdr colour name the mods draw with), `font` Fira Code and `ui_font`
-Inter. `--check` exits 1 when the module, a mod's copy or the layout is stale. Edit the
-stylesheet or `helpers.js`, never the module or a copy. `tests/theme.test.mjs` reads the
-stylesheet on its own and holds every token the module exports to the property its `SOURCE`
-names, and the module and layout to what the generator writes; `tests/shared-copies.test.mjs`
+Inter. `--check` exits 1 when the module, a mod's copy or the layout is stale. Edit
+`tokens.json` or `helpers.js`, never the module or a copy. The plugin owns these values: they
+started as Backlog's `components.css` tokens and no longer follow that stylesheet, so a Backlog
+restyle reaches herdr only by an edit here. The generator refuses a `tokens.json` group that is
+missing, extra or holds a value of the wrong kind. `tests/theme.test.mjs` holds every token the
+module exports to `tokens.json`, and the module and layout to what the generator writes; `tests/shared-copies.test.mjs`
 fails on any mod's copy that drifted from `theme/backlog-theme.js`.
 
 Every mod draws from it, Backlog's own and the four vendored ones alike, so each matches its
@@ -2230,7 +2274,13 @@ The model is `shaping.js` (`resizeFor` for the size), held by `shaping.test.mjs`
 
 ### Agents
 
-`backlog-agents` is part 2: one row per long-running agent, each a pinned herdr tab.
+`backlog-agents` is part 2: one row per long-running agent, each a pinned herdr tab. tend-brain and
+the Goal tracker run `backlog-tools`' skills: each has a row only while `backlog-tools` is listed in
+the `plugins/installed_plugins.json` of the Claude folder it starts under — its account's, `~/.claude`
+for Default — read when the mod starts and then at most once a minute (`installed-plugins.js`). A
+file missing or unreadable before any answer reads as not installed: no row, no error, and its
+palette commands do nothing. A read that fails later keeps the earlier answer, and a running agent
+keeps its row, so its Stop stays.
 
 | Row | Glyph | Runs | Tick |
 | --- | --- | --- | --- |

@@ -335,7 +335,7 @@ The system SHALL fetch no devbook snapshot of an archived repository on its own.
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md]
-tests: [seam:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.ResolveAnnotationTests.A_note_on_an_archived_repository_is_refused, seam:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.DevbookToolsTests.Annotations_of_an_archived_repository_still_list_and_say_it_is_archived, seam:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.DecisionToolsTests.An_archived_repositorys_notes_are_listed_and_never_written]
+tests: [seam:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.ResolveAnnotationTests.A_note_on_an_archived_repository_is_refused, seam:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.DevbookToolsTests.Annotations_of_an_archived_repository_still_list_and_say_it_is_archived, seam:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.DecisionToolsTests.An_archived_repositorys_notes_are_listed_and_never_written, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookRemarkControlsTests.An_archived_repository_binds_no_reply]
 ```
 
 The system SHALL refuse to write, post or resolve a remark on an archived repository's devbook, whether the handle-remarks skill or the MCP `resolve_annotation`, `devbook_post_note` or `devbook_resolve_note` tool asks.

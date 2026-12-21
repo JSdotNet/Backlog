@@ -33,6 +33,24 @@ public static class DevbookAnnotationComments
     public static Guid? AnnotationId(string commentId) =>
         Guid.TryParseExact(commentId, "D", out var id) ? id : null;
 
+    /// <summary>
+    /// A reply the read view raised, folded under its remark as the person's — by
+    /// <see cref="LocalAuthor"/>, at <paramref name="time"/>'s now (the system clock when
+    /// null) — through <see cref="DevbookRemarkReplies.Append"/>. Answers the remark as
+    /// stored, or null when nothing was written: an id this mapping did not make, or one
+    /// <see cref="DevbookRemarkReplies.Append"/> refuses.
+    /// </summary>
+    /// <remarks>Rule: a panel write is the person's, an MCP write the agent's (local ADR 0058 §7).</remarks>
+    public static DevbookAnnotation? PostReply(IDevbookAnnotationStore store, MarkdownCommentReplied reply, TimeProvider? time = null)
+    {
+        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(reply);
+
+        return AnnotationId(reply.CommentId) is { } id
+            ? DevbookRemarkReplies.Append(store, id, LocalAuthor, (time ?? TimeProvider.System).GetUtcNow(), reply.Body)
+            : null;
+    }
+
     private static MarkdownComment Comment(DevbookAnnotation annotation, DateTimeOffset now)
     {
         var (note, replies) = DevbookNoteReplies.Split(annotation.Body);

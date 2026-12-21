@@ -104,9 +104,10 @@ type: sub-feature
 related: [.devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter, .devbook/domain/devbook/domain.invariants.md#remark, .devbook/design/interaction-guidelines.md#devbook-status-marks]
 ```
 
-Leave a [remark](domain.md#remark) on a block of a chapter while reading: a
-comment, question, suggestion or flag, [quoting the words
-selected](requirements.md#requirement-a-remark-keeps-the-passage-the-reader-selected).
+Leave a [remark](domain.md#remark) on a block of a chapter: a comment, question,
+suggestion or flag, [quoting the words
+selected](requirements.md#requirement-a-remark-keeps-the-passage-the-reader-selected),
+and [reply under it](requirements.md#requirement-the-person-replies-to-a-remark).
 It is the reader's own and syncs to their devices, so even a read-only branch takes
 one. The Devbook menu [marks the pages with
 remarks](requirements.md#requirement-the-menu-marks-a-page-that-has-remarks-open-apart-from-resolved),

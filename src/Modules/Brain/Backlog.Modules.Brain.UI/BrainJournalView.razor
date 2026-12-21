@@ -179,6 +179,9 @@
     private string? _sendStatus;
     private bool _disposed;
 
+    /// <summary>Reads of the journal started so far; only the latest one draws.</summary>
+    private int _reads;
+
     /// <summary>Whether the view shows today as the day goes on: true when it opened
     /// on today or the reader picked today, false while a past day is picked.</summary>
     private bool _followsToday = true;
@@ -281,15 +284,17 @@
         }
 
         var selected = _selected;
+        var reload = ++_reads;
         var (days, lines, markdown) = await Task.Run(() =>
         {
             var (read, text) = Journal.ReadDay(selected);
             return (Journal.Days(), read, text);
         });
 
-        // Another day was picked, or the day turned, while this read ran: that
-        // caller's read draws the view, not this one.
-        if (_disposed || selected != _selected) return;
+        // Another day was picked, the day turned, or a later read started, while this
+        // read ran: that caller's read draws the view, not this one. Reads can land out
+        // of order, and an older one would take a newer entry off the view.
+        if (_disposed || selected != _selected || reload != _reads) return;
         _days = days;
         _lines = lines;
         _markdown = markdown;

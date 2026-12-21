@@ -165,6 +165,7 @@
                                                 OnAddComment="@BodyAddComment"
                                                 OnResolveComment="@OnResolveComment"
                                                 OnEditComment="@BodyEditComment"
+                                                OnReplyComment="@OnReplyComment"
                                                 OnDeleteComment="@OnDeleteComment"
                                                 OnRemoveResolvedComments="@OnRemoveResolvedComments"
                                                 Fill="@Fill"
@@ -449,6 +450,12 @@
 
     [Parameter]
     public EventCallback<MarkdownComment> OnEditComment { get; set; }
+
+    /// <summary>Raised with the remark's id and the trimmed text when a reader posts a
+    /// reply — see <c>MarkdownView.OnReplyComment</c>. Handed through as it is: a reply
+    /// names its remark by id, not by block. Without it no remark offers Reply.</summary>
+    [Parameter]
+    public EventCallback<MarkdownCommentReplied> OnReplyComment { get; set; }
 
     /// <summary>Raised with a comment's id when a reader asks to remove it
     /// outright. Without it a remark can be resolved but never taken away.</summary>

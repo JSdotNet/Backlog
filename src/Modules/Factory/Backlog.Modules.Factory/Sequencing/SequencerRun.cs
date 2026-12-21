@@ -124,6 +124,11 @@ public sealed class SequencerRun
     /// checked in as the run reached it. While it holds, the gate is routed nowhere else.</summary>
     public DateTimeOffset? ProjectManagerHoldUntil { get; set; }
 
+    /// <summary>The gate visit — its <see cref="GateReachedAt"/> — whose Personal Validation
+    /// question, held back for the project manager, was put to the person once the hold ended
+    /// undecided, or null while none was (local ADR 0080 §3).</summary>
+    public DateTimeOffset? ProjectManagerHoldReleasedFor { get; set; }
+
     /// <summary>Whether the parked-run watch cleared the gate the run parked at and owes it a
     /// resume session — kept until one is queued or refused for good.</summary>
     public bool ResumeDue { get; set; }

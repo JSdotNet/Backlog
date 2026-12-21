@@ -27,14 +27,32 @@ public sealed class BrainJournalStore(BrainFolderSource brain, Func<string, stri
 
     private readonly BrainFolderSource _brain = brain ?? throw new ArgumentNullException(nameof(brain));
     /// <summary>One journal write at a time in the process, whichever instance
-    /// writes: the box, Ctrl+J, the clarify queue and the end-of-day send.</summary>
+    /// writes: the box, Ctrl+J, the clarify queue and the end-of-day send. Reads take
+    /// it too: a write cannot open a day a read holds open, nor a read one being written.</summary>
     private static readonly SemaphoreSlim Gate = new(1, 1);
 
     public event Action? Changed;
 
     public bool Available => _brain.BrainFolderPresent();
 
-    public IReadOnlyList<BrainJournalDay> Days()
+    public IReadOnlyList<BrainJournalDay> Days() => Locked(DaysUnlocked);
+
+    public (IReadOnlyList<BrainJournalLine> Lines, string? Markdown) ReadDay(DateOnly day) => Locked(() => ReadDayUnlocked(day));
+
+    private static T Locked<T>(Func<T> read)
+    {
+        Gate.Wait();
+        try
+        {
+            return read();
+        }
+        finally
+        {
+            Gate.Release();
+        }
+    }
+
+    private IReadOnlyList<BrainJournalDay> DaysUnlocked()
     {
         if (_brain.BrainRoot is not { } root) return [];
 
@@ -60,7 +78,7 @@ public sealed class BrainJournalStore(BrainFolderSource brain, Func<string, stri
         return [.. days.OrderByDescending(day => day.Day)];
     }
 
-    public (IReadOnlyList<BrainJournalLine> Lines, string? Markdown) ReadDay(DateOnly day)
+    private (IReadOnlyList<BrainJournalLine> Lines, string? Markdown) ReadDayUnlocked(DateOnly day)
     {
         if (_brain.BrainRoot is not { } root) return ([], null);
 
@@ -206,7 +224,7 @@ public sealed class BrainJournalStore(BrainFolderSource brain, Func<string, stri
         try
         {
             // Oldest first, so the Inbox receives a missed day's tasks before today's.
-            foreach (var day in Days().Where(day => day.Day <= through).OrderBy(day => day.Day))
+            foreach (var day in DaysUnlocked().Where(day => day.Day <= through).OrderBy(day => day.Day))
             {
                 var path = Path.Combine(root, day.RelativePath);
                 var markdown = ReadText(path);

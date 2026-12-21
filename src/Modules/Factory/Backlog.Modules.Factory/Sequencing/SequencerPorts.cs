@@ -18,8 +18,8 @@ public interface ISequencerRunStore
 }
 
 /// <summary>The branches a run's worktree points at.</summary>
-/// <param name="TargetBranch">The branch the work merges into — the upstream of the checked-out
-/// branch, without its remote — or null when unknown.</param>
+/// <param name="TargetBranch">The branch the work merges into — the checked-out branch's
+/// <c>gh-merge-base</c>, else its upstream without the remote — or null when unknown.</param>
 /// <param name="DefaultBranch">The repository's default branch, or null when unknown.</param>
 public sealed record RunBranches(string? TargetBranch, string? DefaultBranch)
 {
@@ -82,6 +82,13 @@ public interface IRunRecords
     /// the run raised reads as decided.</summary>
     /// <param name="approval"><c>approved</c> or <c>rejected</c>.</param>
     Task RecordApprovalAsync(string worktree, string runId, string approval, string note, CancellationToken cancellationToken = default);
+
+    /// <summary>Asks the person the run's Personal Validation question its stage report held back
+    /// for the project manager, now that the hold ended undecided (local ADR 0080 §3). Asks nothing
+    /// when no question is held or the run's approval was decided meanwhile. Answers whether the
+    /// held question is settled — asked, or nothing held any more — or false while it is still
+    /// held, as after a publish that failed.</summary>
+    Task<bool> AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default);
 }
 
 /// <summary>Moves a Backlog entry along its lifecycle, as the Work context allows.</summary>

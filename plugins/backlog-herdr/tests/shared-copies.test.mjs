@@ -42,7 +42,7 @@ for (const [own, shared] of copies) {
 
 // A mod imports only from its own folder, so each mod that calls Backlog carries backlog-queue's
 // client.
-for (const mod of ["backlog-notify", "backlog-chat", "backlog-devbook", "backlog-delivery", "backlog-topbar"]) {
+for (const mod of ["backlog-notify", "backlog-chat", "backlog-delivery", "backlog-topbar"]) {
   test(`mods/${mod}/backlog.js is mods/backlog-queue/backlog.js, unchanged`, () => {
     const read = (m) => fs.readFileSync(path.join(ROOT, "mods", m, "backlog.js"), "utf8").replace(/\r\n/g, "\n");
     assert.equal(read(mod), read("backlog-queue"), `edit mods/backlog-queue/backlog.js and copy it to mods/${mod}/backlog.js`);
@@ -71,6 +71,13 @@ for (const copy of [
     assert.equal(read(copy), read("mods/backlog-agents/agent-settings.js"), `edit mods/backlog-agents/agent-settings.js and copy it to ${copy}`);
   });
 }
+
+// Which plugins a Claude folder has installed: the Agents mod's installed-plugins.js, copied into
+// backlog-area for the settings dialog's Agents tab.
+test("mods/backlog-area/installed-plugins.js is mods/backlog-agents/installed-plugins.js, unchanged", () => {
+  const read = (file) => fs.readFileSync(path.join(ROOT, file), "utf8").replace(/\r\n/g, "\n");
+  assert.equal(read("mods/backlog-area/installed-plugins.js"), read("mods/backlog-agents/installed-plugins.js"), "edit mods/backlog-agents/installed-plugins.js and copy it to mods/backlog-area/installed-plugins.js");
+});
 
 // Every mod that reads a Claude folder reads it through the Agents mod's claude-files.js, so an
 // account's folder outside home is read and an unreadable one degrades only itself: the Agents row's
@@ -201,3 +208,10 @@ for (const mod of ["backlog-projects", "backlog-notify"]) {
     assert.equal(read(mod), read("backlog-delivery"), `edit mods/backlog-delivery/runs.js and copy it to mods/${mod}/runs.js`);
   });
 }
+
+// The Devbook tab keeps its chapter notes in the list the Changes tab keeps its line notes in, and
+// runs that mod's change-notes.mjs: it reads and writes them through the same change-notes.js.
+test("mods/backlog-devbook/change-notes.js is mods/backlog-changes/change-notes.js, unchanged", () => {
+  const read = (m) => fs.readFileSync(path.join(ROOT, "mods", m, "change-notes.js"), "utf8").replace(/\r\n/g, "\n");
+  assert.equal(read("backlog-devbook"), read("backlog-changes"), "edit mods/backlog-changes/change-notes.js and copy it to mods/backlog-devbook/change-notes.js");
+});

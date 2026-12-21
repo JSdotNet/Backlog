@@ -140,6 +140,45 @@ public sealed class BrainJournalTests : IDisposable
         Assert.EndsWith("- 09:00 First\n- 10:05 [ ] Ask about SEPA\n", text, StringComparison.Ordinal);
     }
 
+    /// <summary>The view reads the day again on every change the journal raises, so the next
+    /// entry is often typed while that read still has the file open.</summary>
+    [Fact]
+    public async Task An_entry_made_while_the_day_is_being_read_is_written()
+    {
+        var journal = NewJournal();
+        var day = new DateOnly(2026, 11, 30);
+        await journal.AppendAsync(new BrainJournalEntry(new DateTime(2026, 11, 30, 9, 0, 0), "First"), TestContext.Current.CancellationToken);
+
+        using var stop = new CancellationTokenSource();
+        var reading = Task.Run(
+            () =>
+            {
+                while (!stop.IsCancellationRequested)
+                {
+                    journal.ReadDay(day);
+                    journal.Days();
+                }
+            },
+            TestContext.Current.CancellationToken);
+
+        var appended = new List<BrainJournalAppend>();
+        try
+        {
+            for (var minute = 1; minute <= 40; minute++)
+            {
+                appended.Add(await journal.AppendAsync(new BrainJournalEntry(new DateTime(2026, 11, 30, 9, minute, 0), $"Entry {minute}"), TestContext.Current.CancellationToken));
+            }
+        }
+        finally
+        {
+            await stop.CancelAsync();
+            await reading;
+        }
+
+        Assert.All(appended, append => Assert.Null(append.Error));
+        Assert.Equal(41, journal.ReadDay(day).Lines.Count);
+    }
+
     [Fact]
     public async Task Nothing_is_written_without_a_brain_folder_or_without_words()
     {
