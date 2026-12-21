@@ -5,7 +5,7 @@ using Backlog.Modules.Insights.Abstractions;
 using Backlog.Modules.Insights.UI.Extensions;
 using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.DevPc.UI;
-using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Events.UI;
 using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Factory.UI;

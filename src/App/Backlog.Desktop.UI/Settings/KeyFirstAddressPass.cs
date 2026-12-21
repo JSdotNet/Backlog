@@ -1,7 +1,7 @@
 using System.Runtime.CompilerServices;
 
-using Backlog.Modules.Events.Adapters.AzureMaps;
-using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Events.AzureMaps;
+using Backlog.Modules.Events.Contracts;
 
 // The component's published namespace, not the folder's: see the note at the top
 // of Settings.razor for why the two must differ.

@@ -1,5 +1,5 @@
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.Abstractions.Services;
+using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Events.Contracts.Services;
 using Backlog.Modules.Events.Domain;
 using Backlog.Modules.Events.Extensions;
 using Backlog.Modules.Events.Services;
@@ -82,8 +82,8 @@ public sealed class EventsModuleRegistrationTests
         var services = new ServiceCollection();
         services.AddSingleton<IKnowledgeEventRepository>(new NoEvents());
         services.AddSingleton<IEventSeriesRepository>(new NoSeries());
-        services.AddScoped<Backlog.Modules.Events.Abstractions.IEventTaskTarget, FakeEventTaskTarget>();
-        services.AddSingleton<Backlog.Modules.Events.Abstractions.IEventBrainNotes, FakeEventBrainNotes>();
+        services.AddScoped<Backlog.Modules.Events.Contracts.IEventTaskTarget, FakeEventTaskTarget>();
+        services.AddSingleton<Backlog.Modules.Events.Contracts.IEventBrainNotes, FakeEventBrainNotes>();
 
         using var provider = services.AddEventsModule().BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
         using var scope = provider.CreateScope();
@@ -99,7 +99,7 @@ public sealed class EventsModuleRegistrationTests
     {
         var services = new ServiceCollection();
         services.AddSingleton<IKnowledgeEventRepository>(new NoEvents());
-        services.AddScoped<Backlog.Modules.Events.Abstractions.IEventTaskTarget, FakeEventTaskTarget>();
+        services.AddScoped<Backlog.Modules.Events.Contracts.IEventTaskTarget, FakeEventTaskTarget>();
 
         using var provider = services.AddEventsModule().BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         using var scope = provider.CreateScope();

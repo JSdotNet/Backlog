@@ -22,7 +22,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.UI.Components\Backlog.UI.Components.csproj" />
-    <ProjectReference Include="..\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Events.Contracts\Backlog.Modules.Events.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

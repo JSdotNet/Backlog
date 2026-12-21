@@ -1,6 +1,6 @@
 using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Modules.Brain.Abstractions;
-using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Events.Contracts;
 
 using Microsoft.Data.Sqlite;
 

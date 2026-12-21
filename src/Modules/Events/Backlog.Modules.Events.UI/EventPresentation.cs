@@ -1,6 +1,6 @@
 using System.Globalization;
 
-using global::Backlog.Modules.Events.Abstractions;
+using global::Backlog.Modules.Events.Contracts;
 using global::Backlog.UI.Components.Selects;
 
 namespace Backlog.Modules.Events.UI;

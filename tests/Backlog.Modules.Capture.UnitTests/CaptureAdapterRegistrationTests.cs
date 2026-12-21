@@ -12,7 +12,7 @@ using Backlog.Modules.Capture.Inbox;
 using Backlog.Modules.Capture.Website;
 using Backlog.Modules.Capture.YouTube;
 using Backlog.Modules.Capture.Ports;
-using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Inbox.Contracts.Services;

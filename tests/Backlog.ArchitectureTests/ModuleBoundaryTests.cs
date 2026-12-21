@@ -626,18 +626,19 @@ public class ModuleBoundaryTests
     }
 
     /// <summary>
-    /// Events is one module trio (local ADR 0101 §7): <c>Backlog.Modules.Events</c>, its
-    /// <c>.Abstractions</c> and its <c>.UI</c>. The implementation references nothing under
-    /// <c>src/Modules</c> but its own Abstractions — another context's <c>.Abstractions</c> is the
-    /// most ADR 0101 Verification 6 would allow it, and it needs none yet — and no other project
-    /// under <c>src/Modules</c> references the implementation. The generic rules above hold the
-    /// rest; this pins the trio, and its place in the solution and the filter CI builds.
+    /// Events is one module trio (local ADR 0101 §7, local ADR 0085 §5): <c>Backlog.Modules.Events</c>,
+    /// its <c>.Contracts</c> and its <c>.UI</c>, its adapters folded into the module (local ADR 0085
+    /// §8). The implementation references nothing under <c>src/Modules</c> but its own Contracts and
+    /// the published surfaces its joins read — Tasks' contracts, for the task target, and Sync's,
+    /// for the exchange's wire copies — and no other project under <c>src/Modules</c> references the
+    /// implementation, nor does an <c>.Adapters</c> project come back. The generic rules above hold
+    /// the rest; this pins the trio, and its place in the solution and the filter CI builds.
     /// </summary>
     [Fact]
     public void Backlog_Modules_Events_is_one_trio_that_no_other_module_references()
     {
         const string module = "Backlog.Modules.Events";
-        const string abstractions = "Backlog.Modules.Events.Abstractions";
+        const string abstractions = "Backlog.Modules.Events.Contracts";
         const string ui = "Backlog.Modules.Events.UI";
         const string tests = "Backlog.Modules.Events.UnitTests";
 
@@ -650,23 +651,26 @@ public class ModuleBoundaryTests
             Assert.Equal("Events", modules[name].Directory!.Parent!.Name);
         }
 
+        Assert.False(modules.ContainsKey(module + ".Adapters"), $"{module}.Adapters is folded into {module} (local ADR 0085 §8).");
+
         var reachedFromTheModule = Repository.ReferencedProjectNames(modules[module])
             .Where(modules.ContainsKey)
+            .Order(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        Assert.Equal([abstractions], reachedFromTheModule, StringComparer.OrdinalIgnoreCase);
+        Assert.Equal(
+            [abstractions, "Backlog.Modules.Sync.Contracts", "Backlog.Modules.Work.Contracts"],
+            reachedFromTheModule,
+            StringComparer.OrdinalIgnoreCase);
 
-        // Events' own adapters answer the module's ports, so they reference it (local ADR
-        // 0085 §8); no other project under src/Modules may.
         var referencingTheModule = modules.Values
-            .Where(project => !Path.GetFileNameWithoutExtension(project.Name).Equals(module + ".Adapters", StringComparison.OrdinalIgnoreCase))
             .Where(project => Repository.ReferencedProjectNames(project).Contains(module, StringComparer.OrdinalIgnoreCase))
             .Select(project => project.Name)
             .ToList();
 
         Assert.True(
             referencingTheModule.Count == 0,
-            $"{module} is referenced from inside src/Modules; another context reads Events through its .Abstractions: "
+            $"{module} is referenced from inside src/Modules; another context reads Events through its .Contracts: "
             + string.Join(", ", referencingTheModule));
 
         var solution = Repository.SolutionProjects();
@@ -783,27 +787,27 @@ public class ModuleBoundaryTests
     }
 
     /// <summary>
-    /// Events' cross-context joins are answered in its own <c>Backlog.Modules.Events.Adapters</c>,
+    /// Events' cross-context joins are answered in its own module,
     /// under <c>FileSystem/</c> (local ADR 0085 §8), through Tasks' <em>published</em> surface and
     /// Events' own ports (local ADR 0101 §3). The Calendar's Events layer is the Calendar's own
-    /// join, in its adapters; the Calendar scan below holds it there.
+    /// join, in its own module; the Calendar scan below holds it there.
     ///
-    /// <para>A project-reference rule does not draw this line on its own: the adapters reference
-    /// the Events module, so <c>KnowledgeEvent</c> and <c>IKnowledgeEventRepository</c> compile
+    /// <para>A project-reference rule does not draw this line on its own: the joins sit in the
+    /// Events module, so <c>KnowledgeEvent</c> and <c>IKnowledgeEventRepository</c> compile
     /// inside <c>FileSystem/</c>. The joins have no business with either — a task target that
     /// reached for the repository would be a second writer of an event behind Events' rules. So
-    /// this reads the compiled adapters assembly: no type in that namespace names a type of the
-    /// <c>Backlog.Modules.Events</c> assembly in its base type, interfaces, fields, properties, or
-    /// method and constructor signatures. The assembly is read from where its own build put it,
+    /// this reads the compiled module assembly: no type in that namespace names a type of the
+    /// <c>Backlog.Modules.Events</c> assembly outside <c>FileSystem/</c> in its base type, interfaces,
+    /// fields, properties, or method and constructor signatures. The assembly is read from where its own build put it,
     /// as <see cref="ModuleAssemblyReferenceTests"/> reads the modules; a missing one fails and
     /// says to build first.</para>
     /// </summary>
     [Fact]
-    public void Backlog_Modules_Events_Adapters_answers_its_joins_through_the_events_published_surface()
+    public void The_events_joins_answer_through_the_events_published_surface()
     {
         var reached = TypesNamedFrom(
-            "Backlog.Modules.Events.Adapters",
-            "Backlog.Modules.Events.Adapters.FileSystem",
+            "Backlog.Modules.Events",
+            "Backlog.Modules.Events.FileSystem",
             out var scanned);
 
         Assert.Contains("EventsTaskTarget", scanned);
@@ -814,21 +818,24 @@ public class ModuleBoundaryTests
             entry.Assembly.Equals(EventsAbstractions, StringComparison.OrdinalIgnoreCase)
             && entry.Type.EndsWith(".IEventTaskTarget", StringComparison.Ordinal));
 
+        // A type of the assembly being read is named with no assembly: the module's own, which a
+        // join may name only when it is another join of FileSystem/.
         var offenders = reached
-            .Where(entry => entry.Assembly.Equals(EventsImplementation, StringComparison.OrdinalIgnoreCase))
+            .Where(entry => entry.Assembly.Length == 0
+                && !entry.Type.StartsWith("Backlog.Modules.Events.FileSystem.", StringComparison.Ordinal))
             .Select(entry => $"{entry.Member} names {entry.Type}")
             .Distinct(StringComparer.Ordinal)
             .ToList();
 
         Assert.True(
             offenders.Count == 0,
-            $"Backlog.Modules.Events.Adapters.FileSystem reads the Events implementation; it reads {EventsAbstractions} only:\n"
+            $"Backlog.Modules.Events.FileSystem reads the Events implementation; it reads {EventsAbstractions} only:\n"
             + string.Join('\n', offenders));
     }
 
     /// <summary>
     /// The scan above is only as good as its reach: one that read no signature would pass on
-    /// any adapter. The SQLite repository behind Events, in Events' own adapters (local ADR
+    /// any adapter. The SQLite repository behind Events, in Events' own <c>Storage/</c> (local ADR
     /// 0085 §8), is the one place that must name the Events implementation, so the same scan
     /// over it has to find it.
     /// </summary>
@@ -836,13 +843,13 @@ public class ModuleBoundaryTests
     public void The_events_surface_scan_finds_the_implementation_where_it_is_named()
     {
         var reached = TypesNamedFrom(
-            "Backlog.Modules.Events.Adapters",
-            "Backlog.Modules.Events.Adapters.Sqlite",
+            "Backlog.Modules.Events",
+            "Backlog.Modules.Events.Storage",
             out var scanned);
 
         Assert.Contains("SqliteKnowledgeEventRepository", scanned);
         Assert.Contains(reached, entry =>
-            entry.Assembly.Equals(EventsImplementation, StringComparison.OrdinalIgnoreCase)
+            entry.Assembly.Length == 0
             && entry.Type.EndsWith(".IKnowledgeEventRepository", StringComparison.Ordinal));
     }
 
@@ -939,7 +946,7 @@ public class ModuleBoundaryTests
 
     private const string EventsImplementation = "Backlog.Modules.Events";
 
-    private const string EventsAbstractions = "Backlog.Modules.Events.Abstractions";
+    private const string EventsAbstractions = "Backlog.Modules.Events.Contracts";
 
     /// <summary>The contracts project the Calendar reads Events through.</summary>
     private const string EventsContracts = EventsAbstractions;

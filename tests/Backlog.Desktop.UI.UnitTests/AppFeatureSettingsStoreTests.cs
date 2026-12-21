@@ -72,7 +72,7 @@ public sealed class AppFeatureSettingsStoreTests
                 SyncFeatures.Sync,
                 Backlog.Modules.Notifications.Abstractions.NotificationsFeatures.Notifications,
                 Backlog.Modules.Factory.Abstractions.FactoryFeatures.Factory,
-                Backlog.Modules.Events.Abstractions.EventsFeatures.Events,
+                Backlog.Modules.Events.Contracts.EventsFeatures.Events,
 
                 // Cross-cutting
                 TasksFeatures.GitHubIntegration,
@@ -151,7 +151,7 @@ public sealed class AppFeatureSettingsStoreTests
     [Fact]
     public void Events_is_a_dev_product_area_that_starts_off()
     {
-        var feature = Assert.Single(AppFeatures.All, feature => feature.Key == Backlog.Modules.Events.Abstractions.EventsFeatures.Events);
+        var feature = Assert.Single(AppFeatures.All, feature => feature.Key == Backlog.Modules.Events.Contracts.EventsFeatures.Events);
 
         Assert.Equal("events", feature.Key);
         Assert.Equal("Events", feature.Name);

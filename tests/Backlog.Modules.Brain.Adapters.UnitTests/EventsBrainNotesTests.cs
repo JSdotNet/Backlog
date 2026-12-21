@@ -1,4 +1,4 @@
-using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Events.Contracts;
 
 using Microsoft.Data.Sqlite;
 using Backlog.Modules.Devbook.Contracts.Database;

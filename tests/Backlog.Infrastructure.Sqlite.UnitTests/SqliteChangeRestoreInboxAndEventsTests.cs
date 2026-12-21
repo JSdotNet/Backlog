@@ -1,8 +1,8 @@
 using Backlog.Infrastructure.Sqlite.Changes;
-using Backlog.Modules.Events.Adapters.Sqlite;
+using Backlog.Modules.Events.Storage;
 using Backlog.Modules.Inbox.Storage;
 using Backlog.Modules.Events;
-using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Events.Domain;
 using Backlog.Modules.Events.Extensions;
 using Backlog.Modules.Inbox;

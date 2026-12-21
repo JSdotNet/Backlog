@@ -2,7 +2,7 @@ extern alias DesktopHarness;
 extern alias MobileHarness;
 
 using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Events.Adapters.Sqlite;
+using Backlog.Modules.Events.Storage;
 using Backlog.Modules.Work.FileSystem;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
@@ -506,9 +506,9 @@ public class WebHarnessHostTests
 
         using var harness = new Harness<DesktopHarness::Program>();
 
-        Assert.IsType<Backlog.Modules.Events.Adapters.Sqlite.RootedSqliteKnowledgeEventRepository>(
+        Assert.IsType<Backlog.Modules.Events.Storage.RootedSqliteKnowledgeEventRepository>(
             harness.Services.GetRequiredService<Backlog.Modules.Events.IKnowledgeEventRepository>());
-        Assert.IsType<Backlog.Modules.Events.Adapters.Sqlite.RootedSqliteEventSeriesRepository>(
+        Assert.IsType<Backlog.Modules.Events.Storage.RootedSqliteEventSeriesRepository>(
             harness.Services.GetRequiredService<Backlog.Modules.Events.IEventSeriesRepository>());
 
         using var scope = harness.Services.CreateScope();
@@ -517,20 +517,20 @@ public class WebHarnessHostTests
 
         var surface = Assert.Single(
             scope.ServiceProvider.GetServices<Backlog.SharedKernel.ShellSurface>(),
-            surface => surface.FeatureKey == Backlog.Modules.Events.Abstractions.EventsFeatures.Events || OfEvents(surface.Component));
+            surface => surface.FeatureKey == Backlog.Modules.Events.Contracts.EventsFeatures.Events || OfEvents(surface.Component));
         Assert.Equal("events", surface.Id);
-        Assert.Equal(Backlog.Modules.Events.Abstractions.EventsFeatures.Events, surface.FeatureKey);
+        Assert.Equal(Backlog.Modules.Events.Contracts.EventsFeatures.Events, surface.FeatureKey);
         Assert.DoesNotContain(
             scope.ServiceProvider.GetRequiredService<Backlog.SharedKernel.ISurfaceCatalog>().Surfaces,
             offered => offered.Id == "events");
         Assert.DoesNotContain(
             scope.ServiceProvider.GetServices<Backlog.SharedKernel.SettingsSection>(),
-            section => section.FeatureKey == Backlog.Modules.Events.Abstractions.EventsFeatures.Events || OfEvents(section.Component));
+            section => section.FeatureKey == Backlog.Modules.Events.Contracts.EventsFeatures.Events || OfEvents(section.Component));
         Assert.False(harness.Services.GetRequiredService<Backlog.SharedKernel.IAppFeatureSettings>()
-            .IsEnabled(Backlog.Modules.Events.Abstractions.EventsFeatures.Events));
+            .IsEnabled(Backlog.Modules.Events.Contracts.EventsFeatures.Events));
 
         Assert.Equal(module, harness.Services
-            .GetRequiredService<Backlog.Modules.Events.Abstractions.Services.IKnowledgeEventReader>()
+            .GetRequiredService<Backlog.Modules.Events.Contracts.Services.IKnowledgeEventReader>()
             .GetType().Assembly.GetName().Name);
         var calendarEvents = harness.Services.GetRequiredService<Backlog.Modules.Calendar.ICalendarEventReads>();
         Assert.IsType<Backlog.Modules.Calendar.FileSystem.EventsCalendarEvents>(calendarEvents);
@@ -550,14 +550,14 @@ public class WebHarnessHostTests
         using var harness = new Harness<DesktopHarness::Program>();
         using var scope = harness.Services.CreateScope();
 
-        Assert.NotNull(scope.ServiceProvider.GetRequiredService<Backlog.Modules.Events.Abstractions.IEventsPane>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<Backlog.Modules.Events.Contracts.IEventsPane>());
         Assert.Equal(
             "EventsTaskTarget",
-            scope.ServiceProvider.GetRequiredService<Backlog.Modules.Events.Abstractions.IEventTaskTarget>().GetType().Name);
+            scope.ServiceProvider.GetRequiredService<Backlog.Modules.Events.Contracts.IEventTaskTarget>().GetType().Name);
         Assert.IsType<Backlog.Modules.Brain.Adapters.EventsBrainNotes>(
-            scope.ServiceProvider.GetRequiredService<Backlog.Modules.Events.Abstractions.IEventBrainNotes>());
+            scope.ServiceProvider.GetRequiredService<Backlog.Modules.Events.Contracts.IEventBrainNotes>());
         Assert.IsType<Backlog.Modules.Brain.Adapters.EventsTalkNotes>(
-            scope.ServiceProvider.GetRequiredService<Backlog.Modules.Events.Abstractions.IEventTalkNotes>());
+            scope.ServiceProvider.GetRequiredService<Backlog.Modules.Events.Contracts.IEventTalkNotes>());
     }
 
     /// <summary>

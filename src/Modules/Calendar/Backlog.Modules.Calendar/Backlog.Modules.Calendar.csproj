@@ -32,7 +32,7 @@
     <ProjectReference Include="..\Backlog.Modules.Calendar.Contracts\Backlog.Modules.Calendar.Contracts.csproj" />
     <!-- The published surfaces the layers are read through. -->
     <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
-    <ProjectReference Include="..\..\Events\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Events\Backlog.Modules.Events.Contracts\Backlog.Modules.Events.Contracts.csproj" />
   </ItemGroup>
 
 

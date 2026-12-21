@@ -1,6 +1,6 @@
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.Abstractions.DataTransferObjects;
-using Backlog.Modules.Events.Abstractions.Services;
+using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Events.Contracts.DataTransferObjects;
+using Backlog.Modules.Events.Contracts.Services;
 using Backlog.Modules.Events.Extensions;
 
 using Microsoft.Extensions.DependencyInjection;

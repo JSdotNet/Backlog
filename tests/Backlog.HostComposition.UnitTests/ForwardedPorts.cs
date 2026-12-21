@@ -37,7 +37,7 @@ internal static class ForwardedPorts
         // The knowledge event exchange and the phone's attachment requests go to Events'
         // answer (local ADR 0085 §11).
         Assert.Equal(
-            "Backlog.Modules.Events.Adapters",
+            "Backlog.Modules.Events",
             services.GetRequiredService<IEventReplication>().GetType().Assembly.GetName().Name);
 
         // Tasks and every Work document on the task feed go to Work's answer, and the

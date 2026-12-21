@@ -2,8 +2,8 @@ extern alias DesktopHarness;
 
 using Backlog.Desktop.UI.Mcp;
 using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.Adapters.Mcp;
+using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Events.Mcp;
 using Backlog.SharedKernel;
 
 using Microsoft.Extensions.DependencyInjection;

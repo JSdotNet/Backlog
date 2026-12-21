@@ -1,5 +1,5 @@
 using System.Net.Http.Json;
-using Backlog.Modules.Events.Adapters.Sqlite;
+using Backlog.Modules.Events.Storage;
 using Backlog.Modules.Inbox.Storage;
 using Backlog.Modules.Notifications.Adapters.Sqlite;
 using Backlog.Modules.Sessions.Adapters.Sqlite;

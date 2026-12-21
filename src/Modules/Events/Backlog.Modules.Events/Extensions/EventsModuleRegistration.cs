@@ -1,5 +1,5 @@
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.Abstractions.Services;
+using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Events.Contracts.Services;
 using Backlog.Modules.Events.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

@@ -1,7 +1,7 @@
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.Abstractions.DataTransferObjects;
-using Backlog.Modules.Events.Abstractions.Services;
-using Backlog.Modules.Events.Adapters.Sync;
+using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Events.Contracts.DataTransferObjects;
+using Backlog.Modules.Events.Contracts.Services;
+using Backlog.Modules.Events.Sync;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Contracts.Services;

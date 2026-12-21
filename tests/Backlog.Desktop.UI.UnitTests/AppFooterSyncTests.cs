@@ -4,7 +4,7 @@ using System.Text.Json;
 using Backlog.Modules.Work.Sync;
 
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Sync.Contracts;

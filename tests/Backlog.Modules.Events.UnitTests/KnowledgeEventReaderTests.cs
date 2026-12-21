@@ -1,5 +1,5 @@
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.Abstractions.DataTransferObjects;
+using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Events.Contracts.DataTransferObjects;
 using Backlog.Modules.Events.Domain;
 using Backlog.Modules.Events.Services;
 

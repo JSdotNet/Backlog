@@ -1,8 +1,8 @@
 using System.Reflection;
 
 using Backlog.Desktop.UI.Shell;
-using Backlog.Modules.Events.Adapters.AzureMaps;
-using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Events.AzureMaps;
+using Backlog.Modules.Events.Contracts;
 using Backlog.SharedKernel;
 
 using Bunit;

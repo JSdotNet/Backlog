@@ -8,7 +8,7 @@
     <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
     <!-- EventReplication: Events' answer the knowledge event exchange and the task exchange's
          attachment requests are handed to, composed over the in-memory Events doubles. -->
-    <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.Adapters\Backlog.Modules.Events.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events\Backlog.Modules.Events.csproj" />
     <!-- SessionReplication: the Sessions answer the session exchange lists what it pushes from
          and keeps what it pulls in, composed over the shared session doubles. -->
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />

@@ -1,5 +1,5 @@
 using Backlog.Modules.Inbox.FileSystem;
-using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.SharedKernel;

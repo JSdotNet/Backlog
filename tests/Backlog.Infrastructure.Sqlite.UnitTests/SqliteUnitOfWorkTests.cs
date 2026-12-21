@@ -1,4 +1,4 @@
-using Backlog.Modules.Events.Adapters.Sqlite;
+using Backlog.Modules.Events.Storage;
 using Backlog.Modules.Events.Domain;
 using Backlog.Modules.Inbox;
 using Backlog.Modules.Inbox.Contracts;
