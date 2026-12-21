@@ -1,5 +1,7 @@
+using Backlog.DevPcs.Mcp;
 using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.DevPc.Adapters;
+using Backlog.Modules.DevPc.Adapters.Mcp;
 using Backlog.Modules.DevPc.Adapters.Setup;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -30,7 +32,23 @@ public static class MauiProgram
         builder.Services.AddDevPcs(DevPcsFolders.ForCurrentUser(debug: IsDebug));
         builder.Services.AddSingleton<IDevPcsFolderPicker, WindowsFolderPicker>();
 
-        return builder.Build();
+        // Dev PCs' own MCP server (local ADR 0103 §6): the listener, and Settings' registration
+        // of it in the user's Claude settings.
+        builder.Services.AddSingleton<DevPcsMcpWorker>();
+        builder.Services.AddSingleton<IDevPcsMcpServer>(sp => sp.GetRequiredService<DevPcsMcpWorker>());
+        builder.Services.AddSingleton<IDevPcsClaudeRegistration>(sp => new DevPcsClaudeRegistration(
+            sp.GetRequiredService<DevPcsFolders>(),
+            DevPcsClaudeRegistration.UserClaudeConfigPath,
+            // The port the listener has, which was read once; the settings' only while it has none.
+            () => sp.GetRequiredService<IDevPcsMcpServer>().Address
+                ?? DevPcsMcpServerRegistration.EndpointUri(sp.GetRequiredService<IDevPcsSettingsStore>().Load().McpPort)));
+
+        var app = builder.Build();
+
+        // A singleton whose first resolve binds the port: asked for here, or nothing listens.
+        app.Services.GetRequiredService<DevPcsMcpWorker>();
+
+        return app;
     }
 
     /// <summary>

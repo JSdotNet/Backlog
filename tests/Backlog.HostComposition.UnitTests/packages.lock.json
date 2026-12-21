@@ -1135,7 +1135,8 @@
           "Backlog.Modules.DevPc": "[1.0.0, )",
           "Backlog.Modules.DevPc.Abstractions": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )"
+          "JSdotNet.Results": "[1.0.23, )",
+          "ModelContextProtocol": "[2.5.0, )"
         }
       },
       "backlog.modules.devpc.ui": {

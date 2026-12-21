@@ -33,6 +33,14 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Dev PCs' own MCP server (local ADR 0103 §6): its tools, its guard and its registration
+         live here, beside the service they answer from. The dependency-injection half of the
+         SDK only, which carries no framework reference; the two hosts that listen take
+         ModelContextProtocol.AspNetCore themselves. -->
+    <PackageReference Include="ModelContextProtocol" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="Backlog.Modules.DevPc.Adapters.UnitTests" />
     <!-- The pane tests that create a catalog from this machine over a temporary home,
          through the manifest paths a test points the adapter at. -->
