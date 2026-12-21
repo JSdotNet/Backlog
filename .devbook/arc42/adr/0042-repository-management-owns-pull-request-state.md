@@ -1,7 +1,7 @@
 # ADR 0042: Repository Management owns pull-request state, and every reader goes through its one contract
 
 ```meta
-date: 2026-12-19
+date: 2026-12-21
 related: [".devbook/domain/repositories/context.md", ".devbook/domain/repositories/features.md#pull-request-readiness", ".devbook/domain/repositories/features.md#one-verdict-per-pull-request", ".devbook/domain/repositories/features.md#github-integration", ".devbook/domain/repositories/requirements.md#archiving-a-repository", ".devbook/arc42/05-building-block-view.md", ".devbook/domain/sessions/context.md", ".devbook/domain/work/dependencies.md", ".devbook/domain/work/features.goals.md#pull-request-status", ".devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md", ".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md", ".devbook/arc42/adr/0028-progress-is-its-own-boundary-and-tasks-knows-no-sprints.md", ".devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md", ".devbook/arc42/adr/0031-github-calls-resolve-their-account-per-repository-and-never-store-a-gh-token.md", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md", ".devbook/arc42/adr/guidelines/0009-feature-slices-module-structure.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/12-glossary.md#terms", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/tdr/0004-the-side-panel-reads-sessions-outside-ilinkedsessionstates.md"]
 ```
 
@@ -372,10 +372,11 @@ Out of scope, and left as they are:
 - **The pull-request activity history** that the Dashboard and Productivity read
   through `IActivitySource`, `ActivityListingCache` and `IPullRequestDetailCache`.
   The history of merged work asks a different question from readiness.
-- **The herdr plugin's pull request readers** (`plugins/backlog-herdr`). Its Reviews
-  mode lists the open pull requests, keeps that list in a file of its own, and posts
-  the person's review. Its review session reads the review threads. Its project
-  manager gives each open pull request its own verdict per head commit. All three ask
+- **The herdr plugins' pull request readers.** The Reviews
+  mode of `plugins/herdr-ide` lists the open pull requests, keeps that list in a file
+  of its own, and posts the person's review. Its review session reads the review
+  threads. The project manager of `plugins/backlog-herdr` gives each open pull request
+  its own verdict per head commit. All three ask
   the `gh` CLI in herdr, outside the desktop app, and reference no module, so none
   reads what the contract publishes.
 - **The references from `Backlog.Modules.Devbook.UI`, `Backlog.Modules.Inbox.UI` and
@@ -441,6 +442,7 @@ The test classes sit in `Backlog.ArchitectureTests`, `Backlog.Desktop.UI.UnitTes
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | Out of scope names both herdr plugins: the Reviews mode is `herdr-ide`'s, the project manager `backlog-herdr`'s. The decision is unchanged. | The herdr plugin was split into the IDE and Backlog's skills. |
 | 2026-12-19 | Out of scope gains the herdr plugin's pull request readers. The decision is unchanged. | Plan `herdr-menu-modes` added readers outside the desktop app. |
 | 2026-12-03 | Note: the edge table names Work's goals as the reader. Elsewhere this record keeps its wording; read Progress as Work's goals. | Progress was renamed Goals (local ADR 0073), and Goals merged into Work (local ADR 0075). |
 | 2026-12-03 | `RepositoriesGoalPullRequests` paths name `Work.Adapters/Goals/FileSystem/`. | Local ADRs 0074 and 0075 moved it. |

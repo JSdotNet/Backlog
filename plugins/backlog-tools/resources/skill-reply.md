@@ -6,8 +6,8 @@ description: How every skill in the Backlog plugins opens and shapes its reply â
 # Skill reply
 
 Every skill in `backlog-tools`, `backlog-desktop` and `backlog-herdr` points here instead of
-repeating these rules, except `backlog-herdr`'s `pr-walkthrough` and `pr-review`, which run without
-this plugin and keep their part in `backlog-herdr/resources/review-reply.md`.
+repeating these rules, except `herdr-ide`'s `pr-walkthrough` and `pr-review`, which run without
+this plugin and keep their part in `herdr-ide/resources/review-reply.md`.
 
 ## Version line
 
