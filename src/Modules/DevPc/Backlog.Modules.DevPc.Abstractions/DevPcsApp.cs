@@ -164,6 +164,9 @@ public sealed record DevPcsFolders(string Root)
     /// <summary>Where an administrator step's script and the output file it writes are kept.</summary>
     public string ElevatedFolder => Path.Combine(Root, "elevated");
 
+    /// <summary>Which content of each setup script the person has read on this PC.</summary>
+    public string ScriptsReadPath => Path.Combine(Root, "scripts-read.json");
+
     /// <summary>The kept copy's list file.</summary>
     public string ListCopyPath => Path.Combine(ListCopyFolder, DevToolConfigurationPaths.CatalogFileName);
 

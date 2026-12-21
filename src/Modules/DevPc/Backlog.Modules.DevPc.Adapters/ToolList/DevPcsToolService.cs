@@ -14,6 +14,10 @@ public sealed class DevPcsToolService : IDevToolService, IDevPcsToolList, IDispo
     public const string ReadOnlyMessage =
         "This list is read from GitHub, so it cannot be edited here. Choose a checkout in Settings to edit it.";
 
+    /// <summary>What a refused change of a plugin row says while the list runs the AI tools script as a step.</summary>
+    public const string PluginsByScriptMessage =
+        "The plugins are installed and updated by the AI tools step of your list, so they cannot be changed here.";
+
     /// <summary>What a refused edit of the kept copy says: the checkout or GitHub could not be read.</summary>
     public const string CopyMessage =
         "This is the copy kept on this PC, so it cannot be edited. Edit the list once its checkout can be read again.";
@@ -25,6 +29,9 @@ public sealed class DevPcsToolService : IDevToolService, IDevPcsToolList, IDispo
 
     private IDevToolService? _inner;
     private string? _innerPath;
+
+    // Whether the last listing left the plugin rows to the AI tools script; null before the first one.
+    private bool? _pluginsByScript;
 
     /// <param name="settings">Where the list comes from.</param>
     /// <param name="reader">What reads it.</param>
@@ -65,6 +72,7 @@ public sealed class DevPcsToolService : IDevToolService, IDevPcsToolList, IDispo
             }
 
             Current = reading;
+            _pluginsByScript = null;
         }
         finally
         {
@@ -84,23 +92,40 @@ public sealed class DevPcsToolService : IDevToolService, IDevPcsToolList, IDispo
 
         var catalog = await inner.ListAsync(ct).ConfigureAwait(false);
 
-        return catalog with { CanEditCatalog = catalog.CanEditCatalog && reading.CanEdit };
+        var listed = LeavePluginsToScript(catalog with { CanEditCatalog = catalog.CanEditCatalog && reading.CanEdit });
+        _pluginsByScript = listed.Tools.Any(tool => tool.ManagedByScript is not null);
+
+        return listed;
     }
 
     public Task<DevToolActionResult> UpdateAsync(string key, CancellationToken ct = default) =>
-        ForwardAsync(service => service.UpdateAsync(key, ct), ct);
+        PluginAsync(key, () => ForwardAsync(service => service.UpdateAsync(key, ct), ct), ct);
 
     public Task<DevToolActionResult> UpdateAllAsync(CancellationToken ct = default) =>
-        ForwardAsync(service => service.UpdateAllAsync(ct), ct);
+        UpdateAllWithProgressAsync(progress: null, ct);
 
-    public Task<DevToolActionResult> UpdateAllWithProgressAsync(IProgress<DevToolRunProgress>? progress, CancellationToken ct = default) =>
-        ForwardAsync(service => service.UpdateAllWithProgressAsync(progress, ct), ct);
+    /// <summary>Forwards "Update all", unless the list runs the AI tools script as a step: then the sweep
+    /// runs here over the listing with the plugin rows left to that script.</summary>
+    public async Task<DevToolActionResult> UpdateAllWithProgressAsync(IProgress<DevToolRunProgress>? progress, CancellationToken ct = default)
+    {
+        var (inner, reading) = await OpenAsync(ct).ConfigureAwait(false);
+        if (inner is null) return DevToolActionResult.Failed(reading.Message);
+
+        if (!await PluginsByScriptAsync(ct).ConfigureAwait(false))
+        {
+            return await inner.UpdateAllWithProgressAsync(progress, ct).ConfigureAwait(false);
+        }
+
+        var catalog = await ListAsync(ct).ConfigureAwait(false);
+
+        return await DevToolUpdateAll.RunAsync(catalog, (key, token) => inner.UpdateAsync(key, token), progress, ct).ConfigureAwait(false);
+    }
 
     public Task<DevToolActionResult> EnableAsync(string key, CancellationToken ct = default) =>
-        ForwardAsync(service => service.EnableAsync(key, ct), ct);
+        PluginAsync(key, () => ForwardAsync(service => service.EnableAsync(key, ct), ct), ct);
 
     public Task<DevToolActionResult> DisableAsync(string key, CancellationToken ct = default) =>
-        ForwardAsync(service => service.DisableAsync(key, ct), ct);
+        PluginAsync(key, () => ForwardAsync(service => service.DisableAsync(key, ct), ct), ct);
 
     public Task<DevToolActionResult> AcknowledgeAsync(string key, bool acknowledged, CancellationToken ct = default) =>
         ForwardAsync(service => service.AcknowledgeAsync(key, acknowledged, ct), ct);
@@ -115,7 +140,7 @@ public sealed class DevPcsToolService : IDevToolService, IDevPcsToolList, IDispo
         EditAsync(service => service.AddAsync(draft, ct), ct);
 
     public Task<DevToolActionResult> RemoveAsync(string key, CancellationToken ct = default) =>
-        EditAsync(service => service.RemoveAsync(key, ct), ct);
+        PluginAsync(key, () => EditAsync(service => service.RemoveAsync(key, ct), ct), ct);
 
     public Task<DevToolActionResult> ImportAsync(string json, CancellationToken ct = default) =>
         EditAsync(service => service.ImportAsync(json, ct), ct);
@@ -168,6 +193,44 @@ public sealed class DevPcsToolService : IDevToolService, IDevPcsToolList, IDispo
 
         return DevToolActionResult.Failed(reading.Origin is ToolListOrigin.GitHub ? ReadOnlyMessage : CopyMessage);
     }
+
+    /// <summary>
+    /// The listing with each plugin row read-only while the list holds an enabled step that runs the AI
+    /// tools script: no Install or Update, and the script named as what manages it.
+    /// </summary>
+    /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#script-steps</remarks>
+    internal static DevToolCatalog LeavePluginsToScript(DevToolCatalog catalog)
+    {
+        if (!DevToolSetupStep.RunsAiToolsScript(catalog.Tools))
+        {
+            return catalog;
+        }
+
+        return catalog with
+        {
+            Tools = [.. catalog.Tools.Select(tool => tool.Kind is DevToolKind.Plugin
+                ? tool with { Installable = false, ManagedByScript = DevToolSetupStep.AiToolsScript }
+                : tool)]
+        };
+    }
+
+    /// <summary>Applies <paramref name="act"/> to the row <paramref name="key"/>, refusing a plugin row while
+    /// the AI tools script manages the plugins.</summary>
+    private async Task<DevToolActionResult> PluginAsync(string key, Func<Task<DevToolActionResult>> act, CancellationToken ct)
+    {
+        // The key's prefix says its kind; any other key goes on to the service, which answers it.
+        if (key.StartsWith("plugin:", StringComparison.OrdinalIgnoreCase) && await PluginsByScriptAsync(ct).ConfigureAwait(false))
+        {
+            return DevToolActionResult.Failed(PluginsByScriptMessage);
+        }
+
+        return await act().ConfigureAwait(false);
+    }
+
+    /// <summary>Whether the plugin rows are left to the AI tools script, as the last listing found; the pane
+    /// lists before it offers an action, so a listing runs here only when none ran yet.</summary>
+    private async Task<bool> PluginsByScriptAsync(CancellationToken ct) =>
+        _pluginsByScript ?? (await ListAsync(ct).ConfigureAwait(false)).Tools.Any(tool => tool.ManagedByScript is not null);
 
     private void OnInnerChanged() => Changed?.Invoke();
 }

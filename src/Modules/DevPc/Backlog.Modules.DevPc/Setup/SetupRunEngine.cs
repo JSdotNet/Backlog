@@ -59,7 +59,7 @@ public static class SetupRunEngine
         ArgumentNullException.ThrowIfNull(outcome);
 
         // The list may say a step ends in a restart that its exit code does not ask for.
-        if (outcome.Result is SetupStepResult.Done && state.Find(key) is { NeedsRestart: true })
+        if (outcome is { Result: SetupStepResult.Done, AlreadyDone: false } && state.Find(key) is { NeedsRestart: true })
         {
             outcome = outcome with { Result = SetupStepResult.RestartNeeded, Message = "Done, restart needed" };
         }

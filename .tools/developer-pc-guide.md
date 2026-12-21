@@ -64,7 +64,9 @@ In an elevated PowerShell window, run:
 ```
 
 It turns on Virtual Machine Platform, Windows Subsystem for Linux and Windows Hypervisor
-Platform, and sets the hypervisor to start. Restart Windows afterwards. Then check WSL:
+Platform, and sets the hypervisor to start. It never restarts the PC itself: it ends with exit
+code 3010 when Windows has to restart, and 0 when the features were on already. Restart Windows
+afterwards. Then check WSL:
 
 ```powershell
 wsl --update
@@ -214,15 +216,15 @@ Run this after the restart the WSL 2 features asked for, in an elevated PowerShe
 
 The script:
 
-- downloads the Docker Desktop installer and runs it with the WSL 2 backend;
-- writes `%USERPROFILE%\.wslconfig` with `memory=16GB`, `processors=8` and `swap=4GB`, keeping
-  the old file as `.wslconfig.backup` (`-SkipResourceConfig` leaves it alone);
-- waits for the Docker daemon;
+- downloads the Docker Desktop installer and runs it quietly with the WSL 2 backend, unless
+  Docker Desktop is installed already, and fails when the installer fails;
+- writes `%USERPROFILE%\.wslconfig` with `memory=16GB`, `processors=8` and `swap=4GB`, first
+  keeping any other `.wslconfig` as `.wslconfig.backup-<date>-<time>`; a file that already holds
+  these limits is left alone, and `-SkipResourceConfig` leaves it alone too;
 - creates the folder `D:\.docker` for Docker's disk image. It does not move the disk image there:
   the next step does that by hand.
 
-When the script is done, Docker Desktop keeps initializing; its icon in the system tray shows
-when it runs.
+Docker Desktop starts when you sign in; its icon in the system tray shows when it runs.
 
 Docker Desktop needs a licence in larger organizations. Docker Engine inside WSL, or Podman, are
 the alternatives; WSL containers (`wslc`) are a preview that is not on every PC yet.
@@ -346,8 +348,11 @@ herdr's folders belong to this PC, so the list never names them. Pass them when 
 herdr's mods and layout come from the Backlog repository, so clone it first:
 
 ```powershell
-gh repo clone JSdotNet/Backlog D:\Repos\Backlog
+.\scripts\new-backlogcheckout.ps1
 ```
+
+It clones the repository to `D:\Repos\Backlog`, which needs no sign-in because the repository is
+public, and leaves a checkout that is already there as it is.
 
 ### Install herdr
 
@@ -357,7 +362,8 @@ gh repo clone JSdotNet/Backlog D:\Repos\Backlog
 
 It installs the herdr app and herdr-core (`hc`), the mods and layouts Backlog pins in
 `plugins/backlog-herdr/mods.lock.json`, creates `D:\worktrees\herdr` and points herdr at it. It
-reads the Backlog checkout this script sits in; pass `-BacklogRoot` for another. It needs `sh`
+reads the Backlog checkout this script sits in, else `D:\Repos\Backlog`; pass `-BacklogRoot` for
+another. It needs `sh`
 on PATH, from Git for Windows' `usr\bin` folder. On a new PC the first run stops once herdr is
 installed, because herdr writes its settings file only when it first opens: open the herdr app
 once, then run the script again.
@@ -371,7 +377,9 @@ once, then run the script again.
 It checks the Dev Drive, the cache folders and settings, the worktree folders, `dotnet`, `git`,
 herdr and its mods, and at least one container workflow, with `docker run hello-world` when
 Docker is there. Pass `-DevDrive` and `-CacheRoot` for another drive, and
-`-SkipDockerHelloWorld` or `-SkipContainerSmokeTest` to skip the container run.
+`-SkipDockerHelloWorld` or `-SkipContainerSmokeTest` to skip the container run. `-Step` with a
+row's id, such as `-Step herdr`, checks that one step only: the Dev PCs app runs it as that row's
+check.
 
 Check by hand:
 

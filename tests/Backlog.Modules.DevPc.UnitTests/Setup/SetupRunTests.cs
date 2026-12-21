@@ -316,7 +316,147 @@ public sealed class SetupRunTests : IDisposable
         Assert.False(run.IsRunning);
     }
 
+    // ---- Script steps (.devbook/domain/dev-pc-management/features.md#script-steps) -----------------
+
+    [Fact]
+    public async Task A_row_whose_check_answers_done_is_done_already_and_does_not_run()
+    {
+        var runner = new ScriptedSteps { CheckedDone = { "already" } };
+        var run = Coordinator(runner, [Scripted("folders", check: "already"), Scripted("caches", check: "not-yet")], ReadScripts("folders.ps1", "caches.ps1"));
+
+        var review = await run.ReviewAsync(Ct);
+
+        Assert.Equal(["folders"], review.AlreadyDone);
+        Assert.Equal(["app:caches"], Keys(review.Steps));
+        Assert.Equal(["already", "not-yet"], runner.Checked);
+    }
+
+    [Fact]
+    public async Task A_check_that_runs_a_script_not_read_yet_does_not_run_and_shows_the_script()
+    {
+        var runner = new ScriptedSteps { CheckedDone = { "powershell" } };
+        var scripts = ReadScripts("herdr.ps1");
+        scripts.Content["test-pc.ps1"] = "Test-Path D:\\";
+        var run = Coordinator(runner, [Scripted("herdr", check: "powershell", checkArgs: ["-File", "test-pc.ps1", "-Step", "herdr"])], scripts);
+
+        var review = await run.ReviewAsync(Ct);
+
+        Assert.Empty(runner.Checked);
+        Assert.Equal(["app:herdr"], Keys(review.Steps));
+        Assert.Equal(["test-pc.ps1"], review.ScriptsToRead.Select(read => read.Script.Name));
+    }
+
+    [Fact]
+    public async Task The_review_shows_a_script_before_its_first_run_and_again_after_it_changed()
+    {
+        var scripts = new FakeScripts { Content = { ["wsl.ps1"] = "dism /enable" } };
+        var run = Coordinator(new ScriptedSteps(), [Scripted("wsl")], scripts);
+
+        var first = await run.ReviewAsync(Ct);
+        await run.StartAsync(first, [], Ct);
+        await run.Completion;
+        await run.DiscardAsync(Ct);
+        var unchanged = await run.ReviewAsync(Ct);
+        scripts.Content["wsl.ps1"] = "dism /enable /all";
+        var changed = await run.ReviewAsync(Ct);
+
+        Assert.False(Assert.Single(first.ScriptsToRead).Changed);
+        Assert.Empty(unchanged.ScriptsToRead);
+        Assert.True(Assert.Single(changed.ScriptsToRead).Changed);
+    }
+
+    [Fact]
+    public async Task A_script_changed_since_it_was_read_fails_its_step_without_running()
+    {
+        var runner = new ScriptedSteps();
+        var scripts = ReadScripts("wsl.ps1");
+        var run = Coordinator(runner, [Scripted("wsl")], scripts);
+        var review = await run.ReviewAsync(Ct);
+        scripts.Content["wsl.ps1"] = "Restart-Computer";
+
+        await run.StartAsync(review, [], Ct);
+        await run.Completion;
+
+        var step = Assert.Single(run.Current!.Steps);
+        Assert.Empty(runner.Ran);
+        Assert.Equal(SetupStepStatus.Failed, step.Status);
+        Assert.StartsWith("Its script wsl.ps1 changed since you read it", step.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_step_its_check_finds_done_before_it_runs_ends_done_without_running_or_a_restart()
+    {
+        var runner = new ScriptedSteps();
+        var restart = new FakeRestart(Noon.AddHours(-2));
+        var tools = ToolsPaneTests.FakeDevToolService.With(Missing("wsl", restart: true) with
+        {
+            Setup = new DevToolSetupStep([], false, true, "wsl.ps1", new DevToolCommandSpec("wsl-check", []), null)
+        });
+        var run = new SetupRunCoordinator(tools, new SetupRunStore(Folders.SetupRunPath), runner, restart, restart, ReadScripts("wsl.ps1"), new FakeTimeProvider(Noon));
+        var review = await run.ReviewAsync(Ct);
+        runner.CheckedDone.Add("wsl-check");
+
+        await run.StartAsync(review, [], Ct);
+        await run.Completion;
+
+        var step = Assert.Single(run.Current!.Steps);
+        Assert.Empty(runner.Ran);
+        Assert.Equal(SetupStepStatus.Done, step.Status);
+        Assert.Null(run.Current.RestartRequestedAt);
+        Assert.False(restart.StartsAfterSignIn);
+    }
+
+    [Fact]
+    public void A_script_only_a_left_out_step_runs_is_not_shown_to_read()
+    {
+        var review = SetupPlan.Review([Scripted("wsl"), Scripted("docker")], true) with
+        {
+            ScriptsToRead = [new(new SetupScript("wsl.ps1", "", "a"), false), new(new SetupScript("docker.ps1", "", "b"), false)]
+        };
+
+        Assert.Equal(["docker.ps1"], review.ScriptsToReadFor(["app:wsl"]).Select(read => read.Script.Name));
+        Assert.Empty(review.ScriptsToReadFor(["app:wsl", "app:docker"]));
+    }
+
+    [Fact]
+    public void A_script_step_says_whether_its_row_has_a_check()
+    {
+        var review = SetupPlan.Review([Scripted("with", check: "check"), Scripted("without")], true);
+
+        Assert.True(review.Steps.Single(step => step.Key == "app:with").HasCheck);
+        Assert.False(review.Steps.Single(step => step.Key == "app:without").HasCheck);
+    }
+
+    [Fact]
+    public void A_checklist_row_with_a_script_is_a_step_of_the_run()
+    {
+        var review = SetupPlan.Review([Manual("pc-check") with { Setup = new DevToolSetupStep([], false, false, "test-pc.ps1", null, null) }], true);
+
+        Assert.Equal("test-pc.ps1", Assert.Single(review.Steps).Script);
+        Assert.Empty(review.ByHand);
+    }
+
     // ---- Helpers --------------------------------------------------------------------------------
+
+    /// <summary>A missing row whose step runs <c>&lt;id&gt;.ps1</c>, with a check command when one is named.</summary>
+    private static DevToolInfo Scripted(string id, string? check = null, IReadOnlyList<string>? checkArgs = null) =>
+        Missing(id) with
+        {
+            Setup = new DevToolSetupStep([], false, false, $"{id}.ps1", check is null ? null : new DevToolCommandSpec(check, checkArgs ?? []), null)
+        };
+
+    /// <summary>A scripts folder holding <paramref name="names"/>, each read already in its present content.</summary>
+    private static FakeScripts ReadScripts(params string[] names)
+    {
+        var scripts = new FakeScripts();
+        foreach (var name in names)
+        {
+            scripts.Content[name] = $"# {name}";
+            scripts.ReadHashes[name] = $"hash:# {name}";
+        }
+
+        return scripts;
+    }
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -327,13 +467,16 @@ public sealed class SetupRunTests : IDisposable
     private SetupRunCoordinator Coordinator(ScriptedSteps runner, IReadOnlyList<DevToolInfo> tools, FakeRestart? restart = null) =>
         Coordinator(runner, ToolsPaneTests.FakeDevToolService.With([.. tools]), restart ?? new FakeRestart(Noon.AddHours(-2)), out _);
 
+    private SetupRunCoordinator Coordinator(ScriptedSteps runner, IReadOnlyList<DevToolInfo> tools, FakeScripts scripts) =>
+        new(ToolsPaneTests.FakeDevToolService.With([.. tools]), new SetupRunStore(Folders.SetupRunPath), runner, new FakeRestart(Noon.AddHours(-2)), new FakeRestart(Noon.AddHours(-2)), scripts, new FakeTimeProvider(Noon));
+
     private SetupRunCoordinator Coordinator(ScriptedSteps runner, ToolsPaneTests.FakeDevToolService tools, FakeRestart restart) =>
         Coordinator(runner, tools, restart, out _);
 
     private SetupRunCoordinator Coordinator(ScriptedSteps runner, ToolsPaneTests.FakeDevToolService tools, FakeRestart restart, out FakeRestart used)
     {
         used = restart;
-        return new SetupRunCoordinator(tools, new SetupRunStore(Folders.SetupRunPath), runner, restart, restart, new FakeTimeProvider(Noon));
+        return new SetupRunCoordinator(tools, new SetupRunStore(Folders.SetupRunPath), runner, restart, restart, new FakeScripts(), new FakeTimeProvider(Noon));
     }
 
     private static async Task StartAndWaitAsync(SetupRunCoordinator run)
@@ -370,6 +513,17 @@ public sealed class SetupRunTests : IDisposable
 
         public Action<SetupStepRecord>? OnRun { get; init; }
 
+        /// <summary>The checks that answer done, by their command; every other check answers not done.</summary>
+        public HashSet<string> CheckedDone { get; } = [];
+
+        public List<string> Checked { get; } = [];
+
+        public Task<SetupCheckResult> CheckAsync(DevToolCommandSpec check, CancellationToken ct = default)
+        {
+            Checked.Add(check.Command);
+            return Task.FromResult(CheckedDone.Contains(check.Command) ? SetupCheckResult.Done : SetupCheckResult.NotDone);
+        }
+
         public Task<SetupStepOutcome> RunAsync(SetupStepRecord step, CancellationToken ct = default)
         {
             lock (Ran)
@@ -383,6 +537,27 @@ public sealed class SetupRunTests : IDisposable
                 Failing.Contains(step.Key) ? new SetupStepOutcome(SetupStepResult.Failed, "Failed with exit code 1")
                 : Restarting.Remove(step.Key) ? new SetupStepOutcome(SetupStepResult.RestartNeeded, "Done, restart needed")
                 : new SetupStepOutcome(SetupStepResult.Done, "Done"));
+        }
+    }
+
+    /// <summary>A scripts folder held in memory, and which content of each script was read.</summary>
+    private sealed class FakeScripts : ISetupScripts
+    {
+        public Dictionary<string, string> Content { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public Dictionary<string, string> ReadHashes { get; } = new(StringComparer.OrdinalIgnoreCase);
+
+        public SetupScript? Read(string name) =>
+            Content.TryGetValue(name, out var text) ? new SetupScript(name, text, $"hash:{text}") : null;
+
+        public string? LastRead(string name) => ReadHashes.GetValueOrDefault(name);
+
+        public void MarkRead(IReadOnlyCollection<SetupScript> scripts)
+        {
+            foreach (var script in scripts)
+            {
+                ReadHashes[script.Name] = script.Hash;
+            }
         }
     }
 
