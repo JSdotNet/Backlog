@@ -4,8 +4,9 @@ namespace Backlog.Modules.DevPc.Adapters.Setup;
 
 /// <summary>
 /// A setup run that installs nothing, for the web harness: each step waits a moment and ends done, a
-/// step whose row needs a restart asks for one the first time, and the steps named to fail fail. The
-/// restart only moves the boot time on, so the run continues as it would after sign-in.
+/// step whose row needs a restart asks for one the first time, and the steps named to fail fail. No
+/// check runs: each answers not done. The restart only moves the boot time on, so the run continues
+/// as it would after sign-in.
 /// </summary>
 /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#setup-run</remarks>
 public sealed class SimulatedSetupSteps : ISetupStepRunner, ISetupRestart, IWingetCheck
@@ -53,6 +54,10 @@ public sealed class SimulatedSetupSteps : ISetupStepRunner, ISetupRestart, IWing
 
         return new SetupStepOutcome(SetupStepResult.Done, "Done", $"{step.Name}: {how}.");
     }
+
+    /// <summary>Every check answers not done, so each step of the list runs, simulated.</summary>
+    public Task<SetupCheckResult> CheckAsync(DevToolCommandSpec check, CancellationToken ct = default) =>
+        Task.FromResult(SetupCheckResult.NotDone);
 
     public Task<bool> StartAfterSignInAsync(CancellationToken ct = default) => Task.FromResult(true);
 

@@ -435,6 +435,29 @@
     min-height: 44px;
 }
 
+.devpcs-setup__scripts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-xl);
+}
+
+.devpcs-setup__script-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.devpcs-setup__script-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+    align-items: center;
+}
+
 .devpcs-setup__note {
     display: block;
     color: var(--color-text-secondary);

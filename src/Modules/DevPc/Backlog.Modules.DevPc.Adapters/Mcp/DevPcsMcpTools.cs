@@ -142,7 +142,8 @@ public sealed class DevPcsMcpTools(IDevToolService tools, IDevPcsToolList list, 
     [McpServerTool(Name = ChangeEntry, Title = "Change an entry of the tool list", ReadOnly = false, Idempotent = true, Destructive = false, OpenWorld = false)]
     [Description(
         "Replaces one entry of the tool list, in place, with the entry given, which carries every property the entry is to keep. "
-        + "The same rules as add_entry: a list read from a checkout, no secret, and the stamp list_entries answered. It installs "
+        + "The same rules as add_entry: a list read from a checkout, no secret, and the stamp list_entries answered. A plugin entry "
+        + "cannot be changed while the list's AI tools step manages the plugins. It installs "
         + "and updates nothing. Answers the row's key, which changes when the entry's id does, and the list's new stamp.")]
     public Task<DevPcsListEdit> ChangeAsync(
         [Description("The entry's key as list_entries answered it, such as app:Git.Git.")]
@@ -157,7 +158,8 @@ public sealed class DevPcsMcpTools(IDevToolService tools, IDevPcsToolList list, 
     [McpServerTool(Name = RemoveEntry, Title = "Remove an entry from the tool list", ReadOnly = false, Idempotent = false, Destructive = true, OpenWorld = false)]
     [Description(
         "Removes one entry from the tool list. Only a list read from a checkout can be edited, and the change is refused when the "
-        + "list changed since list_entries answered expectedStamp. It uninstalls nothing. Answers the list's new stamp.")]
+        + "list changed since list_entries answered expectedStamp, or when the entry is a plugin and the list's AI tools step "
+        + "manages the plugins. It uninstalls nothing. Answers the list's new stamp.")]
     public Task<DevPcsListEdit> RemoveAsync(
         [Description("The entry's key as list_entries answered it, such as app:Git.Git.")]
         string key,

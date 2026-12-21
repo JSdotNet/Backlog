@@ -63,6 +63,46 @@ public sealed class DevPcsSetupScreenTests : IDisposable
         Assert.NotNull(screen.Find("[data-testid='devpcs-setup-hand-app:dev-drive']"));
     }
 
+    [Fact]
+    public void The_review_shows_the_scripts_to_read_and_starts_only_once_they_are_read()
+    {
+        var folders = WriteScript("set-worktreefolders.ps1", "New-Item D:\\worktrees\\claude");
+        using var context = Context(wingetAvailable: true, extra: [Scripted("worktree-folders", "Worktree folders", "set-worktreefolders.ps1", check: new DevToolCommandSpec("powershell", ["-Command", "Test-Path D:\\worktrees"]))], catalogPath: folders);
+        var screen = context.Render<DevPcsSetupScreen>();
+
+        screen.WaitForElement("[data-testid=devpcs-setup-scripts]");
+        Assert.Contains("New", screen.Find("[data-testid='devpcs-setup-script-set-worktreefolders.ps1']").TextContent, StringComparison.Ordinal);
+        Assert.True(screen.Find("[data-testid=devpcs-setup-start]").HasAttribute("disabled"));
+
+        screen.Find("[data-testid='devpcs-setup-script-show-set-worktreefolders.ps1']").Click();
+        Assert.Contains("worktrees", screen.Find("[data-testid='devpcs-setup-script-text-set-worktreefolders.ps1']").TextContent, StringComparison.Ordinal);
+
+        screen.Find("[data-testid=devpcs-setup-scripts-read] input").Change(true);
+        Assert.False(screen.Find("[data-testid=devpcs-setup-start]").HasAttribute("disabled"));
+    }
+
+    [Fact]
+    public void A_script_step_without_a_check_waits_for_the_person_to_tick_it()
+    {
+        var folders = WriteScript("setup-claude-instance.ps1", "# second instance");
+        using var context = Context(wingetAvailable: true, extra: [Scripted("claude-second-instance", "Second Claude instance", "setup-claude-instance.ps1")], catalogPath: folders);
+        var screen = context.Render<DevPcsSetupScreen>();
+
+        var pick = screen.WaitForElement("[data-testid='devpcs-setup-pick-app:claude-second-instance']");
+
+        Assert.False(pick.QuerySelector("input")!.HasAttribute("checked"));
+        Assert.True(screen.Find("[data-testid='devpcs-setup-pick-app:Git.Git'] input").HasAttribute("checked"));
+        Assert.Contains("It has no check, so Dev PCs cannot tell whether it is done", pick.TextContent, StringComparison.Ordinal);
+    }
+
+    private string WriteScript(string name, string content)
+    {
+        var catalog = _temp.Combine("list", "ai-tools.json");
+        Directory.CreateDirectory(_temp.Combine("list", "scripts"));
+        File.WriteAllText(_temp.Combine("list", "scripts", name), content);
+        return catalog;
+    }
+
     private const string Guide = """
         # Setup
 
@@ -142,16 +182,26 @@ public sealed class DevPcsSetupScreenTests : IDisposable
         Assert.Empty(screen.FindAll("[data-testid='devpcs-setup-output-app:Git.Git']"));
     }
 
-    private BunitContext Context(bool wingetAvailable, IReadOnlyList<string>? failing = null, string? guide = null, string devDriveHeading = "Create a Dev Drive")
+    private BunitContext Context(
+        bool wingetAvailable,
+        IReadOnlyList<string>? failing = null,
+        IReadOnlyList<DevToolInfo>? extra = null,
+        string? catalogPath = null,
+        string? guide = null,
+        string devDriveHeading = "Create a Dev Drive")
     {
         var tools = ToolsPaneTests.FakeDevToolService.With(
+        [
             Row("Git.Git", "Git", heading: "Install Git"),
             Row("features", "Windows features for WSL 2", admin: true, heading: "Turn on the Windows features for WSL 2"),
             Row("wsl", "Windows Subsystem for Linux", needs: ["features"]),
-            Row("dev-drive", "Create the Dev Drive", heading: devDriveHeading) with { ConfirmedByHand = true, Installable = false });
+            Row("dev-drive", "Create the Dev Drive", heading: devDriveHeading) with { ConfirmedByHand = true, Installable = false },
+            .. extra ?? []
+        ]);
 
         var simulated = new SimulatedSetupSteps(TimeProvider.System, TimeSpan.Zero, failing, wingetAvailable);
-        var run = new SetupRunCoordinator(tools, new SetupRunStore(_temp.Combine("setup-run.json")), simulated, simulated, simulated, TimeProvider.System);
+        var scripts = new SetupScripts(() => catalogPath, _temp.Combine("scripts-read.json"));
+        var run = new SetupRunCoordinator(tools, new SetupRunStore(_temp.Combine("setup-run.json")), simulated, simulated, simulated, scripts, TimeProvider.System);
 
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -160,6 +210,9 @@ public sealed class DevPcsSetupScreenTests : IDisposable
 
         return context;
     }
+
+    private static DevToolInfo Scripted(string id, string name, string script, DevToolCommandSpec? check = null) =>
+        Row(id, name) with { Setup = new DevToolSetupStep([], false, false, script, check, null) };
 
     private static DevToolInfo Row(string id, string name, bool admin = false, IReadOnlyList<string>? needs = null, string? heading = null) =>
         new($"app:{id}", DevToolKind.Application, name, "winget", ConfiguredEnabled: true, Installed: false, "not installed", "1.0", "Not installed")

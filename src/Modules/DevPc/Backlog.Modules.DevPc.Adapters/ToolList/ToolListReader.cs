@@ -329,6 +329,19 @@ public sealed class ToolListReader : IToolListReader
                 {
                     if (row[field] is JsonValue value && value.TryGetValue<string>(out var script)) Take(script);
                 }
+
+                // The copy read from GitHub has to hold a check's script as well, or the check cannot run.
+                if (row[DevToolSetupStep.CheckName]?["args"] is JsonArray args)
+                {
+                    foreach (var argument in args.OfType<JsonValue>().Select(value => value.TryGetValue<string>(out var text) ? text.Trim() : null))
+                    {
+                        if (argument is not null && DevToolSetupStep.IsScriptArgument(argument)
+                            && DevToolConfiguration.ResolveScript(probe, argument) is not null)
+                        {
+                            scripts.Add(argument.Replace('\\', '/'));
+                        }
+                    }
+                }
             }
         }
 

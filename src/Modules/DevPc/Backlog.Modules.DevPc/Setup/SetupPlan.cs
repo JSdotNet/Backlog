@@ -14,7 +14,12 @@ public static class SetupPlan
     /// <param name="tools">The listing of this PC against the list.</param>
     /// <param name="wingetAvailable">Whether winget answered.</param>
     /// <param name="message">What the listing said.</param>
-    public static SetupReview Review(IReadOnlyList<DevToolInfo> tools, bool wingetAvailable, string message = "")
+    /// <param name="checkedDone">The keys of the rows whose check command found them done already.</param>
+    public static SetupReview Review(
+        IReadOnlyList<DevToolInfo> tools,
+        bool wingetAvailable,
+        string message = "",
+        IReadOnlySet<string>? checkedDone = null)
     {
         ArgumentNullException.ThrowIfNull(tools);
 
@@ -26,10 +31,21 @@ public static class SetupPlan
 
         foreach (var row in rows)
         {
-            switch (DevToolStates.Of(row))
+            var state = DevToolStates.Of(row);
+            if (state is not DevToolState.Off && checkedDone?.Contains(row.Key) == true)
+            {
+                done.Add(row.Name);
+                continue;
+            }
+
+            switch (state)
             {
                 case DevToolState.Current or DevToolState.Confirmed:
                     done.Add(row.Name);
+                    break;
+                case DevToolState.NotConfirmed when row.Setup?.Script is not null:
+                    // A checklist row with a script: the app runs the script, so it is a step.
+                    steps.Add(row);
                     break;
                 case DevToolState.NotConfirmed:
                     byHand.Add(new SetupHandStep(row.Key, row.Name, Done: false, row.Setup?.GuideHeading));
@@ -60,6 +76,7 @@ public static class SetupPlan
                 row.Source ?? string.Empty)
             {
                 NeedsRestart = row.Setup?.NeedsRestart == true,
+                Check = row.Setup?.Check,
                 GuideHeading = row.Setup?.GuideHeading
             })
             .ToList();

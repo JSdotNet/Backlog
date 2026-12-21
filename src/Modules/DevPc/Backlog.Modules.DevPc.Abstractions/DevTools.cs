@@ -552,6 +552,11 @@ public sealed record DevToolInfo(
     /// a package that cannot install unattended, which are reported but offer no Install. Defaults to true.</summary>
     public bool Installable { get; init; } = true;
 
+    /// <summary>The setup script that installs, updates and switches this row instead of the app, which
+    /// then leaves the row as it is; <see langword="null"/> when the app manages it.</summary>
+    /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#script-steps</remarks>
+    public string? ManagedByScript { get; init; }
+
     /// <summary>Where somebody installing this row by hand gets it: the entry's
     /// own <c>download</c> page, exactly as the catalog spelled it, or nothing
     /// when it names none — which is every catalog written before the property

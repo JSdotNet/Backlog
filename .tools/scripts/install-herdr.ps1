@@ -1,7 +1,8 @@
 param(
   [string]$DevDrive = 'D:',
-  # The Backlog checkout this script sits in; pass another one to install from it instead.
-  [string]$BacklogRoot = (Join-Path $PSScriptRoot '..\..')
+  # The Backlog checkout to install from: the one this script sits in, else <DevDrive>\Repos\Backlog,
+  # which the backlog-checkout step makes. Pass another one to install from it instead.
+  [string]$BacklogRoot
 )
 
 $ErrorActionPreference = 'Stop'
@@ -10,6 +11,9 @@ $ErrorActionPreference = 'Stop'
 # layouts Backlog pins in plugins/backlog-herdr/mods.lock.json, the herdr worktree folder and
 # the backlog layout. Run it again after every fix; a second run changes nothing new.
 # Needs no elevation: both herdr installers write under %LOCALAPPDATA%\Programs.
+# A setup step of the Dev PCs app: asks nothing and ends with exit 0 (done) or 1 (failed).
+# Its row needs the backlog-checkout row: the app reads this script from a copy of the list,
+# not from a checkout, so the mods come from the checkout at <DevDrive>\Repos\Backlog.
 #
 # mods.lock.json is a JSON list. Each entry:
 #   { "kind": "mod" | "layout" | "file", "name": "<installed name>",
@@ -62,7 +66,9 @@ function Read-ModLock {
 
   $raw = Get-Content -Path $LockPath -Raw
   if ([string]::IsNullOrWhiteSpace($raw)) { return @() }
-  $parsed = ConvertFrom-Json -InputObject $raw -NoEnumerate
+  # The app runs this script in Windows PowerShell 5.1, whose ConvertFrom-Json has no -NoEnumerate
+  # and keeps a list whole; PowerShell 7 needs the switch to keep a one-entry list a list.
+  $parsed = if ($PSVersionTable.PSVersion.Major -ge 7) { ConvertFrom-Json -InputObject $raw -NoEnumerate } else { ConvertFrom-Json -InputObject $raw }
   if ($parsed -isnot [System.Array]) {
     throw "mods.lock.json must be a JSON list: $LockPath"
   }
@@ -206,6 +212,17 @@ if (-not (Test-Path -Path "$DevDrive\")) {
   exit 1
 }
 
+if ([string]::IsNullOrWhiteSpace($BacklogRoot)) {
+  $ownCheckout = Join-Path $PSScriptRoot '..\..'
+  $BacklogRoot = if (Test-Path -Path (Join-Path $ownCheckout 'plugins\backlog-herdr') -PathType Container) { $ownCheckout } else { "$DevDrive\Repos\Backlog" }
+}
+
+if (-not (Test-Path -Path (Join-Path $BacklogRoot 'plugins\backlog-herdr') -PathType Container)) {
+  Write-Error ("No Backlog checkout at $BacklogRoot. Clone it first (new-backlogcheckout.ps1 does), " +
+    'or pass -BacklogRoot with the checkout.')
+  exit 1
+}
+
 Update-SessionPath
 if (-not (Test-CommandAvailable -CommandName 'sh')) {
   Write-Error ("sh is not on PATH. herdr-core needs it on Windows for templates. Install Git for Windows and add " +
@@ -331,3 +348,4 @@ Write-Host ''
 
 Write-Host 'herdr is ready.' -ForegroundColor Green
 Write-Host 'The backlog-herdr Claude plugin comes from .tools\scripts\install-or-update-my-ai-tools.ps1.'
+exit 0

@@ -12,7 +12,8 @@ public sealed record DevPcsListEdit(string Key, string Stamp, string Message);
 /// <summary>
 /// Adds, changes and removes one entry of the list over MCP, under the rules the screens follow
 /// (local ADR 0103 §4, §6): only a list read from a checkout, never with a secret, and never over a
-/// list that changed since the caller read it. No install, update or setup step is started by it.
+/// list that changed since the caller read it, and no plugin row changed or removed while the list's
+/// AI tools step manages the plugins. No install, update or setup step is started by it.
 /// </summary>
 /// <remarks>Rules: .devbook/domain/dev-pc-management/requirements.md#requirement-no-list-the-app-reads-or-writes-holds-a-secret,
 /// .devbook/domain/dev-pc-management/requirements.md#requirement-a-write-stops-when-the-list-changed-since-it-was-read</remarks>
@@ -68,6 +69,7 @@ public sealed class DevPcsListEditor(IDevPcsToolList list, DevPcsFolders folders
         {
             var expected = expectedStamp.Trim().ToUpperInvariant();
             if (DevToolConfiguration.StampOf(path) != expected) throw new DevPcsListRefusal(ChangedMessage);
+            if (await IsPluginByScriptAsync(key, ct).ConfigureAwait(false)) throw new DevPcsListRefusal(DevPcsToolService.PluginsByScriptMessage);
 
             var (changed, stamp) = await DevToolConfiguration.EditEntryAsync(folders.PathsFor(path), key, change, expected, ct).ConfigureAwait(false);
 
@@ -81,6 +83,13 @@ public sealed class DevPcsListEditor(IDevPcsToolList list, DevPcsFolders folders
             throw new DevPcsListRefusal(ex.Message, ex);
         }
     }
+
+    /// <summary>Whether <paramref name="key"/> is a plugin row the list leaves to its AI tools script, as the
+    /// screens show it.</summary>
+    /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#script-steps</remarks>
+    private async Task<bool> IsPluginByScriptAsync(string? key, CancellationToken ct) =>
+        key?.StartsWith("plugin:", StringComparison.OrdinalIgnoreCase) == true
+        && DevToolSetupStep.RunsAiToolsScript((await list.PeekAsync(ct).ConfigureAwait(false)).Tools);
 }
 
 /// <summary>Why a change to the list was refused, in the sentence the caller is told.</summary>

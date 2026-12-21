@@ -82,8 +82,37 @@ public sealed record DevToolSetupStep(
     public const string NeedsName = "needs", NeedsAdminName = "needsAdmin", NeedsRestartName = "needsRestart",
         ScriptName = "script", CheckName = "check", GuideHeadingName = "guideHeading";
 
+    /// <summary>The script that installs and updates every plugin, marketplace, MCP server and command-line
+    /// tool in one go. While an enabled row runs it as a step, the app leaves the plugin rows to it.</summary>
+    /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#script-steps</remarks>
+    public const string AiToolsScript = "install-or-update-my-ai-tools.ps1";
+
     /// <summary>Whether the row says nothing about a setup run.</summary>
     public bool IsEmpty => Needs.Count == 0 && !NeedsAdmin && !NeedsRestart && Script is null && Check is null && GuideHeading is null;
+
+    /// <summary>The scripts of the list's scripts folder <paramref name="check"/> runs: each argument that
+    /// names a relative <c>.ps1</c> file, as the list spells it.</summary>
+    public static IReadOnlyList<string> ScriptsOf(DevToolCommandSpec? check) =>
+        check is null
+            ? []
+            : [.. check.Args.Where(IsScriptArgument).Distinct(StringComparer.OrdinalIgnoreCase)];
+
+    /// <summary>Whether <paramref name="argument"/> names a script of the scripts folder rather than a flag or a value.</summary>
+    public static bool IsScriptArgument(string argument) =>
+        argument.EndsWith(".ps1", StringComparison.OrdinalIgnoreCase)
+        && !argument.StartsWith('-')
+        && !Path.IsPathRooted(argument);
+
+    /// <summary>Whether <paramref name="tools"/> holds an enabled application row that runs
+    /// <see cref="AiToolsScript"/> as its step.</summary>
+    public static bool RunsAiToolsScript(IEnumerable<DevToolInfo> tools)
+    {
+        ArgumentNullException.ThrowIfNull(tools);
+
+        return tools.Any(tool => tool.Kind is DevToolKind.Application
+            && tool.ConfiguredEnabled
+            && string.Equals(tool.Setup?.Script?.Replace('\\', '/'), AiToolsScript, StringComparison.OrdinalIgnoreCase));
+    }
 }
 
 /// <summary>Claude's permission rules a plugin row brings: the <c>allow</c> and <c>deny</c> lists
