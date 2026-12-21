@@ -21,11 +21,6 @@ public sealed record InboxBrainNoteRequestDto(
 /// root, and the name of the area it went into.</summary>
 public sealed record InboxBrainNoteWrittenDto(string NotePath, string Area);
 
-/// <summary>An item routed To Brain, and the note it became: the note's path
-/// relative to the Brain's root (<c>_inbox/standup.md</c>) and the name of the
-/// area it is in (<c>Inbox</c>), which the toast names.</summary>
-public sealed record InboxBrainRoutedDto(Guid InboxItemId, string NotePath, string Area = "Inbox");
-
 /// <summary>The notes waiting in the Brain's inbox area — what the queue health
 /// bar counts beside the Inbox's own items
 /// (<c>.devbook/domain/inbox/features.md#queue-health-bar</c>).</summary>

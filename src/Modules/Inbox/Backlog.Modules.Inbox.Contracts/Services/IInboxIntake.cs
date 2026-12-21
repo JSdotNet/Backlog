@@ -35,7 +35,7 @@ public enum InboxIntakeOutcome
 /// <summary>
 /// The port the sync client hands a pulled capture to.
 /// <para>
-/// Separate from <see cref="IInboxItems"/> because the caller is not a screen:
+/// Separate from the screens' handlers because the caller is not a screen:
 /// the client has a replica document and a cancellation token, and nothing
 /// else about the inbox is its business. Keeping the intake on its own port is
 /// also what lets a head without an inbox store — the phone — compose the sync

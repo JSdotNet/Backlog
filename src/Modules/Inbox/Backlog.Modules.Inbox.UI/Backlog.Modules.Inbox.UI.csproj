@@ -28,9 +28,10 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.UI.Components\Backlog.UI.Components.csproj" />
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
-    <!-- The module's published surface only: DTOs, the enums and their tokens,
-         and the IInboxItems port. The aggregate, its repositories and the
-         handlers stay behind that line — the host wires them, the pane asks. -->
+    <!-- The module's published surface only: the use cases' requests, DTOs,
+         the enums and their tokens, and the change notice. The aggregate, its
+         repositories and the handlers stay behind that line — the host wires
+         them, the pane sends. -->
     <ProjectReference Include="..\Backlog.Modules.Inbox.Contracts\Backlog.Modules.Inbox.Contracts.csproj" />
     <!-- For the repository picker: which repositories exist is the settings
          store's answer, the same store the Tasks pane and the Repositories

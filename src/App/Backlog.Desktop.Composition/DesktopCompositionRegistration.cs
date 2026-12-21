@@ -555,6 +555,8 @@ public static partial class DesktopCompositionRegistration
         // and the lookup lives as long as it does.
         services.Add(new ServiceDescriptor(typeof(ITaskLookupCandidates), provider => provider.GetRequiredService<TasksDesktopState>(), options.WindowStateLifetime));
         services.AddTaskLookup(options.WindowStateLifetime);
+        // The Inbox handlers it sends its commands and queries to, resolved with it.
+        services.Add(new ServiceDescriptor(typeof(InboxDesktopHandlers), InboxDesktopHandlers.From, options.WindowStateLifetime));
         services.Add(new ServiceDescriptor(typeof(InboxDesktopState), typeof(InboxDesktopState), options.WindowStateLifetime));
         // The Inbox's page on the settings screen: the routing rules. The shell draws
         // it only because it is registered here, and holds no copy of its own.

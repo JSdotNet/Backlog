@@ -1,7 +1,6 @@
 using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Inbox.Domain;
-using Backlog.Modules.Inbox.Features.RouteToBacklog;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -466,12 +465,12 @@ public sealed class RouteToBacklogTests
         Guid id,
         InboxWaitingForDto waitingFor,
         InboxRouteScheduleDto? schedule = null) =>
-        new RouteToBacklogCommandHandler(store, target, new FakeTimeProvider(Decision))
-            .Handle(new RouteToBacklogCommand(id, Schedule: schedule, WaitingFor: waitingFor), TestContext.Current.CancellationToken);
+        new RouteToBacklogHandler(store, target, new FakeTimeProvider(Decision))
+            .Handle(new RouteToBacklog.Command(id, Schedule: schedule, WaitingFor: waitingFor), TestContext.Current.CancellationToken);
 
     private static Task<Result<Contracts.DataTransferObjects.InboxRoutedDto>> DoneNow(InMemoryInboxStore store, FakeBacklogTarget target, Guid id) =>
-        new RouteToBacklogCommandHandler(store, target, new FakeTimeProvider(Decision))
-            .Handle(new RouteToBacklogCommand(id, DoneNow: true), TestContext.Current.CancellationToken);
+        new RouteToBacklogHandler(store, target, new FakeTimeProvider(Decision))
+            .Handle(new RouteToBacklog.Command(id, DoneNow: true), TestContext.Current.CancellationToken);
 
     private static Task<Result<Contracts.DataTransferObjects.InboxRoutedDto>> Route(
         InMemoryInboxStore store,
@@ -479,6 +478,6 @@ public sealed class RouteToBacklogTests
         Guid id,
         string? entryType = null,
         InboxRouteScheduleDto? schedule = null) =>
-        new RouteToBacklogCommandHandler(store, target, new FakeTimeProvider(Decision))
-            .Handle(new RouteToBacklogCommand(id, entryType, schedule), TestContext.Current.CancellationToken);
+        new RouteToBacklogHandler(store, target, new FakeTimeProvider(Decision))
+            .Handle(new RouteToBacklog.Command(id, entryType, schedule), TestContext.Current.CancellationToken);
 }

@@ -3,12 +3,15 @@
   <!--
     The Inbox module's public surface — everything a host, an adapter or the
     Inbox's own UI is allowed to see (.devbook/arc42/adr/guidelines/0003-solution-structure.md):
+      <UseCase>.cs          each published use case's request (and its Response),
+                            sent to the handler the module registers for it
       DataTransferObjects/  what a caller receives instead of the aggregate, and
                             the shapes the module's outward ports are phrased in
-      Services/             the facade the pane calls (IInboxItems), the two ports
-                            sync talks through (IInboxIntake, IInboxCaptureOutbox)
-                            and the ports an adapter answers for the module
-                            (IInboxBacklogTarget among them)
+      Services/             the change notice an open Inbox re-reads on
+                            (IInboxChangeNotice), the ports sync talks through
+                            (IInboxIntake, IInboxCaptureOutbox) and the ports an
+                            adapter answers for the module (IInboxBacklogTarget
+                            among them)
       Enums, InboxEnumMap   the vocabulary those DTOs and the store are written in
       InboxErrors           the Result codes every handler answers with
     The aggregate, its repository ports, and the use-case handlers stay in the

@@ -14,6 +14,29 @@ public sealed record InboxBatchResultDto(
 {
     /// <summary>Asked about nothing, so nothing happened.</summary>
     public static readonly InboxBatchResultDto Nothing = new([], []);
+
+    /// <summary>Runs <paramref name="handle"/> — one command — once per distinct id, in the order asked,
+    /// and answers which changed and which were refused with what. Nothing for no ids.</summary>
+    public static async Task<InboxBatchResultDto> EachAsync(IReadOnlyList<Guid> ids, Func<Guid, Task<Result>> handle)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        ArgumentNullException.ThrowIfNull(handle);
+
+        if (ids.Count == 0) return Nothing;
+
+        var changed = new List<Guid>();
+        var failed = new List<InboxBatchFailureDto>();
+
+        foreach (var id in ids.Distinct())
+        {
+            var result = await handle(id).ConfigureAwait(false);
+
+            if (result is Failure { Error: var firstError }) failed.Add(new InboxBatchFailureDto(id, firstError));
+            else changed.Add(id);
+        }
+
+        return new InboxBatchResultDto(changed, failed);
+    }
 }
 
 /// <summary>One item a batch could not change, and the error its own command
@@ -47,21 +70,3 @@ public sealed record InboxBatchTargetResultDto(
     IReadOnlyList<InboxBatchFailureDto> Refused,
     Error? DocumentRefused = null);
 
-/// <summary>
-/// What routing a batch did: one import, so every routable item went or none did
-/// (.devbook/domain/inbox/requirements.md#requirement-a-refused-batch-routes-nothing). Items refused before
-/// the import — gone, already routed, archived — are named in <paramref name="Failed"/> either way.
-/// </summary>
-/// <param name="PlanTag">The tag the batch's entries share, sigil included.</param>
-/// <param name="Routed">The items routed, in the order asked, each with its own task ids.</param>
-/// <param name="Failed">The items not routed, in the order asked.</param>
-public sealed record InboxBatchRoutedDto(
-    string PlanTag,
-    IReadOnlyList<InboxRoutedDto> Routed,
-    IReadOnlyList<InboxBatchFailureDto> Failed)
-{
-    /// <summary>The items a merge archived as duplicates of one that was routed,
-    /// in the order asked. Neither routed nor failed: they became nothing, on
-    /// purpose. A member so a batch without merges need not name it.</summary>
-    public IReadOnlyList<Guid> Archived { get; init; } = [];
-}

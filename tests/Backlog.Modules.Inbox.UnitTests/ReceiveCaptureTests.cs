@@ -1,7 +1,6 @@
 using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Inbox.Contracts.Services;
-using Backlog.Modules.Inbox.Features.ReceiveCapture;
 using Backlog.Modules.Inbox.Services;
 
 using Microsoft.Extensions.Time.Testing;
@@ -368,7 +367,7 @@ public sealed class ReceiveCaptureTests
     public async Task The_intake_port_answers_with_the_outcome_alone()
     {
         var store = new InMemoryInboxStore();
-        var intake = new InboxIntake(new ReceiveCaptureCommandHandler(store, new FakeTimeProvider(Arrival)));
+        var intake = new InboxIntake(new ReceiveCapture.Handler(store, new FakeTimeProvider(Arrival)));
 
         var outcome = await intake.ReceiveAsync(Capture("Call the dentist"), TestContext.Current.CancellationToken);
 
@@ -611,8 +610,8 @@ public sealed class ReceiveCaptureTests
 
     private static async Task<InboxIntakeOutcome> Receive(InMemoryInboxStore store, InboxCaptureDto capture)
     {
-        var handler = new ReceiveCaptureCommandHandler(store, new FakeTimeProvider(Arrival));
-        var result = await handler.Handle(new ReceiveCaptureCommand(capture), TestContext.Current.CancellationToken);
+        var handler = new ReceiveCapture.Handler(store, new FakeTimeProvider(Arrival));
+        var result = await handler.Handle(new ReceiveCapture.Command(capture), TestContext.Current.CancellationToken);
 
         var ok = Assert.IsType<Ok<InboxIntakeOutcome>>(result.Value);
         return ok.Value;

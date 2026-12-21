@@ -2,9 +2,9 @@ using System.Data;
 using System.Globalization;
 using System.Text.Json;
 
+using Backlog.Infrastructure.Sqlite.Changes;
 using Backlog.Modules.Inbox;
 using Backlog.Modules.Inbox.Contracts;
-using Backlog.Infrastructure.Sqlite.Changes;
 using Backlog.Modules.Inbox.Domain;
 using Backlog.SharedKernel.Handlers;
 
@@ -186,7 +186,7 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
         }
 
         await journal.CommitAsync(cancellationToken).ConfigureAwait(false);
-        UnitOfWork.Track("inbox-item", item.Id.ToString());
+        UnitOfWork.Track(item, InboxItemKind, item.Id.ToString());
         return true;
     }
 

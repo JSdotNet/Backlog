@@ -12,9 +12,6 @@ using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Inbox.Sync;
 using Backlog.Modules.Inbox.Domain;
 using Backlog.Modules.Inbox.Extensions;
-using Backlog.Modules.Inbox.Features.ArchiveItem;
-using Backlog.Modules.Inbox.Features.DeleteItem;
-using Backlog.Modules.Inbox.Features.EditNote;
 using Backlog.Modules.Work.Tasks;
 
 using Microsoft.Data.Sqlite;
@@ -292,13 +289,13 @@ public sealed class NoteSyncBetweenPhoneAndDesktopTests : IDisposable
         public Task<InboxItem?> ItemAsync(Guid id) => _inbox.GetAsync(id, Cancellation);
 
         public Task<Result> EditAsync(Guid id, string title, string? body) =>
-            new EditNoteCommandHandler(_inbox, _clock).Handle(new EditNoteCommand(id, title, body), Cancellation);
+            new EditNoteHandler(_inbox, _clock).Handle(new EditNote.Command(id, title, body), Cancellation);
 
         public Task<Result> ArchiveAsync(Guid id) =>
-            new ArchiveItemCommandHandler(_inbox, _clock).Handle(new ArchiveItemCommand(id), Cancellation);
+            new ArchiveItemHandler(_inbox, _clock).Handle(new ArchiveItem.Command(id), Cancellation);
 
         public Task<Result> DeleteAsync(Guid id) =>
-            new DeleteItemCommandHandler(_inbox, _clock).Handle(new DeleteItemCommand(id), Cancellation);
+            new DeleteItemHandler(_inbox, _clock).Handle(new DeleteItem.Command(id), Cancellation);
 
         public async Task SyncAsync()
         {

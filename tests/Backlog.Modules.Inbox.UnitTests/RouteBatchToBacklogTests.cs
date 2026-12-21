@@ -1,7 +1,6 @@
 using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Inbox.Domain;
-using Backlog.Modules.Inbox.Features.RouteBatchToBacklog;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -31,7 +30,7 @@ public sealed class RouteBatchToBacklogTests
 
         var result = await Route(store, target, [first.Id, second.Id]);
 
-        var ok = Assert.IsType<Ok<InboxBatchRoutedDto>>(result.Value);
+        var ok = Assert.IsType<Ok<RouteBatchToBacklog.Response>>(result.Value);
         var request = Assert.Single(target.BatchRequests);
         Assert.Empty(target.Requests);
         Assert.Matches(TagShape, request.PlanTag);
@@ -77,7 +76,7 @@ public sealed class RouteBatchToBacklogTests
         Assert.Equal(2, both.Routing!.TaskIds.Count);
         Assert.Equal(["jsdotnet/backlog", "jsdotnet/other"], both.Routing.RepoIds);
         Assert.Single(none.Routing!.TaskIds);
-        Assert.Equal(Assert.IsType<Ok<InboxBatchRoutedDto>>(result.Value).Value.Routed[0].TaskIds, both.Routing.TaskIds);
+        Assert.Equal(Assert.IsType<Ok<RouteBatchToBacklog.Response>>(result.Value).Value.Routed[0].TaskIds, both.Routing.TaskIds);
     }
 
     /// <summary>A batch carries each item whole — its id and every repository —
@@ -123,7 +122,7 @@ public sealed class RouteBatchToBacklogTests
 
         var result = await Route(store, target, [routed.Id, open.Id, gone, archived.Id]);
 
-        var ok = Assert.IsType<Ok<InboxBatchRoutedDto>>(result.Value);
+        var ok = Assert.IsType<Ok<RouteBatchToBacklog.Response>>(result.Value);
         Assert.Equal([open.Id], Assert.Single(target.BatchRequests).Items.Select(item => item.InboxItemId));
         Assert.Equal([open.Id], ok.Value.Routed.Select(item => item.InboxItemId));
 
@@ -152,7 +151,7 @@ public sealed class RouteBatchToBacklogTests
 
         var result = await Route(store, target, [first.Id, routed.Id, second.Id]);
 
-        var ok = Assert.IsType<Ok<InboxBatchRoutedDto>>(result.Value);
+        var ok = Assert.IsType<Ok<RouteBatchToBacklog.Response>>(result.Value);
         Assert.Empty(ok.Value.Routed);
         Assert.Equal([first.Id, routed.Id, second.Id], ok.Value.Failed.Select(failure => failure.Id));
 
@@ -188,7 +187,7 @@ public sealed class RouteBatchToBacklogTests
 
         var result = await Route(store, target, [first.Id, odd.Id, last.Id]);
 
-        var ok = Assert.IsType<Ok<InboxBatchRoutedDto>>(result.Value);
+        var ok = Assert.IsType<Ok<RouteBatchToBacklog.Response>>(result.Value);
         Assert.Equal([first.Id, last.Id], ok.Value.Routed.Select(routed => routed.InboxItemId));
         var failure = Assert.Single(ok.Value.Failed);
         Assert.Equal(odd.Id, failure.Id);
@@ -212,7 +211,7 @@ public sealed class RouteBatchToBacklogTests
 
         var result = await Route(store, target, [sent.Id, left.Id]);
 
-        var ok = Assert.IsType<Ok<InboxBatchRoutedDto>>(result.Value);
+        var ok = Assert.IsType<Ok<RouteBatchToBacklog.Response>>(result.Value);
         Assert.Equal(InboxErrors.BatchRefusedCode, ok.Value.Failed[0].Error.Code);
         Assert.Equal(InboxErrors.BatchItemNotSeparable, ok.Value.Failed[1].Error);
         Assert.Empty(store.ItemWrites);
@@ -232,7 +231,7 @@ public sealed class RouteBatchToBacklogTests
 
         var result = await Route(store, target, [item.Id]);
 
-        Assert.Equal(missing, Assert.Single(Assert.IsType<Ok<InboxBatchRoutedDto>>(result.Value).Value.Failed).Error);
+        Assert.Equal(missing, Assert.Single(Assert.IsType<Ok<RouteBatchToBacklog.Response>>(result.Value).Value.Failed).Error);
         Assert.Equal("inbox.batch.item_missing", missing.Code);
     }
 
@@ -254,7 +253,7 @@ public sealed class RouteBatchToBacklogTests
 
         var result = await Route(store, target, [first.Id, second.Id, third.Id]);
 
-        var ok = Assert.IsType<Ok<InboxBatchRoutedDto>>(result.Value);
+        var ok = Assert.IsType<Ok<RouteBatchToBacklog.Response>>(result.Value);
         Assert.Equal([first.Id, third.Id], ok.Value.Routed.Select(routed => routed.InboxItemId));
         Assert.Equal([first.Id, third.Id], store.ItemWrites);
 
@@ -290,7 +289,7 @@ public sealed class RouteBatchToBacklogTests
 
         var result = await Route(store, target, [item.Id], list.Id);
 
-        Assert.IsType<Ok<InboxBatchRoutedDto>>(result.Value);
+        Assert.IsType<Ok<RouteBatchToBacklog.Response>>(result.Value);
         var tag = Assert.Single(target.BatchRequests).PlanTag;
         Assert.Matches(TagShape, tag);
         Assert.StartsWith("+reading-list-", tag, StringComparison.Ordinal);
@@ -313,7 +312,7 @@ public sealed class RouteBatchToBacklogTests
 
         var result = await Route(store, target, [item.Id], list.Id, planTitle: "Tasks sync polish");
 
-        Assert.IsType<Ok<InboxBatchRoutedDto>>(result.Value);
+        Assert.IsType<Ok<RouteBatchToBacklog.Response>>(result.Value);
         Assert.Matches(@"^\+tasks-sync-polish-[0-9a-f]{8}$", Assert.Single(target.BatchRequests).PlanTag);
     }
 
@@ -397,7 +396,7 @@ public sealed class RouteBatchToBacklogTests
 
         var result = await Route(store, target, [routed.Id]);
 
-        var ok = Assert.IsType<Ok<InboxBatchRoutedDto>>(result.Value);
+        var ok = Assert.IsType<Ok<RouteBatchToBacklog.Response>>(result.Value);
         Assert.Empty(target.BatchRequests);
         Assert.Empty(ok.Value.Routed);
         Assert.Equal(routed.Id, Assert.Single(ok.Value.Failed).Id);
@@ -416,7 +415,7 @@ public sealed class RouteBatchToBacklogTests
         var result = await Route(store, target, [item.Id], choices: new InboxBatchRouteChoicesDto(PlanTag: " +inbox-batch-1a2b3c4d "));
 
         Assert.Equal("+inbox-batch-1a2b3c4d", Assert.Single(target.BatchRequests).PlanTag);
-        Assert.Equal("+inbox-batch-1a2b3c4d", Assert.IsType<Ok<InboxBatchRoutedDto>>(result.Value).Value.PlanTag);
+        Assert.Equal("+inbox-batch-1a2b3c4d", Assert.IsType<Ok<RouteBatchToBacklog.Response>>(result.Value).Value.PlanTag);
     }
 
     [Theory]
@@ -489,7 +488,7 @@ public sealed class RouteBatchToBacklogTests
         Assert.Equal(["0199a3f2-7c41-7d1a-9d0f-3d2c5e6f7a8b"], request.Items[1].AfterTasks);
 
         // Named back in the order asked, whatever order the document took.
-        Assert.Equal([later.Id, first.Id], Assert.IsType<Ok<InboxBatchRoutedDto>>(result.Value).Value.Routed.Select(routed => routed.InboxItemId));
+        Assert.Equal([later.Id, first.Id], Assert.IsType<Ok<RouteBatchToBacklog.Response>>(result.Value).Value.Routed.Select(routed => routed.InboxItemId));
     }
 
     [Fact]
@@ -566,13 +565,13 @@ public sealed class RouteBatchToBacklogTests
         Assert.False(item.IsRouted);
     }
 
-    private static Task<Result<InboxBatchRoutedDto>> Route(
+    private static Task<Result<RouteBatchToBacklog.Response>> Route(
         InMemoryInboxStore store,
         FakeBacklogTarget target,
         IReadOnlyList<Guid> ids,
         Guid? listId = null,
         InboxBatchRouteChoicesDto? choices = null,
         string? planTitle = null) =>
-        new RouteBatchToBacklogCommandHandler(store, store, target, new FakeTimeProvider(Decision))
-            .Handle(new RouteBatchToBacklogCommand(ids, listId, choices, planTitle), TestContext.Current.CancellationToken);
+        new RouteBatchToBacklogHandler(store, store, target, new FakeTimeProvider(Decision))
+            .Handle(new RouteBatchToBacklog.Command(ids, listId, choices, planTitle), TestContext.Current.CancellationToken);
 }

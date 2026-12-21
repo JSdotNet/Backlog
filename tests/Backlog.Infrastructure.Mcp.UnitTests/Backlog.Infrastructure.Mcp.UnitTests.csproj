@@ -43,6 +43,7 @@
     <Using Include="Backlog.Modules.Sessions.Adapters.Mcp" />
     <Using Include="Backlog.Modules.Work.Goals" />
     <Using Include="Backlog.Modules.Work.Goals.Mcp" />
+    <Using Include="Backlog.Modules.Inbox" />
     <Using Include="Backlog.Modules.Inbox.Mcp" />
     <Using Include="Backlog.Modules.Events.Adapters.Mcp" />
     <Using Include="Backlog.Modules.Repositories.Adapters.Mcp" />

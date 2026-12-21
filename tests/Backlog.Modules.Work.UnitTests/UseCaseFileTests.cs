@@ -11,12 +11,13 @@ using ModelContextProtocol.Server;
 namespace Backlog.Modules.Work.UnitTests;
 
 /// <summary>
-/// The shape of a Work use case (local ADR 0085 §6), in each of Work's three areas — Tasks, Plans
-/// and Goals: one <c>public static class</c> in its area holding its request, its answer, at most
+/// The shape of a use case (local ADR 0085 §6), in each of Work's three areas — Tasks, Plans and
+/// Goals — and in the Inbox, one area in its module's own namespace: one <c>public static class</c>
+/// in its area holding its request, its answer, at most
 /// one handler and, when an agent reaches it, the MCP <c>Tool</c> that only maps its arguments to
 /// the request — so a tool calls exactly one handler — and an aggregate behaviour that takes its
 /// data as one argument. A use case another context sends is split at the assembly line (§7): its
-/// request and its <c>Response</c> in Work.Contracts, its handler <c>&lt;UseCase&gt;Handler</c> in
+/// request and its <c>Response</c> in the module's Contracts, its handler <c>&lt;UseCase&gt;Handler</c> in
 /// the module, and no façade between them. A query reads through its area's read port.
 /// </summary>
 public sealed class UseCaseFileTests
@@ -25,33 +26,40 @@ public sealed class UseCaseFileTests
 
     private static Assembly Work => typeof(TransitionItem).Assembly;
 
-    private static Assembly Contracts => typeof(Backlog.Modules.Work.Contracts.Tasks.ChangeTaskStatus).Assembly;
+    private static Assembly WorkContracts => typeof(Backlog.Modules.Work.Contracts.Tasks.ChangeTaskStatus).Assembly;
 
-    /// <summary>One of Work's areas, and the least of each kind the rules must find in it, so a rule
-    /// that finds nothing fails rather than passes.</summary>
-    private sealed record Area(string Name, int Tools, int CommandHandlers, int QueryHandlers)
-    {
-        public string Namespace => $"Backlog.Modules.Work.{Name}";
+    private static Assembly Inbox => typeof(Backlog.Modules.Inbox.GetInboxHandler).Assembly;
 
-        public string ContractsNamespace => $"Backlog.Modules.Work.Contracts.{Name}";
-    }
+    private static Assembly InboxContracts => typeof(Backlog.Modules.Inbox.Contracts.GetInbox).Assembly;
+
+    /// <summary>One area of a module that follows the shape — Work's Tasks, Plans and Goals, and the
+    /// Inbox, one area in its module's own namespace — and the least of each kind the rules must find
+    /// in it, so a rule that finds nothing fails rather than passes.</summary>
+    private sealed record Area(
+        string Name, Assembly Module, Assembly Contracts, string Namespace, string ContractsNamespace,
+        int Tools, int CommandHandlers, int QueryHandlers);
+
+    private static Area WorkArea(string name, int tools, int commandHandlers, int queryHandlers) =>
+        new(name, Work, WorkContracts, $"Backlog.Modules.Work.{name}", $"Backlog.Modules.Work.Contracts.{name}", tools, commandHandlers, queryHandlers);
 
     private static readonly IReadOnlyDictionary<string, Area> Areas = new Dictionary<string, Area>(StringComparer.Ordinal)
     {
-        ["Tasks"] = new("Tasks", Tools: 13, CommandHandlers: 20, QueryHandlers: 11),
-        ["Plans"] = new("Plans", Tools: 2, CommandHandlers: 18, QueryHandlers: 3),
-        ["Goals"] = new("Goals", Tools: 11, CommandHandlers: 10, QueryHandlers: 5),
+        ["Tasks"] = WorkArea("Tasks", tools: 13, commandHandlers: 20, queryHandlers: 11),
+        ["Plans"] = WorkArea("Plans", tools: 2, commandHandlers: 18, queryHandlers: 3),
+        ["Goals"] = WorkArea("Goals", tools: 11, commandHandlers: 10, queryHandlers: 5),
+        ["Inbox"] = new("Inbox", Inbox, InboxContracts, "Backlog.Modules.Inbox", "Backlog.Modules.Inbox.Contracts",
+            Tools: 4, CommandHandlers: 30, QueryHandlers: 9),
     };
 
     public static TheoryData<string> AreaNames => [.. Areas.Keys];
 
     /// <summary>The use-case classes: the public static classes directly in the area's namespace.</summary>
-    private static List<Type> UseCases(Area area) => StaticClassesIn(Work, area.Namespace);
+    private static List<Type> UseCases(Area area) => StaticClassesIn(area.Module, area.Namespace);
 
     /// <summary>The published use-case classes: the public static classes directly in Work.Contracts' namespace for the area.</summary>
     private static List<Type> PublishedUseCases(Area area) =>
     [
-        .. StaticClassesIn(Contracts, area.ContractsNamespace)
+        .. StaticClassesIn(area.Contracts, area.ContractsNamespace)
             .Where(type => type.GetNestedType("Command") is not null || type.GetNestedType("Query") is not null)
     ];
 
@@ -66,7 +74,7 @@ public sealed class UseCaseFileTests
     /// <c>&lt;UseCase&gt;Handler</c> of a published one.</summary>
     private static List<Type> Handlers(Area area) =>
     [
-        .. Work.GetTypes().Where(type =>
+        .. area.Module.GetTypes().Where(type =>
             type is { IsClass: true, IsAbstract: false }
             && type.Namespace == area.Namespace
             && HandlerInterfaces(type).Any())
@@ -85,7 +93,7 @@ public sealed class UseCaseFileTests
     {
         var area = Areas[name];
 
-        var misplaced = Work.GetTypes()
+        var misplaced = area.Module.GetTypes()
             .Where(type => type is { IsClass: true, IsAbstract: false } && HandlerInterfaces(type).Any())
             .Where(type => type.Namespace?.StartsWith(area.Namespace + ".", StringComparison.Ordinal) == true)
             .Select(type => type.FullName)
@@ -129,7 +137,7 @@ public sealed class UseCaseFileTests
     public void Every_tool_is_the_nested_tool_of_a_use_case(string name)
     {
         var area = Areas[name];
-        var tools = Work.GetTypes()
+        var tools = area.Module.GetTypes()
             .Where(type => type.IsDefined(typeof(McpServerToolTypeAttribute), inherit: false))
             .Where(type => type.Namespace?.StartsWith(area.Namespace, StringComparison.Ordinal) == true)
             .ToList();
@@ -250,11 +258,38 @@ public sealed class UseCaseFileTests
         [typeof(Backlog.Modules.Work.Goals.UnlinkFromImpediment.Handler)] = "unlink_from_impediment answers the ImpedimentPayload, as raise_impediment does.",
     };
 
+    /// <summary>As <see cref="TasksSharedAnswers"/>, for the Inbox.</summary>
+    private static readonly IReadOnlyDictionary<Type, string> InboxSharedAnswers = new Dictionary<Type, string>
+    {
+        [typeof(Backlog.Modules.Inbox.CaptureItemHandler)] = "A capture answers the InboxItemDto the snapshot lists: the pane shows the new row as every other.",
+        [typeof(Backlog.Modules.Inbox.CreateListHandler)] = "A new list answers the InboxListDto the snapshot lists, as a capture answers its row.",
+        [typeof(Backlog.Modules.Inbox.CreateGroupHandler)] = "A new group answers the InboxGroupDto the snapshot lists, as a capture answers its row.",
+        [typeof(Backlog.Modules.Inbox.RouteToBacklogHandler)] = "A routing answers the InboxRoutedDto the backlog target writes and a batch answers per item: one shape for what routing made.",
+        [typeof(Backlog.Modules.Inbox.ReceiveCapture.Handler)] = "The intake's outcome, InboxIntakeOutcome, is the sync port's answer, shared by a capture and a note.",
+        [typeof(Backlog.Modules.Inbox.ReceiveNote.Handler)] = "As ReceiveCapture: the intake port answers one outcome for a capture and a note.",
+        [typeof(Backlog.Modules.Inbox.ArchiveInboxItem.Handler)] = "archive_inbox_item answers the InboxItemSummaryPayload capture_to_inbox answers too: one wire shape for an item across the write tools.",
+        [typeof(Backlog.Modules.Inbox.CaptureToInbox.Handler)] = "capture_to_inbox answers the InboxItemSummaryPayload, as archive_inbox_item does.",
+    };
+
     private static IReadOnlyDictionary<Type, string> SharedAnswers(string name) => name switch
     {
         "Tasks" => TasksSharedAnswers,
         "Plans" => PlansSharedAnswers,
+        "Inbox" => InboxSharedAnswers,
         _ => GoalsSharedAnswers,
+    };
+
+    /// <summary>
+    /// The query handlers that reason over the aggregate rather than project its columns, each with
+    /// its written reason (local ADR 0085 §13): the Inbox's classifier, relation finder and batch
+    /// proposal read the item's rules, not a row.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<Type, string> QueriesOverTheAggregate = new Dictionary<Type, string>
+    {
+        [typeof(Backlog.Modules.Inbox.SuggestHandler)] = "The suggestions are the classifier's reading of the item - its kind, its tags, its dismissed keys - which the aggregate holds.",
+        [typeof(Backlog.Modules.Inbox.SuggestManyHandler)] = "As SuggestHandler, for many items in one read.",
+        [typeof(Backlog.Modules.Inbox.RelatedHandler)] = "The relation finder compares items by their words and routing, which the aggregate holds.",
+        [typeof(Backlog.Modules.Inbox.ProposeBatchHandler)] = "The dependency proposal reads the items' routing rules and order, which the aggregate holds.",
     };
 
     /// <summary>
@@ -329,7 +364,7 @@ public sealed class UseCaseFileTests
         Assert.True(queryHandlers.Count >= area.QueryHandlers, $"Only {queryHandlers.Count} {name} query handlers found.");
 
         var offenders = new List<string>();
-        foreach (var handler in queryHandlers)
+        foreach (var handler in queryHandlers.Where(handler => !QueriesOverTheAggregate.ContainsKey(handler)))
         {
             var parameters = handler.GetConstructors().SelectMany(constructor => constructor.GetParameters()).Select(parameter => parameter.ParameterType).ToList();
 
@@ -408,12 +443,26 @@ public sealed class UseCaseFileTests
     {
     };
 
-    public static TheoryData<Type> Aggregates => [typeof(TaskItem), typeof(RoadmapPlan), typeof(Goal), typeof(Impediment)];
+    /// <summary>As <see cref="TaskItemSeveralDataArguments"/>, for the Inbox item.</summary>
+    private static readonly IReadOnlyDictionary<string, string> InboxItemSeveralDataArguments = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [nameof(Backlog.Modules.Inbox.Domain.InboxItem.SetKind)] = "The kind and the word the sender used for it, one reading of the capture: the word is kept when the kind is unknown.",
+        [nameof(Backlog.Modules.Inbox.Domain.InboxItem.RenameRepository)] = "The repository's old and new owner/name, one rename, as TaskItem.RenameRepository.",
+        [nameof(Backlog.Modules.Inbox.Domain.InboxItem.MarkAttachmentDownloaded)] = "The file's local path and the moment it landed, one download the sync worker reports; never a person's request.",
+        [nameof(Backlog.Modules.Inbox.Domain.InboxItem.MarkAttachmentFailed)] = "The download's error and its moment, one failure the sync worker reports, as MarkAttachmentDownloaded.",
+        [nameof(Backlog.Modules.Inbox.Domain.InboxItem.RouteToBacklog)] = "The tasks the backlog target made and their repositories, the target's one answer, read back onto the item.",
+        [nameof(Backlog.Modules.Inbox.Domain.InboxItem.ApplyNote)] = "A pulled note's title, body and edit stamp, read together from one replica row.",
+        [nameof(Backlog.Modules.Inbox.Domain.InboxItem.ApplyCaptureEdit)] = "As ApplyNote, for a capture edited on the phone.",
+    };
+
+    public static TheoryData<Type> Aggregates =>
+        [typeof(TaskItem), typeof(RoadmapPlan), typeof(Goal), typeof(Impediment), typeof(Backlog.Modules.Inbox.Domain.InboxItem)];
 
     private static IReadOnlyDictionary<string, string> SeveralDataArguments(Type aggregate) =>
         aggregate == typeof(TaskItem) ? TaskItemSeveralDataArguments
         : aggregate == typeof(RoadmapPlan) ? RoadmapPlanSeveralDataArguments
         : aggregate == typeof(Goal) ? GoalSeveralDataArguments
+        : aggregate == typeof(Backlog.Modules.Inbox.Domain.InboxItem) ? InboxItemSeveralDataArguments
         : ImpedimentSeveralDataArguments;
 
     [Theory]
@@ -441,7 +490,7 @@ public sealed class UseCaseFileTests
         Assert.True(
             offenders.Count == 0,
             $"These {aggregate.Name} behaviours take more than one data argument. Take one - a value object or an "
-            + "I…Spec from Work.Contracts - or list the behaviour with its reason:\n" + string.Join('\n', offenders));
+            + "I…Spec from the module's Contracts - or list the behaviour with its reason:\n" + string.Join('\n', offenders));
 
         // An exception stays honest: it names a behaviour that still exists and still needs it.
         var stale = exceptions.Keys

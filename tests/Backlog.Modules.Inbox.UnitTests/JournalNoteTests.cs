@@ -1,9 +1,6 @@
 using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Inbox.Contracts.Services;
-using Backlog.Modules.Inbox.Features.GetInbox;
-using Backlog.Modules.Inbox.Features.ListPendingNotes;
-using Backlog.Modules.Inbox.Features.ReceiveNote;
 using Backlog.Modules.Inbox.Services;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -46,7 +43,7 @@ public sealed class JournalNoteTests
         await Receive(store, Journal("- 09:12 coffee"));
         await Receive(store, new InboxNoteDto(Guid.CreateVersion7(), "A plain note", "body", "mobile", Items.Noon, Items.Noon));
 
-        var snapshot = await new GetInboxQueryHandler(store, store).Handle(new GetInboxQuery(), Cancellation);
+        var snapshot = await new GetInboxHandler(new InboxReads(store, store)).Handle(new GetInbox.Query(), Cancellation);
 
         var shown = Assert.Single(snapshot.Items);
         Assert.Equal("A plain note", shown.Title);
@@ -61,7 +58,7 @@ public sealed class JournalNoteTests
 
         // Triage walks the queue's rows, so a journal the snapshot leaves out
         // is never put before the reader for a decision.
-        var snapshot = await new GetInboxQueryHandler(store, store).Handle(new GetInboxQuery(), Cancellation);
+        var snapshot = await new GetInboxHandler(new InboxReads(store, store)).Handle(new GetInbox.Query(), Cancellation);
         Assert.DoesNotContain(snapshot.Items, item => item.Id == journal.Id);
     }
 
@@ -92,8 +89,8 @@ public sealed class JournalNoteTests
         var sink = new RecordingSink();
         var photo = TestFile.Jpeg("12-30 IMG_0042.jpg");
         var files = new FakeAttachmentFiles();
-        var handler = new ReceiveNoteCommandHandler(store, new FakeTimeProvider(Arrival), new FakeAttachmentSource().Holding(photo), files, journal: sink);
-        var replication = new InboxNoteReplication(handler, new ListPendingNotesQueryHandler(store), new MarkNotesPushedCommandHandler(store));
+        var handler = new ReceiveNote.Handler(store, new FakeTimeProvider(Arrival), new FakeAttachmentSource().Holding(photo), files, journal: sink);
+        var replication = new InboxNoteReplication(handler, new ListPendingNotes.Handler(new InboxReads(store, store)), new MarkNotesPushed.Handler(store));
 
         await replication.ReceiveAsync(Journal("- 12:30 Lunch walk") with { Attachments = [photo.Named] }, Cancellation);
 
@@ -195,9 +192,9 @@ public sealed class JournalNoteTests
     private static async Task<InboxIntakeOutcome> Receive(InMemoryInboxStore store, InboxNoteDto note, IInboxJournalSink? sink = null)
     {
         var replication = new InboxNoteReplication(
-            new ReceiveNoteCommandHandler(store, new FakeTimeProvider(Arrival), journal: sink),
-            new ListPendingNotesQueryHandler(store),
-            new MarkNotesPushedCommandHandler(store));
+            new ReceiveNote.Handler(store, new FakeTimeProvider(Arrival), journal: sink),
+            new ListPendingNotes.Handler(new InboxReads(store, store)),
+            new MarkNotesPushed.Handler(store));
 
         return await replication.ReceiveAsync(note, Cancellation);
     }

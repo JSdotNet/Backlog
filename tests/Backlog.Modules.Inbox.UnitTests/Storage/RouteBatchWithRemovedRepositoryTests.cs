@@ -3,7 +3,6 @@ using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Inbox.FileSystem;
 using Backlog.Modules.Inbox.Storage;
 using Backlog.Modules.Inbox.Domain;
-using Backlog.Modules.Inbox.Features.RouteBatchToBacklog;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 
@@ -39,14 +38,14 @@ public sealed class RouteBatchWithRemovedRepositoryTests : IDisposable
         await store.SaveAsync(other, TestContext.Current.CancellationToken);
         var workspace = new Workspace("JSdotNet/Backlog");
         var tasks = new RecordingTaskItems(existing: 0);
-        var handler = new RouteBatchToBacklogCommandHandler(
+        var handler = new RouteBatchToBacklogHandler(
             store, store, new InboxBacklogTarget(tasks, tasks, tasks, tasks, workspace), new FakeTimeProvider(Noon));
 
         // When both are routed to the backlog in one batch
-        var result = await handler.Handle(new RouteBatchToBacklogCommand([stale.Id, other.Id]), TestContext.Current.CancellationToken);
+        var result = await handler.Handle(new RouteBatchToBacklog.Command([stale.Id, other.Id]), TestContext.Current.CancellationToken);
 
         // Then the other is routed, the stale one fails naming its repository, and no repository is registered
-        var batch = Assert.IsType<Ok<InboxBatchRoutedDto>>(result.Value).Value;
+        var batch = Assert.IsType<Ok<RouteBatchToBacklog.Response>>(result.Value).Value;
         Assert.Equal([other.Id], batch.Routed.Select(routed => routed.InboxItemId));
         var named = Assert.Single(batch.Failed);
         Assert.Equal((stale.Id, "inbox.batch.unknown_repository"), (named.Id, named.Error.Code));

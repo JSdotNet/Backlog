@@ -1,8 +1,8 @@
 using System.Globalization;
 
-using Backlog.Modules.Inbox.Storage;
 using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Domain;
+using Backlog.Modules.Inbox.Storage;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 
@@ -343,7 +343,7 @@ public sealed class SqliteInboxRepositoryTests : IDisposable
         var note = InboxItem.FromCapture(
             Guid.CreateVersion7(), "Standup", new InboxSource("mobile", null), null, ContentKind.Note, Noon, Noon.AddMinutes(5));
         note.StampEdited(Noon);
-        note.EditNote("Standup notes", "- shipped", Noon.AddHours(1));
+        note.EditNote(new EditNote.Command(Guid.Empty, "Standup notes", "- shipped"), Noon.AddHours(1));
         note.MoveToList(null);
         await _repository.SaveAsync(note, TestContext.Current.CancellationToken);
 

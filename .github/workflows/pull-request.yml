@@ -90,7 +90,7 @@ jobs:
           else
             echo "herdr=false" >> "$GITHUB_OUTPUT"
           fi
-          node_plugin_files=$(printf '%s\n' "$files" | grep -c -E '^(plugins/|src/Infrastructure/Backlog\.Infrastructure\.Mcp/|src/Modules/[^/]+/[^/]+/(.+/)?Mcp/|src/Modules/[^/]+/Backlog\.Modules\.[^/.]+/[^/]+/[^/]+\.cs$|src/Modules/Sessions/Backlog\.Modules\.Sessions\.Abstractions/DeliverySurface\.cs$|src/Modules/Work/Backlog\.Modules\.Work\.UI/Goals/WeeklyReview/WeeklyReviewChecklistBuilder\.cs$|\.github/workflows/pull-request\.yml$)' || true)
+          node_plugin_files=$(printf '%s\n' "$files" | grep -c -E '^(plugins/|src/Infrastructure/Backlog\.Infrastructure\.Mcp/|src/Modules/[^/]+/[^/]+/(.+/)?Mcp/|src/Modules/[^/]+/Backlog\.Modules\.[^/.]+/([^/]+/)?[^/]+\.cs$|src/Modules/Sessions/Backlog\.Modules\.Sessions\.Abstractions/DeliverySurface\.cs$|src/Modules/Work/Backlog\.Modules\.Work\.UI/Goals/WeeklyReview/WeeklyReviewChecklistBuilder\.cs$|\.github/workflows/pull-request\.yml$)' || true)
           if [ -z "$files" ] || [ "$node_plugin_files" -gt 0 ]; then
             echo "node_plugins=true" >> "$GITHUB_OUTPUT"
           else

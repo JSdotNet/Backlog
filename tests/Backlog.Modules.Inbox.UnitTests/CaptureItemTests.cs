@@ -1,8 +1,5 @@
 using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
-using Backlog.Modules.Inbox.Features.ArchiveItem;
-using Backlog.Modules.Inbox.Features.CaptureItem;
-using Backlog.Modules.Inbox.Features.SetTags;
 using Backlog.Modules.Inbox.Services;
 using Backlog.SharedKernel.Changes;
 
@@ -24,8 +21,8 @@ public sealed class CaptureItemTests
     {
         var store = new InMemoryInboxStore();
 
-        var result = await new CaptureItemCommandHandler(store, Clock)
-            .Handle(new CaptureItemCommand("Read this https://example.com/posts/local-first"), TestContext.Current.CancellationToken);
+        var result = await new CaptureItemHandler(store, Clock)
+            .Handle(new CaptureItem.Command("Read this https://example.com/posts/local-first"), TestContext.Current.CancellationToken);
 
         var ok = Assert.IsType<Ok<InboxItemDto>>(result.Value);
         Assert.Equal(InboxEnumMap.ManualChannel, ok.Value.Channel);
@@ -44,13 +41,13 @@ public sealed class CaptureItemTests
     public async Task Notes_become_the_body_and_none_is_an_empty_body()
     {
         var store = new InMemoryInboxStore();
-        var handler = new CaptureItemCommandHandler(store, Clock);
+        var handler = new CaptureItemHandler(store, Clock);
 
         var withNotes = await handler.Handle(
-            new CaptureItemCommand("Ask about the trial length", "  Before Friday, and in writing.\n"),
+            new CaptureItem.Command("Ask about the trial length", "  Before Friday, and in writing.\n"),
             TestContext.Current.CancellationToken);
         var bare = await handler.Handle(
-            new CaptureItemCommand("Just a title", "   "),
+            new CaptureItem.Command("Just a title", "   "),
             TestContext.Current.CancellationToken);
 
         var withNotesOk = Assert.IsType<Ok<InboxItemDto>>(withNotes.Value);
@@ -67,8 +64,8 @@ public sealed class CaptureItemTests
     {
         var store = new InMemoryInboxStore();
 
-        var result = await new CaptureItemCommandHandler(store, Clock)
-            .Handle(new CaptureItemCommand("  Call the plumber  "), TestContext.Current.CancellationToken);
+        var result = await new CaptureItemHandler(store, Clock)
+            .Handle(new CaptureItem.Command("  Call the plumber  "), TestContext.Current.CancellationToken);
 
         Assert.IsType<Ok<InboxItemDto>>(result.Value);
         var set = Assert.Single(store.WriteChangeSets);
@@ -88,8 +85,8 @@ public sealed class CaptureItemTests
 
         using (ChangeContext.Enter(agent))
         {
-            await new CaptureItemCommandHandler(store, Clock)
-                .Handle(new CaptureItemCommand("Call the plumber"), TestContext.Current.CancellationToken);
+            await new CaptureItemHandler(store, Clock)
+                .Handle(new CaptureItem.Command("Call the plumber"), TestContext.Current.CancellationToken);
         }
 
         Assert.Equal(agent, Assert.Single(store.WriteChangeSets));
@@ -100,8 +97,8 @@ public sealed class CaptureItemTests
     {
         var store = new InMemoryInboxStore();
 
-        var result = await new CaptureItemCommandHandler(store, Clock)
-            .Handle(new CaptureItemCommand("   "), TestContext.Current.CancellationToken);
+        var result = await new CaptureItemHandler(store, Clock)
+            .Handle(new CaptureItem.Command("   "), TestContext.Current.CancellationToken);
 
         Assert.Equal("inbox.item.needs_title", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(store.Items);
@@ -115,9 +112,9 @@ public sealed class CaptureItemTests
     {
         var store = new InMemoryInboxStore();
 
-        var result = await new CaptureItemCommandHandler(store, Clock)
+        var result = await new CaptureItemHandler(store, Clock)
             .Handle(
-                new CaptureItemCommand("Watch the keynote", SourceUrl: "  https://www.youtube.com/watch?v=abc  "),
+                new CaptureItem.Command("Watch the keynote", SourceUrl: "  https://www.youtube.com/watch?v=abc  "),
                 TestContext.Current.CancellationToken);
 
         var ok = Assert.IsType<Ok<InboxItemDto>>(result.Value);
@@ -135,8 +132,8 @@ public sealed class CaptureItemTests
     {
         var store = new InMemoryInboxStore();
 
-        var result = await new CaptureItemCommandHandler(store, Clock)
-            .Handle(new CaptureItemCommand("Something", SourceUrl: sourceUrl), TestContext.Current.CancellationToken);
+        var result = await new CaptureItemHandler(store, Clock)
+            .Handle(new CaptureItem.Command("Something", SourceUrl: sourceUrl), TestContext.Current.CancellationToken);
 
         Assert.Equal(InboxErrors.SourceUrlNotALink.Code, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(store.Items);
@@ -149,8 +146,8 @@ public sealed class CaptureItemTests
         var item = Items.Manual();
         store.Seed(item);
 
-        var result = await new SetTagsCommandHandler(store)
-            .Handle(new SetTagsCommand(item.Id, ["deploy", "@bob"]), TestContext.Current.CancellationToken);
+        var result = await new SetTagsHandler(store)
+            .Handle(new SetTags.Command(item.Id, ["deploy", "@bob"]), TestContext.Current.CancellationToken);
 
         Assert.Equal("inbox.tag.person_not_a_tag", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(item.Tags);
@@ -164,8 +161,8 @@ public sealed class CaptureItemTests
         item.RouteToBacklog([Guid.CreateVersion7()], [], Items.Noon);
         store.Seed(item);
 
-        var result = await new ArchiveItemCommandHandler(store, Clock)
-            .Handle(new ArchiveItemCommand(item.Id), TestContext.Current.CancellationToken);
+        var result = await new ArchiveItemHandler(store, Clock)
+            .Handle(new ArchiveItem.Command(item.Id), TestContext.Current.CancellationToken);
 
         Assert.Equal("inbox.item.invalid_transition", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Equal(InboxStatus.Triaged, item.Status);

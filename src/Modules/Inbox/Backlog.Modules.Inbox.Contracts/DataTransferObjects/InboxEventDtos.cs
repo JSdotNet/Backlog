@@ -38,5 +38,3 @@ public sealed record InboxEventRequestDto(
     string? SourceUrl,
     InboxEventFactsDto? Facts);
 
-/// <summary>An item routed To Event, and the event it became.</summary>
-public sealed record InboxEventRoutedDto(Guid InboxItemId, Guid EventId);

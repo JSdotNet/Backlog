@@ -2,9 +2,6 @@ using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Inbox.Domain;
-using Backlog.Modules.Inbox.Features.ReceiveCapture;
-using Backlog.Modules.Inbox.Features.ReturnToInbox;
-using Backlog.Modules.Inbox.Features.RouteToEvent;
 
 
 using Microsoft.Extensions.Time.Testing;
@@ -38,8 +35,8 @@ public sealed class RouteToEventTests
             Guid.CreateVersion7(), "dotNET Friday Q4", "event_page", Items.Noon, Items.Noon, WithdrawnAt: null,
             SourceUrl: "https://dotnetfriday.nl/q4", ReplicaBacked: false, Event: FoundFacts);
 
-        await new ReceiveCaptureCommandHandler(store, new FakeTimeProvider(Items.Noon))
-            .Handle(new ReceiveCaptureCommand(capture), Cancellation);
+        await new ReceiveCapture.Handler(store, new FakeTimeProvider(Items.Noon))
+            .Handle(new ReceiveCapture.Command(capture), Cancellation);
 
         var facts = Assert.Single(store.Items.Values).EventFacts!;
         Assert.Equal(new InboxEventDate(new DateOnly(2026, 11, 27), new TimeOnly(16, 30), TimeSpan.FromHours(1)), facts.Start);
@@ -53,8 +50,8 @@ public sealed class RouteToEventTests
     {
         var store = new InMemoryInboxStore();
 
-        await new ReceiveCaptureCommandHandler(store, new FakeTimeProvider(Items.Noon)).Handle(
-            new ReceiveCaptureCommand(new InboxCaptureDto(Guid.CreateVersion7(), "Read later", "mobile", Items.Noon, Items.Noon, null)),
+        await new ReceiveCapture.Handler(store, new FakeTimeProvider(Items.Noon)).Handle(
+            new ReceiveCapture.Command(new InboxCaptureDto(Guid.CreateVersion7(), "Read later", "mobile", Items.Noon, Items.Noon, null)),
             Cancellation);
 
         Assert.Null(Assert.Single(store.Items.Values).EventFacts);
@@ -70,7 +67,7 @@ public sealed class RouteToEventTests
 
         var result = await Route(store, target, item.Id);
 
-        var ok = Assert.IsType<Ok<InboxEventRoutedDto>>(result.Value);
+        var ok = Assert.IsType<Ok<RouteToEvent.Response>>(result.Value);
         Assert.Equal(target.EventId, ok.Value.EventId);
 
         var request = Assert.Single(target.Requests);
@@ -95,7 +92,7 @@ public sealed class RouteToEventTests
 
         var result = await Route(store, target, item.Id);
 
-        Assert.IsType<Ok<InboxEventRoutedDto>>(result.Value);
+        Assert.IsType<Ok<RouteToEvent.Response>>(result.Value);
         Assert.Null(Assert.Single(target.Requests).Facts);
         Assert.Equal(RoutingDomain.Events, item.Routing!.Domain);
     }
@@ -123,8 +120,8 @@ public sealed class RouteToEventTests
         var item = Items.Manual();
         store.Seed(item);
 
-        var result = await new RouteToEventCommandHandler(store, new FakeTimeProvider(Decision), target: null)
-            .Handle(new RouteToEventCommand(item.Id), Cancellation);
+        var result = await new RouteToEventHandler(store, new FakeTimeProvider(Decision), target: null)
+            .Handle(new RouteToEvent.Command(item.Id), Cancellation);
 
         Assert.Equal(InboxErrors.EventsUnavailableCode, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Null(item.Routing);
@@ -198,8 +195,8 @@ public sealed class RouteToEventTests
         await Route(store, new FakeEventTarget(), item.Id);
         var backlog = new FakeBacklogTarget();
 
-        var result = await new ReturnToInboxCommandHandler(store, backlog, new FakeTimeProvider(Decision.AddMinutes(1)))
-            .Handle(new ReturnToInboxCommand(item.Id, DeleteTasks: true), Cancellation);
+        var result = await new ReturnToInboxHandler(store, backlog, new FakeTimeProvider(Decision.AddMinutes(1)))
+            .Handle(new ReturnToInbox.Command(item.Id, DeleteTasks: true), Cancellation);
 
         Assert.IsType<Ok>(result.Value);
         Assert.Equal(InboxStatus.Unprocessed, item.Status);
@@ -211,13 +208,13 @@ public sealed class RouteToEventTests
         var item = InboxItem.FromCapture(
             Guid.CreateVersion7(), "dotNET Friday Q4", new InboxSource("event_page", Person: null), "https://dotnetfriday.nl/q4",
             ContentKind.Link, Items.Noon, Items.Noon, replicaBacked: false);
-        item.LoadEventFacts(ReceiveCaptureCommandHandler.EventFactsOf(FoundFacts));
+        item.LoadEventFacts(ReceiveCapture.Handler.EventFactsOf(FoundFacts));
         return item;
     }
 
-    private static Task<Result<InboxEventRoutedDto>> Route(InMemoryInboxStore store, FakeEventTarget target, Guid id) =>
-        new RouteToEventCommandHandler(store, new FakeTimeProvider(Decision), target)
-            .Handle(new RouteToEventCommand(id), Cancellation);
+    private static Task<Result<RouteToEvent.Response>> Route(InMemoryInboxStore store, FakeEventTarget target, Guid id) =>
+        new RouteToEventHandler(store, new FakeTimeProvider(Decision), target)
+            .Handle(new RouteToEvent.Command(id), Cancellation);
 
     private sealed class FakeEventTarget : IInboxEventTarget
     {

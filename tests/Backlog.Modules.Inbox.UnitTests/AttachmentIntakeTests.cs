@@ -1,11 +1,7 @@
 using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Services;
 using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Inbox.Contracts.Services;
-using Backlog.Modules.Inbox.Features.OpenAttachment;
-using Backlog.Modules.Inbox.Features.ReadAttachment;
-using Backlog.Modules.Inbox.Features.ReceiveCapture;
-using Backlog.Modules.Inbox.Features.RetryAttachment;
-using Backlog.Modules.Inbox.Features.RouteToBacklog;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
@@ -203,7 +199,7 @@ public sealed class AttachmentIntakeTests
         var store = new InMemoryInboxStore();
         var jpeg = TestFile.Jpeg();
         var pdf = TestFile.Pdf();
-        var logger = new RecordingLogger<ReceiveCaptureCommandHandler>();
+        var logger = new RecordingLogger<ReceiveCapture.Handler>();
         var capture = Capture(jpeg, pdf);
 
         // The PDF has aged out of the store; the JPEG arrives and logs nothing.
@@ -225,7 +221,7 @@ public sealed class AttachmentIntakeTests
         var store = new InMemoryInboxStore();
         var jpeg = TestFile.Jpeg();
         var thrown = new HttpRequestException("Connection reset.");
-        var logger = new RecordingLogger<ReceiveCaptureCommandHandler>();
+        var logger = new RecordingLogger<ReceiveCapture.Handler>();
 
         await Receive(store, Capture(jpeg), new FakeAttachmentSource { ThrowWith = thrown }, new FakeAttachmentFiles(), logger);
 
@@ -239,7 +235,7 @@ public sealed class AttachmentIntakeTests
     {
         var store = new InMemoryInboxStore();
         var jpeg = TestFile.Jpeg();
-        var logger = new RecordingLogger<ReceiveCaptureCommandHandler>();
+        var logger = new RecordingLogger<ReceiveCapture.Handler>();
         var capture = Capture(jpeg);
 
         await Receive(store, capture, new FakeAttachmentSource(), new FakeAttachmentFiles(), logger);
@@ -255,13 +251,13 @@ public sealed class AttachmentIntakeTests
         var pdf = TestFile.Pdf();
         var source = new FakeAttachmentSource();
         var capture = Capture(pdf);
-        var logger = new RecordingLogger<RetryAttachmentCommandHandler>();
+        var logger = new RecordingLogger<RetryAttachmentHandler>();
 
         await Receive(store, capture, source, new FakeAttachmentFiles());
         source.FailWith = Error.Unexpected("sync.unreachable", "The sync service could not be reached.");
 
-        await new RetryAttachmentCommandHandler(store, new FakeTimeProvider(Arrival), source, new FakeAttachmentFiles(), logger)
-            .Handle(new RetryAttachmentCommand(capture.Id, pdf.Id), TestContext.Current.CancellationToken);
+        await new RetryAttachmentHandler(store, new FakeTimeProvider(Arrival), source, new FakeAttachmentFiles(), logger)
+            .Handle(new RetryAttachment.Command(capture.Id, pdf.Id), TestContext.Current.CancellationToken);
 
         var entry = Assert.Single(logger.Entries);
         Assert.Equal(LogLevel.Warning, entry.Level);
@@ -274,7 +270,7 @@ public sealed class AttachmentIntakeTests
     public async Task A_file_that_arrives_logs_nothing()
     {
         var jpeg = TestFile.Jpeg();
-        var logger = new RecordingLogger<ReceiveCaptureCommandHandler>();
+        var logger = new RecordingLogger<ReceiveCapture.Handler>();
 
         await Receive(new InMemoryInboxStore(), Capture(jpeg), new FakeAttachmentSource().Holding(jpeg), new FakeAttachmentFiles(), logger);
 
@@ -309,8 +305,8 @@ public sealed class AttachmentIntakeTests
         var store = new InMemoryInboxStore();
         var jpeg = TestFile.Jpeg();
 
-        var handler = new ReceiveCaptureCommandHandler(store, new FakeTimeProvider(Arrival));
-        var result = await handler.Handle(new ReceiveCaptureCommand(Capture(jpeg)), TestContext.Current.CancellationToken);
+        var handler = new ReceiveCapture.Handler(store, new FakeTimeProvider(Arrival));
+        var result = await handler.Handle(new ReceiveCapture.Command(Capture(jpeg)), TestContext.Current.CancellationToken);
 
         Assert.Equal(InboxIntakeOutcome.Received, Assert.IsType<Ok<InboxIntakeOutcome>>(result.Value).Value);
         var attachment = Assert.Single(Assert.Single(store.Items.Values).Attachments);
@@ -364,8 +360,8 @@ public sealed class AttachmentIntakeTests
         await Receive(store, capture, source, files);
         source.Holding(pdf);
 
-        var result = await new RetryAttachmentCommandHandler(store, new FakeTimeProvider(Arrival), source, files)
-            .Handle(new RetryAttachmentCommand(capture.Id, pdf.Id), TestContext.Current.CancellationToken);
+        var result = await new RetryAttachmentHandler(store, new FakeTimeProvider(Arrival), source, files)
+            .Handle(new RetryAttachment.Command(capture.Id, pdf.Id), TestContext.Current.CancellationToken);
 
         Assert.IsType<Ok>(result.Value);
         var attachment = Assert.Single(store.Items[capture.Id].Attachments);
@@ -384,8 +380,8 @@ public sealed class AttachmentIntakeTests
         await Receive(store, capture, source, new FakeAttachmentFiles());
         source.FailWith = Error.Unexpected("sync.unreachable", "The sync service could not be reached.");
 
-        var result = await new RetryAttachmentCommandHandler(store, new FakeTimeProvider(Arrival), source, new FakeAttachmentFiles())
-            .Handle(new RetryAttachmentCommand(capture.Id, pdf.Id), TestContext.Current.CancellationToken);
+        var result = await new RetryAttachmentHandler(store, new FakeTimeProvider(Arrival), source, new FakeAttachmentFiles())
+            .Handle(new RetryAttachment.Command(capture.Id, pdf.Id), TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("The sync service could not be reached.", error.Message);
@@ -400,8 +396,8 @@ public sealed class AttachmentIntakeTests
         var capture = Capture(pdf);
         await Receive(store, capture, new FakeAttachmentSource(), new FakeAttachmentFiles());
 
-        var result = await new RetryAttachmentCommandHandler(store, new FakeTimeProvider(Arrival))
-            .Handle(new RetryAttachmentCommand(capture.Id, pdf.Id), TestContext.Current.CancellationToken);
+        var result = await new RetryAttachmentHandler(store, new FakeTimeProvider(Arrival))
+            .Handle(new RetryAttachment.Command(capture.Id, pdf.Id), TestContext.Current.CancellationToken);
 
         Assert.Equal(InboxErrors.AttachmentsUnavailable, Assert.IsType<Failure>(result.Value).Error);
     }
@@ -417,12 +413,12 @@ public sealed class AttachmentIntakeTests
 
         await Receive(store, capture, new FakeAttachmentSource().Holding(jpeg), files);
 
-        var read = await new ReadAttachmentQueryHandler(store, files)
-            .Handle(new ReadAttachmentQuery(capture.Id, jpeg.Id), TestContext.Current.CancellationToken);
-        var opened = await new OpenAttachmentCommandHandler(store, files)
-            .Handle(new OpenAttachmentCommand(capture.Id, jpeg.Id), TestContext.Current.CancellationToken);
-        var notThere = await new ReadAttachmentQueryHandler(store, files)
-            .Handle(new ReadAttachmentQuery(capture.Id, pdf.Id), TestContext.Current.CancellationToken);
+        var read = await new ReadAttachmentHandler(new InboxReads(store, store), files)
+            .Handle(new ReadAttachment.Query(capture.Id, jpeg.Id), TestContext.Current.CancellationToken);
+        var opened = await new OpenAttachmentHandler(store, files)
+            .Handle(new OpenAttachment.Command(capture.Id, jpeg.Id), TestContext.Current.CancellationToken);
+        var notThere = await new ReadAttachmentHandler(new InboxReads(store, store), files)
+            .Handle(new ReadAttachment.Query(capture.Id, pdf.Id), TestContext.Current.CancellationToken);
 
         Assert.Equal(jpeg.Bytes, Assert.IsType<Ok<byte[]>>(read.Value).Value);
         Assert.IsType<Ok>(opened.Value);
@@ -442,8 +438,8 @@ public sealed class AttachmentIntakeTests
         await Receive(store, capture, new FakeAttachmentSource().Holding(pdf), files);
 
         var target = new FakeBacklogTarget();
-        await new RouteToBacklogCommandHandler(store, target, new FakeTimeProvider(Arrival), files)
-            .Handle(new RouteToBacklogCommand(capture.Id), TestContext.Current.CancellationToken);
+        await new RouteToBacklogHandler(store, target, new FakeTimeProvider(Arrival), files)
+            .Handle(new RouteToBacklog.Command(capture.Id), TestContext.Current.CancellationToken);
 
         Assert.Equal(files.FolderFor(capture.Id), Assert.Single(target.Requests).AttachmentPath);
     }
@@ -456,8 +452,8 @@ public sealed class AttachmentIntakeTests
         store.Seed(item);
 
         var target = new FakeBacklogTarget();
-        await new RouteToBacklogCommandHandler(store, target, new FakeTimeProvider(Arrival), new FakeAttachmentFiles())
-            .Handle(new RouteToBacklogCommand(item.Id), TestContext.Current.CancellationToken);
+        await new RouteToBacklogHandler(store, target, new FakeTimeProvider(Arrival), new FakeAttachmentFiles())
+            .Handle(new RouteToBacklog.Command(item.Id), TestContext.Current.CancellationToken);
 
         Assert.Null(Assert.Single(target.Requests).AttachmentPath);
     }
@@ -479,10 +475,10 @@ public sealed class AttachmentIntakeTests
         InboxCaptureDto capture,
         IInboxAttachmentSource source,
         IInboxAttachmentFiles files,
-        ILogger<ReceiveCaptureCommandHandler>? logger = null)
+        ILogger<ReceiveCapture.Handler>? logger = null)
     {
-        var handler = new ReceiveCaptureCommandHandler(store, new FakeTimeProvider(Arrival), source, files, logger);
-        var result = await handler.Handle(new ReceiveCaptureCommand(capture), TestContext.Current.CancellationToken);
+        var handler = new ReceiveCapture.Handler(store, new FakeTimeProvider(Arrival), source, files, logger);
+        var result = await handler.Handle(new ReceiveCapture.Command(capture), TestContext.Current.CancellationToken);
 
         var ok = Assert.IsType<Ok<InboxIntakeOutcome>>(result.Value);
         return ok.Value;

@@ -230,8 +230,8 @@ public sealed class SurfaceWindowTests
     {
         using var temp = new TemporaryDirectory("backlog-surface-window-tests");
         using var host = await CreateHostAsync();
-        var signal = new InboxChangeSignal();
-        host.Pane.Context.Services.AddSingleton<IInboxChangeSignal>(signal);
+        var signal = new InboxChangeNotice();
+        host.Pane.Context.Services.AddSingleton<IInboxChangeNotice>(signal);
         host.Pane.Context.Services.AddSingleton(new Backlog.Infrastructure.GitHub.GitHubSettingsStore(
             temp.Combine("github.json")));
         var fake = InboxTestHost.AddInboxState(host.Pane.Context.Services);

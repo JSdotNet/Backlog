@@ -17,6 +17,7 @@
 @using Backlog.Modules.Work.Contracts.Tasks
 @using Backlog.Modules.Work.Contracts.Tasks.Services
 @using Backlog.Modules.Inbox.Contracts.Services
+@using InboxRenameRepository = Backlog.Modules.Inbox.Contracts.RenameRepository
 @using Backlog.Modules.Devbook.Abstractions
 @* Said in writing, which is the rule this project's _Imports.razor states for
    reaching into a context. The devbook-source control is Devbook's, and
@@ -1579,14 +1580,14 @@
     private async Task<string> FollowRenameAsync(RepositoryRename rename, bool merged, string? relabelledTo)
     {
         var tasks = Services.GetService<ICommandHandler<RenameRepository.Command, Result<RenameRepository.Response>>>();
-        var inbox = Services.GetService<IInboxItems>();
+        var inbox = Services.GetService<ICommandHandler<InboxRenameRepository.Command, Result<InboxRenameRepository.Response>>>();
 
         // One rename is one change set (local ADR 0086 §7), every entry and inbox
         // item it moves included: the one ApplyRenameAsync opened when it is current.
         using var change = ChangeContext.BeginIfNone(ChangeActor.Person, $"renaming {rename.OldId} to {rename.NewId}");
 
         var entries = tasks is null ? 0 : await CountOrReport(Changed(tasks.Handle(new RenameRepository.Command(rename.OldId, rename.NewId))), "Entries");
-        var items = inbox is null ? 0 : await CountOrReport(inbox.RenameRepositoryAsync(rename.OldId, rename.NewId), "Inbox items");
+        var items = inbox is null ? 0 : await CountOrReport(InboxChanged(inbox.Handle(new InboxRenameRepository.Command(rename.OldId, rename.NewId))), "Inbox items");
 
         // A plain rename that moved the alias says so in the same sentence: the
         // area tag the person types changed with it (local ADR 0102 §3).
@@ -1601,6 +1602,13 @@
             (await rename) switch
             {
                 Ok<RenameRepository.Response>({ Changed: var changed }) => changed,
+                Failure { Error: var error } => error,
+            };
+
+        static async Task<Result<int>> InboxChanged(Task<Result<InboxRenameRepository.Response>> rename) =>
+            (await rename) switch
+            {
+                Ok<InboxRenameRepository.Response>({ Changed: var changed }) => changed,
                 Failure { Error: var error } => error,
             };
 

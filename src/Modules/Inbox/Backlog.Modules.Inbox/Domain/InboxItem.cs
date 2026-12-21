@@ -91,6 +91,7 @@ public sealed class InboxItem : AggregateRoot<Guid>
         // no further mutation would otherwise carry the default 0001-01-01.
         UpdatedAt = receivedAt;
         EditedAt = receivedAt;
+        Changed();
 
         // A note made on this desktop has a phone that has not heard of it yet.
         // One that arrived from the replica is already there.
@@ -761,14 +762,16 @@ public sealed class InboxItem : AggregateRoot<Guid>
     /// onto it. A routed note may be edited, because routing does not end its
     /// syncing. Stamps <see cref="EditedAt"/>, so the edit is pushed to the phone.
     /// </summary>
-    public Result EditNote(string title, string? bodyMd, DateTimeOffset now)
+    public Result EditNote(IEditNoteSpec edit, DateTimeOffset now)
     {
+        ArgumentNullException.ThrowIfNull(edit);
+
         if (!IsNote) return Refused("edited as a note");
         if (Status is InboxStatus.Archived) return Refused("edited");
-        if (string.IsNullOrWhiteSpace(title)) throw new ArgumentException("Title is required.", nameof(title));
+        if (string.IsNullOrWhiteSpace(edit.Title)) throw new ArgumentException("Title is required.", nameof(edit));
 
-        Title = Collapse(title);
-        BodyMd = bodyMd?.Trim() ?? string.Empty;
+        Title = Collapse(edit.Title);
+        BodyMd = edit.BodyMd?.Trim() ?? string.Empty;
         EditedAt = NextEdit(now);
         NotePushPending = true;
         Touch(now);
@@ -1004,6 +1007,10 @@ public sealed class InboxItem : AggregateRoot<Guid>
         // A row written before the stamp existed was never reopened as far as
         // anything here can tell, which is what null says.
         RestoredAt = restoredAt;
+
+        // A load is no change: the event the constructor and the setters raised on the way
+        // here is taken back, so only what a command does to the item announces it.
+        _ = ((IVersionedAggregateRoot)this).DequeueEvents();
         return Result.Success();
     }
 
@@ -1024,7 +1031,17 @@ public sealed class InboxItem : AggregateRoot<Guid>
     /// <summary>The mutators that carry no instant of their own stamp the wall
     /// clock, as <c>TaskItem.Touch</c> does; the lifecycle steps take the
     /// handler's clock so a test can place them.</summary>
-    private void Touch() => UpdatedAt = DateTimeOffset.UtcNow;
+    private void Touch() => Touch(DateTimeOffset.UtcNow);
 
-    private void Touch(DateTimeOffset now) => UpdatedAt = now;
+    private void Touch(DateTimeOffset now)
+    {
+        UpdatedAt = now;
+        Changed();
+    }
+
+    // One InboxItemChanged until the events are dequeued, however many behaviours the command ran.
+    private void Changed()
+    {
+        if (!DomainEvents.OfType<InboxItemChanged>().Any()) Raise(new InboxItemChanged());
+    }
 }

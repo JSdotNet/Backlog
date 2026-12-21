@@ -14,9 +14,11 @@ using Backlog.Modules.Capture.Adapters.YouTube;
 using Backlog.Modules.Capture.Extensions;
 using Backlog.Modules.Capture.Ports;
 using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -42,7 +44,7 @@ public sealed class CaptureAdapterRegistrationTests
         services.AddSingleton<ICaptureRunLog>(new NoLog());
         services.AddSingleton<ICaptureTargetLedger>(new NoLedger());
         services.AddSingleton<IInboxIntake>(new NoIntake());
-        services.AddSingleton(DispatchProxy.Create<IInboxItems, NeverCalled>());
+        services.AddSingleton(DispatchProxy.Create<IQueryHandler<GetInbox.Query, InboxSnapshotDto>, NeverCalled>());
         services.AddCaptureModule();
         services.AddCaptureAdapters();
 
@@ -87,7 +89,7 @@ public sealed class CaptureAdapterRegistrationTests
         services.AddSingleton<ICaptureRunLog>(new NoLog());
         services.AddSingleton<ICaptureTargetLedger>(new NoLedger());
         services.AddSingleton<IInboxIntake>(new NoIntake());
-        services.AddSingleton(DispatchProxy.Create<IInboxItems, NeverCalled>());
+        services.AddSingleton(DispatchProxy.Create<IQueryHandler<GetInbox.Query, InboxSnapshotDto>, NeverCalled>());
         services.AddCaptureModule();
         services.AddCaptureAdapters();
         services.AddSingleton<IHttpClientFactory>(new StubHttpClientFactory(wire));

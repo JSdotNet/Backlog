@@ -105,7 +105,7 @@ public sealed class InboxDesktopStateTests : IDisposable
     [Fact]
     public async Task A_write_outside_the_pane_is_announced_only_while_a_loaded_state_listens()
     {
-        var signal = new Backlog.Modules.Inbox.Services.InboxChangeSignal();
+        var signal = new Backlog.Modules.Inbox.Services.InboxChangeNotice();
         var state = new InboxDesktopState(
             new FakeInboxItems(), new GitHubSettingsStore(_temp.Combine("github.json")), writesElsewhere: signal);
         var announced = 0;

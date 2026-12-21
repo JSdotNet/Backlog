@@ -28,8 +28,8 @@ public sealed partial class LoggerMessageRuleTests
             offenders.Count == 0,
             "These lines log through the ILogger extension methods. Declare a [LoggerMessage] method on "
             + "the type instead — a private static partial void LogXxx(ILogger logger, ...) with a constant "
-            + "message — the way src/Modules/Inbox/Backlog.Modules.Inbox/Features/TranscribeRecordings/"
-            + "TranscribeRecordingsCommand.cs does. In a Razor component, put it in the "
+            + "message — the way src/Modules/Inbox/Backlog.Modules.Inbox/"
+            + "TranscribeRecordings.cs does. In a Razor component, put it in the "
             + ".razor.cs code-behind, which the logging generator can see:\n"
             + string.Join('\n', offenders));
     }

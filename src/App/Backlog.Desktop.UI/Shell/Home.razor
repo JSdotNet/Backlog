@@ -2236,7 +2236,7 @@
 
     /// <summary>The same, once for a whole batch: one import made every entry,
     /// so one reload shows them all.</summary>
-    private void HandleInboxBatchRouted(InboxBatchRoutedDto batch) => RefreshTasksAfterRouting();
+    private void HandleInboxBatchRouted(Backlog.Modules.Inbox.Contracts.RouteBatchToBacklog.Response batch) => RefreshTasksAfterRouting();
 
     /// <summary>An undone "Move to backlog" deleted the entries it made: the
     /// Tasks list reloads so they leave it, and no pane is opened for it.</summary>

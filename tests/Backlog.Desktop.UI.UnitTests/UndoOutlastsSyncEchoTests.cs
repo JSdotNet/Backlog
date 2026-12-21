@@ -13,9 +13,6 @@ using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Inbox.Sync;
 using Backlog.Modules.Inbox.Domain;
 using Backlog.Modules.Inbox.Extensions;
-using Backlog.Modules.Inbox.Features.ArchiveItem;
-using Backlog.Modules.Inbox.Features.RestoreItem;
-using Backlog.Modules.Inbox.Features.ReturnToInbox;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
@@ -313,10 +310,10 @@ public sealed class UndoOutlastsSyncEchoTests : IDisposable
         public Task<InboxItem?> ItemAsync(Guid id) => _inbox.GetAsync(id, Cancellation);
 
         public Task<Result> ArchiveAsync(Guid id) =>
-            new ArchiveItemCommandHandler(_inbox, _clock).Handle(new ArchiveItemCommand(id), Cancellation);
+            new ArchiveItemHandler(_inbox, _clock).Handle(new ArchiveItem.Command(id), Cancellation);
 
         public Task<Result> RestoreAsync(Guid id) =>
-            new RestoreItemCommandHandler(_inbox, _clock).Handle(new RestoreItemCommand(id), Cancellation);
+            new RestoreItemHandler(_inbox, _clock).Handle(new RestoreItem.Command(id), Cancellation);
 
         /// <summary>Routes the item as the route handler leaves it: the task made,
         /// the item marked routed with the acknowledgement owed.</summary>
@@ -328,8 +325,8 @@ public sealed class UndoOutlastsSyncEchoTests : IDisposable
         }
 
         public Task<Result> ReturnAsync(Guid id) =>
-            new ReturnToInboxCommandHandler(_inbox, new DeletingBacklog(), _clock)
-                .Handle(new ReturnToInboxCommand(id, DeleteTasks: true), Cancellation);
+            new ReturnToInboxHandler(_inbox, new DeletingBacklog(), _clock)
+                .Handle(new ReturnToInbox.Command(id, DeleteTasks: true), Cancellation);
 
         public async Task PushAsync()
         {

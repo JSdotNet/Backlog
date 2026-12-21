@@ -1,0 +1,38 @@
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.SharedKernel.Handlers;
+
+namespace Backlog.Modules.Inbox;
+
+public sealed class MoveListToGroupHandler(IInboxOrganizerRepository organizer)
+    : ICommandHandler<MoveListToGroup.Command, Result>
+{
+    public async Task<Result> Handle(MoveListToGroup.Command command, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+
+        var lists = await organizer.ListListsAsync(cancellationToken).ConfigureAwait(false);
+        var list = lists.FirstOrDefault(candidate => candidate.Id == command.ListId);
+        if (list is null) return Result.Failure(InboxErrors.ListNotFound);
+
+        if (command.GroupId is { } groupId)
+        {
+            var groups = await organizer.ListGroupsAsync(cancellationToken).ConfigureAwait(false);
+            if (groups.All(group => group.Id != groupId)) return Result.Failure(InboxErrors.GroupNotFound);
+        }
+
+        if (list.GroupId == command.GroupId) return Result.Success();
+
+        var siblings = lists.Where(sibling => sibling.GroupId == command.GroupId).ToList();
+        if (siblings.Any(sibling => string.Equals(sibling.Name, list.Name, StringComparison.OrdinalIgnoreCase)))
+            return Result.Failure(InboxErrors.ListDuplicateName);
+
+        var moved = list.MoveToGroup(command.GroupId) switch
+        {
+            Ok => list.SetOrder(siblings.Count == 0 ? 0 : siblings.Max(sibling => sibling.Order) + 1),
+            Failure failure => failure,
+        };
+
+        if (moved is Ok) await organizer.SaveListAsync(list, cancellationToken).ConfigureAwait(false);
+        return moved;
+    }
+}

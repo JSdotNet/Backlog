@@ -3,6 +3,8 @@ using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Brain.Abstractions;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Contracts.Tasks;
@@ -145,10 +147,10 @@ public static class BrainAdapterRegistration
             return new BrainJournalStore(sp.GetRequiredService<BrainFolderSource>(), async (title, notes, cancellationToken) =>
             {
                 using var scope = scopes.CreateScope();
-                // A write outside the Inbox's pane: the module announces it, so an open Inbox reloads.
-                if (scope.ServiceProvider.GetService<IInboxOutsideWrites>() is not { } inbox) return BrainJournalStore.NoInbox;
+                // Through the Inbox's own capture: the module announces it once it commits, so an open Inbox reloads.
+                if (scope.ServiceProvider.GetService<ICommandHandler<CaptureItem.Command, Result<InboxItemDto>>>() is not { } capture) return BrainJournalStore.NoInbox;
 
-                var captured = await inbox.CaptureAsync(title, notes, BrainJournalStore.InboxChannel, cancellationToken: cancellationToken).ConfigureAwait(false);
+                var captured = await capture.Handle(new CaptureItem.Command(title, notes, BrainJournalStore.InboxChannel), cancellationToken).ConfigureAwait(false);
                 return captured is JSdotNet.Results.Failure { Error: var failed } ? failed.Message : null;
             });
         });
@@ -202,12 +204,12 @@ public static class BrainAdapterRegistration
         // A harvested event's Talk notes, written into the Brain's inbox through the note
         // writer above and archived in the Inbox (local ADR 0085 §3). Replace, for the same
         // reason: the Events registration leaves a stand-in that keeps every note where it is.
-        // Scoped, for the Inbox's scoped port it holds; a host without the Inbox keeps every
+        // Scoped, for the Inbox's scoped handlers it holds; a host without the Inbox keeps every
         // note where it is.
         services.Replace(ServiceDescriptor.Scoped<IEventTalkNotes>(sp => new EventsTalkNotes(
-            sp.GetService<IInboxItems>(),
+            sp.GetService<IQueryHandler<GetInbox.Query, InboxSnapshotDto>>(),
             sp.GetRequiredService<IBrainNoteWriter>(),
-            sp.GetService<IInboxOutsideWrites>())));
+            sp.GetService<ICommandHandler<ArchiveItem.Command, Result>>())));
 
         return services;
     }

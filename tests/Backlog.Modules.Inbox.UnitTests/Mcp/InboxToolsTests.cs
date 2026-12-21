@@ -2,8 +2,8 @@ using System.Reflection;
 
 using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
-using Backlog.Modules.Inbox.Contracts.Services;
-using Backlog.Modules.Inbox.Services;
+using Backlog.Modules.Inbox.Mcp;
+using Backlog.SharedKernel.Handlers;
 
 using ModelContextProtocol;
 
@@ -62,7 +62,7 @@ public class InboxToolsTests
         var listed = Assert.Single(answer.Items);
         Assert.Equal(body.Length, listed.BodyLength);
         Assert.StartsWith("line one line two x", listed.Preview, StringComparison.Ordinal);
-        Assert.Equal(InboxTools.PreviewLength + 1, listed.Preview.Length);
+        Assert.Equal(InboxToolArguments.PreviewLength + 1, listed.Preview.Length);
         Assert.Equal(0, listed.AttachmentCount);
     }
 
@@ -142,13 +142,12 @@ public class InboxToolsTests
     public async Task Archive_goes_through_the_modules_archive_and_never_deletes()
     {
         var item = Item("filed", Day);
-        var inbox = FakeInbox.Over(item);
+        var fake = new FakeInbox(item);
 
-        var answer = await Over(inbox).ArchiveAsync(item.Id, cancellationToken: Cancel);
+        var answer = await Over(fake).ArchiveAsync(item.Id, cancellationToken: Cancel);
 
         Assert.Equal("archived", answer.Status);
-        var fake = (FakeInbox)(object)inbox;
-        Assert.Equal(["ArchiveAsync"], fake.Writes);
+        Assert.Equal(["ArchiveItem"], fake.Writes);
     }
 
     [Fact]
@@ -164,15 +163,14 @@ public class InboxToolsTests
     [Fact]
     public async Task Capture_goes_through_add_by_hand_as_a_manual_capture_and_answers_its_id()
     {
-        var inbox = FakeInbox.Over();
+        var fake = new FakeInbox();
 
-        var answer = await Over(inbox).CaptureAsync(
+        var answer = await Over(fake).CaptureAsync(
             "Call Anna about the invoice", "Before Friday.", "https://example.test/invoice/42", cancellationToken: Cancel);
 
-        var fake = (FakeInbox)(object)inbox;
         var call = Assert.Single(fake.Captures);
         Assert.Equal(("Call Anna about the invoice", "Before Friday.", "manual", "https://example.test/invoice/42"), call);
-        Assert.Equal(["CaptureAsync"], fake.Writes);
+        Assert.Equal(["CaptureItem"], fake.Writes);
 
         var captured = Assert.Single(fake.Items);
         Assert.Equal(captured.Id, answer.Id);
@@ -184,61 +182,42 @@ public class InboxToolsTests
     [Fact]
     public async Task Capture_with_a_title_alone_sends_no_notes_and_no_link()
     {
-        var inbox = FakeInbox.Over();
+        var fake = new FakeInbox();
 
-        await Over(inbox).CaptureAsync("Book the dentist", cancellationToken: Cancel);
+        await Over(fake).CaptureAsync("Book the dentist", cancellationToken: Cancel);
 
-        var call = Assert.Single(((FakeInbox)(object)inbox).Captures);
+        var call = Assert.Single(fake.Captures);
         Assert.Equal(("Book the dentist", (string?)null, "manual", (string?)null), call);
     }
 
     [Fact]
     public async Task Capture_passes_the_modules_refusal_on_and_keeps_nothing()
     {
-        var inbox = FakeInbox.Over();
+        var fake = new FakeInbox();
 
-        var refused = await Assert.ThrowsAsync<McpException>(() => Over(inbox).CaptureAsync("   ", cancellationToken: Cancel));
+        var refused = await Assert.ThrowsAsync<McpException>(() => Over(fake).CaptureAsync("   ", cancellationToken: Cancel));
 
         Assert.Contains(InboxErrors.ItemNeedsTitle.Code, refused.Message, StringComparison.Ordinal);
-        Assert.Empty(((FakeInbox)(object)inbox).Items);
+        Assert.Empty(fake.Items);
     }
 
-    /// <summary>A capture and an archive that landed are announced — by the module's
-    /// <see cref="InboxOutsideWrites"/>, not the tool — so an open Inbox reloads; a refused
-    /// one changed nothing and says nothing; a read says nothing.</summary>
+    /// <summary>The two writes go through the pane's own handlers and nothing else: a read sends
+    /// no command, and a refused write is the handler's refusal. Their announcement is the
+    /// module's, after the commit (<c>InboxChangeNoticeTests</c>).</summary>
     [Fact]
-    public async Task Each_write_that_lands_is_announced_and_nothing_else_is()
+    public async Task Only_the_writes_send_a_command()
     {
         var item = Item("filed", Day);
-        var signal = new CountingSignal();
-        var tools = Over(FakeInbox.Over(item), signal);
+        var fake = new FakeInbox(item);
+        var tools = Over(fake);
 
         await tools.ListAsync(cancellationToken: Cancel);
         await tools.ReadAsync(item.Id, Cancel);
-        Assert.Equal(0, signal.Raised);
+        Assert.Empty(fake.Writes);
 
         await tools.CaptureAsync("Remind me to call the plumber", cancellationToken: Cancel);
-        Assert.Equal(1, signal.Raised);
-
         await tools.ArchiveAsync(item.Id, cancellationToken: Cancel);
-        Assert.Equal(2, signal.Raised);
-
-        await Assert.ThrowsAsync<McpException>(() => tools.CaptureAsync("   ", cancellationToken: Cancel));
-        await Assert.ThrowsAsync<McpException>(() => tools.ArchiveAsync(item.Id, cancellationToken: Cancel));
-        Assert.Equal(2, signal.Raised);
-    }
-
-    private sealed class CountingSignal : IInboxChangeSignal
-    {
-        public int Raised { get; private set; }
-
-        public event Action? Changed;
-
-        public void Raise()
-        {
-            Raised++;
-            Changed?.Invoke();
-        }
+        Assert.Equal(["CaptureItem", "ArchiveItem"], fake.Writes);
     }
 
     /// <summary>The description is what an assistant chooses by: an action to clarify
@@ -246,30 +225,54 @@ public class InboxToolsTests
     [Fact]
     public void Capture_is_described_against_capture_note()
     {
-        var description = typeof(InboxTools).GetMethod(nameof(InboxTools.CaptureAsync))!
+        var description = typeof(CaptureToInbox.Tool).GetMethod(nameof(CaptureToInbox.Tool.CaptureAsync))!
             .GetCustomAttribute<System.ComponentModel.DescriptionAttribute>()!.Description;
 
         Assert.Contains("clarif", description, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("capture_note", description, StringComparison.Ordinal);
     }
 
-    private static InboxTools Tools(params InboxItemDto[] items) => Over(FakeInbox.Over(items));
+    private static ToolSet Tools(params InboxItemDto[] items) => Over(new FakeInbox(items));
 
-    /// <summary>The tools as the host composes them: reads through the Inbox, writes through the module's
-    /// <see cref="InboxOutsideWrites"/>, which raises the signal.</summary>
-    private static InboxTools Over(IInboxItems inbox, IInboxChangeSignal? signal = null) =>
-        new(inbox, new InboxOutsideWrites(inbox, signal ?? new CountingSignal()));
+    /// <summary>The four tools as the host composes them, each over its own use case's handler, and
+    /// those over the fake's reads and the pane's two write handlers.</summary>
+    private static ToolSet Over(FakeInbox inbox) => new(
+        new ListInboxItems.Tool(new ListInboxItems.Handler(inbox)),
+        new ReadInboxItem.Tool(new ReadInboxItem.Handler(inbox)),
+        new ArchiveInboxItem.Tool(new ArchiveInboxItem.Handler(inbox, inbox)),
+        new CaptureToInbox.Tool(new CaptureToInbox.Handler(inbox)));
+
+    private sealed record ToolSet(ListInboxItems.Tool List, ReadInboxItem.Tool Read, ArchiveInboxItem.Tool Archive, CaptureToInbox.Tool Capture)
+    {
+        public Task<InboxItemsPayload> ListAsync(
+            string? status = null, string? channel = null, string? kind = null, DateOnly? from = null, DateOnly? to = null,
+            CancellationToken cancellationToken = default) =>
+            List.ListAsync(status, channel, kind, from, to, cancellationToken);
+
+        public Task<InboxItemPayload> ReadAsync(Guid id, CancellationToken cancellationToken = default) =>
+            Read.ReadAsync(id, cancellationToken);
+
+        public Task<InboxItemSummaryPayload> ArchiveAsync(Guid id, string? sessionId = null, CancellationToken cancellationToken = default) =>
+            Archive.ArchiveAsync(id, sessionId, cancellationToken);
+
+        public Task<InboxItemSummaryPayload> CaptureAsync(
+            string title, string? body = null, string? sourceUrl = null, string? sessionId = null, CancellationToken cancellationToken = default) =>
+            Capture.CaptureAsync(title, body, sourceUrl, sessionId, cancellationToken);
+    }
 
     private static InboxItemDto Item(string title, DateTimeOffset at, string channel = "mobile", string kind = "note", string body = "text") =>
         new(Guid.NewGuid(), title, body, null, at, at, InboxStatus.Unprocessed, ContentKind.Note, kind, channel, null, [], [], null, null, null);
 
     /// <summary>
-    /// The two members the tools call, answered over a list; every other member of the
-    /// port throws, so a tool that reached for one — a delete above all — fails its test.
+    /// The reads and the two handlers the tools reach, answered over a list; every other read
+    /// throws, so a tool that reached for one fails its test.
     /// </summary>
-    internal class FakeInbox : DispatchProxy
+    internal sealed class FakeInbox(params InboxItemDto[] items)
+        : IInboxReads,
+          ICommandHandler<ArchiveItem.Command, Result>,
+          ICommandHandler<CaptureItem.Command, Result<InboxItemDto>>
     {
-        private List<InboxItemDto> _items = [];
+        private readonly List<InboxItemDto> _items = [.. items];
 
         public List<string> Writes { get; } = [];
 
@@ -277,45 +280,45 @@ public class InboxToolsTests
 
         public IReadOnlyList<InboxItemDto> Items => _items;
 
-        public static IInboxItems Over(params InboxItemDto[] items)
-        {
-            var proxy = Create<IInboxItems, FakeInbox>();
-            ((FakeInbox)(object)proxy)._items = [.. items];
-            return proxy;
-        }
+        public Task<IReadOnlyList<InboxItemDto>> ListItemsAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<InboxItemDto>>([.. _items]);
 
-        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        public Task<IReadOnlyList<InboxListDto>> ListListsAsync(CancellationToken cancellationToken = default) => throw Unexpected();
+
+        public Task<IReadOnlyList<InboxGroupDto>> ListGroupsAsync(CancellationToken cancellationToken = default) => throw Unexpected();
+
+        public Task<IReadOnlyList<InboxNoteDto>> ListPendingNotesAsync(CancellationToken cancellationToken = default) => throw Unexpected();
+
+        public Task<Result<string>> DownloadedAttachmentPathAsync(Guid itemId, Guid attachmentId, CancellationToken cancellationToken = default) =>
+            throw Unexpected();
+
+        public Task<Result> Handle(ArchiveItem.Command command, CancellationToken cancellationToken = default)
         {
-            switch (targetMethod?.Name)
+            Writes.Add(nameof(ArchiveItem));
+            var index = _items.FindIndex(item => item.Id == command.Id);
+            if (index < 0) return Task.FromResult(Result.Failure(InboxErrors.ItemNotFound));
+            if (_items[index].Status == InboxStatus.Archived)
             {
-                case nameof(IInboxItems.GetSnapshotAsync):
-                    return Task.FromResult(new InboxSnapshotDto([.. _items], [], []));
-
-                case nameof(IInboxItems.ArchiveAsync) when args is [Guid id, ..]:
-                    Writes.Add(targetMethod.Name);
-                    var index = _items.FindIndex(item => item.Id == id);
-                    if (index < 0) return Task.FromResult(Result.Failure(InboxErrors.ItemNotFound));
-                    if (_items[index].Status == InboxStatus.Archived)
-                    {
-                        return Task.FromResult(Result.Failure(InboxErrors.InvalidTransition("Archived cannot become archived.")));
-                    }
-
-                    _items[index] = _items[index] with { Status = InboxStatus.Archived };
-                    return Task.FromResult(Result.Success());
-
-                case nameof(IInboxItems.CaptureAsync) when args is [string title, var notes, string channel, var source, ..]:
-                    Writes.Add(targetMethod.Name);
-                    Captures.Add((title, (string?)notes, channel, (string?)source));
-                    if (string.IsNullOrWhiteSpace(title)) return Task.FromResult(Result.Failure<InboxItemDto>(InboxErrors.ItemNeedsTitle));
-
-                    var made = Item(title.Trim(), DateTimeOffset.UtcNow, channel: channel, body: (string?)notes ?? string.Empty)
-                        with { SourceUrl = (string?)source };
-                    _items.Add(made);
-                    return Task.FromResult(Result.Success(made));
-
-                default:
-                    throw new InvalidOperationException($"The Inbox tools should not call {targetMethod?.Name}.");
+                return Task.FromResult(Result.Failure(InboxErrors.InvalidTransition("Archived cannot become archived.")));
             }
+
+            _items[index] = _items[index] with { Status = InboxStatus.Archived };
+            return Task.FromResult(Result.Success());
         }
+
+        public Task<Result<InboxItemDto>> Handle(CaptureItem.Command command, CancellationToken cancellationToken = default)
+        {
+            Writes.Add(nameof(CaptureItem));
+            Captures.Add((command.Title, command.Notes, command.Channel, command.SourceUrl));
+            if (string.IsNullOrWhiteSpace(command.Title)) return Task.FromResult(Result.Failure<InboxItemDto>(InboxErrors.ItemNeedsTitle));
+
+            var made = Item(command.Title.Trim(), DateTimeOffset.UtcNow, channel: command.Channel, body: command.Notes ?? string.Empty)
+                with { SourceUrl = command.SourceUrl };
+            _items.Add(made);
+            return Task.FromResult(Result.Success(made));
+        }
+
+        private static InvalidOperationException Unexpected([System.Runtime.CompilerServices.CallerMemberName] string? member = null) =>
+            new($"The Inbox tools should not call {member}.");
     }
 }

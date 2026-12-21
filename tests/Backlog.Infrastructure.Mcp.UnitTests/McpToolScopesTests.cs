@@ -32,7 +32,7 @@ public sealed class McpToolScopesTests
     [Fact]
     public void Inbox_capture_is_write_only_and_serves_no_read() =>
         Assert.Equal(
-            [InboxTools.CaptureToInbox],
+            [CaptureToInbox.Tool.Name],
             McpToolScopes.All.Where(pair => pair.Value == McpScopes.InboxCapture).Select(pair => pair.Key));
 
     [Theory]

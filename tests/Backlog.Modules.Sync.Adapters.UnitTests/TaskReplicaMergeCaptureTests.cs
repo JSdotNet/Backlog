@@ -11,7 +11,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests;
 /// to the task store, and how it is counted follows what the intake said —
 /// which is the only thing about a capture the merge is allowed to know. How a
 /// capture's fields reach the intake is the Inbox's mapping, proved in
-/// Inbox.Adapters.UnitTests' <c>CaptureReplicationTests</c> (local ADR 0085 §11).
+/// Inbox.UnitTests' <c>CaptureReplicationTests</c> (local ADR 0085 §11).
 /// </summary>
 public sealed class TaskReplicaMergeCaptureTests
 {

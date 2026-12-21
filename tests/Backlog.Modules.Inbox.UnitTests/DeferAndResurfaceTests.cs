@@ -1,8 +1,5 @@
 using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Domain;
-using Backlog.Modules.Inbox.Features.DeferItem;
-using Backlog.Modules.Inbox.Features.ResurfaceDueItems;
-using Backlog.Modules.Inbox.Features.ResurfaceItem;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -108,8 +105,8 @@ public sealed class DeferAndResurfaceTests
         var item = Items.Manual();
         store.Seed(item);
 
-        var result = await new DeferItemCommandHandler(store, Clock())
-            .Handle(new DeferItemCommand(item.Id, Today.AddDays(3)), TestContext.Current.CancellationToken);
+        var result = await new DeferItemHandler(store, Clock())
+            .Handle(new DeferItem.Command(item.Id, Today.AddDays(3)), TestContext.Current.CancellationToken);
 
         Assert.IsType<Ok>(result.Value);
         Assert.Equal(InboxStatus.Deferred, store.Items[item.Id].Status);
@@ -125,8 +122,8 @@ public sealed class DeferAndResurfaceTests
         item.Archive(Items.Noon);
         store.Seed(item);
 
-        var result = await new DeferItemCommandHandler(store, Clock())
-            .Handle(new DeferItemCommand(item.Id, null), TestContext.Current.CancellationToken);
+        var result = await new DeferItemHandler(store, Clock())
+            .Handle(new DeferItem.Command(item.Id, null), TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("inbox.item.invalid_transition", error.Code);
@@ -136,8 +133,8 @@ public sealed class DeferAndResurfaceTests
     [Fact]
     public async Task Deferring_an_unknown_item_is_not_found()
     {
-        var result = await new DeferItemCommandHandler(new InMemoryInboxStore(), Clock())
-            .Handle(new DeferItemCommand(Guid.CreateVersion7(), null), TestContext.Current.CancellationToken);
+        var result = await new DeferItemHandler(new InMemoryInboxStore(), Clock())
+            .Handle(new DeferItem.Command(Guid.CreateVersion7(), null), TestContext.Current.CancellationToken);
 
         Assert.Equal(InboxErrors.ItemNotFound, Assert.IsType<Failure>(result.Value).Error);
     }
@@ -150,8 +147,8 @@ public sealed class DeferAndResurfaceTests
         item.Defer(until: null, Items.Noon);
         store.Seed(item);
 
-        var result = await new ResurfaceItemCommandHandler(store, Clock())
-            .Handle(new ResurfaceItemCommand(item.Id), TestContext.Current.CancellationToken);
+        var result = await new ResurfaceItemHandler(store, Clock())
+            .Handle(new ResurfaceItem.Command(item.Id), TestContext.Current.CancellationToken);
 
         Assert.IsType<Ok>(result.Value);
         Assert.Equal(InboxStatus.Unprocessed, store.Items[item.Id].Status);
@@ -164,8 +161,8 @@ public sealed class DeferAndResurfaceTests
         var item = Items.Manual();
         store.Seed(item);
 
-        var result = await new ResurfaceItemCommandHandler(store, Clock())
-            .Handle(new ResurfaceItemCommand(item.Id), TestContext.Current.CancellationToken);
+        var result = await new ResurfaceItemHandler(store, Clock())
+            .Handle(new ResurfaceItem.Command(item.Id), TestContext.Current.CancellationToken);
 
         Assert.IsType<Failure>(result.Value);
         Assert.Empty(store.ItemWrites);
@@ -184,11 +181,11 @@ public sealed class DeferAndResurfaceTests
         var open = Items.Manual("Still open");
         store.Seed(open);
 
-        var result = await new ResurfaceDueItemsCommandHandler(store, Clock())
-            .Handle(new ResurfaceDueItemsCommand(), TestContext.Current.CancellationToken);
+        var result = await new ResurfaceDueItemsHandler(store, Clock())
+            .Handle(new ResurfaceDueItems.Command(), TestContext.Current.CancellationToken);
 
-        var ok = Assert.IsType<Ok<int>>(result.Value);
-        Assert.Equal(2, ok.Value);
+        var ok = Assert.IsType<Ok<ResurfaceDueItems.Response>>(result.Value);
+        Assert.Equal(2, ok.Value.Resurfaced);
         Assert.Equal(InboxStatus.Unprocessed, store.Items[past.Id].Status);
         Assert.Equal(InboxStatus.Unprocessed, store.Items[due.Id].Status);
         Assert.Equal(InboxStatus.Deferred, store.Items[future.Id].Status);
@@ -202,10 +199,10 @@ public sealed class DeferAndResurfaceTests
         var store = new InMemoryInboxStore();
         Deferred(store, Today.AddDays(5));
 
-        var result = await new ResurfaceDueItemsCommandHandler(store, Clock())
-            .Handle(new ResurfaceDueItemsCommand(), TestContext.Current.CancellationToken);
+        var result = await new ResurfaceDueItemsHandler(store, Clock())
+            .Handle(new ResurfaceDueItems.Command(), TestContext.Current.CancellationToken);
 
-        Assert.Equal(0, Assert.IsType<Ok<int>>(result.Value).Value);
+        Assert.Equal(0, Assert.IsType<Ok<ResurfaceDueItems.Response>>(result.Value).Value.Resurfaced);
         Assert.Empty(store.ItemWrites);
     }
 
