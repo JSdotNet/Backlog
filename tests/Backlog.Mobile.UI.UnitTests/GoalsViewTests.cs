@@ -1,7 +1,7 @@
 using Backlog.Mobile.UI.Goals;
 using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Tasks;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Goals;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.SharedKernel;

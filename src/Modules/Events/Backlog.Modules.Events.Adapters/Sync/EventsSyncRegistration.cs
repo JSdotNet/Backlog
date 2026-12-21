@@ -1,5 +1,5 @@
 using Backlog.Modules.Events.Abstractions.Services;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.SharedKernel;
 
 using Microsoft.Extensions.DependencyInjection;

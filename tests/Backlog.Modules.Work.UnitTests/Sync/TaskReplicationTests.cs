@@ -1,6 +1,6 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskFeed;
+using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.Modules.Work.Contracts.Goals;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Goals.Services;
@@ -10,8 +10,8 @@ using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Plans.Storage;
 using Backlog.Modules.Work.Storage;
-using Backlog.Modules.Work.Tasks.Storage;
 using Backlog.Modules.Work.Sync;
+using Backlog.Modules.Work.Tasks.Storage;
 using Backlog.SharedKernel.Replication;
 
 using Microsoft.Extensions.DependencyInjection;

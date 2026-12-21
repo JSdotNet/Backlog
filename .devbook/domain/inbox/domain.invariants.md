@@ -277,7 +277,7 @@ tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.InboxCaptureRuleProofs.
 
 A capture sent again with the same client id is the same capture: the service answers the stored one and writes no second document, and never brings an acknowledged one back.
 
-Enforced at: `CaptureInboxItemCommandHandler.ResentCaptureIsTheSameCapture` (`inbox.item.resent-capture-is-the-same-capture`), in `CaptureInboxItemCommandHandler`
+Enforced at: `CaptureInboxItem.Handler.ResentCaptureIsTheSameCapture` (`inbox.item.resent-capture-is-the-same-capture`), in `CaptureInboxItem.Handler`
 
 ### Invariant: An item holds each file once
 

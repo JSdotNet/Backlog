@@ -4,8 +4,8 @@ using System.Text;
 using System.Text.Json;
 
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Tests;
 
 using Microsoft.Extensions.DependencyInjection;

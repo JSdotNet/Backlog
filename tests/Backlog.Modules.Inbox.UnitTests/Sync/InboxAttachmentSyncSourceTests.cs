@@ -1,5 +1,5 @@
 using Backlog.Modules.Inbox.Sync;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts.Services;
 
 namespace Backlog.Modules.Inbox.UnitTests.Sync;
 

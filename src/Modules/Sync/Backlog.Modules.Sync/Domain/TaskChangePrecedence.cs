@@ -1,4 +1,4 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sync.Domain;
@@ -12,8 +12,8 @@ namespace Backlog.Modules.Sync.Domain;
 public static class TaskChangePrecedence
 {
     /// <summary>The capture document kind — the literal
-    /// <c>CaptureInboxItemCommandHandler.CaptureType</c> writes, repeated here
-    /// rather than referenced so this rule does not reach into a feature slice.</summary>
+    /// <c>CaptureDocuments.Type</c> holds, repeated here
+    /// rather than referenced so the domain reaches into no service of its module.</summary>
     private const string CaptureType = "capture";
 
     /// <summary>

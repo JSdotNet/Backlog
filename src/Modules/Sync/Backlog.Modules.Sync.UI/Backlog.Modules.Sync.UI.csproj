@@ -28,7 +28,7 @@
     <!-- The module's published surface only: the feature key the page is offered
          behind, the error code that says a device is no longer registered, and
          the pairing-code alphabet and display, shared rather than restated. -->
-    <ProjectReference Include="..\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Sync.Contracts\Backlog.Modules.Sync.Contracts.csproj" />
     <!-- The pairing client, the credential store, the service address and the two
          loops the page drives. -->
     <ProjectReference Include="..\..\..\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />

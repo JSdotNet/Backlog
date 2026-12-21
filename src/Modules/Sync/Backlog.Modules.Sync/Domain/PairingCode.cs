@@ -7,7 +7,7 @@ namespace Backlog.Modules.Sync.Domain;
 /// one act, minting a registration credential, and only within its window.
 /// <para>
 /// Stored by hash, so a redemption that finds nothing names no code: there is no
-/// failed-attempt counter here; see <c>RedeemPairingCodeCommandHandler</c>.
+/// failed-attempt counter here; see <c>RedeemPairingCode.Handler</c>.
 /// </para>
 /// </summary>
 /// <remarks>Term: .devbook/domain/sync/domain.md#pairing-code</remarks>

@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using System.Text;
 
 using Backlog.Mobile.UI.Outbox;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 namespace Backlog.Mobile.UI.UnitTests;
 

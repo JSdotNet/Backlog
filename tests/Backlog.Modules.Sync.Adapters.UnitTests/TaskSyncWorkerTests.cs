@@ -1,10 +1,10 @@
-using Backlog.Modules.Work.Sync;
 using System.Net;
 using System.Text.Json;
+using Backlog.Modules.Work.Sync;
 
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Plans.Services;

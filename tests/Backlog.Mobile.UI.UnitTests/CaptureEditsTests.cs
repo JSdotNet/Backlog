@@ -1,7 +1,7 @@
 using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Services;
 using Backlog.Mobile.UI.TalkNotes;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -333,7 +333,7 @@ public sealed class CaptureEditsTests : IDisposable
             return new HttpResponseMessage(System.Net.HttpStatusCode.NotFound)
             {
                 Content = new StringContent(
-                    $$"""{"status":404,"code":"{{Backlog.Modules.Sync.Abstractions.SyncErrorCodes.InboxItemNotFound}}","detail":"No capture with that id is waiting."}""",
+                    $$"""{"status":404,"code":"{{Backlog.Modules.Sync.Contracts.SyncErrorCodes.InboxItemNotFound}}","detail":"No capture with that id is waiting."}""",
                     System.Text.Encoding.UTF8,
                     "application/problem+json"),
             };

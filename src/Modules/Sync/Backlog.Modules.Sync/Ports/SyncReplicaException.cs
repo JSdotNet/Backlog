@@ -1,4 +1,4 @@
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Sync.Ports;

@@ -2,9 +2,9 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.Modules.Repositories.Adapters.Sync;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.SharedKernel.Replication;
 
 using Microsoft.Extensions.Time.Testing;

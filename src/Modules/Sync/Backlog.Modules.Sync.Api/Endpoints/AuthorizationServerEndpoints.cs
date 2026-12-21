@@ -2,11 +2,11 @@ using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json.Serialization;
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Api.Options;
 using Backlog.Modules.Sync.Api.Security;
-using Backlog.Modules.Sync.Features.Connector;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Services;
 using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
@@ -75,13 +75,13 @@ internal static class AuthorizationServerEndpoints
     private static async Task<IResult> Authorize(
         HttpContext context,
         ConnectorSettings settings,
-        ICommandHandler<StartConnectorAuthorizationCommand, Result<Uri>> handler,
+        ICommandHandler<StartConnectorAuthorization.Command, Result<Uri>> handler,
         CancellationToken cancellationToken)
     {
         var query = context.Request.Query;
 
         var result = await handler.Handle(
-            new StartConnectorAuthorizationCommand(
+            new StartConnectorAuthorization.Command(
                 Single(query["response_type"]),
                 Single(query["client_id"]),
                 Single(query["redirect_uri"]),
@@ -104,14 +104,14 @@ internal static class AuthorizationServerEndpoints
         HttpContext context,
         string? ticket,
         ConnectorSettings settings,
-        IQueryHandler<DescribeConnectorConsentQuery, Result<ConnectorConsentPrompt>> handler,
+        IQueryHandler<DescribeConnectorConsent.Query, Result<DescribeConnectorConsent.Response>> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.Handle(new DescribeConnectorConsentQuery(ticket), cancellationToken);
+        var result = await handler.Handle(new DescribeConnectorConsent.Query(ticket), cancellationToken);
 
         return result switch
         {
-            Ok<ConnectorConsentPrompt>(var prompt) => ConnectorPages.Consent(context, settings, prompt),
+            Ok<DescribeConnectorConsent.Response>(var prompt) => ConnectorPages.Consent(context, settings, prompt),
             Failure { Error: var error } => ConnectorPages.Refusal(context, settings, error.Message),
         };
     }
@@ -119,7 +119,7 @@ internal static class AuthorizationServerEndpoints
     private static async Task<IResult> DecideConsent(
         HttpContext context,
         ConnectorSettings settings,
-        ICommandHandler<DecideConnectorConsentCommand, Result<Uri>> handler,
+        ICommandHandler<DecideConnectorConsent.Command, Result<Uri>> handler,
         CancellationToken cancellationToken)
     {
         if (!context.Request.HasFormContentType)
@@ -138,7 +138,7 @@ internal static class AuthorizationServerEndpoints
         }
         var allow = string.Equals(Single(form["decision"]), "allow", StringComparison.Ordinal);
 
-        var result = await handler.Handle(new DecideConnectorConsentCommand(Single(form["ticket"]), allow), cancellationToken);
+        var result = await handler.Handle(new DecideConnectorConsent.Command(Single(form["ticket"]), allow), cancellationToken);
 
         return result switch
         {
@@ -149,8 +149,8 @@ internal static class AuthorizationServerEndpoints
 
     private static async Task<IResult> Token(
         HttpContext context,
-        ICommandHandler<ExchangeAuthorizationCodeCommand, Result<ConnectorTokenResponse>> exchange,
-        ICommandHandler<RefreshConnectorTokenCommand, Result<ConnectorTokenResponse>> refresh,
+        ICommandHandler<ExchangeAuthorizationCode.Command, Result<ConnectorTokenResponse>> exchange,
+        ICommandHandler<RefreshConnectorToken.Command, Result<ConnectorTokenResponse>> refresh,
         CancellationToken cancellationToken)
     {
         NoStore(context.Response);
@@ -181,10 +181,10 @@ internal static class AuthorizationServerEndpoints
         Result<ConnectorTokenResponse> result = Single(form["grant_type"]) switch
         {
             "authorization_code" => await exchange.Handle(
-                new ExchangeAuthorizationCodeCommand(credentials, Single(form["code"]), Single(form["redirect_uri"]), Single(form["code_verifier"])),
+                new ExchangeAuthorizationCode.Command(credentials, Single(form["code"]), Single(form["redirect_uri"]), Single(form["code_verifier"])),
                 cancellationToken),
             "refresh_token" => await refresh.Handle(
-                new RefreshConnectorTokenCommand(credentials, Single(form["refresh_token"]), Single(form["scope"])),
+                new RefreshConnectorToken.Command(credentials, Single(form["refresh_token"]), Single(form["scope"])),
                 cancellationToken),
             _ => Unsupported(),
         };
@@ -290,7 +290,7 @@ internal static class AuthorizationServerEndpoints
 /// </summary>
 internal static class ConnectorPages
 {
-    internal static IResult Consent(HttpContext context, ConnectorSettings settings, ConnectorConsentPrompt prompt)
+    internal static IResult Consent(HttpContext context, ConnectorSettings settings, DescribeConnectorConsent.Response prompt)
     {
         var html = HtmlEncoder.Default;
         var scopes = string.Concat(prompt.Scopes.Select(s =>

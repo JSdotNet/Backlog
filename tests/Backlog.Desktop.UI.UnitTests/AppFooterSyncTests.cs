@@ -1,17 +1,17 @@
-using Backlog.Modules.Work.Sync;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using Backlog.Modules.Work.Sync;
 
-using Backlog.UI.Components.AppUpdate;
 using Backlog.Infrastructure.GitHub;
+using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Work.Tasks;
+using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
+using Backlog.UI.Components.AppUpdate;
 
 using Bunit;
 

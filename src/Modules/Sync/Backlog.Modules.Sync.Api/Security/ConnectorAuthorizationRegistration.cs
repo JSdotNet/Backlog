@@ -1,7 +1,6 @@
 using System.Threading.RateLimiting;
-using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Api.Options;
-using Backlog.Modules.Sync.Features.Connector;
+using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Services;
 using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;

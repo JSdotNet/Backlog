@@ -1,8 +1,6 @@
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Api.Security;
-using Backlog.Modules.Sync.Features.PullAnnotations;
-using Backlog.Modules.Sync.Features.PushAnnotations;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
@@ -47,7 +45,7 @@ internal static class AnnotationSyncEndpoints
     private static async Task<IResult> PushAnnotations(
         HttpContext context,
         PushAnnotationsRequest request,
-        ICommandHandler<PushAnnotationsCommand, Result<PushAnnotationsResponse>> handler,
+        ICommandHandler<PushAnnotations.Command, Result<PushAnnotationsResponse>> handler,
         CancellationToken cancellationToken)
     {
         var changes = request.Annotations ?? [];
@@ -71,7 +69,7 @@ internal static class AnnotationSyncEndpoints
         }
 
         var result = await handler.Handle(
-            new PushAnnotationsCommand(context.GetOwnerScope(), changes), cancellationToken);
+            new PushAnnotations.Command(context.GetOwnerScope(), changes), cancellationToken);
 
         return SyncResults.From(context, result, Results.Ok);
     }
@@ -80,13 +78,13 @@ internal static class AnnotationSyncEndpoints
         HttpContext context,
         string? since,
         int? maxItems,
-        IQueryHandler<PullAnnotationsQuery, Result<PullAnnotationsResponse>> handler,
+        IQueryHandler<PullAnnotations.Query, Result<PullAnnotationsResponse>> handler,
         CancellationToken cancellationToken)
     {
         var page = Math.Clamp(maxItems ?? DefaultMaxItems, 1, MaximumMaxItems);
 
         var result = await handler.Handle(
-            new PullAnnotationsQuery(context.GetOwnerScope(), since, page), cancellationToken);
+            new PullAnnotations.Query(context.GetOwnerScope(), since, page), cancellationToken);
 
         return SyncResults.From(context, result, Results.Ok, SyncPublishedCodes.CursorField);
     }

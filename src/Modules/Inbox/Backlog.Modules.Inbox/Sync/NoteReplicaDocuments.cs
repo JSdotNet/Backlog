@@ -1,7 +1,7 @@
 using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskFeed;
 
 namespace Backlog.Modules.Inbox.Sync;
 

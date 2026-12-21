@@ -7,24 +7,24 @@ using Bunit;
 
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
+using Backlog.Modules.Capture.Abstractions.Services;
+using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Adapters.Sync;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.Sessions;
-using Backlog.Modules.Sessions.Adapters.Sync;
-using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.UI;
-using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks;
-using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.SharedKernel;
 
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Time.Testing;
 using Backlog.Modules.Capture.Adapters.FileSystem;
 using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

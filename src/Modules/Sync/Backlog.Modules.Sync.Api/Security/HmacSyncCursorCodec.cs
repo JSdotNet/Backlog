@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Services;
 using JSdotNet.Domain.Rules;

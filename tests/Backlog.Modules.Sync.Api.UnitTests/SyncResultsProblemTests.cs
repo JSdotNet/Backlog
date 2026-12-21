@@ -1,7 +1,7 @@
 using System.Reflection;
 using System.Text.Json;
-using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Api.Endpoints;
+using Backlog.Modules.Sync.Contracts;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
 

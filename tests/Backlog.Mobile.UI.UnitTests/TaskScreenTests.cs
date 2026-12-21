@@ -1,6 +1,6 @@
 using Backlog.Mobile.UI.Components;
 using Backlog.Mobile.UI.Tasks;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 using Microsoft.Extensions.Time.Testing;
 

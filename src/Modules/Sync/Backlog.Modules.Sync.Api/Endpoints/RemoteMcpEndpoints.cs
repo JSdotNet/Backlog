@@ -1,8 +1,8 @@
 using System.Text.Json.Serialization;
-using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Api.Mcp;
 using Backlog.Modules.Sync.Api.Options;
 using Backlog.Modules.Sync.Api.Security;
+using Backlog.Modules.Sync.Contracts;
 using Microsoft.Extensions.Options;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;

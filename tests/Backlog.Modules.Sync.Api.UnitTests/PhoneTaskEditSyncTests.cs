@@ -1,18 +1,18 @@
-using Backlog.Modules.Work.Sync;
 using System.Net.Http.Json;
+using Backlog.Modules.Work.Sync;
 
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Sync.Adapters;
 using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Services;
 using Backlog.Mobile.UI.Tasks;
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks;
-using Backlog.Modules.Work.Tasks.Domain;
-using Backlog.Modules.Work.Tasks.Services;
 using Backlog.Modules.Work.Plans.Storage;
 using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Domain;
+using Backlog.Modules.Work.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Storage;
 
 namespace Backlog.Modules.Sync.Api.UnitTests;

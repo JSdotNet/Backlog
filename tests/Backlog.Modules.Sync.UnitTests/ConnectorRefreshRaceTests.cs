@@ -1,8 +1,7 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Domain;
-using Backlog.Modules.Sync.Features.Connector;
-using Backlog.Modules.Sync.Features.Enrolment;
 using Backlog.Modules.Sync.Ports;
+using Backlog.Modules.Sync.Services;
 
 namespace Backlog.Modules.Sync.UnitTests;
 
@@ -108,7 +107,7 @@ public sealed class ConnectorRefreshRaceTests
         Assert.Single(connector.Tokens.Issued);
     }
 
-    private static RefreshConnectorTokenCommand Refreshing(string secret, string refreshToken) =>
+    private static RefreshConnectorToken.Command Refreshing(string secret, string refreshToken) =>
         new(ConnectorFixture.Credentials(secret), refreshToken, Scope: null);
 
     /// <summary>The fixture's store with a concurrent caller's step run at a chosen point.</summary>

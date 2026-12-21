@@ -694,7 +694,7 @@
           "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sessions": "[1.0.0, )",
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sync.Contracts": "[1.0.0, )",
           "Backlog.Modules.Work.Contracts": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
@@ -712,7 +712,7 @@
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
-      "backlog.modules.sync.abstractions": {
+      "backlog.modules.sync.contracts": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",

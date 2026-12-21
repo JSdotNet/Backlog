@@ -6,7 +6,7 @@ using Backlog.Modules.Sync.Adapters.FactoryConfigurations;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Modules.Sync.Adapters.Sessions;
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 using Backlog.SharedKernel.Changes;
 
 using Microsoft.Extensions.Time.Testing;

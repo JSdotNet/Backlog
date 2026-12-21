@@ -19,7 +19,7 @@ using Backlog.Modules.Factory.Adapters.Notifications;
 using Backlog.Modules.Factory.Adapters.Repositories;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.SharedKernel;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 

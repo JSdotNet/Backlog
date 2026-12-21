@@ -1,11 +1,11 @@
-using Backlog.Modules.Devbook.Adapters.Sync;
-using Backlog.Modules.Devbook.Remarks;
 using System.Net;
 using System.Text.Json;
+using Backlog.Modules.Devbook.Adapters.Sync;
+using Backlog.Modules.Devbook.Remarks;
 
 using Backlog.Modules.Sync.Adapters.Annotations;
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 using JSdotNet.Domain.Testing;
 

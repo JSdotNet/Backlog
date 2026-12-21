@@ -63,7 +63,7 @@
          record each goes as (SessionRecordMapping), and the store the pulled records are
          kept in — contributes the two replicated sources to the merged ports, and answers
          ISessionRecordPublisher over Sync's ISessionSyncTrigger. Never Sync's adapters. -->
-    <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Contracts\Backlog.Modules.Sync.Contracts.csproj" />
     <!-- The file-store primitives and the workspace settings store its workspace stores
          write with (local ADR 0085 §8). -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />

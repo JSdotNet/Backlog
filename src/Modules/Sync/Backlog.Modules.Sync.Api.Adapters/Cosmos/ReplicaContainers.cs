@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.Cosmos;
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Ports;
 
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos;

@@ -12,7 +12,7 @@ namespace Backlog.Modules.Work.UnitTests;
 
 /// <summary>
 /// The shape of a use case (local ADR 0085 §6), in each of Work's three areas — Tasks, Plans and
-/// Goals — and in the Inbox, one area in its module's own namespace: one <c>public static class</c>
+/// Goals — and in the Inbox and Sync, each one area in its module's own namespace: one <c>public static class</c>
 /// in its area holding its request, its answer, at most
 /// one handler and, when an agent reaches it, the MCP <c>Tool</c> that only maps its arguments to
 /// the request — so a tool calls exactly one handler — and an aggregate behaviour that takes its
@@ -32,8 +32,12 @@ public sealed class UseCaseFileTests
 
     private static Assembly InboxContracts => typeof(Backlog.Modules.Inbox.Contracts.GetInbox).Assembly;
 
+    private static Assembly Sync => typeof(Backlog.Modules.Sync.PullTasks).Assembly;
+
+    private static Assembly SyncContracts => typeof(Backlog.Modules.Sync.Contracts.SyncRoutes).Assembly;
+
     /// <summary>One area of a module that follows the shape — Work's Tasks, Plans and Goals, and the
-    /// Inbox, one area in its module's own namespace — and the least of each kind the rules must find
+    /// Inbox and Sync, each one area in its module's own namespace — and the least of each kind the rules must find
     /// in it, so a rule that finds nothing fails rather than passes.</summary>
     private sealed record Area(
         string Name, Assembly Module, Assembly Contracts, string Namespace, string ContractsNamespace,
@@ -49,7 +53,22 @@ public sealed class UseCaseFileTests
         ["Goals"] = WorkArea("Goals", tools: 11, commandHandlers: 10, queryHandlers: 5),
         ["Inbox"] = new("Inbox", Inbox, InboxContracts, "Backlog.Modules.Inbox", "Backlog.Modules.Inbox.Contracts",
             Tools: 4, CommandHandlers: 30, QueryHandlers: 9),
+        // Sync's service module (local ADR 0085 §11): one area in its own namespace, whose callers
+        // are its own hosts, so it publishes no use case and holds no tool (see SyncPublishesNoUseCase).
+        ["Sync"] = new("Sync", Sync, SyncContracts, "Backlog.Modules.Sync", "Backlog.Modules.Sync.Contracts",
+            Tools: 0, CommandHandlers: 28, QueryHandlers: 15),
     };
+
+    /// <summary>
+    /// Why Sync's area has no published use case and no tool, its written exception to the
+    /// published-use-case and tool rules (local ADR 0085 §13). Its one caller is its own cloud host,
+    /// <c>Backlog.Modules.Sync.Api</c>, which maps the HTTP routes to the handlers; every request takes
+    /// a domain type such as the <c>OwnerScope</c> a verified token names, which <c>.Contracts</c> cannot carry; and
+    /// the remote connector's <c>capture_to_inbox</c> is that host's tool, read off the access token,
+    /// not an agent tool of the desktop's surface.
+    /// </summary>
+    private const string SyncPublishesNoUseCase =
+        "Sync's handlers are sent by its own cloud host only, which maps its HTTP routes to them; the remote capture tool is that host's.";
 
     public static TheoryData<string> AreaNames => [.. Areas.Keys];
 
@@ -168,6 +187,12 @@ public sealed class UseCaseFileTests
             .OfType<Type>()
             .ToList();
 
+        if (Areas[name].Tools == 0)
+        {
+            Assert.True(tools.Count == 0, SyncPublishesNoUseCase);
+            return;
+        }
+
         Assert.NotEmpty(tools);
 
         var offenders = new List<string>();
@@ -207,6 +232,10 @@ public sealed class UseCaseFileTests
         {
             Assert.Contains(typeof(Backlog.Modules.Work.Contracts.Tasks.ChangeTaskStatus), published);
             Assert.Contains(typeof(Backlog.Modules.Work.Contracts.Tasks.ListTasks), published);
+        }
+        else if (name == "Sync")
+        {
+            Assert.True(published.Count == 0, SyncPublishesNoUseCase);
         }
         else
         {
@@ -271,11 +300,21 @@ public sealed class UseCaseFileTests
         [typeof(Backlog.Modules.Inbox.CaptureToInbox.Handler)] = "capture_to_inbox answers the InboxItemSummaryPayload, as archive_inbox_item does.",
     };
 
+    /// <summary>As <see cref="TasksSharedAnswers"/>, for Sync: the three steps of a browser sign-in
+    /// that answer the address the browser is sent on to, which the host answers as a redirect.</summary>
+    private static readonly IReadOnlyDictionary<Type, string> SyncSharedAnswers = new Dictionary<Type, string>
+    {
+        [typeof(Backlog.Modules.Sync.CompleteOwnerSignIn.Handler)] = "The owner's sign-in answers the address the browser is redirected to, which the host answers as a 302; a Response would wrap that one Uri.",
+        [typeof(Backlog.Modules.Sync.StartConnectorAuthorization.Handler)] = "As CompleteOwnerSignIn: the authorization step answers where the browser goes next.",
+        [typeof(Backlog.Modules.Sync.DecideConnectorConsent.Handler)] = "As CompleteOwnerSignIn: the consent decision answers the client's redirect with its code or its error.",
+    };
+
     private static IReadOnlyDictionary<Type, string> SharedAnswers(string name) => name switch
     {
         "Tasks" => TasksSharedAnswers,
         "Plans" => PlansSharedAnswers,
         "Inbox" => InboxSharedAnswers,
+        "Sync" => SyncSharedAnswers,
         _ => GoalsSharedAnswers,
     };
 
@@ -291,6 +330,42 @@ public sealed class UseCaseFileTests
         [typeof(Backlog.Modules.Inbox.RelatedHandler)] = "The relation finder compares items by their words and routing, which the aggregate holds.",
         [typeof(Backlog.Modules.Inbox.ProposeBatchHandler)] = "The dependency proposal reads the items' routing rules and order, which the aggregate holds.",
     };
+
+    /// <summary>
+    /// The Sync query handlers that read their own store rather than an <c>I…Reads</c> port, each with
+    /// its written reason (local ADR 0085 §13). They are still held to the rest of the rule: no write
+    /// repository and no other use case's handler.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<Type, string> SyncQueriesWithoutAReadPort = new Dictionary<Type, string>
+    {
+        // Sync's stores are the exchange's document stores, answered by in-memory adapters here and by
+        // Cosmos DB, Blob Storage and Web PubSub in the cloud host (local ADR 0085 §11). A replica's
+        // document is the wire record itself, so a pull or a list builds no aggregate to project from,
+        // and a separate read port would be a second interface on each store, implemented again in both
+        // hosts' adapters, for no column it leaves out. The device and connector reads load the few
+        // small records an owner has.
+        [typeof(Backlog.Modules.Sync.PullTasks.Handler)] = SyncReadsItsStore,
+        [typeof(Backlog.Modules.Sync.PullSessions.Handler)] = SyncReadsItsStore,
+        [typeof(Backlog.Modules.Sync.PullAnnotations.Handler)] = SyncReadsItsStore,
+        [typeof(Backlog.Modules.Sync.PullDevbookSubjects.Handler)] = SyncReadsItsStore,
+        [typeof(Backlog.Modules.Sync.PullFactoryConfigurations.Handler)] = SyncReadsItsStore,
+        [typeof(Backlog.Modules.Sync.PullKnowledgeEvents.Handler)] = SyncReadsItsStore,
+        [typeof(Backlog.Modules.Sync.PullNotifications.Handler)] = SyncReadsItsStore,
+        [typeof(Backlog.Modules.Sync.ListInbox.Handler)] = SyncReadsItsStore,
+        [typeof(Backlog.Modules.Sync.ListNotificationReplies.Handler)] = SyncReadsItsStore,
+        [typeof(Backlog.Modules.Sync.ReadAttachment.Handler)] = "An attachment's bytes stream from the attachment store; there are no columns to select.",
+        [typeof(Backlog.Modules.Sync.NegotiateNotificationNudge.Handler)] = "The nudge negotiation asks the Web PubSub channel for a client address; it reads no store.",
+        [typeof(Backlog.Modules.Sync.ListDevices.Handler)] = SyncReadsItsRegistry,
+        [typeof(Backlog.Modules.Sync.DescribeOwner.Handler)] = SyncReadsItsRegistry,
+        [typeof(Backlog.Modules.Sync.DescribeConnector.Handler)] = SyncReadsItsRegistry,
+        [typeof(Backlog.Modules.Sync.DescribeConnectorConsent.Handler)] = SyncReadsItsRegistry,
+    };
+
+    private const string SyncReadsItsStore =
+        "Reads a replica whose documents are the wire records the answer carries; no aggregate is built, and the store is the cloud's Cosmos container.";
+
+    private const string SyncReadsItsRegistry =
+        "Reads the owner's few device or connector records and maps them field by field; no read port is declared yet beside the registry the in-memory and Cosmos adapters answer, so this stays an exception until one is.";
 
     /// <summary>
     /// A command handler's result type is its own (local ADR 0085 §6): nested in its use-case
@@ -320,7 +395,7 @@ public sealed class UseCaseFileTests
             var useCase = command.DeclaringType;
 
             var own = useCase is not null && answer.DeclaringType == useCase;
-            var sync = answer.Namespace?.StartsWith("Backlog.Modules.Sync.", StringComparison.Ordinal) == true;
+            var sync = answer.Namespace?.StartsWith("Backlog.Modules.Sync.Contracts", StringComparison.Ordinal) == true;
 
             if (!own && !sync && !shared.ContainsKey(handler))
                 offenders.Add($"{handler.Name} answers {answer.FullName}, not a type of {useCase?.FullName}");
@@ -375,7 +450,7 @@ public sealed class UseCaseFileTests
                 && (type.GetGenericTypeDefinition() == typeof(IQueryHandler<,>) || type.GetGenericTypeDefinition() == typeof(ICommandHandler<,>))))
                 offenders.Add($"{handler.FullName} reads through another use case's handler, {parameter.GenericTypeArguments[0].FullName}");
 
-            if (!parameters.Any(parameter => IsReadPortOf(area, parameter)))
+            if (!SyncQueriesWithoutAReadPort.ContainsKey(handler) && !parameters.Any(parameter => IsReadPortOf(area, parameter)))
                 offenders.Add($"{handler.FullName} does not read through a read port of {name} (an I…Reads in {area.Namespace})");
         }
 
@@ -455,15 +530,25 @@ public sealed class UseCaseFileTests
         [nameof(Backlog.Modules.Inbox.Domain.InboxItem.ApplyCaptureEdit)] = "As ApplyNote, for a capture edited on the phone.",
     };
 
+    /// <summary>Every module's aggregates that have a public behaviour. Sync's <c>Device</c> and
+    /// <c>ConnectorClient</c> have none but their records' own members and a factory, so they are left out.</summary>
     public static TheoryData<Type> Aggregates =>
-        [typeof(TaskItem), typeof(RoadmapPlan), typeof(Goal), typeof(Impediment), typeof(Backlog.Modules.Inbox.Domain.InboxItem)];
+    [
+        typeof(TaskItem), typeof(RoadmapPlan), typeof(Goal), typeof(Impediment), typeof(Backlog.Modules.Inbox.Domain.InboxItem),
+        typeof(Backlog.Modules.Sync.Domain.PairingCode), typeof(Backlog.Modules.Sync.Domain.EnrolmentTicket),
+        typeof(Backlog.Modules.Sync.Domain.ConnectorAuthorization), typeof(Backlog.Modules.Sync.Domain.ConnectorRefreshToken),
+    ];
 
     private static IReadOnlyDictionary<string, string> SeveralDataArguments(Type aggregate) =>
         aggregate == typeof(TaskItem) ? TaskItemSeveralDataArguments
         : aggregate == typeof(RoadmapPlan) ? RoadmapPlanSeveralDataArguments
         : aggregate == typeof(Goal) ? GoalSeveralDataArguments
         : aggregate == typeof(Backlog.Modules.Inbox.Domain.InboxItem) ? InboxItemSeveralDataArguments
-        : ImpedimentSeveralDataArguments;
+        : aggregate == typeof(Impediment) ? ImpedimentSeveralDataArguments
+        : NoSeveralDataArguments;
+
+    /// <summary>The exceptions of an aggregate whose every behaviour takes one data argument or none.</summary>
+    private static readonly IReadOnlyDictionary<string, string> NoSeveralDataArguments = new Dictionary<string, string>(StringComparer.Ordinal);
 
     [Theory]
     [MemberData(nameof(Aggregates))]

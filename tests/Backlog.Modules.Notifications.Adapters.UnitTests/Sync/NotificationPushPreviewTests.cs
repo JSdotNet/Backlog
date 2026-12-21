@@ -1,6 +1,6 @@
-using Backlog.Modules.Notifications.Adapters.Sync;
 using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Notifications.Adapters.Sync;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 namespace Backlog.Modules.Notifications.Adapters.UnitTests.Sync;
 

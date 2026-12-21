@@ -323,12 +323,42 @@ client branches on. A handler's error is a `Result`'s `Error`, from the
 
 | Project | Holds |
 | --- | --- |
-| `Backlog.Modules.Sync.Abstractions` | The wire contracts, routes and error codes both halves share |
-| `Backlog.Modules.Sync` | The service's aggregates, its ports and one handler per use case |
+| `Backlog.Modules.Sync.Contracts` | The wire contracts, routes and error codes both halves share, and the participant ports each owner answers |
+| `Backlog.Modules.Sync` | The service's aggregates, its ports, its in-memory adapters and one file per use case |
 | `Backlog.Modules.Sync.Api` | The sync service's HTTP host, with the connector's OAuth and `/mcp` endpoints |
 | `Backlog.Modules.Sync.Api.Adapters` | The service's Cosmos, Blob Storage, Web PubSub and Notification Hubs adapters |
 | `Backlog.Modules.Sync.Adapters` | The sync client: pairing, the device's keys, and the push and pull loops |
 | `Backlog.Modules.Sync.UI` | The Devices settings |
+
+Sync keeps its adapters in projects of their own
+([local ADR 0085 §11](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#11-sync-stays-apart-and-its-ports-carry-the-owners-decisions)):
+the desktop and the phone run the client half, the cloud host runs the service's domain on
+Cosmos DB, and `Backlog.Modules.Sync` references no `Backlog.Infrastructure.*` project. Inside it
+a use case takes the shape Work's Tasks pilot set
+([local ADR 0085 §6](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)),
+as one area in the module's own namespace. Each of the 43 is a `public static class` at the
+module's root holding its `Command` or `Query` and its `Handler`, such as `PushTasks` or
+`RedeemPairingCode`. Its callers are the cloud host's endpoints alone, so none is published in
+`Sync.Contracts` and the module has no tool. A handler answers a wire record from
+`Sync.Contracts`, or its own `Response` where the answer is the module's: `CaptureInboxItem`,
+`CompleteConnectorSignIn`, `StoreAttachment` and `DescribeConnectorConsent`. The sign-in steps
+answer the redirect `Uri`. The queries read the exchange's own stores, whose documents are the
+wire records, rather than a read port; each is a written exception in `UseCaseFileTests`. No
+aggregate takes more than one data input, and Sync raises no change signal.
+
+```text
+Backlog.Modules.Sync/
+├── PushTasks.cs …        one file per use case: Command or Query, Handler, its own Response
+├── Domain/               the aggregates, the owner scope, cursors and the precedence rules
+├── Ports/                the stores the use cases need: replicas, registry, attachments, channels
+├── Adapters/             the in-memory stores the module runs on before Cosmos does
+├── Services/             what the use cases share: CaptureDocuments, the connector helpers, the crypto ports
+├── Observability/        SyncTelemetry
+└── Extensions/           AddSyncModule()
+Backlog.Modules.Sync.Contracts/
+├── DataTransferObjects/  the wire records the desktop, the phone and the cloud share
+└── Services/             the participant ports each owner answers, and the triggers Sync answers
+```
 
 `Backlog.Modules.Sync` holds six aggregates: a device, a pairing code, an enrolment ticket,
 and the connector's client, authorization and refresh token. They run in the sync service,

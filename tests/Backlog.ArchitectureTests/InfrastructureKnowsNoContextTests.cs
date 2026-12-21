@@ -14,7 +14,7 @@ namespace Backlog.ArchitectureTests;
 /// module not yet folded sees neither its adapters nor a technology; and Sync's client adapters,
 /// <c>Backlog.Modules.Sync.Adapters</c>, reference no module but Sync (local ADR 0085
 /// §11) — an owner's decision reaches the exchange as a participant port in
-/// <c>Sync.Abstractions/Services</c> answered in that owner's <c>.Adapters/Sync</c>.
+/// <c>Sync.Contracts/Services</c> answered in that owner's <c>.Adapters/Sync</c>.
 ///
 /// <para>Each rule reads both the project files and the compiled assemblies, the
 /// way <see cref="ModuleAssemblyReferenceTests"/> does: a module reached through
@@ -230,7 +230,7 @@ public class InfrastructureKnowsNoContextTests
             SyncClientModuleExceptions.Select(row => Edge(row.Project, row.Reference)),
             nameof(SyncClientModuleExceptions),
             "Sync's client adapters are owner-blind: an owner's decision is a participant port in "
-            + "Sync.Abstractions/Services answered in the owner's .Adapters/Sync (local ADR 0085 §11)");
+            + "Sync.Contracts/Services answered in the owner's .Adapters/Sync (local ADR 0085 §11)");
     }
 
     /// <summary>A ratchet row that does not say which move removes it is a
@@ -288,7 +288,7 @@ public class InfrastructureKnowsNoContextTests
     }
 
     [Theory]
-    [InlineData("Backlog.Modules.Sync.Abstractions", true)]
+    [InlineData("Backlog.Modules.Sync.Contracts", true)]
     [InlineData("Backlog.Modules.Sync", true)]
     [InlineData("Backlog.SharedKernel", true)]
     [InlineData("Backlog.Infrastructure.FileSystem", true)]

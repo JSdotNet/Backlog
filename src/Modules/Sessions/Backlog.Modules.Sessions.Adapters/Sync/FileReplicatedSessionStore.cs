@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 namespace Backlog.Modules.Sessions.Adapters.Sync;
 

@@ -1,8 +1,6 @@
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Api.Security;
-using Backlog.Modules.Sync.Features.PullKnowledgeEvents;
-using Backlog.Modules.Sync.Features.PushKnowledgeEvents;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
@@ -46,7 +44,7 @@ internal static class KnowledgeEventSyncEndpoints
     private static async Task<IResult> PushKnowledgeEvents(
         HttpContext context,
         PushKnowledgeEventsRequest request,
-        ICommandHandler<PushKnowledgeEventsCommand, Result<PushKnowledgeEventsResponse>> handler,
+        ICommandHandler<PushKnowledgeEvents.Command, Result<PushKnowledgeEventsResponse>> handler,
         CancellationToken cancellationToken)
     {
         var changes = request.Events ?? [];
@@ -69,7 +67,7 @@ internal static class KnowledgeEventSyncEndpoints
         }
 
         var result = await handler.Handle(
-            new PushKnowledgeEventsCommand(context.GetOwnerScope(), changes), cancellationToken);
+            new PushKnowledgeEvents.Command(context.GetOwnerScope(), changes), cancellationToken);
 
         return SyncResults.From(context, result, Results.Ok);
     }
@@ -78,13 +76,13 @@ internal static class KnowledgeEventSyncEndpoints
         HttpContext context,
         string? since,
         int? maxItems,
-        IQueryHandler<PullKnowledgeEventsQuery, Result<PullKnowledgeEventsResponse>> handler,
+        IQueryHandler<PullKnowledgeEvents.Query, Result<PullKnowledgeEventsResponse>> handler,
         CancellationToken cancellationToken)
     {
         var page = Math.Clamp(maxItems ?? DefaultMaxItems, 1, MaximumMaxItems);
 
         var result = await handler.Handle(
-            new PullKnowledgeEventsQuery(context.GetOwnerScope(), since, page), cancellationToken);
+            new PullKnowledgeEvents.Query(context.GetOwnerScope(), since, page), cancellationToken);
 
         return SyncResults.From(context, result, Results.Ok, SyncPublishedCodes.CursorField);
     }

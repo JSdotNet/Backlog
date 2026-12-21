@@ -52,7 +52,7 @@
     <!-- The module: the record these files are read into and the store port they answer. -->
     <ProjectReference Include="..\Backlog.Modules.Factory\Backlog.Modules.Factory.csproj" />
     <!-- The factory configuration exchange's wire shape and port (local ADR 0085 §8). -->
-    <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Contracts\Backlog.Modules.Sync.Contracts.csproj" />
     <!-- CachePaths, which makes an alias safe as a file name. It also brings
          Infrastructure.GitHub, whose default-branch safeguards a raise reads (GitHub/). -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />

@@ -131,7 +131,7 @@ public sealed class JournalNoteProjectionTests : IDisposable
     public async Task A_photo_sent_with_a_line_is_attached_to_the_day_s_journal_under_its_line_s_time()
     {
         var id = Guid.CreateVersion7();
-        var photo = new Backlog.Modules.Sync.Abstractions.DataTransferObjects.AttachmentMetadata(id, "sketch.jpg", "image/jpeg", 3, "abc");
+        var photo = new Backlog.Modules.Sync.Contracts.DataTransferObjects.AttachmentMetadata(id, "sketch.jpg", "image/jpeg", 3, "abc");
 
         await _notes.AppendJournalLineAsync("first", cancellationToken: Cancellation);
         var row = await _notes.AppendJournalLineAsync("whiteboard", "work", isTask: false, [photo], Cancellation);

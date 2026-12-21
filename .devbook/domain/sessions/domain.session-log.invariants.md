@@ -162,7 +162,7 @@ tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRu
 A session record is written only by the environment that gathered it, and a record that arrived through sync is never pushed again.
 A second push of the same session replaces that environment's own record and reaches no other. An environment that re-published another's records would attach somebody else's work to itself.
 
-Enforced at: `SessionReplication.OnlyTheGatheringEnvironmentWritesASessionRecord` (`sessions.session-log.only-the-gathering-environment-writes-a-session-record`), in `SessionReplication.IsOwn()`, so `SessionReplication.ListChangedSinceAsync()` lists for the push only sessions of local or recorded origin; also held at `SessionRecordKey.For()`, which leads the key with the machine id; `PushSessionsCommandHandler`, which takes the machine from the sender's token because the record carries none
+Enforced at: `SessionReplication.OnlyTheGatheringEnvironmentWritesASessionRecord` (`sessions.session-log.only-the-gathering-environment-writes-a-session-record`), in `SessionReplication.IsOwn()`, so `SessionReplication.ListChangedSinceAsync()` lists for the push only sessions of local or recorded origin; also held at `SessionRecordKey.For()`, which leads the key with the machine id; `PushSessions.Handler`, which takes the machine from the sender's token because the record carries none
 
 ### Invariant: Only the published fields travel
 

@@ -34,6 +34,8 @@
     <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
     <ProjectReference Include="..\..\src\Modules\Calendar\Backlog.Modules.Calendar.Adapters\Backlog.Modules.Calendar.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
+    <!-- Sync's service module, which UseCaseFileTests holds to the use-case shape as one more area. -->
+    <ProjectReference Include="..\..\src\Modules\Sync\Backlog.Modules.Sync\Backlog.Modules.Sync.csproj" />
     <!-- The proof kit (local ADR 0079 §4): each Work task rule's [ProofFact] runs with the
          rule on and knocked out, and the coverage gates fail a rule without one. -->
     <PackageReference Include="JSdotNet.Domain.Testing" />

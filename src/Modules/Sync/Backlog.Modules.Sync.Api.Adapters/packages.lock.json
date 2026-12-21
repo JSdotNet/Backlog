@@ -444,13 +444,13 @@
       "backlog.modules.sync": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Sync.Contracts": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )"
         }
       },
-      "backlog.modules.sync.abstractions": {
+      "backlog.modules.sync.contracts": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
@@ -463,8 +463,7 @@
         "dependencies": {
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )",
-          "JSdotNet.Validation": "[1.0.23, )",
-          "Microsoft.Extensions.Validation": "[11.0.1, )"
+          "JSdotNet.Validation": "[1.0.23, )"
         }
       },
       "Aspire.Microsoft.Azure.Cosmos": {

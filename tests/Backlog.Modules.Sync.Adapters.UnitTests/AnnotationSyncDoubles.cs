@@ -1,6 +1,6 @@
-using Backlog.Modules.Sync.Adapters.Annotations;
 using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Adapters.Annotations;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 using Microsoft.Extensions.Logging;
 

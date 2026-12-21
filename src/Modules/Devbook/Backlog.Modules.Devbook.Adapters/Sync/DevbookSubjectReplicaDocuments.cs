@@ -1,6 +1,6 @@
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Devbook.Abstractions.Rules;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 namespace Backlog.Modules.Devbook.Adapters.Sync;
 

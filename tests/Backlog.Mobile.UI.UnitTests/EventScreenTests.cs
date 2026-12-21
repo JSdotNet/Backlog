@@ -3,8 +3,8 @@ using Backlog.Mobile.UI.Events;
 using Backlog.Mobile.UI.Notes;
 using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Services;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents;
 
 using Microsoft.Extensions.Time.Testing;
 

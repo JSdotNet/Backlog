@@ -1,12 +1,12 @@
 using System.Net;
 using System.Text.Json;
 
-using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Notifications.Adapters.Sync;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Adapters.Notifications;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.Notifications;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Mcp;

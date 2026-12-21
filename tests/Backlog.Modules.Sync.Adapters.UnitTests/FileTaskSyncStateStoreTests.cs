@@ -1,4 +1,4 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskFeed;
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>

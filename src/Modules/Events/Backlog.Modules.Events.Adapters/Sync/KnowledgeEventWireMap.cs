@@ -1,6 +1,6 @@
 using Own = Backlog.Modules.Events.Abstractions;
 using OwnDto = Backlog.Modules.Events.Abstractions.DataTransferObjects;
-using Wire = Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
+using Wire = Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents;
 
 namespace Backlog.Modules.Events.Adapters.Sync;
 

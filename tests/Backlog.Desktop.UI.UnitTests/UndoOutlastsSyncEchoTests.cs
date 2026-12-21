@@ -1,7 +1,4 @@
-using Backlog.Modules.Work.Sync;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Inbox.Storage;
-using Backlog.Modules.Sync.Adapters;
 using Backlog.Mobile.UI.Notes;
 using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Services;
@@ -10,16 +7,19 @@ using Backlog.Modules.Inbox;
 using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Inbox.Contracts.Services;
-using Backlog.Modules.Inbox.Sync;
 using Backlog.Modules.Inbox.Domain;
 using Backlog.Modules.Inbox.Extensions;
+using Backlog.Modules.Inbox.Storage;
+using Backlog.Modules.Inbox.Sync;
+using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Work.Sync;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
-using TaskChange = Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChange;
-using TaskPayload = Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskPayload;
+using TaskChange = Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskChange;
+using TaskPayload = Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskPayload;
 using Backlog.Modules.Work.Plans.Storage;
 using Backlog.Modules.Work.Storage;
 using Backlog.Modules.Work.Tasks.Storage;

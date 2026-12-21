@@ -61,7 +61,7 @@
     <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
     <!-- Sync's published surface, for Sync/: Devbook answers the annotation exchange's
          IAnnotationReplication, mapping a remark to and from its wire document (local ADR 0085 §8). -->
-    <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Contracts\Backlog.Modules.Sync.Contracts.csproj" />
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <!-- The file-store primitives and the workspace settings store its workspace stores
          write with (local ADR 0085 §8). -->

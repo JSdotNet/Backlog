@@ -547,10 +547,10 @@ related: [".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/
 related: [".devbook/domain/sync/context.md", ".devbook/domain/sync/domain.md#pairing-code", ".devbook/domain/sync/domain.md#synccursor", ".devbook/domain/notifications/context.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md"]
 ```
 
-- **The switch.** Sync's feature key is `SyncFeatures.Sync` in `Backlog.Modules.Sync.Abstractions`. The settings screen lists it from the catalog in `AppFeatures.cs`, and a person's choice is kept in `features.json`.
-- **The pairing code.** `PairingCodeFormat`, in `Backlog.Modules.Sync.Abstractions`, holds the alphabet and the `XXXX-XXXX` spelling.
+- **The switch.** Sync's feature key is `SyncFeatures.Sync` in `Backlog.Modules.Sync.Contracts`. The settings screen lists it from the catalog in `AppFeatures.cs`, and a person's choice is kept in `features.json`.
+- **The pairing code.** `PairingCodeFormat`, in `Backlog.Modules.Sync.Contracts`, holds the alphabet and the `XXXX-XXXX` spelling.
 - **The cursor.** `HmacSyncCursorCodec`, in `Backlog.Modules.Sync.Api/Security`, checks a cursor's signature and owner before it produces a `SyncCursor`.
-- **The published language.** The documents each context exchanges through Sync are types in `Backlog.Modules.Sync.Abstractions`:
+- **The published language.** The documents each context exchanges through Sync are types in `Backlog.Modules.Sync.Contracts`:
 
 | Context | Contract types |
 | --- | --- |
@@ -1087,7 +1087,7 @@ The sync service is five projects:
 flowchart LR
   Api["Backlog.Modules.Sync.Api\n(HTTP, JWT bearer, owner-scope filter)"]
   Module["Backlog.Modules.Sync\n(device identity; ports and\nin-memory adapters)"]
-  Abs["Backlog.Modules.Sync.Abstractions\n(contracts, error codes)"]
+  Abs["Backlog.Modules.Sync.Contracts\n(contracts, error codes)"]
   Stores["Backlog.Modules.Sync.Api.Adapters\nCosmos/: replica ports, device registry\nBlobStorage/: IAttachmentStore\nWebPubSub/: INotificationNudgeChannel\nNotificationHubs/: INotificationPushChannel"]
   Cosmos["Backlog.Infrastructure.Cosmos\n(client, containers)"]
 
@@ -1100,7 +1100,7 @@ flowchart LR
 
 Among the service's projects, each Azure SDK is referenced by one: Cosmos by `Backlog.Infrastructure.Cosmos`, the other three by `Backlog.Modules.Sync.Api.Adapters`, which alone uses them (local ADR 0085 §9). The Azure resources behind them are in [Cloud Deployment (Azure)](07-deployment-view.md#cloud-deployment-azure).
 
-- `Backlog.Modules.Sync.Abstractions` carries the contracts and error codes both sides reference.
+- `Backlog.Modules.Sync.Contracts` carries the contracts and error codes both sides reference.
 - `Backlog.Modules.Sync` holds the domain logic behind ports: device registration, pairing-code issuance and redemption, and device-token issuance. Its `Ports` declare these:
   - `ITaskReplica`
   - `ISessionReplica`

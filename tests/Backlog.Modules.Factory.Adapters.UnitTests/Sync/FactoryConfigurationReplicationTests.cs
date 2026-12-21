@@ -3,7 +3,7 @@ using Backlog.Modules.Factory.Adapters.FileSystem;
 using Backlog.Modules.Factory.Adapters.Sync;
 using Backlog.Modules.Factory.Checking;
 using Backlog.Modules.Factory.Services;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Factory.Adapters.UnitTests.Sync;

@@ -1,15 +1,9 @@
 using System.Reflection;
 using System.Text.Json;
-using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Api.Endpoints;
 using Backlog.Modules.Sync.Api.Security;
+using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Domain;
-using Backlog.Modules.Sync.Features.CaptureInboxItem;
-using Backlog.Modules.Sync.Features.Connector;
-using Backlog.Modules.Sync.Features.EditCapture;
-using Backlog.Modules.Sync.Features.IssueDeviceToken;
-using Backlog.Modules.Sync.Features.RedeemPairingCode;
-using Backlog.Modules.Sync.Features.StoreAttachment;
 using Backlog.Modules.Sync.Services;
 using JSdotNet.Domain.Rules;
 using JSdotNet.Domain.Testing;
@@ -42,25 +36,25 @@ public sealed class SyncPublishedCodesTests : IDisposable
 
     private static readonly (string RuleId, string? Field, string Published)[] Mappings =
     [
-        (CaptureInboxItemCommandHandler.AttachmentsNamedAreStored.Id, null, SyncErrorCodes.CaptureAttachmentMissing),
-        (EditCaptureCommandHandler.EditChangesOnlyAWaitingCapture.Id, null, SyncErrorCodes.InboxItemNotFound),
-        (StoreAttachmentCommandHandler.StoredBytesMatchTheirDigest.Id, null, SyncErrorCodes.AttachmentInvalid),
+        (CaptureInboxItem.Handler.AttachmentsNamedAreStored.Id, null, SyncErrorCodes.CaptureAttachmentMissing),
+        (EditCapture.Handler.EditChangesOnlyAWaitingCapture.Id, null, SyncErrorCodes.InboxItemNotFound),
+        (StoreAttachment.Handler.StoredBytesMatchTheirDigest.Id, null, SyncErrorCodes.AttachmentInvalid),
         (InboxEndpoints.PersonTravelsAsItsOneNameTag.Id, null, SyncErrorCodes.CaptureInvalid),
         ("sync.device.has-a-name", null, SyncErrorCodes.DeviceNameRequired),
         ("sync.device.key-is-p256", null, SyncErrorCodes.DevicePublicKeyInvalid),
-        (IssueDeviceTokenCommandHandler.KeyOrCredentialNeverBoth.Id, null, SyncErrorCodes.DeviceCredentialInvalid),
-        (IssueDeviceTokenCommandHandler.AssertionTakenOnce.Id, null, SyncErrorCodes.DeviceCredentialInvalid),
+        (IssueDeviceToken.Handler.KeyOrCredentialNeverBoth.Id, null, SyncErrorCodes.DeviceCredentialInvalid),
+        (IssueDeviceToken.Handler.AssertionTakenOnce.Id, null, SyncErrorCodes.DeviceCredentialInvalid),
         (EcdsaDeviceAssertionVerifier.AssertionIsEs256FromItsDevice.Id, null, SyncErrorCodes.DeviceCredentialInvalid),
         (Sha256CredentialHasher.SecretComparedInConstantTime.Id, null, SyncErrorCodes.DeviceCredentialInvalid),
         (Sha256CredentialHasher.SecretComparedInConstantTime.Id, SyncPublishedCodes.CursorField, SyncErrorCodes.SyncCursorMalformed),
-        (RedeemPairingCodeCommandHandler.CodeBurnedBeforeDeviceAdded.Id, null, SyncErrorCodes.PairingCodeUsed),
+        (RedeemPairingCode.Handler.CodeBurnedBeforeDeviceAdded.Id, null, SyncErrorCodes.PairingCodeUsed),
         (HmacSyncCursorCodec.CursorCarriesItsOwner.Id, null, SyncErrorCodes.SyncCursorNotYours),
         (DevbookSubjectSyncEndpoints.StateTheServiceWouldStore.Id, "subjects", SyncErrorCodes.DevbookSubjectInvalid),
         (SyncRequestLimits.PushOverTheCapRefusedWhole.Id, "tasks", SyncErrorCodes.PushBatchTooLarge),
         (SyncRequestLimits.PushOverTheCapRefusedWhole.Id, "sessions", SyncErrorCodes.SessionBatchTooLarge),
         (SyncRequestLimits.PushOverTheCapRefusedWhole.Id, "annotations", SyncErrorCodes.AnnotationBatchTooLarge),
         (SyncRequestLimits.PushOverTheCapRefusedWhole.Id, "subjects", SyncErrorCodes.DevbookSubjectBatchTooLarge),
-        (ExchangeAuthorizationCodeCommandHandler.CodeWorksOnce.Id, null, OAuthErrors.InvalidGrant),
+        (ExchangeAuthorizationCode.Handler.CodeWorksOnce.Id, null, OAuthErrors.InvalidGrant),
         (ConnectorRefreshToken.SpentTokenRevokesFamily.Id, null, OAuthErrors.InvalidGrant),
         (ConnectorClient.GenerationOutlivesNothingEarlier.Id, null, OAuthErrors.InvalidGrant),
     ];
@@ -113,7 +107,7 @@ public sealed class SyncPublishedCodesTests : IDisposable
     [Fact]
     public void Every_rule_that_refuses_at_an_edge_is_mapped()
     {
-        var declared = new[] { typeof(CaptureInboxItemCommandHandler).Assembly, typeof(SyncResults).Assembly }
+        var declared = new[] { typeof(CaptureInboxItem.Handler).Assembly, typeof(SyncResults).Assembly }
             .SelectMany(assembly => RuleCatalogs.Read(assembly) ?? [])
             .Where(rule => RuleCatalogs.Resolve(rule).GetType() is { IsGenericType: true } type
                 && type.GetGenericTypeDefinition() == typeof(Guard<>))

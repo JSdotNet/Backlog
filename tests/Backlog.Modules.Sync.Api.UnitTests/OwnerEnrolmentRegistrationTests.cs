@@ -1,5 +1,5 @@
 using Backlog.Modules.Sync.Api.Security;
-using Backlog.Modules.Sync.Features.Enrolment;
+using Backlog.Modules.Sync.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;

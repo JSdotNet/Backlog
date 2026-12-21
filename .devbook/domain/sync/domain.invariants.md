@@ -50,7 +50,7 @@ tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncRuleProofs.A_creden
 Binding a key drops the device's credential hash in the same write, and happens once: a second binding, and the credential, are refused from then on (`device.credential_invalid`).
 A device on a credential is taken on the credential alone, and an assertion beside it is refused rather than ignored.
 
-Enforced at: `IssueDeviceTokenCommandHandler.KeyOrCredentialNeverBoth` (`sync.device.key-or-credential-never-both`), checked on the credential path and on the answer of `IDeviceRegistry.BindKey()`, refused with `device.credential_invalid`
+Enforced at: `IssueDeviceToken.Handler.KeyOrCredentialNeverBoth` (`sync.device.key-or-credential-never-both`), checked on the credential path and on the answer of `IDeviceRegistry.BindKey()`, refused with `device.credential_invalid`
 
 ### Invariant: A device key is a P-256 public key
 
@@ -89,7 +89,7 @@ tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncRuleProofs.The_same
 A verified assertion's id is spent before a token is minted, and kept until the assertion could no longer be taken, so the same assertion is refused however soon it comes back.
 Only an assertion that passed every other check spends its id, so a forgery cannot burn an id a real one will use. A replay store that cannot answer mints no token.
 
-Enforced at: `IssueDeviceTokenCommandHandler.AssertionTakenOnce` (`sync.device.assertion-taken-once`), checked on the answer of `IAssertionReplayCache.TryAdd()`, the `assertionReplays` container in a deployment
+Enforced at: `IssueDeviceToken.Handler.AssertionTakenOnce` (`sync.device.assertion-taken-once`), checked on the answer of `IAssertionReplayCache.TryAdd()`, the `assertionReplays` container in a deployment
 
 ## Pairing Code
 
@@ -109,7 +109,7 @@ tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncRuleProofs.A_second
 A redemption adds a device only after it has burned the code, so a code pairs one device and every later redemption is refused (`pairing.code_used`).
 Two devices racing on one code both pass the checks before the burn, and only the one that wins it may have a device.
 
-Enforced at: `RedeemPairingCodeCommandHandler.CodeBurnedBeforeDeviceAdded` (`sync.pairing-code.burned-before-device-added`), checked on the stored code and on the answer of `IPairingCodeStore.TryBurn()`, refused with `pairing.code_used`
+Enforced at: `RedeemPairingCode.Handler.CodeBurnedBeforeDeviceAdded` (`sync.pairing-code.burned-before-device-added`), checked on the stored code and on the answer of `IPairingCodeStore.TryBurn()`, refused with `pairing.code_used`
 
 ## Connector Client
 
@@ -129,7 +129,7 @@ tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncRuleProofs.A_code_i
 A new secret and a revoke each move the client's generation on, and a code, refresh token or access token whose generation is not the current one is refused (`invalid_grant`, or an invalid token on `/mcp`).
 Every grant carries its generation, so the revoke needs no query over what it kills.
 
-Enforced at: `ConnectorClient.GenerationOutlivesNothingEarlier` (`sync.connector-client.generation-outlives-nothing-earlier`), checked in `ExchangeAuthorizationCodeCommandHandler`, `RefreshConnectorTokenCommandHandler` and `RemoteMcpAuthentication`
+Enforced at: `ConnectorClient.GenerationOutlivesNothingEarlier` (`sync.connector-client.generation-outlives-nothing-earlier`), checked in `ExchangeAuthorizationCode.Handler`, `RefreshConnectorToken.Handler` and `RemoteMcpAuthentication`
 
 ## Connector Authorization
 
@@ -149,7 +149,7 @@ tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncRuleProofs.A_code_t
 A code is traded only with the verifier behind its S256 challenge and the redirect it was issued for, and only once (`invalid_grant`).
 A second use revokes the refresh-token family its first use started, so a stolen code that loses the race still ends the session it raced.
 
-Enforced at: `ExchangeAuthorizationCodeCommandHandler.CodeWorksOnce` (`sync.connector-authorization.code-works-once`), checked on the answer of the burn, beside the verifier and redirect match in `ExchangeAuthorizationCodeCommandHandler`
+Enforced at: `ExchangeAuthorizationCode.Handler.CodeWorksOnce` (`sync.connector-authorization.code-works-once`), checked on the answer of the burn, beside the verifier and redirect match in `ExchangeAuthorizationCode.Handler`
 
 ## Connector Refresh Token
 
@@ -169,7 +169,7 @@ tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncRuleProofs.A_rotate
 A refresh token that was rotated or revoked is a replay when presented, and revokes every token of its family, the replacement included (`invalid_grant`).
 Of two calls racing on one token, only the one that wins the rotation mints anything.
 
-Enforced at: `ConnectorRefreshToken.SpentTokenRevokesFamily` (`sync.connector-refresh-token.spent-token-revokes-family`), checked in `RefreshConnectorTokenCommandHandler` on `ConnectorRefreshToken.IsSpent` and on the answer of the rotation
+Enforced at: `ConnectorRefreshToken.SpentTokenRevokesFamily` (`sync.connector-refresh-token.spent-token-revokes-family`), checked in `RefreshConnectorToken.Handler` on `ConnectorRefreshToken.IsSpent` and on the answer of the rotation
 
 ## Change Precedence
 

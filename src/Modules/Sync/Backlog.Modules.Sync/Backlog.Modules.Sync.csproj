@@ -4,15 +4,20 @@
     Sync module — the device half of the Sync bounded context
     (.devbook/arc42/adr/0087 §11). Clean architecture, inside out:
       Domain/        the device, the pairing code, and the owner scope every
-                     other slice is measured against
+                     other use case is measured against
       Ports/         what the module needs storage to do
       Adapters/      in-memory stand-ins so the module runs before Cosmos does
-      Services/      the crypto and the token port the slices share
-      Features/      one vertical slice per use case (command/query + handler)
+      Services/      the crypto, the token port and the helpers no one use case owns
+      <UseCase>.cs   one file per use case at the root (local ADR 0085 §6): a
+                     static class holding its Command or Query, its Handler and,
+                     where the answer is the module's own, its Response
       Extensions/    AddSyncModule() composition root for hosts
-    This project may reference the shared kernel and its own Abstractions, and
-    nothing else in the solution. The HTTP host goes the other way: it calls the
-    handlers and holds the DTOs, never the Device.
+    This project may reference the shared kernel and its own Contracts, and
+    nothing else in the solution: no Backlog.Infrastructure.* project, because
+    the cloud host and the devices' contracts share it (local ADR 0085 §11,
+    ModuleBoundaryTests.The_sync_module_references_no_infrastructure_project).
+    The HTTP host goes the other way: it calls the handlers and holds the DTOs,
+    never the Device.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Sync</RootNamespace>
@@ -24,7 +29,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
-    <ProjectReference Include="..\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Sync.Contracts\Backlog.Modules.Sync.Contracts.csproj" />
   </ItemGroup>
 
 

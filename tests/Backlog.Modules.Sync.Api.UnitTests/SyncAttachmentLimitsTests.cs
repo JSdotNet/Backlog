@@ -1,5 +1,5 @@
-using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Api.Options;
+using Backlog.Modules.Sync.Contracts;
 
 namespace Backlog.Modules.Sync.Api.UnitTests;
 

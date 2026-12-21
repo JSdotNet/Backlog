@@ -1,9 +1,9 @@
 using System.Collections.Concurrent;
 using System.Globalization;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Domain;
-using Backlog.Modules.Sync.Features.CaptureInboxItem;
 using Backlog.Modules.Sync.Ports;
+using Backlog.Modules.Sync.Services;
 
 namespace Backlog.Modules.Sync.Adapters;
 
@@ -152,7 +152,7 @@ public sealed class InMemoryTaskReplica : ITaskReplica
                 return
                 [
                     .. _documents.Values
-                        .Where(document => document.Change is { DeletedAt: null, Task.Type: CaptureInboxItemCommandHandler.CaptureType })
+                        .Where(document => document.Change is { DeletedAt: null, Task.Type: CaptureDocuments.Type })
                         .OrderByDescending(document => document.Change.Task.CreatedAt)
                         .Select(document => document.ToRecord()),
                 ];

@@ -2,10 +2,9 @@ using System.ComponentModel;
 using System.Diagnostics;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Api.Endpoints;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Domain;
-using Backlog.Modules.Sync.Features.CaptureInboxItem;
 using Backlog.Modules.Sync.Observability;
 using Backlog.SharedKernel.Handlers;
 using Microsoft.IdentityModel.JsonWebTokens;
@@ -17,13 +16,13 @@ namespace Backlog.Modules.Sync.Api.Mcp;
 
 /// <summary>
 /// The <c>inbox:capture</c> tool group of the remote <c>/mcp</c> endpoint (local ADR 0093 §19):
-/// capture into the owner's Inbox, through the same <see cref="CaptureInboxItemCommand"/> as the
+/// capture into the owner's Inbox, through the same <see cref="CaptureInboxItem.Command"/> as the
 /// phone's <c>POST /api/sync/inbox</c>. The owner is the access token's subject; no argument names one.
 /// </summary>
 /// <remarks>Requirement: .devbook/domain/sync/requirements.md#requirement-a-capture-from-claudeai-lands-on-the-replica</remarks>
 [McpServerToolType]
 public sealed class RemoteInboxTools(
-    ICommandHandler<CaptureInboxItemCommand, Result<CaptureOutcome>> capture,
+    ICommandHandler<CaptureInboxItem.Command, Result<CaptureInboxItem.Response>> capture,
     TimeProvider clock)
 {
     internal const string CaptureToInbox = "capture_to_inbox";
@@ -65,7 +64,7 @@ public sealed class RemoteInboxTools(
         }
 
         var result = await capture.Handle(
-            new CaptureInboxItemCommand(
+            new CaptureInboxItem.Command(
                 new OwnerScope(owner, ConnectorDevice),
                 title,
                 Source,
@@ -76,11 +75,11 @@ public sealed class RemoteInboxTools(
 
         return result switch
         {
-            Ok<CaptureOutcome>(var captured) => Captured(captured),
+            Ok<CaptureInboxItem.Response>(var captured) => Captured(captured),
             Failure { Error: var error } => throw Failure(error),
         };
 
-        static RemoteCapturePayload Captured(CaptureOutcome captured)
+        static RemoteCapturePayload Captured(CaptureInboxItem.Response captured)
         {
             SyncTelemetry.RemoteMcpCaptures.Add(1, new TagList { { "created", captured.Created } });
 

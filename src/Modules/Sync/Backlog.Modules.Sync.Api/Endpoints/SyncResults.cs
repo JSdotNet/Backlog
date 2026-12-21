@@ -1,4 +1,4 @@
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 using JSdotNet.Validation;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;

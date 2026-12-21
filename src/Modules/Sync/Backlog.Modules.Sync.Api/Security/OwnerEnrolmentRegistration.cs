@@ -1,8 +1,7 @@
 using System.Threading.RateLimiting;
-using Microsoft.AspNetCore.RateLimiting;
 using Backlog.Modules.Sync.Api.Options;
-using Backlog.Modules.Sync.Features.Enrolment;
 using Backlog.Modules.Sync.Services;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.Options;
 
 namespace Backlog.Modules.Sync.Api.Security;
