@@ -11,17 +11,24 @@ namespace Backlog.Infrastructure.Sqlite.Changes;
 /// the journal instead. <see cref="CommitAsync"/> empties <c>journal_context</c>
 /// before it commits. With neither, and no transaction asked for, <see cref="Transaction"/>
 /// is null and the triggers record the write under an unknown writer.
+/// <para>
+/// On the connection a <see cref="SqliteUnitOfWork"/> shares, it is that unit of work's one
+/// transaction instead: the write joins it, and <see cref="CommitAsync"/> and disposing leave
+/// the commit to the unit of work (local ADR 0086 §8).
+/// </para>
 /// </summary>
 public sealed class ChangeSetTransaction : IAsyncDisposable
 {
     private readonly SqliteConnection _connection;
     private readonly bool _journalled;
+    private readonly bool _owned;
 
-    private ChangeSetTransaction(SqliteConnection connection, SqliteTransaction? transaction, bool journalled)
+    private ChangeSetTransaction(SqliteConnection connection, SqliteTransaction? transaction, bool journalled, bool owned = true)
     {
         _connection = connection;
         Transaction = transaction;
         _journalled = journalled;
+        _owned = owned;
     }
 
     /// <summary>The transaction for the write's commands, or null when none is
@@ -43,6 +50,14 @@ public sealed class ChangeSetTransaction : IAsyncDisposable
         bool requireTransaction,
         CancellationToken cancellationToken)
     {
+        ArgumentNullException.ThrowIfNull(connection);
+
+        if (connection is SqliteUnitOfWorkConnection shared)
+        {
+            return new ChangeSetTransaction(
+                connection, await shared.Work.JoinAsync(journal: true, cancellationToken).ConfigureAwait(false), false, owned: false);
+        }
+
         var unjournalled = ChangeContext.IsUnjournalled;
         var changeSet = unjournalled ? null : ChangeContext.Current;
         var journalled = unjournalled || changeSet is not null;
@@ -75,9 +90,30 @@ public sealed class ChangeSetTransaction : IAsyncDisposable
         return new ChangeSetTransaction(connection, transaction, journalled);
     }
 
+    /// <summary>A transaction for a write to tables no trigger journals: its own on a connection of
+    /// its own, the unit of work's on the shared one, where <c>journal_context</c> is left as it is.
+    /// What a store that began a transaction itself calls instead.</summary>
+    public static async Task<ChangeSetTransaction> BeginUnjournalledAsync(
+        SqliteConnection connection,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(connection);
+
+        if (connection is SqliteUnitOfWorkConnection shared)
+        {
+            return new ChangeSetTransaction(
+                connection, await shared.Work.JoinAsync(journal: false, cancellationToken).ConfigureAwait(false), false, owned: false);
+        }
+
+        // Immediate, as each store that began its own asked: the read before the write holds the lock.
+        cancellationToken.ThrowIfCancellationRequested();
+        return new ChangeSetTransaction(connection, connection.BeginTransaction(deferred: false), false);
+    }
+
+    /// <summary>Commits the write; on the shared connection, nothing until the unit of work commits.</summary>
     public async Task CommitAsync(CancellationToken cancellationToken)
     {
-        if (Transaction is null) return;
+        if (Transaction is null || !_owned) return;
 
         if (_journalled)
         {
@@ -87,5 +123,7 @@ public sealed class ChangeSetTransaction : IAsyncDisposable
         await Transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public ValueTask DisposeAsync() => Transaction?.DisposeAsync() ?? ValueTask.CompletedTask;
+    /// <summary>Rolls back a write that did not commit; on the shared connection, nothing — the unit of
+    /// work decides.</summary>
+    public ValueTask DisposeAsync() => _owned ? Transaction?.DisposeAsync() ?? ValueTask.CompletedTask : ValueTask.CompletedTask;
 }

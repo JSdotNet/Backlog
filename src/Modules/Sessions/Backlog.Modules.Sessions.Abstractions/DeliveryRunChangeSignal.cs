@@ -1,3 +1,5 @@
+using Backlog.SharedKernel.Handlers;
+
 namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
@@ -23,5 +25,5 @@ public sealed class DeliveryRunChangeSignal : IDeliveryRunChangeSignal
 {
     public event Action? Changed;
 
-    public void Raise() => Changed?.Invoke();
+    public void Raise() => UnitOfWork.AfterCommit(() => Changed?.Invoke());
 }

@@ -48,7 +48,8 @@ public sealed class SqliteLoopRegister : ILoopRegister
         ArgumentNullException.ThrowIfNull(checkIn);
 
         await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var transaction = connection.BeginTransaction(deferred: false);
+        await using var joined = await ChangeSetTransaction.BeginUnjournalledAsync(connection, cancellationToken).ConfigureAwait(false);
+        var transaction = joined.Transaction!;
 
         var earlier = await ReadAsync(connection, transaction, checkIn.SessionId, cancellationToken).ConfigureAwait(false);
         var recorded = LoopSessions.Record(earlier, checkIn);
@@ -56,7 +57,7 @@ public sealed class SqliteLoopRegister : ILoopRegister
         // An upsert of the check-in's columns only: a row a later build wrote, which this
         // build reads as null, keeps the command the person set on it.
         await WriteAsync(connection, transaction, recorded, keepCommand: true, cancellationToken).ConfigureAwait(false);
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
 
         return recorded;
     }
@@ -66,11 +67,12 @@ public sealed class SqliteLoopRegister : ILoopRegister
         if (string.IsNullOrWhiteSpace(sessionId)) return null;
 
         await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var transaction = connection.BeginTransaction(deferred: false);
+        await using var joined = await ChangeSetTransaction.BeginUnjournalledAsync(connection, cancellationToken).ConfigureAwait(false);
+        var transaction = joined.Transaction!;
 
         if (await ReadAsync(connection, transaction, sessionId.Trim(), cancellationToken).ConfigureAwait(false) is not { } loop)
         {
-            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
 
             return null;
         }
@@ -92,7 +94,7 @@ public sealed class SqliteLoopRegister : ILoopRegister
             await update.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
 
         return waited;
     }
@@ -129,11 +131,12 @@ public sealed class SqliteLoopRegister : ILoopRegister
         if (string.IsNullOrWhiteSpace(sessionId)) return null;
 
         await using var connection = await OpenAsync(cancellationToken).ConfigureAwait(false);
-        await using var transaction = connection.BeginTransaction(deferred: false);
+        await using var joined = await ChangeSetTransaction.BeginUnjournalledAsync(connection, cancellationToken).ConfigureAwait(false);
+        var transaction = joined.Transaction!;
 
         if (await ReadAsync(connection, transaction, sessionId.Trim(), cancellationToken).ConfigureAwait(false) is not { } loop)
         {
-            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
 
             return null;
         }
@@ -141,7 +144,7 @@ public sealed class SqliteLoopRegister : ILoopRegister
         var changed = LoopSessions.Command(loop, command, _clock.GetUtcNow());
 
         await WriteAsync(connection, transaction, changed, keepCommand: false, cancellationToken).ConfigureAwait(false);
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
 
         return changed;
     }

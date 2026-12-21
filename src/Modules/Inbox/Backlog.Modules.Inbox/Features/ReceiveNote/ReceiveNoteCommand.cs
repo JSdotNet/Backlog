@@ -13,6 +13,7 @@ namespace Backlog.Modules.Inbox.Features.ReceiveNote;
 
 /// <summary>A note document pulled from the replica, to apply here
 /// (<c>.devbook/arc42/06-runtime-view.md#mobile-note-sync</c>).</summary>
+[OutsideUnitOfWork("A note's recordings are downloaded to disk between its writes.")]
 public sealed record ReceiveNoteCommand(InboxNoteDto Note);
 
 /// <summary>

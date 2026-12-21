@@ -1,4 +1,5 @@
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Work.Tasks.Services;
 
@@ -20,7 +21,7 @@ public sealed class TaskChangeSignal : ITaskChangeSignal
     {
         if (_suppressed.Value > 0) return;
 
-        Changed?.Invoke();
+        UnitOfWork.AfterCommit(() => Changed?.Invoke());
     }
 
     public IDisposable Suppress()

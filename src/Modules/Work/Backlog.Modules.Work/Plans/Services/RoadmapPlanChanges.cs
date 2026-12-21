@@ -1,3 +1,5 @@
+using Backlog.SharedKernel.Handlers;
+
 namespace Backlog.Modules.Work.Plans.Services;
 
 /// <summary>
@@ -13,5 +15,5 @@ internal sealed class RoadmapPlanChanges
 {
     public event Action? Changed;
 
-    public void Raise() => Changed?.Invoke();
+    public void Raise() => UnitOfWork.AfterCommit(() => Changed?.Invoke());
 }

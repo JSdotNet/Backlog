@@ -1,4 +1,5 @@
 using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Inbox.Services;
 
@@ -7,5 +8,5 @@ public sealed class InboxChangeSignal : IInboxChangeSignal
 {
     public event Action? Changed;
 
-    public void Raise() => Changed?.Invoke();
+    public void Raise() => UnitOfWork.AfterCommit(() => Changed?.Invoke());
 }

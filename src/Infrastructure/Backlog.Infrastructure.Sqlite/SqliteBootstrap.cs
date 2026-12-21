@@ -52,7 +52,7 @@ public sealed class SqliteBootstrapRunner
         var schemas = Bootstraps.SelectMany(bootstrap => bootstrap.Schemas).ToList();
         if (schemas.Count == 0) return;
 
-        await using var connection = await SqliteSchema.OpenAsync(databasePath, schemas[0], cancellationToken).ConfigureAwait(false);
+        await using var connection = await SqliteSchema.OpenOwnAsync(databasePath, schemas[0], cancellationToken).ConfigureAwait(false);
         foreach (var schema in schemas.Skip(1))
         {
             await SqliteSchema.EnsureSetUpAsync(connection, schema, cancellationToken).ConfigureAwait(false);

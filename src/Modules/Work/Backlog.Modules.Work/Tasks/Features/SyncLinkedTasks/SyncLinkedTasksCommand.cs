@@ -16,6 +16,7 @@ namespace Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
 /// carries <see cref="ConnectorId"/> among those the host registered.
 /// </summary>
 /// <remarks>Rules: .devbook/domain/work/requirements.task.md#linked-tasks (local ADR 0096 §12 to §16 and §18)</remarks>
+[OutsideUnitOfWork("The connector's remote system is read between the tasks it writes.")]
 public sealed record SyncLinkedTasksCommand(string ConnectorId, string Target);
 
 /// <summary>What one sync did, counted per task.</summary>

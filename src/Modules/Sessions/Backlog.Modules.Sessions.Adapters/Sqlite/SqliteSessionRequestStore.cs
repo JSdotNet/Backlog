@@ -44,13 +44,14 @@ public sealed class SqliteSessionRequestStore : ISessionRequestStore
         ArgumentNullException.ThrowIfNull(candidate);
 
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
-        await using var transaction = await BeginAsync(connection, cancellationToken).ConfigureAwait(false);
+        await using var joined = await BeginAsync(connection, cancellationToken).ConfigureAwait(false);
+        var transaction = joined.Transaction!;
 
         var held = await ReadAsync(connection, transaction, cancellationToken).ConfigureAwait(false);
 
         if (SessionRequests.OpenDuplicateOf(candidate, held, Now) is { } open)
         {
-            await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+            await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
 
             return open;
         }
@@ -58,7 +59,7 @@ public sealed class SqliteSessionRequestStore : ISessionRequestStore
         var queued = SessionRequests.RankedLast(candidate, held);
 
         await WriteAsync(connection, transaction, queued, cancellationToken).ConfigureAwait(false);
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
 
         return queued;
     }
@@ -97,7 +98,8 @@ public sealed class SqliteSessionRequestStore : ISessionRequestStore
     public async Task<SessionRequestOutcome> MoveAsync(Guid id, int toIndex, CancellationToken cancellationToken = default)
     {
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
-        await using var transaction = await BeginAsync(connection, cancellationToken).ConfigureAwait(false);
+        await using var joined = await BeginAsync(connection, cancellationToken).ConfigureAwait(false);
+        var transaction = joined.Transaction!;
 
         var held = await ReadAsync(connection, transaction, cancellationToken).ConfigureAwait(false);
         var move = SessionRequests.Move(held, id, toIndex, Now);
@@ -107,7 +109,7 @@ public sealed class SqliteSessionRequestStore : ISessionRequestStore
             await WriteAsync(connection, transaction, request, cancellationToken).ConfigureAwait(false);
         }
 
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
 
         return move.Outcome;
     }
@@ -115,7 +117,8 @@ public sealed class SqliteSessionRequestStore : ISessionRequestStore
     public async Task<SessionRequestOutcome> ClaimAsync(Guid id, string dispatcher, CancellationToken cancellationToken = default)
     {
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
-        await using var transaction = await BeginAsync(connection, cancellationToken).ConfigureAwait(false);
+        await using var joined = await BeginAsync(connection, cancellationToken).ConfigureAwait(false);
+        var transaction = joined.Transaction!;
 
         // Read inside the immediate transaction that writes the claim: a pause committed
         // before this claim took the write lock refuses it.
@@ -123,7 +126,7 @@ public sealed class SqliteSessionRequestStore : ISessionRequestStore
 
         return await ChangeAsync(
             connection,
-            transaction,
+            joined,
             id,
             (request, now) => SessionRequests.Claim(request, dispatcher, now, paused),
             cancellationToken).ConfigureAwait(false);
@@ -139,7 +142,8 @@ public sealed class SqliteSessionRequestStore : ISessionRequestStore
     public async Task SetPausedAsync(bool paused, CancellationToken cancellationToken = default)
     {
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
-        await using var transaction = await BeginAsync(connection, cancellationToken).ConfigureAwait(false);
+        await using var joined = await BeginAsync(connection, cancellationToken).ConfigureAwait(false);
+        var transaction = joined.Transaction!;
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.CommandText =
@@ -151,7 +155,7 @@ public sealed class SqliteSessionRequestStore : ISessionRequestStore
         command.Parameters.AddWithValue("$paused_at", paused ? Text(Now)! : (object)DBNull.Value);
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public Task<SessionRequestOutcome> ReleaseAsync(Guid id, string dispatcher, CancellationToken cancellationToken = default) =>
@@ -174,7 +178,8 @@ public sealed class SqliteSessionRequestStore : ISessionRequestStore
         if (string.IsNullOrWhiteSpace(sessionId)) return [];
 
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
-        await using var transaction = await BeginAsync(connection, cancellationToken).ConfigureAwait(false);
+        await using var joined = await BeginAsync(connection, cancellationToken).ConfigureAwait(false);
+        var transaction = joined.Transaction!;
 
         var now = Now;
         var linked = new List<SessionRequest>();
@@ -187,7 +192,7 @@ public sealed class SqliteSessionRequestStore : ISessionRequestStore
             linked.Add(changed);
         }
 
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
 
         return linked;
     }
@@ -200,18 +205,19 @@ public sealed class SqliteSessionRequestStore : ISessionRequestStore
         CancellationToken cancellationToken)
     {
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
-        await using var transaction = await BeginAsync(connection, cancellationToken).ConfigureAwait(false);
+        await using var joined = await BeginAsync(connection, cancellationToken).ConfigureAwait(false);
 
-        return await ChangeAsync(connection, transaction, id, transition, cancellationToken).ConfigureAwait(false);
+        return await ChangeAsync(connection, joined, id, transition, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<SessionRequestOutcome> ChangeAsync(
         SqliteConnection connection,
-        SqliteTransaction transaction,
+        ChangeSetTransaction joined,
         Guid id,
         Func<SessionRequest, DateTimeOffset, SessionRequestOutcome> transition,
         CancellationToken cancellationToken)
     {
+        var transaction = joined.Transaction!;
         var held = await ReadAsync(connection, transaction, cancellationToken).ConfigureAwait(false);
 
         if (held.FirstOrDefault(request => request.Id == id) is not { } request)
@@ -226,19 +232,15 @@ public sealed class SqliteSessionRequestStore : ISessionRequestStore
             await WriteAsync(connection, transaction, changed, cancellationToken).ConfigureAwait(false);
         }
 
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
 
         return outcome;
     }
 
-    private static Task<SqliteTransaction> BeginAsync(SqliteConnection connection, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
+    private static Task<ChangeSetTransaction> BeginAsync(SqliteConnection connection, CancellationToken cancellationToken) =>
         // Not deferred: BEGIN IMMEDIATE takes the write lock before the read, so the
         // read a transition decides on cannot be overtaken by another writer.
-        return Task.FromResult(connection.BeginTransaction(deferred: false));
-    }
+        ChangeSetTransaction.BeginUnjournalledAsync(connection, cancellationToken);
 
     /// <summary>Whether the queue's one row says paused. No row — a queue nobody ever
     /// paused, or a database from before the pause — reads as running.</summary>

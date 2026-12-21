@@ -4,6 +4,7 @@ using Backlog.Infrastructure.Sqlite.Changes;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
+using Backlog.SharedKernel.Handlers;
 using Microsoft.Data.Sqlite;
 
 using Backlog.Infrastructure.Sqlite;
@@ -60,6 +61,7 @@ public sealed class SqliteTaskRepository : ITaskRepository
         await journal.CommitAsync(cancellationToken).ConfigureAwait(false);
 
         task.MarkPersisted();
+        UnitOfWork.Track("task", task.Id.ToString());
     }
 
     /// <summary>Every task in one transaction on one connection: one open, one
@@ -85,7 +87,11 @@ public sealed class SqliteTaskRepository : ITaskRepository
 
         // After the commit, not per write: a batch rolled back by a later refusal
         // left the store holding the versions these tasks were read at.
-        foreach (var task in tasks) task.MarkPersisted();
+        foreach (var task in tasks)
+        {
+            task.MarkPersisted();
+            UnitOfWork.Track("task", task.Id.ToString());
+        }
     }
 
     private static async Task WriteAsync(

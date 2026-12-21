@@ -1,6 +1,7 @@
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Work.Tasks;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Work.Services;
 
@@ -28,7 +29,7 @@ public sealed class RoadmapWorkChanges : IRoadmapWorkChanges, IDisposable
 
     /// <summary>Tells the listeners the roadmap may read differently now. Public so a
     /// test can raise it without writing a task.</summary>
-    public void Raise() => Changed?.Invoke();
+    public void Raise() => UnitOfWork.AfterCommit(() => Changed?.Invoke());
 
     public void Dispose()
     {

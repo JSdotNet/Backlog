@@ -10,6 +10,7 @@ namespace Backlog.Modules.Inbox.Features.TranscribeRecordings;
 
 /// <summary>Transcribes the meeting recordings on one note, and repairs the ones already
 /// transcribed (local ADR 0095 §8).</summary>
+[OutsideUnitOfWork("Each recording is sent to a transcription model, and its transcript saved, one at a time.")]
 public sealed record TranscribeRecordingsCommand(Guid NoteId);
 
 /// <summary>

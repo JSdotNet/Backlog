@@ -84,7 +84,9 @@ public sealed class SqliteAgentLimitStore : IAgentLimitStore
         if (AgentLimits.Refusal(itemCapTokens, "The per-item cap") is { } capRefusal) throw new ArgumentOutOfRangeException(nameof(itemCapTokens), capRefusal);
 
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
+        await using var joined = await ChangeSetTransaction.BeginUnjournalledAsync(connection, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
+        command.Transaction = joined.Transaction;
         command.CommandText =
             """
             INSERT INTO agent_limits (id, daily_budget_tokens, item_cap_tokens, kill_switch) VALUES (1, $budget, $cap, 0)
@@ -94,12 +96,15 @@ public sealed class SqliteAgentLimitStore : IAgentLimitStore
         command.Parameters.AddWithValue("$cap", (object?)itemCapTokens ?? DBNull.Value);
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task SetKillSwitchAsync(bool on, CancellationToken cancellationToken = default)
     {
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
+        await using var joined = await ChangeSetTransaction.BeginUnjournalledAsync(connection, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
+        command.Transaction = joined.Transaction;
         command.CommandText =
             """
             INSERT INTO agent_limits (id, kill_switch, kill_switch_at) VALUES (1, $on, $at)
@@ -109,6 +114,7 @@ public sealed class SqliteAgentLimitStore : IAgentLimitStore
         command.Parameters.AddWithValue("$at", on ? Text(_clock.GetUtcNow()) : (object)DBNull.Value);
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task ResumeRepositoryAsync(string repository, CancellationToken cancellationToken = default)
@@ -116,7 +122,9 @@ public sealed class SqliteAgentLimitStore : IAgentLimitStore
         ArgumentException.ThrowIfNullOrWhiteSpace(repository);
 
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
+        await using var joined = await ChangeSetTransaction.BeginUnjournalledAsync(connection, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
+        command.Transaction = joined.Transaction;
         command.CommandText =
             """
             INSERT INTO agent_limit_resumes (repository, resumed_at) VALUES ($repository, $at)
@@ -126,6 +134,7 @@ public sealed class SqliteAgentLimitStore : IAgentLimitStore
         command.Parameters.AddWithValue("$at", Text(_clock.GetUtcNow()));
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private static string Text(DateTimeOffset instant) =>
