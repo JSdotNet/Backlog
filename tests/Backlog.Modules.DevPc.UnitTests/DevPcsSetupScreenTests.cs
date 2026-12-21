@@ -11,7 +11,9 @@ namespace Backlog.Modules.DevPc.UnitTests;
 /// <summary>
 /// The setup run's screens (.devbook/domain/dev-pc-management/features.md#setup-run) over the run the
 /// harness composes, with its steps simulated: the Review groups and the winget check, and a run that
-/// ends on what is done, what failed and the checklist by hand.
+/// ends on what is done, what failed and the checklist by hand. The setup guide in the app
+/// (.devbook/domain/dev-pc-management/features.md#setup-guide-in-the-app) shows its part at a step by hand and
+/// its troubleshooting at a failed step.
 /// </summary>
 public sealed class DevPcsSetupScreenTests : IDisposable
 {
@@ -61,13 +63,92 @@ public sealed class DevPcsSetupScreenTests : IDisposable
         Assert.NotNull(screen.Find("[data-testid='devpcs-setup-hand-app:dev-drive']"));
     }
 
-    private BunitContext Context(bool wingetAvailable, IReadOnlyList<string>? failing = null)
+    private const string Guide = """
+        # Setup
+
+        ### Create a Dev Drive
+
+        Open Disks & volumes and create the Dev Drive.
+
+        ### Turn on the Windows features for WSL 2
+
+        Run the script as administrator.
+
+        When it fails, see [WSL reports that virtualization is off](#wsl-reports-that-virtualization-is-off).
+
+        ### Install Git
+
+        Install Git.
+
+        ## Problems
+
+        ### WSL reports that virtualization is off
+
+        Turn on virtualization in the BIOS and restart.
+        """;
+
+    [Fact]
+    public void How_to_do_this_shows_the_guides_part_for_a_step_by_hand()
+    {
+        using var context = Context(wingetAvailable: true, guide: Guide);
+        var screen = context.Render<DevPcsSetupScreen>();
+
+        var text = screen.WaitForElement("[data-testid='devpcs-setup-how-text-app:dev-drive']");
+
+        Assert.Contains("Open Disks & volumes and create the Dev Drive.", text.TextContent, StringComparison.Ordinal);
+        Assert.Contains("Read more in your guide", text.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_step_by_hand_whose_heading_is_gone_links_to_the_whole_guide()
+    {
+        using var context = Context(wingetAvailable: true, guide: Guide, devDriveHeading: "Make a Dev Drive");
+        string? opened = "not opened";
+        var screen = context.Render<DevPcsSetupScreen>(parameters => parameters.Add(p => p.OpenGuide, (string? heading) => opened = heading));
+
+        var whole = screen.WaitForElement("[data-testid='devpcs-setup-how-text-app:dev-drive-whole']");
+        Assert.Contains("Your guide has no part called “Make a Dev Drive”.", whole.TextContent, StringComparison.Ordinal);
+
+        screen.Find("[data-testid='devpcs-setup-how-text-app:dev-drive-open']").Click();
+        Assert.Null(opened);
+    }
+
+    [Fact]
+    public void A_failed_step_shows_the_guides_troubleshooting_and_keeps_the_output_behind_a_button()
+    {
+        using var context = Context(wingetAvailable: true, failing: ["features"], guide: Guide);
+        var screen = context.Render<DevPcsSetupScreen>();
+        screen.WaitForElement("[data-testid=devpcs-setup-start]").Click();
+
+        var help = screen.WaitForElement("[data-testid='devpcs-setup-help-app:features']", TimeSpan.FromSeconds(10));
+
+        Assert.Contains("WSL reports that virtualization is off", help.TextContent, StringComparison.Ordinal);
+        Assert.Contains("Turn on virtualization in the BIOS and restart.", help.TextContent, StringComparison.Ordinal);
+        Assert.Empty(screen.FindAll("[data-testid='devpcs-setup-output-text-app:features']"));
+        Assert.NotNull(screen.Find("[data-testid='devpcs-setup-output-app:features']"));
+    }
+
+    [Fact]
+    public void A_failed_step_the_guide_has_no_troubleshooting_for_shows_only_the_output()
+    {
+        using var context = Context(wingetAvailable: true, failing: ["Git.Git"], guide: Guide);
+        var screen = context.Render<DevPcsSetupScreen>();
+        screen.WaitForElement("[data-testid=devpcs-setup-start]").Click();
+
+        var output = screen.WaitForElement("[data-testid='devpcs-setup-output-text-app:Git.Git']", TimeSpan.FromSeconds(10));
+
+        Assert.Contains("The harness was told this step fails.", output.TextContent, StringComparison.Ordinal);
+        Assert.Empty(screen.FindAll("[data-testid='devpcs-setup-help-app:Git.Git']"));
+        Assert.Empty(screen.FindAll("[data-testid='devpcs-setup-output-app:Git.Git']"));
+    }
+
+    private BunitContext Context(bool wingetAvailable, IReadOnlyList<string>? failing = null, string? guide = null, string devDriveHeading = "Create a Dev Drive")
     {
         var tools = ToolsPaneTests.FakeDevToolService.With(
-            Row("Git.Git", "Git"),
-            Row("features", "Windows features for WSL 2", admin: true),
+            Row("Git.Git", "Git", heading: "Install Git"),
+            Row("features", "Windows features for WSL 2", admin: true, heading: "Turn on the Windows features for WSL 2"),
             Row("wsl", "Windows Subsystem for Linux", needs: ["features"]),
-            Row("dev-drive", "Create the Dev Drive") with { ConfirmedByHand = true, Installable = false });
+            Row("dev-drive", "Create the Dev Drive", heading: devDriveHeading) with { ConfirmedByHand = true, Installable = false });
 
         var simulated = new SimulatedSetupSteps(TimeProvider.System, TimeSpan.Zero, failing, wingetAvailable);
         var run = new SetupRunCoordinator(tools, new SetupRunStore(_temp.Combine("setup-run.json")), simulated, simulated, simulated, TimeProvider.System);
@@ -75,13 +156,15 @@ public sealed class DevPcsSetupScreenTests : IDisposable
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddSingleton<ISetupRun>(run);
+        context.Services.AddSingleton<ISetupGuideSource>(new FixedGuide(guide is null ? null : SetupGuide.Parse(guide)));
+
         return context;
     }
 
-    private static DevToolInfo Row(string id, string name, bool admin = false, IReadOnlyList<string>? needs = null) =>
+    private static DevToolInfo Row(string id, string name, bool admin = false, IReadOnlyList<string>? needs = null, string? heading = null) =>
         new($"app:{id}", DevToolKind.Application, name, "winget", ConfiguredEnabled: true, Installed: false, "not installed", "1.0", "Not installed")
         {
             Hosts = DevToolHosts.None,
-            Setup = new DevToolSetupStep(needs ?? [], admin, NeedsRestart: false, null, null, null)
+            Setup = new DevToolSetupStep(needs ?? [], admin, NeedsRestart: false, null, null, heading)
         };
 }

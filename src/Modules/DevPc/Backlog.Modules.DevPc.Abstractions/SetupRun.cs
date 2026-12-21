@@ -93,6 +93,10 @@ public sealed record SetupStepRecord(
     /// <summary>Whether the list says the PC restarts after this step.</summary>
     public bool NeedsRestart { get; init; }
 
+    /// <summary>The heading in the setup guide the row names; null when it names none.</summary>
+    /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#setup-guide-in-the-app</remarks>
+    public string? GuideHeading { get; init; }
+
     /// <summary>Whether it runs in an elevated process of its own.</summary>
     public bool NeedsAdmin => Group is SetupStepGroup.Administrator;
 }
@@ -101,7 +105,8 @@ public sealed record SetupStepRecord(
 /// <param name="Key">The list row's key.</param>
 /// <param name="Name">The row's name.</param>
 /// <param name="Done">Whether the person said it is done, or the app found it done.</param>
-public sealed record SetupHandStep(string Key, string Name, bool Done);
+/// <param name="GuideHeading">The heading in the setup guide that says how to do it; null when the row names none.</param>
+public sealed record SetupHandStep(string Key, string Name, bool Done, string? GuideHeading = null);
 
 /// <summary>
 /// One setup run of this PC, saved after every step so it survives the app closing and the PC

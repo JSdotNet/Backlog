@@ -2,7 +2,9 @@
 
 This guide sets up a Windows PC for development, from the first sign-in to the AI tools. Every
 step and every problem has a heading of its own, so a row of the tool list beside it,
-`ai-tools.json`, can name the part that explains it in its `guideHeading`.
+`ai-tools.json`, can name the part that explains it in its `guideHeading`. The Dev PCs app shows
+that part at the step, and when a step fails it shows the problems the step links to under
+"When it fails".
 
 Run the commands from this `.tools` folder in PowerShell. The scripts are in `scripts/`; each
 takes its paths as parameters, with the Dev Drive `D:` as the default.
@@ -29,6 +31,8 @@ takes its paths as parameters, with the Dev Drive `D:` as the default.
 - Install every update and restart when asked.
 - Repeat until no update is left.
 
+When it fails, see [Windows Update keeps looping after a restart](#windows-update-keeps-looping-after-a-restart).
+
 ### Remove the manufacturer's software
 
 - Open `Settings > Apps > Installed apps`.
@@ -43,6 +47,8 @@ in the BIOS or UEFI settings:
 
 - Intel: enable VT-x, and VT-d when it is there.
 - AMD: enable SVM (AMD-V).
+
+When it fails, see [WSL reports that virtualization is off](#wsl-reports-that-virtualization-is-off).
 
 ### Create a Dev Drive
 
@@ -71,6 +77,8 @@ wsl --update
 wsl --version
 wsl --status
 ```
+
+When it fails, see [WSL reports that virtualization is off](#wsl-reports-that-virtualization-is-off) or [wslc is not found](#wslc-is-not-found).
 
 ### Create the worktree folders
 
@@ -110,6 +118,8 @@ It creates `D:\worktrees\claude`, the folder Claude Desktop keeps its worktrees 
 The baseline installs PowerShell 7, Git, the GitHub CLI, Visual Studio Code, WSL and Coreutils
 for Windows. It does not install Node.js or the .NET SDK: the next two steps do.
 
+When it fails, see [winget configure is not recognized](#winget-configure-is-not-recognized), [winget configure fails with an internal error](#winget-configure-fails-with-an-internal-error), [git is not installed or not on PATH](#git-is-not-installed-or-not-on-path) or [Coreutils commands behave differently in PowerShell](#coreutils-commands-behave-differently-in-powershell).
+
 ### Install the .NET SDK
 
 ```powershell
@@ -137,6 +147,8 @@ documentation.
   and [OneNote](https://www.onenote.com/download).
 - Install and sign in to [Microsoft Teams](https://www.microsoft.com/microsoft-teams/download-app).
 - Check that mail, calendar and chat synchronize.
+
+When it fails, see [You cannot sign in to your work tools](#you-cannot-sign-in-to-your-work-tools).
 
 ### Install Visual Studio Code
 
@@ -227,6 +239,8 @@ when it runs.
 Docker Desktop needs a licence in larger organizations. Docker Engine inside WSL, or Podman, are
 the alternatives; WSL containers (`wslc`) are a preview that is not on every PC yet.
 
+When it fails, see [docker run hello-world fails](#docker-run-hello-world-fails).
+
 ### Move Docker's disk image to the Dev Drive
 
 1. Open Docker Desktop's settings (the gear icon).
@@ -252,6 +266,8 @@ It creates `D:\.cache\nuget` and `D:\.cache\npm`, points `NUGET_PACKAGES` and
 It needs npm, so install Node.js first. Restart the terminal and IDE, then run `dotnet restore`
 and your JavaScript package restore in a test repository.
 
+When it fails, see [The package caches are not set because npm is missing](#the-package-caches-are-not-set-because-npm-is-missing) or [Builds or package restores are slow](#builds-or-package-restores-are-slow).
+
 ### Configure Git
 
 - Set your name and email:
@@ -269,6 +285,8 @@ and your JavaScript package restore in a test repository.
   git config --global pull.rebase true
   ```
 
+When it fails, see [Git cannot authenticate](#git-cannot-authenticate) or [git is not installed or not on PATH](#git-is-not-installed-or-not-on-path).
+
 ### Sign in to GitHub
 
 ```powershell
@@ -277,6 +295,8 @@ gh auth status
 ```
 
 Add your SSH key to GitHub when you use one.
+
+When it fails, see [Git cannot authenticate](#git-cannot-authenticate).
 
 ### Set up the shell and terminal
 
@@ -362,6 +382,8 @@ on PATH, from Git for Windows' `usr\bin` folder. On a new PC the first run stops
 installed, because herdr writes its settings file only when it first opens: open the herdr app
 once, then run the script again.
 
+When it fails, see [install-herdr says sh is not on PATH](#install-herdr-says-sh-is-not-on-path).
+
 ## Check the finished PC
 
 ```powershell
@@ -381,6 +403,8 @@ Check by hand:
 - The developer tools open without first-run errors.
 - A sample repository clones, restores and builds.
 - Right-clicking a folder in Explorer shows `Open with Code`.
+
+When it fails, see [docker run hello-world fails](#docker-run-hello-world-fails).
 
 ## Upkeep
 

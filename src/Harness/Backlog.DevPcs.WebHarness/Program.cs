@@ -38,6 +38,7 @@ builder.Services.AddSingleton<IDevToolService>(sp => sp.GetRequiredService<DevPc
 builder.Services.AddSingleton<IDevPcsToolList>(sp => sp.GetRequiredService<DevPcsComposition>().ToolService);
 builder.Services.AddSingleton(sp => sp.GetRequiredService<DevPcsComposition>().Import);
 builder.Services.AddSingleton(sp => sp.GetRequiredService<DevPcsComposition>().Preferences);
+builder.Services.AddSingleton(sp => sp.GetRequiredService<DevPcsComposition>().Guide);
 
 // The same MCP server the app serves (local ADR 0103 §6), mapped on this harness's own port with
 // the same Origin check and no bearer token, as Backlog's harness serves its own. Settings'
