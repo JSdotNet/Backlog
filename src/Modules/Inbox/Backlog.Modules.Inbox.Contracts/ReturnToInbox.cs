@@ -8,7 +8,6 @@ public static class ReturnToInbox
 {
     /// <summary>
     /// Takes a route back: the item is unprocessed again and names no target. With <paramref name="DeleteTasks"/> — "Move to backlog", which made
-    /// it went. With <paramref name="DeleteTasks"/> — "Move to backlog", which made
     /// the entries — those entries are deleted first; without it — "Link to task…",
     /// which made none — the task it named is left alone.
     /// <paramref name="MadeDone"/> is Done now's undo: its one entry was born Done

@@ -123,6 +123,28 @@ public sealed class InboxDesktopStateTests : IDisposable
         Assert.Equal(1, announced);
     }
 
+    /// <summary>The module announces every command it commits, the pane's own too: the pane does not
+    /// reload on its own write, which it already shows, and does on one sent from elsewhere.</summary>
+    [Fact]
+    public async Task The_panes_own_write_is_not_heard_as_a_write_elsewhere()
+    {
+        var signal = new Backlog.Modules.Inbox.Services.InboxChangeNotice();
+        var inbox = new FakeInboxItems { AfterCommand = () => signal.Raise() };
+        var item = inbox.Seed("Filed");
+        var state = new InboxDesktopState(inbox, new GitHubSettingsStore(_temp.Combine("github.json")), writesElsewhere: signal);
+        var announced = 0;
+        state.WrittenElsewhere += () => announced++;
+        await state.ReloadAsync();
+        state.SelectItem(item.Id);
+
+        await state.ArchiveAsync();
+        Assert.Equal(Backlog.Modules.Inbox.Contracts.InboxStatus.Archived, inbox.Find(item.Id)!.Status);
+        Assert.Equal(0, announced);
+
+        await Task.Run(signal.Raise, TestContext.Current.CancellationToken);
+        Assert.Equal(1, announced);
+    }
+
     [Fact]
     public async Task An_older_reload_that_finishes_after_a_newer_one_is_ignored()
     {

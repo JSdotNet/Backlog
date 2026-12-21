@@ -27,11 +27,13 @@ public static class InboxModuleRegistration
 
         // The notice an open Inbox re-reads on, and what an InboxItemChanged sets off inside the
         // command's unit of work (local ADR 0086 §6): that notice, after the commit. One for the
-        // process, so a capture the MCP server makes reaches every window's open Inbox.
+        // process, so a capture the MCP server makes reaches every window's open Inbox. The handler
+        // is transient, for the reason the intake below is: the sync loop sends ReceiveCapture,
+        // ReceiveNote and MarkNotesPushed from the root provider, and their items raise the event.
         services.TryAddSingleton<InboxChangeNotice>();
         services.TryAddSingleton<IInboxChangeNotice>(sp => sp.GetRequiredService<InboxChangeNotice>());
         services.AddEventHandlers(handlers =>
-            handlers.AddScoped<IDomainEventHandler<InboxItemChanged>, AnnounceInboxChange>());
+            handlers.AddTransient<IDomainEventHandler<InboxItemChanged>, AnnounceInboxChange>());
 
         // The read side the queries project through (local ADR 0085 §6). Transient, for the
         // reason the intake below is: the sync loop resolves ListPendingNotes from the root provider.

@@ -101,7 +101,17 @@ internal sealed partial class FakeInboxItems
         return Result.Success<IReadOnlyDictionary<Guid, IReadOnlyList<InboxSuggestionDto>>>(answers);
     }
 
-    private static Answer<TCommand, TResult> Command<TCommand, TResult>(Func<TCommand, CancellationToken, Task<TResult>> handle) => new(handle);
+    /// <summary>Run after every command the pane sends, inside its call — where a test stands in for
+    /// the module announcing its own commit on the change notice.</summary>
+    public Action? AfterCommand { get; set; }
+
+    private Answer<TCommand, TResult> Command<TCommand, TResult>(Func<TCommand, CancellationToken, Task<TResult>> handle) =>
+        new(async (command, cancellationToken) =>
+        {
+            var result = await handle(command, cancellationToken);
+            AfterCommand?.Invoke();
+            return result;
+        });
 
     private static Read<TQuery, TResult> Query<TQuery, TResult>(Func<TQuery, CancellationToken, Task<TResult>> handle) => new(handle);
 

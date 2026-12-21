@@ -400,7 +400,7 @@ and then removes the group
 type: domain-service
 related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/features.task.md#import, .devbook/domain/brain/domain.md#knowledge-note, .devbook/domain/inbox/domain.md#batch, .devbook/domain/inbox/features.md#route-a-batch-to-tasks, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.AttachmentIntakeTests.Routing_hands_the_items_folder_to_the_task_as_its_attachment]
-aliases: [RouteToBacklogCommand, RouteBatchToBacklogCommand, ArchiveItemCommand]
+aliases: [RouteToBacklog, RouteBatchToBacklog, ArchiveItem]
 ```
 
 Coordinates the triage decision for an Inbox Item and the resulting
@@ -465,7 +465,7 @@ routing target as `events`, with the event's id and no task. The item is routed
 type: domain-service
 related: [.devbook/domain/inbox/domain.invariants.md#classification, .devbook/domain/inbox/features.md#classification-and-enrichment, .devbook/domain/inbox/context.md#inbox-routing-rules]
 tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.ContentKindDetectorTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.AttachmentIntakeTests.A_picture_and_nothing_else_arrives_as_an_image_and_a_file_as_a_document, unit:dotnet:Backlog.Modules.Inbox.UnitTests.SuggestionTests]
-aliases: [ContentKindDetector, InboxClassifier, SuggestQuery, DismissSuggestionCommand, InboxSuggestionDto, suggestion]
+aliases: [ContentKindDetector, InboxClassifier, Suggest, DismissSuggestion, InboxSuggestionDto, suggestion]
 ```
 
 Reads what an Inbox Item is and proposes where it goes. It has two jobs.
@@ -529,9 +529,9 @@ Modelled and not built:
 Invocation semantics:
 
 - On intake, the intake and capture commands call it.
-- Otherwise it is a query (`SuggestQuery`) the pane asks for whenever the item
+- Otherwise it is a query (`Suggest.Query`) the pane asks for whenever the item
   on screen changes.
-- A refusal is the `DismissSuggestionCommand`.
+- A refusal is the `DismissSuggestion.Command`.
 
 ## ItemTriaged
 
@@ -608,14 +608,14 @@ type: ubiquitous-language
 
 ```meta
 type: term
-aliases: [CaptureItemCommand, manual, ManualChannel]
+aliases: [CaptureItem, manual, ManualChannel]
 related: [.devbook/domain/inbox/domain.md#capture-source, .devbook/domain/inbox/features.md#add-by-hand]
 ```
 
 A thought typed into the capture field in the Inbox header: a title and,
 optionally, notes that become the item's body. It
 becomes an `unprocessed` Inbox Item with a fresh id, channel `manual`, and no
-replica behind it. `CaptureItemCommand` makes it, and
+replica behind it. `CaptureItem.Command` makes it, and
 `InboxEnumMap.ManualChannel` is the token. It is distinct from a `Capture` in
 the Capture context, which arrives from a device through sync.
 
@@ -699,7 +699,7 @@ Each plan is therefore new, and importing one never clears another's entries.
 
 ```meta
 type: term
-aliases: [InboxBatchRouteRequestDto, RouteBatchToBacklog.Response, RouteBatchToBacklog.Command]
+aliases: [InboxBatchRouteRequestDto]
 related: [.devbook/domain/inbox/features.md#route-a-batch-to-tasks, .devbook/domain/inbox/domain.md#plan-tag]
 ```
 
@@ -767,7 +767,7 @@ folder to every task the item becomes, as the task's single attachment
 
 ```meta
 type: term
-aliases: [ResurfaceDueItems, ResurfaceDueItemsCommand]
+aliases: [ResurfaceDueItems]
 related: [.devbook/domain/inbox/domain.invariants.md#invariant-a-deferred-item-resurfaces, .devbook/domain/inbox/features.md#defer]
 ```
 

@@ -75,6 +75,30 @@ public class InboxChangeNoticeTests
         Assert.Equal(0, host.Announced);
     }
 
+    /// <summary>The sync loop sends a phone's capture from the root provider, which a host builds
+    /// with its scopes validated: the item it files is announced, and nothing scoped is asked for.</summary>
+    [Fact]
+    public async Task A_capture_from_the_phone_sent_from_the_root_is_announced()
+    {
+        var store = new InMemoryInboxStore();
+        await using var provider = new ServiceCollection()
+            .AddSingleton<IInboxItemRepository>(store)
+            .AddSingleton<IInboxOrganizerRepository>(store)
+            .AddInboxModule()
+            .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+        var announced = 0;
+        provider.GetRequiredService<IInboxChangeNotice>().Changed += () => announced++;
+        var at = new DateTimeOffset(2026, 9, 7, 12, 0, 0, TimeSpan.Zero);
+
+        var outcome = await provider.GetRequiredService<IInboxIntake>().ReceiveAsync(
+            new Contracts.DataTransferObjects.InboxCaptureDto(Guid.NewGuid(), "From the phone", "mobile", at, at, null, BodyMd: "x", Kind: "note"),
+            Cancellation);
+
+        Assert.Equal(InboxIntakeOutcome.Received, outcome);
+        Assert.Single(store.Items);
+        Assert.Equal(1, announced);
+    }
+
     /// <summary>The module as a host composes it, over an Inbox kept in memory, counting what an open
     /// Inbox hears.</summary>
     private sealed class Host : IDisposable

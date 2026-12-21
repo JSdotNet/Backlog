@@ -1,4 +1,3 @@
-
 namespace Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 
 /// <summary>
