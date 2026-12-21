@@ -2,7 +2,7 @@ using Backlog.Modules.Work.FileSystem;
 using Backlog.Modules.Repositories.Abstractions;
 using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
 using Backlog.Modules.Repositories.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Tests;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Work.Extensions;

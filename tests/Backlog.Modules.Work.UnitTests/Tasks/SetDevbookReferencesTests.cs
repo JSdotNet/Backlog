@@ -1,5 +1,5 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
 using Backlog.Modules.Work.Tasks.Features.SetDevbookReferences;
@@ -119,7 +119,7 @@ public sealed class SetDevbookReferencesTests
         Assert.DoesNotContain("devbook", store.Entries[entry.Id].ContentMd, StringComparison.Ordinal);
     }
 
-    private static Task<Result<Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects.TaskItemDto>> Handle(
+    private static Task<Result<Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects.TaskItemDto>> Handle(
         InMemoryTaskRepository store,
         Guid id,
         IReadOnlyList<string> references) =>

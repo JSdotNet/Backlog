@@ -1,7 +1,7 @@
 using Backlog.Modules.Calendar.Abstractions.Services;
 using Backlog.Modules.Events.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;

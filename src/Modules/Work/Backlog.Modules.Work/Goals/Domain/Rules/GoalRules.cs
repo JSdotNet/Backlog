@@ -5,7 +5,7 @@ namespace Backlog.Modules.Work.Goals.Domain.Rules;
 /// <summary>
 /// The rules the <see cref="Goal"/> enforces, one per invariant it holds; each id is the
 /// chapter's <c>rule:</c> and the <c>[ProofFact]</c> that proves it. A refusal answers through
-/// <see cref="Abstractions.Goals.GoalsErrors"/> with that id as its code, which the MCP tools match on.
+/// <see cref="Contracts.Goals.GoalsErrors"/> with that id as its code, which the MCP tools match on.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/work/domain.goal.invariants.md#goal (local ADR 0079)</remarks>
 public static class GoalRules

@@ -73,7 +73,7 @@ using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sessions.UI;
 using Backlog.Modules.Sessions.UI.Extensions;
 using Backlog.Modules.Sync.UI;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Plans.Extensions;
 using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.Modules.Work.UI.Goals;
@@ -672,9 +672,9 @@ public static partial class DesktopCompositionRegistration
         // store behind the screens' port and the replication port the sync client takes
         // as an optional parameter of the merge, the session and the loop.
         services.AddSingleton(options.IterationSettings);
-        services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettings>(sp =>
+        services.AddSingleton<Backlog.Modules.Work.Contracts.Goals.Services.IIterationSettings>(sp =>
             new Backlog.Modules.Work.Goals.FileSystem.IterationSettings(sp.GetRequiredService<IterationSettingsStore>()));
-        services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettingsReplication>(sp =>
+        services.AddSingleton<Backlog.Modules.Work.Contracts.Goals.Services.IIterationSettingsReplication>(sp =>
             sp.GetRequiredService<IterationSettingsStore>());
         // Show archived (local ADR 0102 §2): whether the archived repositories are
         // offered in the scope, the Board and the pickers, kept per device in the same file.

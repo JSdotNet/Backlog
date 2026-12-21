@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.UI.Roadmap;
 using Backlog.UI.Components.Roadmap;
 

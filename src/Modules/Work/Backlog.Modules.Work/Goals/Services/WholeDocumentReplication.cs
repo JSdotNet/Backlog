@@ -1,5 +1,5 @@
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.SharedKernel.Replication;
 
 namespace Backlog.Modules.Work.Goals.Services;

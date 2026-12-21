@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 using Bunit;
 

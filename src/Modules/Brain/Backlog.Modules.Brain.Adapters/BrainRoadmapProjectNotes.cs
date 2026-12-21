@@ -1,5 +1,5 @@
 using Backlog.Modules.Brain.Abstractions;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Contracts.Plans.Services;
 
 namespace Backlog.Modules.Brain.Adapters;
 

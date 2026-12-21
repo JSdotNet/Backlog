@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 
 namespace Backlog.Modules.Work.Tasks.Services;
@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.Tasks.Services;
 /// The half of the entry text format that touches the aggregate.
 /// <para>
 /// Reading and writing the text itself is a published language and lives in
-/// Abstractions, where an editor can use it. Turning parsed text into sub-item
+/// Contracts, where an editor can use it. Turning parsed text into sub-item
 /// mutations is not: it changes an aggregate, so it stays behind the module
 /// boundary where the invariants are.
 /// </para>

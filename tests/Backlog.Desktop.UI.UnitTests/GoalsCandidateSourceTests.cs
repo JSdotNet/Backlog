@@ -1,7 +1,7 @@
 using Backlog.Desktop.UI.ShellGoals;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.UI.Components.Goals;
 
 namespace Backlog.Desktop.UI.UnitTests;

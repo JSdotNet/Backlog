@@ -1,5 +1,5 @@
 using Backlog.Modules.Calendar.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Calendar.Adapters.FileSystem;

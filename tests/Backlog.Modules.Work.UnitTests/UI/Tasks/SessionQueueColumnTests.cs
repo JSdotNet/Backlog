@@ -1,8 +1,8 @@
 using System.Globalization;
 
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 using Bunit;
 

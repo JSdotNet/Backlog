@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 namespace Backlog.Modules.Work.Tasks.Services;
 

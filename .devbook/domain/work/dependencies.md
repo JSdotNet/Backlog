@@ -62,7 +62,7 @@ the impediment reach each other inside the context, so no row names any of them;
     sessions: the earliest start and the latest last activity.
   - It joins by the session ids the task carries and never writes a date back.
 - **Sessions, actual hours (ADR 0096):**
-  - A port in `Backlog.Modules.Work.Abstractions` serves them, answered by an
+  - A port in `Backlog.Modules.Work.Contracts` serves them, answered by an
     `Infrastructure.FileSystem` adapter over Sessions' agent-activity source and
     its cache, shaped like `RoadmapItemRollupService`.
   - Human turns and runs come from this machine and from the replicated records of

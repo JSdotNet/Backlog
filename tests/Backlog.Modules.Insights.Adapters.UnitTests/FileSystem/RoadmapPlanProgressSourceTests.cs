@@ -1,7 +1,7 @@
 using Backlog.Modules.Insights.Adapters.FileSystem;
 using Backlog.Modules.Insights.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 
 namespace Backlog.Modules.Insights.Adapters.UnitTests.FileSystem;
 

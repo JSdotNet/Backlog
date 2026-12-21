@@ -30,7 +30,7 @@
     <ProjectReference Include="..\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
     <!-- ITaskStore, for its RootDirectory: the storage root the per-PC config is
          resolved from. -->
-    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
     <!-- Sessions' published record, for the machines its sessions name (FileSystem/SessionMachineRegistry). -->
     <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
     <!-- The file-store primitives and the workspace settings store its workspace stores

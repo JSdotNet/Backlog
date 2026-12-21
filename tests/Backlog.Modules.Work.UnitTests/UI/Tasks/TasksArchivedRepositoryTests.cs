@@ -1,5 +1,5 @@
 using AngleSharp.Dom;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.UI.Components.Tasks;
 using Bunit;
 

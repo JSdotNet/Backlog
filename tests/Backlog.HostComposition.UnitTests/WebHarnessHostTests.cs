@@ -439,13 +439,13 @@ public class WebHarnessHostTests
             harness.Services.GetRequiredService<Backlog.Modules.Repositories.Abstractions.Services.ISettledPullRequestStore>());
         // Goals reads pull requests through the same contract (V6).
         Assert.IsType<Backlog.Modules.Work.Goals.FileSystem.RepositoriesGoalPullRequests>(
-            harness.Services.GetRequiredService<Backlog.Modules.Work.Abstractions.Goals.Services.IGoalPullRequestReader>());
+            harness.Services.GetRequiredService<Backlog.Modules.Work.Contracts.Goals.Services.IGoalPullRequestReader>());
         // And so does the task row, through Tasks' own port (V5, V10); which entries a
         // merge's finish is settled for stays Tasks' fact, in the folder it always had.
         Assert.IsType<Backlog.Modules.Work.FileSystem.LinkedPullRequestStates>(
-            harness.Services.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.ILinkedPullRequestStates>());
+            harness.Services.GetRequiredService<Backlog.Modules.Work.Contracts.Tasks.Services.ILinkedPullRequestStates>());
         Assert.IsType<Backlog.Modules.Work.FileSystem.PullRequestFinishMemory>(
-            harness.Services.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.IPullRequestFinishMemory>());
+            harness.Services.GetRequiredService<Backlog.Modules.Work.Contracts.Tasks.Services.IPullRequestFinishMemory>());
     }
 
     /// <summary>
@@ -462,12 +462,12 @@ public class WebHarnessHostTests
 
         Assert.Same(
             first.ServiceProvider.GetRequiredService<Backlog.Modules.Work.UI.Tasks.TasksDesktopState>(),
-            first.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.ITaskLookupCandidates>());
+            first.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Contracts.Tasks.Services.ITaskLookupCandidates>());
 
-        var lookup = first.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.ITaskLookup>();
+        var lookup = first.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Contracts.Tasks.Services.ITaskLookup>();
         Assert.Equal("Backlog.Modules.Work", lookup.GetType().Assembly.GetName().Name);
-        Assert.Same(lookup, first.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.ITaskLookup>());
-        Assert.NotSame(lookup, second.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.ITaskLookup>());
+        Assert.Same(lookup, first.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Contracts.Tasks.Services.ITaskLookup>());
+        Assert.NotSame(lookup, second.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Contracts.Tasks.Services.ITaskLookup>());
     }
 
     /// <summary>
@@ -679,8 +679,8 @@ public class WebHarnessHostTests
         Assert.Equal("Tasks", tasks.Title);
         Assert.Equal(["My Day"], tasks.CardTitles!);
         Assert.Same(
-            scope.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.IMyDayPreferences>(),
-            scope.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.IMyDayPreferencesReplication>());
+            scope.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Contracts.Tasks.Services.IMyDayPreferences>(),
+            scope.ServiceProvider.GetRequiredService<Backlog.Modules.Work.Contracts.Tasks.Services.IMyDayPreferencesReplication>());
     }
 
     /// <summary>
@@ -697,9 +697,9 @@ public class WebHarnessHostTests
 
         Assert.Same(
             store,
-            harness.Services.GetRequiredService<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettingsReplication>());
+            harness.Services.GetRequiredService<Backlog.Modules.Work.Contracts.Goals.Services.IIterationSettingsReplication>());
         Assert.IsType<Backlog.Modules.Work.Goals.FileSystem.IterationSettings>(
-            harness.Services.GetRequiredService<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettings>());
+            harness.Services.GetRequiredService<Backlog.Modules.Work.Contracts.Goals.Services.IIterationSettings>());
         Assert.StartsWith(HarnessIsolation.Root, Path.GetFullPath(store.SettingsPath), StringComparison.OrdinalIgnoreCase);
     }
 

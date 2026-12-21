@@ -3,7 +3,7 @@ using System.Globalization;
 using Backlog.Modules.Inbox.Adapters.Sqlite;
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Domain;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 
 using Microsoft.Data.Sqlite;

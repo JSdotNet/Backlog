@@ -38,7 +38,7 @@
       Extensions/    AddWorkAdapters(), which hosts call beside the module registrations
     Work's adapters were Backlog.Modules.Work.Adapters until plan step pilot-fold-work-adapters
     folded them in (local ADR 0085 §8). The project may reference the shared kernel, its own
-    Abstractions, other contexts' published surfaces and technology projects (local ADR 0085 §5),
+    Contracts, other contexts' published surfaces and technology projects (local ADR 0085 §5),
     never another module's implementation. Hosts call the handlers and hold the DTOs, never the
     aggregates.
   -->
@@ -52,7 +52,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
-    <ProjectReference Include="..\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
     <!-- Sessions' published surface: the agent activity a roadmap day's actual hours are counted from, and the request queue a finished entry or plan closes its requests in (local ADR 0085 §10). -->
     <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
   </ItemGroup>

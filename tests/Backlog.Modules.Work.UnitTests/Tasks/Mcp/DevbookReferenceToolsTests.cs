@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 using ModelContextProtocol;
 using Backlog.Modules.Work.UnitTests.Plans.Mcp;

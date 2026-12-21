@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Tasks.Domain.Rules;
 using JSdotNet.Domain.Entities;
 
@@ -276,7 +276,7 @@ public sealed class TaskItem : AggregateRoot<Guid>
     /// <summary>The item in another system this task follows, or null when the task
     /// is local work. The inbound counterpart of <see cref="ProjectionRefs"/>: those
     /// were created from this task, this is what the task was created from — see
-    /// <see cref="Abstractions.SourceRef"/>.</summary>
+    /// <see cref="Contracts.SourceRef"/>.</summary>
     public SourceRef? SourceRef { get; private set; }
 
     // --- Scalar edits -------------------------------------------------------

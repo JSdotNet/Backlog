@@ -1,7 +1,7 @@
 using System.ComponentModel;
 
 using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 using ModelContextProtocol.Server;
 using Backlog.Modules.Work.Mcp;

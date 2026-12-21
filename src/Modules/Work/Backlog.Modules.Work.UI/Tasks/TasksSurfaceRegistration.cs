@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.UI.Goals;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;

@@ -2,7 +2,7 @@ using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Sync.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Contracts.Plans.Services;
 
 using Microsoft.Extensions.DependencyInjection;
 

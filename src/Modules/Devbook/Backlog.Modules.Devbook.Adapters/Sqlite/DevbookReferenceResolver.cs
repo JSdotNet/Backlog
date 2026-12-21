@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios;
 using Backlog.Modules.Devbook.Chapters;
 using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Markdown;
 using Backlog.SharedKernel.Devbook;

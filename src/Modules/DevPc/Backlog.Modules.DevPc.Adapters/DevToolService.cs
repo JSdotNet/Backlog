@@ -4,7 +4,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Backlog.Modules.DevPc.Abstractions;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Microsoft.Extensions.Logging;
 
 namespace Backlog.Modules.DevPc.Adapters;

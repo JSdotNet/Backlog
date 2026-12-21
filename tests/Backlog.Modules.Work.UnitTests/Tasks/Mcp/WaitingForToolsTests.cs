@@ -1,5 +1,5 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 using Microsoft.Extensions.Time.Testing;
 using Backlog.Modules.Work.UnitTests.Plans.Mcp;

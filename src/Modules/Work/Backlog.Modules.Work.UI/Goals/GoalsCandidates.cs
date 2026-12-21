@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.UI.Components.Goals;
 
 namespace Backlog.Modules.Work.UI.Goals;

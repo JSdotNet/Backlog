@@ -4,8 +4,8 @@ using Backlog.Modules.Inbox.Adapters.FileSystem;
 using Backlog.Modules.Inbox.Adapters.Sqlite;
 using Backlog.Modules.Inbox.Domain;
 using Backlog.Modules.Inbox.Features.RouteBatchToBacklog;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;

@@ -2,7 +2,7 @@ using Backlog.Modules.Work.Sync;
 using System.Text.Json;
 
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 

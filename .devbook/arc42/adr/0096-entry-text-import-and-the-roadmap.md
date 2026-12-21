@@ -56,7 +56,7 @@ roadmap. Capture freezes an item the day it is triaged, and a federated pane hol
 
 ```mermaid
 flowchart LR
-    Paste["Pasted or uploaded entry text"] --> Parser["EntryTextParser<br/>Work.Abstractions"]
+    Paste["Pasted or uploaded entry text"] --> Parser["EntryTextParser<br/>Work.Contracts"]
     Parser --> Import["ImportPlanCommand<br/>task entries"]
     Import --> Store["One task store"]
     Import -->|plan entries, touched tags| Intake["IRoadmapPlanIntake"]
@@ -77,7 +77,7 @@ flowchart LR
 cases and holds DTOs.**
 
 - **The text format is Work's published language.** `EntryTextParser` sits in
-  `Backlog.Modules.Work.Abstractions/Tasks`, beside the vocabulary (`TaskType`, `Priority`,
+  `Backlog.Modules.Work.Contracts/Tasks`, beside the vocabulary (`TaskType`, `Priority`,
   `TaskStatus`) and the DTOs a caller gets instead of the aggregate. It is text in, text out,
   with no aggregate in reach; the half that touches the aggregate lives in the module.
 - **This deliberately places a parser in a contracts project.** Inherited ADR 0003 reserves
@@ -178,7 +178,7 @@ ambiguity as `AmbiguousPlanTagDto`. **A
 
 One document may hold `plan` and task entries. Import persists the task entries **first**, by
 §2, then hands the `plan` entries and the distinct `+` tags its task entries carried to
-`IRoadmapPlanIntake` (`Backlog.Modules.Work.Abstractions/Tasks/Services`). `RoadmapPlanIntake`
+`IRoadmapPlanIntake` (`Backlog.Modules.Work.Contracts/Tasks/Services`). `RoadmapPlanIntake`
 lifts the sigil and calls the plan's `ImportPlanItems` command, which creates or updates one item
 per `plan` entry, re-places the import-placed items whose tag the tasks touched, and on request
 creates an item for a touched tag that has none
@@ -206,7 +206,7 @@ from the gathered effort, the person's pace and the working week (§9)
   device.
 - **An item under several repositories is laid out as one part per repository**, each at its
   own repository's pace after what it waits on; the item ends at the latest part end.
-  `RoadmapItemParts` and `RoadmapProjection` in `Backlog.Modules.Work.Abstractions/Plans` do it,
+  `RoadmapItemParts` and `RoadmapProjection` in `Backlog.Modules.Work.Contracts/Plans` do it,
   and every reader of an effort window goes through them.
 - **A placement goes through `RoadmapPlan.PlaceByImport`**, and the import result carries each
   moved window as a `RoadmapItemScheduledDto`, the previous window included. No event is
@@ -286,7 +286,7 @@ A begun head shows the person's actual hours:
 [Working Stretches](../../domain/work/domain.md#working-stretch) built from their own human turns
 in agent sessions, never agent-active time. Sessions reads each session's human-turn instants
 from the transcript and carries them in the replicated activity record (ADR 0087), instants only.
-Work reads them through `IRoadmapActualHours` in `Backlog.Modules.Work.Abstractions`, answered by
+Work reads them through `IRoadmapActualHours` in `Backlog.Modules.Work.Contracts`, answered by
 `RoadmapActualHours` in the module (`Backlog.Modules.Work/Plans`) over Sessions' activity source. When the read fails, a begun head shows nothing, never the planned
 hours. The Insights "Hours worked" part splits the same stretches by
 [office hours](../../domain/insights/domain.md#office-hours) through a port of its own. Both are
@@ -310,7 +310,7 @@ backs a `ProjectionRef`, so a pushed task never returns as a second one.
 ```meta
 ```
 
-The port sits in `Backlog.Modules.Work.Abstractions/Tasks/Connectors`. A connector supplies a
+The port sits in `Backlog.Modules.Work.Contracts/Tasks/Connectors`. A connector supplies a
 descriptor (id, name, icon, colour token), its targets and a list to pick them from, `FetchAsync`
 (every open item plus those closed since a stamp, normalised to a `SourceItem`), a recognised
 failure as `TaskConnectorFetchException` with its kind, `CompleteAsync`, a display key, a

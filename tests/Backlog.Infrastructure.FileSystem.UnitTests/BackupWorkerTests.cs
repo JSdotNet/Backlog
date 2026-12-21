@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.SharedKernel.Changes;
 using Microsoft.Data.Sqlite;

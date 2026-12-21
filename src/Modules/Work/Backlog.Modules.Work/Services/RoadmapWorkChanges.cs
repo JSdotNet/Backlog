@@ -1,5 +1,5 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Tasks;
 using Backlog.SharedKernel.Handlers;
 

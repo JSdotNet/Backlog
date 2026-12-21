@@ -111,6 +111,36 @@ internal static class Repository
             });
         });
 
+    /// <summary>
+    /// The modules whose contract project is <c>Backlog.Modules.&lt;Module&gt;.Contracts</c>
+    /// (local ADR 0085 §7). Every other module still publishes
+    /// <c>Backlog.Modules.&lt;Module&gt;.Abstractions</c>.
+    ///
+    /// <para>A module's rename step adds it here in the same change that renames its
+    /// <c>.Abstractions</c> project, folder and namespace to <c>.Contracts</c>, as plan entry
+    /// <c>pilot-work-contracts</c> did for Work. When every module is listed, the
+    /// <c>.Abstractions</c> suffix goes from <see cref="ContractSuffixes"/>.</para>
+    /// </summary>
+    public static IReadOnlySet<string> ContractsModules { get; } =
+        new HashSet<string>(StringComparer.Ordinal) { "Work" };
+
+    /// <summary>The suffixes a module's one contract project ends in: <c>.Contracts</c>, the name
+    /// of local ADR 0085 §7, and <c>.Abstractions</c>, which the modules not in
+    /// <see cref="ContractsModules"/> still carry. A <c>.Contracts.*</c> project, such as
+    /// <c>Backlog.Modules.Devbook.Contracts.Database</c>, is a further surface and not this.</summary>
+    public static IReadOnlyList<string> ContractSuffixes { get; } = [".Contracts", ".Abstractions"];
+
+    /// <summary>Whether <paramref name="projectName"/> is a module's contract project: it ends in
+    /// one of <see cref="ContractSuffixes"/>.</summary>
+    public static bool IsContractProject(string projectName) =>
+        ContractSuffixes.Any(suffix => projectName.EndsWith(suffix, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The name of the contract project <paramref name="module"/>
+    /// (<c>Backlog.Modules.&lt;Module&gt;</c>) publishes: <c>.Contracts</c> for a module in
+    /// <see cref="ContractsModules"/>, else <c>.Abstractions</c>.</summary>
+    public static string ContractProjectOf(string module) =>
+        module + (ContractsModules.Contains(module["Backlog.Modules.".Length..]) ? ".Contracts" : ".Abstractions");
+
     /// <summary>A presentation assembly: it renders one area's screens rather
     /// than owning a decision.</summary>
     public static bool IsUserInterface(FileInfo project) =>

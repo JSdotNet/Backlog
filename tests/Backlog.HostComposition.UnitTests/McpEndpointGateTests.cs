@@ -14,7 +14,7 @@ using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sessions.Adapters.Mcp;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Mcp;
 using Backlog.Modules.Work.Plans.Mcp;
 using Backlog.Modules.Work.Tasks.Mcp;

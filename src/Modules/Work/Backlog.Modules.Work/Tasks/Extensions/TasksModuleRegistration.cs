@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks.Features.ChangeStatus;
 using Backlog.Modules.Work.Tasks.Features.CountTasks;
 using Backlog.Modules.Work.Tasks.Features.CreateTaskIfAbsent;
@@ -19,7 +19,7 @@ using Backlog.Modules.Work.Tasks.Features.SetDevbookReferences;
 using Backlog.Modules.Work.Tasks.Features.SetPlannedHours;
 using Backlog.Modules.Work.Tasks.Features.SetTaskDue;
 using Backlog.Modules.Work.Tasks.Features.UnlinkTaskFromIssue;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;

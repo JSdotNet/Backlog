@@ -5,7 +5,7 @@ using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Work.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Repositories.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 using Backlog.Modules.Repositories.Adapters.FileSystem;
@@ -643,7 +643,7 @@ public sealed class GitHubPushFlowTests : IDisposable
         var saving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         calls.Before = name =>
         {
-            if (name == nameof(Backlog.Modules.Work.Abstractions.Tasks.Services.ITaskItems.SaveFromTextAsync)) saving.TrySetResult();
+            if (name == nameof(Backlog.Modules.Work.Contracts.Tasks.Services.ITaskItems.SaveFromTextAsync)) saving.TrySetResult();
         };
         var hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         calls.HoldSaves = hold;
@@ -2072,7 +2072,7 @@ public sealed class GitHubPushFlowTests : IDisposable
 
     /// <summary>Types <paramref name="prose"/> as the entry's body through the detail
     /// pane's markdown block and lets its debounced save land.</summary>
-    private static async Task TypeBodyAndLetItSaveAsync(Harness harness, FakeTimeProvider clock, Backlog.Modules.Work.Abstractions.Tasks.Services.ITaskItems entries, Guid id, string prose)
+    private static async Task TypeBodyAndLetItSaveAsync(Harness harness, FakeTimeProvider clock, Backlog.Modules.Work.Contracts.Tasks.Services.ITaskItems entries, Guid id, string prose)
     {
         var row = harness.State.Rows.Single(r => r.Id == id);
         harness.State.ChangeBody(row, $"Do it. {prose}\n\n## Step one\n`task` `!in-progress`\n");

@@ -2,7 +2,7 @@ using System.Text;
 using System.Text.Json;
 
 using Backlog.Desktop.UI.Mcp;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Tests;
 
 namespace Backlog.Desktop.UI.UnitTests;

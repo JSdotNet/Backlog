@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 using ModelContextProtocol;
 

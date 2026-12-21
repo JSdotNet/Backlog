@@ -54,7 +54,7 @@
     <!-- Work's published surface, for IDevbookReferenceResolver: Work asks what a
          task's Devbook references point at, and this adapter answers from the
          devbook. -->
-    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
     <!-- Notifications' published surface, for the remark join in Remarks/: Devbook
          owns the remark subject, so it tells Notifications when a remark alert is
          raised and ended (.devbook/domain/notifications/context.md). -->

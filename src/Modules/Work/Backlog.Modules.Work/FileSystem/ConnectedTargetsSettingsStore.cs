@@ -1,7 +1,7 @@
 using System.Text.Json;
 
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 using Backlog.SharedKernel.Storage;
 
 namespace Backlog.Modules.Work.FileSystem;

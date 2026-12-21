@@ -30,7 +30,7 @@
          ADR 0085 §11, decision Q1): the phone reads the goals, the stand-up and the task entries
          in Work's own shapes (GoalsDocuments, ImpedimentEditDto, EntryTextParser), and Sync's
          adapters no longer see Work. -->
-    <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
     <!-- Notifications' published surface, named for the same reason (decision Q1): the phone
          reads a pushed notification as the owner's snapshot (NotificationSnapshot, AnswerSpec,
          NotificationState, OwnerPresence) inside Sync's envelope, NotificationPayload<T>. -->

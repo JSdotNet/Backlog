@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-using Backlog.Modules.Work.Abstractions.Plans;
+using Backlog.Modules.Work.Contracts.Plans;
 using Backlog.Modules.Work.Plans.Domain;
 
 using Backlog.Infrastructure.Sqlite;

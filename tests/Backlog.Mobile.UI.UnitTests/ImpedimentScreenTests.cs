@@ -1,6 +1,6 @@
 using Backlog.Mobile.UI.Goals;
 using Backlog.Mobile.UI.Outbox;
-using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Contracts.Goals;
 
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Time.Testing;
@@ -373,7 +373,7 @@ public sealed class ImpedimentScreenTests
     }
 
     /// <summary>The impediment edits waiting in the outbox, as the documents they travel as.</summary>
-    private static List<Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects.ImpedimentEditDto> Edits(ShellHost host) =>
+    private static List<Backlog.Modules.Work.Contracts.Goals.DataTransferObjects.ImpedimentEditDto> Edits(ShellHost host) =>
     [
         .. host.Outbox.Entries
             .Where(entry => entry.Kind == ImpedimentEditOutboxKind.Token)

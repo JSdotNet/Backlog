@@ -2,7 +2,7 @@ using Backlog.Modules.Work.Goals.Storage;
 using Backlog.Modules.Work.UnitTests.Plans.Storage;
 using Backlog.Modules.Work.UnitTests.Storage;
 using Backlog.Modules.Work.UnitTests.Tasks.Storage;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Goals.Domain;
 
@@ -131,7 +131,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
         Assert.DoesNotContain("rank", (await _repository.ReadAsync(unplaced.Id.Value, Cancellation))!.Content, StringComparison.Ordinal);
 
         // And the phone, which reads the same document, reads the same rank.
-        Assert.Equal(1234, Modules.Work.Abstractions.Goals.GoalsDocuments.ReadGoal(placedContent, placed.Id.Value)!.Rank);
+        Assert.Equal(1234, Modules.Work.Contracts.Goals.GoalsDocuments.ReadGoal(placedContent, placed.Id.Value)!.Rank);
     }
 
     /// <summary>Goals list in the person's order: by rank where placed, by when they were set
@@ -169,7 +169,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
 
         Assert.Equal(
             ["U", "B", "A"],
-            Modules.Work.Abstractions.Goals.GoalOrder.Sort(
+            Modules.Work.Contracts.Goals.GoalOrder.Sort(
                 listed.Select(goal => goal.Id == moved.Id ? moved : goal),
                 goal => goal.Rank,
                 goal => goal.CreatedAt,
@@ -583,7 +583,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
         await _repository.SaveAsync(goal, goal.Version, Cancellation);
 
         var stored = Assert.Single(await _repository.ReadAllAsync(Cancellation));
-        var read = Modules.Work.Abstractions.Goals.GoalsDocuments.ReadGoal(stored.Content, goal.Id.Value);
+        var read = Modules.Work.Contracts.Goals.GoalsDocuments.ReadGoal(stored.Content, goal.Id.Value);
 
         Assert.NotNull(read);
         Assert.False(read.Deleted);
@@ -596,7 +596,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
         await _repository.DeleteAsync(goal.Id, Cancellation);
 
         var tombstone = Assert.Single(await _repository.ReadAllAsync(Cancellation));
-        Assert.True(Modules.Work.Abstractions.Goals.GoalsDocuments.ReadGoal(tombstone.Content, goal.Id.Value)!.Deleted);
+        Assert.True(Modules.Work.Contracts.Goals.GoalsDocuments.ReadGoal(tombstone.Content, goal.Id.Value)!.Deleted);
     }
 
     public void Dispose()

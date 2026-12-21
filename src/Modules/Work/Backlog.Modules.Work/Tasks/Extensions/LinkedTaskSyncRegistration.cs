@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
+using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 using Backlog.Modules.Work.Tasks.Features.CompleteLinkedTask;
 using Backlog.Modules.Work.Tasks.Features.DeleteDisconnectedLinkedTasks;
 using Backlog.Modules.Work.Tasks.Features.RestoreDeletedLinkedTasks;

@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.SpecManager.Api;
 using Backlog.Modules.Work.SpecManager.OAuth;
-using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
+using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 
 using Microsoft.Extensions.Time.Testing;
 

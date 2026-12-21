@@ -1,5 +1,5 @@
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using JSdotNet.Domain.Testing;
 
 namespace Backlog.Modules.Work.UnitTests.Goals.Rules;

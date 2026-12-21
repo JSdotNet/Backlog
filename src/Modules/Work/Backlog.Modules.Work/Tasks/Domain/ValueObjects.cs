@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.SharedKernel;
 using JSdotNet.Domain.Rules;
 
@@ -145,7 +145,7 @@ public sealed record PlannedHoursBlock
     public static PlannedHoursBlock? TryCreate(DateOnly on, decimal hours)
     {
         var kept = Quarters(hours);
-        // The rule sits in Abstractions, where the editor's planned-hours form asks it too.
+        // The rule sits in Contracts, where the editor's planned-hours form asks it too.
         return PlannedHoursRules.WithinADay.Check(kept) ? new PlannedHoursBlock(on, kept) : null;
     }
 

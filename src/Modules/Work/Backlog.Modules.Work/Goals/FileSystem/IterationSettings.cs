@@ -1,5 +1,5 @@
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Work.Goals.FileSystem;

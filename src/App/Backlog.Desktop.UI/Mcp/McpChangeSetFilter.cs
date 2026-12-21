@@ -1,8 +1,8 @@
 using System.Security.Claims;
 using System.Text.Json;
 
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel.Changes;
 
 using Microsoft.Extensions.DependencyInjection;

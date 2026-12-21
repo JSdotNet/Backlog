@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.UI.Components.Goals;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;

@@ -885,8 +885,8 @@ public sealed class HomeRepositoryScopeTests
         File.WriteAllText(Path.Combine(work, "scenarios.md"),
             "# Scenarios\n\n```meta\ntype: scenarios\n```\n\n## Plan the week\n\n```meta\ntype: scenario\n```\n\nA planner fills the board.\n\n"
             + "### The board is filled\n- **Given** an empty board\n\n### A card is opened\n- **When** I open a card\n\n### The card is moved\n- **When** I move the card\n");
-        static Backlog.Modules.Work.Abstractions.Tasks.Services.ScenarioPartEvidence Part(string anchor, string title) =>
-            new($"{Page}#{anchor}", Page, "Plan the week", "scenarios", anchor, title, Backlog.Modules.Work.Abstractions.Tasks.Services.ScenarioPartState.NeverRun, null);
+        static Backlog.Modules.Work.Contracts.Tasks.Services.ScenarioPartEvidence Part(string anchor, string title) =>
+            new($"{Page}#{anchor}", Page, "Plan the week", "scenarios", anchor, title, Backlog.Modules.Work.Contracts.Tasks.Services.ScenarioPartState.NeverRun, null);
         var devbook = new FakeDevbookReferenceResolver().Scenario(
             Page,
             "Plan the week",
@@ -947,9 +947,9 @@ public sealed class HomeRepositoryScopeTests
         var devbook = new FakeDevbookReferenceResolver().Scenario(
             Part,
             "A card is opened",
-            new Backlog.Modules.Work.Abstractions.Tasks.Services.ScenarioPartEvidence(
+            new Backlog.Modules.Work.Contracts.Tasks.Services.ScenarioPartEvidence(
                 Part, Page, "Plan the week", "scenarios", "a-card-is-opened", "A card is opened",
-                Backlog.Modules.Work.Abstractions.Tasks.Services.ScenarioPartState.NeverRun, null));
+                Backlog.Modules.Work.Contracts.Tasks.Services.ScenarioPartState.NeverRun, null));
         using var harness = CreateHarness(
             configureRepositories: settings => Assert.IsType<Ok>(settings.SetCloneDirectory("backlog", clone.Path).Value),
             devbookReferences: devbook);
@@ -2067,7 +2067,7 @@ public sealed class HomeRepositoryScopeTests
         string? repositoriesText = null,
         IBrainSettings? brain = null,
         bool composeBrain = false,
-        Backlog.Modules.Work.Abstractions.Tasks.Services.IDevbookReferenceResolver? devbookReferences = null)
+        Backlog.Modules.Work.Contracts.Tasks.Services.IDevbookReferenceResolver? devbookReferences = null)
     {
         var temp = new TemporaryDirectory("backlog-repository-scope-tests");
         var root = temp.Path;

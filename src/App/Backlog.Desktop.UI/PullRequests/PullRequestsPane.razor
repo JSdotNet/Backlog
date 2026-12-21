@@ -11,8 +11,8 @@
 @using PullRequestReference = Backlog.Modules.Repositories.Abstractions.DataTransferObjects.PullRequestReference
 @* Which task a pull request belongs to is Work's answer (local ADR 0102, V8), asked
    in Work's own words; the shell hands the question on. *@
-@using PullRequestTaskQuestion = Backlog.Modules.Work.Abstractions.Tasks.Services.PullRequestTaskQuestion
-@using TaskIssueReference = Backlog.Modules.Work.Abstractions.Tasks.Services.TaskIssueReference
+@using PullRequestTaskQuestion = Backlog.Modules.Work.Contracts.Tasks.Services.PullRequestTaskQuestion
+@using TaskIssueReference = Backlog.Modules.Work.Contracts.Tasks.Services.TaskIssueReference
 @using Backlog.SharedKernel
 @inject IServiceProvider Services
 @inject IJSRuntime JS
