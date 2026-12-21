@@ -42,7 +42,7 @@ public sealed partial class GitHubSettingsStore
     /// the replication port forwards as its own <c>Changed</c>; never for a copy taken
     /// from another device or a write that changed neither document. Internal, like
     /// <see cref="ReadReplica"/> and <see cref="ApplyReplica"/>: the replication door in
-    /// Repositories' adapters is their one caller, so nothing writes a copy past the port.
+    /// Repositories' Sync/ folder is their one caller, so nothing writes a copy past the port.
     /// </summary>
     internal event Action? SharedDocumentChanged;
 

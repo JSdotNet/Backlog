@@ -14,6 +14,7 @@ namespace Backlog.Modules.Repositories;
 /// </summary>
 public static class ListRepositories
 {
+    /// <summary>Every configured repository; the tool takes no argument.</summary>
     public sealed record Query;
 
     /// <summary>The answer of <c>list_repositories</c>.</summary>

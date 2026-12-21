@@ -212,7 +212,7 @@ graph TB
       DevbookDb["Modules.Devbook.Contracts.Database\n(devbook database reader)"]
       SyncClient["Modules.Sync.Adapters\n(Sync Client, optional)"]
       FactoryInfra["Modules.Factory.Adapters\n(factory-configurations (cache, drafts),\nfactory-autonomy, factory-runs,\nfactory-ship, factory-merge-queue\nfolders, autonomy exchange,\nsequencer MCP tools, ship watch)"]
-      CaptureInfra["Modules.Capture.Adapters\n(YouTube, Website / Feeds, Import\n→ InboxCaptureDelivery)"]
+      CaptureInfra["Modules.Capture adapter folders\n(YouTube, Website / Feeds, Import\n→ InboxCaptureDelivery)"]
     end
 
     subgraph "Technology (Backlog.Infrastructure.*)"
@@ -263,8 +263,8 @@ graph TB
   Inbox --> Sqlite
   Inbox -->|"IInboxBacklogTarget (Backlog.Modules.Inbox/FileSystem)\nover the Tasks handlers"| Work
   Insights -->|"spend sources (Insights.Adapters)"| Claude
-  RepoMgmt -->|"IPullRequestSource, IRegisteredRepositories\n(Repositories.Adapters)"| GitHubInfra
-  RepoMgmt -->|"ISettledPullRequestStore\n(Repositories.Adapters)"| FileSystem
+  RepoMgmt -->|"IPullRequestSource, IRegisteredRepositories\n(Repositories GitHub/)"| GitHubInfra
+  RepoMgmt -->|"ISettledPullRequestStore\n(Repositories FileSystem/)"| FileSystem
 
   Events --> Sqlite
   Events -->|"IEventTaskTarget (Events.Adapters)"| Work
@@ -337,14 +337,14 @@ flowchart LR
 - **The composing groups** only combine calls. `LinkSession`'s tool writes the entry through Work and tells Sessions' request queue a session picked it up. `DecisionTools` and `SyncDirectionTools` answer Devbook's state, notes and directions for a repository resolved through Work. A rule either context holds stays there.
 - **Work's goal and impediment tools**, always listed, each the `Tool` of its own Goals use case: the goals' `list_goals`, `read_iterations`, `create_goal`, `update_goal`, `attach_to_goal`, `detach_from_goal` and `delete_goal`, and the impediments' `raise_impediment`, `set_impediment_state`, `link_to_impediment` and `unlink_from_impediment`.
 - **The Brain** is a `#brain` scope on `DevbookTools`, read through Devbook's personal source. Its own two tools, `capture_note` and `list_brain_reviews`, are `BrainTools` in the Brain's adapters, so the Devbook names no Brain concept (local ADR 0092 §8).
-- **Repositories' group** is `RepositoryTools` (`list_repositories`) in its adapters: each configured repository's owner/name, alias, local clone folder and archived flag, never a token. It serves `backlog-herdr` mods installed before 0.55.0 (local ADR 0093 §11); later ones keep their own repository list in herdr's app home.
+- **Repositories' group** is `ListRepositories.Tool` (`list_repositories`), a use case of the module over its `IRepositoryReads` port: each configured repository's owner/name, alias, local clone folder and archived flag, never a token. It serves `backlog-herdr` mods installed before 0.55.0 (local ADR 0093 §11); later ones keep their own repository list in herdr's app home.
 - **The contexts with no group** are Insights, Dev PC Management, Capture, Sync and Calendar. Every group that takes a `repository` argument resolves it through Work's `RepositoryScope` over `IRepositoryDirectory` and never registers one.
 
 **Work** is `Backlog.Modules.Work` and its `.Abstractions` (local ADR 0085 §1): the Task under `Backlog.Modules.Work.Tasks` and the Plan under `Backlog.Modules.Work.Plans`, each with its own slices and port. Where the two meet is the module's own, under `Backlog.Modules.Work.Services` and composed by `AddWorkJoins`. It holds the plan's tags in the task picker, Import's plan entries laid out on the plan, the shelf of imported plans, the finished work a measured pace counts, the task writes the plan hears, and the plan filter chip's queue. Its screens are `Backlog.Modules.Work.UI`: the Tasks pane under `Backlog.Modules.Work.UI.Tasks` and the Roadmap view under `Backlog.Modules.Work.UI.Roadmap`, which also carries the working week's settings page. `Backlog.Modules.Work/FileSystem/` keeps the joins with the world outside Work: a plan item's rollup of devbook chapters and Brain notes, a finished plan's project note, the pace file, and the roadmap's view choices. The rollup's and the actual hours' rules, `RoadmapItemRollupBuilder` and `RoadmapActualHours`, are the module's own, under `Backlog.Modules.Work/Plans` (local ADR 0085 §10).
 
 Module UI projects reference technology projects directly where a pane needs one: Work.UI and Devbook.UI reference Copilot and GitHub, and Devbook.UI references its own `Backlog.Modules.Devbook.Adapters` (local ADR 0089 §6). `ModuleBoundaryTests` permits a module UI to take an adapter and forbids another module's implementation. `PullRequestStateBoundaryTests` forbids a module UI calling a pull-request member of the GitHub adapter (local ADR 0102 §11).
 
-**Repositories** is `Backlog.Modules.Repositories` and its `.Abstractions`: the pull-request state of the registered repositories, with one status, one readiness verdict and one cache (local ADR 0102). It has no `.UI` project; the pull requests pane and session card stay in the shell and read `IPullRequests`. Its own `Backlog.Modules.Repositories.Adapters` answers its source ports under `GitHub/`, over `Backlog.Infrastructure.GitHub`, and keeps its settled pull requests under `FileSystem/`. Work translates its contract in its own adapter folders (local ADR 0085 §8): `ILinkedPullRequestStates` under `FileSystem/` for its tasks and, under `Goals/`, `IGoalPullRequestReader` for its goals. Work.UI keeps its GitHub reference for issues, settings and the registered repositories only.
+**Repositories** is `Backlog.Modules.Repositories` and its `.Contracts`: the pull-request state of the registered repositories, with one status, one readiness verdict and one cache (local ADR 0102). It has no `.UI` project; the pull requests pane and session card stay in the shell and read `IPullRequests`. Its use cases are one file each, built by the one `PullRequests` over its cache, the queries through `IPullRequestReads` (local ADR 0085 §6, §13). Its folded adapters (local ADR 0085 §8) answer its source ports under `GitHub/`, over `Backlog.Infrastructure.GitHub`, and keep its settled pull requests under `FileSystem/`. Work translates its contract in its own adapter folders (local ADR 0085 §8): `ILinkedPullRequestStates` under `FileSystem/` for its tasks and, under `Goals/`, `IGoalPullRequestReader` for its goals. Work.UI keeps its GitHub reference for issues, settings and the registered repositories only.
 
 **Work's goals** fold into Work's three projects under `Backlog.Modules.Work.Goals`, `Backlog.Modules.Work.Contracts.Goals` and `Backlog.Modules.Work.UI.Goals` (local ADR 0097 §1): the Goal and Impediment aggregates, the stand-up and the iteration. Their stores are the `work_goal` and `work_impediment` tables in `backlog.db`. A file from before the merge has its `goals_goals` and `goals_impediments` rows, or its older `progress_goals` and `progress_impediments` rows, copied over on first open (local ADRs 0085 §4 and 0097 §12).
 
@@ -473,7 +473,7 @@ On the desktop the Sync Client routes the task feed. `TaskFeedMerge` reduces a p
 
 The Sync Client also carries the capture path. `TaskFeedMerge` hands every `capture`-kind replica document to the Inbox's `IInboxIntake` before the task merge, and `TaskSyncSession` drains the Inbox's `IInboxCaptureOutbox` into the tasks push as tombstones. Both ports are optional constructor parameters, so a head without an inbox store, such as the phone, composes unchanged and leaves captures on the replica.
 
-`InboxCaptureDelivery` in `Backlog.Modules.Capture.Adapters/Inbox/` is a second caller of `IInboxIntake`: it answers the Capture module's `ICaptureDelivery` in-process when a source monitor (YouTube channel, website feed) finds a new entry. `IInboxIntake` is idempotent by id, so a second press of Capture is free and the delivery keeps no record of seen ids (`.devbook/arc42/08-crosscutting-concepts.md#strategic-rules`).
+`InboxCaptureDelivery` in `Backlog.Modules.Capture/Inbox/` is a second caller of `IInboxIntake`: it answers the Capture module's `ICaptureDelivery` in-process when a source monitor (YouTube channel, website feed) finds a new entry. `IInboxIntake` is idempotent by id, so a second press of Capture is free and the delivery keeps no record of seen ids (`.devbook/arc42/08-crosscutting-concepts.md#strategic-rules`).
 
 **The Settings screen** is the shell's: `Settings.razor` in `Backlog.Desktop.UI/Settings`, drawn in the component library's `SettingsFrame`. The frame holds:
 

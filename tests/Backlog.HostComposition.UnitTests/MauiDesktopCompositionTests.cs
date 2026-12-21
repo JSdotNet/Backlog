@@ -640,7 +640,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
     /// <summary>
     /// The two ports the head forwards to a registration of another project's
     /// (local ADR 0085 §8): Sync's GitHub settings replication, answered by
-    /// Repositories' adapters over the one settings store, and the devbook database
+    /// Repositories' Sync/ folder over the one settings store, and the devbook database
     /// refresher the Brain watches through, which must be the very refresher the
     /// Devbook panes rebuild with. The sync client takes the replication port as
     /// optional, so a head that dropped <c>AddRepositoriesSync()</c> would

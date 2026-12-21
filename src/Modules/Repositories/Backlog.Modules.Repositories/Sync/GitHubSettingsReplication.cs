@@ -11,7 +11,7 @@ namespace Backlog.Modules.Repositories.Sync;
 /// each one's own stamp (local ADR 0088 §6 and §7). A thin door: which copy wins is the store's, which alone
 /// knows which half of a repository is shared.
 /// <para>
-/// In Repositories' adapters, not Sync's, so the phone does not carry the GitHub assembly for a
+/// In Repositories' Sync/ folder, not Sync's module, so the phone does not carry the GitHub assembly for a
 /// port it never registers (local ADR 0085 §8 and §9).
 /// </para>
 /// </summary>

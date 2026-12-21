@@ -137,7 +137,7 @@ public class WebHarnessHostTests
 
     /// <summary>
     /// The desktop harness forwards the same two ports the MAUI head does: Sync's
-    /// GitHub settings replication over Repositories' adapters, and the devbook
+    /// GitHub settings replication over Repositories' Sync/ folder, and the devbook
     /// database refresher as the one the Devbook panes use. See
     /// <see cref="ForwardedPorts"/>.
     /// </summary>

@@ -28,7 +28,7 @@ It reads each registered repository's technologies, their ratings and approved v
 
 It holds each repository's named [environments](domain.md#environment), such as its local harness, development, staging, production and dashboards, each with a launch link. It also holds a [no-repository group](domain.md#no-repository-group) for a destination no repository owns ([Environment quick access](features.md#environment-quick-access)). Environment folded into this context, which was renamed Repositories from Repository Management (local [ADR 0085 §1](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts)). Environments are built: the module keeps their rules, `environments.json` keeps them per device beside `github.json`, and Settings → Repositories shows each repository's on its card and the no-repository group's on a card of its own. This context stores no credential for one, only where it is kept.
 
-Pull request state is built in this context's module, `Backlog.Modules.Repositories` (local ADR 0085 §1). Its `.Abstractions` project holds the contract every reader uses, and the rules every screen shares:
+Pull request state is built in this context's module, `Backlog.Modules.Repositories` (local ADR 0085 §1). Its `.Contracts` project holds the contract every reader uses, and the rules every screen shares:
 
 - the readiness verdict;
 - the stacks;
@@ -68,4 +68,55 @@ The flag is marked `DEV` in the feature catalog in `AppFeatures.cs`, the setting
 
 ## Over MCP
 
-This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). A tool's `repository` argument is resolved against the registered repositories and never registers one (local ADR 0093 §4).
+Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2).
+
+- `ListRepositories`, one use-case file with its nested `Tool`: `list_repositories`, always listed, under `work:read` (local ADR 0093 §11). It answers each configured repository's owner/name, alias, local clone folder and archived flag, in the registry's order, and never a token or an account.
+- A tool's `repository` argument is resolved against the registered repositories and never registers one (local ADR 0093 §4).
+
+## Interfaces
+
+- **The pull-request contract:** `IPullRequests` in `Backlog.Modules.Repositories.Contracts`, which the
+  pull requests pane, the session card, a task's row and side panel, Goals and the Factory read and
+  act through. It is the module's one written exception to "no façade" (local ADR 0085 §13): it owns
+  the one cache's lifetime, the kept statuses and the `Changed` event every reader redraws on (local
+  ADR 0102 §10).
+- **The source ports:** `IPullRequestSource`, `IRegisteredRepositories` and `ISettledPullRequestStore`
+  in `Repositories.Contracts`, answered under `GitHub/` and `FileSystem/`, with fallbacks for a host
+  without GitHub.
+- **The read ports:** `IPullRequestReads`, the one cache, which the open, merged and by-number
+  queries read through; and `IRepositoryReads`, the registry's rows `list_repositories` answers.
+
+## Structure
+
+| Project | Holds |
+| --- | --- |
+| `Backlog.Modules.Repositories.Contracts` | `IPullRequests`, the source ports, the pull request status, its verdict, stacks, merge offer and label filter as pure rules, and `RepositoriesFeatures` |
+| `Backlog.Modules.Repositories` | The use cases, the one cache, the environments' rules, and its adapters |
+
+Repositories takes the shape Work's Tasks pilot set
+([local ADR 0085 §6–§8](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)),
+as one area in the module's own namespace. A use case is one file at the module's root, a
+`public static class` holding its `Query` or `Command` and its `Handler`. The pull-request ones
+are built by the one `PullRequests` over its cache, not registered, so every reader shares one
+cache (local ADR 0102 §10); `ListRepositories` is registered in the handler pipeline. The module
+holds no aggregate: GitHub holds a pull request, so no domain event is raised, and
+`IPullRequests.Changed` stays the signal its readers listen to.
+
+```text
+Backlog.Modules.Repositories/
+├── ListOpenPullRequests.cs …  one file per use case: the three reads, the five commands,
+│   ListRepositories.cs         and list_repositories with its Tool
+├── IPullRequestReads.cs       the read ports
+├── IRepositoryReads.cs
+├── Services/                  PullRequestCache, PullRequests, the environments' rules, the fallbacks
+├── GitHub/                    the pull-request source, the registry, the environments file
+├── FileSystem/                the settled pull-request store and the environment console
+├── Sync/                      the answer to Sync's GitHub settings replication port
+├── Mcp/                       RepositoriesMcpTools
+└── Extensions/                AddRepositoriesModule() and AddRepositoriesAdapters()
+Backlog.Modules.Repositories.Contracts/
+├── PullRequestStacks.cs …     the pure rules every screen shares
+├── DataTransferObjects/       the pull request status and listings
+├── Environments/              the named environments' records
+└── Services/                  IPullRequests, IEnvironments and the source ports
+```

@@ -114,7 +114,7 @@ key: capture-sources.json
 scope: user
 default: every source off, with no targets
 related: [.devbook/domain/capture/features.md#run-capture-now, .devbook/domain/capture/requirements.md#run-capture-now, .devbook/domain/capture/features.md#youtube-monitor, .devbook/domain/capture/features.md#website-monitor, .devbook/domain/capture/features.md#event-page-monitor, .devbook/domain/capture/features.md#news-email-ingestion, .devbook/domain/capture/domain.md#capture-source, .devbook/domain/inbox/features.md#add-by-hand]
-tests: [unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.FileSystem.CaptureSourcesSettingsStoreTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.CaptureSourcesPanelTests, unit:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests]
+tests: [unit:dotnet:Backlog.Modules.Capture.UnitTests.FileSystem.CaptureSourcesSettingsStoreTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.CaptureSourcesPanelTests, unit:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureHandlerTests]
 ```
 
 This setting says which sources Capture watches and what each one is pointed at.
@@ -165,3 +165,46 @@ if it comes, is built in-product or run behind the
 ## Over MCP
 
 This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). `capture_to_inbox` is the [Inbox](../inbox/context.md#over-mcp)'s: an agent's capture lands as an Inbox Item.
+
+## Interfaces
+
+- **The run:** `RunCapture` in `Backlog.Modules.Capture.Contracts`, its `Command` (every enabled
+  source, or `RunCapture.Command.Import(path)` for one manifest) and its `Response`, sent to the
+  `RunCaptureHandler` the module registers; no façade stands in front of it. The Inbox's Capture
+  button and the Sources panel's import inject that handler. A run writes the Inbox as the system,
+  one change set per run; an import is the person's, unless the gesture opened one already.
+- **The source ports:** `ICaptureSourceAdapter`, one per source kind, and `ICaptureDelivery`,
+  where a capture goes, declared in the module and answered in its folders.
+- **The settings and the run log:** `ICaptureSourceSettings` and `ICaptureRunLog` in
+  `Capture.Contracts`, which the Sources panel reads and edits.
+
+## Structure
+
+| Project | Holds |
+| --- | --- |
+| `Backlog.Modules.Capture.Contracts` | `RunCapture`, the source settings and run log records and ports, and the source kinds |
+| `Backlog.Modules.Capture` | The run's handler, its ports, the capture ids, and its adapters |
+| `Backlog.Modules.Capture.UI` | The Sources panel behind the Inbox's Capture button |
+
+Capture takes the shape Work's Tasks pilot set
+([local ADR 0085 §6–§8](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)),
+as one area in the module's own namespace, with one use case: `RunCapture`, published, so its
+`RunCaptureHandler` sits at the module's root. It holds no aggregate, so it raises no domain
+event; the Inbox's own item event announces what a run filed.
+
+```text
+Backlog.Modules.Capture/
+├── RunCaptureHandler.cs    the one use case's handler
+├── Ports/                  ICaptureSourceAdapter and ICaptureDelivery
+├── Services/               the capture ids and the fallback source availability
+├── Feeds/ YouTube/ Website/ EventPages/ Import/
+│                           the source adapters over Backlog.Infrastructure.Web
+├── Events/                 the source availability over the Events area's flag
+├── Inbox/                  ICaptureDelivery over the Inbox's published intake
+├── FileSystem/             the source settings, the run log and the target ledger
+└── Extensions/             AddCaptureModule() and AddCaptureAdapters()
+Backlog.Modules.Capture.Contracts/
+├── RunCapture.cs           the published use case and its Response
+├── DataTransferObjects/    the source settings and run results
+└── Services/               ICaptureSourceSettings and ICaptureRunLog
+```

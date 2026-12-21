@@ -4,7 +4,7 @@
 !element backlog.desktop {
     brain = component "Brain" "The personal notes folder, read as a devbook beside the repositories." ".NET" "Core"
     calendar = component "Calendar" "The Calendar view, which owns no data and draws the Tasks, Plans and Events layers on its days." ".NET" "Composition"
-    capture = component "Capture" "Source monitors for YouTube channels, website feeds and import manifests, delivering into the inbox." ".NET" "Core"
+    capture = component "Capture" "Source monitors for YouTube channels, website feeds, event pages and import manifests, delivering into the inbox, with their web readers and workspace stores (local ADR 0085 §8)." ".NET" "Core"
     devPc = component "Dev PC Management" "The tools installed on this PC and their configuration." ".NET" "Supporting"
     devbook = component "Devbook" "Builds and reads the devbook database and draws the chapters, diagrams and C4 model." ".NET" "Core"
     events = component "Events" "Knowledge events and their series, the prep and harvest they file, and the Talk notes attached from the phone." ".NET" "Supporting"
@@ -12,7 +12,7 @@
     inbox = component "Inbox" "Triage of arriving items: classify, route, promote or discard, with their SQLite storage, MCP tools, note sync and the joins to Work, Events and the Brain (local ADR 0085 §8)." ".NET" "Core"
     insights = component "Insights" "Personal insight for one person: productivity, sessions, hours worked, usage and cost, and drift, read across the other contexts." ".NET" "Supporting"
     notifications = component "Notifications" "Notifications raised on any device, read and dismissed here." ".NET" "Generic"
-    repositories = component "Repositories" "Pull-request state of the registered repositories: status, readiness verdict, stacks, merge commands and one cache." ".NET" "Supporting"
+    repositories = component "Repositories" "Pull-request state of the registered repositories: status, readiness verdict, stacks, merge commands and one cache, with their GitHub adapters, the settled-fact store and the registry's settings sync (local ADR 0085 §8)." ".NET" "Supporting"
     sessions = component "Sessions" "The record of Claude and Copilot sessions on this PC." ".NET" "Supporting"
     sync = component "Sync" "Device pairing and the push and pull loops against the cloud service." ".NET" "Generic"
     work = component "Work" "Tasks, plans, goals and impediments (local ADRs 0085 §1, 0097): entries, sub-items and the entry text language, the Roadmap's planned work, and the Goals view and stand-up, with their SQLite storage, MCP tools, sync documents and the GitHub and spec-manager connectors (local ADR 0085 §8)." ".NET" "Core"

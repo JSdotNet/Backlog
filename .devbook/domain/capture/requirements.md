@@ -169,7 +169,7 @@ related: [.devbook/domain/capture/features.md#run-capture-now, .devbook/domain/c
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.The_first_look_at_a_target_delivers_its_newest_entries_and_passes_over_the_rest, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.A_later_run_delivers_only_what_the_target_added_since, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.Each_target_gets_its_own_first_look, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.A_target_that_gave_no_entries_has_not_had_its_first_look, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.The_first_look_takes_the_newest_by_date_whatever_order_the_feed_lists_them]
+tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureHandlerTests.The_first_look_at_a_target_delivers_its_newest_entries_and_passes_over_the_rest, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureHandlerTests.A_later_run_delivers_only_what_the_target_added_since, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureHandlerTests.Each_target_gets_its_own_first_look, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureHandlerTests.A_target_that_gave_no_entries_has_not_had_its_first_look, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureHandlerTests.The_first_look_takes_the_newest_by_date_whatever_order_the_feed_lists_them]
 ```
 
 The first look at a target SHALL deliver at most its five newest entries, taken in the source's own order where it gives no dates, and pass the rest over for good.
@@ -211,7 +211,7 @@ The first look at a target SHALL deliver at most its five newest entries, taken 
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.A_run_takes_at_most_twenty_new_entries_from_one_target]
+tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureHandlerTests.A_run_takes_at_most_twenty_new_entries_from_one_target]
 ```
 
 After a target's first look, a run SHALL deliver at most twenty of its new entries, newest first or in the source's own order where it gives no dates, and pass the rest over for good.
@@ -228,7 +228,7 @@ After a target's first look, a run SHALL deliver at most twenty of its new entri
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.An_adapter_that_throws_does_not_fail_the_run, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.A_delivery_that_throws_is_that_sources_line_and_keeps_the_count_delivered_before_it, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.An_enabled_source_with_no_adapter_reports_zero_new_items_and_says_so]
+tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureHandlerTests.An_adapter_that_throws_does_not_fail_the_run, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureHandlerTests.A_delivery_that_throws_is_that_sources_line_and_keeps_the_count_delivered_before_it, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureHandlerTests.An_enabled_source_with_no_adapter_reports_zero_new_items_and_says_so]
 ```
 
 A run SHALL go on past a source that fails or has no Source Adapter yet, say so on that source's own line, and still count what that source had delivered.
@@ -269,7 +269,7 @@ related: [.devbook/domain/capture/features.md#event-page-monitor, .devbook/domai
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.An_eventbrite_listing_watched_directly_is_read_from_its_own_structured_data, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Dotnet_friday_is_read_one_hop_away_on_its_eventbrite_listing, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Techorama_nl_is_read_from_the_dates_in_its_image_text, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Dotnet_friday_still_linking_its_passed_listing_is_read_on_to_the_next_date_in_its_text, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_passed_structured_event_on_the_page_is_read_past_to_its_registration_link]
+tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.EventPageAdapterTests.An_eventbrite_listing_watched_directly_is_read_from_its_own_structured_data, seam:dotnet:Backlog.Modules.Capture.UnitTests.EventPageAdapterTests.Dotnet_friday_is_read_one_hop_away_on_its_eventbrite_listing, seam:dotnet:Backlog.Modules.Capture.UnitTests.EventPageAdapterTests.Techorama_nl_is_read_from_the_dates_in_its_image_text, seam:dotnet:Backlog.Modules.Capture.UnitTests.EventPageAdapterTests.Dotnet_friday_still_linking_its_passed_listing_is_read_on_to_the_next_date_in_its_text, seam:dotnet:Backlog.Modules.Capture.UnitTests.EventPageAdapterTests.A_passed_structured_event_on_the_page_is_read_past_to_its_registration_link]
 ```
 
 The event page monitor SHALL take an edition's dates and place from the first step giving an edition not yet ended: a schema.org event on the page, one a registration link away, or a date in the page text.
@@ -303,7 +303,7 @@ The event page monitor SHALL take an edition's dates and place from the first st
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_dutch_page_is_read_like_an_english_one, unit:dotnet:Backlog.Infrastructure.Web.UnitTests.PageDatesTests.A_date_in_the_text_is_read, unit:dotnet:Backlog.Infrastructure.Web.UnitTests.PageDatesTests.A_month_is_known_by_its_first_three_letters_in_either_language]
+tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.EventPageAdapterTests.A_dutch_page_is_read_like_an_english_one, unit:dotnet:Backlog.Infrastructure.Web.UnitTests.PageDatesTests.A_date_in_the_text_is_read, unit:dotnet:Backlog.Infrastructure.Web.UnitTests.PageDatesTests.A_month_is_known_by_its_first_three_letters_in_either_language]
 ```
 
 The event page monitor SHALL read a date pattern whose month is written in English or in Dutch, in full or abbreviated.
@@ -318,7 +318,7 @@ The event page monitor SHALL read a date pattern whose month is written in Engli
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_page_with_no_date_arrives_with_its_link_only]
+tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.EventPageAdapterTests.A_page_with_no_date_arrives_with_its_link_only]
 ```
 
 The event page monitor SHALL deliver an item with the page's title and link and no dates when no step gives a date.
@@ -333,7 +333,7 @@ The event page monitor SHALL deliver an item with the page's title and link and 
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Techorama_be_still_showing_last_springs_edition_gives_no_entry, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Techorama_nl_after_its_edition_gives_no_entry_and_says_why, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Dotnet_friday_after_its_listed_edition_with_no_new_date_says_it_has_passed, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_failed_hop_after_a_passed_event_is_named_beside_it]
+tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.EventPageAdapterTests.Techorama_be_still_showing_last_springs_edition_gives_no_entry, seam:dotnet:Backlog.Modules.Capture.UnitTests.EventPageAdapterTests.Techorama_nl_after_its_edition_gives_no_entry_and_says_why, seam:dotnet:Backlog.Modules.Capture.UnitTests.EventPageAdapterTests.Dotnet_friday_after_its_listed_edition_with_no_new_date_says_it_has_passed, seam:dotnet:Backlog.Modules.Capture.UnitTests.EventPageAdapterTests.A_failed_hop_after_a_passed_event_is_named_beside_it]
 ```
 
 The event page monitor SHALL deliver no item for an edition whose end date is before today.
@@ -355,7 +355,7 @@ The event page monitor SHALL deliver no item for an edition whose end date is be
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.An_edition_keeps_its_id_across_runs_and_next_years_gets_its_own, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.Entries_the_receiving_side_already_holds_are_not_counted_as_new, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.Two_editions_in_the_same_year_and_place_are_told_apart_by_their_own_url, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_passed_edition_still_on_the_page_does_not_move_the_next_ones_id, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.The_edition_that_starts_first_keeps_the_plain_id_wherever_the_page_lists_it, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_later_edition_with_a_url_is_told_apart_from_a_first_one_without, seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.An_event_carried_twice_is_one_edition]
+tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.EventPageAdapterTests.An_edition_keeps_its_id_across_runs_and_next_years_gets_its_own, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureHandlerTests.Entries_the_receiving_side_already_holds_are_not_counted_as_new, seam:dotnet:Backlog.Modules.Capture.UnitTests.EventPageAdapterTests.Two_editions_in_the_same_year_and_place_are_told_apart_by_their_own_url, seam:dotnet:Backlog.Modules.Capture.UnitTests.EventPageAdapterTests.A_passed_edition_still_on_the_page_does_not_move_the_next_ones_id, seam:dotnet:Backlog.Modules.Capture.UnitTests.EventPageAdapterTests.The_edition_that_starts_first_keeps_the_plain_id_wherever_the_page_lists_it, seam:dotnet:Backlog.Modules.Capture.UnitTests.EventPageAdapterTests.A_later_edition_with_a_url_is_told_apart_from_a_first_one_without, seam:dotnet:Backlog.Modules.Capture.UnitTests.EventPageAdapterTests.An_event_carried_twice_is_one_edition]
 ```
 
 The event page monitor SHALL deliver each edition once, knowing it by its listing id or else by its page URL, year and place, plus its own URL when an earlier upcoming edition shares those.
@@ -391,7 +391,7 @@ The event page monitor SHALL deliver each edition once, knowing it by its listin
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_day_passing_reads_no_page_until_a_run_is_asked_for, integration:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.CaptureAdapterRegistrationTests.With_the_event_page_source_on_a_day_passes_without_a_read_until_a_run]
+tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.EventPageAdapterTests.A_day_passing_reads_no_page_until_a_run_is_asked_for, integration:dotnet:Backlog.Modules.Capture.UnitTests.CaptureAdapterRegistrationTests.With_the_event_page_source_on_a_day_passes_without_a_read_until_a_run]
 ```
 
 The event page monitor SHALL read its pages only when the person presses Run capture now.
@@ -406,7 +406,7 @@ The event page monitor SHALL read its pages only when the person presses Run cap
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventPageAdapterTests.A_run_reads_only_the_watched_page_and_its_hop_and_asks_no_ai_model]
+tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.EventPageAdapterTests.A_run_reads_only_the_watched_page_and_its_hop_and_asks_no_ai_model]
 ```
 
 The event page monitor SHALL read every page by its fixed rules and send no page to an AI model.
@@ -421,7 +421,7 @@ The event page monitor SHALL read every page by its fixed rules and send no page
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.A_source_that_is_not_offered_is_not_run_and_its_stored_choice_is_kept, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.EventsAreaSourceAvailabilityTests.The_event_page_is_offered_only_while_the_events_flag_is_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.CaptureSourcesPanelTests.The_event_page_source_is_not_listed_while_it_is_not_offered]
+tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureHandlerTests.A_source_that_is_not_offered_is_not_run_and_its_stored_choice_is_kept, unit:dotnet:Backlog.Modules.Capture.UnitTests.EventsAreaSourceAvailabilityTests.The_event_page_is_offered_only_while_the_events_flag_is_on, integration:dotnet:Backlog.Desktop.UI.UnitTests.CaptureSourcesPanelTests.The_event_page_source_is_not_listed_while_it_is_not_offered]
 ```
 
 The system SHALL neither list nor run the event page source while the `events` flag is off.
@@ -446,7 +446,7 @@ related: [.devbook/domain/capture/features.md#import-manifest, .devbook/arc42/ad
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.ReceiveCaptureTests.A_known_capture_is_not_refiled_by_a_second_import, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.An_imports_line_names_its_tool_and_counts_what_was_already_known, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.ImportManifestReaderTests.The_fallback_id_is_the_skills]
+tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.ReceiveCaptureTests.A_known_capture_is_not_refiled_by_a_second_import, seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureHandlerTests.An_imports_line_names_its_tool_and_counts_what_was_already_known, unit:dotnet:Backlog.Modules.Capture.UnitTests.ImportManifestReaderTests.The_fallback_id_is_the_skills]
 ```
 
 An import SHALL add only the manifest items whose tool and external id, or else title and capture time, are not already in the Inbox.
@@ -461,7 +461,7 @@ An import SHALL add only the manifest items whose tool and external id, or else 
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureCommandHandlerTests.An_import_is_taken_whole_however_many_items_it_holds]
+tests: [seam:dotnet:Backlog.Modules.Capture.UnitTests.RunCaptureHandlerTests.An_import_is_taken_whole_however_many_items_it_holds]
 ```
 
 One import SHALL add every readable manifest item that no earlier import brought in, however many there are.
@@ -477,7 +477,7 @@ One import SHALL add every readable manifest item that no earlier import brought
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.ImportManifestReaderTests.An_item_that_cannot_be_read_is_skipped_with_a_proofreading_note, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.ImportManifestReaderTests.A_broken_meta_fence_skips_that_item_and_says_which, integration:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.ImportFileAdapterTests.A_broken_item_is_a_note_and_the_rest_still_come]
+tests: [unit:dotnet:Backlog.Modules.Capture.UnitTests.ImportManifestReaderTests.An_item_that_cannot_be_read_is_skipped_with_a_proofreading_note, unit:dotnet:Backlog.Modules.Capture.UnitTests.ImportManifestReaderTests.A_broken_meta_fence_skips_that_item_and_says_which, integration:dotnet:Backlog.Modules.Capture.UnitTests.ImportFileAdapterTests.A_broken_item_is_a_note_and_the_rest_still_come]
 ```
 
 An import SHALL skip a manifest item it cannot read, name it with what to change in the run's line, and import the rest.

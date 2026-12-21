@@ -12,7 +12,7 @@ namespace Backlog.Modules.Repositories.UnitTests;
 /// </summary>
 public sealed class ListRepositoriesTests : IDisposable
 {
-    private readonly TemporaryDirectory _temp = new("backlog-repository-tools-tests");
+    private readonly TemporaryDirectory _temp = new("backlog-list-repositories-tests");
 
     public void Dispose() => _temp.Dispose();
 

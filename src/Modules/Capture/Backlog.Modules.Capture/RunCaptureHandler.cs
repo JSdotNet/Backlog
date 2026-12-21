@@ -43,9 +43,9 @@ public sealed class RunCaptureHandler(
     {
         ArgumentNullException.ThrowIfNull(command);
 
-        using var change = command.Only is null
-            ? ChangeContext.Begin(ChangeActor.System, "running capture")
-            : ChangeContext.BeginIfNone(ChangeActor.Person, "importing into the Inbox");
+        using var change = command.Only is { Kind: CaptureSourceKind.Import }
+            ? ChangeContext.BeginIfNone(ChangeActor.Person, "importing into the Inbox")
+            : ChangeContext.Begin(ChangeActor.System, "running capture");
 
         var results = new List<CaptureRunSourceResult>();
         IReadOnlyList<MonitoredSource> sources = command.Only is { } only

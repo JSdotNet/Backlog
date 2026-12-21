@@ -445,7 +445,7 @@ The system SHALL return an unarchived repository to every place it held while ac
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0088-what-rides-the-task-feed.md]
-tests: integration:dotnet:Backlog.Modules.Repositories.Adapters.UnitTests.Sync.GitHubSettingsReplicationTests.An_archive_and_its_unarchive_on_one_device_reach_the_other
+tests: integration:dotnet:Backlog.Modules.Repositories.UnitTests.Sync.GitHubSettingsReplicationTests.An_archive_and_its_unarchive_on_one_device_reach_the_other
 ```
 
 The system SHALL carry whether a repository is archived to every paired device with the repository registry.
