@@ -82,7 +82,7 @@ public sealed class StandUpSettingsTests : IDisposable
     public void Nothing_chosen_writes_no_key()
     {
         var store = new ShellNavigationStore(ShellPath);
-        store.SetToolsTab("tools");
+        store.SetLastSurface("Tools");
         store.Flush();
 
         var file = File.ReadAllText(ShellPath);
@@ -99,7 +99,7 @@ public sealed class StandUpSettingsTests : IDisposable
         File.WriteAllText(ShellPath, """{ "goalsIterationLength": "two-weeks", "goalsTwoWeekStart": "2026-10-05" }""");
 
         var store = new ShellNavigationStore(ShellPath);
-        store.SetToolsTab("tools");
+        store.SetLastSurface("Tools");
         store.Flush();
 
         var file = File.ReadAllText(ShellPath);

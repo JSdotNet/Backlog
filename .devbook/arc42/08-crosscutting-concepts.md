@@ -354,7 +354,7 @@ takes one.
 ## Shared Data Types
 
 ```meta
-related: [".devbook/arc42/12-glossary.md", ".devbook/domain/inbox/domain.md#inbox-item", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/brain/domain.md#knowledge-note", ".devbook/domain/dev-pc-management/domain.md#machine-registry", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/repositories/domain.md#repository-registry", ".devbook/domain/work/domain.md#roadmap-item-gathering"]
+related: [".devbook/arc42/12-glossary.md", ".devbook/domain/inbox/domain.md#inbox-item", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/brain/domain.md#knowledge-note", ".devbook/domain/sessions/domain.md#machine", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/repositories/domain.md#repository-registry", ".devbook/domain/work/domain.md#roadmap-item-gathering"]
 ```
 
 Each bounded context in `.devbook/domain` owns the shape, invariants, and lifecycle
@@ -367,7 +367,7 @@ boundaries, which makes them an architectural concern:
 | **TaskItem** (ubiquitous term: Task) | `.devbook/domain/work/domain.task.md#task` |
 | **KnowledgeNote** | `.devbook/domain/brain/domain.md#knowledge-note` |
 | **RoutingRule** | Not yet modeled in `.devbook/domain` — tracked in `.devbook/arc42/11-risks-and-technical-debt.md` |
-| **MachineRegistration** | `.devbook/domain/dev-pc-management/domain.md#machine-registry` |
+| **MachineRegistration** (ubiquitous term: Machine) | `.devbook/domain/sessions/domain.md#machine` |
 | **SessionLog** | `.devbook/domain/sessions/domain.session-log.md#session-log` |
 | **RepositoryRegistration** | `.devbook/domain/repositories/domain.md#repository-registry` |
 
@@ -402,7 +402,7 @@ related: [.devbook/arc42/05-building-block-view.md]
 | Work | `.devbook/domain/work/domain.plan.md#roadmap-tag` | Devbook |
 | Devbook | The devbook convention (local ADR 0016) and the [planning fields](../domain/devbook/domain.md#shared-value-objects) a chapter carries | Brain, Work |
 | Devbook | The devbook database of each registered repository, read through Devbook's reader (local ADR 0015) | Brain, read-only, for the [Lobes atlas](../domain/brain/features.md#lobes-atlas); Repositories, read-only, for [portfolio technology adoption](../domain/repositories/features.md#portfolio-technology-adoption) (not built) |
-| Dev PC Management | `Machine`, `MachineId` and `IMachineRegistry` in `Backlog.Modules.DevPc.Abstractions`, under `.devbook/domain/dev-pc-management/domain.md#machine` (local ADR 0073 §7) | Insights, for its machine filter |
+| Sessions | `Machine`, `MachineId` and `IMachineRegistry` in `Backlog.Modules.Sessions.Abstractions`, under `.devbook/domain/sessions/domain.md#machine` (local ADR 0073 §7) | Insights, for its machine filter; the desktop shell, for the key of Dev PC's per-PC folder |
 | Dev PC Management | `.devbook/domain/dev-pc-management/domain.md#machinestatuschanged`, `.devbook/domain/dev-pc-management/domain.md#complianceupdated` | Insights (not built) |
 | Repositories | The pull request contract (`.devbook/domain/repositories/domain.md#pull-request-status`, `.devbook/domain/repositories/domain.md#readiness-verdict`, `.devbook/domain/repositories/domain.md#merge-command`), through `IPullRequests` in `Backlog.Modules.Repositories.Abstractions` (local ADR 0042) | Work through adapters, Sessions through the shell |
 | Work | `ITaskLookup` in `Backlog.Modules.Work.Abstractions` (local ADR 0042 §9), from a session id or a pull request to its task | The desktop shell, for Repositories' and Sessions' screens |
@@ -465,9 +465,10 @@ related: [.devbook/arc42/05-building-block-view.md]
   that belongs to none. It stores no credential, only where one is kept.
 - `Sessions` is the single owner of the agent-session record. No other context
   models agent sessions.
-- `Sessions` publishes no domain event and owns no row of the
-  published-language table (it only uses Sync's replica protocol). Its
-  Dev PC Management and stalled-alert edges stay dashed. Two infrastructure adapters read it directly, as Customer/Supplier
+- `Sessions` publishes no domain event. Its one row of the published-language
+  table is the Machine and the machine list, which Insights reads in-process;
+  its records travel over Sync's replica protocol. Its stalled-alert edge
+  stays dashed. Two infrastructure adapters read it directly, as Customer/Supplier
   reads rather than published contracts:
   - for `Insights`, the
     [Session Log](../domain/sessions/domain.session-log.md#session-log);
@@ -497,16 +498,16 @@ related: [.devbook/arc42/05-building-block-view.md]
   form a cycle. The pull request activity history that the dashboard
   and `Insights` read is a different question and stays outside this rule.
 - A `Sessions` [Environment](../domain/sessions/domain.md#environment) is not an
-  [`Repositories` Environment](../domain/repositories/domain.md#environment), and not a
-  `Dev PC Management` [Machine](../domain/dev-pc-management/domain.md#machine). The two words
-  collide across three contexts and the concepts do not. Each context defines its
+  [`Repositories` Environment](../domain/repositories/domain.md#environment), and not the
+  [Machine](../domain/sessions/domain.md#machine) that Sessions also holds. The word
+  Environment collides across two contexts and the concepts do not. Each context defines its
   own under `## Ubiquitous Language` in its `domain.md`, and no aggregate holds
   another context's identity for it. The Sessions Environment's `EnvironmentId` is
   the product-wide device identity issued by the shared kernel
   (`.devbook/domain/work/domain.md#device`). No bounded context owns that identity.
-  `Dev PC Management` owns the Machine and builds it over the same identity (local
-  ADR 0073 §7), so an `EnvironmentId` names a Machine's `MachineId`, while Sessions
-  holds no Machine.
+  `Sessions` owns the Machine and builds it over the same identity (local
+  ADR 0073 §7), so an `EnvironmentId` names a Machine's `MachineId`.
+  `Dev PC Management` holds no Machine: the host hands it a key for the PC's own folder.
 - `Work`'s goals read each thing they name from its owner on every reading,
   Work's own task and plan included. A goal names them by these identities:
   - a task by its id;

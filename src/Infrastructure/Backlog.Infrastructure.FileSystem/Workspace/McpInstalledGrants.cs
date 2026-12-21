@@ -6,7 +6,7 @@ namespace Backlog.Infrastructure.FileSystem;
 /// </summary>
 /// <remarks>Decision: local ADR 0058 §3</remarks>
 /// <param name="Delivery">"Backlog delivery": the delivery-flow scopes, for a repository's
-/// <c>.mcp.json</c> registration and the user-scope one the Dev PC row installed.</param>
+/// <c>.mcp.json</c> registration and the user-scope one Settings › MCP server writes.</param>
 /// <param name="QuestionHook">"Question hook": <c>notify:ask</c>, for the <c>ask-backlog</c> hook.</param>
 /// <param name="Telemetry">"Telemetry": <c>telemetry:write</c>, for Claude Code's OpenTelemetry exporter.</param>
 /// <param name="Manager">"Manager": <c>sessions:dispatch</c>, <c>work:read</c> and <c>work:write</c>,

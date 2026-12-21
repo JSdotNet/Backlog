@@ -1,3 +1,4 @@
+using Backlog.Desktop.UI.Mcp;
 using Backlog.SharedKernel.Mcp;
 using Backlog.UI.Components.Buttons;
 using Backlog.UI.Components.Settings;
@@ -219,7 +220,7 @@ public sealed class McpServerSettingsPageTests
 
         var page = context.Render<McpServerSettingsPage>();
 
-        Assert.Equal(["MCP endpoint", "Agents", "Remote connector", "Activity", "In the background"], section.CardTitles!);
+        Assert.Equal(["MCP endpoint", "Claude registration", "Agents", "Remote connector", "Activity", "In the background"], section.CardTitles!);
         Assert.Equal(section.CardTitles!, page.FindAll(".settings-card__title").Select(title => title.TextContent.Trim()));
         Assert.Equal(SettingsGroup.Workspace, section.Group);
         Assert.Equal("MCP server", section.Title);
@@ -415,6 +416,10 @@ public sealed class McpServerSettingsPageTests
         public Uri? Endpoint => IsListening ? new Uri($"http://127.0.0.1:{Port}/mcp") : null;
 
         public string? CurrentToken { get; set; }
+
+        /// <summary>The command a registration's <c>headersHelper</c> is written with; null
+        /// while the app has made no delivery grant.</summary>
+        public string? HeadersHelper { get; set; }
 
         public int TokensMinted { get; private set; }
 

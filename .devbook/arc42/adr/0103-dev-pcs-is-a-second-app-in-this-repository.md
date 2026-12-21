@@ -1,7 +1,7 @@
 # ADR 0103: Dev PCs is a second app in this repository
 
 ```meta
-date: 2026-12-20
+date: 2026-12-21
 related: [".devbook/domain/dev-pc-management/context.md", ".devbook/domain/dev-pc-management/features.md", ".devbook/arc42/07-deployment-view.md#release", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md", ".devbook/arc42/adr/0062-repository-automation-stays-powershell-and-node.md"]
 c4-touches: [backlog.desktop.devPc, backlog.desktop.shell]
 ```
@@ -224,8 +224,8 @@ This record amends:
   kept by an architecture test; `Backlog.UI.Components` and the kernel types it uses as
   packages, or replaced; the same package name and signing certificate; and the last release
   here pointing its installer file at the new address, which is assumed and not yet tested.
-- **Backlog's own registration must reach the herdr accounts.** Today the app writes one Claude
-  settings file and the script handles herdr; Backlog's Settings takes that over.
+- **Backlog's own registration must reach the herdr accounts.** Settings › MCP server lists the
+  account folders on this PC and writes the registration into each.
 - **The domain chapters describe more than is built.** Until the plan lands, the setup run, the
   scripts, the MCP server and disk space are described in
   [Dev PC Management](../../domain/dev-pc-management/features.md) and not built.
@@ -237,4 +237,5 @@ This record amends:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | Built: the four ties in *Context* are cut. The Machine and the machine list are in Sessions (§9), Backlog registers its MCP server and question hooks from its own Settings, and the Dev PC adapters read a catalog path instead of `ITaskStore`. The pane's preferences are in `DevPCs\settings.json` (§5). The app itself is not built. | Plan `dev-pcs-app`, entry `cut-ties`: the modules must reference no other Backlog module before a second head can reuse them. |
 | 2026-12-20 | Proposed: Dev PCs becomes a second app in this repository, sets up the whole PC from one list in `.tools/`, runs its own MCP server, adds disk space later, and releases with Backlog; the Machine moves to Sessions; amends 0073 §7 and 0041 §4. | The Dev PCs app specification the person agreed on 20 December 2026 (plan `+dev-pcs-app`, entry `record-decision`). |

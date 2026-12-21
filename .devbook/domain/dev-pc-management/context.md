@@ -23,13 +23,15 @@ without Backlog. Inside it:
 The app reads the list from the `main` branch on GitHub, keeps the last copy it read for
 offline use, and edits it only in a local checkout a setting names. Its settings live in
 `%LOCALAPPDATA%\DevPCs\settings.json`, with the per-PC choices, the herdr account folders and
-the last run beside it, so it needs no machine identity. None of this is built yet beyond
-today's tools pane in Backlog, which leaves once Dev PCs has set up one PC and updated it once.
+the last run beside it, so it needs no machine identity. Only today's tools pane in Backlog is
+built. It keeps its open tab and host filter in that settings file, and the per-PC choices and
+last run still sit in the [PC folder](domain.md#pc-folder) beside the tool list. The pane leaves
+once Dev PCs has set up one PC and updated it once.
 
 Outside it:
 
 - Other PCs: wake, remote desktop and remote updates are left out (ADR 0103 §10).
-- The Machine and the machine list: [Sessions](../sessions/domain.session-log.md#session-log)
+- The Machine and the machine list: [Sessions](../sessions/domain.md#machine-registry)
   keeps them, since session records fill the list (local ADR 0073 §7, amended). "Which agent
   worked where" is a different question in a different language from "how is this PC
   configured", so nothing here holds session state.
@@ -69,7 +71,8 @@ on or off as its host has it. It takes every Copilot plugin with a source to
 install it from, every Claude plugin installed for the user (one entry for a
 plugin both hosts have), every Claude marketplace, and every MCP server
 registered with Claude or Claude Desktop. It leaves out applications, plugins
-installed for one project, and Copilot's own MCP servers. The web harness reads
+installed for one project, Copilot's own MCP servers, and Backlog's `backlog`
+server, which Backlog registers from its own Settings. The web harness reads
 no host's manifests, so there it writes the empty catalog and says so.
 
 The flag is on by default and marked `DEV`. The settings screen lists it

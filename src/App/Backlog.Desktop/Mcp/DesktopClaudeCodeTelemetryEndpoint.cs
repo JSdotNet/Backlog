@@ -1,7 +1,6 @@
 using Backlog.Desktop.UI.Extensions;
 using Backlog.Desktop.UI.Mcp;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 
 namespace Backlog.Desktop.Mcp;

@@ -2,8 +2,8 @@
 
   <!--
     The Insights context's UI: the full-screen surface, its eight parts and the Ask
-    AI source over what the pane shows. The machine filter reads Dev PCs' machine
-    registry, whose adapter lives in Backlog.Modules.DevPc.Adapters.
+    AI source over what the pane shows. The machine filter reads Sessions' machine
+    registry, whose adapter lives in Backlog.Modules.Sessions.Adapters.
 
     The provider adapters are not here. They live in Backlog.Modules.Insights.Adapters,
     one folder per technology, beside the joins that answer the assistant-session facts
@@ -12,7 +12,7 @@
     HTTP-backed mapping is not a screen's job.
 
     No infrastructure reference at all, then, and one sibling module's surface:
-    Dev PCs' Abstractions, for the Machine the filter offers.
+    Sessions' Abstractions, for the Machine the filter offers.
 
     The surface's own rules ship here too, in wwwroot/dashboard.css, served at
     _content/Backlog.Modules.Insights.UI/dashboard.css; every host that renders the
@@ -40,10 +40,11 @@
          derivations stay behind that line — the host wires them up, the parts do
          not see them. -->
     <ProjectReference Include="..\Backlog.Modules.Insights.Abstractions\Backlog.Modules.Insights.Abstractions.csproj" />
-    <!-- Dev PCs' published surface, for the Machine alone: Dev PCs owns it and
-         Insights reads it (Customer/Supplier, local ADR 0073 §7; .devbook/domain/context-map.md).
-         The registry's adapter is in Backlog.Modules.DevPc.Adapters. -->
-    <ProjectReference Include="..\..\DevPc\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
+    <!-- Sessions' published surface, for the Machine alone: Sessions owns it and
+         Insights reads it (Customer/Supplier, local ADR 0073 §7, local ADR 0103;
+         .devbook/domain/context-map.md). The registry's adapter is in
+         Backlog.Modules.Sessions.Adapters. -->
+    <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
   </ItemGroup>
 
 </Project>

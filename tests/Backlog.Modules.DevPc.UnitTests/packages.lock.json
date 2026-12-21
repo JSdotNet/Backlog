@@ -656,7 +656,6 @@
       "backlog.modules.devpc.abstractions": {
         "type": "Project",
         "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )"
         }
@@ -664,11 +663,8 @@
       "backlog.modules.devpc.adapters": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
           "Backlog.Modules.DevPc": "[1.0.0, )",
           "Backlog.Modules.DevPc.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )"
         }

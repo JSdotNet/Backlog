@@ -1,7 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Backlog.SharedKernel;
 
-namespace Backlog.Modules.DevPc.Abstractions;
+namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
 /// What a <see cref="Machine"/> is known by: the device identity Sync pairs on,
@@ -34,9 +34,9 @@ public readonly record struct MachineId(Guid Value)
 }
 
 /// <summary>
-/// One development PC, as Dev PC Management owns it (local ADR 0073 §7): built over
-/// Sync's device identity, so the box is the same machine to the tools pane, to
-/// Insights' filter and to a paired device.
+/// One machine sessions run on, as Sessions owns it (local ADR 0073 §7, local ADR 0103):
+/// built over Sync's device identity, so the box is the same machine to Insights' filter,
+/// to the tools pane's per-PC folder and to a paired device.
 /// </summary>
 /// <param name="Id">The identity that survives a rename. What anything kept per
 /// machine is keyed by.</param>
@@ -55,8 +55,8 @@ public sealed record Machine(MachineId Id, string Name)
 
 /// <summary>
 /// PORT — the machines this installation knows: this device, and every machine that has sent
-/// it a session record (.devbook/domain/dev-pc-management/domain.invariants.md#invariant-a-machine-is-known-by-its-device-identity).
-/// Answered outside every module, as it joins the kernel's device identity to Sessions' records.
+/// it a session record (.devbook/domain/sessions/domain.invariants.md#invariant-a-machine-is-known-by-its-device-identity).
+/// Answered by Sessions' adapters, which join the kernel's device identity to Sessions' records.
 /// </summary>
 public interface IMachineRegistry
 {

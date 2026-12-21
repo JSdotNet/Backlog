@@ -198,7 +198,7 @@ The system tools pane SHALL keep a revealed group's matching entries on show whe
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_tab_and_the_host_filter_are_remembered_on_this_machine
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_tab_and_the_host_filter_are_remembered_on_this_machine, integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.FileSystem.ToolsViewPreferencesTests.The_tab_and_the_host_filter_survive_a_new_instance_on_the_same_file]
 ```
 
 The system tools pane SHALL reopen on the tab and the host filter it was last left on, on the same machine.
@@ -208,6 +208,27 @@ The system tools pane SHALL reopen on the tab and the host filter it was last le
 - **Given** the reader left the pane on the Checklist tab with the Copilot filter
 - **When** the pane is opened again on this machine
 - **Then** it opens on the Checklist tab with the Copilot filter
+
+### Requirement: A settings file the pane cannot read is left as it is
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.FileSystem.ToolsViewPreferencesTests.A_file_it_cannot_read_is_left_byte_for_byte_and_the_choice_is_kept_for_this_run, integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.FileSystem.ToolsViewPreferencesTests.A_locked_file_is_left_as_it_is_and_the_choice_is_kept_for_this_run]
+```
+
+When this machine's settings file cannot be read, the system tools pane SHALL leave the file unchanged and keep the chosen tab and host filter only until the app closes.
+
+#### Scenario: Text that is not JSON
+
+- **Given** a settings file holding text that is not JSON
+- **When** the reader opens another tab
+- **Then** the file is unchanged
+
+#### Scenario: A locked file
+
+- **Given** a settings file another program holds locked
+- **When** the reader opens another tab
+- **Then** the file is unchanged with the choice kept until the app closes
 
 ### Requirement: The check line says when the catalog was last checked
 
@@ -735,7 +756,7 @@ The system tools pane SHALL leave every header and environment value out of a ca
 
 ```meta
 type: requirement
-tests: integration:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.What_was_left_out
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.What_was_left_out, integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolCatalogSeedTests.Backlogs_own_server_is_left_out_and_said_to_be_registered_from_settings]
 ```
 
 After creating a catalog from this machine, the system tools pane SHALL say what it left out.
@@ -745,6 +766,12 @@ After creating a catalog from this machine, the system tools pane SHALL say what
 - **Given** a plugin installed for one project only
 - **When** the reader creates the catalog from this machine
 - **Then** the pane says the project plugin was left out
+
+#### Scenario: Backlog's own server
+
+- **Given** the `backlog` MCP server registered with Claude
+- **When** the reader creates the catalog from this machine
+- **Then** the pane says Backlog registers that server from its Settings
 
 ## Tool list format
 

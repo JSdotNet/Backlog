@@ -473,7 +473,9 @@ related: [".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc4
 ```
 
 > Not built. The cloud service has no PC registry and no `/pc/wake` or
-> `/pc/heartbeat` route; the diagram is the intended flow.
+> `/pc/heartbeat` route. [ADR 0103](adr/0103-dev-pcs-is-a-second-app-in-this-repository.md#10-left-out)
+> leaves waking another PC out of Dev PCs, so nothing plans to build the flow drawn here.
+> The cloud's PC registry is not the machine list Sessions keeps from session records.
 
 ```mermaid
 sequenceDiagram
@@ -481,7 +483,7 @@ sequenceDiagram
     participant Desktop as Desktop App
     participant DevPC as Dev PC Management
     participant Cloud as Cloud Service
-    participant Registry as Machine Registry
+    participant Registry as Cloud PC Registry
     participant Target as Remote Desktop Agent
     participant Insights as Insights
 

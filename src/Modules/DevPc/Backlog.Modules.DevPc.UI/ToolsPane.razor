@@ -605,7 +605,7 @@
                 <TextField Label="URL"
                            Value="@_draftServerUrl"
                            ValueChanged="value => _draftServerUrl = value"
-                           HelpText="Where the server answers. ${BACKLOG_MCP_PORT} is filled in per machine, and ${BACKLOG_MCP_TOKEN} only where the debug escape hatch is on; nothing else is. Backlog itself takes a grant: register it from Settings, MCP server."
+                           HelpText="Where the server answers. A ${NAME:-default} placeholder takes the default it spells; nothing is read from the environment. Backlog itself is registered from its own Settings, MCP server."
                            ErrorMessage="@_draftCommandError"
                            TestId="tools-add-server-url" />
                 <TextArea Label="Headers"

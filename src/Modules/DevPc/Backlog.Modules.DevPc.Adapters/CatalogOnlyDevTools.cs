@@ -1,7 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Backlog.Modules.DevPc.Abstractions;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
 
 namespace Backlog.Modules.DevPc.Adapters;
 
@@ -40,14 +39,14 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
     /// spelling the desktop head uses for it.</summary>
     private const string DisabledStatus = "Disabled in config";
 
-    /// <summary>What an HTTP row says here instead of a port and a token: which
-    /// host can answer for the endpoint, since this one cannot. The pane splits
-    /// it off the status behind a middle dot, the way it does every other note a
-    /// row carries.</summary>
-    private const string EndpointResolvedInTheApp =
-        "The Backlog MCP endpoint is resolved in the desktop app, so nothing here expands or registers this row";
+    /// <summary>What an HTTP row says here: that nothing registers it on this host, since this
+    /// harness starts no processes. The pane splits it off the status behind a middle dot, the
+    /// way it does every other note a row carries.</summary>
+    private const string RegisteredOnlyInTheApp =
+        "This harness starts no processes, so nothing here registers this row";
 
-    private readonly ITaskStore _store;
+    /// <summary>The shared tool list, which the host works out (local ADR 0103).</summary>
+    private readonly string _catalogPath;
 
     /// <summary>What has been ticked this session, for the sample rows below.
     /// They are not in anybody's catalog, so the merge that carries a real row's
@@ -75,18 +74,19 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
     /// shape a browser test here could not tell from a broken one.</summary>
     private readonly HashSet<string> _removedCache = new(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>The machine whose per-PC folder this reads (local ADR 0073 §7).</summary>
-    private readonly Machine _machine;
+    /// <summary>The PC whose per-PC folder this reads (local ADR 0073 §7).</summary>
+    private readonly PcFolder _pc;
 
     /// <summary>The stamp of the list the last listing read, which the next write to it is held to.</summary>
     private string? _loadedStamp;
 
-    public CatalogOnlyDevTools(ITaskStore store, Machine machine)
+    public CatalogOnlyDevTools(string catalogPath, PcFolder pc)
     {
-        ArgumentNullException.ThrowIfNull(machine);
+        ArgumentException.ThrowIfNullOrWhiteSpace(catalogPath);
+        ArgumentNullException.ThrowIfNull(pc);
 
-        _store = store;
-        _machine = machine;
+        _catalogPath = catalogPath;
+        _pc = pc;
     }
 
     public async Task<DevToolCatalog> ListAsync(CancellationToken ct = default)
@@ -601,8 +601,8 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
     /// versions from the catalog; a command server's command line opposite the no-version dash;
     /// a dash on both sides for one with neither; an HTTP server's URL exactly as the catalog spells it.
     /// </summary>
-    /// <remarks>Placeholders stay unexpanded: this harness composes no <c>IMcpEndpointSource</c>, and
-    /// resolving <c>${BACKLOG_MCP_TOKEN}</c> would mint a credential from a development host.</remarks>
+    /// <remarks>Placeholders stay as the catalog spells them: this harness registers nothing, so
+    /// it has nothing to expand them for.</remarks>
     private static DevToolInfo McpServer(JsonNode node, DevToolMcpServer server)
     {
         var enabled = server.Enabled;
@@ -665,7 +665,7 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
         var note = !server.MechanismRecognised
             ? $"\"{server.DeclaredMechanism}\" is not a mechanism this build knows, so nothing runs for this row"
             : http
-                ? EndpointResolvedInTheApp
+                ? RegisteredOnlyInTheApp
                 : null;
 
         return new DevToolInfo(
@@ -758,7 +758,7 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
 
     private DevToolConfigurationPaths Paths =>
         DevToolConfiguration.AdoptLegacyPcFolder(
-            DevToolConfigurationPaths.FromStorageRoot(_store.RootDirectory, _machine));
+            DevToolConfigurationPaths.FromCatalogPath(_catalogPath, _pc));
 
     private static IEnumerable<JsonNode> GetArray(JsonNode root, string name) =>
         root[name]?.AsArray().Where(node => node is not null).Cast<JsonNode>() ?? [];

@@ -1,13 +1,14 @@
 using System.Text.Json.Nodes;
+using Backlog.Desktop.UI.Mcp;
 
-namespace Backlog.Modules.DevPc.Adapters.UnitTests;
+namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// The question relay's hooks in Claude's <c>settings.json</c> (local ADR 0041): merged beside
 /// what the person has, removed leaving everything else, and a rerun changing nothing. Every
 /// test writes a temp file; the real <c>~/.claude/settings.json</c> is never touched.
 /// </summary>
-public sealed class DevToolClaudeQuestionHooksTests : IDisposable
+public sealed class ClaudeQuestionHooksTests : IDisposable
 {
     private readonly TemporaryDirectory _temp = new("backlog-question-hooks");
 
@@ -45,7 +46,7 @@ public sealed class DevToolClaudeQuestionHooksTests : IDisposable
     {
         await WriteAsync(PersonalSettings);
 
-        var result = await DevToolClaudeQuestionHooks.ApplyAsync(SettingsPath, install: true, DebugScript, TestContext.Current.CancellationToken);
+        var result = await ClaudeQuestionHooks.ApplyAsync(SettingsPath, install: true, DebugScript, TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded, result.Message);
         var root = await ReadAsync();
@@ -56,7 +57,7 @@ public sealed class DevToolClaudeQuestionHooksTests : IDisposable
         Assert.Contains(Commands(hooks, "Stop"), c => c == "say done");
         Assert.Equal(["notify-send claude"], Commands(hooks, "Notification"));
 
-        foreach (var entry in DevToolClaudeQuestionHooks.Entries)
+        foreach (var entry in ClaudeQuestionHooks.Entries)
         {
             var group = hooks[entry.Event]!.AsArray().Single(g => g!["hooks"]!.AsArray().Any(h => h!["command"]!.GetValue<string>() == entry.Command(DebugScript)))!;
             Assert.Equal(entry.Matcher, group["matcher"]?.GetValue<string>());
@@ -79,7 +80,7 @@ public sealed class DevToolClaudeQuestionHooksTests : IDisposable
                 ("UserPromptSubmit", null, $"node \"{script}\" prompt", 10),
                 ("SessionEnd", null, $"node \"{script}\" end", 10)
             ],
-            DevToolClaudeQuestionHooks.Entries.Select(e => (e.Event, e.Matcher, e.Command(DebugScript), e.Timeout)));
+            ClaudeQuestionHooks.Entries.Select(e => (e.Event, e.Matcher, e.Command(DebugScript), e.Timeout)));
     }
 
     /// <summary>
@@ -91,7 +92,7 @@ public sealed class DevToolClaudeQuestionHooksTests : IDisposable
     [Fact]
     public void The_command_is_the_given_scripts_absolute_path_with_nothing_to_expand()
     {
-        var command = DevToolClaudeQuestionHooks.Entries[0].Command(DebugScript);
+        var command = ClaudeQuestionHooks.Entries[0].Command(DebugScript);
 
         Assert.Equal($"node \"{Slashed(DebugScript)}\" pre", command);
         Assert.Contains("/Backlog.Debug/hooks/ask-backlog.mjs", command, StringComparison.Ordinal);
@@ -109,7 +110,7 @@ public sealed class DevToolClaudeQuestionHooksTests : IDisposable
     [InlineData("\\hooks\\ask-backlog.mjs")]
     public void A_script_path_that_is_not_fully_qualified_is_refused(string scriptPath)
     {
-        Assert.Throws<ArgumentException>(() => DevToolClaudeQuestionHooks.Merge([], scriptPath));
+        Assert.Throws<ArgumentException>(() => ClaudeQuestionHooks.Merge([], scriptPath));
     }
 
     /// <summary>
@@ -121,24 +122,24 @@ public sealed class DevToolClaudeQuestionHooksTests : IDisposable
     public void Merge_rewrites_the_old_LOCALAPPDATA_form_in_place()
     {
         var root = new JsonObject();
-        DevToolClaudeQuestionHooks.Merge(root, DebugScript);
-        foreach (var entry in DevToolClaudeQuestionHooks.Entries)
+        ClaudeQuestionHooks.Merge(root, DebugScript);
+        foreach (var entry in ClaudeQuestionHooks.Entries)
         {
             root["hooks"]![entry.Event]![0]!["hooks"]![0]!["command"] = OldCommand(entry.Mode);
         }
 
         root["hooks"]!["Stop"]![0]!["hooks"]!.AsArray().Add(new JsonObject { ["type"] = "command", ["command"] = "say done" });
 
-        Assert.True(DevToolClaudeQuestionHooks.Merge(root, DebugScript));
+        Assert.True(ClaudeQuestionHooks.Merge(root, DebugScript));
 
         var hooks = root["hooks"]!.AsObject();
-        foreach (var entry in DevToolClaudeQuestionHooks.Entries)
+        foreach (var entry in ClaudeQuestionHooks.Entries)
         {
             Assert.Equal([entry.Command(DebugScript)], Commands(hooks, entry.Event).Where(c => c.Contains("ask-backlog.mjs", StringComparison.Ordinal)));
         }
 
         Assert.Contains("say done", Commands(hooks, "Stop"));
-        Assert.False(DevToolClaudeQuestionHooks.Merge(root, DebugScript));
+        Assert.False(ClaudeQuestionHooks.Merge(root, DebugScript));
     }
 
     /// <summary>The last build to install owns the hooks: a Debug install takes over the
@@ -147,13 +148,13 @@ public sealed class DevToolClaudeQuestionHooksTests : IDisposable
     public void Merge_takes_over_the_hooks_another_build_installed()
     {
         var root = new JsonObject();
-        DevToolClaudeQuestionHooks.Merge(root, ReleaseScript);
+        ClaudeQuestionHooks.Merge(root, ReleaseScript);
 
-        Assert.True(DevToolClaudeQuestionHooks.Merge(root, DebugScript));
-        Assert.Equal([DevToolClaudeQuestionHooks.Entries[0].Command(DebugScript)], Commands(root["hooks"]!.AsObject(), "PreToolUse"));
+        Assert.True(ClaudeQuestionHooks.Merge(root, DebugScript));
+        Assert.Equal([ClaudeQuestionHooks.Entries[0].Command(DebugScript)], Commands(root["hooks"]!.AsObject(), "PreToolUse"));
 
-        Assert.True(DevToolClaudeQuestionHooks.Merge(root, ReleaseScript));
-        Assert.Equal([DevToolClaudeQuestionHooks.Entries[0].Command(ReleaseScript)], Commands(root["hooks"]!.AsObject(), "PreToolUse"));
+        Assert.True(ClaudeQuestionHooks.Merge(root, ReleaseScript));
+        Assert.Equal([ClaudeQuestionHooks.Entries[0].Command(ReleaseScript)], Commands(root["hooks"]!.AsObject(), "PreToolUse"));
     }
 
     /// <summary>Two of ours for one event — both forms left side by side — become one.</summary>
@@ -161,15 +162,15 @@ public sealed class DevToolClaudeQuestionHooksTests : IDisposable
     public void Merge_leaves_one_of_ours_per_event()
     {
         var root = new JsonObject();
-        DevToolClaudeQuestionHooks.Merge(root, DebugScript);
+        ClaudeQuestionHooks.Merge(root, DebugScript);
         root["hooks"]!["Stop"]!.AsArray().Add(new JsonObject
         {
             ["hooks"] = new JsonArray(new JsonObject { ["type"] = "command", ["command"] = OldCommand("stop"), ["timeout"] = 10 })
         });
 
-        Assert.True(DevToolClaudeQuestionHooks.Merge(root, DebugScript));
+        Assert.True(ClaudeQuestionHooks.Merge(root, DebugScript));
 
-        Assert.Equal([DevToolClaudeQuestionHooks.Entries[2].Command(DebugScript)], Commands(root["hooks"]!.AsObject(), "Stop"));
+        Assert.Equal([ClaudeQuestionHooks.Entries[2].Command(DebugScript)], Commands(root["hooks"]!.AsObject(), "Stop"));
         Assert.Single(root["hooks"]!["Stop"]!.AsArray());
     }
 
@@ -193,9 +194,9 @@ public sealed class DevToolClaudeQuestionHooksTests : IDisposable
             }
         };
 
-        DevToolClaudeQuestionHooks.Merge(root, DebugScript);
+        ClaudeQuestionHooks.Merge(root, DebugScript);
 
-        Assert.Equal([command, DevToolClaudeQuestionHooks.Entries[0].Command(DebugScript)], Commands(root["hooks"]!.AsObject(), "PreToolUse"));
+        Assert.Equal([command, ClaudeQuestionHooks.Entries[0].Command(DebugScript)], Commands(root["hooks"]!.AsObject(), "PreToolUse"));
     }
 
     [Fact]
@@ -207,13 +208,13 @@ public sealed class DevToolClaudeQuestionHooksTests : IDisposable
                 "Stop": [
                   { "hooks": [ { "type": "command", "command": "say done" } ] },
                   { "hooks": [ { "type": "command", "command": {{JsonValue.Create(OldCommand("stop")).ToJsonString()}} } ] },
-                  { "hooks": [ { "type": "command", "command": {{JsonValue.Create(DevToolClaudeQuestionHooks.Entries[2].Command(ReleaseScript)).ToJsonString()}} } ] }
+                  { "hooks": [ { "type": "command", "command": {{JsonValue.Create(ClaudeQuestionHooks.Entries[2].Command(ReleaseScript)).ToJsonString()}} } ] }
                 ]
               }
             }
             """);
 
-        var result = await DevToolClaudeQuestionHooks.ApplyAsync(SettingsPath, install: false, DebugScript, TestContext.Current.CancellationToken);
+        var result = await ClaudeQuestionHooks.ApplyAsync(SettingsPath, install: false, DebugScript, TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded, result.Message);
         Assert.Equal(["say done"], Commands((await ReadAsync())["hooks"]!.AsObject(), "Stop"));
@@ -222,23 +223,23 @@ public sealed class DevToolClaudeQuestionHooksTests : IDisposable
     [Fact]
     public async Task Install_into_an_absent_file_creates_it()
     {
-        var result = await DevToolClaudeQuestionHooks.ApplyAsync(SettingsPath, install: true, DebugScript, TestContext.Current.CancellationToken);
+        var result = await ClaudeQuestionHooks.ApplyAsync(SettingsPath, install: true, DebugScript, TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded, result.Message);
         var hooks = (await ReadAsync())["hooks"]!.AsObject();
-        Assert.Equal(DevToolClaudeQuestionHooks.Entries.Select(e => e.Event), hooks.Select(p => p.Key));
+        Assert.Equal(ClaudeQuestionHooks.Entries.Select(e => e.Event), hooks.Select(p => p.Key));
     }
 
     [Fact]
     public async Task A_rerun_changes_nothing()
     {
         await WriteAsync(PersonalSettings);
-        await DevToolClaudeQuestionHooks.ApplyAsync(SettingsPath, install: true, DebugScript, TestContext.Current.CancellationToken);
+        await ClaudeQuestionHooks.ApplyAsync(SettingsPath, install: true, DebugScript, TestContext.Current.CancellationToken);
         var first = await File.ReadAllTextAsync(SettingsPath, TestContext.Current.CancellationToken);
         var written = File.GetLastWriteTimeUtc(SettingsPath);
         File.SetLastWriteTimeUtc(SettingsPath, written.AddMinutes(-5));
 
-        var rerun = await DevToolClaudeQuestionHooks.ApplyAsync(SettingsPath, install: true, DebugScript, TestContext.Current.CancellationToken);
+        var rerun = await ClaudeQuestionHooks.ApplyAsync(SettingsPath, install: true, DebugScript, TestContext.Current.CancellationToken);
 
         Assert.True(rerun.Succeeded, rerun.Message);
         Assert.Contains("already installed", rerun.Message);
@@ -250,14 +251,14 @@ public sealed class DevToolClaudeQuestionHooksTests : IDisposable
     public void Merge_corrects_the_earlier_eight_hour_pre_timeout_without_adding_a_second_entry()
     {
         var root = new JsonObject();
-        DevToolClaudeQuestionHooks.Merge(root, DebugScript);
+        ClaudeQuestionHooks.Merge(root, DebugScript);
         var pre = root["hooks"]!["PreToolUse"]![0]!["hooks"]![0]!;
         pre["timeout"] = 28800;
 
-        Assert.True(DevToolClaudeQuestionHooks.Merge(root, DebugScript));
+        Assert.True(ClaudeQuestionHooks.Merge(root, DebugScript));
         Assert.Single(root["hooks"]!["PreToolUse"]!.AsArray());
         Assert.Equal(10, root["hooks"]!["PreToolUse"]![0]!["hooks"]![0]!["timeout"]!.GetValue<int>());
-        Assert.False(DevToolClaudeQuestionHooks.Merge(root, DebugScript));
+        Assert.False(ClaudeQuestionHooks.Merge(root, DebugScript));
     }
 
     [Fact]
@@ -265,9 +266,9 @@ public sealed class DevToolClaudeQuestionHooksTests : IDisposable
     {
         await WriteAsync(PersonalSettings);
         var before = JsonNode.Parse(PersonalSettings)!;
-        await DevToolClaudeQuestionHooks.ApplyAsync(SettingsPath, install: true, DebugScript, TestContext.Current.CancellationToken);
+        await ClaudeQuestionHooks.ApplyAsync(SettingsPath, install: true, DebugScript, TestContext.Current.CancellationToken);
 
-        var result = await DevToolClaudeQuestionHooks.ApplyAsync(SettingsPath, install: false, DebugScript, TestContext.Current.CancellationToken);
+        var result = await ClaudeQuestionHooks.ApplyAsync(SettingsPath, install: false, DebugScript, TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded, result.Message);
         Assert.True(JsonNode.DeepEquals(before, await ReadAsync()), (await ReadAsync()).ToJsonString());
@@ -289,7 +290,7 @@ public sealed class DevToolClaudeQuestionHooksTests : IDisposable
             }
             """);
 
-        await DevToolClaudeQuestionHooks.ApplyAsync(SettingsPath, install: false, DebugScript, TestContext.Current.CancellationToken);
+        await ClaudeQuestionHooks.ApplyAsync(SettingsPath, install: false, DebugScript, TestContext.Current.CancellationToken);
 
         Assert.Equal(["say done"], Commands((await ReadAsync())["hooks"]!.AsObject(), "Stop"));
     }
@@ -299,7 +300,7 @@ public sealed class DevToolClaudeQuestionHooksTests : IDisposable
     {
         await WriteAsync(PersonalSettings);
 
-        var result = await DevToolClaudeQuestionHooks.ApplyAsync(SettingsPath, install: false, DebugScript, TestContext.Current.CancellationToken);
+        var result = await ClaudeQuestionHooks.ApplyAsync(SettingsPath, install: false, DebugScript, TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded, result.Message);
         Assert.Contains("already absent", result.Message);
@@ -309,7 +310,7 @@ public sealed class DevToolClaudeQuestionHooksTests : IDisposable
     [Fact]
     public async Task Removal_with_no_file_creates_none()
     {
-        var result = await DevToolClaudeQuestionHooks.ApplyAsync(SettingsPath, install: false, DebugScript, TestContext.Current.CancellationToken);
+        var result = await ClaudeQuestionHooks.ApplyAsync(SettingsPath, install: false, DebugScript, TestContext.Current.CancellationToken);
 
         Assert.True(result.Succeeded, result.Message);
         Assert.False(File.Exists(SettingsPath));
@@ -321,26 +322,18 @@ public sealed class DevToolClaudeQuestionHooksTests : IDisposable
         const string broken = "{ \"hooks\": ";
         await WriteAsync(broken);
 
-        var result = await DevToolClaudeQuestionHooks.ApplyAsync(SettingsPath, install: true, DebugScript, TestContext.Current.CancellationToken);
+        var result = await ClaudeQuestionHooks.ApplyAsync(SettingsPath, install: true, DebugScript, TestContext.Current.CancellationToken);
 
         Assert.False(result.Succeeded);
         Assert.Equal(broken, await File.ReadAllTextAsync(SettingsPath, TestContext.Current.CancellationToken));
     }
-
-    [Theory]
-    [InlineData("backlog", true)]
-    [InlineData("Backlog", true)]
-    [InlineData("microsoft-learn", false)]
-    [InlineData(null, false)]
-    public void Only_the_backlog_server_carries_the_hooks(string? name, bool expected) =>
-        Assert.Equal(expected, DevToolClaudeQuestionHooks.IsBacklogServer(name));
 
     [Fact]
     public async Task This_repository_lists_none_of_the_hooks_beside_its_mcp_registration()
     {
         var root = RepositoryRoot();
         var mcp = JsonNode.Parse(await File.ReadAllTextAsync(Path.Combine(root, ".mcp.json"), TestContext.Current.CancellationToken))!;
-        Assert.NotNull(mcp["mcpServers"]![DevToolClaudeQuestionHooks.ServerName]);
+        Assert.NotNull(mcp["mcpServers"]![BacklogClaudeRegistration.ServerName]);
 
         // The hooks live at user scope only: repository entries would run each hook twice
         // and fire for every contributor, CI run and sub-agent, with or without Backlog.
@@ -349,7 +342,7 @@ public sealed class DevToolClaudeQuestionHooksTests : IDisposable
 
         // Removing ours from the file finds nothing to remove.
         var settings = JsonNode.Parse(text)!.AsObject();
-        Assert.False(DevToolClaudeQuestionHooks.Remove(settings));
+        Assert.False(ClaudeQuestionHooks.Remove(settings));
     }
 
     public void Dispose() => _temp.Dispose();

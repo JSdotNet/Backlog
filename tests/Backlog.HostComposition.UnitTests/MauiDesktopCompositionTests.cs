@@ -4,6 +4,7 @@ using Backlog.Desktop.Composition;
 using Backlog.Modules.Work.Plans;
 using Backlog.UI.Components.AppUpdate;
 using Backlog.Desktop.UI.Devbook;
+using Backlog.Desktop.UI.Mcp;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.Copilot;
@@ -135,7 +136,8 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             typeof(Backlog.Modules.Notifications.UI.NotificationCentreRequests),
             typeof(Backlog.Modules.Notifications.Abstractions.INotificationCentre),
             typeof(Backlog.Modules.Sessions.Abstractions.ISessionsSurfaceActivator),
-            typeof(IMcpEndpointSource)
+            typeof(IMcpEndpointSource),
+            typeof(BacklogClaudeRegistrar)
         ];
 
         foreach (var service in rootResolved)
@@ -769,6 +771,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             SessionSyncFolder = appData,
             AnnotationSyncFolder = appData,
             BackupStatePath = Path.Combine(appData, "backup-state.json"),
+            DevPcSettingsPath = Path.Combine(appData, "DevPCs", "settings.json"),
             McpAuditLogPath = Path.Combine(appData, "mcp-audit.db"),
             SyncServiceSettingsPath = Path.Combine(appData, "sync-service.json"),
             FeatureSettings = _ => new AppFeatureSettingsStore(AppFeatures.All, Path.Combine(appData, "features.json")),
@@ -798,12 +801,15 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             // MsixAppUpdateService is the head's and compiled for Windows only.
             AppUpdateService = _ => new UnsupportedAppUpdateService(),
             CopilotCliLauncher = _ => new ProcessCopilotCliLauncher(),
-            DevToolService = sp => new DevToolService(
-                sp.GetRequiredService<ITaskStore>(),
-                sp.GetRequiredService<IMcpEndpointSource>(),
-                sp.GetService<ILogger<DevToolService>>())
+            DevToolService = sp =>
             {
-                Machine = sp.GetRequiredService<IMachineRegistry>().Current
+                var machine = sp.GetRequiredService<Backlog.Modules.Sessions.Abstractions.IMachineRegistry>().Current;
+                return new DevToolService(
+                    DevToolConfigurationPaths.CatalogPathUnder(sp.GetRequiredService<ITaskStore>().RootDirectory),
+                    sp.GetService<ILogger<DevToolService>>())
+                {
+                    Pc = new PcFolder(machine.Id.ToString(), machine.Name)
+                };
             },
             SessionRepositoryResolver = sp => new SettingsSessionRepositoryResolver(sp.GetRequiredService<GitHubSettingsStore>()),
             WindowStateLifetime = ServiceLifetime.Scoped
@@ -829,6 +835,10 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         // DesktopMcpEndpointSource over McpServerWorker is the head's own; the
         // stand-in answers the same port so the tools adapter can be composed.
         services.TryAddSingleton<IMcpEndpointSource>(new SwitchedOffMcpEndpoint());
+        services.TryAddSingleton(sp => new BacklogClaudeRegistrar(
+            sp.GetRequiredService<IMcpEndpointSource>(),
+            sp.GetRequiredService<WorkspaceSettingsStore>(),
+            AskBacklogHook.PathUnder(WorkspaceSettingsStore.DefaultAppDataDirectory)));
 
         // The channel a press on a Windows notification opens the centre through,
         // registered by the head beside WindowsAppNotifications.
