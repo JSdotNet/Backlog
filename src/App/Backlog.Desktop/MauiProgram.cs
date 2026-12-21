@@ -32,7 +32,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Backlog.Modules.Capture.Adapters.FileSystem;
+using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.Inbox.FileSystem;
 using Backlog.Modules.Insights.Adapters.FileSystem;
 using Backlog.Modules.Work.FileSystem;

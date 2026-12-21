@@ -4,11 +4,11 @@ using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Work.FileSystem;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Repositories.Abstractions.Services;
+using Backlog.Modules.Repositories.Contracts.Services;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
-using Backlog.Modules.Repositories.Adapters.FileSystem;
+using Backlog.Modules.Repositories.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

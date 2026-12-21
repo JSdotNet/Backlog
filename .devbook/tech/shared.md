@@ -421,7 +421,7 @@ depends-on: [".devbook/tech/shared.md#net-runtime"]
   - the outbound clients in `Backlog.Mobile.UI`;
   - the base every vendor adapter (GitHub, Claude) is configured
     through;
-  - the named `capture-feeds` client, registered by `Backlog.Modules.Capture.Adapters`,
+  - the named `capture-feeds` client, registered by `Backlog.Modules.Capture`,
     that `FeedFetcher` in `Backlog.Infrastructure.Web` fetches YouTube and website
     feeds on.
 - **Why** — correct socket lifetime handling, and one place to attach handlers.
@@ -440,7 +440,7 @@ Standard retry, timeout, and circuit-breaker handlers for HTTP clients.
 
 - **Used for** — the standard resilience handler `Backlog.Aspire.ServiceDefaults`
   applies to every registered client. The `capture-feeds` client in
-  `Backlog.Modules.Capture.Adapters` replaces it with its own pipeline: one retry,
+  `Backlog.Modules.Capture` replaces it with its own pipeline: one retry,
   a 10-second attempt timeout, and 15 seconds in total.
   `Backlog.Modules.Sync.Adapters` references the package directly, because its three
   replication clients replace the default with a pipeline that never retries a

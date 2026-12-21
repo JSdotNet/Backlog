@@ -1,6 +1,6 @@
 using Backlog.Desktop.UI.PullRequests;
-using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
+using Backlog.Modules.Repositories.Contracts;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Tests;
 

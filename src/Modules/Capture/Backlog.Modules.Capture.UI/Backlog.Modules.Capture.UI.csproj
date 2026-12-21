@@ -27,7 +27,7 @@
     <!-- The module's published surface only: the vocabulary of sources and the
          two ports the panel reads and writes — the settings and the run log.
          The run itself stays behind that line; the shell presses the button. -->
-    <ProjectReference Include="..\Backlog.Modules.Capture.Abstractions\Backlog.Modules.Capture.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Capture.Contracts\Backlog.Modules.Capture.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

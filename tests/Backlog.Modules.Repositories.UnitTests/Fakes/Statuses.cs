@@ -1,5 +1,5 @@
-using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
+using Backlog.Modules.Repositories.Contracts;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
 
 namespace Backlog.Modules.Repositories.UnitTests.Fakes;
 

@@ -1,4 +1,4 @@
-using Backlog.Modules.Capture.Abstractions;
+using Backlog.Modules.Capture.Contracts;
 
 namespace Backlog.Modules.Capture.UnitTests;
 

@@ -1,4 +1,4 @@
-using Backlog.Modules.Repositories.Abstractions.Environments;
+using Backlog.Modules.Repositories.Contracts.Environments;
 
 namespace Backlog.Modules.Repositories.UnitTests;
 

@@ -1,6 +1,6 @@
 ﻿using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Capture.Abstractions.Services;
+using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.UI.Components.Settings;
 
 using Bunit;
@@ -8,7 +8,7 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Capture.Adapters.FileSystem;
+using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.Devbook.Adapters.FileSystem;
 using Backlog.Modules.Inbox.FileSystem;
 

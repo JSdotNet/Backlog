@@ -1,7 +1,7 @@
 using System.Globalization;
-using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
-using Backlog.Modules.Repositories.Abstractions.Services;
+using Backlog.Modules.Repositories.Contracts;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
+using Backlog.Modules.Repositories.Contracts.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -22,7 +22,7 @@ internal sealed partial class PullRequestCache(
     IRegisteredRepositories registry,
     ISettledPullRequestStore settled,
     TimeProvider clock,
-    ILogger? logger = null)
+    ILogger? logger = null) : IPullRequestReads
 {
     /// <summary>The most numbers one read asks about, so one query stays the size the
     /// linked reads were batched to before.</summary>

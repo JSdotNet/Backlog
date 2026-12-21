@@ -740,28 +740,24 @@ public class ModuleBoundaryTests
     }
 
     /// <summary>
-    /// The join between Capture and the Inbox runs through
-    /// <c>Backlog.Modules.Capture.Adapters</c> and nowhere else: it answers
-    /// Capture's ports — declared in the module implementation, next to the
-    /// handler that owns the rules — and hands what they produce to the Inbox
-    /// through the Inbox's <em>published</em> intake, never its implementation.
+    /// The join between Capture and the Inbox runs through Capture's own <c>Inbox/</c> folder
+    /// and nowhere else (local ADR 0085 §8: the context that declares the port owns the join): it
+    /// answers Capture's <c>ICaptureDelivery</c> and hands what a run produces to the Inbox through
+    /// the Inbox's <em>published</em> intake, never its implementation.
     ///
-    /// <para>The generic rules above already forbid either module seeing the
-    /// adapter or each other. What they cannot say is which surface of the Inbox
-    /// the adapter is allowed to see, and that is the line this draws: the
-    /// delivery is a translation between two contexts, and a translation that
-    /// reached into the Inbox's aggregate would be a second place the Inbox's
-    /// rules could be bypassed. The build would not catch that reference; this
-    /// does. The feeds and pages it reads are <c>Backlog.Infrastructure.Web</c>'s,
-    /// which knows no context (local ADR 0085 §9), and
-    /// <c>Backlog.Infrastructure.Capture</c> is gone.</para>
+    /// <para>The generic rules already forbid a module seeing another's implementation. What they
+    /// cannot say is which surface of the Inbox Capture is allowed to see, and that is the line this
+    /// draws: the delivery is a translation between two contexts, and a translation that reached
+    /// into the Inbox's aggregate would be a second place the Inbox's rules could be bypassed. The
+    /// feeds and pages it reads are <c>Backlog.Infrastructure.Web</c>'s, which knows no context
+    /// (local ADR 0085 §9); <c>Backlog.Infrastructure.Capture</c> and
+    /// <c>Backlog.Modules.Capture.Adapters</c> are gone.</para>
     /// </summary>
     [Fact]
-    public void Backlog_Modules_Capture_Adapters_answers_captures_ports_through_the_inboxes_published_surface()
+    public void Capture_answers_its_delivery_port_through_the_inboxes_published_surface()
     {
-        const string adapter = "Backlog.Modules.Capture.Adapters";
         const string captureModule = "Backlog.Modules.Capture";
-        const string inboxAbstractions = "Backlog.Modules.Inbox.Contracts";
+        const string inboxContracts = "Backlog.Modules.Inbox.Contracts";
         const string inboxModule = "Backlog.Modules.Inbox";
         const string web = "Backlog.Infrastructure.Web";
 
@@ -774,15 +770,17 @@ public class ModuleBoundaryTests
         var capture = Repository.ProjectsUnder("src", "Modules", "Capture")
             .ToDictionary(project => Path.GetFileNameWithoutExtension(project.Name), StringComparer.OrdinalIgnoreCase);
 
-        Assert.True(capture.ContainsKey(adapter), $"{adapter} is not under src/Modules/Capture.");
+        Assert.False(capture.ContainsKey("Backlog.Modules.Capture.Adapters"), "Backlog.Modules.Capture.Adapters is back; Capture's adapters sit in the module (local ADR 0085 §8).");
+        Assert.True(capture.ContainsKey(captureModule), $"{captureModule} is not under src/Modules/Capture.");
 
-        var references = Repository.ReferencedProjectNames(capture[adapter]).ToList();
+        var references = Repository.ReferencedProjectNames(capture[captureModule]).ToList();
 
-        Assert.Contains(captureModule, references, StringComparer.OrdinalIgnoreCase);
         Assert.Contains(web, references, StringComparer.OrdinalIgnoreCase);
-        Assert.Contains(inboxAbstractions, references, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains(inboxContracts, references, StringComparer.OrdinalIgnoreCase);
         Assert.DoesNotContain(inboxModule, references, StringComparer.OrdinalIgnoreCase);
-        Assert.DoesNotContain(adapter, Repository.ReferencedProjectNames(capture[captureModule]), StringComparer.OrdinalIgnoreCase);
+
+        var delivery = Path.Combine(capture[captureModule].DirectoryName!, "Inbox", "InboxCaptureDelivery.cs");
+        Assert.True(File.Exists(delivery), "Capture's delivery into the Inbox is not in its Inbox/ folder.");
     }
 
     /// <summary>
@@ -1220,6 +1218,15 @@ public class ModuleBoundaryTests
         {
             var assembly = "Backlog.Modules." + module;
             var used = TypesUsedBy(assembly, IsDomainNamespace, out var scanned);
+
+            // Such a module's scan finds only the rule catalog JSdotNet.Domain generates into every
+            // assembly that references it, so it holds the module to having no Domain/ folder instead.
+            if (Repository.FoldedModulesWithoutADomain.ContainsKey(module))
+            {
+                var domainFolder = Path.Combine(Repository.Root.FullName, "src", "Modules", module, assembly, "Domain");
+                Assert.False(Directory.Exists(domainFolder), $"{assembly} has a Domain/ folder now; take it off Repository.FoldedModulesWithoutADomain.");
+                continue;
+            }
 
             Assert.NotEmpty(scanned);
 

@@ -137,7 +137,7 @@ public class WebHarnessHostTests
 
     /// <summary>
     /// The desktop harness forwards the same two ports the MAUI head does: Sync's
-    /// GitHub settings replication over Repositories' adapters, and the devbook
+    /// GitHub settings replication over Repositories' Sync/ folder, and the devbook
     /// database refresher as the one the Devbook panes use. See
     /// <see cref="ForwardedPorts"/>.
     /// </summary>
@@ -427,16 +427,16 @@ public class WebHarnessHostTests
     {
         using var harness = new Harness<DesktopHarness::Program>();
 
-        var pullRequests = harness.Services.GetRequiredService<Backlog.Modules.Repositories.Abstractions.Services.IPullRequests>();
+        var pullRequests = harness.Services.GetRequiredService<Backlog.Modules.Repositories.Contracts.Services.IPullRequests>();
 
         Assert.Equal("Backlog.Modules.Repositories", pullRequests.GetType().Assembly.GetName().Name);
-        Assert.Same(pullRequests, harness.Services.GetRequiredService<Backlog.Modules.Repositories.Abstractions.Services.IPullRequests>());
-        Assert.IsType<Backlog.Modules.Repositories.Adapters.GitHub.GitHubPullRequestSource>(
-            harness.Services.GetRequiredService<Backlog.Modules.Repositories.Abstractions.Services.IPullRequestSource>());
-        Assert.IsType<Backlog.Modules.Repositories.Adapters.GitHub.GitHubRegisteredRepositories>(
-            harness.Services.GetRequiredService<Backlog.Modules.Repositories.Abstractions.Services.IRegisteredRepositories>());
-        Assert.IsType<Backlog.Modules.Repositories.Adapters.FileSystem.SettledPullRequestStore>(
-            harness.Services.GetRequiredService<Backlog.Modules.Repositories.Abstractions.Services.ISettledPullRequestStore>());
+        Assert.Same(pullRequests, harness.Services.GetRequiredService<Backlog.Modules.Repositories.Contracts.Services.IPullRequests>());
+        Assert.IsType<Backlog.Modules.Repositories.GitHub.GitHubPullRequestSource>(
+            harness.Services.GetRequiredService<Backlog.Modules.Repositories.Contracts.Services.IPullRequestSource>());
+        Assert.IsType<Backlog.Modules.Repositories.GitHub.GitHubRegisteredRepositories>(
+            harness.Services.GetRequiredService<Backlog.Modules.Repositories.Contracts.Services.IRegisteredRepositories>());
+        Assert.IsType<Backlog.Modules.Repositories.FileSystem.SettledPullRequestStore>(
+            harness.Services.GetRequiredService<Backlog.Modules.Repositories.Contracts.Services.ISettledPullRequestStore>());
         // Goals reads pull requests through the same contract (V6).
         Assert.IsType<Backlog.Modules.Work.Goals.FileSystem.RepositoriesGoalPullRequests>(
             harness.Services.GetRequiredService<Backlog.Modules.Work.Contracts.Goals.Services.IGoalPullRequestReader>());

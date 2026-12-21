@@ -39,9 +39,9 @@
     <!-- The settings store's replica half (ReadReplica, ApplyReplica,
          SharedDocumentChanged and their document and copy) is internal: the one
          caller is GitHubSettingsReplication, the door Sync's port goes through, in
-         Repositories' adapters. An assembly name, not a reference, so this project
+         Repositories' Sync/ folder. An assembly name, not a reference, so this project
          still references no module (local ADR 0085 §9 records the exception). -->
-    <InternalsVisibleTo Include="Backlog.Modules.Repositories.Adapters" />
+    <InternalsVisibleTo Include="Backlog.Modules.Repositories" />
   </ItemGroup>
 
 </Project>

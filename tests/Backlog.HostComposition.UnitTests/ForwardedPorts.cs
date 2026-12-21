@@ -17,11 +17,11 @@ internal static class ForwardedPorts
 {
     public static void AssertComposed(IServiceProvider services)
     {
-        // Sync's port, answered in Repositories' adapters (which own the registry
+        // Sync's port, answered in Repositories' module (which owns the registry
         // and the accounts) and never in Sync's, which the phone composes too.
         var replication = services.GetService<IGitHubSettingsReplication>();
         Assert.NotNull(replication);
-        Assert.Equal("Backlog.Modules.Repositories.Adapters", replication.GetType().Assembly.GetName().Name);
+        Assert.Equal("Backlog.Modules.Repositories", replication.GetType().Assembly.GetName().Name);
         Assert.Same(replication, services.GetRequiredService<IGitHubSettingsReplication>());
 
         // The task exchange's captures and notes go to the Inbox's answer, and the files

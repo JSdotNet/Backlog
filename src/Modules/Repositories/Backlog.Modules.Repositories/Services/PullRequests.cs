@@ -1,36 +1,30 @@
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
-using Backlog.Modules.Repositories.Abstractions.Services;
-using Backlog.Modules.Repositories.Features.ListMergedPullRequests;
-using Backlog.Modules.Repositories.Features.ListOpenPullRequests;
-using Backlog.Modules.Repositories.Features.MarkReady;
-using Backlog.Modules.Repositories.Features.Merge;
-using Backlog.Modules.Repositories.Features.ReadPullRequests;
-using Backlog.Modules.Repositories.Features.RerunFailed;
-using Backlog.Modules.Repositories.Features.SetAutoMerge;
-using Backlog.Modules.Repositories.Features.UpdateBranch;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
+using Backlog.Modules.Repositories.Contracts.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Backlog.Modules.Repositories.Services;
 
 /// <summary>
-/// <see cref="IPullRequests"/> over the module's slices and its one cache (local ADR
-/// 0102). One instance per process, so every reader the host composes shares the cache:
-/// the pane, the session card, a task's row and side panel, and Goals.
+/// <see cref="IPullRequests"/> over the module's use cases and its one cache (local ADR
+/// 0102 §10). One instance per process, so every reader the host composes shares the cache:
+/// the pane, the session card, a task's row and side panel, and Goals. It builds each use case's
+/// handler over that cache itself, so they are not registered on their own and run outside the
+/// handler pipeline (local ADR 0085 §12, §13).
 /// </summary>
 internal sealed partial class PullRequests : IPullRequests
 {
     private readonly ILogger _logger;
     private readonly IRegisteredRepositories _registry;
-    private readonly ListOpenPullRequestsQueryHandler _listOpen;
-    private readonly ListMergedPullRequestsQueryHandler _listMerged;
-    private readonly ReadPullRequestsQueryHandler _read;
+    private readonly ListOpenPullRequests.Handler _listOpen;
+    private readonly ListMergedPullRequests.Handler _listMerged;
+    private readonly ReadPullRequests.Handler _read;
     private readonly PullRequestCache _cache;
-    private readonly MergeCommandHandler _merge;
-    private readonly SetAutoMergeCommandHandler _autoMerge;
-    private readonly UpdateBranchCommandHandler _updateBranch;
-    private readonly MarkReadyCommandHandler _markReady;
-    private readonly RerunFailedCommandHandler _rerunFailed;
+    private readonly Merge.Handler _merge;
+    private readonly SetAutoMerge.Handler _autoMerge;
+    private readonly UpdateBranch.Handler _updateBranch;
+    private readonly MarkReady.Handler _markReady;
+    private readonly RerunFailed.Handler _rerunFailed;
 
     public PullRequests(
         IPullRequestSource source,
@@ -47,16 +41,16 @@ internal sealed partial class PullRequests : IPullRequests
         _logger = logger ?? (ILogger)NullLogger.Instance;
         _registry = registry;
         _cache = new PullRequestCache(source, registry, settled, clock, logger);
-        _listOpen = new ListOpenPullRequestsQueryHandler(_cache, registry);
-        _listMerged = new ListMergedPullRequestsQueryHandler(_cache, registry);
-        _read = new ReadPullRequestsQueryHandler(_cache);
+        _listOpen = new ListOpenPullRequests.Handler(_cache, registry);
+        _listMerged = new ListMergedPullRequests.Handler(_cache, registry);
+        _read = new ReadPullRequests.Handler(_cache);
 
         var acts = new PullRequestActs(_cache, registry, Raise);
-        _merge = new MergeCommandHandler(acts, source);
-        _autoMerge = new SetAutoMergeCommandHandler(acts, source);
-        _updateBranch = new UpdateBranchCommandHandler(acts, source);
-        _markReady = new MarkReadyCommandHandler(acts, source);
-        _rerunFailed = new RerunFailedCommandHandler(acts, source);
+        _merge = new Merge.Handler(acts, source);
+        _autoMerge = new SetAutoMerge.Handler(acts, source);
+        _updateBranch = new UpdateBranch.Handler(acts, source);
+        _markReady = new MarkReady.Handler(acts, source);
+        _rerunFailed = new RerunFailed.Handler(acts, source);
     }
 
     public bool IsConfigured => _registry.IsConfigured;
@@ -67,36 +61,36 @@ internal sealed partial class PullRequests : IPullRequests
         IReadOnlyCollection<string>? repositories = null,
         PullRequestReadOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        _listOpen.Handle(new ListOpenPullRequestsQuery(repositories, MaxAge(options)), cancellationToken);
+        _listOpen.Handle(new ListOpenPullRequests.Query(repositories, MaxAge(options)), cancellationToken);
 
     public Task<MergedPullRequestListing> ListMergedAsync(
         IReadOnlyCollection<string>? repositories = null,
         PullRequestReadOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        _listMerged.Handle(new ListMergedPullRequestsQuery(repositories, MaxAge(options)), cancellationToken);
+        _listMerged.Handle(new ListMergedPullRequests.Query(repositories, MaxAge(options)), cancellationToken);
 
     public Task<PullRequestListing> ReadAsync(
         IReadOnlyCollection<PullRequestReference> pullRequests,
         PullRequestReadOptions? options = null,
         CancellationToken cancellationToken = default) =>
-        _read.Handle(new ReadPullRequestsQuery(pullRequests, MaxAge(options)), cancellationToken);
+        _read.Handle(new ReadPullRequests.Query(pullRequests, MaxAge(options)), cancellationToken);
 
     public PullRequestListing Kept(IReadOnlyCollection<PullRequestReference> pullRequests) => _cache.Kept(pullRequests);
 
     public Task<Result> MergeAsync(PullRequestReference pullRequest, CancellationToken cancellationToken = default) =>
-        _merge.Handle(new MergeCommand(pullRequest), cancellationToken);
+        _merge.Handle(new Merge.Command(pullRequest), cancellationToken);
 
     public Task<Result> SetAutoMergeAsync(PullRequestReference pullRequest, bool enable, CancellationToken cancellationToken = default) =>
-        _autoMerge.Handle(new SetAutoMergeCommand(pullRequest, enable), cancellationToken);
+        _autoMerge.Handle(new SetAutoMerge.Command(pullRequest, enable), cancellationToken);
 
     public Task<Result> UpdateBranchAsync(PullRequestReference pullRequest, CancellationToken cancellationToken = default) =>
-        _updateBranch.Handle(new UpdateBranchCommand(pullRequest), cancellationToken);
+        _updateBranch.Handle(new UpdateBranch.Command(pullRequest), cancellationToken);
 
     public Task<Result> MarkReadyForReviewAsync(PullRequestReference pullRequest, CancellationToken cancellationToken = default) =>
-        _markReady.Handle(new MarkReadyCommand(pullRequest), cancellationToken);
+        _markReady.Handle(new MarkReady.Command(pullRequest), cancellationToken);
 
     public Task<Result> RerunFailedAsync(PullRequestReference pullRequest, CancellationToken cancellationToken = default) =>
-        _rerunFailed.Handle(new RerunFailedCommand(pullRequest), cancellationToken);
+        _rerunFailed.Handle(new RerunFailed.Command(pullRequest), cancellationToken);
 
     private static TimeSpan MaxAge(PullRequestReadOptions? options) => (options ?? PullRequestReadOptions.Default).MaxAge;
 

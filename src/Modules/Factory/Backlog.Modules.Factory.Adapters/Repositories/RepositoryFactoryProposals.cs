@@ -1,8 +1,8 @@
 using System.Globalization;
 using Backlog.Modules.Factory.Abstractions;
-using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
-using Backlog.Modules.Repositories.Abstractions.Services;
+using Backlog.Modules.Repositories.Contracts;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
+using Backlog.Modules.Repositories.Contracts.Services;
 
 namespace Backlog.Modules.Factory.Adapters.Repositories;
 

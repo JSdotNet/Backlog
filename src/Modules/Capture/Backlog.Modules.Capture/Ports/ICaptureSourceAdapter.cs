@@ -1,10 +1,10 @@
-using Backlog.Modules.Capture.Abstractions;
-using Backlog.Modules.Capture.Abstractions.DataTransferObjects;
+using Backlog.Modules.Capture.Contracts;
+using Backlog.Modules.Capture.Contracts.DataTransferObjects;
 
 namespace Backlog.Modules.Capture.Ports;
 
 /// <summary>
-/// One source's monitor, one adapter per <see cref="Kind"/> in <c>Backlog.Modules.Capture.Adapters</c>:
+/// One source's monitor, one adapter per <see cref="Kind"/> in the module's adapter folders:
 /// it only fetches and normalises; deciding what is new and delivering are the run's.
 /// </summary>
 /// <remarks>Term: .devbook/domain/capture/domain.md#source-adapter</remarks>

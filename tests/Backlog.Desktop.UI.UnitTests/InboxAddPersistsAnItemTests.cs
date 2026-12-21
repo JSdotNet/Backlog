@@ -1,7 +1,7 @@
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Capture.Abstractions;
-using Backlog.Modules.Capture.Abstractions.Services;
+using Backlog.Modules.Capture.Contracts;
+using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Capture.Extensions;
 using Backlog.Modules.Capture.Ports;
 using Backlog.Modules.Inbox.Contracts;
@@ -9,7 +9,7 @@ using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Bunit;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Capture.Adapters.FileSystem;
+using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.Devbook.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;

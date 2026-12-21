@@ -1,10 +1,10 @@
 using Backlog.Infrastructure.Copilot;
-using Backlog.Modules.Capture.Abstractions.Services;
+using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Capture.Extensions;
 using Bunit;
 using Backlog.Infrastructure.GitHub;
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Capture.Adapters.FileSystem;
+using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.Devbook.Adapters.FileSystem;
 using Backlog.SharedKernel.Devbook;
 

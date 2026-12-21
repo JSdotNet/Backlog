@@ -1,6 +1,6 @@
 using Backlog.Desktop.UI.ShellGoals;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
 using Backlog.Modules.Sessions.Abstractions;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;

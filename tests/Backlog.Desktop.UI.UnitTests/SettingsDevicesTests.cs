@@ -7,7 +7,7 @@ using Bunit;
 
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Capture.Abstractions.Services;
+using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sessions.Adapters.Sync;
 using Backlog.Modules.Sync.Adapters;
@@ -21,7 +21,7 @@ using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.SharedKernel;
 
-using Backlog.Modules.Capture.Adapters.FileSystem;
+using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.Devbook.Adapters.FileSystem;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;

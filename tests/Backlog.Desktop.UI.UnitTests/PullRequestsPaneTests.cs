@@ -1,9 +1,8 @@
 using Backlog.Desktop.UI.PullRequests;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
-using Backlog.Modules.Repositories.Abstractions.Services;
-using Backlog.Modules.Repositories.Adapters;
+using Backlog.Modules.Repositories.Contracts;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
+using Backlog.Modules.Repositories.Contracts.Services;
 using Backlog.Modules.Repositories.Extensions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.UI.Components.Feedback;
@@ -885,8 +884,8 @@ public sealed class PullRequestsPaneTests : IDisposable
     {
         var pull = Pull("JSdotNet/Backlog", 1, draft: draft, behind: behind, mergeReady: !draft && !behind && !failing)
             with { Checks = failing ? GitHubCheckState.Failing : GitHubCheckState.Passing };
-        var verdict = Backlog.Modules.Repositories.Abstractions.PullRequestVerdict.Of(
-            Backlog.Modules.Repositories.Adapters.GitHub.GitHubPullRequestStatuses.Map(pull))!;
+        var verdict = Backlog.Modules.Repositories.Contracts.PullRequestVerdict.Of(
+            Backlog.Modules.Repositories.GitHub.GitHubPullRequestStatuses.Map(pull))!;
         using var context = Context(new StubClient().Lists("JSdotNet/Backlog", pull));
 
         var pane = context.Render<PullRequestsPane>();

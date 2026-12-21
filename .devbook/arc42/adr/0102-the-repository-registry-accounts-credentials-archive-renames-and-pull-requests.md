@@ -295,7 +295,7 @@ implementation is reserved for sessions that ran somewhere else.
 
 | Edge | Built as |
 | --- | --- |
-| GitHub to Repositories | `GitHubPullRequestSource` in `Backlog.Modules.Repositories.Adapters/GitHub/`, registered by `AddRepositoriesAdapters` |
+| GitHub to Repositories | `GitHubPullRequestSource` in `Backlog.Modules.Repositories/GitHub/`, registered by `AddRepositoriesAdapters` |
 | Repositories to Work's tasks | `LinkedPullRequestStates` in `Backlog.Modules.Work/FileSystem/`, answering `ILinkedPullRequestStates` |
 | Repositories to Work's goals | `RepositoriesGoalPullRequests` in `Backlog.Modules.Work/Goals/FileSystem/`, answering `IGoalPullRequestReader` |
 | Repositories to the shell | `PullRequestsPane.razor`, `SessionPullRequestStatuses` and `WorkInProgressReader`, reading `IPullRequests` |
@@ -340,7 +340,7 @@ reader sees the new state, and no other code sends them to GitHub.
 - A closed pull request is asked again, because GitHub can reopen it; a refused read is kept nowhere.
 
 **Only the end state is remembered.** `SettledPullRequestStore`, in
-`Backlog.Modules.Repositories.Adapters/FileSystem/`, keeps merged pull requests in the app storage
+`Backlog.Modules.Repositories/FileSystem/`, keeps merged pull requests in the app storage
 folder `settled-pull-requests`: state, merge day, branches, closing issues and labels, with
 `StatusRead` false. Checks, reviews and auto-merge are never persisted, because a stale one would
 offer a merge GitHub no longer allows. Which of a task's entries a merge finished is Work's own

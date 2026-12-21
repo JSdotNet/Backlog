@@ -1,4 +1,4 @@
-using Backlog.Modules.Capture.Abstractions;
+using Backlog.Modules.Capture.Contracts;
 
 namespace Backlog.Modules.Capture.Ports;
 
@@ -45,10 +45,10 @@ public sealed record CaptureItem(
 /// <summary>
 /// Where a capture goes once the run has made one.
 /// <para>
-/// A port declared here and answered in <c>Backlog.Modules.Capture.Adapters</c> by an adapter
-/// over the Inbox's intake — Capture may not reference Inbox, and the Inbox
-/// does not know Capture exists, so the join between them is an adapter's the
-/// way the Inbox's own backlog target is. The run sees only the outcome.
+/// A port declared here and answered in the module's <c>Inbox/</c> folder by an adapter
+/// over the Inbox's published intake — Capture sees only the Inbox's contracts, and the Inbox
+/// does not know Capture exists, so the join between them is an adapter's, owned by the
+/// context that declares the port (local ADR 0085 §8). The run sees only the outcome.
 /// </para>
 /// </summary>
 public interface ICaptureDelivery

@@ -49,14 +49,14 @@ public sealed partial class ModuleHandlerRegistrationTests
     /// </summary>
     private static readonly IReadOnlyDictionary<string, string> ComposedPrivately = new Dictionary<string, string>(StringComparer.Ordinal)
     {
-        ["Backlog.Modules.Repositories.Features.ListMergedPullRequests.ListMergedPullRequestsQueryHandler"] = PullRequestsCache,
-        ["Backlog.Modules.Repositories.Features.ListOpenPullRequests.ListOpenPullRequestsQueryHandler"] = PullRequestsCache,
-        ["Backlog.Modules.Repositories.Features.MarkReady.MarkReadyCommandHandler"] = PullRequestsCache,
-        ["Backlog.Modules.Repositories.Features.Merge.MergeCommandHandler"] = PullRequestsCache,
-        ["Backlog.Modules.Repositories.Features.ReadPullRequests.ReadPullRequestsQueryHandler"] = PullRequestsCache,
-        ["Backlog.Modules.Repositories.Features.RerunFailed.RerunFailedCommandHandler"] = PullRequestsCache,
-        ["Backlog.Modules.Repositories.Features.SetAutoMerge.SetAutoMergeCommandHandler"] = PullRequestsCache,
-        ["Backlog.Modules.Repositories.Features.UpdateBranch.UpdateBranchCommandHandler"] = PullRequestsCache,
+        ["Backlog.Modules.Repositories.ListMergedPullRequests+Handler"] = PullRequestsCache,
+        ["Backlog.Modules.Repositories.ListOpenPullRequests+Handler"] = PullRequestsCache,
+        ["Backlog.Modules.Repositories.MarkReady+Handler"] = PullRequestsCache,
+        ["Backlog.Modules.Repositories.Merge+Handler"] = PullRequestsCache,
+        ["Backlog.Modules.Repositories.ReadPullRequests+Handler"] = PullRequestsCache,
+        ["Backlog.Modules.Repositories.RerunFailed+Handler"] = PullRequestsCache,
+        ["Backlog.Modules.Repositories.SetAutoMerge+Handler"] = PullRequestsCache,
+        ["Backlog.Modules.Repositories.UpdateBranch+Handler"] = PullRequestsCache,
     };
 
     private const string PullRequestsCache = "Built by the PullRequests singleton over its one cache (local ADR 0102 §10).";

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The Capture module's published surface (local ADR 0085 §7) — what a host or another module
+    may see:
+      RunCapture.cs         the one use case others send: its Command and Response; the module
+                            holds its RunCaptureHandler
+      DataTransferObjects/  the monitored sources, a run's per-source line and the run log's entry
+      Services/             ICaptureSourceSettings, the port the settings screen writes, and the
+                            run log, target ledger and source availability ports
+      Enums                 the Capture Source vocabulary those records are written in
+    The adapter ports and the handler stay in the implementation project. Nothing here may
+    reference it, or anything else in the solution beyond the shared kernel.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Modules.Capture.Contracts</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+  </ItemGroup>
+
+</Project>

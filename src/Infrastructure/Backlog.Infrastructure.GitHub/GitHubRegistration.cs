@@ -91,7 +91,7 @@ public static class GitHubRegistration
         services.AddSingleton<GitHubIntegration>();
 
         // The registry and the account identities ride the task feed (local ADR
-        // 0088 §6 and §7) through Sync's port, which Repositories' adapters answer over this store:
+        // 0088 §6 and §7) through Sync's port, which Repositories' Sync/ folder answers over this store:
         // a host that calls this also calls AddRepositoriesSync().
 
         return services;

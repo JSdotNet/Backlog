@@ -1,7 +1,7 @@
 using System.Text.Json;
 
 using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Repositories.Abstractions;
+using Backlog.Modules.Repositories.Contracts;
 using Backlog.Modules.Sync.Contracts;
 
 namespace Backlog.Desktop.UI.UnitTests;

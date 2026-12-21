@@ -1,6 +1,5 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Repositories.Abstractions.Services;
-using Backlog.Modules.Repositories.Adapters;
+using Backlog.Modules.Repositories.Contracts.Services;
 using Backlog.Modules.Repositories.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 

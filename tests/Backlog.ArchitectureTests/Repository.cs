@@ -89,6 +89,21 @@ internal static class Repository
         {
             ["Work"] = ["Storage", "Mcp", "Sync", "FileSystem", "GitHub", "SpecManager"],
             ["Inbox"] = ["Storage", "Mcp", "Sync", "FileSystem"],
+            ["Repositories"] = ["GitHub", "FileSystem", "Sync", "Mcp"],
+            ["Capture"] = ["Feeds", "YouTube", "Website", "EventPages", "Import", "Events", "Inbox", "FileSystem"],
+        };
+
+    /// <summary>
+    /// The folded modules that keep no <c>Domain/</c> folder, each with its written reason (local ADR
+    /// 0085 §13): they hold no aggregate, so the domain folder rule has nothing to scan in them. The
+    /// rule still holds that such a module has no <c>Domain/</c> folder, so a domain that arrives is
+    /// scanned.
+    /// </summary>
+    public static IReadOnlyDictionary<string, string> FoldedModulesWithoutADomain { get; } =
+        new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["Repositories"] = "GitHub holds a pull request; its rules — the verdict, the stack, the merge offer — are pure functions published in Repositories.Contracts (local ADR 0085 §7, ADR 0102), and the environments' rules sit in Services/.",
+            ["Capture"] = "A run's rules are its handler's, over ports; Capture keeps no aggregate, and its vocabulary is published in Capture.Contracts.",
         };
 
     /// <summary>The implementation project of a module in <see cref="FoldedModules"/>:
@@ -130,7 +145,7 @@ internal static class Repository
     /// <c>.Abstractions</c> suffix goes from <see cref="ContractSuffixes"/>.</para>
     /// </summary>
     public static IReadOnlySet<string> ContractsModules { get; } =
-        new HashSet<string>(StringComparer.Ordinal) { "Work", "Inbox", "Sync" };
+        new HashSet<string>(StringComparer.Ordinal) { "Work", "Inbox", "Sync", "Repositories", "Capture" };
 
     /// <summary>The suffixes a module's one contract project ends in: <c>.Contracts</c>, the name
     /// of local ADR 0085 §7, and <c>.Abstractions</c>, which the modules not in

@@ -1,5 +1,5 @@
 using Backlog.Modules.Factory.Sequencing;
-using Backlog.Modules.Repositories.Abstractions.Services;
+using Backlog.Modules.Repositories.Contracts.Services;
 
 namespace Backlog.Modules.Factory.Adapters.Repositories;
 

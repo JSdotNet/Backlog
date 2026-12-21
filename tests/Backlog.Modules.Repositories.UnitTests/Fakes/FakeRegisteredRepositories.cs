@@ -1,4 +1,4 @@
-using Backlog.Modules.Repositories.Abstractions.Services;
+using Backlog.Modules.Repositories.Contracts.Services;
 
 namespace Backlog.Modules.Repositories.UnitTests.Fakes;
 
