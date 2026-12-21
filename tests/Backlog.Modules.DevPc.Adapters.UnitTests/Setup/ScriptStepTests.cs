@@ -46,7 +46,7 @@ public sealed class ScriptStepTests : IDisposable
         await runner.RunAsync(new SetupStepRecord("app:herdr-plugins", "Plugins", SetupStepGroup.Installs, [], "update-herdrplugins.ps1", "manual"), Ct);
 
         Assert.Equal(2, processes.Launches.Count);
-        Assert.All(processes.Launches, launch => Assert.Equal(_temp.Combine("this-pc.json"), launch.Environment["DEVPCS_THIS_PC"]));
+        Assert.All(processes.Launches, launch => Assert.Equal(_temp.Combine("this-pc.json"), launch.Environment!["DEVPCS_THIS_PC"]));
     }
 
     [Fact]

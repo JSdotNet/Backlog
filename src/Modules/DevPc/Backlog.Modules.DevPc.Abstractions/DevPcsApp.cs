@@ -39,6 +39,10 @@ public sealed record DevPcsSettings
     /// <summary>Whether the one-time offer to import old per-PC choices was taken or set aside.</summary>
     public bool ImportOffered { get; init; }
 
+    /// <summary>The free share below which each drive counts as low; every drive at 15 until the person sets one.</summary>
+    /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#disk-space</remarks>
+    public DiskLimits DiskLimits { get; init; } = DiskLimits.Defaults;
+
     /// <summary>The loopback port Dev PCs' own MCP server listens on, <see cref="DefaultMcpPort"/> until
     /// the file names another; read when the app starts (local ADR 0103 §6).</summary>
     public int McpPort { get; init; } = DefaultMcpPort;
@@ -54,7 +58,8 @@ public interface IDevPcsSettingsStore
     DevPcsSettings Load();
 
     /// <summary>Writes <paramref name="settings"/>, keeping every other key the file holds.
-    /// False when the file could not be written or is not one this store may overwrite.</summary>
+    /// False, with nothing written, when a disk limit is outside <see cref="DiskLimits.IsInRange"/>, or the
+    /// file could not be written or is not one this store may overwrite.</summary>
     bool Save(DevPcsSettings settings);
 }
 

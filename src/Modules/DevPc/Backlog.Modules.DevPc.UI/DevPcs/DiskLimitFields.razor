@@ -1,0 +1,93 @@
+@namespace Backlog.Modules.DevPc.UI.DevPcs
+@inject IDevPcsSettingsStore SettingsStore
+@inject IDiskSpace Disk
+@implements IDisposable
+
+@*
+    Settings' Disk space section (the design's Settings artboard): per watched drive, the free share
+    below which it counts as low, beside what it has free now. A value is saved when the field is left,
+    and the drives are checked again against it (local ADR 0103 §7).
+*@
+<section aria-labelledby="devpcs-settings-disk" data-testid="devpcs-settings-disk">
+    <h2 id="devpcs-settings-disk" class="devpcs-card__title">Disk space</h2>
+    @foreach (var drive in Drives)
+    {
+        var name = drive;
+        <TextField BaseClass="devpcs-limit"
+                   Label="@($"Warn when {name} has less free than")"
+                   HelpText="@NowLine(name)"
+                   Type="number"
+                   min="@DiskLimits.Lowest"
+                   max="@DiskLimits.Highest"
+                   step="1"
+                   inputmode="numeric"
+                   Value="@_text.GetValueOrDefault(name)"
+                   ValueChanged="value => _text[name] = value"
+                   ErrorMessage="@_errors.GetValueOrDefault(name)"
+                   TestId="@($"devpcs-settings-limit-{DiskText.Slug(name)}")"
+                   @onchange="@((ChangeEventArgs e) => SaveAsync(name, e.Value?.ToString()))">
+            <Suffix>%</Suffix>
+        </TextField>
+    }
+</section>
+
+@code {
+    /// <summary>Raised with what to tell the person after a save: "All changes saved", or why not.</summary>
+    [Parameter]
+    public EventCallback<string> Saved { get; set; }
+
+    /// <summary>The message beside a value Settings refuses.</summary>
+    public const string RangeMessage = "Enter a whole number from 1 to 99.";
+
+    private readonly Dictionary<string, string?> _text = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _errors = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The drives the last check found; every watched drive before the first.</summary>
+    private IReadOnlyList<string> Drives => Disk.Current.Drives.Count > 0
+        ? [.. Disk.Current.Drives.Select(drive => drive.Name)]
+        : DiskLimits.WatchedDrives;
+
+    protected override void OnInitialized()
+    {
+        Disk.Changed += OnChanged;
+
+        var limits = SettingsStore.Load().DiskLimits;
+        foreach (var drive in DiskLimits.WatchedDrives)
+        {
+            _text[drive] = limits.For(drive).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+    }
+
+    private string? NowLine(string drive) =>
+        Disk.Current.Drives.FirstOrDefault(reading => string.Equals(reading.Name, drive, StringComparison.OrdinalIgnoreCase)) is { } reading
+            ? $"Now {DiskText.Percent(reading.Space, reading.LimitPercent)} free"
+            : null;
+
+    private async Task SaveAsync(string drive, string? value)
+    {
+        _text[drive] = value;
+
+        if (!int.TryParse(value, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var percent)
+            || !DiskLimits.IsInRange(percent))
+        {
+            _errors[drive] = RangeMessage;
+            return;
+        }
+
+        _errors.Remove(drive);
+
+        var settings = SettingsStore.Load();
+        if (!SettingsStore.Save(settings with { DiskLimits = settings.DiskLimits.With(drive, percent) }))
+        {
+            await Saved.InvokeAsync("The settings file could not be written.");
+            return;
+        }
+
+        await Saved.InvokeAsync("All changes saved");
+        await Disk.CheckAsync();
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Disk.Changed -= OnChanged;
+}

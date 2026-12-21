@@ -43,7 +43,7 @@ public sealed class WindowsSetupStepRunner : ISetupStepRunner
 
     private DevToolProcessLaunch Launch(string fileName, IReadOnlyList<string> arguments, Encoding encoding) =>
         ThisPcPath is { } path
-            ? new DevToolProcessLaunch(fileName, arguments, encoding, null) { Environment = new Dictionary<string, string> { [ThisPcVariable] = path } }
+            ? new DevToolProcessLaunch(fileName, arguments, encoding, null, new Dictionary<string, string> { [ThisPcVariable] = path })
             : new DevToolProcessLaunch(fileName, arguments, encoding, null);
 
     public async Task<SetupStepOutcome> RunAsync(SetupStepRecord step, CancellationToken ct = default)

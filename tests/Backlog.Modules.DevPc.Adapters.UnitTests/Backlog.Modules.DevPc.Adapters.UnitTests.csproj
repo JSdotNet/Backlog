@@ -13,6 +13,7 @@
     <!-- The proof kit (local ADR 0079 §4): each Dev PC Management rule's [ProofFact] (Rules/) runs
          with the rule on and knocked out, and the coverage gates fail a rule without one. -->
     <PackageReference Include="JSdotNet.Domain.Testing" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
   </ItemGroup>
 
   <ItemGroup>

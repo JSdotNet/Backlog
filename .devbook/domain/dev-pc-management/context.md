@@ -18,7 +18,7 @@ without Backlog. Inside it:
 - the [setup run](features.md#setup-run), which installs them in order, with administrator
   steps and across a restart;
 - checking, updating, enabling and disabling each tool on this PC;
-- [disk space](features.md#disk-space) on this PC, once the setup run works.
+- [disk space](features.md#disk-space) on this PC, and the worktrees that can go.
 
 The app reads the list from the `main` branch on GitHub, keeps the last copy it read for
 offline use, and edits it only in a local checkout a setting names. Its settings live in
