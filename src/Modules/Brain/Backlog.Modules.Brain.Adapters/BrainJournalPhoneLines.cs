@@ -1,7 +1,7 @@
 using System.Globalization;
 
 using Backlog.Modules.Brain.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Contracts.Services;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;

@@ -1,6 +1,6 @@
 using Backlog.Desktop.UI.Shell;
 using Backlog.Modules.Sessions.Adapters;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Inbox.Services;
 using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Sessions.Abstractions;
@@ -230,8 +230,8 @@ public sealed class SurfaceWindowTests
     {
         using var temp = new TemporaryDirectory("backlog-surface-window-tests");
         using var host = await CreateHostAsync();
-        var signal = new InboxChangeSignal();
-        host.Pane.Context.Services.AddSingleton<IInboxChangeSignal>(signal);
+        var signal = new InboxChangeNotice();
+        host.Pane.Context.Services.AddSingleton<IInboxChangeNotice>(signal);
         host.Pane.Context.Services.AddSingleton(new Backlog.Infrastructure.GitHub.GitHubSettingsStore(
             temp.Combine("github.json")));
         var fake = InboxTestHost.AddInboxState(host.Pane.Context.Services);

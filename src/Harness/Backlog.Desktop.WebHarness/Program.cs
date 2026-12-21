@@ -16,7 +16,7 @@ using Backlog.Modules.Work.Tasks.Services;
 using Backlog.UI.Components.AppUpdate;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.Modules.Devbook.Abstractions;
@@ -32,7 +32,7 @@ using Backlog.Modules.Sync.Adapters.Sessions;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Backlog.Modules.Capture.Adapters.FileSystem;
-using Backlog.Modules.Inbox.Adapters.FileSystem;
+using Backlog.Modules.Inbox.FileSystem;
 using Backlog.Modules.Insights.Adapters.FileSystem;
 using Backlog.Modules.Work.FileSystem;
 using Backlog.SharedKernel.Devbook;

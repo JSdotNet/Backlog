@@ -1,10 +1,5 @@
-using Backlog.Modules.Inbox.Abstractions;
+using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Domain;
-using Backlog.Modules.Inbox.Features.DeferItem;
-using Backlog.Modules.Inbox.Features.DeleteItem;
-using Backlog.Modules.Inbox.Features.EditNote;
-using Backlog.Modules.Inbox.Features.ReturnToInbox;
-using Backlog.Modules.Inbox.Features.SetTags;
 using Backlog.SharedKernel.Changes;
 
 using Microsoft.Extensions.Time.Testing;
@@ -81,11 +76,11 @@ public sealed class InboxDecisionChangeSetTests
         var clock = new FakeTimeProvider(Now);
         return decision switch
         {
-            "defer" => new DeferItemCommandHandler(store, clock).Handle(new DeferItemCommand(id, DateOnly.FromDateTime(Now.AddDays(3).Date)), Cancellation),
-            "delete" => new DeleteItemCommandHandler(store, clock).Handle(new DeleteItemCommand(id), Cancellation),
-            "return" => new ReturnToInboxCommandHandler(store, target, clock).Handle(new ReturnToInboxCommand(id, DeleteTasks: true), Cancellation),
-            "edit-note" => new EditNoteCommandHandler(store, clock).Handle(new EditNoteCommand(id, "Standup, edited", "the body"), Cancellation),
-            "set-tags" => new SetTagsCommandHandler(store).Handle(new SetTagsCommand(id, ["meeting"]), Cancellation),
+            "defer" => new DeferItemHandler(store, clock).Handle(new DeferItem.Command(id, DateOnly.FromDateTime(Now.AddDays(3).Date)), Cancellation),
+            "delete" => new DeleteItemHandler(store, clock).Handle(new DeleteItem.Command(id), Cancellation),
+            "return" => new ReturnToInboxHandler(store, target, clock).Handle(new ReturnToInbox.Command(id, DeleteTasks: true), Cancellation),
+            "edit-note" => new EditNoteHandler(store, clock).Handle(new EditNote.Command(id, "Standup, edited", "the body"), Cancellation),
+            "set-tags" => new SetTagsHandler(store).Handle(new SetTags.Command(id, ["meeting"]), Cancellation),
             _ => throw new ArgumentOutOfRangeException(nameof(decision), decision, null),
         };
     }

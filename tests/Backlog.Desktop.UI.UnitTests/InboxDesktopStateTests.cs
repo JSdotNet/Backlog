@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Inbox.UI;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -105,7 +105,7 @@ public sealed class InboxDesktopStateTests : IDisposable
     [Fact]
     public async Task A_write_outside_the_pane_is_announced_only_while_a_loaded_state_listens()
     {
-        var signal = new Backlog.Modules.Inbox.Services.InboxChangeSignal();
+        var signal = new Backlog.Modules.Inbox.Services.InboxChangeNotice();
         var state = new InboxDesktopState(
             new FakeInboxItems(), new GitHubSettingsStore(_temp.Combine("github.json")), writesElsewhere: signal);
         var announced = 0;
@@ -120,6 +120,28 @@ public sealed class InboxDesktopStateTests : IDisposable
 
         state.Dispose();
         signal.Raise();
+        Assert.Equal(1, announced);
+    }
+
+    /// <summary>The module announces every command it commits, the pane's own too: the pane does not
+    /// reload on its own write, which it already shows, and does on one sent from elsewhere.</summary>
+    [Fact]
+    public async Task The_panes_own_write_is_not_heard_as_a_write_elsewhere()
+    {
+        var signal = new Backlog.Modules.Inbox.Services.InboxChangeNotice();
+        var inbox = new FakeInboxItems { AfterCommand = () => signal.Raise() };
+        var item = inbox.Seed("Filed");
+        var state = new InboxDesktopState(inbox, new GitHubSettingsStore(_temp.Combine("github.json")), writesElsewhere: signal);
+        var announced = 0;
+        state.WrittenElsewhere += () => announced++;
+        await state.ReloadAsync();
+        state.SelectItem(item.Id);
+
+        await state.ArchiveAsync();
+        Assert.Equal(Backlog.Modules.Inbox.Contracts.InboxStatus.Archived, inbox.Find(item.Id)!.Status);
+        Assert.Equal(0, announced);
+
+        await Task.Run(signal.Raise, TestContext.Current.CancellationToken);
         Assert.Equal(1, announced);
     }
 
@@ -193,7 +215,7 @@ public sealed class InboxDesktopStateTests : IDisposable
     {
         var inbox = new FakeInboxItems();
         var picked = inbox.Seed("Picked in the queue");
-        inbox.Seed("Put aside", status: Backlog.Modules.Inbox.Abstractions.InboxStatus.Deferred);
+        inbox.Seed("Put aside", status: Backlog.Modules.Inbox.Contracts.InboxStatus.Deferred);
         var state = new InboxDesktopState(inbox, new GitHubSettingsStore(_temp.Combine("github.json")));
         await state.ReloadAsync();
 
@@ -214,8 +236,8 @@ public sealed class InboxDesktopStateTests : IDisposable
     {
         var inbox = new FakeInboxItems();
         var talks = inbox.SeedList("Talks");
-        var filed = inbox.Seed("Keynote: Aspire in production", kind: Backlog.Modules.Inbox.Abstractions.ContentKind.Note, listId: talks.Id);
-        var deferred = inbox.Seed("Put aside", status: Backlog.Modules.Inbox.Abstractions.InboxStatus.Deferred);
+        var filed = inbox.Seed("Keynote: Aspire in production", kind: Backlog.Modules.Inbox.Contracts.ContentKind.Note, listId: talks.Id);
+        var deferred = inbox.Seed("Put aside", status: Backlog.Modules.Inbox.Contracts.InboxStatus.Deferred);
         var unfiled = inbox.Seed("In the inbox");
         var state = new InboxDesktopState(inbox, new GitHubSettingsStore(_temp.Combine("github.json")));
         await state.ReloadAsync();

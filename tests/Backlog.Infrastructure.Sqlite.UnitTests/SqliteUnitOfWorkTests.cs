@@ -1,12 +1,11 @@
 using Backlog.Modules.Events.Adapters.Sqlite;
 using Backlog.Modules.Events.Domain;
 using Backlog.Modules.Inbox;
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
-using Backlog.Modules.Inbox.Adapters.Sqlite;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
+using Backlog.Modules.Inbox.Storage;
 using Backlog.Modules.Inbox.Domain;
-using Backlog.Modules.Inbox.Features.RouteToBacklog;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Notifications.Adapters.Sqlite;
 using Backlog.Modules.Notifications.Domain;
@@ -142,14 +141,14 @@ public sealed class SqliteUnitOfWorkTests : IDisposable
 
         var services = new ServiceCollection()
             .AddSingleton<IUnitOfWorkFactory>(new SqliteUnitOfWorkFactory(() => _tasks.DatabasePath))
-            .AddHandlers(handlers => handlers.AddScoped<ICommandHandler<RouteToBacklogCommand, Result<InboxRoutedDto>>>(
-                _ => new RouteToBacklogCommandHandler(_inbox, new TaskTarget(_tasks), TimeProvider.System)));
+            .AddHandlers(handlers => handlers.AddScoped<ICommandHandler<RouteToBacklog.Command, Result<InboxRoutedDto>>>(
+                _ => new RouteToBacklogHandler(_inbox, new TaskTarget(_tasks), TimeProvider.System)));
         await using var provider = services.BuildServiceProvider();
         await using var scope = provider.CreateAsyncScope();
 
         var routed = await scope.ServiceProvider
-            .GetRequiredService<ICommandHandler<RouteToBacklogCommand, Result<InboxRoutedDto>>>()
-            .Handle(new RouteToBacklogCommand(item.Id), Token);
+            .GetRequiredService<ICommandHandler<RouteToBacklog.Command, Result<InboxRoutedDto>>>()
+            .Handle(new RouteToBacklog.Command(item.Id), Token);
 
         Assert.Equal(HandlerTelemetry.Unexpected, Assert.IsType<Failure>(routed.Value).Error);
         Assert.Empty(await _tasks.ListAsync(Token));
@@ -167,9 +166,9 @@ public sealed class SqliteUnitOfWorkTests : IDisposable
         await _inbox.SaveAsync(item, Token);
         await RefuseItemUpdatesAsync();
 
-        var router = new RouteToBacklogCommandHandler(_inbox, new TaskTarget(_tasks), TimeProvider.System);
+        var router = new RouteToBacklogHandler(_inbox, new TaskTarget(_tasks), TimeProvider.System);
 
-        await Assert.ThrowsAsync<SqliteException>(() => router.Handle(new RouteToBacklogCommand(item.Id), Token));
+        await Assert.ThrowsAsync<SqliteException>(() => router.Handle(new RouteToBacklog.Command(item.Id), Token));
 
         Assert.Single(await _tasks.ListAsync(Token));
     }

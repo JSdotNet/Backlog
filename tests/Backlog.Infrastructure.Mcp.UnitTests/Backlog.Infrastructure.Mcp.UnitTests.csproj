@@ -13,7 +13,7 @@
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.Abstractions\Backlog.Modules.Inbox.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.Contracts\Backlog.Modules.Inbox.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
@@ -26,7 +26,7 @@
     <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications.Adapters\Backlog.Modules.Notifications.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.Adapters\Backlog.Modules.Inbox.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
     <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.Adapters\Backlog.Modules.Events.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Repositories\Backlog.Modules.Repositories.Adapters\Backlog.Modules.Repositories.Adapters.csproj" />
   </ItemGroup>
@@ -43,7 +43,8 @@
     <Using Include="Backlog.Modules.Sessions.Adapters.Mcp" />
     <Using Include="Backlog.Modules.Work.Goals" />
     <Using Include="Backlog.Modules.Work.Goals.Mcp" />
-    <Using Include="Backlog.Modules.Inbox.Adapters.Mcp" />
+    <Using Include="Backlog.Modules.Inbox" />
+    <Using Include="Backlog.Modules.Inbox.Mcp" />
     <Using Include="Backlog.Modules.Events.Adapters.Mcp" />
     <Using Include="Backlog.Modules.Repositories.Adapters.Mcp" />
   </ItemGroup>

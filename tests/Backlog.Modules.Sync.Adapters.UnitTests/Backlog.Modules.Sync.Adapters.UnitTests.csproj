@@ -5,7 +5,7 @@
     <ProjectReference Include="..\..\src\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
     <!-- NoteReplication: the Inbox's answer the task exchange hands captures and notes to,
          composed over the recording Inbox doubles as Work's TaskReplication is over its store. -->
-    <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.Adapters\Backlog.Modules.Inbox.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
     <!-- EventReplication: Events' answer the knowledge event exchange and the task exchange's
          attachment requests are handed to, composed over the in-memory Events doubles. -->
     <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.Adapters\Backlog.Modules.Events.Adapters.csproj" />

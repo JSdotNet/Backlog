@@ -726,7 +726,7 @@ public class ModuleBoundaryTests
     {
         const string adapter = "Backlog.Modules.Capture.Adapters";
         const string captureModule = "Backlog.Modules.Capture";
-        const string inboxAbstractions = "Backlog.Modules.Inbox.Abstractions";
+        const string inboxAbstractions = "Backlog.Modules.Inbox.Contracts";
         const string inboxModule = "Backlog.Modules.Inbox";
         const string web = "Backlog.Infrastructure.Web";
 

@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using Backlog.Modules.Sessions.Adapters.Sqlite;
 using Backlog.Modules.Events.Adapters.Sqlite;
 using Backlog.Modules.Notifications.Adapters.Sqlite;
-using Backlog.Modules.Inbox.Adapters.Sqlite;
+using Backlog.Modules.Inbox.Storage;
 
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Work.Goals.Storage;

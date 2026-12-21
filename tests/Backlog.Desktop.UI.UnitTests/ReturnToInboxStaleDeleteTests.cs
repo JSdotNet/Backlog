@@ -1,9 +1,9 @@
-using Backlog.Modules.Inbox.Adapters;
-using Backlog.Modules.Inbox.Adapters.Sqlite;
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Inbox.Domain;
-using Backlog.Modules.Inbox.Features.ReturnToInbox;
+using Backlog.Modules.Inbox.Extensions;
+using Backlog.Modules.Inbox.Storage;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Tests;
@@ -44,8 +44,8 @@ public sealed class ReturnToInboxStaleDeleteTests : IDisposable
         using var scope = services.CreateScope();
         var target = scope.ServiceProvider.GetRequiredService<IInboxBacklogTarget>();
 
-        var result = await new ReturnToInboxCommandHandler(store, target, TimeProvider.System)
-            .Handle(new ReturnToInboxCommand(item.Id, DeleteTasks: true), Ct);
+        var result = await new ReturnToInboxHandler(store, target, TimeProvider.System)
+            .Handle(new ReturnToInbox.Command(item.Id, DeleteTasks: true), Ct);
 
         var refusal = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(TaskEntryErrorCodes.StaleWrite, refusal.Code);

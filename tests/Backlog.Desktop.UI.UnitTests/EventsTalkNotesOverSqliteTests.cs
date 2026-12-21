@@ -1,14 +1,15 @@
 using Backlog.Modules.Brain.Adapters;
-using Backlog.Modules.Inbox.Adapters.FileSystem;
+using Backlog.Modules.Inbox.FileSystem;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Inbox.Adapters.Sqlite;
+using Backlog.Modules.Inbox.Storage;
 using Backlog.Modules.Brain.Abstractions;
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Inbox;
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Inbox.Extensions;
+using Backlog.SharedKernel.Handlers;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
@@ -99,7 +100,7 @@ public sealed class EventsTalkNotesOverSqliteTests : IDisposable
         UseBrain();
         var noteId = await TalkNoteAsync("Keynote: Aspire in production", "Dashboards first.");
         var scope = _provider.CreateScope();
-        Assert.IsType<Ok>((await scope.ServiceProvider.GetRequiredService<IInboxItems>().ArchiveAsync(noteId, Cancellation)).Value);
+        Assert.IsType<Ok>((await scope.ServiceProvider.GetRequiredService<ICommandHandler<ArchiveItem.Command, Result>>().Handle(new ArchiveItem.Command(noteId), Cancellation)).Value);
 
         Assert.Null(await Over(scope).FileIntoBrainAsync(noteId, Cancellation));
         Assert.Empty(Directory.EnumerateFiles(Brain, "*.md", SearchOption.AllDirectories));
@@ -138,12 +139,12 @@ public sealed class EventsTalkNotesOverSqliteTests : IDisposable
     }
 
     private EventsTalkNotes Over(IServiceScope scope) => new(
-        scope.ServiceProvider.GetRequiredService<IInboxItems>(),
+        scope.ServiceProvider.GetRequiredService<IQueryHandler<GetInbox.Query, InboxSnapshotDto>>(),
         new BrainNoteWriter(new BrainFolderSource(() => _brainSetting)),
-        scope.ServiceProvider.GetRequiredService<IInboxOutsideWrites>());
+        scope.ServiceProvider.GetRequiredService<ICommandHandler<ArchiveItem.Command, Result>>());
 
     private static async Task<InboxItemDto> ItemAsync(IServiceScope scope, Guid id) =>
-        (await scope.ServiceProvider.GetRequiredService<IInboxItems>().GetSnapshotAsync(Cancellation)).Items.Single(item => item.Id == id);
+        (await scope.ServiceProvider.GetRequiredService<IQueryHandler<GetInbox.Query, InboxSnapshotDto>>().Handle(new GetInbox.Query(), Cancellation)).Items.Single(item => item.Id == id);
 
     /// <summary>A note taken on the phone, as the intake receives it.</summary>
     private async Task<Guid> TalkNoteAsync(string title, string body)

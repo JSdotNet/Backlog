@@ -9,7 +9,7 @@ using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Capture.Adapters.FileSystem;
 using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Inbox.Adapters.FileSystem;
+using Backlog.Modules.Inbox.FileSystem;
 using Backlog.Modules.Work.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -212,7 +212,7 @@ public sealed class SettingsTasksMyDayTests
         context.Services.AddSingleton<ILocalGitRepositoryService, LocalGitRepositoryService>();
         context.Services.AddSingleton<IDevbookFolderSource>(new DevbookFolderSource(githubSettings, store));
         context.Services.AddSingleton(new DevbookSourceSelection(githubSettings, new StubBranchCatalog()));
-        context.Services.AddSingleton<Backlog.Modules.Inbox.Abstractions.Services.IInboxRoutingRules>(
+        context.Services.AddSingleton<Backlog.Modules.Inbox.Contracts.Services.IInboxRoutingRules>(
             new InboxRoutingRulesStore(System.IO.Path.Combine(root, "inbox", "inbox-routing-rules.json")));
         context.Services.AddSingleton<IMyDayPreferences>(preferences);
         context.Services.AddInboxSettings();

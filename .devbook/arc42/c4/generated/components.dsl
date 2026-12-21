@@ -9,7 +9,7 @@
     devbook = component "Devbook" "Builds and reads the devbook database and draws the chapters, diagrams and C4 model." ".NET" "Core"
     events = component "Events" "Knowledge events and their series, the prep and harvest they file, and the Talk notes attached from the phone." ".NET" "Supporting"
     factory = component "Factory" "Each repository's committed factory configuration, read and checked and edited through pull requests, its autonomy record, and the delivery sequencer's answers, gates, ship flow and merge queue (local ADR 0094 §22 to §27)." ".NET" "Supporting"
-    inbox = component "Inbox" "Triage of arriving items: classify, route, promote or discard." ".NET" "Core"
+    inbox = component "Inbox" "Triage of arriving items: classify, route, promote or discard, with their SQLite storage, MCP tools, note sync and the joins to Work, Events and the Brain (local ADR 0085 §8)." ".NET" "Core"
     insights = component "Insights" "Personal insight for one person: productivity, sessions, hours worked, usage and cost, and drift, read across the other contexts." ".NET" "Supporting"
     notifications = component "Notifications" "Notifications raised on any device, read and dismissed here." ".NET" "Generic"
     repositories = component "Repositories" "Pull-request state of the registered repositories: status, readiness verdict, stacks, merge commands and one cache." ".NET" "Supporting"

@@ -168,7 +168,7 @@ public sealed class CaptureSourcesPanelTests
         {
             var slug = CaptureSourceKinds.Slug(kind);
 
-            Assert.Equal(slug, Backlog.Modules.Inbox.Abstractions.InboxEnumMap.NormalizeChannel(slug));
+            Assert.Equal(slug, Backlog.Modules.Inbox.Contracts.InboxEnumMap.NormalizeChannel(slug));
             Assert.Equal(CaptureSourceKinds.Label(kind), Backlog.Modules.Inbox.UI.InboxLabels.Channel(slug));
         }
     }

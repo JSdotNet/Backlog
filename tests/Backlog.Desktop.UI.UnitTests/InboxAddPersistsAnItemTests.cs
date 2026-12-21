@@ -4,7 +4,7 @@ using Backlog.Modules.Capture.Abstractions;
 using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Capture.Extensions;
 using Backlog.Modules.Capture.Ports;
-using Backlog.Modules.Inbox.Abstractions;
+using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Bunit;
 using Microsoft.AspNetCore.Components.Web;

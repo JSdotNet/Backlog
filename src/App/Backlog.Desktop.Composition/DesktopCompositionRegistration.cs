@@ -30,7 +30,7 @@ using Backlog.Infrastructure.Sqlite;
 using Backlog.Infrastructure.Sqlite.Mcp;
 using Backlog.Modules.Events.Adapters.Sqlite;
 using Backlog.Modules.Work.Goals.Storage;
-using Backlog.Modules.Inbox.Adapters.Sqlite;
+using Backlog.Modules.Inbox.Storage;
 using Backlog.Modules.Notifications.Adapters.Mcp;
 using Backlog.Modules.Notifications.Adapters.Sqlite;
 using Backlog.Modules.Notifications.Adapters.Sync;
@@ -46,12 +46,12 @@ using Backlog.Modules.Calendar.Extensions;
 using Backlog.Modules.Calendar.UI;
 using Backlog.Modules.Capture.Adapters.Extensions;
 using Backlog.Modules.Capture.Extensions;
-using Backlog.Modules.Inbox.Adapters;
+using Backlog.Modules.Inbox.Extensions;
 using Backlog.Modules.Insights.Adapters;
 using Backlog.Modules.Insights.Extensions;
 using Backlog.Modules.Repositories.Adapters;
 using Backlog.Modules.Repositories.Adapters.Sync;
-using Backlog.Modules.Inbox.Adapters.Sync;
+using Backlog.Modules.Inbox.Sync;
 using Backlog.Modules.Events.Adapters.Sync;
 using Backlog.Modules.Sessions.Adapters.Sync;
 using Backlog.Modules.Insights.UI.Extensions;
@@ -62,7 +62,6 @@ using Backlog.Modules.DevPc.UI;
 using Backlog.Modules.Events.Extensions;
 using Backlog.Modules.Events.UI;
 using Backlog.Modules.Factory.UI;
-using Backlog.Modules.Inbox.Extensions;
 using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Notifications.Extensions;
@@ -556,6 +555,8 @@ public static partial class DesktopCompositionRegistration
         // and the lookup lives as long as it does.
         services.Add(new ServiceDescriptor(typeof(ITaskLookupCandidates), provider => provider.GetRequiredService<TasksDesktopState>(), options.WindowStateLifetime));
         services.AddTaskLookup(options.WindowStateLifetime);
+        // The Inbox handlers it sends its commands and queries to, resolved with it.
+        services.Add(new ServiceDescriptor(typeof(InboxDesktopHandlers), InboxDesktopHandlers.From, options.WindowStateLifetime));
         services.Add(new ServiceDescriptor(typeof(InboxDesktopState), typeof(InboxDesktopState), options.WindowStateLifetime));
         // The Inbox's page on the settings screen: the routing rules. The shell draws
         // it only because it is registered here, and holds no copy of its own.

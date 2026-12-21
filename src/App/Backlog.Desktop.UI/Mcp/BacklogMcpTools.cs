@@ -4,7 +4,7 @@ using Backlog.Modules.Devbook.Adapters.Mcp;
 using Backlog.Modules.Events.Adapters.Mcp;
 using Backlog.Modules.Factory.Adapters.Mcp;
 using Backlog.Modules.Work.Goals.Mcp;
-using Backlog.Modules.Inbox.Adapters.Mcp;
+using Backlog.Modules.Inbox.Mcp;
 using Backlog.Modules.Notifications.Adapters.Mcp;
 using Backlog.Modules.Repositories.Adapters.Mcp;
 using Backlog.Modules.Sessions.Adapters.Mcp;

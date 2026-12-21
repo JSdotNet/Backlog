@@ -84,8 +84,8 @@ main project has `<C4Tags>` ([0014](0014-generated-c4-model.md)).
 | The contracts project is `.Abstractions` and holds service ports | `.Contracts`, without a service interface | `pilot-work-contracts`, then each `wave3-*` step |
 | A use case is a folder of several files; MCP tools are grouped per module | One file per use case, its tool included | `pilot-tasks-use-case-files`, then each `wave3-*` step |
 | No `I…Spec` interface exists; handlers unpack their command | The command is the spec | `r5-status-through-aggregate`, then the use-case steps |
-| Callers go through façades such as `IInboxItems`; Tasks' callers inject its handlers since `pilot-tasks-drop-facades` | They inject the handler interface | Each `wave3-*` step |
-| Use cases outside Tasks share `DataTransferObjects/` and mappers; Tasks' answer a `Response` each since `pilot-tasks-drop-facades` | A `Response` per use case | Each `wave3-*` step |
+| Callers of a module not yet stepped go through its façade; Tasks' callers inject its handlers since `pilot-tasks-drop-facades`, the Inbox's since `wave3-inbox` | They inject the handler interface | Each `wave3-*` step |
+| Use cases outside Tasks and the Inbox share `DataTransferObjects/` and mappers; Tasks' answer a `Response` each since `pilot-tasks-drop-facades`, the Inbox's since `wave3-inbox` | A `Response` per use case | Each `wave3-*` step |
 | Brain, Calendar, DevPc, Devbook, Events, Factory, Insights, Notifications and Sessions have no handlers | Every write is a use case with a handler | Their `wave3-*` steps |
 | The sync service's host sits in the module | The refactor's own choice: a host under `src/App/` | `r19-sync-api-host` |
 

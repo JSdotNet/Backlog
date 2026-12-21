@@ -1,10 +1,6 @@
-using Backlog.Modules.Inbox.Abstractions;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Inbox.Domain;
-using Backlog.Modules.Inbox.Features.ArchiveItem;
-using Backlog.Modules.Inbox.Features.AssignRepositories;
-using Backlog.Modules.Inbox.Features.DeleteItem;
-using Backlog.Modules.Inbox.Features.MoveToList;
-using Backlog.Modules.Inbox.Features.SetTags;
 using Backlog.Modules.Inbox.Services;
 
 using Microsoft.Extensions.Time.Testing;
@@ -151,44 +147,25 @@ public sealed class BatchTests
         Assert.Empty(store.ItemWrites);
     }
 
-    /// <summary>The port over the four handlers these tests exercise. The rest
-    /// are never reached from a batch, so they are left unwired rather than
-    /// composed for nothing.</summary>
-    private static InboxItems Port(InMemoryInboxStore store) =>
-        new(
-            snapshot: null!,
-            capture: null!,
-            setTags: new SetTagsCommandHandler(store),
-            assignRepositories: new AssignRepositoriesCommandHandler(store),
-            renameRepository: null!,
-            moveToList: new MoveToListCommandHandler(store, store),
-            archive: new ArchiveItemCommandHandler(store, Clock),
-            delete: new DeleteItemCommandHandler(store, Clock),
-            defer: null!,
-            resurface: null!,
-            restore: null!,
-            returnToInbox: null!,
-            resurfaceDue: null!,
-            routeToBacklog: null!,
-            routeToBrain: null!,
-            routeBatchToBacklog: null!,
-            proposeBatch: null!,
-            createList: null!,
-            renameList: null!,
-            deleteList: null!,
-            moveListToGroup: null!,
-            createGroup: null!,
-            renameGroup: null!,
-            ungroup: null!,
-            ensureDefaultOrganizer: null!,
-            retryAttachment: null!,
-            readAttachment: null!,
-            openAttachment: null!,
-            suggest: null!,
-            suggestMany: null!,
-            dismissSuggestion: null!,
-            related: null!,
-            linkToTask: null!,
-            editNote: null!,
-            routeToEvent: null!);
+    /// <summary>The screen's batch over the handlers these tests exercise: one command per item,
+    /// counted by <see cref="InboxBatchResultDto.EachAsync"/>, as the pane runs it.</summary>
+    private static Batch Port(InMemoryInboxStore store) => new(store);
+
+    private sealed class Batch(InMemoryInboxStore store)
+    {
+        public Task<InboxBatchResultDto> ArchiveAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken) =>
+            InboxBatchResultDto.EachAsync(ids, id => new ArchiveItemHandler(store, Clock).Handle(new ArchiveItem.Command(id), cancellationToken));
+
+        public Task<InboxBatchResultDto> DeleteAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken) =>
+            InboxBatchResultDto.EachAsync(ids, id => new DeleteItemHandler(store, Clock).Handle(new DeleteItem.Command(id), cancellationToken));
+
+        public Task<InboxBatchResultDto> MoveToListAsync(IReadOnlyList<Guid> ids, Guid? listId, CancellationToken cancellationToken) =>
+            InboxBatchResultDto.EachAsync(ids, id => new MoveToListHandler(store, store).Handle(new MoveToList.Command(id, listId), cancellationToken));
+
+        public Task<InboxBatchResultDto> SetTagsAsync(IReadOnlyDictionary<Guid, IReadOnlyList<string>> tagsByItem, CancellationToken cancellationToken) =>
+            InboxBatchResultDto.EachAsync([.. tagsByItem.Keys], id => new SetTagsHandler(store).Handle(new SetTags.Command(id, tagsByItem[id]), cancellationToken));
+
+        public Task<InboxBatchResultDto> AssignRepositoriesAsync(IReadOnlyList<Guid> ids, IReadOnlyList<string> repoIds, CancellationToken cancellationToken) =>
+            InboxBatchResultDto.EachAsync(ids, id => new AssignRepositoriesHandler(store).Handle(new AssignRepositories.Command(id, repoIds), cancellationToken));
+    }
 }

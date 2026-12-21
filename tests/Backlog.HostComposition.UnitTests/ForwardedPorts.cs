@@ -1,6 +1,6 @@
 using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Modules.Devbook.Contracts.Database;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.Modules.Work.Contracts.Plans.Services;
 
@@ -27,10 +27,10 @@ internal static class ForwardedPorts
         // The task exchange's captures and notes go to the Inbox's answer, and the files
         // they name come through the Inbox's source over Sync's downloads (local ADR 0085 §11).
         Assert.Equal(
-            "Backlog.Modules.Inbox.Adapters",
+            "Backlog.Modules.Inbox",
             services.GetRequiredService<INoteReplication>().GetType().Assembly.GetName().Name);
         Assert.Equal(
-            "Backlog.Modules.Inbox.Adapters",
+            "Backlog.Modules.Inbox",
             services.GetRequiredService<IInboxAttachmentSource>().GetType().Assembly.GetName().Name);
         Assert.NotNull(services.GetRequiredService<ISyncAttachmentDownloads>());
 

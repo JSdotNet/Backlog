@@ -106,9 +106,8 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Core/Backlog.SharedKernel` | Shared kernel — the small set of types every module may depend on; it passes `JSdotNet.Results`' `Result`, `Result<T>` and `Error` on to every module |
 | `JSdotNet.Results`, `JSdotNet.Domain`, `JSdotNet.Domain.Testing`, `JSdotNet.Validation`, `JSdotNet.Validation.Blazor` | NuGet packages, not projects here: results, the domain building blocks and named rules, the proof kit and the validation bridge, from [`JSdotNet/app-defaults`](https://github.com/JSdotNet/app-defaults) on nuget.org (local ADR 0079) |
 | `src/Core/Backlog.UI.Components` | Shared Razor control library — no domain in it, rendered on its own in the storybook |
-| `src/Modules/Inbox/Backlog.Modules.Inbox` | Inbox module — the Inbox Item, List and Group aggregates, the `IInboxItemRepository` and `IInboxOrganizerRepository` ports, and vertical-slice features (intake, capture, triage, route to backlog, organiser) |
-| `src/Modules/Inbox/Backlog.Modules.Inbox.Abstractions` | The Inbox module's published surface — DTOs, `IInboxItems`, and the `IInboxIntake`, `IInboxCaptureOutbox`, `IInboxBacklogTarget` and `IInboxRecordingTranscriber` ports |
-| `src/Modules/Inbox/Backlog.Modules.Inbox.Adapters` | The Inbox's adapters (local ADR 0085 §8) — the SQLite store behind `IInboxItemRepository` and `IInboxOrganizerRepository` (its `inbox_*` tables in `backlog.db`, and how the change journal restores an item); the routing rules file under `FileSystem/` (`InboxRoutingRulesStore`) |
+| `src/Modules/Inbox/Backlog.Modules.Inbox` | Inbox module — the Inbox Item, List and Group aggregates, the `IInboxItemRepository` and `IInboxOrganizerRepository` write ports and the `IInboxReads` read port, one file per use case (intake, capture, triage, route to backlog, organiser) with its MCP tool; and, folded in from its adapters (local ADR 0085 §8), the SQLite store under `Storage/` over the `inbox_*` tables in `backlog.db`, the tool set under `Mcp/`, the note exchange under `Sync/`, and the routing rules file and the joins to Work, Events and the Brain under `FileSystem/` |
+| `src/Modules/Inbox/Backlog.Modules.Inbox.Contracts` | The Inbox module's contracts (local ADR 0085 §7) — the use cases other code sends, each with its `Command` or `Query` and `Response`, the `IEditNoteSpec` spec, the shared read records, the `IInboxChangeNotice` and the `IInboxIntake`, `IInboxCaptureOutbox`, `IInboxBacklogTarget` and `IInboxRecordingTranscriber` ports |
 | `src/Modules/Inbox/Backlog.Modules.Inbox.UI` | Inbox's desktop face — the pane, its side menu of lists and groups, and the per-kind detail view |
 | `src/Modules/Capture/Backlog.Modules.Capture` | Capture module — the capture run over the monitored sources, the `ICaptureSourceAdapter` and `ICaptureDelivery` ports, and the deterministic capture ids that keep a rerun from capturing twice |
 | `src/Modules/Capture/Backlog.Modules.Capture.Abstractions` | The Capture module's published surface — the source settings, the run result and run log DTOs, `ICaptureRunner`, `ICaptureRunLog` and `ICaptureSourceSettings` |
@@ -190,8 +189,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `tests/Backlog.Aspire.EndToEndTests` | Closed-box tests that start the AppHost through `Aspire.Hosting.Testing` and observe it from outside — the worktree label on its containers; skipped unless `BACKLOG_E2E=1` |
 | `tests/Backlog.Aspire.ServiceDefaults.UnitTests` | Unit tests for the service defaults — how a clone, a worktree and a detached head are told apart |
 | `tests/Backlog.HostComposition.UnitTests` | Unit tests for how the hosts compose — the MCP server, the MCP and telemetry endpoint gates, and the web harness host |
-| `tests/Backlog.Modules.Inbox.UnitTests` | Unit tests for the Inbox module — the item and organizer aggregates, capture and intake, attachments, triage, and routing to the backlog |
-| `tests/Backlog.Modules.Inbox.Adapters.UnitTests` | Unit tests for the Inbox's adapters — the SQLite inbox store, the transcription records, the routing rules and backlog, brain and event targets, the MCP tools, and note and capture replication |
+| `tests/Backlog.Modules.Inbox.UnitTests` | Unit tests for the Inbox module — the item, list and group rules and their proofs, each use case over an in-memory store; and, folded in from the adapters' tests, the SQLite store under `Storage/`, the MCP tools under `Mcp/`, note and capture replication under `Sync/`, and the transcription records, the routing rules and the backlog, brain and event targets under `FileSystem/` |
 | `tests/Backlog.Modules.Capture.Adapters.UnitTests` | Unit tests for Capture's adapters — the YouTube, website, event page and import-file adapters, their registration, and delivery into the Inbox |
 | `tests/Backlog.Modules.Capture.UnitTests` | Unit tests for the Capture module — the capture run, the capture ids, and the source kinds |
 | `tests/Backlog.Modules.Sync.UnitTests` | Unit tests for the Sync module — device pairing, the attachment store handler, and change precedence in the in-memory replicas |
@@ -260,7 +258,7 @@ it reads providers through and no sibling context at all, and no context
 references another. Where two contexts have to meet — the Inbox routing an item
 into the backlog — the join is a port in the supplier's Abstractions
 (`IInboxBacklogTarget`) answered by the declaring context's own adapter in
-`Backlog.Modules.Inbox.Adapters`, over the supplier's published surface only, never a
+the Inbox module's `FileSystem/` folder, over the supplier's published surface only, never a
 project reference between the modules (local ADR 0085 §8).
 `DesktopDomainBoundaryTests` covers what the graph alone cannot.
 

@@ -4,10 +4,11 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Capture.Extensions;
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
+using Backlog.Modules.Inbox;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Inbox.Services;
 using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Sync.Abstractions;
@@ -17,11 +18,12 @@ using Backlog.Modules.Work.Tasks.Services;
 using Microsoft.Extensions.Time.Testing;
 using System.Net;
 using System.Net.Http.Json;
+using Backlog.SharedKernel.Handlers;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Capture.Adapters.FileSystem;
 using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Inbox.Adapters.Mcp;
+using Backlog.Modules.Inbox.Mcp;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -327,8 +329,8 @@ public sealed class HomeInboxWiringTests
     /// <summary>
     /// An assistant's "remind me to…" lands in the open Inbox, and its archive
     /// takes the row away again, without a reload by hand: the MCP tools write
-    /// through the same <c>IInboxItems</c> the pane reads, on a request thread,
-    /// and announce it on the Inbox's change signal. The row being read stays
+    /// through the same handlers the pane sends to, on a request thread, and the
+    /// write is announced on the Inbox's change notice. The row being read stays
     /// chosen and focus stays where it was.
     /// </summary>
     [Fact]
@@ -346,10 +348,14 @@ public sealed class HomeInboxWiringTests
         Assert.Equal(1, inbox.QueueHealth.Unprocessed);
         var focusCalls = harness.Context.JSInterop.Invocations["backlogFocus"].Count;
 
-        var tools = new InboxTools(harness.Inbox, new InboxOutsideWrites(harness.Inbox, harness.Context.Services.GetRequiredService<IInboxChangeSignal>()));
+        // The tools over the pane's own handlers, each write announced as the module's event
+        // handler announces a committed one.
+        var notice = harness.Context.Services.GetRequiredService<InboxChangeNotice>();
+        var capture = new CaptureToInbox.Tool(new CaptureToInbox.Handler(Announced(harness.Inbox.Handlers.CaptureItem, notice)));
+        var archive = new ArchiveInboxItem.Tool(new ArchiveInboxItem.Handler(Announced(harness.Inbox.Handlers.ArchiveItem, notice), new FakeInboxReads(harness.Inbox)));
 
         // Off the renderer's thread, as a request to the MCP endpoint is.
-        var captured = await Task.Run(() => tools.CaptureAsync("Remind me to call the plumber"));
+        var captured = await Task.Run(() => capture.CaptureAsync("Remind me to call the plumber"));
 
         component.WaitForAssertion(
             () => Assert.NotEmpty(component.FindAll($"[data-testid='inbox-item-{captured.Id:D}']")),
@@ -357,7 +363,7 @@ public sealed class HomeInboxWiringTests
         Assert.Equal(2, inbox.QueueHealth.Unprocessed);
         Assert.Equal(reading.Id, inbox.SelectedItemId);
 
-        await Task.Run(() => tools.ArchiveAsync(captured.Id));
+        await Task.Run(() => archive.ArchiveAsync(captured.Id));
 
         component.WaitForAssertion(
             () => Assert.Empty(component.FindAll($"[data-testid='inbox-item-{captured.Id:D}']")),
@@ -367,7 +373,7 @@ public sealed class HomeInboxWiringTests
 
         // The row being read archived from elsewhere stays chosen, as an archive in
         // the pane leaves it: the queue count drops, the reader is not moved.
-        await Task.Run(() => tools.ArchiveAsync(reading.Id));
+        await Task.Run(() => archive.ArchiveAsync(reading.Id));
 
         component.WaitForAssertion(() => Assert.Equal(0, inbox.QueueHealth.Unprocessed), TimeSpan.FromSeconds(10));
         Assert.Equal(reading.Id, inbox.SelectedItemId);
@@ -404,7 +410,7 @@ public sealed class HomeInboxWiringTests
             BodyMd = "Agenda.\n\n## Transcript\n\n[00:00:00] We agreed the budget.\n\n## Summary\n\nThe budget was agreed.",
             Attachments = [],
         });
-        var signal = harness.Context.Services.GetRequiredService<IInboxChangeSignal>();
+        var signal = harness.Context.Services.GetRequiredService<InboxChangeNotice>();
         await Task.Run(signal.Raise, TestContext.Current.CancellationToken);
 
         component.WaitForAssertion(
@@ -656,7 +662,8 @@ public sealed class HomeInboxWiringTests
             taskWrites: taskWrites));
         // One Inbox change signal for the process, as the hosts compose it: the
         // MCP tools raise it and every window's Inbox state hears it.
-        context.Services.AddSingleton<IInboxChangeSignal, InboxChangeSignal>();
+        context.Services.AddSingleton<InboxChangeNotice>();
+        context.Services.AddSingleton<IInboxChangeNotice>(sp => sp.GetRequiredService<InboxChangeNotice>());
         var inbox = InboxTestHost.AddInboxState(context.Services);
 
         // A task sync worker over a scripted replica that hands back one task,
@@ -736,5 +743,43 @@ public sealed class HomeInboxWiringTests
                 })
             });
         }
+    }
+
+    /// <summary>A handler that announces its write on <paramref name="notice"/> once it lands, as the
+    /// module's event handler does after a command over the real store commits.</summary>
+    private static ICommandHandler<CaptureItem.Command, Result<InboxItemDto>> Announced(
+        ICommandHandler<CaptureItem.Command, Result<InboxItemDto>> inner, InboxChangeNotice notice) =>
+        new AnnouncingHandler<CaptureItem.Command, Result<InboxItemDto>>(inner, notice, result => result.Value is not Failure);
+
+    private static ICommandHandler<ArchiveItem.Command, Result> Announced(
+        ICommandHandler<ArchiveItem.Command, Result> inner, InboxChangeNotice notice) =>
+        new AnnouncingHandler<ArchiveItem.Command, Result>(inner, notice, result => result.Value is not Failure);
+
+    private sealed class AnnouncingHandler<TCommand, TResult>(
+        ICommandHandler<TCommand, TResult> inner, InboxChangeNotice notice, Func<TResult, bool> landed)
+        : ICommandHandler<TCommand, TResult>
+    {
+        public async Task<TResult> Handle(TCommand command, CancellationToken cancellationToken = default)
+        {
+            var result = await inner.Handle(command, cancellationToken);
+            if (landed(result)) notice.Raise();
+            return result;
+        }
+    }
+
+    /// <summary>The fake's items, read as the tools read the module's.</summary>
+    private sealed class FakeInboxReads(FakeInboxItems inbox) : IInboxReads
+    {
+        public async Task<IReadOnlyList<InboxItemDto>> ListItemsAsync(CancellationToken cancellationToken = default) =>
+            (await inbox.GetSnapshotAsync(cancellationToken)).Items;
+
+        public Task<IReadOnlyList<InboxListDto>> ListListsAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<InboxGroupDto>> ListGroupsAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<IReadOnlyList<InboxNoteDto>> ListPendingNotesAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<Result<string>> DownloadedAttachmentPathAsync(Guid itemId, Guid attachmentId, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
     }
 }

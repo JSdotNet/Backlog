@@ -270,18 +270,18 @@ public class InfrastructureKnowsNoContextTests
     }
 
     [Theory]
-    [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.Modules.Inbox", true)]
-    [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.Modules.Inbox.Abstractions", true)]
-    [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.Modules.Work.Contracts", true)]
+    [InlineData("Backlog.Modules.Events.Adapters", "Backlog.Modules.Events", true)]
+    [InlineData("Backlog.Modules.Events.Adapters", "Backlog.Modules.Events.Abstractions", true)]
+    [InlineData("Backlog.Modules.Events.Adapters", "Backlog.Modules.Work.Contracts", true)]
     [InlineData("Backlog.Modules.Brain.Adapters", "Backlog.Modules.Devbook.Contracts.Search", true)]
-    [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.Infrastructure.Sqlite", true)]
-    [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.SharedKernel", true)]
+    [InlineData("Backlog.Modules.Events.Adapters", "Backlog.Infrastructure.Sqlite", true)]
+    [InlineData("Backlog.Modules.Events.Adapters", "Backlog.SharedKernel", true)]
     [InlineData("Backlog.Modules.Sync.Api.Adapters", "Backlog.Modules.Sync", true)]
-    [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.Modules.Work", false)]
-    [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.Modules.Events.Adapters", false)]
-    [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.Modules.Inbox.UI", false)]
+    [InlineData("Backlog.Modules.Events.Adapters", "Backlog.Modules.Work", false)]
+    [InlineData("Backlog.Modules.Events.Adapters", "Backlog.Modules.Notifications.Adapters", false)]
+    [InlineData("Backlog.Modules.Events.Adapters", "Backlog.Modules.Events.UI", false)]
     [InlineData("Backlog.Modules.Brain.Adapters", "Backlog.Modules.Devbook.Contracts.UI", false)]
-    [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.UI.Components", false)]
+    [InlineData("Backlog.Modules.Events.Adapters", "Backlog.UI.Components", false)]
     public void An_adapters_reference_is_judged_by_the_reference_table(string adapters, string reference, bool allowed)
     {
         Assert.Equal(allowed, AdapterReferenceViolation(adapters, reference) is null);
@@ -308,8 +308,8 @@ public class InfrastructureKnowsNoContextTests
 
     [Theory]
     [InlineData("Backlog.Infrastructure.Sqlite", true)]
-    [InlineData("Backlog.Modules.Inbox.Adapters", true)]
-    [InlineData("Backlog.Modules.Inbox.Abstractions", false)]
+    [InlineData("Backlog.Modules.Events.Adapters", true)]
+    [InlineData("Backlog.Modules.Inbox.Contracts", false)]
     [InlineData("Backlog.SharedKernel", false)]
     public void A_modules_reference_to_an_adapter_or_technology_is_found(string reference, bool found)
     {

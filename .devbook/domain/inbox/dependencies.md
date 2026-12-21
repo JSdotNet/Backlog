@@ -28,14 +28,14 @@ Both routes are in-process ports the Inbox declares, not async events; their nam
 
 | Consumer (context/module) | DDD pattern | Integration mechanism | Contract | What it relies on |
 |---|---|---|---|---|
-| [Events](../events/context.md) | One-way reference (Inbox = supplier), triage only | In-process port and adapter | `IInboxItems` (`GetSnapshotAsync`, `ArchiveAsync`); local ADR 0085 §3 | Reading an Inbox note by id, and archiving it. |
+| [Events](../events/context.md) | One-way reference (Inbox = supplier), triage only | In-process handlers | `GetInbox.Query` and `ArchiveItem.Command`, sent to their handlers; local ADR 0085 §3, §7 | Reading an Inbox note by id, and archiving it. |
 | [Capture](../capture/domain.md#capture) | OHS + Published Language (Capture = supplier) | Published event ([Desktop App](../../arc42/05-building-block-view.md#desktop-app)) | `.devbook/domain/capture/domain.md#itemcaptured` | Its items accepted into the incoming queue, keyed by one per-entry id. |
 | [Insights](../insights/features.md#personal-productivity-dashboard) | Customer/Supplier (Insights = customer) | Read-side feed; not built | `.devbook/domain/inbox/features.md#queue-health` | Queue-health metrics. |
 
 - **Events:** An event holds its Talk notes by Inbox note id until it is harvested;
   then each open one is written into the Brain and archived here. The Inbox knows no
   event. `EventsTalkNotes` in `Backlog.Modules.Brain.Adapters` answers Events'
-  `IEventTalkNotes` over `IInboxItems`.
+  `IEventTalkNotes` over the Inbox's `GetInbox` and `ArchiveItem` handlers.
 - **Capture:** From another device, `ItemCaptured` arrives as a replica capture document through Sync. On the desktop, a source monitor (YouTube channel, website) delivers it in-process through the `IInboxIntake` port, with no replica document. The per-entry id is the same on both paths.
 
 ## Notes

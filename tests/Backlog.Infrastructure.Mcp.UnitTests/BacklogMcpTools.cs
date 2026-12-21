@@ -63,7 +63,7 @@ internal static class BacklogMcpTools
 
     public static McpToolGroup Notifications => NotificationsMcpTools.Notifications;
 
-    public static McpToolGroup Inbox => InboxMcpTools.Inbox;
+    public static IReadOnlyList<McpToolGroup> Inbox => InboxMcpTools.Inbox;
 
     public static McpToolGroup Events => EventsMcpTools.Events;
 

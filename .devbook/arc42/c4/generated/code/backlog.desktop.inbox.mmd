@@ -68,7 +68,7 @@ classDiagram
         +Restore(DateTimeOffset now) Result
         +ReturnFromBacklog(DateTimeOffset now) Result
         +IsRestoredSince(DateTimeOffset withdrawnAt) bool
-        +EditNote(string title, string? bodyMd, DateTimeOffset now) Result
+        +EditNote(IEditNoteSpec edit, DateTimeOffset now) Result
         +AppendTranscript(Guid attachmentId, string sectionsMd, DateTimeOffset now) Result~bool~
         +ApplyNote(string title, string? bodyMd, DateTimeOffset editedAt) Result~bool~
         +ApplyCaptureEdit(string title, string? bodyMd, DateTimeOffset editedAt) Result~bool~

@@ -1,17 +1,15 @@
 using Backlog.Infrastructure.Sqlite.Changes;
 using Backlog.Modules.Events.Adapters.Sqlite;
-using Backlog.Modules.Inbox.Adapters.Sqlite;
+using Backlog.Modules.Inbox.Storage;
 using Backlog.Modules.Events;
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Events.Domain;
 using Backlog.Modules.Events.Extensions;
 using Backlog.Modules.Inbox;
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Inbox.Domain;
-using Backlog.Modules.Inbox.Features.DeleteItem;
-using Backlog.Modules.Inbox.Features.RouteToBacklog;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.SharedKernel.Changes;
@@ -56,10 +54,10 @@ public sealed class SqliteChangeRestoreInboxAndEventsTests : IDisposable
     public async Task A_triage_is_one_change_set_and_its_restore_reopens_the_item_and_tombstones_the_task()
     {
         var item = await CaptureAsync("Call the plumber");
-        var router = new RouteToBacklogCommandHandler(_inbox, new TaskTarget(_tasks), TimeProvider.System);
+        var router = new RouteToBacklogHandler(_inbox, new TaskTarget(_tasks), TimeProvider.System);
 
         // No change set current: the person's gesture in the Inbox pane.
-        var routed = await router.Handle(new RouteToBacklogCommand(item.Id), Token);
+        var routed = await router.Handle(new RouteToBacklog.Command(item.Id), Token);
         var taskId = Assert.Single(Assert.IsType<Ok<InboxRoutedDto>>(routed.Value).Value.TaskIds);
 
         var triage = Assert.Single(await _journal.ListAsync(cancellationToken: Token), entry => entry.ChangeSet.Label == "Triage of Call the plumber");
@@ -87,10 +85,10 @@ public sealed class SqliteChangeRestoreInboxAndEventsTests : IDisposable
     public async Task A_triage_inside_an_agents_change_set_joins_it()
     {
         var item = await CaptureAsync("Renew the passport");
-        var router = new RouteToBacklogCommandHandler(_inbox, new TaskTarget(_tasks), TimeProvider.System);
+        var router = new RouteToBacklogHandler(_inbox, new TaskTarget(_tasks), TimeProvider.System);
 
         var agent = await AgentAsync("route_inbox_item on Renew the passport", async () =>
-            await router.Handle(new RouteToBacklogCommand(item.Id), Token));
+            await router.Handle(new RouteToBacklog.Command(item.Id), Token));
 
         var documents = await _journal.ReadAsync(agent.Id, Token);
         Assert.Equal(["inbox-item", "task"], documents.Select(document => document.Kind).Order());
@@ -159,7 +157,7 @@ public sealed class SqliteChangeRestoreInboxAndEventsTests : IDisposable
         var item = await CaptureAsync("Spam offer");
 
         var agent = await AgentAsync("delete_inbox_item on Spam offer", async () =>
-            await new DeleteItemCommandHandler(_inbox, TimeProvider.System).Handle(new DeleteItemCommand(item.Id), Token));
+            await new DeleteItemHandler(_inbox, TimeProvider.System).Handle(new DeleteItem.Command(item.Id), Token));
 
         var document = Assert.Single(await _journal.ReadAsync(agent.Id, Token));
         Assert.Equal(new DocumentKey("inbox-item", item.Id.ToString()), new DocumentKey(document.Kind, document.Id));
@@ -197,7 +195,7 @@ public sealed class SqliteChangeRestoreInboxAndEventsTests : IDisposable
         }
 
         // No change set current: the person's Delete in the Inbox pane.
-        var deleted = await new DeleteItemCommandHandler(_inbox, TimeProvider.System).Handle(new DeleteItemCommand(item.Id), Token);
+        var deleted = await new DeleteItemHandler(_inbox, TimeProvider.System).Handle(new DeleteItem.Command(item.Id), Token);
         Assert.IsType<Ok>(deleted.Value);
         Assert.Null(await _inbox.GetAsync(item.Id, Token));
         var triage = Assert.Single(await _journal.ListAsync(cancellationToken: Token), entry => entry.ChangeSet.Label == "Triage of Call the dentist");
@@ -241,7 +239,7 @@ public sealed class SqliteChangeRestoreInboxAndEventsTests : IDisposable
         }
 
         Assert.False((await _inbox.GetAsync(note.Id, Token))!.NotePushPending);
-        var deleted = await new DeleteItemCommandHandler(_inbox, TimeProvider.System).Handle(new DeleteItemCommand(note.Id), Token);
+        var deleted = await new DeleteItemHandler(_inbox, TimeProvider.System).Handle(new DeleteItem.Command(note.Id), Token);
         Assert.IsType<Ok>(deleted.Value);
         Assert.True(await _inbox.WasDismissedAsync(note.Id, Token));
         var triage = Assert.Single(await _journal.ListAsync(cancellationToken: Token), entry => entry.ChangeSet.Label == "Triage of Standup notes");

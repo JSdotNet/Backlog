@@ -2,11 +2,13 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Capture.Abstractions;
 using Backlog.Modules.Capture.Abstractions.DataTransferObjects;
 using Backlog.Modules.Capture.Ports;
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Inbox.UI;
 using Microsoft.Extensions.DependencyInjection;
+
+using CaptureItem = Backlog.Modules.Capture.Ports.CaptureItem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -40,7 +42,7 @@ internal static class InboxTestHost
         var fake = inbox ?? new FakeInboxItems();
 
         services.AddSingleton(fake);
-        services.AddSingleton<IInboxItems>(fake);
+        services.AddSingleton(fake.Handlers);
         services.AddScoped<InboxDesktopState>();
 
         return fake;
@@ -112,7 +114,7 @@ internal sealed class FakeCaptureSourceAdapter(CaptureSourceKind kind) : ICaptur
 /// triaged with one task per repository, archiving is terminal, deleting a
 /// list returns its items to the inbox, and names are unique per parent.
 /// </summary>
-internal sealed class FakeInboxItems : IInboxItems
+internal sealed partial class FakeInboxItems
 {
     private readonly List<InboxItemDto> _items = [];
     private readonly List<InboxListDto> _lists = [];
@@ -571,49 +573,26 @@ internal sealed class FakeInboxItems : IInboxItems
     /// makes one item of a selection fail its command.</summary>
     public Dictionary<Guid, Error> Refuse { get; } = [];
 
-    /// <summary>Every batch asked of the port, by act and the ids it named.</summary>
-    public List<(string Act, IReadOnlyList<Guid> Ids)> Batches { get; } = [];
+    private readonly List<(string Act, Guid Id)> _batchActs = [];
 
-    public Task<InboxBatchResultDto> SetTagsAsync(IReadOnlyDictionary<Guid, IReadOnlyList<string>> tagsByItem, CancellationToken cancellationToken = default) =>
-        Batch("tags", [.. tagsByItem.Keys], id => SetTagsAsync(id, tagsByItem[id], cancellationToken));
-
-    public Task<InboxBatchResultDto> AssignRepositoriesAsync(IReadOnlyList<Guid> ids, IReadOnlyList<string> repoIds, CancellationToken cancellationToken = default) =>
-        Batch("repositories", ids, id => AssignRepositoriesAsync(id, repoIds, cancellationToken));
-
-    public Task<InboxBatchResultDto> MoveToListAsync(IReadOnlyList<Guid> ids, Guid? listId, CancellationToken cancellationToken = default) =>
-        Batch("move", ids, id => MoveToListAsync(id, listId, cancellationToken));
-
-    public Task<InboxBatchResultDto> ArchiveAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken = default) =>
-        Batch("archive", ids, id => ArchiveAsync(id, cancellationToken));
-
-    public Task<InboxBatchResultDto> DeleteAsync(IReadOnlyList<Guid> ids, CancellationToken cancellationToken = default) =>
-        Batch("delete", ids, id => DeleteAsync(id, cancellationToken));
-
-    /// <summary>The module's batch, restated: the single-item act per id, in
-    /// order, each answer sorted into changed or refused.</summary>
-    private async Task<InboxBatchResultDto> Batch(string act, IReadOnlyList<Guid> ids, Func<Guid, Task<Result>> one)
+    /// <summary>Every batch the pane ran, by act and the ids it named: a run of one act's
+    /// single-item commands, in order.</summary>
+    public IReadOnlyList<(string Act, IReadOnlyList<Guid> Ids)> Batches
     {
-        Batches.Add((act, ids));
-
-        var changed = new List<Guid>();
-        var failed = new List<InboxBatchFailureDto>();
-
-        foreach (var id in ids)
+        get
         {
-            var result = Refuse.TryGetValue(id, out var error) ? Result.Failure(error) : await one(id);
+            var runs = new List<(string Act, List<Guid> Ids)>();
+            foreach (var (act, id) in _batchActs)
+            {
+                if (runs.Count == 0 || runs[^1].Act != act) runs.Add((act, []));
+                runs[^1].Ids.Add(id);
+            }
 
-            if (result is Failure { Error: var firstRefused })
-            {
-                failed.Add(new InboxBatchFailureDto(id, firstRefused));
-            }
-            else
-            {
-                changed.Add(id);
-            }
+            return [.. runs.Select(run => (run.Act, (IReadOnlyList<Guid>)run.Ids))];
         }
-
-        return new InboxBatchResultDto(changed, failed);
     }
+
+    private void RecordBatch(string act, Guid id) => _batchActs.Add((act, id));
 
     public async Task<Result<InboxRoutedDto>> RouteToBacklogAsync(
         Guid id,
@@ -750,16 +729,16 @@ internal sealed class FakeInboxItems : IInboxItems
     /// <c>inbox.brain.unavailable</c> through <see cref="FailAct"/> under
     /// <c>"brain"</c>, else the item is routed to the Brain with no task, into
     /// the destination named or the inbox area.</summary>
-    public async Task<Result<InboxBrainRoutedDto>> RouteToBrainAsync(Guid id, string? folder = null, CancellationToken cancellationToken = default)
+    public async Task<Result<RouteToBrain.Response>> RouteToBrainAsync(Guid id, string? folder = null, CancellationToken cancellationToken = default)
     {
         BrainRoutes.Add(id);
         BrainFolders.Add(folder);
         if (BeforeRoute is { } gate) await gate();
 
-        if (Fails("brain", id, out var refused)) return Result.Failure<InboxBrainRoutedDto>(refused);
+        if (Fails("brain", id, out var refused)) return Result.Failure<RouteToBrain.Response>(refused);
 
-        if (Find(id) is not { } item) return Result.Failure<InboxBrainRoutedDto>(InboxErrors.ItemNotFound);
-        if (item.Routing is not null) return Result.Failure<InboxBrainRoutedDto>(InboxErrors.InvalidTransition("Already routed."));
+        if (Find(id) is not { } item) return Result.Failure<RouteToBrain.Response>(InboxErrors.ItemNotFound);
+        if (item.Routing is not null) return Result.Failure<RouteToBrain.Response>(InboxErrors.InvalidTransition("Already routed."));
 
         await Update(id, current => current with
         {
@@ -769,7 +748,7 @@ internal sealed class FakeInboxItems : IInboxItems
 
         var destination = BrainDestinations.FirstOrDefault(candidate => candidate.Folder == folder);
         var area = folder is null ? "Inbox" : (destination?.Label.Split(" › ")[0] ?? folder);
-        return new InboxBrainRoutedDto(id, (folder ?? "_inbox") + "/" + id.ToString("N") + ".md", area);
+        return new RouteToBrain.Response(id, (folder ?? "_inbox") + "/" + id.ToString("N") + ".md", area);
     }
 
     /// <summary>Every item To Event was asked for, in order.</summary>
@@ -778,16 +757,16 @@ internal sealed class FakeInboxItems : IInboxItems
     /// <summary>The module's To Event, restated: refused through
     /// <see cref="FailAct"/> under <c>"event"</c>, else the item is routed to
     /// Events with a fresh event id and no task.</summary>
-    public async Task<Result<InboxEventRoutedDto>> RouteToEventAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<Result<RouteToEvent.Response>> RouteToEventAsync(Guid id, CancellationToken cancellationToken = default)
     {
         EventRoutes.Add(id);
         if (BeforeRoute is { } gate) await gate();
 
-        if (!ToEventOffered) return Result.Failure<InboxEventRoutedDto>(InboxErrors.EventsUnavailable);
-        if (Fails("event", id, out var refused)) return Result.Failure<InboxEventRoutedDto>(refused);
+        if (!ToEventOffered) return Result.Failure<RouteToEvent.Response>(InboxErrors.EventsUnavailable);
+        if (Fails("event", id, out var refused)) return Result.Failure<RouteToEvent.Response>(refused);
 
-        if (Find(id) is not { } item) return Result.Failure<InboxEventRoutedDto>(InboxErrors.ItemNotFound);
-        if (item.Routing is not null) return Result.Failure<InboxEventRoutedDto>(InboxErrors.InvalidTransition("Already routed."));
+        if (Find(id) is not { } item) return Result.Failure<RouteToEvent.Response>(InboxErrors.ItemNotFound);
+        if (item.Routing is not null) return Result.Failure<RouteToEvent.Response>(InboxErrors.InvalidTransition("Already routed."));
 
         var eventId = Guid.CreateVersion7();
         await Update(id, current => current with
@@ -796,7 +775,7 @@ internal sealed class FakeInboxItems : IInboxItems
             Routing = new InboxRoutingDto(RoutingDomain.Events, [], [], Now) { EventId = eventId }
         });
 
-        return new InboxEventRoutedDto(id, eventId);
+        return new RouteToEvent.Response(id, eventId);
     }
 
     /// <summary>What Tasks refuses the next batch's document with, if anything:
@@ -900,7 +879,7 @@ internal sealed class FakeInboxItems : IInboxItems
     /// after the list or <c>inbox-batch</c> — or the proposal's, handed back —
     /// decided items refused up front, and the rest routed together to the
     /// repositories chosen, or — on <see cref="RefuseBatch"/> — not at all.</summary>
-    public async Task<Result<InboxBatchRoutedDto>> RouteToBacklogAsync(
+    public async Task<Result<RouteBatchToBacklog.Response>> RouteToBacklogAsync(
         IReadOnlyList<Guid> ids,
         Guid? listId = null,
         InboxBatchRouteChoicesDto? choices = null,
@@ -908,7 +887,7 @@ internal sealed class FakeInboxItems : IInboxItems
         CancellationToken cancellationToken = default)
     {
         PlanTitles.Add(planTitle);
-        if (PlanTagFor(listId, planTitle) is not { } minted) return Result.Failure<InboxBatchRoutedDto>(InboxErrors.ListNotFound);
+        if (PlanTagFor(listId, planTitle) is not { } minted) return Result.Failure<RouteBatchToBacklog.Response>(InboxErrors.ListNotFound);
 
         var tag = choices?.PlanTag ?? minted;
         BatchRoutes.Add((ids, listId, tag, choices));
@@ -936,7 +915,7 @@ internal sealed class FakeInboxItems : IInboxItems
         if (RefuseBatch is { } refusal)
         {
             failed.AddRange(routable.Select(item => new InboxBatchFailureDto(item.Id, InboxErrors.BatchRefused(refusal))));
-            return new InboxBatchRoutedDto(tag, [], failed);
+            return new RouteBatchToBacklog.Response(tag, [], failed);
         }
 
         var routed = new List<InboxRoutedDto>();
@@ -964,7 +943,7 @@ internal sealed class FakeInboxItems : IInboxItems
             archived.Add(duplicate);
         }
 
-        return new InboxBatchRoutedDto(tag, routed, failed) { Archived = archived };
+        return new RouteBatchToBacklog.Response(tag, routed, failed) { Archived = archived };
     }
 
     public Task<Result<InboxListDto>> CreateListAsync(string name, Guid? groupId = null, CancellationToken cancellationToken = default)

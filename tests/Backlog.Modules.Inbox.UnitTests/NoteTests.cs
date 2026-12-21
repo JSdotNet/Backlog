@@ -1,11 +1,7 @@
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Inbox.Domain;
-using Backlog.Modules.Inbox.Features.DeleteItem;
-using Backlog.Modules.Inbox.Features.EditNote;
-using Backlog.Modules.Inbox.Features.ListPendingNotes;
-using Backlog.Modules.Inbox.Features.ReceiveNote;
 using Backlog.Modules.Inbox.Services;
 
 using Microsoft.Extensions.Time.Testing;
@@ -135,7 +131,7 @@ public sealed class NoteTests
         var store = new InMemoryInboxStore();
         var note = Note("Standup", null, Items.Noon);
         await Receive(store, note);
-        await new DeleteItemCommandHandler(store, new FakeTimeProvider(Arrival)).Handle(new DeleteItemCommand(note.Id), Cancellation);
+        await new DeleteItemHandler(store, new FakeTimeProvider(Arrival)).Handle(new DeleteItem.Command(note.Id), Cancellation);
 
         var outcome = await Receive(store, note);
 
@@ -187,7 +183,7 @@ public sealed class NoteTests
         item.RouteToBacklog([Guid.CreateVersion7()], [], Items.Noon.AddMinutes(6));
         store.Seed(item);
 
-        await new DeleteItemCommandHandler(store, new FakeTimeProvider(Arrival)).Handle(new DeleteItemCommand(item.Id), Cancellation);
+        await new DeleteItemHandler(store, new FakeTimeProvider(Arrival)).Handle(new DeleteItem.Command(item.Id), Cancellation);
 
         var ack = Assert.Single(await new InboxCaptureOutbox(store).ListPendingAsync(Cancellation));
         Assert.Equal(item.Id, ack.CaptureId);
@@ -227,8 +223,8 @@ public sealed class NoteTests
         var item = PhoneNote();
         store.Seed(item);
 
-        var result = await new EditNoteCommandHandler(store, new FakeTimeProvider(Arrival))
-            .Handle(new EditNoteCommand(item.Id, "  Standup   notes ", " edited on the desktop "), Cancellation);
+        var result = await new EditNoteHandler(store, new FakeTimeProvider(Arrival))
+            .Handle(new EditNote.Command(item.Id, "  Standup   notes ", " edited on the desktop "), Cancellation);
 
         Assert.IsType<Ok>(result.Value);
         Assert.Equal("Standup notes", item.Title);
@@ -236,7 +232,7 @@ public sealed class NoteTests
         Assert.Equal(Arrival, item.EditedAt);
 
         Assert.True(item.NotePushPending);
-        var pending = await new ListPendingNotesQueryHandler(store).Handle(new ListPendingNotesQuery(), Cancellation);
+        var pending = await new ListPendingNotes.Handler(new InboxReads(store, store)).Handle(new ListPendingNotes.Query(), Cancellation);
         var pushed = Assert.Single(Assert.IsType<Ok<IReadOnlyList<InboxNoteDto>>>(pending.Value).Value);
         Assert.Equal("edited on the desktop", pushed.BodyMd);
         Assert.Equal(Arrival, pushed.UpdatedAt);
@@ -252,11 +248,11 @@ public sealed class NoteTests
         archived.Archive(Items.Noon.AddMinutes(6));
         store.Seed(text);
         store.Seed(archived);
-        var handler = new EditNoteCommandHandler(store, new FakeTimeProvider(Arrival));
+        var handler = new EditNoteHandler(store, new FakeTimeProvider(Arrival));
 
-        var notNote = await handler.Handle(new EditNoteCommand(text.Id, "Changed", null), Cancellation);
-        var gone = await handler.Handle(new EditNoteCommand(archived.Id, "Changed", null), Cancellation);
-        var blank = await handler.Handle(new EditNoteCommand(archived.Id, " ", null), Cancellation);
+        var notNote = await handler.Handle(new EditNote.Command(text.Id, "Changed", null), Cancellation);
+        var gone = await handler.Handle(new EditNote.Command(archived.Id, "Changed", null), Cancellation);
+        var blank = await handler.Handle(new EditNote.Command(archived.Id, " ", null), Cancellation);
 
         Assert.Equal(InboxErrors.NotANote, Assert.IsType<Failure>(notNote.Value).Error);
         Assert.Equal("inbox.item.invalid_transition", Assert.IsType<Failure>(gone.Value).Error.Code);
@@ -269,9 +265,9 @@ public sealed class NoteTests
     {
         var store = new InMemoryInboxStore();
         var older = PhoneNote("Older");
-        older.EditNote("Older", "a", Items.Noon.AddMinutes(20));
+        older.EditNote(new EditNote.Command(Guid.Empty, "Older", "a"), Items.Noon.AddMinutes(20));
         var newer = PhoneNote("Newer");
-        newer.EditNote("Newer", "b", Items.Noon.AddMinutes(30));
+        newer.EditNote(new EditNote.Command(Guid.Empty, "Newer", "b"), Items.Noon.AddMinutes(30));
         var unchanged = PhoneNote("Unchanged");
         var archived = PhoneNote("Archived");
         archived.Archive(Items.Noon.AddMinutes(40));
@@ -281,7 +277,7 @@ public sealed class NoteTests
         store.Seed(archived);
         store.Seed(Items.FromPhone("Not a note"));
 
-        var pending = await new ListPendingNotesQueryHandler(store).Handle(new ListPendingNotesQuery(), Cancellation);
+        var pending = await new ListPendingNotes.Handler(new InboxReads(store, store)).Handle(new ListPendingNotes.Query(), Cancellation);
 
         Assert.Equal(["Older", "Newer"], Assert.IsType<Ok<IReadOnlyList<InboxNoteDto>>>(pending.Value).Value.Select(note => note.Title));
     }
@@ -297,15 +293,15 @@ public sealed class NoteTests
 
         Assert.False(item.NotePushPending);
 
-        item.EditNote("Standup", "desk", Items.Noon.AddMinutes(20));
-        var pending = Assert.IsType<Ok<IReadOnlyList<InboxNoteDto>>>((await new ListPendingNotesQueryHandler(store).Handle(new ListPendingNotesQuery(), Cancellation)).Value).Value;
-        item.EditNote("Standup", "desk, again", Items.Noon.AddMinutes(21));
+        item.EditNote(new EditNote.Command(Guid.Empty, "Standup", "desk"), Items.Noon.AddMinutes(20));
+        var pending = Assert.IsType<Ok<IReadOnlyList<InboxNoteDto>>>((await new ListPendingNotes.Handler(new InboxReads(store, store)).Handle(new ListPendingNotes.Query(), Cancellation)).Value).Value;
+        item.EditNote(new EditNote.Command(Guid.Empty, "Standup", "desk, again"), Items.Noon.AddMinutes(21));
 
-        await new MarkNotesPushedCommandHandler(store).Handle(new MarkNotesPushedCommand(pending), Cancellation);
+        await new MarkNotesPushed.Handler(store).Handle(new MarkNotesPushed.Command(pending), Cancellation);
         Assert.True(item.NotePushPending);
 
-        var again = Assert.IsType<Ok<IReadOnlyList<InboxNoteDto>>>((await new ListPendingNotesQueryHandler(store).Handle(new ListPendingNotesQuery(), Cancellation)).Value).Value;
-        await new MarkNotesPushedCommandHandler(store).Handle(new MarkNotesPushedCommand(again), Cancellation);
+        var again = Assert.IsType<Ok<IReadOnlyList<InboxNoteDto>>>((await new ListPendingNotes.Handler(new InboxReads(store, store)).Handle(new ListPendingNotes.Query(), Cancellation)).Value).Value;
+        await new MarkNotesPushed.Handler(store).Handle(new MarkNotesPushed.Command(again), Cancellation);
         Assert.False(item.NotePushPending);
     }
 
@@ -316,7 +312,7 @@ public sealed class NoteTests
         var item = PhoneNote();
         item.ApplyNote("Standup", "from the phone", Items.Noon.AddHours(1));
 
-        item.EditNote("Standup", "at the desk", Items.Noon.AddMinutes(10));
+        item.EditNote(new EditNote.Command(Guid.Empty, "Standup", "at the desk"), Items.Noon.AddMinutes(10));
         Assert.True(item.EditedAt > Items.Noon.AddHours(1));
 
         var edited = item.EditedAt;
@@ -330,7 +326,7 @@ public sealed class NoteTests
         var store = new InMemoryInboxStore();
         var note = Note("Standup", null, Items.Noon);
         await Receive(store, note);
-        await new DeleteItemCommandHandler(store, new FakeTimeProvider(Arrival)).Handle(new DeleteItemCommand(note.Id), Cancellation);
+        await new DeleteItemHandler(store, new FakeTimeProvider(Arrival)).Handle(new DeleteItem.Command(note.Id), Cancellation);
 
         // The tombstone goes out and is forgotten.
         var outbox = new InboxCaptureOutbox(store);
@@ -353,7 +349,7 @@ public sealed class NoteTests
         var store = new InMemoryInboxStore();
         var capture = new InboxCaptureDto(Guid.CreateVersion7(), "Not really a note", "mobile", Items.Noon, Items.Noon, null, Kind: "note");
 
-        await new InboxIntake(new Features.ReceiveCapture.ReceiveCaptureCommandHandler(store, new FakeTimeProvider(Arrival)))
+        await new InboxIntake(new ReceiveCapture.Handler(store, new FakeTimeProvider(Arrival)))
             .ReceiveAsync(capture, Cancellation);
 
         Assert.Equal(ContentKind.Text, Assert.Single(store.Items.Values).Kind);
@@ -379,9 +375,9 @@ public sealed class NoteTests
     private static async Task<InboxIntakeOutcome> Receive(InMemoryInboxStore store, InboxNoteDto note)
     {
         var replication = new InboxNoteReplication(
-            new ReceiveNoteCommandHandler(store, new FakeTimeProvider(Arrival)),
-            new ListPendingNotesQueryHandler(store),
-            new MarkNotesPushedCommandHandler(store));
+            new ReceiveNote.Handler(store, new FakeTimeProvider(Arrival)),
+            new ListPendingNotes.Handler(new InboxReads(store, store)),
+            new MarkNotesPushed.Handler(store));
 
         return await replication.ReceiveAsync(note, Cancellation);
     }

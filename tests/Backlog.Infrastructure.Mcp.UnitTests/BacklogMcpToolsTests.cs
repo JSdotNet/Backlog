@@ -213,7 +213,7 @@ public class BacklogMcpToolsTests
         Assert.Equal(NotificationsFeatures.Notifications, NotificationsMcpTools.Clear.FeatureKey);
         Assert.Equal(NotificationsFeatures.Notifications, BacklogMcpTools.Notifications.FeatureKey);
         // The Inbox is always on: its flag is retired, so its tools carry no key.
-        Assert.Null(BacklogMcpTools.Inbox.FeatureKey);
+        Assert.All(BacklogMcpTools.Inbox, group => Assert.Null(group.FeatureKey));
         // Events is withdrawn whole by its own key (local ADR 0101 §6).
         Assert.Equal(EventsFeatures.Events, BacklogMcpTools.Events.FeatureKey);
         // open_window has no flag (local ADR 0098 §10): a surface's own flag hides it in the catalog.
@@ -256,7 +256,7 @@ public class BacklogMcpToolsTests
                 BacklogMcpTools.Brain,
                 .. BacklogMcpTools.Impediments,
                 .. BacklogMcpTools.Goals,
-                BacklogMcpTools.Inbox,
+                .. BacklogMcpTools.Inbox,
                 BacklogMcpTools.Repositories,
                 BacklogMcpTools.Windows,
                 AccessTools.Group,
@@ -374,8 +374,8 @@ public class BacklogMcpToolsTests
         [
             DevbookTools.ResolveAnnotation,
             BrainTools.CaptureNote,
-            InboxTools.ArchiveInboxItem,
-            InboxTools.CaptureToInbox,
+            ArchiveInboxItem.Tool.Name,
+            CaptureToInbox.Tool.Name,
             EventTools.AddKnowledgeEvent,
             DecisionTools.SetState,
             DecisionTools.PostNote,
@@ -609,11 +609,11 @@ public class BacklogMcpToolsTests
                 .Concat(BacklogMcpTools.TrackerToolNames)
                 .Concat(BacklogMcpTools.Roadmap.SelectMany(group => group.ToolNames))
                 .Concat(BacklogMcpTools.Devbook.ToolNames)
-                .Concat(BacklogMcpTools.Inbox.ToolNames),
+                .Concat(BacklogMcpTools.Inbox.SelectMany(group => group.ToolNames)),
             name => Assert.True(BacklogMcpTools.IsExposed(name, features)));
         Assert.Equal(
-            [InboxTools.ListInboxItems, InboxTools.ReadInboxItem, InboxTools.ArchiveInboxItem, InboxTools.CaptureToInbox],
-            BacklogMcpTools.Inbox.ToolNames);
+            [ListInboxItems.Tool.Name, ReadInboxItem.Tool.Name, ArchiveInboxItem.Tool.Name, CaptureToInbox.Tool.Name],
+            BacklogMcpTools.Inbox.SelectMany(group => group.ToolNames));
     }
 
     /// <summary>
@@ -766,7 +766,7 @@ public class BacklogMcpToolsTests
     {
         Assert.DoesNotContain(
             BacklogMcpTools.ToolNames.Where(name =>
-                name != DeleteGoalForAgent.Tool.Name && name != InboxTools.ArchiveInboxItem && name != DecisionTools.RemoveResolvedNotes),
+                name != DeleteGoalForAgent.Tool.Name && name != ArchiveInboxItem.Tool.Name && name != DecisionTools.RemoveResolvedNotes),
             name => name.Contains("delete", StringComparison.OrdinalIgnoreCase)
                 || name.Contains("remove", StringComparison.OrdinalIgnoreCase)
                 || name.Contains("archive", StringComparison.OrdinalIgnoreCase));

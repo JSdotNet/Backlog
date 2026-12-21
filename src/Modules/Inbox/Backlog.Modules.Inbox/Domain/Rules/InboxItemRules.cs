@@ -1,4 +1,4 @@
-using Backlog.Modules.Inbox.Abstractions;
+using Backlog.Modules.Inbox.Contracts;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Inbox.Domain.Rules;

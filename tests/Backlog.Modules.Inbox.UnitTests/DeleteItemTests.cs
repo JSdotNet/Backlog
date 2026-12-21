@@ -1,9 +1,7 @@
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Inbox.Domain;
-using Backlog.Modules.Inbox.Features.DeleteItem;
-using Backlog.Modules.Inbox.Features.ReceiveCapture;
 using Backlog.Modules.Inbox.Services;
 
 using Microsoft.Extensions.Time.Testing;
@@ -176,13 +174,13 @@ public sealed class DeleteItemTests
         InMemoryInboxStore store,
         Guid id,
         FakeAttachmentFiles? files = null) =>
-        new DeleteItemCommandHandler(store, new FakeTimeProvider(Now), files)
-            .Handle(new DeleteItemCommand(id), TestContext.Current.CancellationToken);
+        new DeleteItemHandler(store, new FakeTimeProvider(Now), files)
+            .Handle(new DeleteItem.Command(id), TestContext.Current.CancellationToken);
 
     private static async Task<InboxIntakeOutcome> Receive(InMemoryInboxStore store, InboxCaptureDto capture)
     {
-        var result = await new ReceiveCaptureCommandHandler(store, new FakeTimeProvider(Items.Noon.AddMinutes(5)))
-            .Handle(new ReceiveCaptureCommand(capture), TestContext.Current.CancellationToken);
+        var result = await new ReceiveCapture.Handler(store, new FakeTimeProvider(Items.Noon.AddMinutes(5)))
+            .Handle(new ReceiveCapture.Command(capture), TestContext.Current.CancellationToken);
 
         var ok = Assert.IsType<Ok<InboxIntakeOutcome>>(result.Value);
         return ok.Value;

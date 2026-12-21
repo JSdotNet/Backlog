@@ -477,7 +477,7 @@ Until the app closes, the system SHALL undo the session's newest decision not ye
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxUndoTests.A_route_is_undone_by_returning_the_item_and_deleting_its_tasks_and_the_shell_hears_of_it, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxUndoTests.A_route_whose_task_has_started_is_refused_in_one_sentence_and_the_next_U_reaches_the_decision_before, seam:dotnet:Backlog.Modules.Inbox.UnitTests.UndoDecisionTests.Returning_a_routed_item_deletes_the_tasks_the_route_made_and_makes_it_unprocessed, seam:dotnet:Backlog.Modules.Inbox.UnitTests.UndoDecisionTests.A_started_task_refuses_the_return_and_the_item_stays_routed, integration:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxUndoRouteTests.Draft_and_ready_entries_are_deleted_and_an_entry_already_gone_is_no_reason_to_refuse, integration:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxUndoRouteTests.One_started_entry_refuses_the_lot_by_its_title_and_deletes_nothing]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxUndoTests.A_route_is_undone_by_returning_the_item_and_deleting_its_tasks_and_the_shell_hears_of_it, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxUndoTests.A_route_whose_task_has_started_is_refused_in_one_sentence_and_the_next_U_reaches_the_decision_before, seam:dotnet:Backlog.Modules.Inbox.UnitTests.UndoDecisionTests.Returning_a_routed_item_deletes_the_tasks_the_route_made_and_makes_it_unprocessed, seam:dotnet:Backlog.Modules.Inbox.UnitTests.UndoDecisionTests.A_started_task_refuses_the_return_and_the_item_stays_routed, integration:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxUndoRouteTests.Draft_and_ready_entries_are_deleted_and_an_entry_already_gone_is_no_reason_to_refuse, integration:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxUndoRouteTests.One_started_entry_refuses_the_lot_by_its_title_and_deletes_nothing]
 ```
 
 The system SHALL undo a move to the backlog by deleting its tasks only while none has started, and otherwise SHALL refuse with a sentence naming the started task and change nothing.
@@ -1011,7 +1011,7 @@ The system SHALL leave every suggestion alone when a digit is typed into a field
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.A_dismissed_suggestion_is_recorded_and_does_not_come_back_after_a_reload, integration:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.Sqlite.SqliteInboxRepositoryTests.The_suggestions_a_reader_turned_down_come_back_with_the_item]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.A_dismissed_suggestion_is_recorded_and_does_not_come_back_after_a_reload, integration:dotnet:Backlog.Modules.Inbox.UnitTests.Storage.SqliteInboxRepositoryTests.The_suggestions_a_reader_turned_down_come_back_with_the_item]
 ```
 
 The system SHALL record a suggestion the reader turns down on the item and never offer it for that item again.
@@ -1042,7 +1042,7 @@ The system SHALL show a suggestion that cannot be taken without a number, with t
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.SettingsInboxRoutingRulesTests, integration:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxRoutingRulesStoreTests]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.SettingsInboxRoutingRulesTests, integration:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxRoutingRulesStoreTests]
 ```
 
 The system SHALL keep the routing rules typed on the Inbox settings page only when every line reads as `pattern => owner/repo`, and otherwise name the line and keep the rules in use.
@@ -1064,7 +1064,7 @@ related: [.devbook/domain/inbox/features.md#route-to-tasks]
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.Two_repositories_make_siblings_that_name_each_other_and_share_a_general_tag, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.Three_repositories_make_siblings_that_each_name_the_other_two, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.One_repository_writes_no_sibling_line_and_no_sibling_tag, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.Sibling_lines_stay_the_entrys_own_prose_whatever_the_notes_hold, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.A_batch_links_the_siblings_of_each_item_and_only_its_own, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.Three_repositories_go_to_the_target_as_one_request_so_the_siblings_can_name_each_other, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.Two_and_three_repository_items_go_whole_so_their_siblings_can_name_each_other]
+tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxBacklogTargetTests.Two_repositories_make_siblings_that_name_each_other_and_share_a_general_tag, unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxBacklogTargetTests.Three_repositories_make_siblings_that_each_name_the_other_two, unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxBacklogTargetTests.One_repository_writes_no_sibling_line_and_no_sibling_tag, unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxBacklogTargetTests.Sibling_lines_stay_the_entrys_own_prose_whatever_the_notes_hold, unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxBacklogTargetTests.A_batch_links_the_siblings_of_each_item_and_only_its_own, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.Three_repositories_go_to_the_target_as_one_request_so_the_siblings_can_name_each_other, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.Two_and_three_repository_items_go_whole_so_their_siblings_can_name_each_other]
 ```
 
 The system SHALL make one task per repository for an item assigned to several, each naming the others in a "Same capture in:" line and all tagged `#from-inbox-` with the item id's last eight hex digits.
@@ -1086,7 +1086,7 @@ The system SHALL make one task per repository for an item assigned to several, e
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.The_captures_archived_as_its_duplicates_travel_with_the_kept_item, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.Captures_a_chain_of_duplicates_away_still_travel_with_the_root, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.A_restored_capture_no_longer_travels_with_the_kept_item, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.A_kept_item_routed_in_a_batch_carries_its_attached_captures, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.Attached_captures_are_written_with_their_title_and_link_on_every_entry]
+tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.The_captures_archived_as_its_duplicates_travel_with_the_kept_item, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.Captures_a_chain_of_duplicates_away_still_travel_with_the_root, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.A_restored_capture_no_longer_travels_with_the_kept_item, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.A_kept_item_routed_in_a_batch_carries_its_attached_captures, unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxBacklogTargetTests.Attached_captures_are_written_with_their_title_and_link_on_every_entry]
 ```
 
 The system SHALL write, on each task an item becomes, the title, and link if any, of every capture archived as its duplicate by then, directly or through another duplicate, oldest capture first.
@@ -1118,7 +1118,7 @@ related: [.devbook/domain/inbox/features.md#route-to-event, .devbook/domain/even
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxToEventTests.While_the_Events_area_is_off_To_Event_is_not_offered_anywhere, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxToEventTests.The_shortcuts_dialog_lists_e_only_while_the_area_is_on, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests.While_the_Events_area_is_off_nothing_is_made_and_the_item_stays, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxEventTargetTests.The_route_is_withdrawn_while_the_flag_is_off_or_nothing_is_composed]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxToEventTests.While_the_Events_area_is_off_To_Event_is_not_offered_anywhere, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxToEventTests.The_shortcuts_dialog_lists_e_only_while_the_area_is_on, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests.While_the_Events_area_is_off_nothing_is_made_and_the_item_stays, unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxEventTargetTests.The_route_is_withdrawn_while_the_flag_is_off_or_nothing_is_composed]
 ```
 
 The system SHALL offer no To Event route in triage, in the item's detail or on the **e** key while the `events` flag is off.
@@ -1133,7 +1133,7 @@ The system SHALL offer no To Event route in triage, in the item's detail or on t
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Events.UnitTests.SpotKnowledgeEventTests.The_event_joins_the_series_whose_page_is_the_watched_page, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests.A_routed_item_hands_its_title_link_and_facts_to_Events_and_leaves_the_queue, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxEventTargetTests.The_items_title_link_and_facts_reach_Events_part_for_part]
+tests: [seam:dotnet:Backlog.Modules.Events.UnitTests.SpotKnowledgeEventTests.The_event_joins_the_series_whose_page_is_the_watched_page, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests.A_routed_item_hands_its_title_link_and_facts_to_Events_and_leaves_the_queue, unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxEventTargetTests.The_items_title_link_and_facts_reach_Events_part_for_part]
 ```
 
 The system SHALL put the event made from an item in the Event Series whose page is the page the item was watched from.
@@ -1165,7 +1165,7 @@ The system SHALL start a new Event Series, named after the watched page's title 
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests.An_Events_store_that_fails_leaves_the_item_open_and_unrouted, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests.An_item_already_routed_makes_no_second_event, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxEventTargetTests.A_store_that_throws_is_the_event_not_made, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxToEventTests.An_event_Events_did_not_make_is_said_and_the_item_stays]
+tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests.An_Events_store_that_fails_leaves_the_item_open_and_unrouted, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests.An_item_already_routed_makes_no_second_event, unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxEventTargetTests.A_store_that_throws_is_the_event_not_made, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxToEventTests.An_event_Events_did_not_make_is_said_and_the_item_stays]
 ```
 
 The system SHALL mark an item routed To Event, with the event's id, only once Events has made the event.
@@ -1188,7 +1188,7 @@ related: [.devbook/domain/inbox/features.md#route-a-batch-to-tasks, .devbook/dom
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.A_selection_routes_as_one_inbox_batch_and_each_item_keeps_only_its_own_entries, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.A_list_route_is_tagged_with_the_list_name_and_leaves_the_list_standing, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.Every_batch_is_a_new_plan, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.The_list_confirm_says_the_deferred_items_stay_when_there_are_any, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.A_batch_is_one_document_whose_entries_parse_back_with_the_tag_the_id_and_the_repository, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.A_plan_title_names_the_tag_when_no_choices_were_made]
+tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.A_selection_routes_as_one_inbox_batch_and_each_item_keeps_only_its_own_entries, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.A_list_route_is_tagged_with_the_list_name_and_leaves_the_list_standing, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.Every_batch_is_a_new_plan, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.The_list_confirm_says_the_deferred_items_stay_when_there_are_any, unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxBacklogTargetTests.A_batch_is_one_document_whose_entries_parse_back_with_the_tag_the_id_and_the_repository, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.A_plan_title_names_the_tag_when_no_choices_were_made]
 ```
 
 The system SHALL route a batch through one plan import whose entries share a new plan tag: eight hex digits after the plan's name when one was given, else the list's name, else `inbox-batch`.
@@ -1224,7 +1224,7 @@ The system SHALL route a batch through one plan import whose entries share a new
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.Each_item_goes_with_its_own_facts_and_repositories, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.Each_item_gets_back_only_its_own_entries_in_repository_order, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.A_batch_names_each_entrys_own_item_as_its_source_and_nothing_else, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.An_item_the_import_answered_for_only_in_part_is_named_with_what_was_made_and_the_rest_are_routed, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.A_save_that_fails_after_the_import_names_the_entries_already_made_and_keeps_the_rest]
+tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.Each_item_goes_with_its_own_facts_and_repositories, unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxBacklogTargetTests.Each_item_gets_back_only_its_own_entries_in_repository_order, unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxBacklogTargetTests.A_batch_names_each_entrys_own_item_as_its_source_and_nothing_else, unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxBacklogTargetTests.An_item_the_import_answered_for_only_in_part_is_named_with_what_was_made_and_the_rest_are_routed, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.A_save_that_fails_after_the_import_names_the_entries_already_made_and_keeps_the_rest]
 ```
 
 For each item of a batch, the system SHALL create the draft entries Route to Tasks would create (one per repository, each naming the item as source) and record on it only those entries.
@@ -1239,7 +1239,7 @@ For each item of a batch, the system SHALL create the draft entries Route to Tas
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.A_refusal_from_tasks_routes_nothing_and_says_the_whole_batch_was_refused, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.A_refusal_from_tasks_is_wrapped_only_for_the_items_that_were_sent, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.A_batch_tasks_refused_moves_nothing_and_the_toast_says_so_once, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.A_refusal_from_tasks_comes_back_as_tasks_gave_it_beside_the_items_left_out]
+tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.A_refusal_from_tasks_routes_nothing_and_says_the_whole_batch_was_refused, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.A_refusal_from_tasks_is_wrapped_only_for_the_items_that_were_sent, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.A_batch_tasks_refused_moves_nothing_and_the_toast_says_so_once, unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxBacklogTargetTests.A_refusal_from_tasks_comes_back_as_tasks_gave_it_beside_the_items_left_out]
 ```
 
 The system SHALL leave every item of a batch unrouted when the import refuses the batch, and say that the whole batch was refused and every item is still in the Inbox.
@@ -1269,7 +1269,7 @@ The system SHALL leave an already routed or archived item out of a batch before 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.Notes_that_would_split_or_merge_the_document_leave_only_that_item_out, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.With_every_item_left_out_tasks_is_not_asked, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.An_item_the_target_leaves_out_is_named_with_its_own_reason_and_the_rest_still_go, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.An_item_left_out_of_the_batch_is_named_like_any_refusal_and_the_rest_still_go]
+tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxBacklogTargetTests.Notes_that_would_split_or_merge_the_document_leave_only_that_item_out, unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxBacklogTargetTests.With_every_item_left_out_tasks_is_not_asked, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteBatchToBacklogTests.An_item_the_target_leaves_out_is_named_with_its_own_reason_and_the_rest_still_go, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.An_item_left_out_of_the_batch_is_named_like_any_refusal_and_the_rest_still_go]
 ```
 
 The system SHALL leave out of a batch, and name with its reason, an item whose notes carry a top-level heading or an unclosed code fence, and route the rest.
@@ -1284,7 +1284,7 @@ The system SHALL leave out of a batch, and name with its reason, an item whose n
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.An_item_naming_a_repository_the_workspace_does_not_know_is_left_out_and_never_registered, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.A_known_repository_is_known_whatever_its_case_or_spacing, integration:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.Sqlite.RouteBatchWithRemovedRepositoryTests.A_repository_removed_since_the_item_was_assigned]
+tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxBacklogTargetTests.An_item_naming_a_repository_the_workspace_does_not_know_is_left_out_and_never_registered, unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxBacklogTargetTests.A_known_repository_is_known_whatever_its_case_or_spacing, integration:dotnet:Backlog.Modules.Inbox.UnitTests.Storage.RouteBatchWithRemovedRepositoryTests.A_repository_removed_since_the_item_was_assigned]
 ```
 
 The system SHALL leave out of a batch, and name, an item assigned to a repository the workspace does not know, and never register that repository.
@@ -2435,7 +2435,7 @@ The system SHALL route an item taken as Someday To Brain into the Brain's `somed
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.Done_now_asks_for_one_entry_completed_today_and_routes_the_item_to_it, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.Done_now_routes_once_and_a_tasks_failure_leaves_the_item_open, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.Done_now_writes_a_done_entry_ticked_on_the_day]
+tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.Done_now_asks_for_one_entry_completed_today_and_routes_the_item_to_it, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.Done_now_routes_once_and_a_tasks_failure_leaves_the_item_open, unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxBacklogTargetTests.Done_now_writes_a_done_entry_ticked_on_the_day]
 ```
 
 The system SHALL route an item taken as Done now to a task created ticked, with today's date as its `completed:`, and mark the item routed once the task is saved.
@@ -2457,7 +2457,7 @@ The system SHALL route an item taken as Done now to a task created ticked, with 
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.Waiting_for_routes_like_move_to_backlog_with_the_waiting_for_on_every_entry, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.Waiting_for_with_nobody_writable_routes_nothing, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.Waiting_for_writes_the_waiting_and_followup_tokens, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxWaitingForTests.Refused_by_tasks_it_leaves_the_item_open_and_the_dialog_up]
+tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.Waiting_for_routes_like_move_to_backlog_with_the_waiting_for_on_every_entry, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.Waiting_for_with_nobody_writable_routes_nothing, unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxBacklogTargetTests.Waiting_for_writes_the_waiting_and_followup_tokens, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxWaitingForTests.Refused_by_tasks_it_leaves_the_item_open_and_the_dialog_up]
 ```
 
 The system SHALL route an item taken as Waiting for to a task carrying the waiting-for the reader names, who and an optional follow-up date, and mark the item routed once the task is saved.
@@ -2473,7 +2473,7 @@ The system SHALL route an item taken as Waiting for to a task carrying the waiti
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Move_to_backlog_from_the_detail_carries_the_due_date_and_my_day_chosen_beside_it, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.R_routes_with_the_due_date_and_my_day_chosen_in_triage_and_the_next_item_starts_clear, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.A_due_date_reaches_the_target, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.Add_to_my_day_picks_the_entry_for_today, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxBacklogTargetTests.A_due_date_and_my_day_parse_back_onto_the_entry]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxPaneTests.Move_to_backlog_from_the_detail_carries_the_due_date_and_my_day_chosen_beside_it, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxTriageModeTests.R_routes_with_the_due_date_and_my_day_chosen_in_triage_and_the_next_item_starts_clear, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.A_due_date_reaches_the_target, seam:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToBacklogTests.Add_to_my_day_picks_the_entry_for_today, unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxBacklogTargetTests.A_due_date_and_my_day_parse_back_onto_the_entry]
 ```
 
 The system SHALL let the reader set a due date or put the task in My Day as part of Move to backlog, and SHALL save the task with it in the same route.
@@ -2501,7 +2501,7 @@ related: [.devbook/domain/inbox/features.md#work-the-queue-over-mcp, .devbook/ar
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.InboxMcpToolsOverSqliteTests.An_assistants_capture_is_a_manual_unprocessed_item_in_the_queue, seam:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.Mcp.InboxToolsTests.Capture_goes_through_add_by_hand_as_a_manual_capture_and_answers_its_id]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.InboxMcpToolsOverSqliteTests.An_assistants_capture_is_a_manual_unprocessed_item_in_the_queue, seam:dotnet:Backlog.Modules.Inbox.UnitTests.Mcp.InboxToolsTests.Capture_goes_through_add_by_hand_as_a_manual_capture_and_answers_its_id]
 ```
 
 The system SHALL make an assistant's `capture_to_inbox` call a new unprocessed Inbox item with the title and notes it sends, and SHALL write nothing into the Brain.
@@ -2517,7 +2517,7 @@ The system SHALL make an assistant's `capture_to_inbox` call a new unprocessed I
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.Mcp.InboxToolsTests.An_unknown_status_is_refused, seam:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.Mcp.InboxToolsTests.A_reversed_window_is_refused]
+tests: [seam:dotnet:Backlog.Modules.Inbox.UnitTests.Mcp.InboxToolsTests.An_unknown_status_is_refused, seam:dotnet:Backlog.Modules.Inbox.UnitTests.Mcp.InboxToolsTests.A_reversed_window_is_refused]
 ```
 
 The system SHALL answer an Inbox tool call naming an unknown id or status, a reversed range, a blank title or a source link that is no web address with a refusal code, and change nothing.
