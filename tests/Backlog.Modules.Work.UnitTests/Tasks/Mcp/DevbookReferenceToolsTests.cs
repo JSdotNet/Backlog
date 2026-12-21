@@ -326,6 +326,6 @@ public class DevbookReferenceToolsTests
         Assert.DoesNotContain("devbook", answer.Markdown, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static TrackerTools Tools(FakeTaskItems entries, FakeDevbookReferenceResolver resolver) =>
+    private static TrackerToolCalls Tools(FakeTaskItems entries, FakeDevbookReferenceResolver resolver) =>
         new(entries, new FakeRepositoryDirectory([Backlog]), resolver);
 }

@@ -1,25 +1,7 @@
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
-using Backlog.Modules.Work.Tasks.Features.ChangeStatus;
-using Backlog.Modules.Work.Tasks.Features.CountTasks;
-using Backlog.Modules.Work.Tasks.Features.CreateTaskIfAbsent;
-using Backlog.Modules.Work.Tasks.Features.DeleteTask;
-using Backlog.Modules.Work.Tasks.Features.GetTask;
-using Backlog.Modules.Work.Tasks.Features.GetTaskVersion;
-using Backlog.Modules.Work.Tasks.Features.ImportPlan;
-using Backlog.Modules.Work.Tasks.Features.LinkTaskToIssue;
-using Backlog.Modules.Work.Tasks.Features.ListTasks;
-using Backlog.Modules.Work.Tasks.Features.ReconcileRepositoryIds;
-using Backlog.Modules.Work.Tasks.Features.RefileRepositoryTasks;
-using Backlog.Modules.Work.Tasks.Features.RenameRepository;
-using Backlog.Modules.Work.Tasks.Features.RecordTaskUsage;
-using Backlog.Modules.Work.Tasks.Features.ReorderTasks;
-using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
-using Backlog.Modules.Work.Tasks.Features.SetDevbookReferences;
-using Backlog.Modules.Work.Tasks.Features.SetPlannedHours;
-using Backlog.Modules.Work.Tasks.Features.SetTaskDue;
-using Backlog.Modules.Work.Tasks.Features.UnlinkTaskFromIssue;
+using Backlog.Modules.Work.Tasks;
 using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Work.Tasks.Services;
@@ -30,37 +12,37 @@ namespace Backlog.Modules.Work.Tasks.Services;
 /// in the aggregate, so there is no third place to look.
 /// </summary>
 internal sealed class TaskItems(
-    IQueryHandler<ListTasksQuery, IReadOnlyList<TaskItemDto>> list,
-    ICommandHandler<SaveTaskFromTextCommand, Result<SavedTaskDto>> save,
-    ICommandHandler<LinkTaskToIssueCommand, Result<TaskItemDto>> link,
-    ICommandHandler<UnlinkTaskFromIssueCommand, Result<TaskItemDto>> unlink,
-    ICommandHandler<SetDevbookReferencesCommand, Result<TaskItemDto>> setDevbookReferences,
-    ICommandHandler<SetPlannedHoursCommand, Result<TaskItemDto>> setPlannedHours,
-    ICommandHandler<DeleteTaskCommand> delete,
-    ICommandHandler<ReorderTasksCommand> reorder,
-    ICommandHandler<RecordTaskUsageCommand> recordUsage,
-    ICommandHandler<ImportPlanCommand, Result<ImportPlanResultDto>> importPlan,
-    ICommandHandler<ReconcileRepositoryIdsCommand, Result<int>> reconcileRepositoryIds,
-    ICommandHandler<RenameRepositoryCommand, Result<int>> renameRepository,
-    ICommandHandler<RefileRepositoryTasksCommand, Result<int>> refileRepositoryTasks,
-    IQueryHandler<GetTaskQuery, TaskItemDto?> get,
-    IQueryHandler<CountTasksQuery, int> count,
-    ICommandHandler<CreateTaskIfAbsentCommand, Result<bool>> createIfAbsent,
-    ICommandHandler<SetTaskDueCommand, Result<TaskItemDto>> setDue,
-    ICommandHandler<ChangeTaskStatusCommand, Result<TaskItemDto>> changeStatus,
-    IQueryHandler<GetTaskVersionQuery, DateTimeOffset?> getVersion) : ITaskItems
+    IQueryHandler<ListTasks.Query, IReadOnlyList<TaskItemDto>> list,
+    ICommandHandler<SaveTaskFromText.Command, Result<SavedTaskDto>> save,
+    ICommandHandler<LinkTaskToIssue.Command, Result<TaskItemDto>> link,
+    ICommandHandler<UnlinkTaskFromIssue.Command, Result<TaskItemDto>> unlink,
+    ICommandHandler<SetDevbookReferences.Command, Result<TaskItemDto>> setDevbookReferences,
+    ICommandHandler<SetPlannedHours.Command, Result<TaskItemDto>> setPlannedHours,
+    ICommandHandler<DeleteTask.Command> delete,
+    ICommandHandler<ReorderTasks.Command> reorder,
+    ICommandHandler<RecordTaskUsage.Command> recordUsage,
+    ICommandHandler<ImportPlan.Command, Result<ImportPlanResultDto>> importPlan,
+    ICommandHandler<ReconcileRepositoryIds.Command, Result<int>> reconcileRepositoryIds,
+    ICommandHandler<RenameRepository.Command, Result<int>> renameRepository,
+    ICommandHandler<RefileRepositoryTasks.Command, Result<int>> refileRepositoryTasks,
+    IQueryHandler<GetTask.Query, TaskItemDto?> get,
+    IQueryHandler<CountTasks.Query, int> count,
+    ICommandHandler<CreateTaskIfAbsent.Command, Result<bool>> createIfAbsent,
+    ICommandHandler<SetTaskDue.Command, Result<TaskItemDto>> setDue,
+    ICommandHandler<ChangeTaskStatus.Command, Result<TaskItemDto>> changeStatus,
+    IQueryHandler<GetTaskVersion.Query, DateTimeOffset?> getVersion) : ITaskItems
 {
     public Task<IReadOnlyList<TaskItemDto>> ListAsync(CancellationToken cancellationToken = default) =>
-        list.Handle(new ListTasksQuery(), cancellationToken);
+        list.Handle(new ListTasks.Query(), cancellationToken);
 
     public Task<TaskItemDto?> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
-        get.Handle(new GetTaskQuery(id), cancellationToken);
+        get.Handle(new GetTask.Query(id), cancellationToken);
 
     public Task<int> CountAsync(CancellationToken cancellationToken = default) =>
-        count.Handle(new CountTasksQuery(), cancellationToken);
+        count.Handle(new CountTasks.Query(), cancellationToken);
 
     public Task<DateTimeOffset?> GetUpdatedAtAsync(Guid id, CancellationToken cancellationToken = default) =>
-        getVersion.Handle(new GetTaskVersionQuery(id), cancellationToken);
+        getVersion.Handle(new GetTaskVersion.Query(id), cancellationToken);
 
     // The versioned writes hand the version to the handler, which checks it against
     // the entry it loads and saves conditionally on that same load - one atomic step,
@@ -72,7 +54,7 @@ internal sealed class TaskItems(
         DateTimeOffset expectedUpdatedAt,
         CancellationToken cancellationToken = default) =>
         RefuseStale(() => save.Handle(
-            new SaveTaskFromTextCommand(id, rawText, order, ExpectedUpdatedAt: expectedUpdatedAt),
+            new SaveTaskFromText.Command(id, rawText, order, ExpectedUpdatedAt: expectedUpdatedAt),
             cancellationToken));
 
     public Task<Result<TaskItemDto>> LinkToIssueAsync(
@@ -83,7 +65,7 @@ internal sealed class TaskItems(
         DateTimeOffset expectedUpdatedAt,
         CancellationToken cancellationToken = default) =>
         RefuseStale(() => link.Handle(
-            new LinkTaskToIssueCommand(id, repoId, externalId, targetType, expectedUpdatedAt),
+            new LinkTaskToIssue.Command(id, repoId, externalId, targetType, expectedUpdatedAt),
             cancellationToken));
 
     public Task<Result<TaskItemDto>> SetDevbookReferencesAsync(
@@ -92,7 +74,7 @@ internal sealed class TaskItems(
         DateTimeOffset expectedUpdatedAt,
         CancellationToken cancellationToken = default) =>
         RefuseStale(() => setDevbookReferences.Handle(
-            new SetDevbookReferencesCommand(id, references, expectedUpdatedAt),
+            new SetDevbookReferences.Command(id, references, expectedUpdatedAt),
             cancellationToken));
 
     public Task<Result<SavedTaskDto>> SaveFromTextAsync(
@@ -101,20 +83,20 @@ internal sealed class TaskItems(
         int order,
         string? sourceInboxId = null,
         CancellationToken cancellationToken = default) =>
-        RefuseStale(() => save.Handle(new SaveTaskFromTextCommand(id, rawText, order, sourceInboxId), cancellationToken));
+        RefuseStale(() => save.Handle(new SaveTaskFromText.Command(id, rawText, order, sourceInboxId), cancellationToken));
 
     public Task<Result<bool>> CreateFromTextIfAbsentAsync(
         Guid id,
         string rawText,
         int order,
         CancellationToken cancellationToken = default) =>
-        RefuseStale(() => createIfAbsent.Handle(new CreateTaskIfAbsentCommand(id, rawText, order), cancellationToken));
+        RefuseStale(() => createIfAbsent.Handle(new CreateTaskIfAbsent.Command(id, rawText, order), cancellationToken));
 
     public Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) =>
-        RefuseStale(() => delete.Handle(new DeleteTaskCommand(id), cancellationToken));
+        RefuseStale(() => delete.Handle(new DeleteTask.Command(id), cancellationToken));
 
     public Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) =>
-        RefuseStale(() => reorder.Handle(new ReorderTasksCommand(idsInOrder), cancellationToken));
+        RefuseStale(() => reorder.Handle(new ReorderTasks.Command(idsInOrder), cancellationToken));
 
     public Task<Result<TaskItemDto>> LinkToIssueAsync(
         Guid id,
@@ -122,7 +104,7 @@ internal sealed class TaskItems(
         string externalId,
         string targetType,
         CancellationToken cancellationToken = default) =>
-        RefuseStale(() => link.Handle(new LinkTaskToIssueCommand(id, repoId, externalId, targetType), cancellationToken));
+        RefuseStale(() => link.Handle(new LinkTaskToIssue.Command(id, repoId, externalId, targetType), cancellationToken));
 
     public Task<Result<TaskItemDto>> UnlinkFromIssueAsync(
         Guid id,
@@ -130,32 +112,32 @@ internal sealed class TaskItems(
         string externalId,
         string targetType,
         CancellationToken cancellationToken = default) =>
-        RefuseStale(() => unlink.Handle(new UnlinkTaskFromIssueCommand(id, repoId, externalId, targetType), cancellationToken));
+        RefuseStale(() => unlink.Handle(new UnlinkTaskFromIssue.Command(id, repoId, externalId, targetType), cancellationToken));
 
     public Task<Result<TaskItemDto>> SetDevbookReferencesAsync(
         Guid id,
         IReadOnlyList<string> references,
         CancellationToken cancellationToken = default) =>
-        RefuseStale(() => setDevbookReferences.Handle(new SetDevbookReferencesCommand(id, references), cancellationToken));
+        RefuseStale(() => setDevbookReferences.Handle(new SetDevbookReferences.Command(id, references), cancellationToken));
 
     public Task<Result<TaskItemDto>> SetPlannedHoursAsync(
         Guid id,
         IReadOnlyList<PlannedHoursDto> blocks,
         CancellationToken cancellationToken = default) =>
-        RefuseStale(() => setPlannedHours.Handle(new SetPlannedHoursCommand(id, blocks), cancellationToken));
+        RefuseStale(() => setPlannedHours.Handle(new SetPlannedHours.Command(id, blocks), cancellationToken));
 
     public Task<Result<TaskItemDto>> SetDueAsync(
         Guid id,
         DateOnly? dueOn,
         CancellationToken cancellationToken = default) =>
-        RefuseStale(() => setDue.Handle(new SetTaskDueCommand(id, dueOn), cancellationToken));
+        RefuseStale(() => setDue.Handle(new SetTaskDue.Command(id, dueOn), cancellationToken));
 
     public Task<Result<TaskItemDto>> ChangeStatusAsync(
         Guid id,
         EntryStatus to,
         DateTimeOffset? expectedUpdatedAt = null,
         CancellationToken cancellationToken = default) =>
-        RefuseStale(() => changeStatus.Handle(new ChangeTaskStatusCommand(id, to, expectedUpdatedAt), cancellationToken));
+        RefuseStale(() => changeStatus.Handle(new ChangeTaskStatus.Command(id, to, expectedUpdatedAt), cancellationToken));
 
     /// <summary>Records a usage event. A usage event is no edit and restamps
     /// nothing, so a refusal only means somebody saved the entry in between: the
@@ -166,22 +148,22 @@ internal sealed class TaskItems(
     {
         try
         {
-            await recordUsage.Handle(new RecordTaskUsageCommand(id, action), cancellationToken).ConfigureAwait(false);
+            await recordUsage.Handle(new RecordTaskUsage.Command(id, action), cancellationToken).ConfigureAwait(false);
         }
         catch (StaleTaskWriteException)
         {
-            await recordUsage.Handle(new RecordTaskUsageCommand(id, action), cancellationToken).ConfigureAwait(false);
+            await recordUsage.Handle(new RecordTaskUsage.Command(id, action), cancellationToken).ConfigureAwait(false);
         }
     }
 
     public Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) =>
-        RefuseStale(() => reconcileRepositoryIds.Handle(new ReconcileRepositoryIdsCommand(), cancellationToken));
+        RefuseStale(() => reconcileRepositoryIds.Handle(new ReconcileRepositoryIds.Command(), cancellationToken));
 
     public Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) =>
-        RefuseStale(() => renameRepository.Handle(new RenameRepositoryCommand(oldId, newId), cancellationToken));
+        RefuseStale(() => renameRepository.Handle(new RenameRepository.Command(oldId, newId), cancellationToken));
 
     public Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) =>
-        RefuseStale(() => refileRepositoryTasks.Handle(new RefileRepositoryTasksCommand(repositoryId, moveToId, drop), cancellationToken));
+        RefuseStale(() => refileRepositoryTasks.Handle(new RefileRepositoryTasks.Command(repositoryId, moveToId, drop), cancellationToken));
 
     public Task<Result<ImportPlanResultDto>> ImportPlanAsync(
         string rawText,
@@ -191,7 +173,7 @@ internal sealed class TaskItems(
         IReadOnlyDictionary<string, string>? sourceInboxIds = null,
         bool layOutOnRoadmap = false,
         CancellationToken cancellationToken = default) =>
-        RefuseStale(() => importPlan.Handle(new ImportPlanCommand(rawText, defaultRepo, repoMatches, sourceInboxId, layOutOnRoadmap, sourceInboxIds), cancellationToken));
+        RefuseStale(() => importPlan.Handle(new ImportPlan.Command(rawText, defaultRepo, repoMatches, sourceInboxId, layOutOnRoadmap, sourceInboxIds), cancellationToken));
 
     /// <summary>The refusal every write answering a <see cref="Result"/> gives
     /// when the store holds a later version of an entry than the one the write was

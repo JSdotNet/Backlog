@@ -601,7 +601,7 @@ A session link, a Started request and an answer delivery name a Claude session b
 A Claude desktop app id, `local_<guid>`, is accepted wherever a session id is, and is stored as the transcript id its desktop record names; one no record names yet is kept as given.
 A link, request or delivery stored under the desktop id still resolves to the same session, so a session linked under either id is linked once.
 
-Enforced at: `DesktopSessionIds.ASessionIsKeyedByItsTranscriptId` (`sessions.session-request-queue.a-session-is-keyed-by-its-transcript-id`), in `DesktopSessionIds.ResolveAsync()`; also held at `DesktopSessionIds` (`ResolveAsync()`, `CanonicalAsync()`, `AliasesAsync()`), which `TrackerTools.LinkSessionAsync()`, `SessionRequestTools.MarkSessionRequestAsync()` and the delivery tools and wait route resolve through; `WorkLinksProjection`, `LinkedSessionStates` and `SessionsPane.IsFocused()`, which find a session under either id (ADR 0094 §3)
+Enforced at: `DesktopSessionIds.ASessionIsKeyedByItsTranscriptId` (`sessions.session-request-queue.a-session-is-keyed-by-its-transcript-id`), in `DesktopSessionIds.ResolveAsync()`; also held at `DesktopSessionIds` (`ResolveAsync()`, `CanonicalAsync()`, `AliasesAsync()`), which `LinkSession.Handler.Handle()`, `SessionRequestTools.MarkSessionRequestAsync()` and the delivery tools and wait route resolve through; `WorkLinksProjection`, `LinkedSessionStates` and `SessionsPane.IsFocused()`, which find a session under either id (ADR 0094 §3)
 
 ## Agent Limits
 

@@ -2,7 +2,6 @@ using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
-using Backlog.Modules.Work.Tasks.Features.ChangeStatus;
 using Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
 
 using Microsoft.Extensions.Time.Testing;
@@ -26,7 +25,7 @@ public sealed class ChangeTaskStatusTests
     {
         var task = await SeedAsync(EntryStatus.Ready);
 
-        var result = await Handle(new ChangeTaskStatusCommand(task.Id, EntryStatus.InProgress));
+        var result = await Handle(new ChangeTaskStatus.Command(task.Id, EntryStatus.InProgress));
 
         var moved = Assert.IsType<Ok<TaskItemDto>>(result.Value).Value;
         Assert.Equal(EntryStatus.InProgress, moved.Status);
@@ -40,7 +39,7 @@ public sealed class ChangeTaskStatusTests
     {
         var task = await SeedAsync(EntryStatus.Done);
 
-        var result = await Handle(new ChangeTaskStatusCommand(task.Id, EntryStatus.Draft));
+        var result = await Handle(new ChangeTaskStatus.Command(task.Id, EntryStatus.Draft));
 
         var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("work.task.status-lifecycle", error.Code);
@@ -56,7 +55,7 @@ public sealed class ChangeTaskStatusTests
         var task = await SeedAsync(EntryStatus.InProgress);
         var stamp = task.UpdatedAt;
 
-        var result = await Handle(new ChangeTaskStatusCommand(task.Id, EntryStatus.InProgress));
+        var result = await Handle(new ChangeTaskStatus.Command(task.Id, EntryStatus.InProgress));
 
         Assert.Equal(EntryStatus.InProgress, Assert.IsType<Ok<TaskItemDto>>(result.Value).Value.Status);
         Assert.Equal(0, _store.Writes);
@@ -66,7 +65,7 @@ public sealed class ChangeTaskStatusTests
     [Fact]
     public async Task A_missing_task_is_not_found()
     {
-        var result = await Handle(new ChangeTaskStatusCommand(Guid.NewGuid(), EntryStatus.Ready));
+        var result = await Handle(new ChangeTaskStatus.Command(Guid.NewGuid(), EntryStatus.Ready));
 
         Assert.Equal(ErrorType.NotFound, Assert.IsType<Failure>(result.Value).Error.Type);
         Assert.Equal(0, _store.Writes);
@@ -80,7 +79,7 @@ public sealed class ChangeTaskStatusTests
         var task = await SeedAsync(EntryStatus.Ready);
 
         await Assert.ThrowsAsync<StaleTaskWriteException>(() =>
-            Handle(new ChangeTaskStatusCommand(task.Id, EntryStatus.InProgress, ExpectedUpdatedAt: Now.AddDays(-1))));
+            Handle(new ChangeTaskStatus.Command(task.Id, EntryStatus.InProgress, ExpectedUpdatedAt: Now.AddDays(-1))));
 
         Assert.Equal(EntryStatus.Ready, _store.Entries[task.Id].Status);
         Assert.Equal(0, _store.Writes);
@@ -93,7 +92,7 @@ public sealed class ChangeTaskStatusTests
     {
         var task = await SeedAsync(EntryStatus.InProgress, Linked());
 
-        await Handle(new ChangeTaskStatusCommand(task.Id, EntryStatus.Done));
+        await Handle(new ChangeTaskStatus.Command(task.Id, EntryStatus.Done));
 
         Assert.Equal([task.Id], _writeBack.Requested);
     }
@@ -105,7 +104,7 @@ public sealed class ChangeTaskStatusTests
     {
         var task = await SeedAsync(EntryStatus.Done, Linked() with { WriteBackRefusal = "GitHub refused (403)" });
 
-        await Handle(new ChangeTaskStatusCommand(task.Id, EntryStatus.InProgress));
+        await Handle(new ChangeTaskStatus.Command(task.Id, EntryStatus.InProgress));
 
         Assert.Null(_store.Entries[task.Id].SourceRef!.WriteBackRefusal);
         Assert.Empty(_writeBack.Requested);
@@ -117,7 +116,7 @@ public sealed class ChangeTaskStatusTests
     {
         var task = await SeedAsync(EntryStatus.Done, Linked() with { WriteBackRefusal = "GitHub refused (403)" });
 
-        await Handle(new ChangeTaskStatusCommand(task.Id, EntryStatus.Draft));
+        await Handle(new ChangeTaskStatus.Command(task.Id, EntryStatus.Draft));
 
         Assert.Equal("GitHub refused (403)", _store.Entries[task.Id].SourceRef!.WriteBackRefusal);
         Assert.Empty(_writeBack.Requested);
@@ -132,7 +131,7 @@ public sealed class ChangeTaskStatusTests
         var task = new TaskItem("Write release notes", string.Empty, EntryType.Task);
 
         Assert.Throws<ArgumentException>(() =>
-            task.ChangeStatus(new ChangeTaskStatusCommand(Guid.NewGuid(), EntryStatus.Ready), new DateOnly(2026, 12, 20)));
+            task.ChangeStatus(new ChangeTaskStatus.Command(Guid.NewGuid(), EntryStatus.Ready), new DateOnly(2026, 12, 20)));
         Assert.Equal(EntryStatus.Draft, task.Status);
     }
 
@@ -149,7 +148,7 @@ public sealed class ChangeTaskStatusTests
         return task;
     }
 
-    private Task<Result<TaskItemDto>> Handle(ChangeTaskStatusCommand command) =>
-        new ChangeTaskStatusCommandHandler(_store, _writeBack, new FakeTimeProvider(Now))
+    private Task<Result<TaskItemDto>> Handle(ChangeTaskStatus.Command command) =>
+        new ChangeTaskStatus.Handler(_store, _writeBack, new FakeTimeProvider(Now))
             .Handle(command, TestContext.Current.CancellationToken);
 }

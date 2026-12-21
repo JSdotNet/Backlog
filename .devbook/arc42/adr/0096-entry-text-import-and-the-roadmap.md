@@ -57,14 +57,14 @@ roadmap. Capture freezes an item the day it is triaged, and a federated pane hol
 ```mermaid
 flowchart LR
     Paste["Pasted or uploaded entry text"] --> Parser["EntryTextParser<br/>Work.Contracts"]
-    Parser --> Import["ImportPlanCommand<br/>task entries"]
+    Parser --> Import["ImportPlan<br/>task entries"]
     Import --> Store["One task store"]
     Import -->|plan entries, touched tags| Intake["IRoadmapPlanIntake"]
     Intake --> Items["ImportPlanItems<br/>Roadmap Items, placed"]
     Pace["planning-pace<br/>pace + working week"] --> Items
     GH["GitHub issues"] --> Conn["ITaskConnector"]
     SM["spec-manager"] --> Conn
-    Conn --> Sync["SyncLinkedTasksCommand"] --> Store
+    Conn --> Sync["SyncLinkedTasks"] --> Store
     Store -->|gathered by tag| Items
 ```
 

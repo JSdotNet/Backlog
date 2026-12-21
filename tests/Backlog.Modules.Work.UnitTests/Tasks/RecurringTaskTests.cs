@@ -2,8 +2,7 @@ using System.Globalization;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks.Domain;
-using Backlog.Modules.Work.Tasks.Features.DeleteTask;
-using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
+using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Changes;
 
@@ -176,7 +175,7 @@ public sealed class RecurringTaskTests
         var id = await Save(store, null, Text(Open));
         await Save(store, id, Text(Ticked));
         var successor = store.Successor(id);
-        await new DeleteTaskCommandHandler(store).Handle(new DeleteTaskCommand(successor.Id), TestContext.Current.CancellationToken);
+        await new DeleteTask.Handler(store).Handle(new DeleteTask.Command(successor.Id), TestContext.Current.CancellationToken);
 
         // When the person unticks the weekly task and ticks it off again
         await Save(store, id, Text(Open));
@@ -362,8 +361,8 @@ public sealed class RecurringTaskTests
         // A registry that knows nothing, because none of these entries names a
         // repository: what is under test is the spawn, and resolution has to be
         // handed something either way.
-        var result = await new SaveTaskFromTextCommandHandler(store, new FakeRepositoryDirectory())
-            .Handle(new SaveTaskFromTextCommand(id, rawText, 0));
+        var result = await new SaveTaskFromText.Handler(store, new FakeRepositoryDirectory())
+            .Handle(new SaveTaskFromText.Command(id, rawText, 0));
 
         var ok = Assert.IsType<Ok<SavedTaskDto>>(result.Value);
         return ok.Value;

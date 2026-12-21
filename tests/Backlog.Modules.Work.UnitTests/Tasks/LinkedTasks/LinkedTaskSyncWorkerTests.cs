@@ -1,7 +1,8 @@
 using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Extensions;
-using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
+using Backlog.Modules.Work.Tasks.Services;
+using Backlog.Modules.Work.Tasks;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -98,7 +99,7 @@ public sealed class LinkedTaskSyncWorkerTests
         var outcome = await worker.RequestSync("stub", "JSdotNet/Archived");
 
         Assert.False(outcome.Succeeded);
-        Assert.Equal(SyncLinkedTasksCommandHandler.RepositoryArchived.Code, outcome.ErrorCode);
+        Assert.Equal(SyncLinkedTasks.Handler.RepositoryArchived.Code, outcome.ErrorCode);
         Assert.Equal("Syncing JSdotNet/Archived is paused while its repository is archived.", outcome.Message);
         Assert.Empty(_handler.Commands);
     }
@@ -236,9 +237,9 @@ public sealed class LinkedTaskSyncWorkerTests
     public async Task A_request_for_one_target_the_sync_refuses_names_the_target(string code)
     {
         var targets = new InMemoryConnectedTargets(new ConnectedTarget("stub", "owner/repo"));
-        _handler.Refusing["owner/repo"] = code == SyncLinkedTasksCommandHandler.TargetNotFound.Code
-            ? SyncLinkedTasksCommandHandler.TargetNotFound
-            : SyncLinkedTasksCommandHandler.TargetDisabled;
+        _handler.Refusing["owner/repo"] = code == SyncLinkedTasks.Handler.TargetNotFound.Code
+            ? SyncLinkedTasks.Handler.TargetNotFound
+            : SyncLinkedTasks.Handler.TargetDisabled;
         using var worker = Worker(targets);
 
         var outcome = await worker.RequestSync("stub", "owner/repo");
@@ -256,7 +257,7 @@ public sealed class LinkedTaskSyncWorkerTests
         var outcome = await worker.RequestSync("jira", "PROJ");
 
         Assert.False(outcome.Succeeded);
-        Assert.Equal(SyncLinkedTasksCommandHandler.ConnectorNotFound.Code, outcome.ErrorCode);
+        Assert.Equal(SyncLinkedTasks.Handler.ConnectorNotFound.Code, outcome.ErrorCode);
         Assert.Contains("PROJ", outcome.Message, StringComparison.Ordinal);
         Assert.Empty(_handler.Commands);
     }

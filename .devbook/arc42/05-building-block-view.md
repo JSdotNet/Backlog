@@ -321,8 +321,8 @@ flowchart LR
   end
 
   subgraph Adapters["Each context's .Adapters/Mcp"]
-    Single["One context each\nWorkTools, RoadmapTools · GoalTools, ImpedimentTools\nInboxTools · DevbookTools · BrainTools · EventTools\nNotificationTools, NeedsYouTools, ClearTools, ChangeTools\nSessionTools, SurfaceTools, UsageTools,\nScheduleTools, LoopTools, SessionRequestTools"]
-    Composed["Two contexts each\nTrackerTools (Work + Sessions)\nDecisionTools, SyncDirectionTools (Devbook + Work)"]
+    Single["One context each\nTasks' use-case tools, RoadmapTools · GoalTools, ImpedimentTools\nInboxTools · DevbookTools · BrainTools · EventTools\nNotificationTools, NeedsYouTools, ClearTools, ChangeTools\nSessionTools, SurfaceTools, UsageTools,\nScheduleTools, LoopTools, SessionRequestTools"]
+    Composed["Two contexts each\nLinkSession.Tool (Work + Sessions)\nDecisionTools, SyncDirectionTools (Devbook + Work)"]
   end
 
   Agents -->|"HTTP on 127.0.0.1 / ::1"| Own
@@ -334,7 +334,7 @@ flowchart LR
 
 - **The channel's own groups** stay in `Backlog.Infrastructure.Mcp`. `GrantTools` (`list_agent_requests`, `grant_agent`, `edit_agent_scopes`, `revoke_agent`) and `AccessTools` (`request_access`) decide which agent may call which scope, over `SharedKernel.Mcp` (local ADR 0093 §10 to §13). `WindowTools` (`open_window`) opens a registered surface (local ADR 0098 §10). None of them is a context's.
 - **The change journal's tools.** `ChangeTools` (`list_change_sets`, `propose_restore`) reads the change journal and publishes a restore proposal as an ask, so it ships from Notifications' adapters (local ADR 0086 §10).
-- **The composing groups** only combine calls. `TrackerTools` writes the entry through Work and tells Sessions' request queue a session picked it up. `DecisionTools` and `SyncDirectionTools` answer Devbook's state, notes and directions for a repository resolved through Work. A rule either context holds stays there.
+- **The composing groups** only combine calls. `LinkSession`'s tool writes the entry through Work and tells Sessions' request queue a session picked it up. `DecisionTools` and `SyncDirectionTools` answer Devbook's state, notes and directions for a repository resolved through Work. A rule either context holds stays there.
 - **Work's goal and impediment groups**, both always listed: `GoalTools` (`list_goals`, `read_iterations`, `create_goal`, `update_goal`, `attach_to_goal`, `detach_from_goal`, `delete_goal`) and `ImpedimentTools` (`raise_impediment`, `set_impediment_state`, `link_to_impediment`, `unlink_from_impediment`).
 - **The Brain** is a `#brain` scope on `DevbookTools`, read through Devbook's personal source. Its own two tools, `capture_note` and `list_brain_reviews`, are `BrainTools` in the Brain's adapters, so the Devbook names no Brain concept (local ADR 0092 §8).
 - **Repositories' group** is `RepositoryTools` (`list_repositories`) in its adapters: each configured repository's owner/name, alias, local clone folder and archived flag, never a token. It serves `backlog-herdr` mods installed before 0.55.0 (local ADR 0093 §11); later ones keep their own repository list in herdr's app home.

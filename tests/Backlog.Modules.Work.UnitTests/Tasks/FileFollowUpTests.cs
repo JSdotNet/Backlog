@@ -2,8 +2,7 @@ using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Domain;
-using Backlog.Modules.Work.Tasks.Features.FileFollowUp;
-using Backlog.Modules.Work.Tasks.Features.ImportPlan;
+using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Markdown;
 
@@ -257,16 +256,16 @@ public sealed class FileFollowUpTests
     public async Task The_plan_imported_again_keeps_the_follow_up()
     {
         var store = new InMemoryTaskRepository();
-        var import = new ImportPlanCommandHandler(store, new FakeRepositoryDirectory());
+        var import = new ImportPlan.Handler(store, new FakeRepositoryDirectory());
         const string plan = "# Show the empty state\n`prompt` `+notifications` `id:t41`\n";
-        await import.Handle(new ImportPlanCommand(plan), TestContext.Current.CancellationToken);
+        await import.Handle(new ImportPlan.Command(plan), TestContext.Current.CancellationToken);
         // The gated entry is the one a run was working, so it is under way when the
         // answer comes: the re-import keeps it in place rather than clearing it.
         var gated = store.Entries.Values.Single();
         gated.OverrideStatus(EntryStatus.InProgress, new DateOnly(2026, 10, 29));
 
         var filed = await File(store, GatedEntry.ByPlanItem("notifications", "t41"), "Words");
-        var reimported = await import.Handle(new ImportPlanCommand(plan), TestContext.Current.CancellationToken);
+        var reimported = await import.Handle(new ImportPlan.Command(plan), TestContext.Current.CancellationToken);
 
         Assert.IsType<Ok<ImportPlanResultDto>>(reimported.Value);
         var followUp = store.Entries[Assert.IsType<Ok<Guid>>(filed.Value).Value];
@@ -290,6 +289,6 @@ public sealed class FileFollowUpTests
         EntryTextParser.Parse(EntryTextParser.ToRawText(entry.ToDto()));
 
     private static Task<Result<Guid>> File(InMemoryTaskRepository store, GatedEntry gated, string text, Guid? notification = null) =>
-        new FileFollowUpHandler(store, TimeProvider.System)
+        new FileFollowUp.Handler(store, TimeProvider.System)
             .FileAfterAsync(new TaskFollowUpRequest(gated, text, notification ?? Notification), TestContext.Current.CancellationToken);
 }

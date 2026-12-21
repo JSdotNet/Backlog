@@ -1,25 +1,7 @@
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Tasks.Features.ChangeStatus;
-using Backlog.Modules.Work.Tasks.Features.CountTasks;
-using Backlog.Modules.Work.Tasks.Features.CreateTaskIfAbsent;
-using Backlog.Modules.Work.Tasks.Features.DeleteTask;
-using Backlog.Modules.Work.Tasks.Features.FileFollowUp;
-using Backlog.Modules.Work.Tasks.Features.GetTask;
-using Backlog.Modules.Work.Tasks.Features.GetTaskVersion;
-using Backlog.Modules.Work.Tasks.Features.ImportPlan;
-using Backlog.Modules.Work.Tasks.Features.LinkTaskToIssue;
-using Backlog.Modules.Work.Tasks.Features.ListTasks;
-using Backlog.Modules.Work.Tasks.Features.ReconcileRepositoryIds;
-using Backlog.Modules.Work.Tasks.Features.RefileRepositoryTasks;
-using Backlog.Modules.Work.Tasks.Features.RenameRepository;
-using Backlog.Modules.Work.Tasks.Features.RecordTaskUsage;
-using Backlog.Modules.Work.Tasks.Features.ReorderTasks;
-using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
-using Backlog.Modules.Work.Tasks.Features.SetDevbookReferences;
-using Backlog.Modules.Work.Tasks.Features.SetPlannedHours;
-using Backlog.Modules.Work.Tasks.Features.SetTaskDue;
-using Backlog.Modules.Work.Tasks.Features.UnlinkTaskFromIssue;
+using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Tasks.Mcp;
 using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
@@ -53,25 +35,43 @@ public static class TasksModuleRegistration
 
         services.AddHandlers(handlers =>
         {
-            handlers.AddScoped<IQueryHandler<ListTasksQuery, IReadOnlyList<TaskItemDto>>, ListTasksQueryHandler>();
-            handlers.AddScoped<IQueryHandler<GetTaskQuery, TaskItemDto?>, GetTaskQueryHandler>();
-            handlers.AddScoped<IQueryHandler<GetTaskVersionQuery, DateTimeOffset?>, GetTaskVersionQueryHandler>();
-            handlers.AddScoped<IQueryHandler<CountTasksQuery, int>, CountTasksQueryHandler>();
-            handlers.AddScoped<ICommandHandler<SaveTaskFromTextCommand, Result<SavedTaskDto>>, SaveTaskFromTextCommandHandler>();
-            handlers.AddScoped<ICommandHandler<CreateTaskIfAbsentCommand, Result<bool>>, CreateTaskIfAbsentCommandHandler>();
-            handlers.AddScoped<ICommandHandler<LinkTaskToIssueCommand, Result<TaskItemDto>>, LinkTaskToIssueCommandHandler>();
-            handlers.AddScoped<ICommandHandler<UnlinkTaskFromIssueCommand, Result<TaskItemDto>>, UnlinkTaskFromIssueCommandHandler>();
-            handlers.AddScoped<ICommandHandler<SetDevbookReferencesCommand, Result<TaskItemDto>>, SetDevbookReferencesCommandHandler>();
-            handlers.AddScoped<ICommandHandler<SetPlannedHoursCommand, Result<TaskItemDto>>, SetPlannedHoursCommandHandler>();
-            handlers.AddScoped<ICommandHandler<SetTaskDueCommand, Result<TaskItemDto>>, SetTaskDueCommandHandler>();
-            handlers.AddScoped<ICommandHandler<ChangeTaskStatusCommand, Result<TaskItemDto>>, ChangeTaskStatusCommandHandler>();
-            handlers.AddScoped<ICommandHandler<DeleteTaskCommand>, DeleteTaskCommandHandler>();
-            handlers.AddScoped<ICommandHandler<ReorderTasksCommand>, ReorderTasksCommandHandler>();
-            handlers.AddScoped<ICommandHandler<RecordTaskUsageCommand>, RecordTaskUsageCommandHandler>();
-            handlers.AddScoped<ICommandHandler<ImportPlanCommand, Result<ImportPlanResultDto>>, ImportPlanCommandHandler>();
-            handlers.AddScoped<ICommandHandler<ReconcileRepositoryIdsCommand, Result<int>>, ReconcileRepositoryIdsCommandHandler>();
-            handlers.AddScoped<ICommandHandler<RenameRepositoryCommand, Result<int>>, RenameRepositoryCommandHandler>();
-            handlers.AddScoped<ICommandHandler<RefileRepositoryTasksCommand, Result<int>>, RefileRepositoryTasksCommandHandler>();
+            handlers.AddScoped<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskItemDto>>, ListTasks.Handler>();
+            handlers.AddScoped<IQueryHandler<GetTask.Query, TaskItemDto?>, GetTask.Handler>();
+            handlers.AddScoped<IQueryHandler<GetTaskVersion.Query, DateTimeOffset?>, GetTaskVersion.Handler>();
+            handlers.AddScoped<IQueryHandler<CountTasks.Query, int>, CountTasks.Handler>();
+            handlers.AddScoped<ICommandHandler<SaveTaskFromText.Command, Result<SavedTaskDto>>, SaveTaskFromText.Handler>();
+            handlers.AddScoped<ICommandHandler<CreateTaskIfAbsent.Command, Result<bool>>, CreateTaskIfAbsent.Handler>();
+            handlers.AddScoped<ICommandHandler<LinkTaskToIssue.Command, Result<TaskItemDto>>, LinkTaskToIssue.Handler>();
+            handlers.AddScoped<ICommandHandler<UnlinkTaskFromIssue.Command, Result<TaskItemDto>>, UnlinkTaskFromIssue.Handler>();
+            handlers.AddScoped<ICommandHandler<SetDevbookReferences.Command, Result<TaskItemDto>>, SetDevbookReferences.Handler>();
+            handlers.AddScoped<ICommandHandler<SetPlannedHours.Command, Result<TaskItemDto>>, SetPlannedHours.Handler>();
+            handlers.AddScoped<ICommandHandler<SetTaskDue.Command, Result<TaskItemDto>>, SetTaskDue.Handler>();
+            handlers.AddScoped<ICommandHandler<ChangeTaskStatus.Command, Result<TaskItemDto>>, ChangeTaskStatus.Handler>();
+            handlers.AddScoped<ICommandHandler<DeleteTask.Command>, DeleteTask.Handler>();
+            handlers.AddScoped<ICommandHandler<ReorderTasks.Command>, ReorderTasks.Handler>();
+            handlers.AddScoped<ICommandHandler<RecordTaskUsage.Command>, RecordTaskUsage.Handler>();
+            handlers.AddScoped<ICommandHandler<ImportPlan.Command, Result<ImportPlanResultDto>>, ImportPlan.Handler>();
+            handlers.AddScoped<ICommandHandler<ReconcileRepositoryIds.Command, Result<int>>, ReconcileRepositoryIds.Handler>();
+            handlers.AddScoped<ICommandHandler<RenameRepository.Command, Result<int>>, RenameRepository.Handler>();
+            handlers.AddScoped<ICommandHandler<RefileRepositoryTasks.Command, Result<int>>, RefileRepositoryTasks.Handler>();
+
+            // The agent operations, each the handler its MCP tool calls (local ADR 0085 §6). They answer
+            // the tool's payload and refuse with an McpException, as the tools did, so the pipeline's
+            // errors step lets the refusal through. The Sessions and Devbook ports they read are the
+            // host's; a host that composes no MCP server never resolves them.
+            handlers.AddScoped<IQueryHandler<FindItem.Query, EntryRefPayload>, FindItem.Handler>();
+            handlers.AddScoped<IQueryHandler<ReadItem.Query, ReadItem.Response>, ReadItem.Handler>();
+            handlers.AddScoped<IQueryHandler<ListEntries.Query, ListEntries.Response>, ListEntries.Handler>();
+            handlers.AddScoped<IQueryHandler<GetPlanItems.Query, GetPlanItems.Response>, GetPlanItems.Handler>();
+            handlers.AddScoped<IQueryHandler<ListItemDevbookReferences.Query, DevbookReferencesPayload>, ListItemDevbookReferences.Handler>();
+            handlers.AddScoped<ICommandHandler<TransitionItem.Command, TransitionItem.Response>, TransitionItem.Handler>();
+            handlers.AddScoped<ICommandHandler<SetItemBlocked.Command, SetItemBlocked.Response>, SetItemBlocked.Handler>();
+            handlers.AddScoped<ICommandHandler<CommentOnItem.Command, CommentOnItem.Response>, CommentOnItem.Handler>();
+            handlers.AddScoped<ICommandHandler<LinkChange.Command, LinkChange.Response>, LinkChange.Handler>();
+            handlers.AddScoped<ICommandHandler<LinkSession.Command, LinkSession.Response>, LinkSession.Handler>();
+            handlers.AddScoped<ICommandHandler<CreateItem.Command, EntryRefPayload>, CreateItem.Handler>();
+            handlers.AddScoped<ICommandHandler<SetItemDevbookReferences.Command, DevbookReferencesPayload>, SetItemDevbookReferences.Handler>();
+            handlers.AddScoped<ICommandHandler<StartEntrySession.Command, StartEntrySession.Response>, StartEntrySession.Handler>();
         });
 
         // The refile's drop stamps today's date; TryAdd so a host or a test that
@@ -82,7 +82,7 @@ public static class TasksModuleRegistration
 
         // A port of its own beside ITaskItems, for the Sessions adapter that files the
         // follow-up an Approve + follow-up answer asks for; it reads the same clock.
-        services.AddScoped<ITaskFollowUps, FileFollowUpHandler>();
+        services.AddScoped<ITaskFollowUps, FileFollowUp.Handler>();
 
         return services;
     }

@@ -3,8 +3,6 @@ using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Extensions;
-using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
-using Backlog.Modules.Work.Tasks.Features.SetPlannedHours;
 using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -96,7 +94,7 @@ public sealed class SetPlannedHoursTests
 
         var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(ErrorType.Validation, error.Type);
-        Assert.Equal(SetPlannedHoursCommandHandler.InvalidHoursCode, error.Code);
+        Assert.Equal(SetPlannedHours.Handler.InvalidHoursCode, error.Code);
         // One rule, one sentence: the save words its refusal as the editor's form does.
         Assert.Equal(Assert.IsType<Failure>(PlannedHoursRules.WithinADay.Enforce((decimal)hours).Value).Error.Message, error.Message);
         Assert.Equal(0, store.Writes);
@@ -122,8 +120,8 @@ public sealed class SetPlannedHoursTests
         await store.SaveAsync(entry, TestContext.Current.CancellationToken);
         await Handle(store, entry.Id, [new(Monday, 3m)]);
 
-        var saved = await new SaveTaskFromTextCommandHandler(store, new FakeRepositoryDirectory()).Handle(
-            new SaveTaskFromTextCommand(entry.Id, "# Refactor sync, renamed\n`task` `!ready`\n\nA new body.\n", 0),
+        var saved = await new SaveTaskFromText.Handler(store, new FakeRepositoryDirectory()).Handle(
+            new SaveTaskFromText.Command(entry.Id, "# Refactor sync, renamed\n`task` `!ready`\n\nA new body.\n", 0),
             TestContext.Current.CancellationToken);
 
         var savedOk = Assert.IsType<Ok<SavedTaskDto>>(saved.Value);
@@ -146,19 +144,19 @@ public sealed class SetPlannedHoursTests
             .AddSingleton<ITaskRepository>(store)
             .BuildServiceProvider();
         await using var scope = services.CreateAsyncScope();
-        var handler = scope.ServiceProvider.GetRequiredService<ICommandHandler<SetPlannedHoursCommand, Result<TaskItemDto>>>();
+        var handler = scope.ServiceProvider.GetRequiredService<ICommandHandler<SetPlannedHours.Command, Result<TaskItemDto>>>();
 
-        var refused = await handler.Handle(new SetPlannedHoursCommand(Guid.NewGuid(), [new(Monday, 0m)]), TestContext.Current.CancellationToken);
-        var cleared = await handler.Handle(new SetPlannedHoursCommand(Guid.NewGuid(), []), TestContext.Current.CancellationToken);
+        var refused = await handler.Handle(new SetPlannedHours.Command(Guid.NewGuid(), [new(Monday, 0m)]), TestContext.Current.CancellationToken);
+        var cleared = await handler.Handle(new SetPlannedHours.Command(Guid.NewGuid(), []), TestContext.Current.CancellationToken);
 
         Assert.Equal(PlannedHoursRules.WithinADay.Id, Assert.IsType<Failure>(refused.Value).Error.Code);
-        Assert.Equal(SetPlannedHoursCommandHandler.NotFound, Assert.IsType<Failure>(cleared.Value).Error);
+        Assert.Equal(SetPlannedHours.Handler.NotFound, Assert.IsType<Failure>(cleared.Value).Error);
     }
 
     private static Task<Result<TaskItemDto>> Handle(
         InMemoryTaskRepository store,
         Guid id,
         IReadOnlyList<PlannedHoursDto> blocks) =>
-        new SetPlannedHoursCommandHandler(store)
-            .Handle(new SetPlannedHoursCommand(id, blocks), TestContext.Current.CancellationToken);
+        new SetPlannedHours.Handler(store)
+            .Handle(new SetPlannedHours.Command(id, blocks), TestContext.Current.CancellationToken);
 }

@@ -612,7 +612,7 @@ public sealed class TagFilterTests
 
     /// <summary>Archived is finished on the same terms as done — the two are one
     /// state as far as this bar is concerned, which is the pair
-    /// <c>ImportPlanCommand</c> already reads as "there is nothing left to do
+    /// <c>ImportPlan.Command</c> already reads as "there is nothing left to do
     /// here".</summary>
     [Fact]
     public async Task Archived_is_finished_on_the_same_terms_as_done()

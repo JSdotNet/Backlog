@@ -169,9 +169,9 @@ public sealed class EntrySessionToolsTests
     private static TaskItemDto Prompt(IReadOnlyList<string> repoIds, IReadOnlyList<string>? tags = null) =>
         Entries.Entry("Run it", repoIds: repoIds, tags: tags) with { Type = EntryType.Prompt };
 
-    private EntrySessionTools Tools(params TaskItemDto[] entries) => Tools(null, entries);
+    private EntrySessionToolCalls Tools(params TaskItemDto[] entries) => Tools(null, entries);
 
-    private EntrySessionTools Tools(IReadOnlyList<RegisteredClone>? clones, params TaskItemDto[] entries) =>
+    private EntrySessionToolCalls Tools(IReadOnlyList<RegisteredClone>? clones, params TaskItemDto[] entries) =>
         new(
             new FakeTaskItems(entries),
             new FakeRepositoryDirectory([Backlog, Other, Old]),

@@ -1,8 +1,7 @@
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 using Backlog.Modules.Work.Tasks.Domain;
-using Backlog.Modules.Work.Tasks.Features.RestoreDeletedLinkedTasks;
-using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
+using Backlog.Modules.Work.Tasks;
 
 namespace Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
 
@@ -92,7 +91,7 @@ public sealed class RestoreDeletedLinkedTasksTests
         var result = await RestoreAsync(StubTaskConnector.Id, OtherRepo);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(RestoreDeletedLinkedTasksCommand.NotConnectedCode, error.Code);
+        Assert.Equal(RestoreDeletedLinkedTasks.Command.NotConnectedCode, error.Code);
         Assert.Contains(OtherRepo, error.Message, StringComparison.Ordinal);
         Assert.NotNull(task.DeletedAt);
         Assert.Equal(0, _tasks.Writes);
@@ -114,12 +113,12 @@ public sealed class RestoreDeletedLinkedTasksTests
     // --- Helpers ----------------------------------------------------------------
 
     private async Task<IReadOnlyList<DeletedLinkedSource>> ListAsync() =>
-        await new ListDeletedLinkedSourcesQueryHandler(_tasks)
-            .Handle(new ListDeletedLinkedSourcesQuery(), TestContext.Current.CancellationToken);
+        await new ListDeletedLinkedSources.Handler(_tasks)
+            .Handle(new ListDeletedLinkedSources.Query(), TestContext.Current.CancellationToken);
 
     private async Task<Result<int>> RestoreAsync(string connectorId, string target) =>
-        await new RestoreDeletedLinkedTasksCommandHandler(_tasks, _targets)
-            .Handle(new RestoreDeletedLinkedTasksCommand(connectorId, target), TestContext.Current.CancellationToken);
+        await new RestoreDeletedLinkedTasks.Handler(_tasks, _targets)
+            .Handle(new RestoreDeletedLinkedTasks.Command(connectorId, target), TestContext.Current.CancellationToken);
 
     private TaskItem Seed(TaskItem task)
     {

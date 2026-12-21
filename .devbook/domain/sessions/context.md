@@ -132,7 +132,7 @@ Agents reach this context through the [MCP channel](../../arc42/05-building-bloc
 - `LoopTools`: `check_in`.
 - `SessionRequestTools`: `claim_session_request`, `mark_session_request`, `list_session_requests`, `claim_delivery`, `mark_delivery` and `list_deliveries`, behind the [`session-requests`](#session-requests) flag (local ADR 0094 §1 and §9).
 
-Every group but `SessionRequestTools` is behind the [`sessions`](#sessions-area) flag. `TrackerTools`, a [Work](../work/context.md#over-mcp) group, composes the two contexts: its `link_session` tells this context's request queue that a session picked an entry up.
+Every group but `SessionRequestTools` is behind the [`sessions`](#sessions-area) flag. `link_session`, a [Work](../work/context.md#over-mcp) tool, composes the two contexts: it tells this context's request queue that a session picked an entry up.
 
 **Reading an environment.**
 

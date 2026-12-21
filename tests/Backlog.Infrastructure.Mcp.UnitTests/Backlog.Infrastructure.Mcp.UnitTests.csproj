@@ -34,6 +34,7 @@
   <ItemGroup>
     <Using Include="Backlog.Modules.Work.Mcp" />
     <Using Include="Backlog.Modules.Work.Plans.Mcp" />
+    <Using Include="Backlog.Modules.Work.Tasks" />
     <Using Include="Backlog.Modules.Work.Tasks.Mcp" />
     <Using Include="Backlog.Modules.Notifications.Adapters.Mcp" />
     <Using Include="Backlog.Modules.Devbook.Adapters.Mcp" />

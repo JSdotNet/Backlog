@@ -1,3 +1,4 @@
+using Backlog.Modules.Work.Tasks.Services;
 using System.Runtime.Versioning;
 using Backlog.Aspire.ServiceDefaults;
 using Backlog.Desktop.Composition;
@@ -83,7 +84,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
         Assert.NotNull(provider.GetRequiredService<TaskSyncSession>());
         Assert.NotNull(provider.GetRequiredService<TaskSyncWorker>());
-        Assert.NotNull(provider.GetRequiredService<Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks.LinkedTaskSyncWorker>());
+        Assert.NotNull(provider.GetRequiredService<Backlog.Modules.Work.Tasks.Services.LinkedTaskSyncWorker>());
         Assert.Contains(
             provider.GetServices<Backlog.Modules.Work.Contracts.Tasks.Connectors.ITaskConnector>(),
             connector => connector is Backlog.Modules.Work.GitHub.GitHubConnector);
@@ -127,7 +128,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             typeof(Backlog.Modules.Sync.Adapters.Notifications.NotificationSyncWorker),
             typeof(Backlog.Modules.Sync.Adapters.Notifications.NotificationNudgeListener),
             typeof(BackupWorker),
-            typeof(Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks.LinkedTaskSyncWorker),
+            typeof(Backlog.Modules.Work.Tasks.Services.LinkedTaskSyncWorker),
             typeof(Backlog.Modules.Notifications.Services.NotificationsStartup),
             typeof(RepositoryAliasFollower),
             typeof(Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseRefresher),

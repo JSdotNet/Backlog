@@ -1,7 +1,6 @@
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Tasks.Features.ImportPlan;
-using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
+using Backlog.Modules.Work.Tasks;
 
 namespace Backlog.Modules.Work.UnitTests.Tasks;
 
@@ -139,8 +138,8 @@ public sealed class ImportPlanDevbookReferenceTests
     {
         var store = new InMemoryTaskRepository();
 
-        var result = await new ImportPlanCommandHandler(store, new FakeRepositoryDirectory()).Handle(
-            new ImportPlanCommand("# First prompt\n`prompt` `+myplan` `devbook:task`\n\n# Second prompt\n`prompt` `+myplan`\n"),
+        var result = await new ImportPlan.Handler(store, new FakeRepositoryDirectory()).Handle(
+            new ImportPlan.Command("# First prompt\n`prompt` `+myplan` `devbook:task`\n\n# Second prompt\n`prompt` `+myplan`\n"),
             TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
@@ -157,8 +156,8 @@ public sealed class ImportPlanDevbookReferenceTests
     {
         var store = new InMemoryTaskRepository();
 
-        var saved = await new SaveTaskFromTextCommandHandler(store, new FakeRepositoryDirectory()).Handle(
-            new SaveTaskFromTextCommand(null, "# Typed by hand\n`task` `devbook:.devbook/domain/tasks/domain.md#task`\n\nBody.\n", 0),
+        var saved = await new SaveTaskFromText.Handler(store, new FakeRepositoryDirectory()).Handle(
+            new SaveTaskFromText.Command(null, "# Typed by hand\n`task` `devbook:.devbook/domain/tasks/domain.md#task`\n\nBody.\n", 0),
             TestContext.Current.CancellationToken);
 
         var savedOk = Assert.IsType<Ok<SavedTaskDto>>(saved.Value);
@@ -168,8 +167,8 @@ public sealed class ImportPlanDevbookReferenceTests
 
     private static async Task<ImportPlanResultDto> Import(InMemoryTaskRepository store, string rawText)
     {
-        var result = await new ImportPlanCommandHandler(store, new FakeRepositoryDirectory())
-            .Handle(new ImportPlanCommand(rawText), TestContext.Current.CancellationToken);
+        var result = await new ImportPlan.Handler(store, new FakeRepositoryDirectory())
+            .Handle(new ImportPlan.Command(rawText), TestContext.Current.CancellationToken);
 
         var ok = Assert.IsType<Ok<ImportPlanResultDto>>(result.Value);
         return ok.Value;

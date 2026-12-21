@@ -2,7 +2,7 @@ using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Domain;
-using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
+using Backlog.Modules.Work.Tasks;
 
 namespace Backlog.Modules.Work.UnitTests.Tasks;
 
@@ -113,8 +113,8 @@ public class SaveTaskFromTextRepositoryResolutionTests
     {
         var store = new InMemoryTaskRepository();
 
-        var result = await new SaveTaskFromTextCommandHandler(store, directory)
-            .Handle(new SaveTaskFromTextCommand(null, rawText, 0));
+        var result = await new SaveTaskFromText.Handler(store, directory)
+            .Handle(new SaveTaskFromText.Command(null, rawText, 0));
 
         Assert.IsType<Ok<SavedTaskDto>>(result.Value);
         return store.Entries.Values.Single();

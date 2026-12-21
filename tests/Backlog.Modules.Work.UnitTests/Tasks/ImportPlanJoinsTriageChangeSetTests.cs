@@ -1,5 +1,5 @@
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Tasks.Features.ImportPlan;
+using Backlog.Modules.Work.Tasks;
 using Backlog.SharedKernel.Changes;
 
 namespace Backlog.Modules.Work.UnitTests.Tasks;
@@ -24,8 +24,8 @@ public sealed class ImportPlanJoinsTriageChangeSetTests
 
         using (ChangeContext.Enter(triage))
         {
-            var result = await new ImportPlanCommandHandler(store, new FakeRepositoryDirectory())
-                .Handle(new ImportPlanCommand(Plan, SourceInboxId: InboxItem), Ct);
+            var result = await new ImportPlan.Handler(store, new FakeRepositoryDirectory())
+                .Handle(new ImportPlan.Command(Plan, SourceInboxId: InboxItem), Ct);
             Assert.IsType<Ok<ImportPlanResultDto>>(result.Value);
         }
 
@@ -42,8 +42,8 @@ public sealed class ImportPlanJoinsTriageChangeSetTests
 
         using (ChangeContext.Enter(triage))
         {
-            await new ImportPlanCommandHandler(store, new FakeRepositoryDirectory())
-                .Handle(new ImportPlanCommand(Plan, SourceInboxIds: sources), Ct);
+            await new ImportPlan.Handler(store, new FakeRepositoryDirectory())
+                .Handle(new ImportPlan.Command(Plan, SourceInboxIds: sources), Ct);
         }
 
         Assert.All(store.SavedUnder.Values, saved => Assert.Same(triage, saved));
@@ -57,8 +57,8 @@ public sealed class ImportPlanJoinsTriageChangeSetTests
 
         using (ChangeContext.Enter(gesture))
         {
-            await new ImportPlanCommandHandler(store, new FakeRepositoryDirectory())
-                .Handle(new ImportPlanCommand(Plan), Ct);
+            await new ImportPlan.Handler(store, new FakeRepositoryDirectory())
+                .Handle(new ImportPlan.Command(Plan), Ct);
         }
 
         var saved = Assert.Single(store.SavedUnder.Values.Distinct());
@@ -73,8 +73,8 @@ public sealed class ImportPlanJoinsTriageChangeSetTests
     {
         var store = new InMemoryTaskRepository();
 
-        await new ImportPlanCommandHandler(store, new FakeRepositoryDirectory())
-            .Handle(new ImportPlanCommand(Plan, SourceInboxId: InboxItem), Ct);
+        await new ImportPlan.Handler(store, new FakeRepositoryDirectory())
+            .Handle(new ImportPlan.Command(Plan, SourceInboxId: InboxItem), Ct);
 
         var saved = Assert.Single(store.SavedUnder.Values.Distinct());
         Assert.Equal("Import of +myplan", saved?.Label);

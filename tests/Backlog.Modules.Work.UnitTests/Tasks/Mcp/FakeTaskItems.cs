@@ -2,7 +2,7 @@ using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Domain;
-using Backlog.Modules.Work.Tasks.Features.ChangeStatus;
+using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.UnitTests.Plans.Mcp;
 
 using Backlog.Infrastructure.Mcp;
@@ -19,7 +19,7 @@ namespace Backlog.Modules.Work.UnitTests.Tasks.Mcp;
 /// <b>The four are recorded; every other write still throws.</b> That split is
 /// the assertion rather than a convenience. It used to be "every write throws",
 /// which stated the MCP server's first read-only claim in the only place a test could
-/// fail on it, and <see cref="TrackerTools"/> made the blanket form false.
+/// fail on it, and the tracker's tools made the blanket form false.
 /// What survives is the part that was always the point: a tool reaching for
 /// <c>DeleteAsync</c>, <c>ReorderAsync</c>, <c>ImportPlanAsync</c>
 /// or either repository pass fails here rather than quietly passing — so the absence of a
@@ -179,7 +179,7 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
         var task = new TaskItem(existing.Id, existing.Title, existing.Body, existing.Type, existing.Status, existing.Priority,
             repoIds: null, tags: null, sourceInboxId: null, createdAt: DateTimeOffset.UnixEpoch);
 
-        if (task.ChangeStatus(new ChangeTaskStatusCommand(id, to), new DateOnly(2026, 11, 25)) is Failure refused) return refused;
+        if (task.ChangeStatus(new ChangeTaskStatus.Command(id, to), new DateOnly(2026, 11, 25)) is Failure refused) return refused;
 
         StatusChanges.Add(new StatusChangeCall(id, to));
         var moved = existing with { Status = task.Status };

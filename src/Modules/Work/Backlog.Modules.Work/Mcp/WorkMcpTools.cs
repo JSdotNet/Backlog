@@ -2,7 +2,7 @@ using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.SharedKernel.Mcp;
 using Backlog.Modules.Work.Plans.Mcp;
-using Backlog.Modules.Work.Tasks.Mcp;
+using Backlog.Modules.Work.Tasks;
 
 namespace Backlog.Modules.Work.Mcp;
 
@@ -20,32 +20,34 @@ public static class WorkMcpTools
         "ITaskChangeSignal, raised by the Work module after every task write: the Tasks pane, the Roadmap band, the Goals view, and their pop-outs";
 
     /// <summary>The backlog and import-plan tools. Always listed: the backlog is not
-    /// switchable.</summary>
-    public static McpToolGroup Work { get; } = new(
-        FeatureKey: null,
-        typeof(WorkTools),
-        [WorkTools.ListEntries, WorkTools.GetPlanItems]);
+    /// switchable. One group per use case, because a group is a tool class and each
+    /// tool sits in its use case's file (local ADR 0085 §6).</summary>
+    public static IReadOnlyList<McpToolGroup> Work { get; } =
+    [
+        Group(typeof(ListEntries.Tool), ListEntries.Tool.Name),
+        Group(typeof(GetPlanItems.Tool), GetPlanItems.Tool.Name),
+    ];
 
     /// <summary>
     /// The tracker operations — find, read, transition, mark blocked or unblock, comment, link,
     /// create, and set or list an entry's Devbook references — always listed, as <see cref="Work"/> is.
     /// </summary>
-    /// <remarks>A class of their own so each tool class's doc describes it honestly; not a gate.</remarks>
-    public static McpToolGroup Tracker { get; } = new(
-        FeatureKey: null,
-        typeof(TrackerTools),
-        [
-            TrackerTools.FindItem,
-            TrackerTools.ReadItem,
-            TrackerTools.Transition,
-            TrackerTools.SetBlocked,
-            TrackerTools.Comment,
-            TrackerTools.LinkChange,
-            TrackerTools.LinkSession,
-            TrackerTools.CreateItem,
-            TrackerTools.SetDevbookReferences,
-            TrackerTools.ListDevbookReferences
-        ]);
+    public static IReadOnlyList<McpToolGroup> Tracker { get; } =
+    [
+        Group(typeof(FindItem.Tool), FindItem.Tool.Name),
+        Group(typeof(ReadItem.Tool), ReadItem.Tool.Name),
+        Group(typeof(TransitionItem.Tool), TransitionItem.Tool.Name),
+        Group(typeof(SetItemBlocked.Tool), SetItemBlocked.Tool.Name),
+        Group(typeof(CommentOnItem.Tool), CommentOnItem.Tool.Name),
+        Group(typeof(LinkChange.Tool), LinkChange.Tool.Name),
+        Group(typeof(LinkSession.Tool), LinkSession.Tool.Name),
+        Group(typeof(CreateItem.Tool), CreateItem.Tool.Name),
+        Group(typeof(SetItemDevbookReferences.Tool), SetItemDevbookReferences.Tool.Name),
+        Group(typeof(ListItemDevbookReferences.Tool), ListItemDevbookReferences.Tool.Name),
+    ];
+
+    /// <summary>The names of the <see cref="Tracker"/> tools, in its order.</summary>
+    public static IReadOnlyList<string> TrackerToolNames { get; } = [.. Tracker.SelectMany(group => group.ToolNames)];
 
     /// <summary>The planned-work tool, and <c>get_roadmap</c>, the name it had before Tasks and
     /// Roadmap Planning merged into Work (local ADR 0085 §4), kept as its alias. Always
@@ -64,44 +66,46 @@ public static class WorkMcpTools
     /// </summary>
     public static McpToolGroup EntrySessions { get; } = new(
         SessionFeatures.SessionRequests,
-        typeof(EntrySessionTools),
-        [EntrySessionTools.StartSession]);
+        typeof(StartEntrySession.Tool),
+        [StartEntrySession.Tool.Name]);
 
     /// <summary>Work's groups, scopes and notices.</summary>
     public static McpToolSet Tools { get; } = new(
-        [Work, Tracker, Roadmap, EntrySessions],
+        [.. Work, .. Tracker, Roadmap, EntrySessions],
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            [TrackerTools.FindItem] = McpScopes.WorkRead,
-            [TrackerTools.ReadItem] = McpScopes.WorkRead,
-            [TrackerTools.ListDevbookReferences] = McpScopes.WorkRead,
-            [WorkTools.ListEntries] = McpScopes.WorkRead,
-            [WorkTools.GetPlanItems] = McpScopes.WorkRead,
+            [FindItem.Tool.Name] = McpScopes.WorkRead,
+            [ReadItem.Tool.Name] = McpScopes.WorkRead,
+            [ListItemDevbookReferences.Tool.Name] = McpScopes.WorkRead,
+            [ListEntries.Tool.Name] = McpScopes.WorkRead,
+            [GetPlanItems.Tool.Name] = McpScopes.WorkRead,
             [RoadmapTools.GetPlannedWork] = McpScopes.WorkRead,
             [RoadmapTools.GetRoadmap] = McpScopes.WorkRead,
 
-            [TrackerTools.CreateItem] = McpScopes.WorkWrite,
-            [TrackerTools.Comment] = McpScopes.WorkWrite,
-            [TrackerTools.Transition] = McpScopes.WorkWrite,
-            [TrackerTools.SetBlocked] = McpScopes.WorkWrite,
-            [TrackerTools.SetDevbookReferences] = McpScopes.WorkWrite,
+            [CreateItem.Tool.Name] = McpScopes.WorkWrite,
+            [CommentOnItem.Tool.Name] = McpScopes.WorkWrite,
+            [TransitionItem.Tool.Name] = McpScopes.WorkWrite,
+            [SetItemBlocked.Tool.Name] = McpScopes.WorkWrite,
+            [SetItemDevbookReferences.Tool.Name] = McpScopes.WorkWrite,
 
             // Linking a pull request or a session rides with the run tools: it is what a
             // delivery flow records as it runs.
-            [TrackerTools.LinkChange] = McpScopes.RunsWrite,
-            [TrackerTools.LinkSession] = McpScopes.RunsWrite,
+            [LinkChange.Tool.Name] = McpScopes.RunsWrite,
+            [LinkSession.Tool.Name] = McpScopes.RunsWrite,
 
-            [EntrySessionTools.StartSession] = McpScopes.HerdrMods,
+            [StartEntrySession.Tool.Name] = McpScopes.HerdrMods,
         },
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            [TrackerTools.Transition] = TaskChanges,
-            [TrackerTools.SetBlocked] = TaskChanges,
-            [TrackerTools.Comment] = TaskChanges,
-            [TrackerTools.LinkChange] = TaskChanges,
-            [TrackerTools.LinkSession] = TaskChanges,
-            [TrackerTools.CreateItem] = TaskChanges,
-            [TrackerTools.SetDevbookReferences] = TaskChanges,
-            [EntrySessionTools.StartSession] = SessionRequests.PolledNotice,
+            [TransitionItem.Tool.Name] = TaskChanges,
+            [SetItemBlocked.Tool.Name] = TaskChanges,
+            [CommentOnItem.Tool.Name] = TaskChanges,
+            [LinkChange.Tool.Name] = TaskChanges,
+            [LinkSession.Tool.Name] = TaskChanges,
+            [CreateItem.Tool.Name] = TaskChanges,
+            [SetItemDevbookReferences.Tool.Name] = TaskChanges,
+            [StartEntrySession.Tool.Name] = SessionRequests.PolledNotice,
         });
+
+    private static McpToolGroup Group(Type tool, string name) => new(FeatureKey: null, tool, [name]);
 }

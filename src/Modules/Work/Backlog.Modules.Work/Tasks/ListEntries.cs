@@ -1,0 +1,67 @@
+using System.ComponentModel;
+
+using Backlog.Infrastructure.Mcp;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Tasks.Mcp;
+using Backlog.SharedKernel.Handlers;
+
+using ModelContextProtocol.Server;
+
+namespace Backlog.Modules.Work.Tasks;
+
+/// <summary>
+/// <c>list_entries</c>: the backlog entries filed against one repository, in rank order. Every
+/// narrowing happens in memory: <see cref="ITaskItems"/> has one read, in rank order.
+/// </summary>
+public static class ListEntries
+{
+    /// <param name="Repository">The <c>owner/name</c> to list.</param>
+    public sealed record Query(string Repository);
+
+    /// <summary>The entries filed against one repository, in rank order.</summary>
+    public sealed record Response(string Repository, string RepositoryAlias, int Count, IReadOnlyList<EntryPayload> Entries);
+
+    /// <param name="entries">The Tasks port.</param>
+    /// <param name="repositories">Resolves an <c>owner/name</c> to a known repository; never registers one (local ADR 0093 §4).</param>
+    public sealed class Handler(ITaskItems entries, IRepositoryDirectory repositories) : IQueryHandler<Query, Response>
+    {
+        public async Task<Response> Handle(Query query, CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(query);
+
+            var scope = RepositoryScope.Resolve(repositories, query.Repository).ValueOrThrow();
+
+            var all = await entries.ListAsync(cancellationToken).ConfigureAwait(false);
+
+            // RepoIds hold `owner/name` ids and not aliases — the value an entry has
+            // stored since the alias became a renameable label — so this matches the
+            // resolved Id. Matched without regard to case for the same reason the
+            // directory resolves that way: GitHub is case-preserving, not
+            // case-sensitive, and an entry filed before a casing change is the same
+            // entry.
+            var filtered = all
+                .Where(entry => entry.RepoIds is { } ids
+                    && ids.Contains(scope.Id, StringComparer.OrdinalIgnoreCase))
+                .OrderBy(entry => entry.Order)
+                .Select(Projections.Entry)
+                .ToList();
+
+            return new Response(scope.Id, scope.Alias, filtered.Count, filtered);
+        }
+    }
+
+    /// <summary>The MCP tool: maps its arguments to the <see cref="Query"/>.</summary>
+    [McpServerToolType]
+    public sealed class Tool(IQueryHandler<Query, Response> handler)
+    {
+        public const string Name = "list_entries";
+
+        [McpServerTool(Name = Name, Title = "List backlog entries", ReadOnly = true, Idempotent = true, OpenWorld = false)]
+        [Description("The backlog entries filed against one repository, in rank order. Read-only.")]
+        public Task<Response> ListEntriesAsync(
+            [Description("The repository in owner/name form, e.g. JSdotNet/Backlog — the git remote of the checkout you are working in.")]
+            string repository,
+            CancellationToken cancellationToken = default) =>
+            handler.Handle(new Query(repository), cancellationToken);
+    }
+}

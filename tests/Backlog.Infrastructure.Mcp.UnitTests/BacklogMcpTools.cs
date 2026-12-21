@@ -29,9 +29,13 @@ internal static class BacklogMcpTools
 
     public static IReadOnlyList<string> ToolNames => Catalog.ToolNames;
 
-    public static McpToolGroup Work => WorkMcpTools.Work;
+    public static IReadOnlyList<McpToolGroup> Work => WorkMcpTools.Work;
 
-    public static McpToolGroup Tracker => WorkMcpTools.Tracker;
+    public static IReadOnlyList<string> WorkToolNames => [.. WorkMcpTools.Work.SelectMany(group => group.ToolNames)];
+
+    public static IReadOnlyList<McpToolGroup> Tracker => WorkMcpTools.Tracker;
+
+    public static IReadOnlyList<string> TrackerToolNames => WorkMcpTools.TrackerToolNames;
 
     public static McpToolGroup Roadmap => WorkMcpTools.Roadmap;
 

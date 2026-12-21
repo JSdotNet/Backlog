@@ -1,9 +1,9 @@
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Connectors;
+using Backlog.Modules.Work.Tasks.Services;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Extensions;
-using Backlog.Modules.Work.Tasks.Features.CompleteLinkedTask;
 using Backlog.SharedKernel.Handlers;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -258,7 +258,7 @@ public sealed class LinkedTaskWriteBackTests
         Assert.Equal(typeof(LinkedTaskWriteBack), port.ImplementationType);
 
         var handler = Assert.Single(services, descriptor =>
-            descriptor.ServiceType == typeof(ICommandHandler<CompleteLinkedTaskCommand, Result<LinkedTaskWriteBackOutcome>>));
+            descriptor.ServiceType == typeof(ICommandHandler<CompleteLinkedTask.Command, Result<LinkedTaskWriteBackOutcome>>));
         Assert.Equal(ServiceLifetime.Scoped, handler.Lifetime);
 
         // Registered inside the handler pipeline (local ADR 0085 §12), so it resolves wrapped.
@@ -266,9 +266,9 @@ public sealed class LinkedTaskWriteBackTests
         services.AddSingleton<IConnectedTargets>(new InMemoryConnectedTargets());
         using var provider = services.BuildServiceProvider();
         using var scope = provider.CreateScope();
-        object resolved = scope.ServiceProvider.GetRequiredService<ICommandHandler<CompleteLinkedTaskCommand, Result<LinkedTaskWriteBackOutcome>>>();
+        object resolved = scope.ServiceProvider.GetRequiredService<ICommandHandler<CompleteLinkedTask.Command, Result<LinkedTaskWriteBackOutcome>>>();
         while (resolved is IHandlerDecorator step) resolved = step.Inner;
-        Assert.IsType<CompleteLinkedTaskCommandHandler>(resolved);
+        Assert.IsType<CompleteLinkedTask.Handler>(resolved);
     }
 
     // --- Helpers ----------------------------------------------------------------------
@@ -276,12 +276,12 @@ public sealed class LinkedTaskWriteBackTests
     private LinkedTaskWriteBack WriteBack(object handler) =>
         new(new HandlerScopeFactory(handler), _time, _sync);
 
-    private static (CompleteLinkedTaskCommandHandler Handler, CompletingConnector Connector, TaskItem Task) RealHandler()
+    private static (CompleteLinkedTask.Handler Handler, CompletingConnector Connector, TaskItem Task) RealHandler()
     {
         var connector = new CompletingConnector();
         var task = new TaskItem(Guid.NewGuid(), "Ship the installer", string.Empty, EntryType.Task, EntryStatus.Done, Priority.Medium, null, null, null, Now);
         task.SetSourceRef(new SourceRef(CompletingConnector.Id, "JSdotNet/Backlog", "I_1", "u", "#1", null, "open", Now, normalisedState: NormalisedSourceState.Open));
-        var handler = new CompleteLinkedTaskCommandHandler(
+        var handler = new CompleteLinkedTask.Handler(
             [connector],
             new InMemoryTaskRepository(task),
             new InMemoryConnectedTargets(new ConnectedTarget(CompletingConnector.Id, "JSdotNet/Backlog") { CompleteAtSource = true }));
@@ -291,7 +291,7 @@ public sealed class LinkedTaskWriteBackTests
     /// <summary>The handler as the requester sees it: held at a gate until the test
     /// opens it, then recording the task it finished or throwing. Counts how many
     /// runs were inside it at once.</summary>
-    private sealed class GatedHandler : ICommandHandler<CompleteLinkedTaskCommand, Result<LinkedTaskWriteBackOutcome>>
+    private sealed class GatedHandler : ICommandHandler<CompleteLinkedTask.Command, Result<LinkedTaskWriteBackOutcome>>
     {
         private readonly Lock _lock = new();
         private readonly List<(int Count, TaskCompletionSource Reached)> _waits = [];
@@ -330,7 +330,7 @@ public sealed class LinkedTaskWriteBackTests
             }
         }
 
-        public async Task<Result<LinkedTaskWriteBackOutcome>> Handle(CompleteLinkedTaskCommand command, CancellationToken cancellationToken = default)
+        public async Task<Result<LinkedTaskWriteBackOutcome>> Handle(CompleteLinkedTask.Command command, CancellationToken cancellationToken = default)
         {
             lock (_lock)
             {

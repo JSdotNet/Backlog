@@ -1,6 +1,5 @@
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks;
-using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
 
 namespace Backlog.Modules.Work.UnitTests.Tasks;
 
@@ -38,7 +37,7 @@ public class SaveTaskFromTextPlanEntryTests
         var result = await Save(null, PlanEntry);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(SaveTaskFromTextCommandHandler.PlanBelongsToImport, error);
+        Assert.Equal(SaveTaskFromText.Handler.PlanBelongsToImport, error);
     }
 
     /// <summary>The message has one job: say where the entry does belong, so the
@@ -63,7 +62,7 @@ public class SaveTaskFromTextPlanEntryTests
         var result = await Save(Guid.NewGuid(), PlanEntry);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(SaveTaskFromTextCommandHandler.PlanBelongsToImport, error);
+        Assert.Equal(SaveTaskFromText.Handler.PlanBelongsToImport, error);
     }
 
     /// <summary>The whole line is read before the kind is judged, so a plan entry
@@ -81,10 +80,10 @@ public class SaveTaskFromTextPlanEntryTests
             + "What the plan is about.\n");
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(SaveTaskFromTextCommandHandler.PlanBelongsToImport, error);
+        Assert.Equal(SaveTaskFromText.Handler.PlanBelongsToImport, error);
     }
 
     private static Task<Result<SavedTaskDto>> Save(Guid? id, string rawText) =>
-        new SaveTaskFromTextCommandHandler(null!, null!)
-            .Handle(new SaveTaskFromTextCommand(id, rawText, 0));
+        new SaveTaskFromText.Handler(null!, null!)
+            .Handle(new SaveTaskFromText.Command(id, rawText, 0));
 }

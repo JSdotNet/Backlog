@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
-using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
+using Backlog.Modules.Work.Tasks;
 
 namespace Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
 
@@ -57,8 +57,8 @@ public sealed class LinkedTaskFilingByTargetTests
 
     private async Task SyncAsync(InMemoryConnectedTargets targets, FakeRepositoryDirectory registry, string target)
     {
-        var result = await new SyncLinkedTasksCommandHandler([_connector], _tasks, targets, _time, registry)
-            .Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, target), TestContext.Current.CancellationToken);
+        var result = await new SyncLinkedTasks.Handler([_connector], _tasks, targets, _time, registry)
+            .Handle(new SyncLinkedTasks.Command(StubTaskConnector.Id, target), TestContext.Current.CancellationToken);
         Assert.IsType<Ok<LinkedTaskSyncSummary>>(result.Value);
     }
 

@@ -1,0 +1,184 @@
+using System.Reflection;
+
+using Backlog.Modules.Work.Tasks;
+using Backlog.Modules.Work.Tasks.Domain;
+using Backlog.SharedKernel.Handlers;
+
+using ModelContextProtocol.Server;
+
+namespace Backlog.Modules.Work.UnitTests.Tasks;
+
+/// <summary>
+/// The shape of a Tasks use case (local ADR 0085 §6): one <c>public static class</c> in its area
+/// holding its request, its answer, at most one handler and, when an agent reaches it, the MCP
+/// <c>Tool</c> that only maps its arguments to the request — so a tool calls exactly one handler —
+/// and an aggregate behaviour that takes its data as one argument.
+/// </summary>
+public sealed class UseCaseFileTests
+{
+    private const string TasksNamespace = "Backlog.Modules.Work.Tasks";
+
+    private static readonly Type[] HandlerKinds = [typeof(ICommandHandler<,>), typeof(ICommandHandler<>), typeof(IQueryHandler<,>)];
+
+    private static Assembly Work => typeof(ChangeTaskStatus).Assembly;
+
+    /// <summary>The use-case classes: the public static classes directly in the Tasks namespace.</summary>
+    private static List<Type> UseCases() =>
+    [
+        .. Work.GetTypes().Where(type =>
+            type is { IsClass: true, IsAbstract: true, IsSealed: true, IsNested: false, IsPublic: true }
+            && type.Namespace == TasksNamespace)
+    ];
+
+    private static IEnumerable<Type> HandlerInterfaces(Type type) =>
+        type.GetInterfaces().Where(contract => contract.IsGenericType && HandlerKinds.Contains(contract.GetGenericTypeDefinition()));
+
+    [Fact]
+    public void A_use_case_class_holds_at_most_one_handler()
+    {
+        var useCases = UseCases();
+        Assert.Contains(typeof(ChangeTaskStatus), useCases);
+        Assert.Contains(typeof(TransitionItem), useCases);
+
+        var offenders = useCases
+            .Select(useCase => (useCase, Handlers: useCase.GetNestedTypes().Where(nested => HandlerInterfaces(nested).Any()).ToList()))
+            .Where(row => row.Handlers.Count > 1)
+            .Select(row => $"{row.useCase.Name}: {string.Join(", ", row.Handlers.Select(handler => handler.Name))}")
+            .ToList();
+
+        Assert.True(
+            offenders.Count == 0,
+            "A use case is one handler; split these into a use case each:\n" + string.Join('\n', offenders));
+    }
+
+    /// <summary>
+    /// No Tasks code outside a use case holds a tool: <c>TrackerTools</c>, <c>WorkTools</c> and
+    /// <c>EntrySessionTools</c> dissolved into the use-case files, and a tool class of many tools
+    /// cannot come back.
+    /// </summary>
+    [Fact]
+    public void Every_tasks_tool_is_the_nested_tool_of_a_use_case()
+    {
+        var tools = Work.GetTypes()
+            .Where(type => type.IsDefined(typeof(McpServerToolTypeAttribute), inherit: false))
+            .Where(type => type.Namespace?.StartsWith(TasksNamespace, StringComparison.Ordinal) == true)
+            .ToList();
+
+        Assert.True(tools.Count >= 13, $"Only {tools.Count} Tasks tools found.");
+
+        var misplaced = tools
+            .Where(tool => tool.Name != "Tool" || tool.DeclaringType is not { } useCase || !UseCases().Contains(useCase))
+            .Select(tool => tool.FullName)
+            .ToList();
+
+        Assert.True(
+            misplaced.Count == 0,
+            "A Tasks tool is the nested Tool of its use case's static class:\n" + string.Join('\n', misplaced));
+    }
+
+    /// <summary>
+    /// A tool takes one constructor argument, the handler of its own use case's request, and
+    /// publishes one tool method: with no other dependency it can only map its arguments and call
+    /// that handler.
+    /// </summary>
+    [Fact]
+    public void A_tool_calls_exactly_one_handler_its_own_use_cases()
+    {
+        var tools = UseCases()
+            .Select(useCase => useCase.GetNestedType("Tool"))
+            .OfType<Type>()
+            .ToList();
+
+        Assert.NotEmpty(tools);
+
+        var offenders = new List<string>();
+        foreach (var tool in tools)
+        {
+            var constructor = Assert.Single(tool.GetConstructors());
+            var parameters = constructor.GetParameters();
+            var handler = parameters is [var only] ? only.ParameterType : null;
+
+            if (handler is not { IsInterface: true, IsGenericType: true } || !HandlerKinds.Contains(handler.GetGenericTypeDefinition()))
+                offenders.Add($"{tool.DeclaringType!.Name}.Tool takes ({string.Join(", ", parameters.Select(p => p.ParameterType.Name))}), not one handler");
+            else if (handler.GenericTypeArguments[0].DeclaringType != tool.DeclaringType)
+                offenders.Add($"{tool.DeclaringType!.Name}.Tool calls the handler of {handler.GenericTypeArguments[0].FullName}, not its own use case's");
+
+            var methods = tool.GetMethods().Count(method => method.IsDefined(typeof(McpServerToolAttribute), inherit: false));
+            if (methods != 1)
+                offenders.Add($"{tool.DeclaringType!.Name}.Tool publishes {methods} tools, not one");
+        }
+
+        Assert.True(offenders.Count == 0, string.Join('\n', offenders));
+    }
+
+    /// <summary>
+    /// The public behaviours of the Tasks aggregate that take more than one data argument, each with
+    /// its written reason (local ADR 0085 §13). Clocks, ids, services and the cancellation token are
+    /// not data; a rehydration method (<c>Load…</c>, <c>…ForLoad</c>) is the store's, not a behaviour.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<string, string> SeveralDataArguments = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [nameof(TaskItem.AddSubItem)] = "A sub-item's title and its optional notes; no spec yet - the sub-item rules are not commands.",
+        [nameof(TaskItem.UpdateSubItem)] = "As AddSubItem, for the sub-item the id names.",
+        [nameof(TaskItem.RemoveProjectionRef)] = "The projection and a match-any-repository switch the unlink reads; folds into a spec with the unlink's response.",
+        [nameof(TaskItem.Supersede)] = "The two stamps a pulled replica holds the task at, read together from one row.",
+    };
+
+    [Fact]
+    public void A_public_aggregate_behaviour_takes_at_most_one_data_argument()
+    {
+        var behaviours = typeof(TaskItem)
+            .GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .Where(method => !method.IsSpecialName)
+            .Where(method => !method.Name.StartsWith("Load", StringComparison.Ordinal) && !method.Name.EndsWith("ForLoad", StringComparison.Ordinal))
+            .ToList();
+
+        Assert.NotEmpty(behaviours);
+
+        var offenders = behaviours
+            .Where(method => method.GetParameters().Count(IsData) > 1)
+            .Select(method => method.Name)
+            .Distinct(StringComparer.Ordinal)
+            .Where(name => !SeveralDataArguments.ContainsKey(name))
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.True(
+            offenders.Count == 0,
+            "These TaskItem behaviours take more than one data argument. Take one - a value object or an "
+            + "I…Spec from Work.Contracts - or list the behaviour with its reason:\n" + string.Join('\n', offenders));
+
+        // An exception stays honest: it names a behaviour that still exists and still needs it.
+        var stale = SeveralDataArguments.Keys
+            .Where(name => !behaviours.Any(method => method.Name == name && method.GetParameters().Count(IsData) > 1))
+            .ToList();
+        Assert.True(stale.Count == 0, "These exceptions no longer apply; remove them:\n" + string.Join('\n', stale));
+    }
+
+    /// <summary>Whether a parameter carries the caller's data, rather than a clock, an id, a service
+    /// or the cancellation token.</summary>
+    private static bool IsData(ParameterInfo parameter)
+    {
+        var type = Nullable.GetUnderlyingType(parameter.ParameterType) ?? parameter.ParameterType;
+        var name = parameter.Name ?? string.Empty;
+
+        if (type == typeof(CancellationToken) || type == typeof(TimeProvider)) return false;
+        if (type == typeof(Guid) || name.EndsWith("Id", StringComparison.Ordinal)) return false;
+        if ((type == typeof(DateOnly) || type == typeof(DateTimeOffset)) && name is "today" or "now") return false;
+        if (type.IsInterface && !type.Name.EndsWith("Spec", StringComparison.Ordinal)) return false;
+
+        return true;
+    }
+
+    [Theory]
+    [InlineData(nameof(TaskItem.ChangeStatus), 1)]
+    [InlineData(nameof(TaskItem.RenameRepository), 0)]
+    [InlineData(nameof(TaskItem.UpdateSubItem), 2)]
+    public void The_data_count_leaves_out_clocks_ids_and_services(string behaviour, int most)
+    {
+        var counts = typeof(TaskItem).GetMethods().Where(method => method.Name == behaviour)
+            .Select(method => method.GetParameters().Count(IsData));
+
+        Assert.Equal(most, counts.Max());
+    }
+}

@@ -1,7 +1,6 @@
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
-using Backlog.Modules.Work.Tasks.Features.RefileRepositoryTasks;
 
 namespace Backlog.Modules.Work.UnitTests.Tasks;
 
@@ -188,20 +187,20 @@ public sealed class RefileRepositoryTasksTests
     {
         var store = StoreWith(Entry([Archived]));
 
-        var result = await Handler(store).Handle(new RefileRepositoryTasksCommand(repositoryId, moveToId, drop), TestContext.Current.CancellationToken);
+        var result = await Handler(store).Handle(new RefileRepositoryTasks.Command(repositoryId, moveToId, drop), TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(RefileRepositoryTasksCommand.Invalid, error);
+        Assert.Equal(RefileRepositoryTasks.Command.Invalid, error);
         Assert.Equal(0, store.Writes);
     }
 
     private static Task<int> Move(InMemoryTaskRepository store, string moveToId) =>
-        Run(store, new RefileRepositoryTasksCommand(Archived, moveToId, Drop: false));
+        Run(store, new RefileRepositoryTasks.Command(Archived, moveToId, Drop: false));
 
     private static Task<int> Drop(InMemoryTaskRepository store) =>
-        Run(store, new RefileRepositoryTasksCommand(Archived, MoveToId: null, Drop: true));
+        Run(store, new RefileRepositoryTasks.Command(Archived, MoveToId: null, Drop: true));
 
-    private static async Task<int> Run(InMemoryTaskRepository store, RefileRepositoryTasksCommand command)
+    private static async Task<int> Run(InMemoryTaskRepository store, RefileRepositoryTasks.Command command)
     {
         var result = await Handler(store).Handle(command, TestContext.Current.CancellationToken);
 
@@ -209,7 +208,7 @@ public sealed class RefileRepositoryTasksTests
         return ok.Value;
     }
 
-    private static RefileRepositoryTasksCommandHandler Handler(InMemoryTaskRepository store) =>
+    private static RefileRepositoryTasks.Handler Handler(InMemoryTaskRepository store) =>
         new(store, new LinkedTasks.ManualTimeProvider(Now));
 
     private static TaskItem Entry(IEnumerable<string> repoIds, EntryStatus status = EntryStatus.Ready)

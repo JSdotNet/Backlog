@@ -2,7 +2,7 @@ using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks.Domain;
-using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
+using Backlog.Modules.Work.Tasks;
 
 namespace Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
 
@@ -74,8 +74,8 @@ public sealed class SaveTaskFromTextWriteBackTests
         var task = Linked(EntryStatus.Ready);
         var store = new InMemoryTaskRepository(task);
 
-        var result = await new SaveTaskFromTextCommandHandler(store, new FakeRepositoryDirectory())
-            .Handle(new SaveTaskFromTextCommand(task.Id, "# Ship the installer\n`task` `!done`\n", 0), TestContext.Current.CancellationToken);
+        var result = await new SaveTaskFromText.Handler(store, new FakeRepositoryDirectory())
+            .Handle(new SaveTaskFromText.Command(task.Id, "# Ship the installer\n`task` `!done`\n", 0), TestContext.Current.CancellationToken);
 
         Assert.IsType<Ok<SavedTaskDto>>(result.Value);
         Assert.Equal(EntryStatus.Done, store.Entries[task.Id].Status);
@@ -111,8 +111,8 @@ public sealed class SaveTaskFromTextWriteBackTests
 
     private async Task SaveAsync(InMemoryTaskRepository store, Guid id, string rawText)
     {
-        var result = await new SaveTaskFromTextCommandHandler(store, new FakeRepositoryDirectory(), _writeBack)
-            .Handle(new SaveTaskFromTextCommand(id, rawText, 0), TestContext.Current.CancellationToken);
+        var result = await new SaveTaskFromText.Handler(store, new FakeRepositoryDirectory(), _writeBack)
+            .Handle(new SaveTaskFromText.Command(id, rawText, 0), TestContext.Current.CancellationToken);
 
         Assert.IsType<Ok<SavedTaskDto>>(result.Value);
     }
