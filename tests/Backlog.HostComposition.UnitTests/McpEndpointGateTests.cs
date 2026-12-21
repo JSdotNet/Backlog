@@ -11,7 +11,7 @@ using Backlog.Desktop.UI.Mcp;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Events.Contracts;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sessions.Adapters.Mcp;
 using Backlog.Modules.Work.Contracts.Tasks.Services;

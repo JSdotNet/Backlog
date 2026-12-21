@@ -1,4 +1,4 @@
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 
 namespace Backlog.Modules.Notifications.Services;
 

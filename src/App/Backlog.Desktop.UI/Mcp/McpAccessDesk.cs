@@ -4,7 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 
 using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 

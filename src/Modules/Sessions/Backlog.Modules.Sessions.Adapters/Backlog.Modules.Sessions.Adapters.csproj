@@ -49,7 +49,7 @@
          subjects, so its adapter tells Notifications when one ends and answers the
          startup probe about them (.devbook/domain/notifications/context.md). The
          published surface only, never the module. -->
-    <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Contracts\Backlog.Modules.Notifications.Contracts.csproj" />
     <!-- The module: the rules this project composes. -->
     <ProjectReference Include="..\Backlog.Modules.Sessions\Backlog.Modules.Sessions.csproj" />
     <!-- The module's published surface: the ports these answer and the DTOs they

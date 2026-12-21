@@ -215,7 +215,7 @@ public sealed class SpecManagerQuestionSourceTests
 
         await Eventually(() => Queries(scenario).Count >= before + 2);
         Assert.All(Queries(scenario).Skip(before), query => Assert.DoesNotContain("changedSince", query, StringComparison.Ordinal));
-        await Eventually(() => scenario.Ledger.StateOf(scenario.IdOf(QuestionScenario.Unassigned)) == Backlog.Modules.Notifications.Abstractions.NotificationState.Closed);
+        await Eventually(() => scenario.Ledger.StateOf(scenario.IdOf(QuestionScenario.Unassigned)) == Backlog.Modules.Notifications.Contracts.NotificationState.Closed);
     }
 
     [Fact]
@@ -310,7 +310,7 @@ public sealed class SpecManagerQuestionSourceTests
         using var scenario = new QuestionScenario();
         var centre = new FakeNotificationCentre();
         var reads = new SpecManagerNotificationReads(scenario.Connector.Client, scenario.Connector.SignIn, centre);
-        var acknowledged = SpecManagerNotificationReadsTests.ViewOf(scenario.Root, NotificationScenario.Mention, Backlog.Modules.Notifications.Abstractions.NotificationState.Acknowledged);
+        var acknowledged = SpecManagerNotificationReadsTests.ViewOf(scenario.Root, NotificationScenario.Mention, Backlog.Modules.Notifications.Contracts.NotificationState.Acknowledged);
         var source = Start(scenario, new FakeStreams(), out _, Notifications(scenario), reads);
 
         centre.Raise(acknowledged);

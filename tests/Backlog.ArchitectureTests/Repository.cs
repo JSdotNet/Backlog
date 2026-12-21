@@ -93,6 +93,7 @@ internal static class Repository
             ["Capture"] = ["Feeds", "YouTube", "Website", "EventPages", "Import", "Events", "Inbox", "FileSystem"],
             ["Calendar"] = ["FileSystem"],
             ["Events"] = ["Storage", "Mcp", "Sync", "FileSystem", "AzureMaps"],
+            ["Notifications"] = ["Storage", "Mcp", "Sync", "FileSystem"],
         };
 
     /// <summary>
@@ -148,7 +149,7 @@ internal static class Repository
     /// <c>.Abstractions</c> suffix goes from <see cref="ContractSuffixes"/>.</para>
     /// </summary>
     public static IReadOnlySet<string> ContractsModules { get; } =
-        new HashSet<string>(StringComparer.Ordinal) { "Work", "Inbox", "Sync", "Repositories", "Capture", "Calendar", "Events" };
+        new HashSet<string>(StringComparer.Ordinal) { "Work", "Inbox", "Sync", "Repositories", "Capture", "Calendar", "Events", "Notifications" };
 
     /// <summary>The suffixes a module's one contract project ends in: <c>.Contracts</c>, the name
     /// of local ADR 0085 §7, and <c>.Abstractions</c>, which the modules not in
@@ -232,7 +233,7 @@ internal static class Repository
             ("Work", "Work", "Backlog.Modules.Work", "Storage"),
             ("Goals", "Work", "Backlog.Modules.Work", Path.Combine("Goals", "Storage")),
             ("Inbox", "Inbox", "Backlog.Modules.Inbox", "Storage"),
-            ("Notifications", "Notifications", "Backlog.Modules.Notifications.Adapters", "Sqlite"),
+            ("Notifications", "Notifications", "Backlog.Modules.Notifications", "Storage"),
             ("Events", "Events", "Backlog.Modules.Events", "Storage"),
             ("Sessions", "Sessions", "Backlog.Modules.Sessions.Adapters", "Sqlite"),
         })

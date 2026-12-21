@@ -1,6 +1,6 @@
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Devbook.Remarks;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 
 namespace Backlog.Modules.Devbook.Adapters.Remarks;
 

@@ -3,7 +3,7 @@ using System.Net;
 
 using Backlog.Modules.Work.SpecManager.Api;
 using Backlog.Modules.Work.SpecManager.OAuth;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;

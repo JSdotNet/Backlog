@@ -11,7 +11,7 @@ using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Factory.UI;
 using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.UI;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.UI;
 using Backlog.Modules.Repositories.Contracts;
 using Backlog.Modules.Sessions.Abstractions;

@@ -5,7 +5,7 @@ using Backlog.Infrastructure.GitHub;
 using AngleSharp.Dom;
 
 using Backlog.Modules.Insights.UI;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.UI;
 using Backlog.Modules.Sessions.UI;
 using Backlog.Modules.Work.UI.Tasks;

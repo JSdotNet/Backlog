@@ -1,5 +1,5 @@
 using Backlog.Modules.Factory.Adapters.Gates;
-using Backlog.Modules.Notifications.Adapters.Mcp;
+using Backlog.Modules.Notifications.Mcp;
 
 namespace Backlog.HostComposition.UnitTests;
 

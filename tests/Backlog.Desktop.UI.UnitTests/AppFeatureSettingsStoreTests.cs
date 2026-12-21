@@ -70,7 +70,7 @@ public sealed class AppFeatureSettingsStoreTests
                 RepositoriesFeatures.PullRequests,
                 SessionFeatures.SessionRequests,
                 SyncFeatures.Sync,
-                Backlog.Modules.Notifications.Abstractions.NotificationsFeatures.Notifications,
+                Backlog.Modules.Notifications.Contracts.NotificationsFeatures.Notifications,
                 Backlog.Modules.Factory.Abstractions.FactoryFeatures.Factory,
                 Backlog.Modules.Events.Contracts.EventsFeatures.Events,
 

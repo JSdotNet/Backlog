@@ -1,4 +1,4 @@
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Sessions.Adapters;
 using Backlog.Tests;
 using Microsoft.Extensions.Time.Testing;

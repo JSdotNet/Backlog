@@ -3,7 +3,7 @@ using Backlog.Modules.Factory.Adapters.FileSystem;
 using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Factory.Adapters.Gates;
 using Backlog.Modules.Factory.Adapters.Git;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Repositories.Contracts.Services;
 using Microsoft.Extensions.Logging;
 using Backlog.Modules.Factory.Adapters.GitHub;

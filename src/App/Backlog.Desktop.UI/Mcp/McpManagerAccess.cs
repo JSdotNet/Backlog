@@ -2,7 +2,7 @@ using System.Collections.Frozen;
 using System.Security.Claims;
 using System.Text.Json;
 
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.SharedKernel.Mcp;
 
 using JSdotNet.Domain.Rules;

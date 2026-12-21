@@ -1,4 +1,4 @@
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Tasks;
 

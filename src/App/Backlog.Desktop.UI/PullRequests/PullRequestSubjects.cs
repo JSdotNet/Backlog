@@ -1,5 +1,5 @@
 using System.Collections.Concurrent;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Repositories.Contracts;
 using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
 using Backlog.Modules.Repositories.Contracts.Services;

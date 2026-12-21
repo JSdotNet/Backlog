@@ -329,7 +329,7 @@ public sealed class McpAccessDeskTests : IDisposable
         var registered = await _desk.RegisterAsync("Claude Code", ["work:read"], null, null, Cancel);
 
         var (id, draft) = Assert.Single(_notifications.Published);
-        Assert.Equal(Backlog.Modules.Notifications.Abstractions.NotificationKind.Alert, draft.Kind);
+        Assert.Equal(Backlog.Modules.Notifications.Contracts.NotificationKind.Alert, draft.Kind);
         Assert.Null(draft.Answer);
         Assert.Equal(AgentRequestSurface.Link(registered.Request!.Id), draft.DeepLink);
         Assert.Contains("Claude Code", draft.Title, StringComparison.Ordinal);

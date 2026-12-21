@@ -99,7 +99,7 @@
     <!-- Sync's published surface, for the same reason as the four above. -->
     <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.Contracts\Backlog.Modules.Sync.Contracts.csproj" />
     <!-- Notifications' published surface, for its feature key in the settings catalog. -->
-    <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications.Contracts\Backlog.Modules.Notifications.Contracts.csproj" />
     <!-- Events' published surface, for the same reason: its feature key. -->
     <ProjectReference Include="..\..\Modules\Events\Backlog.Modules.Events.Contracts\Backlog.Modules.Events.Contracts.csproj" />
     <!-- Events' UI, for the window's EventsDesktopState: the map key's Settings page
@@ -144,7 +144,7 @@
          module itself once its adapters folded in, as Work's have (local ADR 0085 §8);
          Mcp/BacklogMcpTools composes their sets into the channel's catalog. -->
     <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
-    <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications.Adapters\Backlog.Modules.Notifications.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications\Backlog.Modules.Notifications.csproj" />
     <ProjectReference Include="..\..\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
     <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
     <ProjectReference Include="..\..\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />

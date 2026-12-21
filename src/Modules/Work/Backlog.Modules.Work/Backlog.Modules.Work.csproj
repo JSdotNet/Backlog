@@ -67,7 +67,7 @@
     <!-- INotifications and INotificationSubjectProbe: the task store is where a task's end is
          noticed, so it closes the notifications about that task and answers the startup
          probe. The published surface only, never the module. -->
-    <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Contracts\Backlog.Modules.Notifications.Contracts.csproj" />
     <!-- Sync/: the task exchange's port, ITaskReplication, and the wire records a task and
          Work's whole documents (plan, pace, goals, impediments, My Day preferences, iteration
          settings, stand-up context, the phone's impediment edits) are written as on the feed.

@@ -1,6 +1,6 @@
 using System.Globalization;
 using Backlog.Modules.Factory.Sequencing;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Sessions.Abstractions;
 
 namespace Backlog.Modules.Factory.Adapters.Gates;

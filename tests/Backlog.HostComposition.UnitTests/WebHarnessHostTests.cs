@@ -352,7 +352,7 @@ public class WebHarnessHostTests
     {
         using var harness = new Harness<DesktopHarness::Program>();
 
-        var probes = harness.Services.GetServices<Backlog.Modules.Notifications.Abstractions.INotificationSubjectProbe>().ToList();
+        var probes = harness.Services.GetServices<Backlog.Modules.Notifications.Contracts.INotificationSubjectProbe>().ToList();
 
         Assert.Equal(["devbook", "sessions", "spec-manager", "sync", "work"], probes.Select(probe => probe.Context).Order(StringComparer.Ordinal));
         Assert.IsType<Backlog.Modules.Devbook.Adapters.Remarks.RemarkNotificationStore>(
@@ -484,10 +484,10 @@ public class WebHarnessHostTests
     {
         using var harness = new Harness<DesktopHarness::Program>();
 
-        var handlers = harness.Services.GetServices<Backlog.Modules.Notifications.Abstractions.INotificationAnswerHandler>().ToList();
+        var handlers = harness.Services.GetServices<Backlog.Modules.Notifications.Contracts.INotificationAnswerHandler>().ToList();
 
         Assert.Equal(["factory", "mcp", "mcp", "notifications", "sessions", "spec-manager", "sync"], handlers.Select(handler => handler.Source).Order(StringComparer.Ordinal));
-        Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Notifications.Abstractions.INotifications>());
+        Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Notifications.Contracts.INotifications>());
     }
 
     /// <summary>

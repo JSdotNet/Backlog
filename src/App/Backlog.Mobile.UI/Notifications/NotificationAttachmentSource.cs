@@ -2,7 +2,7 @@ using System.Collections.Concurrent;
 using System.Security.Cryptography;
 
 using Backlog.Mobile.UI.Services;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.UI.Components.Markdown;
 

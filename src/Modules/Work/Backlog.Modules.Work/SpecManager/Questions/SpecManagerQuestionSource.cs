@@ -1,7 +1,7 @@
 using System.Threading.Channels;
 
 using Backlog.Modules.Work.SpecManager.OAuth;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 
 using Microsoft.Extensions.Logging;

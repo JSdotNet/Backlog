@@ -36,7 +36,7 @@
     <ProjectReference Include="..\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
     <!-- INotifications: a waiting question, a validation question and a session alert
          are published through Notifications' published surface, never its module. -->
-    <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Contracts\Backlog.Modules.Notifications.Contracts.csproj" />
     <!-- ITaskFollowUps: an Approve + follow-up answer files a follow-up entry after the
          gated entry, which is Tasks' to create
          (.devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry). -->

@@ -1,7 +1,7 @@
 using Backlog.Modules.Factory.Adapters.FileSystem;
 using Backlog.Modules.Factory.Adapters.Notifications;
 using Backlog.Modules.Factory.Shipping;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 
 namespace Backlog.Modules.Factory.Adapters.UnitTests.FileSystem;
 

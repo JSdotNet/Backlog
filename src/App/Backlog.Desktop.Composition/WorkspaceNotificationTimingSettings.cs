@@ -1,5 +1,5 @@
 using Backlog.Modules.Sessions.Adapters.FileSystem;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Sessions.Abstractions;
 
 namespace Backlog.Desktop.Composition;

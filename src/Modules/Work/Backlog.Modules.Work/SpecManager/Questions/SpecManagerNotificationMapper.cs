@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 
 using Backlog.Modules.Work.SpecManager.Api;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 
 namespace Backlog.Modules.Work.SpecManager.Questions;
 

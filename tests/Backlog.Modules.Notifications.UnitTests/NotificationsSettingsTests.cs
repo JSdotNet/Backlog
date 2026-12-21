@@ -1,4 +1,4 @@
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.Services;
 using Backlog.Modules.Notifications.UI;
 using Backlog.SharedKernel;

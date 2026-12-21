@@ -1,7 +1,7 @@
 using System.Globalization;
 
 using Backlog.Mobile.UI.Outbox;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects.Notifications;

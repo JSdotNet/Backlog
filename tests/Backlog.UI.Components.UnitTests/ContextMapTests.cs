@@ -775,7 +775,7 @@ public sealed class ContextMapTests
              "MachineStatusChanged", "ComplianceUpdated",
              "The pull request contract",
              "ITaskLookup", "Backlog.Modules.Work.Contracts",
-             "INotifications", "INotificationAnswerHandler", "NotificationDraft", "Backlog.Modules.Notifications.Abstractions",
+             "INotifications", "INotificationAnswerHandler", "NotificationDraft", "Backlog.Modules.Notifications.Contracts",
              "ListTasks", "GetTask", "SetTaskDue", "SetPlannedHours", "TaskView", "ITaskStore", "ITaskChangeSignal", "Backlog.Modules.Work.Contracts",
              "The events read contract", "IKnowledgeEventReplication", "IEventAttachmentRequests", "Backlog.Modules.Events.Contracts", "The replica protocol"],
             map.Contracts.SelectMany(c => c.Names).Select(n => n.Name),

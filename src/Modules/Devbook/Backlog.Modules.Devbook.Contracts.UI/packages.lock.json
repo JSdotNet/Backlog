@@ -352,7 +352,7 @@
           "Backlog.Modules.Devbook": "[1.0.0, )",
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Devbook.Contracts.Database": "[1.0.0, )",
-          "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Notifications.Contracts": "[1.0.0, )",
           "Backlog.Modules.Sync.Contracts": "[1.0.0, )",
           "Backlog.Modules.Work.Contracts": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
@@ -372,7 +372,7 @@
           "Microsoft.Data.Sqlite": "[11.0.0, )"
         }
       },
-      "backlog.modules.notifications.abstractions": {
+      "backlog.modules.notifications.contracts": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",

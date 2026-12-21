@@ -1,7 +1,7 @@
 using System.Net;
 
 using Backlog.Modules.Work.SpecManager.Questions;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 
 namespace Backlog.Modules.Work.UnitTests.SpecManager;
 

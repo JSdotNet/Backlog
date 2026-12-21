@@ -1,6 +1,6 @@
 using System.Globalization;
 
-using global::Backlog.Modules.Notifications.Abstractions;
+using global::Backlog.Modules.Notifications.Contracts;
 using global::Backlog.SharedKernel;
 using global::Backlog.UI.Components.Notifications;
 

@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Security.Claims;
 
 using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.SharedKernel.Mcp;
 
 using Microsoft.Extensions.Logging;

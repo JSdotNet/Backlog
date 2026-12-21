@@ -487,7 +487,7 @@
           "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
           "Backlog.Infrastructure.Mcp": "[1.0.0, )",
           "Backlog.Modules.Factory": "[1.0.0, )",
-          "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Notifications.Contracts": "[1.0.0, )",
           "Backlog.Modules.Repositories.Contracts": "[1.0.0, )",
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sync.Contracts": "[1.0.0, )",
@@ -496,7 +496,7 @@
           "JSdotNet.Results": "[1.0.23, )"
         }
       },
-      "backlog.modules.notifications.abstractions": {
+      "backlog.modules.notifications.contracts": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",

@@ -1,7 +1,7 @@
 using Backlog.Mobile.UI.Components;
 using Backlog.Mobile.UI.Components.Notifications;
 using Backlog.Mobile.UI.Notifications;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;

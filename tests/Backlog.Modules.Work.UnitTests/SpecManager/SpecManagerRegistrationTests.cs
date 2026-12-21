@@ -139,8 +139,8 @@ public sealed class SpecManagerRegistrationTests
         services.AddSpecManager(_ => new InMemorySpecManagerTokenStore());
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
-        Assert.Equal("spec-manager", Assert.Single(provider.GetServices<Backlog.Modules.Notifications.Abstractions.INotificationAnswerHandler>()).Source);
-        Assert.Equal("spec-manager", Assert.Single(provider.GetServices<Backlog.Modules.Notifications.Abstractions.INotificationSubjectProbe>()).Context);
+        Assert.Equal("spec-manager", Assert.Single(provider.GetServices<Backlog.Modules.Notifications.Contracts.INotificationAnswerHandler>()).Source);
+        Assert.Equal("spec-manager", Assert.Single(provider.GetServices<Backlog.Modules.Notifications.Contracts.INotificationSubjectProbe>()).Context);
     }
 
     [Fact]
@@ -149,7 +149,7 @@ public sealed class SpecManagerRegistrationTests
         var services = new ServiceCollection();
         services.AddSpecManager(_ => new InMemorySpecManagerTokenStore());
         var ledger = new NotificationLedger();
-        services.AddSingleton<Backlog.Modules.Notifications.Abstractions.INotifications>(ledger);
+        services.AddSingleton<Backlog.Modules.Notifications.Contracts.INotifications>(ledger);
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
         var source = provider.GetRequiredService<Backlog.Modules.Work.SpecManager.Questions.SpecManagerQuestionSource>();
@@ -163,9 +163,9 @@ public sealed class SpecManagerRegistrationTests
         var services = new ServiceCollection();
         services.AddSpecManager(_ => new InMemorySpecManagerTokenStore());
         var ledger = new NotificationLedger();
-        services.AddSingleton<Backlog.Modules.Notifications.Abstractions.INotifications>(ledger);
-        services.AddSingleton<Backlog.Modules.Notifications.Abstractions.INotificationSnapshots>(ledger);
-        services.AddSingleton<Backlog.Modules.Notifications.Abstractions.INotificationCentre>(new FakeNotificationCentre());
+        services.AddSingleton<Backlog.Modules.Notifications.Contracts.INotifications>(ledger);
+        services.AddSingleton<Backlog.Modules.Notifications.Contracts.INotificationSnapshots>(ledger);
+        services.AddSingleton<Backlog.Modules.Notifications.Contracts.INotificationCentre>(new FakeNotificationCentre());
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
         var source = provider.GetRequiredService<Backlog.Modules.Work.SpecManager.Questions.SpecManagerQuestionSource>();

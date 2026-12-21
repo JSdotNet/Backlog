@@ -1,7 +1,7 @@
 using Backlog.Mobile.UI.Components;
 using Backlog.Mobile.UI.Outbox;
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Notifications.Adapters.Sync;
+using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Notifications.Sync;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects.Notifications;
 
 using Microsoft.Extensions.Time.Testing;

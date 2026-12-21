@@ -1,6 +1,6 @@
 using System.Text;
 
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.Domain.Rules;
 using Backlog.SharedKernel.Storage;
 

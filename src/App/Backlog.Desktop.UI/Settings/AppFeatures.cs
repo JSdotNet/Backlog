@@ -3,7 +3,7 @@ using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Factory.Abstractions;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Repositories.Contracts;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sync.Contracts;
