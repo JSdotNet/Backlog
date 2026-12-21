@@ -44,10 +44,10 @@ internal static class ForwardedPorts
         // roadmap's first read waits for the loop's first pull through Work's catch-up over
         // Sync's trigger, which the loop answers (local ADR 0085 §11, decision Q6).
         Assert.Equal(
-            "Backlog.Modules.Work.Adapters",
+            "Backlog.Modules.Work",
             services.GetRequiredService<ITaskReplication>().GetType().Assembly.GetName().Name);
         Assert.Equal(
-            "Backlog.Modules.Work.Adapters",
+            "Backlog.Modules.Work",
             services.GetRequiredService<IRoadmapCatchUp>().GetType().Assembly.GetName().Name);
         Assert.Equal(
             "Backlog.Modules.Sync.Adapters",

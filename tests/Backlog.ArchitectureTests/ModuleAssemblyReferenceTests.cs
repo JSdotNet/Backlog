@@ -30,7 +30,10 @@ public class ModuleAssemblyReferenceTests
     [Fact]
     public void No_module_reaches_infrastructure_through_its_compiled_references()
     {
-        var domain = DomainProjects().ToList();
+        // A module whose adapters folded in reaches technology by design (local ADR 0085 §8); the folder
+        // rule ModuleBoundaryTests.Nothing_under_a_folded_modules_Domain_folder_uses_a_technology_namespace
+        // holds it instead.
+        var domain = DomainProjects().Where(project => !Repository.IsFoldedModule(project)).ToList();
 
         Assert.NotEmpty(domain);
 

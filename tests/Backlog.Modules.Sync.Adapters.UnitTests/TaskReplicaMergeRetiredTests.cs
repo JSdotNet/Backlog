@@ -1,5 +1,5 @@
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
-using Backlog.Modules.Work.Adapters.Sync;
+using Backlog.Modules.Work.Sync;
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>

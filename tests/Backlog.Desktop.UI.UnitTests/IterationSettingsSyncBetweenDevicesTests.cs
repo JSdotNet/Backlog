@@ -1,9 +1,9 @@
-using Backlog.Modules.Work.Adapters.Sync;
+using Backlog.Modules.Work.Sync;
 using System.Globalization;
 using System.Text.Json.Nodes;
 
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Work.Adapters.Goals.FileSystem;
+using Backlog.Modules.Work.Goals.FileSystem;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Sync.Abstractions.Services;

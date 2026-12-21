@@ -9,8 +9,9 @@ namespace Backlog.ArchitectureTests;
 /// §5, §8, enforced as §13 names). A project under <c>src/Infrastructure</c>
 /// references no module project and is named, foldered and namespaced for a
 /// technology; the code that binds a context's port to a technology lives in
-/// that context's <c>Backlog.Modules.&lt;Context&gt;.Adapters</c> project; a
-/// module sees neither its adapters nor a technology; and Sync's client adapters,
+/// that context's <c>Backlog.Modules.&lt;Context&gt;.Adapters</c> project, or in
+/// adapter folders of the module once it folded (<see cref="Repository.FoldedModules"/>); a
+/// module not yet folded sees neither its adapters nor a technology; and Sync's client adapters,
 /// <c>Backlog.Modules.Sync.Adapters</c>, reference no module but Sync (local ADR 0085
 /// §11) — an owner's decision reaches the exchange as a participant port in
 /// <c>Sync.Abstractions/Services</c> answered in that owner's <c>.Adapters/Sync</c>.
@@ -166,7 +167,9 @@ public class InfrastructureKnowsNoContextTests
         var missing = new List<string>();
         var found = modules
             .SelectMany(project => References(project, missing)
-                .Where(IsAdaptersOrTechnology)
+                .Where(reference => Repository.IsFoldedModule(project)
+                    ? AdapterReferenceViolation(Name(project), reference) is not null
+                    : IsAdaptersOrTechnology(reference))
                 .Select(reference => Edge(Name(project), reference)))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
@@ -176,7 +179,38 @@ public class InfrastructureKnowsNoContextTests
             ModuleTechnologyExceptions.Select(row => Edge(row.Project, row.Reference)),
             nameof(ModuleTechnologyExceptions),
             "A module declares ports; its .Adapters project answers them over a technology, and the module "
-            + "sees neither (local ADR 0085 §5)");
+            + "sees neither (local ADR 0085 §5). A module in Repository.FoldedModules holds its adapters in its own "
+            + "folders and may reference technology, but what an .Adapters project may not reference it may not either: "
+            + "an .Adapters project, a .UI or Backlog.UI.Components, or another module's implementation (§5, §8)");
+    }
+
+    /// <summary>
+    /// A module in <see cref="Repository.FoldedModules"/> has folded its adapters in, so it has no
+    /// <c>.Adapters</c> project left for the project rules to read, and its folder rules stand in for
+    /// them (local ADR 0085 §8). Sync's adapters never fold (§11), and every listed adapter folder
+    /// exists, so a rename cannot leave the signal scan reading nothing.
+    /// </summary>
+    [Fact]
+    public void A_folded_module_has_no_adapters_project_and_its_adapter_folders_exist()
+    {
+        Assert.NotEmpty(Repository.FoldedModules);
+        Assert.DoesNotContain("Sync", Repository.FoldedModules.Keys);
+
+        foreach (var (module, folders) in Repository.FoldedModules)
+        {
+            var projects = Repository.ProjectsUnder("src", "Modules", module).ToList();
+
+            Assert.Contains(projects, project => Repository.IsFoldedModule(project));
+            Assert.DoesNotContain(projects, IsAdapters);
+
+            var implementation = new DirectoryInfo(Path.Combine(Repository.Root.FullName, "src", "Modules", module, ModulesPrefix + module));
+            var present = implementation.EnumerateDirectories("*", SearchOption.AllDirectories)
+                .Where(folder => !Path.GetRelativePath(implementation.FullName, folder.FullName).Split(Path.DirectorySeparatorChar)[0].Equals("bin", StringComparison.Ordinal)
+                              && !Path.GetRelativePath(implementation.FullName, folder.FullName).Split(Path.DirectorySeparatorChar)[0].Equals("obj", StringComparison.Ordinal))
+                .Where(folder => folder.EnumerateFiles("*.cs", SearchOption.AllDirectories).Any())
+                .Select(folder => folder.Name).ToHashSet(StringComparer.Ordinal);
+            Assert.All(folders, folder => Assert.Contains(folder, present));
+        }
     }
 
     [Fact]
@@ -236,18 +270,18 @@ public class InfrastructureKnowsNoContextTests
     }
 
     [Theory]
-    [InlineData("Backlog.Modules.Work.Adapters", "Backlog.Modules.Work", true)]
-    [InlineData("Backlog.Modules.Work.Adapters", "Backlog.Modules.Work.Abstractions", true)]
-    [InlineData("Backlog.Modules.Work.Adapters", "Backlog.Modules.Inbox.Abstractions", true)]
+    [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.Modules.Inbox", true)]
+    [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.Modules.Inbox.Abstractions", true)]
+    [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.Modules.Work.Abstractions", true)]
     [InlineData("Backlog.Modules.Brain.Adapters", "Backlog.Modules.Devbook.Contracts.Search", true)]
-    [InlineData("Backlog.Modules.Work.Adapters", "Backlog.Infrastructure.Sqlite", true)]
-    [InlineData("Backlog.Modules.Work.Adapters", "Backlog.SharedKernel", true)]
+    [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.Infrastructure.Sqlite", true)]
+    [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.SharedKernel", true)]
     [InlineData("Backlog.Modules.Sync.Api.Adapters", "Backlog.Modules.Sync", true)]
-    [InlineData("Backlog.Modules.Work.Adapters", "Backlog.Modules.Inbox", false)]
-    [InlineData("Backlog.Modules.Work.Adapters", "Backlog.Modules.Inbox.Adapters", false)]
-    [InlineData("Backlog.Modules.Work.Adapters", "Backlog.Modules.Work.UI", false)]
+    [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.Modules.Work", false)]
+    [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.Modules.Events.Adapters", false)]
+    [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.Modules.Inbox.UI", false)]
     [InlineData("Backlog.Modules.Brain.Adapters", "Backlog.Modules.Devbook.Contracts.UI", false)]
-    [InlineData("Backlog.Modules.Work.Adapters", "Backlog.UI.Components", false)]
+    [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.UI.Components", false)]
     public void An_adapters_reference_is_judged_by_the_reference_table(string adapters, string reference, bool allowed)
     {
         Assert.Equal(allowed, AdapterReferenceViolation(adapters, reference) is null);
@@ -274,7 +308,7 @@ public class InfrastructureKnowsNoContextTests
 
     [Theory]
     [InlineData("Backlog.Infrastructure.Sqlite", true)]
-    [InlineData("Backlog.Modules.Work.Adapters", true)]
+    [InlineData("Backlog.Modules.Inbox.Adapters", true)]
     [InlineData("Backlog.Modules.Inbox.Abstractions", false)]
     [InlineData("Backlog.SharedKernel", false)]
     public void A_modules_reference_to_an_adapter_or_technology_is_found(string reference, bool found)

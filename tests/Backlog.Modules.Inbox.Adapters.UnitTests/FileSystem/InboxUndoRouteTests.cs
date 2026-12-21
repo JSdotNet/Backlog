@@ -8,7 +8,9 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Extensions;
 
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Work.Adapters.Sqlite;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
 
 namespace Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem;
 

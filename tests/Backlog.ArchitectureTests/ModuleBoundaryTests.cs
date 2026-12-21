@@ -1,9 +1,18 @@
+using System.Reflection;
+using System.Reflection.Emit;
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
+using System.Reflection.PortableExecutable;
+using System.Text.RegularExpressions;
+
 namespace Backlog.ArchitectureTests;
 
 /// <summary>
 /// Boundary rules for the modular monolith. Modules own domain behaviour; the
 /// adapters they need are cross-cutting and live in <c>src/Infrastructure</c>,
-/// so a module must never be able to see one.
+/// so a module must never be able to see one — until its adapters fold into it
+/// (local ADR 0085 §8, <see cref="Repository.FoldedModules"/>): then a folder rule
+/// holds it instead, and nothing under its <c>Domain/</c> folders uses a technology.
 ///
 /// <para>A module folder holds two kinds of project, and only one of them is a
 /// module. <see cref="DomainProjects"/> — <c>Backlog.Modules.X</c> and its
@@ -57,7 +66,10 @@ public class ModuleBoundaryTests
 
         Assert.NotEmpty(infrastructure);
 
+        // A module whose adapters folded in references technology by design (local ADR 0085 §8); the
+        // folder rule below, Nothing_under_a_folded_modules_Domain_folder_uses_a_technology_namespace, keeps it out of the module's Domain/ instead.
         var offenders = DomainProjects()
+            .Where(module => !Repository.IsFoldedModule(module))
             .Where(module => Repository.ReferencedProjectNames(module).Any(infrastructure.Contains))
             .Select(module => module.Name)
             .ToList();
@@ -1127,4 +1139,305 @@ public class ModuleBoundaryTests
         var parts = projectName.Split('.');
         return parts.Length >= 3 ? string.Join('.', parts[..3]) : projectName;
     }
+
+    // The folder rule that stands in for the project rules once a module's adapters fold in (local
+    // ADR 0085 §8, §13): the module references technology, so only this keeps it out of the domain.
+    // Nothing under a Domain/ folder of a module in Repository.FoldedModules uses a SQLite, MCP, HTTP or
+    // file-system namespace, or the module's own adapter folders.
+    //
+    // A source scan cannot hold this alone: ImplicitUsings brings System.IO and System.Net.Http into
+    // every file, so File.ReadAllText compiles under Domain/ with no using to find. So this reads the
+    // compiled module, the way the scans above do, and reaches past signatures into the method bodies:
+    // every type a ...Domain type names in its base type, interfaces, fields, properties, method
+    // signatures, locals, attributes and IL. The namespace stands for the folder, which
+    // Every_file_under_a_folded_modules_Domain_folder_declares_a_Domain_namespace holds.
+
+    /// <summary>The technology namespaces a domain never uses, by prefix.</summary>
+    internal static readonly string[] TechnologyNamespaces =
+    [
+        // SQLite
+        "Microsoft.Data.Sqlite", "SQLitePCL",
+        // MCP
+        "ModelContextProtocol",
+        // HTTP
+        "System.Net.Http", "Microsoft.Extensions.Http", "Microsoft.AspNetCore", "Polly",
+        // The file system
+        "System.IO",
+        // Every technology project: Sqlite, Mcp, FileSystem, GitHub and the rest (local ADR 0085 §9)
+        "Backlog.Infrastructure",
+    ];
+
+    /// <summary>The one type under a technology namespace a domain may name: <c>Path</c> only does
+    /// string arithmetic on a path and touches no disk.</summary>
+    private static readonly string[] AllowedInDomain = ["System.IO.Path"];
+
+    [Fact]
+    public void Nothing_under_a_folded_modules_Domain_folder_uses_a_technology_namespace()
+    {
+        Assert.NotEmpty(Repository.FoldedModules);
+
+        var offenders = new List<string>();
+        foreach (var (module, adapterFolders) in Repository.FoldedModules)
+        {
+            var assembly = "Backlog.Modules." + module;
+            var used = TypesUsedBy(assembly, IsDomainNamespace, out var scanned);
+
+            Assert.NotEmpty(scanned);
+
+            offenders.AddRange(used
+                .Where(entry => TechnologyViolation(entry.Type, assembly, adapterFolders) is not null)
+                .Select(entry => $"{assembly}: {entry.Member} uses {entry.Type} ({TechnologyViolation(entry.Type, assembly, adapterFolders)})")
+                .Distinct(StringComparer.Ordinal));
+        }
+
+        Assert.True(
+            offenders.Count == 0,
+            "A domain uses no technology: storage, MCP tools, HTTP clients and file access sit in the module's "
+            + "adapter folders, behind a port the domain declares (local ADR 0085 §8):\n" + string.Join('\n', offenders));
+    }
+
+    /// <summary>The scan reads method bodies, not only signatures: Work's task store opens its connection
+    /// and runs its commands inside its methods, so the same scan over <c>Tasks/Storage/</c> finds SQLite,
+    /// and over <c>FileSystem/</c> finds the file system.</summary>
+    [Fact]
+    public void The_domain_scan_finds_technology_where_the_adapters_use_it()
+    {
+        var storage = TypesUsedBy("Backlog.Modules.Work", ns => ns == "Backlog.Modules.Work.Tasks.Storage", out var storageTypes);
+        Assert.Contains("SqliteTaskRepository", storageTypes);
+        Assert.Contains(storage, entry => entry.Type.StartsWith("Microsoft.Data.Sqlite.", StringComparison.Ordinal));
+
+        var files = TypesUsedBy("Backlog.Modules.Work", ns => ns == "Backlog.Modules.Work.FileSystem", out _);
+        Assert.Contains(files, entry => TechnologyViolation(entry.Type, "Backlog.Modules.Work", []) is not null
+                                     && entry.Type.StartsWith("System.IO.", StringComparison.Ordinal));
+    }
+
+    /// <summary>The scan judges a <c>…Domain</c> namespace, so every file under a folded module's
+    /// <c>Domain/</c> folder declares one: the folder and the namespace are the same set of code.</summary>
+    [Fact]
+    public void Every_file_under_a_folded_modules_Domain_folder_declares_a_Domain_namespace()
+    {
+        var files = Repository.FoldedModules.Keys
+            .SelectMany(module => Repository.SourceFilesUnder(new DirectoryInfo(
+                Path.Combine(Repository.Root.FullName, "src", "Modules", module, "Backlog.Modules." + module)), ".cs"))
+            .Where(file => Repository.RelativePath(file).Split('/').Contains("Domain"))
+            .ToList();
+
+        Assert.NotEmpty(files);
+
+        var offenders = files
+            .Where(file => DeclaredNamespaceLine.Match(File.ReadAllText(file.FullName)) is not { Success: true } match
+                        || !IsDomainNamespace(match.Groups[1].Value))
+            .Select(Repository.RelativePath)
+            .ToList();
+
+        Assert.True(
+            offenders.Count == 0,
+            "A file under Domain/ declares its folder's namespace, ending in or passing through .Domain:\n"
+            + string.Join('\n', offenders));
+    }
+
+    [Theory]
+    [InlineData("Microsoft.Data.Sqlite.SqliteConnection", true)]
+    [InlineData("ModelContextProtocol.Server.McpServerToolAttribute", true)]
+    [InlineData("System.Net.Http.HttpClient", true)]
+    [InlineData("System.IO.File", true)]
+    [InlineData("Backlog.Infrastructure.FileSystem.AtomicFile", true)]
+    [InlineData("Backlog.Infrastructure.GitHub.GitHubIntegration", true)]
+    [InlineData("Backlog.Modules.Work.Tasks.Storage.SqliteTaskRepository", true)]
+    [InlineData("Backlog.Modules.Work.Mcp.WorkMcpTools", true)]
+    [InlineData("System.IO.Path", false)]
+    [InlineData("System.IOExtensions", false)]
+    [InlineData("Backlog.Modules.Work.Tasks.Domain.TaskItem", false)]
+    [InlineData("Backlog.Modules.Sync.Abstractions.Services.ITaskReplication", false)]
+    [InlineData("JSdotNet.Results.Result", false)]
+    public void A_type_is_a_technology_by_its_namespace(string type, bool technology) =>
+        Assert.Equal(technology, TechnologyViolation(type, "Backlog.Modules.Work", Repository.FoldedModules["Work"]) is not null);
+
+    private static bool IsDomainNamespace(string ns) => ns.Split('.').Contains("Domain", StringComparer.Ordinal);
+
+    /// <summary>Why a domain may not name <paramref name="type"/>, or <see langword="null"/> when it may.</summary>
+    private static string? TechnologyViolation(string type, string assembly, string[] adapterFolders)
+    {
+        if (AllowedInDomain.Contains(type, StringComparer.Ordinal)) return null;
+
+        var technology = TechnologyNamespaces.FirstOrDefault(ns =>
+            type.StartsWith(ns + ".", StringComparison.Ordinal));
+        if (technology is not null) return "technology namespace " + technology;
+
+        if (!type.StartsWith(assembly + ".", StringComparison.Ordinal)) return null;
+        var folder = type[(assembly.Length + 1)..].Split('.')[..^1].FirstOrDefault(segment => adapterFolders.Contains(segment, StringComparer.Ordinal));
+        return folder is null ? null : $"the module's {folder}/ adapter folder";
+    }
+
+    /// <summary>
+    /// Every type the types in a namespace <paramref name="inScope"/> accepts (and the types nested in
+    /// them) use, read off the compiled <paramref name="assembly"/>: their base type, interfaces, fields,
+    /// properties, method signatures, locals, custom attributes and every type, member and method token
+    /// in their IL. Each is written <c>Namespace.Name</c>, nested types by their outer type's namespace.
+    /// <paramref name="scanned"/> is the names of the top-level types read.
+    /// </summary>
+    private static List<(string Member, string Type)> TypesUsedBy(string assembly, Func<string, bool> inScope, out List<string> scanned)
+    {
+        var project = Repository.ProjectsUnder("src", "Modules")
+            .Single(candidate => Path.GetFileNameWithoutExtension(candidate.Name).Equals(assembly, StringComparison.OrdinalIgnoreCase));
+        var testOutput = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        var path = Path.Combine(project.DirectoryName!, "bin", testOutput.Parent!.Name, testOutput.Name, assembly + ".dll");
+
+        Assert.True(
+            File.Exists(path),
+            $"{assembly} is not built, so its code cannot be read. Build the solution "
+            + $"({testOutput.Parent.Name}, {testOutput.Name}) before running this test: {path}");
+
+        using var stream = File.OpenRead(path);
+        using var image = new PEReader(stream);
+        var metadata = image.GetMetadataReader();
+        var names = new SignatureNames(metadata);
+
+        var used = new List<(string Member, string Type)>();
+        scanned = [];
+
+        foreach (var handle in metadata.TypeDefinitions)
+        {
+            var type = metadata.GetTypeDefinition(handle);
+            if (!inScope(OuterNamespace(metadata, type))) continue;
+
+            var typeName = metadata.GetString(type.Name);
+            if (type.GetDeclaringType().IsNil) scanned.Add(typeName);
+
+            void Add(string member, string signature)
+            {
+                foreach (var (_, name) in SignatureNames.Parse(signature)) used.Add(($"{typeName}.{member}", name));
+            }
+
+            void AddAttributes(string member, CustomAttributeHandleCollection attributes)
+            {
+                foreach (var attribute in attributes)
+                {
+                    Add(member + " (attribute)", TokenTypes(metadata, names, metadata.GetCustomAttribute(attribute).Constructor));
+                }
+            }
+
+            if (!type.BaseType.IsNil) Add("(base)", names.Of(type.BaseType));
+            AddAttributes("(type)", type.GetCustomAttributes());
+
+            foreach (var implemented in type.GetInterfaceImplementations())
+            {
+                Add("(interface)", names.Of(metadata.GetInterfaceImplementation(implemented).Interface));
+            }
+
+            foreach (var fieldHandle in type.GetFields())
+            {
+                var field = metadata.GetFieldDefinition(fieldHandle);
+                var fieldName = metadata.GetString(field.Name);
+                Add(fieldName, field.DecodeSignature(names, null));
+                AddAttributes(fieldName, field.GetCustomAttributes());
+            }
+
+            foreach (var propertyHandle in type.GetProperties())
+            {
+                var property = metadata.GetPropertyDefinition(propertyHandle);
+                var propertyName = metadata.GetString(property.Name);
+                var signature = property.DecodeSignature(names, null);
+                Add(propertyName, string.Join(' ', [signature.ReturnType, .. signature.ParameterTypes]));
+                AddAttributes(propertyName, property.GetCustomAttributes());
+            }
+
+            foreach (var methodHandle in type.GetMethods())
+            {
+                var method = metadata.GetMethodDefinition(methodHandle);
+                var methodName = metadata.GetString(method.Name);
+                var signature = method.DecodeSignature(names, null);
+                Add(methodName, string.Join(' ', [signature.ReturnType, .. signature.ParameterTypes]));
+                AddAttributes(methodName, method.GetCustomAttributes());
+
+                if (method.RelativeVirtualAddress == 0) continue;
+
+                var body = image.GetMethodBody(method.RelativeVirtualAddress);
+                if (!body.LocalSignature.IsNil)
+                {
+                    var locals = metadata.GetStandaloneSignature(body.LocalSignature).DecodeLocalSignature(names, null);
+                    Add(methodName + " (locals)", string.Join(' ', locals));
+                }
+
+                foreach (var token in IlTokens(body.GetILReader()))
+                {
+                    Add(methodName + " (body)", TokenTypes(metadata, names, MetadataTokens.EntityHandle(token)));
+                }
+            }
+        }
+
+        return used;
+    }
+
+    /// <summary>The types a metadata token in IL or an attribute names: a type itself, a member's
+    /// declaring type, a generic method's instantiation.</summary>
+    private static string TokenTypes(MetadataReader metadata, SignatureNames names, EntityHandle handle)
+    {
+        switch (handle.Kind)
+        {
+            case HandleKind.TypeDefinition or HandleKind.TypeReference or HandleKind.TypeSpecification:
+                return names.Of(handle);
+            case HandleKind.MemberReference:
+                var parent = metadata.GetMemberReference((MemberReferenceHandle)handle).Parent;
+                return parent.Kind is HandleKind.TypeDefinition or HandleKind.TypeReference or HandleKind.TypeSpecification
+                    ? names.Of(parent)
+                    : string.Empty;
+            case HandleKind.MethodDefinition:
+                return names.Of(metadata.GetMethodDefinition((MethodDefinitionHandle)handle).GetDeclaringType());
+            case HandleKind.FieldDefinition:
+                return names.Of(metadata.GetFieldDefinition((FieldDefinitionHandle)handle).GetDeclaringType());
+            case HandleKind.MethodSpecification:
+                var specification = metadata.GetMethodSpecification((MethodSpecificationHandle)handle);
+                return string.Join(' ', [TokenTypes(metadata, names, specification.Method), .. specification.DecodeSignature(names, null)]);
+            default:
+                return string.Empty;
+        }
+    }
+
+    /// <summary>The operand types of every IL opcode, read off <see cref="OpCodes"/>.</summary>
+    private static readonly Dictionary<short, OperandType> Operands = typeof(OpCodes)
+        .GetFields(BindingFlags.Public | BindingFlags.Static)
+        .Select(field => (OpCode)field.GetValue(null)!)
+        .ToDictionary(code => code.Value, code => code.OperandType);
+
+    /// <summary>The metadata tokens an IL stream names: the operands of the field, method, type and
+    /// token instructions.</summary>
+    private static IEnumerable<int> IlTokens(BlobReader il)
+    {
+        var tokens = new List<int>();
+        while (il.RemainingBytes > 0)
+        {
+            var first = il.ReadByte();
+            var code = first == 0xFE ? unchecked((short)(0xFE00 | il.ReadByte())) : first;
+
+            switch (Operands[code])
+            {
+                case OperandType.InlineNone:
+                    break;
+                case OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar:
+                    il.Offset += 1;
+                    break;
+                case OperandType.InlineVar:
+                    il.Offset += 2;
+                    break;
+                case OperandType.InlineI8 or OperandType.InlineR:
+                    il.Offset += 8;
+                    break;
+                case OperandType.InlineSwitch:
+                    il.Offset += 4 * il.ReadInt32();
+                    break;
+                case OperandType.InlineField or OperandType.InlineMethod or OperandType.InlineTok or OperandType.InlineType:
+                    tokens.Add(il.ReadInt32());
+                    break;
+                default:
+                    // InlineBrTarget, InlineI, InlineSig, InlineString, ShortInlineR: four bytes.
+                    il.Offset += 4;
+                    break;
+            }
+        }
+
+        return tokens;
+    }
+
+    private static readonly Regex DeclaredNamespaceLine = new(@"^\s*namespace\s+([\w.]+)", RegexOptions.Multiline);
 }

@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Adapters.Sync;
+using Backlog.Modules.Work.Sync;
 using System.Globalization;
 
 using Backlog.Infrastructure.GitHub;
@@ -8,7 +8,7 @@ using Backlog.Modules.Work.Abstractions.Tasks.Services;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

@@ -9,14 +9,14 @@ using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Modules.DevPc.Adapters;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Work.Adapters.Goals.FileSystem;
+using Backlog.Modules.Work.Goals.FileSystem;
 using Backlog.Modules.Insights.Adapters.FileSystem;
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sessions.Adapters.GitHub;
-using Backlog.Modules.Work.Adapters.SpecManager;
+using Backlog.Modules.Work.SpecManager;
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Work.Adapters.Sync;
+using Backlog.Modules.Work.Sync;
 using Backlog.Modules.Insights.Abstractions.Services;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.DevPc.Abstractions;
@@ -86,7 +86,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         Assert.NotNull(provider.GetRequiredService<Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks.LinkedTaskSyncWorker>());
         Assert.Contains(
             provider.GetServices<Backlog.Modules.Work.Abstractions.Tasks.Connectors.ITaskConnector>(),
-            connector => connector is Backlog.Modules.Work.Adapters.GitHub.GitHubConnector);
+            connector => connector is Backlog.Modules.Work.GitHub.GitHubConnector);
     }
 
     /// <summary>

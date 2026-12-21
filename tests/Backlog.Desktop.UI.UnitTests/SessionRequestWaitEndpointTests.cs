@@ -322,7 +322,7 @@ public class SessionRequestWaitEndpointTests
         // Queued through the port the entry's queue icon presses. No port on this path — the
         // queue port, the stored request, the wait route's own dependencies — takes any text of
         // the entry, so the body has no way in: the assertions below guard the payload's shape.
-        await new Backlog.Modules.Work.Adapters.FileSystem.SessionRequestActions(queue)
+        await new Backlog.Modules.Work.FileSystem.SessionRequestActions(queue)
             .RequestAsync(entryId, "JSdotNet/Backlog", @"D:\Repos\Backlog", TestContext.Current.CancellationToken);
 
         // When a dispatcher waiting on the listener receives the request

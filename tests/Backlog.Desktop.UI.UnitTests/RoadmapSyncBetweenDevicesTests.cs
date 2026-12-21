@@ -1,15 +1,16 @@
-using Backlog.Modules.Work.Adapters;
-using Backlog.Modules.Work.Adapters.Sync;
 using Backlog.Modules.Work.Extensions;
+using Backlog.Modules.Work.Sync;
 using System.Net;
 using System.Text;
 using System.Text.Json;
 
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Work.Adapters.Sqlite;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Abstractions.Plans;

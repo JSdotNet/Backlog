@@ -113,7 +113,7 @@ The .NET wrapper over the Windows Data Protection API (DPAPI).
     file is `%LOCALAPPDATA%\Backlog\device-credential.json`. Each web harness keeps
     its own copy, so the two harnesses register as distinct devices.
   - `DpapiDeviceKeyStore` seals the desktop web harness's software device key.
-  - `DpapiSpecManagerTokenStore` in `Backlog.Modules.Work.Adapters/SpecManager` seals the
+  - `DpapiSpecManagerTokenStore` in `Backlog.Modules.Work/SpecManager` seals the
     spec-manager sign-in tokens.
   - `SecretEnvelope` seals the token and key values in `github.json` and
     `claude.json`. The GitHub adapter holds it, and the Claude adapter compiles

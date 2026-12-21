@@ -1,5 +1,6 @@
 // The C# source of the desktop app's `backlog` MCP server, for the tests that hold a skill to it:
-// the host project, and the Mcp folder of each module's Adapters project. The sync service's
+// the host project, and every Mcp folder of each module's Adapters project or, where the adapters
+// folded into the module (local ADR 0085 §8), of the module project itself. The sync service's
 // remote MCP endpoint (Backlog.Modules.Sync.Api) is another server and stays out.
 import fs from "node:fs";
 import path from "node:path";
@@ -10,7 +11,7 @@ const HOST = path.join(SRC, "Infrastructure", "Backlog.Infrastructure.Mcp");
 const MODULES = path.join(SRC, "Modules");
 
 /** Where a tool or payload was looked for, for a failure message. */
-export const WHERE = "Backlog.Infrastructure.Mcp or any Backlog.Modules.*.Adapters Mcp folder";
+export const WHERE = "Backlog.Infrastructure.Mcp or any Mcp folder of a Backlog.Modules.* or Backlog.Modules.*.Adapters project";
 
 const folders = (dir) =>
   fs
@@ -21,7 +22,11 @@ const folders = (dir) =>
 /** Every Mcp folder at or below `dir`, whichever feature folder holds it. */
 const mcpFolders = (dir) => folders(dir).flatMap((folder) => (path.basename(folder) === "Mcp" ? [folder] : mcpFolders(folder)));
 
-const adapters = folders(MODULES).flatMap(folders).filter((project) => project.endsWith(".Adapters"));
+// A module's own project (Backlog.Modules.Work) holds its tools once its adapters folded in; an
+// .Adapters project holds them until then.
+const adapters = folders(MODULES)
+  .flatMap(folders)
+  .filter((project) => project.endsWith(".Adapters") || path.basename(project).split(".").length === 3);
 
 /** The text of each C# file the server's tools and payloads are declared in. */
 export const sources = [HOST, ...adapters.flatMap(mcpFolders)].flatMap((folder) =>

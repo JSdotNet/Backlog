@@ -5,8 +5,10 @@ using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Features.RecordTaskUsage;
 using Backlog.SharedKernel.Changes;
 using Microsoft.Data.Sqlite;
-using Backlog.Modules.Work.Adapters.Sqlite;
-using Backlog.Modules.Work.Adapters.Goals.Sqlite;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
+using Backlog.Modules.Work.Goals.Storage;
 
 namespace Backlog.Infrastructure.Sqlite.UnitTests;
 
@@ -64,9 +66,9 @@ public sealed class SqliteRevisionsTests : IDisposable
     [Fact]
     public async Task The_roadmap_plan_goals_and_impediments_are_journalled_under_their_own_kinds()
     {
-        var roadmap = new Backlog.Modules.Work.Adapters.Sqlite.SqliteRoadmapPlanRepository(_temp.Path);
-        var goals = new Backlog.Modules.Work.Adapters.Goals.Sqlite.SqliteGoalRepository(_temp.Path);
-        var impediments = new Backlog.Modules.Work.Adapters.Goals.Sqlite.SqliteImpedimentRepository(_temp.Path);
+        var roadmap = new Backlog.Modules.Work.Plans.Storage.SqliteRoadmapPlanRepository(_temp.Path);
+        var goals = new Backlog.Modules.Work.Goals.Storage.SqliteGoalRepository(_temp.Path);
+        var impediments = new Backlog.Modules.Work.Goals.Storage.SqliteImpedimentRepository(_temp.Path);
 
         var goal = Assert.IsType<Ok<Backlog.Modules.Work.Goals.Domain.Goal>>(
             Backlog.Modules.Work.Goals.Domain.Goal.Create(new Backlog.Modules.Work.Goals.Domain.GoalId(Guid.NewGuid()), "Goal", null, null).Value).Value;

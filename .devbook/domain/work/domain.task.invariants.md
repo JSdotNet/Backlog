@@ -38,7 +38,7 @@ Enforced at: structure — constructor
 ```meta
 type: invariant
 rule: work.task.status-lifecycle
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Rules.TaskRuleProofs.Done_cannot_go_back_to_draft, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.TaskItemLifecycleTests.InvalidTransitions_AreRefused, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.TaskItemLifecycleTests.ValidTransitions_AreAllowed, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryStatusFlowTests.The_graph_is_the_one_the_domain_folder_draws, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ChangeTaskStatusTests.A_move_the_lifecycle_does_not_draw_is_refused_and_nothing_is_written, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Mcp.TrackerToolsTests.Done_cannot_go_back_to_draft_and_the_refusal_names_the_rule]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Rules.TaskRuleProofs.Done_cannot_go_back_to_draft, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.TaskItemLifecycleTests.InvalidTransitions_AreRefused, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.TaskItemLifecycleTests.ValidTransitions_AreAllowed, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryStatusFlowTests.The_graph_is_the_one_the_domain_folder_draws, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ChangeTaskStatusTests.A_move_the_lifecycle_does_not_draw_is_refused_and_nothing_is_written, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.TrackerToolsTests.Done_cannot_go_back_to_draft_and_the_refusal_names_the_rule]
 ```
 
 A status change through `ChangeStatus()` moves only along the [Task lifecycle](domain.task.md#task).

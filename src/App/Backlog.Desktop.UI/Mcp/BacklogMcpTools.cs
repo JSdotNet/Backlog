@@ -3,19 +3,22 @@ using Backlog.Modules.Brain.Adapters.Mcp;
 using Backlog.Modules.Devbook.Adapters.Mcp;
 using Backlog.Modules.Events.Adapters.Mcp;
 using Backlog.Modules.Factory.Adapters.Mcp;
-using Backlog.Modules.Work.Adapters.Goals.Mcp;
+using Backlog.Modules.Work.Goals.Mcp;
 using Backlog.Modules.Inbox.Adapters.Mcp;
 using Backlog.Modules.Notifications.Adapters.Mcp;
 using Backlog.Modules.Repositories.Adapters.Mcp;
 using Backlog.Modules.Sessions.Adapters.Mcp;
-using Backlog.Modules.Work.Adapters.Mcp;
+using Backlog.Modules.Work.Mcp;
+using Backlog.Modules.Work.Plans.Mcp;
+using Backlog.Modules.Work.Tasks.Mcp;
 using Backlog.SharedKernel;
 
 namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
 /// The MCP channel's catalog: every context's tool group, composed here from the set each
-/// module's adapters project ships (local ADR 0085 §8), and the channel's own groups, which
+/// module's adapters ship, from its <c>.Adapters</c> project or its own folders once they folded
+/// in (local ADR 0085 §8), and the channel's own groups, which
 /// <see cref="McpToolCatalog"/> adds. Adding a context's group is one line in <see cref="Sets"/>;
 /// both hosts read this one catalog, so they cannot list different tools.
 /// </summary>

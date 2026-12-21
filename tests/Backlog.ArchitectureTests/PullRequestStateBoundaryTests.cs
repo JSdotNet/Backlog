@@ -49,7 +49,7 @@ public sealed class PullRequestStateBoundaryTests
 
     /// <summary>
     /// Work's goal pull-request reader asks the contract, not the GitHub adapter (local
-    /// ADR 0102 §11, V6): no adapter in <c>Work.Adapters/Goals/FileSystem</c> that
+    /// ADR 0102 §11, V6): no adapter in <c>Backlog.Modules.Work/Goals/FileSystem</c> that
     /// answers goal pull requests names <c>GitHubIntegration</c> or the GitHub adapter's
     /// namespace.
     /// </summary>
@@ -57,7 +57,7 @@ public sealed class PullRequestStateBoundaryTests
     public void Progress_reads_pull_requests_through_the_contract()
     {
         var readers = System.IO.Directory
-            .EnumerateFiles(RepositoryRoot.Directory("src", "Modules", "Work", "Backlog.Modules.Work.Adapters", "Goals", "FileSystem"), "*GoalPullRequests*.cs")
+            .EnumerateFiles(RepositoryRoot.Directory("src", "Modules", "Work", "Backlog.Modules.Work", "Goals", "FileSystem"), "*GoalPullRequests*.cs")
             .ToList();
 
         Assert.NotEmpty(readers);

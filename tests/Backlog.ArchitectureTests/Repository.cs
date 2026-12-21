@@ -72,6 +72,45 @@ internal static class Repository
                 .Descendants("Project")
                 .Select(project => $"\"{((string)project.Attribute("Path")!).Replace('/', '\\')}\""));
 
+    /// <summary>
+    /// The modules whose <c>.Adapters</c> project has folded into the module (local ADR 0085 §8),
+    /// each with the folders of its implementation project that hold its adapters: storage, MCP
+    /// tools, the sync port's answer and the joins over a technology or another context. For these
+    /// modules folder rules replace the project rules: the module may reference technology, and
+    /// nothing under a <c>Domain/</c> folder uses it (<c>ModuleBoundaryTests</c>); a change signal
+    /// is raised outside these folders (<see cref="ChangeSignalRaiserTests"/>).
+    ///
+    /// <para>A fold step adds its module here, with its adapter folders, in the same change that
+    /// deletes the module's <c>.Adapters</c> project. Sync never folds (local ADR 0085 §11), and the
+    /// modules not listed keep the project rules.</para>
+    /// </summary>
+    public static IReadOnlyDictionary<string, string[]> FoldedModules { get; } =
+        new Dictionary<string, string[]>(StringComparer.Ordinal)
+        {
+            ["Work"] = ["Storage", "Mcp", "Sync", "FileSystem", "GitHub", "SpecManager"],
+        };
+
+    /// <summary>The implementation project of a module in <see cref="FoldedModules"/>:
+    /// <c>Backlog.Modules.&lt;Module&gt;</c> itself, not its contracts or screens.</summary>
+    public static bool IsFoldedModule(FileInfo project) =>
+        FoldedModules.Keys.Any(module =>
+            Path.GetFileNameWithoutExtension(project.Name).Equals("Backlog.Modules." + module, StringComparison.Ordinal));
+
+    /// <summary>The source files in the adapter folders of a folded module's implementation
+    /// project: every <c>.cs</c> under a folder <see cref="FoldedModules"/> names, at any depth,
+    /// so <c>Tasks/Storage/</c> and the module-wide <c>Storage/</c> both count.</summary>
+    public static IEnumerable<FileInfo> FoldedAdapterSourceFiles() =>
+        FoldedModules.SelectMany(module =>
+        {
+            var project = new DirectoryInfo(Path.Combine(Root.FullName, "src", "Modules", module.Key, "Backlog.Modules." + module.Key));
+            return SourceFilesUnder(project, ".cs").Where(file =>
+            {
+                var folders = Path.GetRelativePath(project.FullName, file.DirectoryName!)
+                    .Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+                return folders.Any(folder => module.Value.Contains(folder, StringComparer.Ordinal));
+            });
+        });
+
     /// <summary>A presentation assembly: it renders one area's screens rather
     /// than owning a decision.</summary>
     public static bool IsUserInterface(FileInfo project) =>
@@ -129,20 +168,21 @@ internal static class Repository
         }
 
         // Each context's stores in backlog.db are registered by its own adapter (local ADR
-        // 0085 §8), beside AddSqlite. Work's goal stores register under Goals/ in Work's
-        // adapters (local ADR 0097 §1).
-        foreach (var (registered, module, folder) in new[]
+        // 0085 §8), beside AddSqlite: in its .Adapters project's Sqlite/, or, in a module whose
+        // adapters folded in, its Storage/ folder. Work's goal stores register under
+        // Goals/Storage/ (local ADR 0097 §1).
+        foreach (var (registered, module, project, folder) in new[]
         {
-            ("Work", "Work", "Sqlite"),
-            ("Goals", "Work", Path.Combine("Goals", "Sqlite")),
-            ("Inbox", "Inbox", "Sqlite"),
-            ("Notifications", "Notifications", "Sqlite"),
-            ("Events", "Events", "Sqlite"),
-            ("Sessions", "Sessions", "Sqlite"),
+            ("Work", "Work", "Backlog.Modules.Work", "Storage"),
+            ("Goals", "Work", "Backlog.Modules.Work", Path.Combine("Goals", "Storage")),
+            ("Inbox", "Inbox", "Backlog.Modules.Inbox.Adapters", "Sqlite"),
+            ("Notifications", "Notifications", "Backlog.Modules.Notifications.Adapters", "Sqlite"),
+            ("Events", "Events", "Backlog.Modules.Events.Adapters", "Sqlite"),
+            ("Sessions", "Sessions", "Backlog.Modules.Sessions.Adapters", "Sqlite"),
         })
         {
             var registration = Path.Combine(
-                Root.FullName, "src", "Modules", module, $"Backlog.Modules.{module}.Adapters", folder, $"{registered}SqliteRegistration.cs");
+                Root.FullName, "src", "Modules", module, project, folder, $"{registered}SqliteRegistration.cs");
 
             if (text.Contains($".Add{registered}Sqlite(", StringComparison.Ordinal) && File.Exists(registration))
             {

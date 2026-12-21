@@ -6,7 +6,8 @@ namespace Backlog.ArchitectureTests;
 /// A module's change signal is raised by the module after the save, as Work's <c>ImpedimentChanges</c> does, and never by a
 /// storage adapter, a tool or any other <c>.Adapters</c> type (local ADR 0085 §8). A module signal's <c>Raise()</c> takes
 /// no argument — <c>ITaskChangeSignal</c>, <c>IInboxChangeSignal</c>, <c>IDeliveryRunChangeSignal</c>, <c>ImpedimentSaved</c>
-/// and the rest — so no code line in an <c>.Adapters</c> project may call a parameterless <c>Raise()</c>, or hand
+/// and the rest — so no code line in an <c>.Adapters</c> project, or in the adapter folders of a module whose adapters
+/// folded in (<see cref="Repository.FoldedModules"/>), may call a parameterless <c>Raise()</c>, or hand
 /// <c>.Raise</c> on as a method group. Comments and string literals are left out of the match. A <c>Suppress()</c>
 /// scope for pulled replicas stays allowed: it silences the module's raise, it raises nothing.
 /// </summary>
@@ -72,12 +73,28 @@ public sealed partial class ChangeSignalRaiserTests
         return comment < 0 ? withoutStrings : withoutStrings[..comment];
     }
 
+    /// <summary>The adapters' source: every file of an <c>.Adapters</c> project, and, in a module whose adapters
+    /// folded in (local ADR 0085 §8), every file under the adapter folders <see cref="Repository.FoldedModules"/>
+    /// names — the folder form of the same rule.</summary>
     private static IEnumerable<FileInfo> AdaptersSourceFiles() =>
         Repository.ProjectsUnder("src", "Modules")
             .Where(project => Path.GetFileNameWithoutExtension(project.Name).EndsWith(".Adapters", StringComparison.Ordinal))
-            .SelectMany(project => project.Directory!.EnumerateFiles("*.cs", SearchOption.AllDirectories))
-            .Where(file => !file.FullName.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
-                        && !file.FullName.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}"));
+            .SelectMany(project => Repository.SourceFilesUnder(project.Directory!, ".cs"))
+            .Concat(Repository.FoldedAdapterSourceFiles());
+
+    /// <summary>The folder form reaches the folded adapters: Work's task store and its tool classes are scanned,
+    /// and the module's own raisers are not.</summary>
+    [Fact]
+    public void The_scan_reads_a_folded_modules_adapter_folders_and_not_its_raisers()
+    {
+        var scanned = AdaptersSourceFiles().Select(Repository.RelativePath).ToList();
+
+        Assert.Contains("src/Modules/Work/Backlog.Modules.Work/Tasks/Storage/RootedSqliteTaskRepository.cs", scanned);
+        Assert.Contains("src/Modules/Work/Backlog.Modules.Work/Tasks/Mcp/TrackerTools.cs", scanned);
+        Assert.Contains("src/Modules/Work/Backlog.Modules.Work/Sync/TaskReplication.cs", scanned);
+        Assert.DoesNotContain("src/Modules/Work/Backlog.Modules.Work/Tasks/Services/SignalledTaskRepository.cs", scanned);
+        Assert.DoesNotContain("src/Modules/Work/Backlog.Modules.Work/Goals/Services/ImpedimentChanges.cs", scanned);
+    }
 
     [GeneratedRegex(@"\bRaise\(\s*\)")]
     private static partial Regex ParameterlessRaise();

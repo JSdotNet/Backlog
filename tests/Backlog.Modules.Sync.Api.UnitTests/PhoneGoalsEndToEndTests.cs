@@ -1,10 +1,10 @@
-using Backlog.Modules.Work.Adapters.Sync;
+using Backlog.Modules.Work.Sync;
 using System.Net.Http.Json;
 using Backlog.Modules.Sessions.Adapters.Sqlite;
 using Backlog.Modules.Events.Adapters.Sqlite;
 using Backlog.Modules.Notifications.Adapters.Sqlite;
 using Backlog.Modules.Inbox.Adapters.Sqlite;
-using Backlog.Modules.Work.Adapters.Goals.Sqlite;
+using Backlog.Modules.Work.Goals.Storage;
 
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Sync.Adapters;
@@ -20,7 +20,9 @@ using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.SharedKernel;
 
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Work.Adapters.Sqlite;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
 
 namespace Backlog.Modules.Sync.Api.UnitTests;
 

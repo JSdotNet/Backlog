@@ -5,7 +5,7 @@ using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Services;
 using Backlog.Mobile.UI.Tasks;
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Work.Adapters.Sync;
+using Backlog.Modules.Work.Sync;
 
 using Bunit;
 

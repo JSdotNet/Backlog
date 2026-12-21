@@ -39,7 +39,7 @@ the impediment reach each other inside the context, so no row names any of them;
   and switches auto-merge through the same port (local
   [ADR 0102 §11](../../arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#11-every-reader-goes-through-a-port-of-its-own)).
   The port is shaped like `ILinkedSessionStates`. The adapter is
-  `LinkedPullRequestStates`, under `Work.Adapters/FileSystem/`.
+  `LinkedPullRequestStates`, under `Backlog.Modules.Work/FileSystem/`.
   - Work keeps its own small record: the state, the verdict's label and tone, and
     for a merge the base and default branch.
   - That a pull request merged is Repositories' fact, read through the port's `Kept` from the first frame.
@@ -95,7 +95,7 @@ the impediment reach each other inside the context, so no row names any of them;
   (`knowledge_refs`) and those whose `roadmap` list names its tag. It reads their
   registered effort on the read path, and never writes a chapter or owns an effort value.
 - **Sync:** The feed moves through the sync service. Work answers Sync's
-  `ITaskReplication` in `Backlog.Modules.Work.Adapters/Sync`, and `TaskReplicaMerge` in
+  `ITaskReplication` in `Backlog.Modules.Work/Sync`, and `TaskReplicaMerge` in
   `Backlog.Modules.Work` decides whether a pulled copy replaces the local task. Sync
   stores the document without reading it. What a
   task is, and how a pulled copy merges into the local store, stay with Work
@@ -238,7 +238,7 @@ What the block depends on:
 | --- | --- |
 | Shared kernel, UI Components | Project references |
 | `Infrastructure.Copilot`, `Infrastructure.GitHub` | Project references from the module UI |
-| Repositories | `IGoalPullRequestReader`, answered by the adapter in `Backlog.Modules.Work.Adapters/Goals/` |
+| Repositories | `IGoalPullRequestReader`, answered by the adapter in `Backlog.Modules.Work/Goals/Extensions/` |
 
 What depends on the block:
 

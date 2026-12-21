@@ -282,7 +282,7 @@ The system SHALL show what a goal now holds as soon as an attach, a move or a de
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.GoalsViewTests.Goals_are_listed_in_the_persons_order_a_rank_ahead_of_when_they_were_set, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Sqlite.SqliteGoalRepositoryTests.Goals_list_in_the_persons_order_and_the_copies_too, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalOrderTests.A_rank_places_a_goal_among_the_creation_keys_of_the_others]
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.GoalsViewTests.Goals_are_listed_in_the_persons_order_a_rank_ahead_of_when_they_were_set, integration:dotnet:Backlog.Modules.Work.UnitTests.Goals.Storage.SqliteGoalRepositoryTests.Goals_list_in_the_persons_order_and_the_copies_too, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalOrderTests.A_rank_places_a_goal_among_the_creation_keys_of_the_others]
 ```
 
 The system SHALL list goals in the order they were set, with each goal the person moved at the place they gave it, on the desktop and on the phone alike.
@@ -297,7 +297,7 @@ The system SHALL list goals in the order they were set, with each goal the perso
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Sqlite.SqliteGoalRepositoryTests.Goals_list_in_the_order_they_were_set_and_a_save_replaces_the_row, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalOrderingTests.A_new_goal_lands_last_after_a_move_to_the_bottom, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalOrderingTests.A_new_goal_lands_last_after_the_goals_at_the_bottom_were_ranked_again]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.Goals.Storage.SqliteGoalRepositoryTests.Goals_list_in_the_order_they_were_set_and_a_save_replaces_the_row, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalOrderingTests.A_new_goal_lands_last_after_a_move_to_the_bottom, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalOrderingTests.A_new_goal_lands_last_after_the_goals_at_the_bottom_were_ranked_again]
 ```
 
 The system SHALL list a new goal below every other goal, even after the person moved one to the bottom.
@@ -589,7 +589,7 @@ The system SHALL attach a No goal row's item, on Attach…, to the open goal, or
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.goals.md#goals-for-agents]
-tests: [seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Update_changes_only_the_fields_it_is_given]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.Mcp.GoalToolsTests.Update_changes_only_the_fields_it_is_given]
 ```
 
 The system SHALL let an agent, through MCP, read, set, change and delete goals, and attach or detach a plan, task or pull request, moving an item another goal holds only when the agent asks to.
@@ -919,7 +919,7 @@ The system SHALL put the four blocks on the clipboard on the desktop as plain te
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.goals.md#reading-the-stand-up-as-an-agent]
-tests: [seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_without_a_length_reads_the_persons_own_iteration, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_with_a_length_reads_that_length_as_of_today, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.An_unknown_length_is_refused_and_nothing_is_read, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_answers_each_goal_with_its_standing_its_landing_and_what_it_did_in_the_window, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_answers_what_was_finished_and_what_is_planned_grouped_by_goal, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_answers_each_open_impediment_with_what_it_holds_back_and_whether_it_reads_ready_to_resolve]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_without_a_length_reads_the_persons_own_iteration, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_with_a_length_reads_that_length_as_of_today, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.Mcp.GoalToolsTests.An_unknown_length_is_refused_and_nothing_is_read, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_answers_each_goal_with_its_standing_its_landing_and_what_it_did_in_the_window, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_answers_what_was_finished_and_what_is_planned_grouped_by_goal, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.Mcp.GoalToolsTests.Read_iterations_answers_each_open_impediment_with_what_it_holds_back_and_whether_it_reads_ready_to_resolve]
 ```
 
 The system SHALL let an agent read the goals and the stand-up through MCP, by the person's own iteration length or a named one, and refuse any other length.
@@ -1108,7 +1108,7 @@ The system SHALL let a person, on the desktop stand-up, link a task, a pull requ
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.goals.md#impediments-for-agents]
-tests: [seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.ImpedimentToolsTests.Raise_takes_tasks_pull_requests_and_plan_tags, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.ImpedimentToolsTests.Link_hands_the_one_item_its_selector_names_to_the_port, seam:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.ImpedimentToolsTests.Link_and_unlink_take_exactly_one_whole_selector]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.Mcp.ImpedimentToolsTests.Raise_takes_tasks_pull_requests_and_plan_tags, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.Mcp.ImpedimentToolsTests.Link_hands_the_one_item_its_selector_names_to_the_port, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.Mcp.ImpedimentToolsTests.Link_and_unlink_take_exactly_one_whole_selector]
 ```
 
 The system SHALL let an agent, through MCP, raise an impediment holding back tasks, pull requests and plans, and link or unlink a task, a pull request or a plan on an existing one.

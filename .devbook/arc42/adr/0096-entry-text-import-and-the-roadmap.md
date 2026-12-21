@@ -318,7 +318,7 @@ normalised state (`Open`, `Active`, `Done`, `Dropped`) beside the source's statu
 target's status names, whether an item is blocked, and capability flags. A connector whose targets
 are repositories files each new task under its target. Connectors register with
 `AddTaskConnector<T>()` and ship inside the app; Work names none. GitHub and spec-manager live in
-`Backlog.Modules.Work.Adapters` (ADR 0085 §9).
+`Backlog.Modules.Work`, under `GitHub/` and `SpecManager/` (ADR 0085 §8, §9).
 
 ### 14. The source owns three fields, and a status map is the person's
 

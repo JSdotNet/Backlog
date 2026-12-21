@@ -1,0 +1,59 @@
+using Backlog.Infrastructure.FileSystem;
+using Backlog.Modules.Work.Abstractions.Plans;
+using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.SharedKernel;
+
+namespace Backlog.Modules.Work.FileSystem;
+
+/// <summary>
+/// Answers Work's <see cref="IPlanningVelocitySettings"/> from the per-device
+/// settings file.
+/// <para>
+/// Read per call rather than pinned at construction, so a pace changed on the roadmap
+/// is what the next placement divides by (local ADR 0088 §5).
+/// </para>
+/// </summary>
+public sealed class PlanningVelocitySource : IPlanningVelocitySettings
+{
+    private readonly PlanningVelocitySettingsStore _settings;
+
+    public PlanningVelocitySource(PlanningVelocitySettingsStore settings)
+    {
+        ArgumentNullException.ThrowIfNull(settings);
+        _settings = settings;
+    }
+
+    public event Action? Changed
+    {
+        add => _settings.Changed += value;
+        remove => _settings.Changed -= value;
+    }
+
+    public decimal Manual(string? repository = null) => _settings.StoryPointsPerWeekFor(repository);
+
+    public PaceSource Source(string? repository = null) => _settings.SourceFor(repository);
+
+    public string? SetManual(string? typed, string? repository = null) => _settings.Set(typed, repository);
+
+    public string? Choose(PaceSource source, string? repository = null) => _settings.Choose(source, repository);
+
+    public string? SetOwn(string? typed, string? repository = null) => _settings.SetOwn(typed, repository);
+
+    /// <summary>The week the pace document carries, kept equal to the device's copy
+    /// (local ADR 0096).</summary>
+    public WorkingHours WorkingWeek => _settings.WorkingWeek;
+
+    /// <summary>Through the device's <see cref="IWorkingHoursSettings.ToggleDate"/>,
+    /// which the store holds; <see cref="Changed"/> follows from the store.</summary>
+    public string? ToggleWorkedDay(DateOnly date) => _settings.ToggleWorkedDay(date);
+
+    /// <summary>Through the device's <see cref="IWorkingHoursSettings.BlockDays"/>: one
+    /// write and one <see cref="Changed"/> for the whole range.</summary>
+    public string? BlockDays(DateOnly from, DateOnly through) => _settings.BlockDays(from, through);
+
+    /// <summary>Through the device's <see cref="IWorkingHoursSettings.AddWorkedDay"/>.</summary>
+    public string? AddWorkedDay(DateOnly date) => _settings.AddWorkedDay(date);
+
+    /// <summary>Through the device's <see cref="IWorkingHoursSettings.RemoveDayOverride"/>.</summary>
+    public string? RemoveDayOverride(DateOnly date) => _settings.RemoveDayOverride(date);
+}

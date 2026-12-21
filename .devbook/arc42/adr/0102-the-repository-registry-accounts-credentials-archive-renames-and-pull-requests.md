@@ -296,8 +296,8 @@ implementation is reserved for sessions that ran somewhere else.
 | Edge | Built as |
 | --- | --- |
 | GitHub to Repositories | `GitHubPullRequestSource` in `Backlog.Modules.Repositories.Adapters/GitHub/`, registered by `AddRepositoriesAdapters` |
-| Repositories to Work's tasks | `LinkedPullRequestStates` in `Backlog.Modules.Work.Adapters/FileSystem/`, answering `ILinkedPullRequestStates` |
-| Repositories to Work's goals | `RepositoriesGoalPullRequests` in `Backlog.Modules.Work.Adapters/Goals/FileSystem/`, answering `IGoalPullRequestReader` |
+| Repositories to Work's tasks | `LinkedPullRequestStates` in `Backlog.Modules.Work/FileSystem/`, answering `ILinkedPullRequestStates` |
+| Repositories to Work's goals | `RepositoriesGoalPullRequests` in `Backlog.Modules.Work/Goals/FileSystem/`, answering `IGoalPullRequestReader` |
 | Repositories to the shell | `PullRequestsPane.razor`, `SessionPullRequestStatuses` and `WorkInProgressReader`, reading `IPullRequests` |
 | Work to the shell | `ShellTaskReferences` and `WorkInProgressReader`, asking `ITaskLookup` |
 

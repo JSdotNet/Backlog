@@ -464,7 +464,7 @@ related: [".devbook/tech/shared.md#microsoftextensionshttpresilience", ".devbook
 The resilience pipeline library under the HTTP resilience handlers.
 
 - **Used for** — a direct `Polly.Core` reference in
-  `Backlog.Modules.Sync.Adapters` and `Backlog.Modules.Work.Adapters`. Both
+  `Backlog.Modules.Sync.Adapters` and `Backlog.Modules.Work`. Both
   catch what a resilience pipeline throws when it gives up and name the cause. In
   Sync, `SyncHttp` and `SyncTokenProvider` catch `TimeoutRejectedException` and
   `ExecutionRejectedException`. In SpecManager, the sign-in reads an

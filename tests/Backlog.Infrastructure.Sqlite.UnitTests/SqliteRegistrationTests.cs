@@ -1,7 +1,9 @@
 using Backlog.Modules.Events.Adapters.Sqlite;
 using Backlog.Modules.Inbox.Adapters.Sqlite;
-using Backlog.Modules.Work.Adapters.Goals.Sqlite;
-using Backlog.Modules.Work.Adapters.Sqlite;
+using Backlog.Modules.Work.Goals.Storage;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
 using Backlog.Modules.Events;
 using Backlog.Modules.Inbox;
 using Backlog.Modules.Work.Goals;
