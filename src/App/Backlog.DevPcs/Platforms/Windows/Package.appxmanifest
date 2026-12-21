@@ -16,6 +16,9 @@
     <!-- Off, so the app writes its settings to %LOCALAPPDATA%\DevPCs itself (local ADR 0103 §5)
          rather than a redirected LocalCache folder nobody was told about. -->
     <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
+    <!-- Off, so the RunOnce value that opens the app after the setup run's restart is the one Windows
+         reads at sign-in. -->
+    <desktop6:RegistryWriteVirtualization>disabled</desktop6:RegistryWriteVirtualization>
   </Properties>
 
   <Dependencies>
@@ -43,7 +46,7 @@
 
   <Capabilities>
     <rescap:Capability Name="runFullTrust" />
-    <!-- What FileSystemWriteVirtualization=disabled above requires. -->
+    <!-- What the two disabled virtualizations above require. -->
     <rescap:Capability Name="unvirtualizedResources" />
   </Capabilities>
 
