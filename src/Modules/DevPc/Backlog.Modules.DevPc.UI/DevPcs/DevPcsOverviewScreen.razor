@@ -1,13 +1,15 @@
 @namespace Backlog.Modules.DevPc.UI.DevPcs
 @inject IDevToolService DevTools
 @inject IDevPcsToolList ToolList
+@inject IDiskSpace Disk
 @inject IServiceProvider Services
 @implements IDisposable
 
 @*
-    The Dev PCs overview (the design's Overview artboard): what on this PC needs the person, the
-    list counted per kind, and the last run. The list per kind and a step's output are the tools
-    pane's, which OpenTools shows on the tab it names.
+    The Dev PCs overview (the design's Overview artboard): what on this PC needs the person, a low
+    drive first (.devbook/domain/dev-pc-management/features.md#disk-space), the list counted per kind,
+    and the last run. The list per kind and a step's output are the tools pane's, which OpenTools
+    shows on the tab it names; a low drive's row opens the Disk space screen through OpenDisk.
 *@
 <main class="devpcs-page devpcs-page--wide" data-testid="devpcs-overview">
     <div class="devpcs-page__head">
@@ -31,9 +33,22 @@
         <Alert BaseClass="devpcs-source__status" Role="status" Message="@message" TestId="devpcs-overview-message" />
     }
 
-    @if (Outstanding.Count > 0)
+    @if (Outstanding.Count + LowDrives.Count > 0)
     {
         <section class="devpcs-card devpcs-needs" aria-label="Needs you" data-testid="devpcs-overview-needs">
+            @foreach (var drive in LowDrives)
+            {
+                <div class="devpcs-row" data-testid="@($"devpcs-need-disk-{DiskText.Slug(drive.Name)}")">
+                    <div class="devpcs-row__text">
+                        <div class="devpcs-row__name">Drive @drive.Name is running out of space</div>
+                        <div class="devpcs-quiet">@DriveLine(drive)</div>
+                    </div>
+                    <AppButton Variant="ButtonVariant.Secondary"
+                               OnClick="() => OpenDisk.InvokeAsync()"
+                               aria-label="@($"Free up space on {drive.Name}")"
+                               TestId="@($"devpcs-need-disk-{DiskText.Slug(drive.Name)}-act")">Free up space</AppButton>
+                </div>
+            }
             @foreach (var tool in Outstanding)
             {
                 var state = DevToolStates.Of(tool);
@@ -97,6 +112,10 @@
     [Parameter]
     public EventCallback<string?> OpenTools { get; set; }
 
+    /// <summary>Raised to show the Disk space screen, from a low drive's row.</summary>
+    [Parameter]
+    public EventCallback OpenDisk { get; set; }
+
     private sealed record Kind(string Title, string Tab, Func<DevToolInfo, bool> Holds);
 
     /// <summary>The kinds the overview counts, by the tools pane's own tabs.</summary>
@@ -123,6 +142,9 @@
 
     private List<DevToolInfo> Outstanding => Rows.Where(tool => DevToolStates.IsOutstanding(DevToolStates.Of(tool))).ToList();
 
+    /// <summary>The drives below their limit at the last check, each a row of its own before the tools'.</summary>
+    private IReadOnlyList<DriveReading> LowDrives => Disk.Current.LowDrives;
+
     private int Updatable => Rows.Count(tool => DevToolStates.Of(tool) is DevToolState.Update);
 
     private TimeProvider Time => Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
@@ -131,7 +153,7 @@
 
     private string Heading => _catalog is null
         ? "Checking this PC"
-        : Outstanding.Count switch
+        : (Outstanding.Count + LowDrives.Count) switch
         {
             0 => "Nothing needs you",
             1 => "One thing needs you",
@@ -160,6 +182,7 @@
     protected override async Task OnInitializedAsync()
     {
         DevTools.Changed += OnChanged;
+        Disk.Changed += OnDiskChanged;
         await LoadAsync();
     }
 
@@ -272,6 +295,19 @@
         _ => tool.Status
     };
 
+    /// <summary>"60 GB free, 12%. You can free 38.4 GB.", the last sentence once the worktrees are listed.</summary>
+    private static string DriveLine(DriveReading drive)
+    {
+        var line = $"{DiskText.DriveSize(drive.Space.FreeBytes)} free, {DiskText.Percent(drive.Space, drive.LimitPercent)}.";
+
+        return drive.FreeableBytes switch
+        {
+            > 0 and var freeable => $"{line} You can free {DiskText.Size(freeable)}.",
+            0 => $"{line} No worktree can go now.",
+            _ => line
+        };
+    }
+
     private static string KindName(DevToolInfo tool) => tool.Kind switch
     {
         DevToolKind.Plugin => "Plugin",
@@ -340,5 +376,11 @@
         StateHasChanged();
     });
 
-    public void Dispose() => DevTools.Changed -= OnChanged;
+    private void OnDiskChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        DevTools.Changed -= OnChanged;
+        Disk.Changed -= OnDiskChanged;
+    }
 }

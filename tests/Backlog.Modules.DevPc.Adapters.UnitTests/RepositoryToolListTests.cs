@@ -46,6 +46,16 @@ public sealed class RepositoryToolListTests
             $"The list names the script {script}, which is not in .tools/scripts."));
     }
 
+    /// <summary>The disk-space feature runs only the worktree script the list names (local ADR 0103 §3).</summary>
+    [Fact]
+    public void The_worktree_script_the_list_names_is_in_the_scripts_folder()
+    {
+        var script = DevToolConfiguration.ReadWorktreeScript(ReadList());
+
+        Assert.NotNull(script);
+        Assert.True(File.Exists(Path.Combine(ToolsFolder, DevToolConfiguration.ScriptsFolderName, script)), $"The list names the worktree script {script}, which is not in .tools/scripts.");
+    }
+
     [Fact]
     public void Every_script_a_check_runs_is_in_the_scripts_folder()
     {

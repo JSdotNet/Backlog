@@ -1,5 +1,5 @@
 /* Backlog.Modules.DevPc.UI — the Dev PCs app's own screens: the header, the first start, the
-   overview and Settings (the Dev PCs app design's Main, Overview and Settings artboards). Served at
+   overview, disk space and Settings (the Dev PCs app design's Main, Overview, Disk and Settings artboards). Served at
    _content/Backlog.Modules.DevPc.UI/devpcs.css and linked by the Dev PCs head and its harness after
    components.css, whose tokens these use, and devpc.css, the tools pane's. */
 
@@ -554,6 +554,196 @@
 
 .devpcs-setup__why {
     margin: 0 0 var(--spacing-sm);
+}
+
+/* Disk space (the design's Disk, DiskConfirm and DiskDone artboards). The confirmation and the done
+   screen are the narrow column; the list is the overview's width. */
+.devpcs-page--narrow {
+    max-width: 744px;
+}
+
+/* Straight in the page's column, the title's basis would be its height; it is a width in a row only. */
+.devpcs-page > .devpcs-page__title {
+    flex: none;
+}
+
+.devpcs-mono {
+    font-family: var(--font-family-mono);
+    overflow-wrap: anywhere;
+}
+
+.devpcs-disk__drives {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-lg) 48px;
+}
+
+.devpcs-disk__drives > .devpcs-drive {
+    flex: 1 1 320px;
+}
+
+/* A drive: the library's meter, its label and share on one line above the bar. Its own reading is
+   left to the screen reader, since the label already says it in free space. */
+.devpcs-drive {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--spacing-xs) var(--spacing-md);
+    align-items: baseline;
+}
+
+.devpcs-drive__heading {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.devpcs-drive__label {
+    font-weight: 600;
+}
+
+.devpcs-drive__reading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.devpcs-drive__caption {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.devpcs-drive__track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    height: 12px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: var(--color-background-raised);
+}
+
+.devpcs-drive__fill {
+    display: block;
+    height: 100%;
+    background: var(--color-border-strong);
+}
+
+.devpcs-drive--low .devpcs-drive__caption {
+    color: var(--color-primary-light);
+}
+
+.devpcs-drive--low .devpcs-drive__fill {
+    background: var(--color-primary);
+}
+
+.devpcs-drive--freed .devpcs-drive__caption {
+    color: var(--color-success-text);
+}
+
+.devpcs-drive--freed .devpcs-drive__fill {
+    background: var(--color-success-text);
+}
+
+/* The lists: a box per worktree that can go, the name in the code face. */
+.devpcs-disk__table th:first-child {
+    width: 44%;
+}
+
+.devpcs-disk__pick {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+.devpcs-disk__pick .checkbox__label {
+    font-family: var(--font-family-mono);
+    overflow-wrap: anywhere;
+}
+
+/* The confirmation's and the done screen's rows: a path or a name, and its size. */
+.devpcs-items {
+    gap: 0;
+    padding-block: var(--spacing-xs);
+}
+
+.devpcs-item {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs) var(--spacing-lg);
+    justify-content: space-between;
+    padding: var(--spacing-sm) 0;
+    border-top: var(--border-width) solid var(--color-border);
+    font-size: var(--font-size-sm);
+}
+
+.devpcs-items > .devpcs-item:first-child {
+    border-top: 0;
+}
+
+.devpcs-disk__notes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding-left: 20px;
+}
+
+.devpcs-disk__left {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.devpcs-disk__left-title {
+    margin: 0;
+    font-size: var(--font-size-base);
+    font-weight: 600;
+}
+
+.devpcs-disk__subtitle {
+    margin: 0 0 var(--spacing-xs);
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+}
+
+/* Settings' limit per drive: what it is and what the drive has now on the left, the field on the right. */
+.devpcs-limit {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 88px;
+    gap: 0 var(--spacing-lg);
+    align-items: center;
+    padding: 14px 0;
+    border-top: var(--border-width) solid var(--color-border);
+}
+
+.devpcs-limit .field__label {
+    grid-column: 1;
+    grid-row: 1;
+    color: var(--color-text-primary);
+    font-size: var(--font-size-base);
+}
+
+.devpcs-limit .field__help {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: var(--font-size-sm);
+}
+
+.devpcs-limit .field__control {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+}
+
+.devpcs-limit .field__error {
+    grid-column: 1 / -1;
+    grid-row: 3;
 }
 
 /* The setup guide's parts where a step needs them: "How to do this" and what to do when it failed. */

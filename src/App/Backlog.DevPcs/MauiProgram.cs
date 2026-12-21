@@ -1,6 +1,7 @@
 using Backlog.DevPcs.Mcp;
 using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.DevPc.Adapters;
+using Backlog.Modules.DevPc.Adapters.Disk;
 using Backlog.Modules.DevPc.Adapters.Mcp;
 using Backlog.Modules.DevPc.Adapters.Setup;
 using Microsoft.Extensions.DependencyInjection;
@@ -48,6 +49,10 @@ public static class MauiProgram
         // A singleton whose first resolve binds the port: asked for here, or nothing listens.
         app.Services.GetRequiredService<DevPcsMcpWorker>();
 
+        // Started here, not by a screen, so the checks run whichever screen is shown
+        // (.devbook/domain/dev-pc-management/features.md#disk-space).
+        app.Services.GetRequiredService<IDiskSpace>().Start();
+
         return app;
     }
 
@@ -94,6 +99,14 @@ public static class MauiProgram
 
             return composition.SetupRun(runner, new WindowsSetupRestart(LaunchCommand(), time), new WingetCheck(), time);
         });
+
+        // Disk space on this PC (local ADR 0103 §7): Windows' own drive readings, the worktree script the
+        // list names, and the user's Claude and Copilot session logs for the in-use rule.
+        services.AddSingleton<IDiskSpace>(sp => sp.GetRequiredService<DevPcsComposition>().DiskSpace(
+            DriveSpaceReader.Instance,
+            sp.GetRequiredService<DevPcsComposition>().WorktreeScript(),
+            SessionLogTimes.ForCurrentUser(),
+            sp.GetRequiredService<TimeProvider>()));
 
         return services;
     }

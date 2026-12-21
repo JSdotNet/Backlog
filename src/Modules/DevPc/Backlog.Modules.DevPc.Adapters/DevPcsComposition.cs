@@ -1,7 +1,9 @@
 using Backlog.Modules.DevPc.Abstractions;
+using Backlog.Modules.DevPc.Adapters.Disk;
 using Backlog.Modules.DevPc.Adapters.FileSystem;
 using Backlog.Modules.DevPc.Adapters.Setup;
 using Backlog.Modules.DevPc.Adapters.ToolList;
+using Backlog.Modules.DevPc.Disk;
 using Backlog.Modules.DevPc.Setup;
 
 namespace Backlog.Modules.DevPc.Adapters;
@@ -40,6 +42,17 @@ public sealed record DevPcsComposition(
             winget,
             new SetupScripts(() => ToolService.Current?.CatalogPath, Folders.ScriptsReadPath),
             time);
+
+    /// <summary>Disk space over this composition's settings; each host says what reads the drives, runs the
+    /// worktree script and finds the session logs: Windows, <see cref="WorktreeScript"/> and the user's homes
+    /// in the app, a <see cref="SimulatedDisk"/> in the harness. The host calls <see cref="IDiskSpace.Start"/>.</summary>
+    /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#disk-space</remarks>
+    public DiskSpaceCoordinator DiskSpace(IDriveSpaceReader drives, IWorktreeScript script, ISessionLogTimes sessionLogs, TimeProvider time) =>
+        new(Settings, drives, script, sessionLogs, time);
+
+    /// <summary>The worktree script the list open now names, in its scripts folder (local ADR 0103 §3).</summary>
+    public PowerShellWorktreeScript WorktreeScript() =>
+        new(() => PowerShellWorktreeScript.NamedBy(ToolService.Current?.CatalogPath));
 
     /// <summary>The setup guide beside the list <see cref="ToolService"/> has open.</summary>
     /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#setup-guide-in-the-app</remarks>
