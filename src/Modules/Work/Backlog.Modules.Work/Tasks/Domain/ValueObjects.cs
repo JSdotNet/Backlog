@@ -159,6 +159,9 @@ public sealed record PlannedHoursBlock
             Ok => throw new ArgumentOutOfRangeException(nameof(hours), hours, "The rule keeps these hours; there is no refusal to word.")
         };
 
+    /// <summary>The figure a block keeps of <paramref name="hours"/>, before the rule judges it.</summary>
+    internal static decimal Kept(decimal hours) => Quarters(hours);
+
     private static decimal Quarters(decimal hours)
     {
         return InQuarters.Apply(hours, 0, static (figure, _) =>

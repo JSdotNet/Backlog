@@ -12,6 +12,8 @@
   <ItemGroup>
     <!-- RememberedUserConsent's window runs on a TimeProvider the tests advance. -->
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <!-- The container the handler pipeline's tests compose and resolve handlers from. -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
   </ItemGroup>
 
   <ItemGroup>

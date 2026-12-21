@@ -1,8 +1,12 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
+using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
 using Backlog.Modules.Work.Tasks.Features.SetPlannedHours;
+using Backlog.SharedKernel.Handlers;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Work.UnitTests.Tasks;
 
@@ -127,6 +131,28 @@ public sealed class SetPlannedHoursTests
         Assert.Equal([PlannedHoursBlock.Create(Monday, 3m)], store.Entries[entry.Id].PlannedHours);
         Assert.DoesNotContain("3h", store.Entries[entry.Id].ContentMd, StringComparison.Ordinal);
         Assert.DoesNotContain("2026-10-12", store.Entries[entry.Id].ContentMd, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Through the handler pipeline a figure out of a day is refused by the rule's own id, and an
+    /// empty list — a clear — passes validation to the handler (local ADR 0085 §12).
+    /// </summary>
+    [Fact]
+    public async Task Through_the_pipeline_a_figure_out_of_a_day_is_refused_by_its_rule_and_a_clear_passes()
+    {
+        var store = new InMemoryTaskRepository();
+        await using var services = new ServiceCollection()
+            .AddTasksModule()
+            .AddSingleton<ITaskRepository>(store)
+            .BuildServiceProvider();
+        await using var scope = services.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService<ICommandHandler<SetPlannedHoursCommand, Result<TaskItemDto>>>();
+
+        var refused = await handler.Handle(new SetPlannedHoursCommand(Guid.NewGuid(), [new(Monday, 0m)]), TestContext.Current.CancellationToken);
+        var cleared = await handler.Handle(new SetPlannedHoursCommand(Guid.NewGuid(), []), TestContext.Current.CancellationToken);
+
+        Assert.Equal(PlannedHoursRules.WithinADay.Id, Assert.IsType<Failure>(refused.Value).Error.Code);
+        Assert.Equal(SetPlannedHoursCommandHandler.NotFound, Assert.IsType<Failure>(cleared.Value).Error);
     }
 
     private static Task<Result<TaskItemDto>> Handle(

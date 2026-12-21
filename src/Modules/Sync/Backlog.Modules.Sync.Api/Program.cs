@@ -11,6 +11,7 @@ using Backlog.Modules.Sync.Api.Security;
 using Backlog.Modules.Sync.Extensions;
 using Backlog.Modules.Sync.Observability;
 using Backlog.Modules.Sync.Services;
+using Backlog.SharedKernel.Handlers;
 using OpenTelemetry;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Trace;
@@ -87,6 +88,10 @@ builder.AddConnectorAuthorization();
 builder.AddRemoteMcpServer();
 
 builder.Services.AddSyncModule();
+
+// Kestrel's body limit, hit while the attachment handler reads the upload: the endpoint answers
+// it as the too-large refusal, so the handler pipeline's errors step lets it through.
+builder.Services.ExpectHandlerException<BadHttpRequestException>();
 
 // The module declares the port and the host implements it, so the signing key
 // and the validation parameters that check it stay together.

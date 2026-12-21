@@ -26,7 +26,7 @@ The *alignment* column reads intent, not compliance; each linked document's own 
 | **[0003 — Solution structure](adr/guidelines/0003-solution-structure.md)** | The service is the Sync module's own `.Api` project. Its Cosmos stores sit in `Backlog.Modules.Sync.Api.Adapters`. |
 | **[0004 — Observability and resilience](adr/guidelines/0004-observability-and-resilience.md)** | Wired through ServiceDefaults (local ADR 0082), with an `ActivitySource` and counters of Sync's own. |
 | **[0005 — Persistence and messaging](adr/guidelines/0005-persistence-and-messaging.md)** | Each replica writes through the Cosmos SDK, without EF Core (local ADR 0086 §3). |
-| **[0006 — Application layer](adr/guidelines/0006-application-layer.md)** | Every sync route calls a command or query handler. No pipeline wraps it yet (local ADR 0085 §12). |
+| **[0006 — Application layer](adr/guidelines/0006-application-layer.md)** | Every sync route calls a command or query handler, wrapped in tracing, validation and errors (local ADR 0085 §12). |
 | **[0007 — HTTP API](adr/guidelines/0007-http-api.md)** | Minimal APIs, and every failure but the OAuth endpoints' is Problem Details with a `code`. |
 | **[0008 — Security](adr/guidelines/0008-security.md)** | Applied to owner, device and agent identity by local ADR 0093. The rate limits of local ADR 0087 §12 are not built. |
 

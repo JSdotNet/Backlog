@@ -40,16 +40,19 @@ public static class GoalsModuleRegistration
         // Goals (local ADR 0097). The repository and the replica store are the host's.
         services.TryAddSingleton<GoalSaved>();
         services.AddScoped<GoalChanges>();
-        // Every handler under each interface it implements (local ADR 0085 §6), as Tasks do.
-        services.AddScoped<IQueryHandler<ListGoalsQuery, IReadOnlyList<GoalSummaryDto>>, ListGoalsQueryHandler>();
-        services.AddScoped<IQueryHandler<GetGoalQuery, Result<GoalDto>>, ListGoalsQueryHandler>();
-        services.AddScoped<IQueryHandler<FindGoalOfQuery, Result<GoalDto?>>, ListGoalsQueryHandler>();
-        services.AddScoped<ICommandHandler<CreateGoalCommand, Result<GoalDto>>, SetGoalCommandHandler>();
-        services.AddScoped<ICommandHandler<EditGoalCommand, Result<GoalDto>>, SetGoalCommandHandler>();
-        services.AddScoped<ICommandHandler<DeleteGoalCommand, Result>, SetGoalCommandHandler>();
-        services.AddScoped<ICommandHandler<MoveGoalCommand, Result>, SetGoalCommandHandler>();
-        services.AddScoped<ICommandHandler<AttachToGoalCommand, Result<GoalDto>>, AttachWorkCommandHandler>();
-        services.AddScoped<ICommandHandler<DetachFromGoalCommand, Result<GoalDto>>, AttachWorkCommandHandler>();
+        services.AddHandlers(handlers =>
+        {
+            // Every handler under each interface it implements (local ADR 0085 §6), as Tasks do.
+            handlers.AddScoped<IQueryHandler<ListGoalsQuery, IReadOnlyList<GoalSummaryDto>>, ListGoalsQueryHandler>();
+            handlers.AddScoped<IQueryHandler<GetGoalQuery, Result<GoalDto>>, ListGoalsQueryHandler>();
+            handlers.AddScoped<IQueryHandler<FindGoalOfQuery, Result<GoalDto?>>, ListGoalsQueryHandler>();
+            handlers.AddScoped<ICommandHandler<CreateGoalCommand, Result<GoalDto>>, SetGoalCommandHandler>();
+            handlers.AddScoped<ICommandHandler<EditGoalCommand, Result<GoalDto>>, SetGoalCommandHandler>();
+            handlers.AddScoped<ICommandHandler<DeleteGoalCommand, Result>, SetGoalCommandHandler>();
+            handlers.AddScoped<ICommandHandler<MoveGoalCommand, Result>, SetGoalCommandHandler>();
+            handlers.AddScoped<ICommandHandler<AttachToGoalCommand, Result<GoalDto>>, AttachWorkCommandHandler>();
+            handlers.AddScoped<ICommandHandler<DetachFromGoalCommand, Result<GoalDto>>, AttachWorkCommandHandler>();
+        });
         services.AddScoped<IGoals>(sp => new Services.Goals(
             sp.GetRequiredService<IQueryHandler<ListGoalsQuery, IReadOnlyList<GoalSummaryDto>>>(),
             sp.GetRequiredService<IQueryHandler<GetGoalQuery, Result<GoalDto>>>(),
@@ -69,14 +72,15 @@ public static class GoalsModuleRegistration
             () => sp.GetService<ITaskItems>(),
             () => sp.GetService<IRepositoryDirectory>()));
         services.TryAddScoped(sp => new StandUpPace(() => sp.GetService<IPlanningVelocity>()));
-        services.AddScoped<IQueryHandler<ReadStandUpQuery, StandUpDto>>(sp => new ReadStandUpQueryHandler(
-            sp.GetRequiredService<IGoalRepository>(),
-            sp.GetRequiredService<IImpedimentRepository>(),
-            sp.GetRequiredService<GoalTasks>(),
-            sp.GetRequiredService<IGoalPullRequestReader>(),
-            sp.GetRequiredService<IIterationSettings>(),
-            sp.GetRequiredService<StandUpPace>(),
-            sp.GetService<IWorkingHoursSettings>()));
+        services.AddHandlers(handlers => handlers
+            .AddScoped<IQueryHandler<ReadStandUpQuery, StandUpDto>>(sp => new ReadStandUpQueryHandler(
+                sp.GetRequiredService<IGoalRepository>(),
+                sp.GetRequiredService<IImpedimentRepository>(),
+                sp.GetRequiredService<GoalTasks>(),
+                sp.GetRequiredService<IGoalPullRequestReader>(),
+                sp.GetRequiredService<IIterationSettings>(),
+                sp.GetRequiredService<StandUpPace>(),
+                sp.GetService<IWorkingHoursSettings>())));
         services.AddScoped<IStandUp>(sp => new StandUp(
             sp.GetRequiredService<IQueryHandler<ReadStandUpQuery, StandUpDto>>(),
             sp.GetRequiredService<IIterationSettings>(),
@@ -100,15 +104,18 @@ public static class GoalsModuleRegistration
             new(sp.GetRequiredService<IImpedimentRepository>());
         static ImpedimentCommandHandler ImpedimentWriter(IServiceProvider sp) =>
             new(sp.GetRequiredService<ImpedimentChanges>(), sp.GetRequiredService<TimeProvider>());
-        services.AddScoped<IQueryHandler<ListImpedimentsQuery, IReadOnlyList<ImpedimentDto>>>(ImpedimentReader);
-        services.AddScoped<IQueryHandler<GetImpedimentQuery, Result<ImpedimentDto>>>(ImpedimentReader);
-        services.AddScoped<ICommandHandler<ApplyImpedimentEditCommand, ImpedimentEditOutcome>>(ImpedimentWriter);
-        services.AddScoped<ICommandHandler<RaiseImpedimentCommand, Result<ImpedimentDto>>>(ImpedimentWriter);
-        services.AddScoped<ICommandHandler<MoveImpedimentCommand, Result<ImpedimentDto>>>(ImpedimentWriter);
-        services.AddScoped<ICommandHandler<SetCheckAgainCommand, Result<ImpedimentDto>>>(ImpedimentWriter);
-        services.AddScoped<ICommandHandler<EditImpedimentNoteCommand, Result<ImpedimentDto>>>(ImpedimentWriter);
-        services.AddScoped<ICommandHandler<HoldBackItemCommand, Result<ImpedimentDto>>>(ImpedimentWriter);
-        services.AddScoped<ICommandHandler<ReleaseItemCommand, Result<ImpedimentDto>>>(ImpedimentWriter);
+        services.AddHandlers(handlers =>
+        {
+            handlers.AddScoped<IQueryHandler<ListImpedimentsQuery, IReadOnlyList<ImpedimentDto>>>(ImpedimentReader);
+            handlers.AddScoped<IQueryHandler<GetImpedimentQuery, Result<ImpedimentDto>>>(ImpedimentReader);
+            handlers.AddScoped<ICommandHandler<ApplyImpedimentEditCommand, ImpedimentEditOutcome>>(ImpedimentWriter);
+            handlers.AddScoped<ICommandHandler<RaiseImpedimentCommand, Result<ImpedimentDto>>>(ImpedimentWriter);
+            handlers.AddScoped<ICommandHandler<MoveImpedimentCommand, Result<ImpedimentDto>>>(ImpedimentWriter);
+            handlers.AddScoped<ICommandHandler<SetCheckAgainCommand, Result<ImpedimentDto>>>(ImpedimentWriter);
+            handlers.AddScoped<ICommandHandler<EditImpedimentNoteCommand, Result<ImpedimentDto>>>(ImpedimentWriter);
+            handlers.AddScoped<ICommandHandler<HoldBackItemCommand, Result<ImpedimentDto>>>(ImpedimentWriter);
+            handlers.AddScoped<ICommandHandler<ReleaseItemCommand, Result<ImpedimentDto>>>(ImpedimentWriter);
+        });
         services.AddScoped<IImpediments>(sp => new Impediments(
             sp.GetRequiredService<IQueryHandler<ListImpedimentsQuery, IReadOnlyList<ImpedimentDto>>>(),
             sp.GetRequiredService<IQueryHandler<GetImpedimentQuery, Result<ImpedimentDto>>>(),

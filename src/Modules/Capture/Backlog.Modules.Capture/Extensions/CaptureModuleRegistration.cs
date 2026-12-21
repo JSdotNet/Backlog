@@ -22,7 +22,10 @@ public static class CaptureModuleRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.AddScoped<ICommandHandler<RunCaptureCommand, Result<CaptureRunResultDto>>, RunCaptureCommandHandler>();
+        services.AddHandlers(handlers =>
+        {
+            handlers.AddScoped<ICommandHandler<RunCaptureCommand, Result<CaptureRunResultDto>>, RunCaptureCommandHandler>();
+        });
         services.AddScoped<ICaptureRunner, CaptureRunner>();
 
         // The run stamps when it happened. TryAdd, so a host that already fixed

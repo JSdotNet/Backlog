@@ -9,12 +9,14 @@ using Backlog.Modules.Work.Plans.Extensions;
 using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Validation;
 
 namespace Backlog.HostComposition.UnitTests;
 
 /// <summary>
 /// Every handler a module implements resolves, under each handler interface it implements, from
-/// that module's own <c>Add*Module()</c> (local ADR 0085 §6, "One registration").
+/// that module's own <c>Add*Module()</c> (local ADR 0085 §6, "One registration"), wrapped in its
+/// kind's pipeline in the order <see cref="HandlerPipeline"/> lists (§12).
 /// <para>
 /// Each module is composed alone. Every interface the container lacks gets a do-nothing stand-in,
 /// so a port the module forgot to register itself reads as a host's port: this proves the handler
@@ -104,7 +106,7 @@ public sealed partial class ModuleHandlerRegistrationTests
 
     [Theory]
     [MemberData(nameof(ModuleNames))]
-    public void Every_handler_resolves_under_each_of_its_interfaces_from_its_modules_registration(string module)
+    public void Every_handler_resolves_wrapped_in_its_pipeline_under_each_of_its_interfaces_from_its_modules_registration(string module)
     {
         var register = Modules[module].Register;
         var handlers = RegisteredHandlersOf(module).ToList();
@@ -130,15 +132,69 @@ public sealed partial class ModuleHandlerRegistrationTests
             foreach (var contract in HandlerInterfaces(handler))
             {
                 var resolved = Resolve(services, contract, out var problem);
-                if (problem is not null) failures.Add($"{Display(contract)}: {problem}");
-                else if (resolved?.GetType() != handler)
-                    failures.Add($"{Display(contract)} resolves to {resolved?.GetType().FullName ?? "nothing"}, not {handler.FullName}");
+                if (problem is not null)
+                {
+                    failures.Add($"{Display(contract)}: {problem}");
+                    continue;
+                }
+
+                // Wrapped in its kind's pipeline, outer to inner, with the handler innermost (local ADR 0085 §12).
+                var chain = Chain(resolved).ToList();
+                List<Type> expected = [.. PipelineOf(contract), handler];
+                if (!chain.SequenceEqual(expected))
+                    failures.Add($"{Display(contract)} resolves as {string.Join(" > ", chain.Select(step => step.Name))}, "
+                        + $"not {string.Join(" > ", expected.Select(step => step.Name))}");
             }
         }
 
         Assert.True(
             failures.Count == 0,
             $"{module}'s registration does not give every handler under its interface:\n" + string.Join('\n', failures));
+    }
+
+    /// <summary>
+    /// A request marked <c>[ValidatableType]</c> is handled by a handler that answers a
+    /// <see cref="Result"/>: the pipeline's validation step returns its failure in that result,
+    /// and a handler answering anything else has no way to carry it (local ADR 0085 §12).
+    /// </summary>
+    [Fact]
+    public void Every_validatable_request_is_handled_by_a_handler_that_answers_a_result()
+    {
+        var wrong = ModuleAssemblies()
+            .SelectMany(Handlers)
+            .SelectMany(HandlerInterfaces)
+            .Where(contract => contract.GenericTypeArguments[0].IsDefined(typeof(ValidatableTypeAttribute), inherit: false))
+            .Where(contract => contract.GenericTypeArguments is not [_, var result]
+                || !(result == typeof(Result) || result.IsGenericType && result.GetGenericTypeDefinition() == typeof(Result<>)))
+            .Select(Display)
+            .Order(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.True(
+            wrong.Count == 0,
+            "These handlers take a [ValidatableType] request but answer no Result, so a refused "
+            + "validation could not reach their caller:\n" + string.Join('\n', wrong));
+    }
+
+    /// <summary>
+    /// The steps the pipeline wraps a handler of <paramref name="contract"/>'s kind in, outer to inner.
+    /// </summary>
+    private static IReadOnlyList<Type> PipelineOf(Type contract) =>
+        contract.GetGenericTypeDefinition() switch
+        {
+            var kind when kind == typeof(ICommandHandler<,>) => HandlerPipeline.Commands,
+            var kind when kind == typeof(ICommandHandler<>) => HandlerPipeline.CommandsWithoutResult,
+            _ => HandlerPipeline.Queries,
+        };
+
+    /// <summary>Each step from <paramref name="resolved"/> inward, as its open type, the handler last.</summary>
+    private static IEnumerable<Type> Chain(object? resolved)
+    {
+        for (var step = resolved; step is not null; step = (step as IHandlerDecorator)?.Inner)
+        {
+            var type = step.GetType();
+            yield return step is IHandlerDecorator && type.IsGenericType ? type.GetGenericTypeDefinition() : type;
+        }
     }
 
     /// <summary>

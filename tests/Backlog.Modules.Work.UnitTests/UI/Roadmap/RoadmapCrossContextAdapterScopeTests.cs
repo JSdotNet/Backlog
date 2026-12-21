@@ -199,8 +199,9 @@ public sealed class RoadmapCrossContextAdapterScopeTests : IDisposable
         using var provider = BuildHostLikeProvider();
         using var scope = provider.CreateScope();
 
-        var import = scope.ServiceProvider.GetRequiredService<
+        object import = scope.ServiceProvider.GetRequiredService<
             ICommandHandler<ImportPlanItemsCommand, Result<PlanImportResultDto>>>();
+        while (import is IHandlerDecorator step) import = step.Inner; // the handler pipeline, local ADR 0085 §12
 
         Assert.IsType<ImportPlanItemsCommandHandler>(import);
     }

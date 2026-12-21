@@ -260,7 +260,15 @@ public sealed class LinkedTaskWriteBackTests
         var handler = Assert.Single(services, descriptor =>
             descriptor.ServiceType == typeof(ICommandHandler<CompleteLinkedTaskCommand, Result<LinkedTaskWriteBackOutcome>>));
         Assert.Equal(ServiceLifetime.Scoped, handler.Lifetime);
-        Assert.Equal(typeof(CompleteLinkedTaskCommandHandler), handler.ImplementationType);
+
+        // Registered inside the handler pipeline (local ADR 0085 §12), so it resolves wrapped.
+        services.AddSingleton<ITaskRepository>(new InMemoryTaskRepository());
+        services.AddSingleton<IConnectedTargets>(new InMemoryConnectedTargets());
+        using var provider = services.BuildServiceProvider();
+        using var scope = provider.CreateScope();
+        object resolved = scope.ServiceProvider.GetRequiredService<ICommandHandler<CompleteLinkedTaskCommand, Result<LinkedTaskWriteBackOutcome>>>();
+        while (resolved is IHandlerDecorator step) resolved = step.Inner;
+        Assert.IsType<CompleteLinkedTaskCommandHandler>(resolved);
     }
 
     // --- Helpers ----------------------------------------------------------------------

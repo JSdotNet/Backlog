@@ -98,6 +98,11 @@
           "Microsoft.Extensions.Telemetry": "11.1.0"
         }
       },
+      "Microsoft.Extensions.Localization.Abstractions": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "TLEeeJXNv7WOG7sd11k+fPcfWiaUMO5rmP/IEacGuH9sT+XlOlFyjj/r9Ghrl7Zlod/QXx5I6g0drQ4hsPUVZA=="
+      },
       "Microsoft.Extensions.Logging.Configuration": {
         "type": "Transitive",
         "resolved": "11.0.1",
@@ -321,7 +326,19 @@
         "type": "Project",
         "dependencies": {
           "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )"
+          "JSdotNet.Results": "[1.0.23, )",
+          "JSdotNet.Validation": "[1.0.23, )",
+          "Microsoft.Extensions.Validation": "[11.0.1, )"
+        }
+      },
+      "JSdotNet.Validation": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.23, )",
+        "resolved": "1.0.23",
+        "contentHash": "UwGBs3CkfYui6HgcDEyiVLhmaTq0JO9oEVxLoysWeHw6W+FfJvoq2G7DwHkISkmfn9m7vqsgkzS+oM3kwlPB0A==",
+        "dependencies": {
+          "JSdotNet.Domain": "1.0.23",
+          "Microsoft.Extensions.Validation": "11.0.0"
         }
       },
       "Microsoft.Data.Sqlite": {
@@ -369,6 +386,15 @@
         "contentHash": "nhyQtnOfPUumnAzPRRHLUFh9IbKMdjpFnJNVxwTA3k8Z8jgMMb7eUGPNyQgwDwMop+UQUPyuo1D7au4hZYqrPQ==",
         "dependencies": {
           "Microsoft.Extensions.DependencyInjection": "11.0.1"
+        }
+      },
+      "Microsoft.Extensions.Validation": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "jSBISHeSalQS+MHlKZyF8M2V729qH+dr96bsKTipoLXlrlUCMFhaoscMJqhdffBpd5Q1foSYEajG0MRoZcy1GQ==",
+        "dependencies": {
+          "Microsoft.Extensions.Localization.Abstractions": "11.0.1"
         }
       },
       "ModelContextProtocol.Core": {
