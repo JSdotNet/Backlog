@@ -177,6 +177,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/App/Backlog.Desktop.UI` | Desktop shell — layout, routes, settings, and the composition that decides which context panes are on screen |
 | `src/App/Backlog.Desktop.Composition` | What both desktop heads compose — every module, adapter and settings page behind one `AddDesktopComposition` call, with `DesktopCompositionOptions` for what the MAUI head and the web harness do differently |
 | `src/App/Backlog.Desktop` | Desktop channel — .NET MAUI Blazor Hybrid (Windows) |
+| `src/App/Backlog.DevPcs` | Dev PCs — the second app: sets up and keeps up to date the PC it runs on from the tool list in `.tools/` (.NET MAUI Blazor Hybrid, Windows) |
 | `src/App/Backlog.Mobile.UI` | Shared Razor components for the mobile channel |
 | `src/App/Backlog.Mobile` | Mobile channel — .NET MAUI Blazor Hybrid (Android) |
 | `src/App/Backlog.Ide.VsCode` | IDE channel — VS Code extension (TypeScript) |
@@ -185,6 +186,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Modules/Sync/Backlog.Modules.Sync.Api` | Sync module's API — thin ASP.NET Core sync service, deployed to Azure |
 | `src/Modules/Sync/Backlog.Modules.Sync.UI` | Sync module's desktop face — the Devices page on the settings screen: registering and pairing this device, the sync service address, and the task and session sync loops |
 | `src/Harness/Backlog.Desktop.WebHarness` | **Test harness, not shipped** — Blazor Server host of `Backlog.Desktop.UI` for Aspire/Playwright |
+| `src/Harness/Backlog.DevPcs.WebHarness` | **Test harness, not shipped** — Blazor Server host of the Dev PCs screens; reads the list, installs nothing |
 | `src/Harness/Backlog.Mobile.WebHarness` | **Test harness, not shipped** — Blazor Server host of `Backlog.Mobile.UI` at phone width |
 | `src/Harness/Backlog.UI.Storybook` | **Test harness, not shipped** — the shared control library rendered on its own, with each page's governing `.devbook/design` rule beside it |
 | `tests/Backlog.SharedKernel.UnitTests` | Unit tests for the shared kernel — the shared paths, the JSON file store, the Markdown preview, the surface catalog and the wire tokens |

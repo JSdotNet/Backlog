@@ -189,6 +189,17 @@ public sealed partial class DevToolService : IDevToolService
     public static DevToolService CatalogOnly(string catalogPath, PcFolder pc) =>
         new(new CatalogOnlyDevTools(catalogPath, pc), catalogPath) { Pc = pc };
 
+    /// <summary>
+    /// The catalog-only configuration with this PC's choices in <paramref name="pcConfigPath"/>,
+    /// apart from the list: the Dev PCs harness's (local ADR 0103 §5).
+    /// </summary>
+    public static DevToolService CatalogOnly(string catalogPath, PcFolder pc, string pcConfigPath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(pcConfigPath);
+
+        return new(new CatalogOnlyDevTools(catalogPath, pc, pcConfigPath), catalogPath) { Pc = pc, PcConfigPath = pcConfigPath };
+    }
+
     /// <summary>What answers every call in the catalog-only configuration, or
     /// nothing when this instance runs the CLIs.</summary>
     private readonly IDevToolService? _catalogOnly;
@@ -920,6 +931,11 @@ public sealed partial class DevToolService : IDevToolService
     /// local ADR 0103). The host names it.
     /// </summary>
     public required PcFolder Pc { get; init; }
+
+    /// <summary>This PC's choices file when the host keeps it apart from the list, as the Dev PCs
+    /// app does beside its settings (local ADR 0103 §5); null keeps it in <see cref="Pc"/>'s folder
+    /// beside the list.</summary>
+    public string? PcConfigPath { get; init; }
 
     /// <summary>The versions of one plugin sitting in Claude's cache, read
     /// against what the listing said is installed. Empty for a plugin with no
@@ -1699,6 +1715,11 @@ public sealed partial class DevToolService : IDevToolService
     {
         get
         {
+            if (PcConfigPath is { Length: > 0 } pcConfigPath)
+            {
+                return new DevToolConfigurationPaths(Environment.ExpandEnvironmentVariables(_configPath), pcConfigPath);
+            }
+
             var paths = DevToolConfigurationPaths.FromCatalogPath(_configPath, Pc);
 
             // The compatibility read: a folder still named after the machine is

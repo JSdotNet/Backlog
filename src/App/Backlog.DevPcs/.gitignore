@@ -1,0 +1,38 @@
+## .NET / Visual Studio
+## Build output, .vs/, *.user, *.suo, *.pubxml and .idea/ are ignored by the root .gitignore.
+*.userosscache
+*.sln.docstates
+
+# Build logs
+*.log
+
+# Test results
+*.trx
+*.coverage
+*.coveragexml
+
+# NuGet
+*.nuget.props
+*.nuget.targets
+
+# MSIX packaging output
+AppPackages/
+BundleArtifacts/
+*.msix
+*.msixupload
+*.appx
+*.appxbundle
+*.appxupload
+
+# Publish output
+publish/
+PublishScripts/
+
+# Code analysis and tooling
+_ReSharper*/
+*.DotSettings.user
+*.dotCover
+
+# Generated files
+Generated\ Files/
+*_wpftmp.csproj
