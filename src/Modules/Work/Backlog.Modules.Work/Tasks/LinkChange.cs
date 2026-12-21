@@ -1,6 +1,7 @@
 using System.ComponentModel;
 
 using Backlog.Infrastructure.Mcp;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Mcp;
@@ -20,7 +21,7 @@ namespace Backlog.Modules.Work.Tasks;
 /// </remarks>
 public static class LinkChange
 {
-    [OutsideUnitOfWork("Links the entry through the Tasks port, whose command runs in its own unit of work.")]
+    [OutsideUnitOfWork("Links the entry through the LinkTaskToIssue handler, whose command runs in its own unit of work.")]
     public sealed record Command(Guid Id, string Repository, string ExternalId, DateTimeOffset? ExpectedUpdatedAt = null);
 
     /// <summary>
@@ -31,9 +32,9 @@ public static class LinkChange
     /// object with its own screen reading it.</param>
     public sealed record Response(Guid Id, string Repository, string ExternalId, string TargetType);
 
-    /// <param name="entries">The Tasks port.</param>
+    /// <param name="link">The screens' link use case, which records the pull request against the entry.</param>
     /// <param name="repositories">Resolves an <c>owner/name</c> to a known repository; never registers one (local ADR 0093 §4).</param>
-    public sealed class Handler(ITaskItems entries, IRepositoryDirectory repositories) : ICommandHandler<Command, Response>
+    public sealed class Handler(ICommandHandler<LinkTaskToIssue.Command, Result<LinkTaskToIssue.Response>> link, IRepositoryDirectory repositories) : ICommandHandler<Command, Response>
     {
         public async Task<Response> Handle(Command command, CancellationToken cancellationToken = default)
         {
@@ -50,15 +51,16 @@ public static class LinkChange
             }
 
             // The entry's existence is the module's answer rather than a read of our
-            // own: LinkToIssueAsync already refuses a missing id with
+            // own: the link already refuses a missing id with
             // `entry.not_found`, and a pre-read here would be a second opinion about
             // the same fact that could disagree with it under a concurrent delete.
-            var linked = await (command.ExpectedUpdatedAt is { } version
-                    ? entries.LinkToIssueAsync(command.Id, scope.Id, number, EntryProjectionDto.PullRequestTargetType, version, cancellationToken)
-                    : entries.LinkToIssueAsync(command.Id, scope.Id, number, EntryProjectionDto.PullRequestTargetType, cancellationToken))
+            var linked = await link
+                .Handle(
+                    new LinkTaskToIssue.Command(command.Id, scope.Id, number, EntryProjectionDto.PullRequestTargetType, command.ExpectedUpdatedAt),
+                    cancellationToken)
                 .ConfigureAwait(false);
 
-            var entry = linked.ValueOrThrow();
+            var entry = linked.ValueOrThrow().Entry;
 
             return new Response(entry.Id, scope.Id, number, EntryProjectionDto.PullRequestTargetType);
         }

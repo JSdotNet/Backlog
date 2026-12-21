@@ -30,12 +30,14 @@ public static class RestoreDeletedLinkedTasks
             $"{target} is no longer connected, so its tasks were not restored.");
     }
 
-    /// <summary>Runs the restore and answers how many tasks it brought back, for the
-    /// settings page's status line.</summary>
+    /// <summary>How many tasks the restore brought back, for the settings page's status line.</summary>
+    public sealed record Response(int Restored);
+
+    /// <summary>Runs the restore and answers how many tasks it brought back.</summary>
     public sealed class Handler(ITaskRepository tasks, IConnectedTargets targets)
-        : ICommandHandler<Command, Result<int>>
+        : ICommandHandler<Command, Result<Response>>
     {
-        public async Task<Result<int>> Handle(Command command, CancellationToken cancellationToken = default)
+        public async Task<Result<Response>> Handle(Command command, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(command);
 
@@ -69,7 +71,7 @@ public static class RestoreDeletedLinkedTasks
                 restored++;
             }
 
-            return restored;
+            return new Response(restored);
         }
     }
 }

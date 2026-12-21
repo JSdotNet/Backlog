@@ -80,7 +80,7 @@ The ports live in `Backlog.Modules.Calendar.Abstractions`, and the adapters that
 
 | Layer | Port | With its source | Without it |
 | --- | --- | --- | --- |
-| Tasks | `ICalendarTasks` | `TasksCalendarTasks`, over Work's `ITaskItems`, `ITaskStore` and `ITaskChangeSignal` | `NoCalendarTasks` |
+| Tasks | `ICalendarTasks` | `TasksCalendarTasks`, over Work's Tasks handlers, `ITaskStore` and `ITaskChangeSignal` | `NoCalendarTasks` |
 | The hours worked each day | `ICalendarCapacity` | `RoadmapCalendarCapacity`, over Work's working week and days off | — |
 | Plans | `ICalendarPlans` | `RoadmapCalendarPlans`, over Work's roadmap ports | — |
 | Events | `ICalendarEvents` | `EventsCalendarEvents`, over Events' `IKnowledgeEventReader` | `NoCalendarEvents` |
@@ -90,7 +90,7 @@ The ports live in `Backlog.Modules.Calendar.Abstractions`, and the adapters that
 - **No layer is a part.** No source registers anything for the Calendar; the shared part contract
   ADR 0055 built for the Tasks layer is retired.
 - **A write goes back through the source,** which decides whether it is taken: a due date set by a
-  drag (`ITaskItems.SetDueAsync`), planned hours set, changed or removed on a day, and a shelf
+  drag (Work's `SetTaskDue` command), planned hours set, changed or removed on a day, and a shelf
   plan's window started on a day. An event takes no write.
 - **The repository scope and colours are the window's.** The Calendar reads them through
   `ICalendarWindowScope`, which the shell answers per window. The scope narrows the Tasks layer,
@@ -218,7 +218,7 @@ describes the Tasks layer, and a task's Planned Hours stay Work's value object.
 - **An undated task cannot be dragged onto a day.** A due date is set in Tasks.
 - **Opening a task leaves the Calendar.** The person comes back by its tab, or opens the Calendar in
   its own window (ADR 0098).
-- **Each layer needs a write path** through its source's contract, such as `ITaskItems.SetDueAsync`.
+- **Each layer needs a write path** through its source's contract, such as Work's `SetTaskDue` command.
 - **The phone has no Calendar,** and the Board stays a layout of the Tasks pane.
 
 ## History

@@ -28,7 +28,7 @@ public static class CommentOnItem
     /// </summary>
     internal const string UsageAction = "mcp-comment";
 
-    [OutsideUnitOfWork("Writes the comment and then its usage event through the Tasks port, each in its own unit of work.")]
+    [OutsideUnitOfWork("Writes the comment and then its usage event through their handlers, each in its own unit of work.")]
     public sealed record Command(Guid Id, string Text, DateTimeOffset? ExpectedUpdatedAt = null);
 
     /// <summary>
@@ -40,9 +40,17 @@ public static class CommentOnItem
     /// a session that appended one line has a right to see that it cost nothing.</param>
     public sealed record Response(Guid Id, string Title, string Status, int SubItems);
 
-    /// <param name="entries">The Tasks port and its one comment rule.</param>
+    /// <param name="versions">The version the store holds of a task, which the comment is pinned to.</param>
+    /// <param name="get">One task by its id.</param>
+    /// <param name="save">The text save the commented text goes through (local ADR 0096).</param>
+    /// <param name="recordUsage">Records the usage event once the save has landed.</param>
     /// <param name="clock">Dates the comment; null for <see cref="TimeProvider.System"/>.</param>
-    public sealed class Handler(ITaskItems entries, TimeProvider? clock = null) : ICommandHandler<Command, Response>
+    public sealed class Handler(
+        IQueryHandler<GetTaskVersion.Query, DateTimeOffset?> versions,
+        IQueryHandler<GetTask.Query, TaskView?> get,
+        ICommandHandler<SaveTaskFromText.Command, Result<SaveTaskFromText.Response>> save,
+        ICommandHandler<RecordTaskUsage.Command> recordUsage,
+        TimeProvider? clock = null) : ICommandHandler<Command, Response>
     {
         private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
@@ -50,17 +58,32 @@ public static class CommentOnItem
         {
             ArgumentNullException.ThrowIfNull(command);
 
-            // Pinned to the version read before the comment rule reads the entry, so a
-            // save landing in between refuses the comment rather than being rebuilt over.
+            // Pinned to the version read before the entry, so a save landing in between
+            // refuses the comment rather than being rebuilt over.
             var version = command.ExpectedUpdatedAt
-                ?? await entries.GetUpdatedAtAsync(command.Id, cancellationToken).ConfigureAwait(false);
+                ?? await versions.Handle(new GetTaskVersion.Query(command.Id), cancellationToken).ConfigureAwait(false);
+
+            // The entry first, then the text: a comment on nothing is answered as
+            // nothing, whatever it said.
+            var entry = await get.Handle(new GetTask.Query(command.Id), cancellationToken).ConfigureAwait(false)
+                ?? throw McpFailure.From(Error.NotFound(TaskComments.NotFoundCode, $"No backlog entry has the id '{command.Id}'."));
+
+            if (TaskComments.Refusal(command.Text) is { } refused) throw McpFailure.From(refused);
 
             // Written through the one comment rule Tasks publishes.
-            var commented = await entries
-                .CommentAsync(command.Id, command.Text, DateOnly.FromDateTime(_clock.GetLocalNow().DateTime), UsageAction, version, cancellationToken)
+            var commented = TaskComments.Append(
+                EntryTextParser.ToRawText(entry),
+                command.Text,
+                DateOnly.FromDateTime(_clock.GetLocalNow().DateTime));
+
+            var saved = await save
+                .Handle(new SaveTaskFromText.Command(entry.Id, commented, entry.Order, ExpectedUpdatedAt: version), cancellationToken)
                 .ConfigureAwait(false);
 
-            var result = commented.ValueOrThrow();
+            var result = saved.ValueOrThrow().Entry;
+
+            // Only after a save that landed.
+            await recordUsage.Handle(new RecordTaskUsage.Command(entry.Id, UsageAction), cancellationToken).ConfigureAwait(false);
 
             return new Response(
                 result.Id,

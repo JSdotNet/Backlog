@@ -79,10 +79,10 @@ public sealed class ReturnToInboxStaleDeleteTests : IDisposable
     }
 
     /// <summary>The backlog target as the hosts compose it, over the given Tasks port.</summary>
-    private static ServiceProvider Target(ITaskItems tasks)
+    private static ServiceProvider Target(TaskHandlersDouble tasks)
     {
         var services = new ServiceCollection();
-        services.AddSingleton(tasks);
+        tasks.RegisterIn(services);
         services.AddSingleton<IRepositoryDirectory>(new NoRepositories());
 
         services.AddInboxAdapters(ServiceLifetime.Scoped);

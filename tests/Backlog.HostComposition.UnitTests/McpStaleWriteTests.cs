@@ -1,3 +1,4 @@
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Goals.Storage;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
@@ -30,10 +31,10 @@ public sealed class McpStaleWriteTests
         await using var harness = new McpHarness();
         using var client = harness.CreateClient();
         using var scope = harness.Services.CreateScope();
-        var tasks = scope.ServiceProvider.GetRequiredService<ITaskItems>();
+        var tasks = new ModuleTasks(scope.ServiceProvider);
         var databasePath = scope.ServiceProvider.GetRequiredService<RootedSqliteGoalRepository>().DatabasePath;
 
-        var created = Assert.IsType<Ok<SavedTaskDto>>((await tasks.SaveFromTextAsync(null, "# Shared\n`task`\n", 0, cancellationToken: Ct)).Value).Value;
+        var created = Assert.IsType<Ok<SaveTaskFromText.Response>>((await tasks.SaveFromTextAsync(null, "# Shared\n`task`\n", 0, cancellationToken: Ct)).Value).Value;
         var id = created.Entry.Id;
 
         var read = await CallToolAsync(client, "read_item", new { id });
@@ -41,7 +42,7 @@ public sealed class McpStaleWriteTests
         var version = UpdatedAtOf(read);
 
         // Another writer saves the entry after the session's read.
-        Assert.IsType<Ok<SavedTaskDto>>((await tasks.SaveFromTextAsync(id, "# Shared\n`task`\n\nEdited elsewhere.\n", created.Entry.Order, cancellationToken: Ct)).Value);
+        Assert.IsType<Ok<SaveTaskFromText.Response>>((await tasks.SaveFromTextAsync(id, "# Shared\n`task`\n\nEdited elsewhere.\n", created.Entry.Order, cancellationToken: Ct)).Value);
         var held = await tasks.GetUpdatedAtAsync(id, Ct);
         var journalled = (await JournalRows.ReadAsync(databasePath, Ct)).Where(row => row.DocumentId.Equals(id.ToString("D"), StringComparison.OrdinalIgnoreCase)).ToList();
 

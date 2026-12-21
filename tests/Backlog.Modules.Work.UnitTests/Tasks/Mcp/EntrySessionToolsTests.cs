@@ -153,7 +153,7 @@ public sealed class EntrySessionToolsTests
     }
 
     private async Task<McpException> AssertRefusedAsync(
-        TaskItemDto entry,
+        TaskView entry,
         string code,
         string? repository = null,
         IReadOnlyList<RegisteredClone>? clones = null)
@@ -166,12 +166,12 @@ public sealed class EntrySessionToolsTests
         return failure;
     }
 
-    private static TaskItemDto Prompt(IReadOnlyList<string> repoIds, IReadOnlyList<string>? tags = null) =>
+    private static TaskView Prompt(IReadOnlyList<string> repoIds, IReadOnlyList<string>? tags = null) =>
         Entries.Entry("Run it", repoIds: repoIds, tags: tags) with { Type = EntryType.Prompt };
 
-    private EntrySessionToolCalls Tools(params TaskItemDto[] entries) => Tools(null, entries);
+    private EntrySessionToolCalls Tools(params TaskView[] entries) => Tools(null, entries);
 
-    private EntrySessionToolCalls Tools(IReadOnlyList<RegisteredClone>? clones, params TaskItemDto[] entries) =>
+    private EntrySessionToolCalls Tools(IReadOnlyList<RegisteredClone>? clones, params TaskView[] entries) =>
         new(
             new FakeTaskItems(entries),
             new FakeRepositoryDirectory([Backlog, Other, Old]),

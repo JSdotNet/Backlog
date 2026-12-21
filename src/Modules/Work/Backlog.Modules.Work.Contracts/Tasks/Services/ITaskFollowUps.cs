@@ -39,7 +39,7 @@ public sealed record TaskFollowUpRequest(GatedEntry Gated, string Text, Guid Not
 /// Files the one prompt entry an Approve + follow-up answer asks for, after the gated entry
 /// (<c>.devbook/domain/work/requirements.task.md#filing-a-follow-up-after-an-entry</c>).
 /// <para>
-/// A port of its own rather than an <see cref="ITaskItems"/> member, so the many hosts and
+/// A port of its own rather than a task use case, so the many hosts and
 /// test doubles of that port stay untouched. Called by the Sessions adapter, which sees
 /// this project and never the Work module itself.
 /// </para>

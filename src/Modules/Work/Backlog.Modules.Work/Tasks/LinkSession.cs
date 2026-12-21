@@ -2,6 +2,7 @@ using System.ComponentModel;
 
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Mcp;
@@ -20,7 +21,7 @@ namespace Backlog.Modules.Work.Tasks;
 public static class LinkSession
 {
     /// <param name="SessionId">The host's id for the session, or a Claude desktop app id of it.</param>
-    [OutsideUnitOfWork("Links the entry through the Tasks port, then tells the Sessions request queue, each in its own unit of work.")]
+    [OutsideUnitOfWork("Links the entry through the LinkTaskToIssue handler, then tells the Sessions request queue, each in its own unit of work.")]
     public sealed record Command(Guid Id, string Repository, string SessionId, DateTimeOffset? ExpectedUpdatedAt = null);
 
     /// <summary>
@@ -31,13 +32,17 @@ public static class LinkSession
     /// no-op rather than wondering whether it now appears twice.</param>
     public sealed record Response(Guid Id, string Repository, string SessionId, bool AlreadyLinked);
 
-    /// <param name="entries">The Tasks port.</param>
+    /// <param name="get">One task by its id.</param>
+    /// <param name="versions">The version the store holds of a task, which the link is pinned to.</param>
+    /// <param name="link">The screens' link use case, which records the session against the entry.</param>
     /// <param name="repositories">Resolves an <c>owner/name</c> to a known repository; never registers one (local ADR 0093 §4).</param>
     /// <param name="sessionRequests">The session request queue (local ADR 0094 §3) the link tells; null skips telling it.</param>
     /// <param name="features">The feature switches; the queue is told only while <c>session-requests</c> is on. Null reads as on.</param>
     /// <param name="sessions">The session list a Claude desktop app id is resolved through; null keeps every id as given.</param>
     public sealed class Handler(
-        ITaskItems entries,
+        IQueryHandler<GetTask.Query, TaskView?> get,
+        IQueryHandler<GetTaskVersion.Query, DateTimeOffset?> versions,
+        ICommandHandler<LinkTaskToIssue.Command, Result<LinkTaskToIssue.Response>> link,
         IRepositoryDirectory repositories,
         ISessionRequestStore? sessionRequests = null,
         IAppFeatureSettings? features = null,
@@ -61,7 +66,7 @@ public static class LinkSession
             var aliases = await new DesktopSessionIds(sessions).AliasesAsync(given, cancellationToken).ConfigureAwait(false);
             var session = aliases[0];
 
-            var (existing, version) = await entries.ReadPinnedAsync(command.Id, command.ExpectedUpdatedAt, cancellationToken).ConfigureAwait(false);
+            var (existing, version) = await versions.ReadPinnedAsync(get, command.Id, command.ExpectedUpdatedAt, cancellationToken).ConfigureAwait(false);
 
             if (existing.Projections.Any(p =>
                     string.Equals(p.TargetType, EntryProjectionDto.SessionTargetType, StringComparison.OrdinalIgnoreCase)
@@ -72,12 +77,13 @@ public static class LinkSession
                 return new Response(existing.Id, scope.Id, session, AlreadyLinked: true);
             }
 
-            var linked = await (version is { } pinned
-                    ? entries.LinkToIssueAsync(command.Id, scope.Id, session, EntryProjectionDto.SessionTargetType, pinned, cancellationToken)
-                    : entries.LinkToIssueAsync(command.Id, scope.Id, session, EntryProjectionDto.SessionTargetType, cancellationToken))
+            var linked = await link
+                .Handle(
+                    new LinkTaskToIssue.Command(command.Id, scope.Id, session, EntryProjectionDto.SessionTargetType, version),
+                    cancellationToken)
                 .ConfigureAwait(false);
 
-            var entry = linked.ValueOrThrow();
+            var entry = linked.ValueOrThrow().Entry;
 
             await LinkSessionRequestsAsync(entry, aliases, cancellationToken).ConfigureAwait(false);
 
@@ -90,7 +96,7 @@ public static class LinkSession
         /// link already recorded still tells the queue, since the request may have been reported later.
         /// The queue is told under every id the session is known by, the canonical transcript id first.
         /// </summary>
-        private async Task LinkSessionRequestsAsync(TaskItemDto entry, IReadOnlyList<string> aliases, CancellationToken cancellationToken)
+        private async Task LinkSessionRequestsAsync(TaskView entry, IReadOnlyList<string> aliases, CancellationToken cancellationToken)
         {
             if (sessionRequests is null) return;
             if (features is not null && !features.IsEnabled(SessionFeatures.SessionRequests)) return;

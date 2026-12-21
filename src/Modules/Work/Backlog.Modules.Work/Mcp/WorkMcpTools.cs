@@ -9,7 +9,7 @@ namespace Backlog.Modules.Work.Mcp;
 /// <summary>
 /// Work's MCP tool groups — the backlog, the tracker operations and the planned work — with the
 /// scope each tool requires and the notice each write raises. Every backlog write goes through
-/// the Tasks port's one text grammar rather than setting a field.
+/// the entry text grammar of SaveTaskFromText rather than setting a field.
 /// </summary>
 /// <remarks>Decision: local ADR 0085 §8
 /// Rule: .devbook/domain/work/requirements.task.md#requirement-no-agent-tool-deletes-a-backlog-entry</remarks>

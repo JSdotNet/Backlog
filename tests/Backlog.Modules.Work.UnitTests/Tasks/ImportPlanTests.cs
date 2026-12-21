@@ -13,7 +13,7 @@ namespace Backlog.Modules.Work.UnitTests.Tasks;
 /// not-yet-started entries cleared before the version being brought in is
 /// written, work already under way matched by
 /// <c>(import_plan_id, import_item_id)</c> and kept.
-/// These tests drive <see cref="ImportPlan.Handler"/> directly against an
+/// These tests drive <see cref="ImportPlanHandler"/> directly against an
 /// in-memory repository, the same style <c>RecurringTaskTests</c> uses.
 /// </summary>
 public sealed class ImportPlanTests
@@ -786,11 +786,11 @@ public sealed class ImportPlanTests
     {
         var store = new InMemoryTaskRepository();
 
-        var result = await new ImportPlan.Handler(store, new FakeRepositoryDirectory())
+        var result = await new ImportPlanHandler(store, new FakeRepositoryDirectory())
             .Handle(new ImportPlan.Command("\n\n   \n"), TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(ImportPlan.Handler.EmptyPlan, error);
+        Assert.Equal(ImportPlanHandler.EmptyPlan, error);
     }
 
     /// <summary>
@@ -811,10 +811,10 @@ public sealed class ImportPlanTests
             "# First prompt\n`prompt` `#myplan` `id:same` `repo:brand-new`\n\n"
             + "# Second prompt\n`prompt` `#myplan` `id:same` `repo:brand-new`\n";
 
-        var result = await new ImportPlan.Handler(store, directory).Handle(new ImportPlan.Command(plan), TestContext.Current.CancellationToken);
+        var result = await new ImportPlanHandler(store, directory).Handle(new ImportPlan.Command(plan), TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(ImportPlan.Handler.DuplicateItemId("same"), error);
+        Assert.Equal(ImportPlanHandler.DuplicateItemId("same"), error);
         Assert.Contains("same", error.Message, StringComparison.Ordinal);
 
         // Refused before the writing pass, so the plan leaves nothing half-imported.
@@ -843,11 +843,11 @@ public sealed class ImportPlanTests
             "# Renamed once\n`prompt` `#myplan` `id:same`\n\n"
             + "# Renamed twice\n`prompt` `#myplan` `id:same`\n";
 
-        var result = await new ImportPlan.Handler(store, new FakeRepositoryDirectory())
+        var result = await new ImportPlanHandler(store, new FakeRepositoryDirectory())
             .Handle(new ImportPlan.Command(plan), TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(ImportPlan.Handler.DuplicateItemId("same"), error);
+        Assert.Equal(ImportPlanHandler.DuplicateItemId("same"), error);
         Assert.Equal(before, Assert.Single(store.Entries).Value.Title);
     }
 
@@ -1030,7 +1030,7 @@ public sealed class ImportPlanTests
         var store = new InMemoryTaskRepository();
         var directory = new FakeRepositoryDirectory { FailsWith = "The registry could not be written." };
 
-        var result = await new ImportPlan.Handler(store, directory)
+        var result = await new ImportPlanHandler(store, directory)
             .Handle(new ImportPlan.Command("# Only prompt\n`prompt` `repo:newcomer`\n"), TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
@@ -1055,7 +1055,7 @@ public sealed class ImportPlanTests
         store.Writes = 0;
 
         directory.FailsWith = "The registry could not be written.";
-        var result = await new ImportPlan.Handler(store, directory)
+        var result = await new ImportPlanHandler(store, directory)
             .Handle(
                 new ImportPlan.Command("# First prompt, revised\n`prompt` `#myplan` `id:first` `repo:newcomer`\n"),
                 TestContext.Current.CancellationToken);
@@ -1124,17 +1124,17 @@ public sealed class ImportPlanTests
         Assert.Equal([first.Id.ToString()], second.DependsOn!);
     }
 
-    private static async Task<ImportPlanResultDto> Import(
+    private static async Task<ImportPlan.Response> Import(
         ITaskRepository store,
         string rawText,
         string? defaultRepo = null,
         FakeRepositoryDirectory? directory = null,
         IReadOnlyDictionary<string, string>? repoMatches = null)
     {
-        var handler = new ImportPlan.Handler(store, directory ?? new FakeRepositoryDirectory());
+        var handler = new ImportPlanHandler(store, directory ?? new FakeRepositoryDirectory());
         var result = await handler.Handle(new ImportPlan.Command(rawText, defaultRepo, repoMatches));
 
-        var ok = Assert.IsType<Ok<ImportPlanResultDto>>(result.Value);
+        var ok = Assert.IsType<Ok<ImportPlan.Response>>(result.Value);
         return ok.Value;
     }
 
@@ -1144,9 +1144,9 @@ public sealed class ImportPlanTests
     private static IReadOnlyList<TaskItem> Live(InMemoryTaskRepository store) =>
         [.. store.Entries.Values.Where(entry => entry.DeletedAt is null)];
 
-    private static EntryType TypeOf(InMemoryTaskRepository store, ImportPlanResultDto result, string title) =>
+    private static EntryType TypeOf(InMemoryTaskRepository store, ImportPlan.Response result, string title) =>
         store.Entries[Assert.Single(result.Entries, e => e.Title == title).Id].Type;
 
-    private static EntryStatus StatusOf(InMemoryTaskRepository store, ImportPlanResultDto result, string title) =>
+    private static EntryStatus StatusOf(InMemoryTaskRepository store, ImportPlan.Response result, string title) =>
         store.Entries[Assert.Single(result.Entries, e => e.Title == title).Id].Status;
 }

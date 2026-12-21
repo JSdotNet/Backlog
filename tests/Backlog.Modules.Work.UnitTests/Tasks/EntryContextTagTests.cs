@@ -55,7 +55,7 @@ public class EntryContextTagTests
         var entry = new TaskItem("Call the plumber", string.Empty, EntryType.Task, Priority.Medium);
         TaskEntryFields.ApplyToExisting(entry, parsed);
 
-        var rewritten = EntryTextParser.ToRawText(entry.ToDto());
+        var rewritten = EntryTextParser.ToRawText(entry.ToView());
 
         Assert.Contains("`#@calls`", rewritten, StringComparison.Ordinal);
         Assert.Contains("@calls", EntryTextParser.Parse(rewritten).Tags);
@@ -69,7 +69,7 @@ public class EntryContextTagTests
         var entry = new TaskItem("Print the forms", "At the desk #@pc.", EntryType.Task, Priority.Medium);
         TaskEntryFields.ApplyToExisting(entry, parsed);
 
-        var rewritten = EntryTextParser.ToRawText(entry.ToDto());
+        var rewritten = EntryTextParser.ToRawText(entry.ToView());
 
         Assert.DoesNotContain("`#@pc`", rewritten, StringComparison.Ordinal);
         Assert.Contains("At the desk #@pc.", rewritten, StringComparison.Ordinal);
@@ -85,7 +85,7 @@ public class EntryContextTagTests
         var entry = new TaskItem("Ask @carol about the roof", string.Empty, EntryType.Task, Priority.Medium);
         TaskEntryFields.ApplyToExisting(entry, parsed);
 
-        var rewritten = EntryTextParser.ToRawText(entry.ToDto());
+        var rewritten = EntryTextParser.ToRawText(entry.ToView());
 
         Assert.DoesNotContain("#@carol", rewritten, StringComparison.Ordinal);
         Assert.Contains("@carol", EntryTextParser.Parse(rewritten).Tags);
@@ -132,11 +132,11 @@ public class EntryContextTagTests
         Assert.DoesNotContain("#@bob", rewritten, StringComparison.Ordinal);
     }
 
-    private static Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects.TaskItemDto ReparsedDto(string raw)
+    private static Backlog.Modules.Work.Contracts.Tasks.TaskView ReparsedDto(string raw)
     {
         var parsed = EntryTextParser.Parse(raw);
         var entry = new TaskItem(parsed.Title, string.Empty, EntryType.Task, Priority.Medium);
         TaskEntryFields.ApplyToExisting(entry, parsed);
-        return entry.ToDto();
+        return entry.ToView();
     }
 }

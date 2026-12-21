@@ -38,9 +38,9 @@ namespace Backlog.Modules.Work.UnitTests.Tasks.Mcp;
 /// the entry it names, so a tool that reads back what it wrote sees what it
 /// wrote.</param>
 // Differs from RecordingTaskItems: holds entries and applies the tracker tools' four writes.
-internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
+internal sealed class FakeTaskItems(params TaskView[] entries) : TaskHandlersDouble
 {
-    private readonly List<TaskItemDto> _entries = [.. entries];
+    private readonly List<TaskView> _entries = [.. entries];
 
     /// <summary>How many times the list was asked for. A tool that reads the
     /// whole backlog twice to answer one question is a tool worth noticing.</summary>
@@ -105,7 +105,7 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
         return _clock;
     }
 
-    public Task<DateTimeOffset?> GetUpdatedAtAsync(Guid id, CancellationToken cancellationToken = default)
+    public override Task<DateTimeOffset?> GetUpdatedAtAsync(Guid id, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -116,7 +116,7 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
         return Task.FromResult(version);
     }
 
-    public async Task<Result<SavedTaskDto>> SaveFromTextAsync(
+    public override async Task<Result<SaveTaskFromText.Response>> SaveFromTextAsync(
         Guid id,
         string rawText,
         int order,
@@ -128,7 +128,7 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
         return Landed(id, await SaveFromTextAsync(id, rawText, order, cancellationToken: cancellationToken));
     }
 
-    public async Task<Result<TaskItemDto>> LinkToIssueAsync(
+    public override async Task<Result<TaskView>> LinkToIssueAsync(
         Guid id,
         string repoId,
         string externalId,
@@ -141,7 +141,7 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
         return Landed(id, await LinkToIssueAsync(id, repoId, externalId, targetType, cancellationToken));
     }
 
-    public async Task<Result<TaskItemDto>> SetDevbookReferencesAsync(
+    public override async Task<Result<TaskView>> SetDevbookReferencesAsync(
         Guid id,
         IReadOnlyList<string> references,
         DateTimeOffset expectedUpdatedAt,
@@ -157,7 +157,7 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
     /// the one the aggregate gives, rule id and all: the entry is rebuilt in its status, then
     /// asked to <c>ChangeStatus</c> with the module's own command as the spec.
     /// </summary>
-    public async Task<Result<TaskItemDto>> ChangeStatusAsync(
+    public override async Task<Result<TaskView>> ChangeStatusAsync(
         Guid id,
         EntryStatus to,
         DateTimeOffset? expectedUpdatedAt = null,
@@ -199,15 +199,15 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
         return written;
     }
 
-    public Task<IReadOnlyList<TaskItemDto>> ListAsync(CancellationToken cancellationToken = default)
+    public override Task<IReadOnlyList<TaskView>> ListAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         Reads++;
 
-        return Task.FromResult<IReadOnlyList<TaskItemDto>>([.. _entries]);
+        return Task.FromResult<IReadOnlyList<TaskView>>([.. _entries]);
     }
 
-    public Task<TaskItemDto?> GetAsync(Guid id, CancellationToken cancellationToken = default)
+    public override Task<TaskView?> GetAsync(Guid id, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         Gets.Add(id);
@@ -218,7 +218,7 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
         return Task.FromResult(entry);
     }
 
-    public Task<int> CountAsync(CancellationToken cancellationToken = default)
+    public override Task<int> CountAsync(CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         Counts++;
@@ -237,7 +237,7 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
     /// production path cannot disagree about what a block of text says.
     /// </para>
     /// </summary>
-    public Task<Result<SavedTaskDto>> SaveFromTextAsync(
+    public override Task<Result<SaveTaskFromText.Response>> SaveFromTextAsync(
         Guid? id,
         string rawText,
         int order,
@@ -247,19 +247,19 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
         cancellationToken.ThrowIfCancellationRequested();
         Saves.Add(new SaveCall(id, rawText, order));
 
-        if (RefuseWritesWith is { } refusal) return Task.FromResult<Result<SavedTaskDto>>(refusal);
+        if (RefuseWritesWith is { } refusal) return Task.FromResult<Result<SaveTaskFromText.Response>>(refusal);
 
         var parsed = EntryTextParser.Parse(rawText);
 
         if (string.IsNullOrWhiteSpace(parsed.Title))
         {
-            return Task.FromResult<Result<SavedTaskDto>>(
+            return Task.FromResult<Result<SaveTaskFromText.Response>>(
                 Error.Validation("entry.title_required", "An entry needs a title."));
         }
 
         var existing = id is { } known ? _entries.FirstOrDefault(entry => entry.Id == known) : null;
 
-        var saved = new TaskItemDto(
+        var saved = new TaskView(
             existing?.Id ?? id ?? Guid.NewGuid(),
             parsed.Title,
             parsed.Body,
@@ -279,15 +279,15 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
         if (existing is not null) _entries[_entries.IndexOf(existing)] = saved;
         else _entries.Add(saved);
 
-        return Task.FromResult<Result<SavedTaskDto>>(new SavedTaskDto(saved));
+        return Task.FromResult<Result<SaveTaskFromText.Response>>(new SaveTaskFromText.Response(saved));
     }
 
-    public Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw Written(nameof(DeleteAsync));
+    public override Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw Written(nameof(DeleteAsync));
 
-    public Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) =>
+    public override Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) =>
         throw Written(nameof(ReorderAsync));
 
-    public Task<Result<TaskItemDto>> LinkToIssueAsync(
+    public override Task<Result<TaskView>> LinkToIssueAsync(
         Guid id,
         string repoId,
         string externalId,
@@ -297,7 +297,7 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
         cancellationToken.ThrowIfCancellationRequested();
         Links.Add(new LinkCall(id, repoId, externalId, targetType));
 
-        if (RefuseWritesWith is { } refusal) return Task.FromResult<Result<TaskItemDto>>(refusal);
+        if (RefuseWritesWith is { } refusal) return Task.FromResult<Result<TaskView>>(refusal);
 
         var existing = _entries.FirstOrDefault(entry => entry.Id == id);
 
@@ -306,7 +306,7 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
             // The module's own code for a missing entry, so a tool leaning on the
             // port to refuse rather than pre-reading is exercised against the
             // refusal it will actually meet.
-            return Task.FromResult<Result<TaskItemDto>>(
+            return Task.FromResult<Result<TaskView>>(
                 Error.NotFound("entry.not_found", "That entry no longer exists."));
         }
 
@@ -317,11 +317,11 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
 
         _entries[_entries.IndexOf(existing)] = linked;
 
-        return Task.FromResult<Result<TaskItemDto>>(linked);
+        return Task.FromResult<Result<TaskView>>(linked);
     }
 
     /// <summary>No tool unlinks yet, so a call here is a tool writing that should not.</summary>
-    public Task<Result<TaskItemDto>> UnlinkFromIssueAsync(
+    public override Task<Result<TaskView>> UnlinkFromIssueAsync(
         Guid id,
         string repoId,
         string externalId,
@@ -336,18 +336,18 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
     /// against the one it will actually meet. Order is kept and repeats dropped,
     /// as the aggregate does.
     /// </summary>
-    public Task<Result<TaskItemDto>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default)
+    public override Task<Result<TaskView>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         DevbookReferenceWrites.Add(new DevbookReferencesCall(id, [.. references]));
 
-        if (RefuseWritesWith is { } refusal) return Task.FromResult<Result<TaskItemDto>>(refusal);
+        if (RefuseWritesWith is { } refusal) return Task.FromResult<Result<TaskView>>(refusal);
 
         var existing = _entries.FirstOrDefault(entry => entry.Id == id);
 
         if (existing is null)
         {
-            return Task.FromResult<Result<TaskItemDto>>(
+            return Task.FromResult<Result<TaskView>>(
                 Error.NotFound("entry.not_found", "That entry no longer exists."));
         }
 
@@ -357,17 +357,17 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
                 !reference.Split('#')[0].Contains('/', StringComparison.Ordinal)
                 && !reference.Split('#')[0].EndsWith(".md", StringComparison.OrdinalIgnoreCase)) is { } invalid)
         {
-            return Task.FromResult<Result<TaskItemDto>>(
+            return Task.FromResult<Result<TaskView>>(
                 Error.Validation("entry.invalid_devbook_reference", $"'{invalid}' is not a Devbook reference."));
         }
 
         var updated = existing with { DevbookReferences = [.. trimmed.Distinct(StringComparer.Ordinal)] };
         _entries[_entries.IndexOf(existing)] = updated;
 
-        return Task.FromResult<Result<TaskItemDto>>(updated);
+        return Task.FromResult<Result<TaskView>>(updated);
     }
 
-    public Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default)
+    public override Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default)
     {
         cancellationToken.ThrowIfCancellationRequested();
         Usages.Add(new UsageCall(id, action));
@@ -375,16 +375,16 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
         return Task.CompletedTask;
     }
 
-    public Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) =>
+    public override Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) =>
         throw Written(nameof(ReconcileRepositoryIdsAsync));
 
-    public Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) =>
+    public override Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) =>
         throw Written(nameof(RenameRepositoryAsync));
 
-    public Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) =>
+    public override Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) =>
         throw Written(nameof(RefileRepositoryTasksAsync));
 
-    public Task<Result<ImportPlanResultDto>> ImportPlanAsync(
+    public override Task<Result<ImportPlan.Response>> ImportPlanAsync(
         string rawText,
         string? defaultRepo = null,
         IReadOnlyDictionary<string, string>? repoMatches = null,
@@ -394,7 +394,7 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
         CancellationToken cancellationToken = default) => throw Written(nameof(ImportPlanAsync));
 
     private static InvalidOperationException Written(string member) =>
-        new($"An MCP tool called ITaskItems.{member}, which no tool in this assembly may.");
+        new($"An MCP tool called TaskHandlersDouble.{member}, which no tool in this assembly may.");
 
     /// <summary>One save, as it arrived.</summary>
     internal sealed record SaveCall(Guid? Id, string RawText, int Order);
@@ -422,7 +422,7 @@ internal sealed class FakeTaskItems(params TaskItemDto[] entries) : ITaskItems
 /// </summary>
 internal static class Entries
 {
-    internal static TaskItemDto Entry(
+    internal static TaskView Entry(
         string title,
         int order = 0,
         IReadOnlyList<string>? repoIds = null,

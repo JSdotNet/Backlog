@@ -61,7 +61,7 @@ public sealed class ImportPlanRoadmapIntakeTests
         var intake = new RecordingIntake(store);
         var directory = new FakeRepositoryDirectory { FailsWith = "The registry could not be written." };
 
-        var result = await new ImportPlan.Handler(store, directory, intake)
+        var result = await new ImportPlanHandler(store, directory, intake)
             .Handle(new ImportPlan.Command(MixedDocument.Replace("`effort:3`", "`effort:3` `repo:newcomer`", StringComparison.Ordinal)),
                 TestContext.Current.CancellationToken);
 
@@ -165,7 +165,7 @@ public sealed class ImportPlanRoadmapIntakeTests
     {
         var store = new InMemoryTaskRepository();
         var intake = new RecordingIntake(store);
-        var handler = new ImportPlan.Handler(store, new FakeRepositoryDirectory(), intake);
+        var handler = new ImportPlanHandler(store, new FakeRepositoryDirectory(), intake);
 
         var refused = await handler.Handle(
             new ImportPlan.Command("# A prompt\n`prompt` `+myplan` `devbook:#brain:../outside.md`\n"),
@@ -180,7 +180,7 @@ public sealed class ImportPlanRoadmapIntakeTests
             new ImportPlan.Command("# A prompt\n`prompt` `+myplan` `devbook:#brain:projects/sync.md`\n"),
             TestContext.Current.CancellationToken);
 
-        Assert.IsType<Ok<ImportPlanResultDto>>(result.Value);
+        Assert.IsType<Ok<ImportPlan.Response>>(result.Value);
         Assert.Equal(["#brain:projects/sync.md"], Assert.Single(store.Entries.Values).DevbookReferences);
     }
 
@@ -193,7 +193,7 @@ public sealed class ImportPlanRoadmapIntakeTests
         var store = new InMemoryTaskRepository();
         var intake = new RecordingIntake(store);
 
-        var result = await new ImportPlan.Handler(store, new FakeRepositoryDirectory(), intake)
+        var result = await new ImportPlanHandler(store, new FakeRepositoryDirectory(), intake)
             .Handle(new ImportPlan.Command("# The plan\n`plan` `+myplan` `devbook:#brain:../outside.md`\n\n# A prompt\n`prompt` `+myplan`\n"),
                 TestContext.Current.CancellationToken);
 
@@ -398,7 +398,7 @@ public sealed class ImportPlanRoadmapIntakeTests
         var result = await Import(store, MixedDocument, intake: null);
 
         Assert.Equal(2, result.Created);
-        Assert.Equal(ImportPlan.Handler.RoadmapUnavailable, result.Roadmap!.Refusal);
+        Assert.Equal(ImportPlanHandler.RoadmapUnavailable, result.Roadmap!.Refusal);
     }
 
     [Theory]
@@ -406,7 +406,7 @@ public sealed class ImportPlanRoadmapIntakeTests
     [InlineData("+docs_refresh", "Docs refresh")]
     [InlineData("+x", "X")]
     public void A_made_up_title_reads_from_the_tag(string tag, string title) =>
-        Assert.Equal(title, ImportPlan.Handler.TitleFromTag(tag));
+        Assert.Equal(title, ImportPlanHandler.TitleFromTag(tag));
 
     [Fact]
     public void The_preview_counts_roadmap_items_and_tasks()
@@ -425,16 +425,16 @@ public sealed class ImportPlanRoadmapIntakeTests
         Assert.Equal(new ImportPlanPreview(2, 3, false), ImportPlanPreview.Of(tasks, layOutOnRoadmap: true));
     }
 
-    private static async Task<ImportPlanResultDto> Import(
+    private static async Task<ImportPlan.Response> Import(
         InMemoryTaskRepository store,
         string rawText,
         IRoadmapPlanIntake? intake,
         bool layOut = false)
     {
-        var handler = new ImportPlan.Handler(store, new FakeRepositoryDirectory(), intake);
+        var handler = new ImportPlanHandler(store, new FakeRepositoryDirectory(), intake);
         var result = await handler.Handle(new ImportPlan.Command(rawText, LayOutOnRoadmap: layOut));
 
-        var ok = Assert.IsType<Ok<ImportPlanResultDto>>(result.Value);
+        var ok = Assert.IsType<Ok<ImportPlan.Response>>(result.Value);
         return ok.Value;
     }
 

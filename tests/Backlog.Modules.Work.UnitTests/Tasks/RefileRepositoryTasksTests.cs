@@ -204,11 +204,11 @@ public sealed class RefileRepositoryTasksTests
     {
         var result = await Handler(store).Handle(command, TestContext.Current.CancellationToken);
 
-        var ok = Assert.IsType<Ok<int>>(result.Value);
-        return ok.Value;
+        var ok = Assert.IsType<Ok<RefileRepositoryTasks.Response>>(result.Value);
+        return ok.Value.Changed;
     }
 
-    private static RefileRepositoryTasks.Handler Handler(InMemoryTaskRepository store) =>
+    private static RefileRepositoryTasksHandler Handler(InMemoryTaskRepository store) =>
         new(store, new LinkedTasks.ManualTimeProvider(Now));
 
     private static TaskItem Entry(IEnumerable<string> repoIds, EntryStatus status = EntryStatus.Ready)

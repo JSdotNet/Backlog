@@ -249,11 +249,11 @@ public class ReconcileRepositoryIdsTests
 
     private static async Task<int> Reconcile(InMemoryTaskRepository store, FakeRepositoryDirectory directory)
     {
-        var result = await new ReconcileRepositoryIds.Handler(store, directory)
+        var result = await new ReconcileRepositoryIdsHandler(store, directory)
             .Handle(new ReconcileRepositoryIds.Command());
 
-        var ok = Assert.IsType<Ok<int>>(result.Value);
-        return ok.Value;
+        var ok = Assert.IsType<Ok<ReconcileRepositoryIds.Response>>(result.Value);
+        return ok.Value.Changed;
     }
 
     private static InMemoryTaskRepository StoreWith(IEnumerable<string> repoIds)

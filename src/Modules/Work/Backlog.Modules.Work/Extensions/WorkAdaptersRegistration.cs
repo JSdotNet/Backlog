@@ -3,11 +3,13 @@ using Backlog.Modules.Repositories.Abstractions;
 using Backlog.Modules.Repositories.Abstractions.Services;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.FileSystem;
 using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Tasks;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
@@ -20,7 +22,7 @@ namespace Backlog.Modules.Work.Extensions;
 /// <see cref="ILinkedSessionStates"/> and <see cref="IEntrySessionRequests"/>.
 /// <para>
 /// One place both hosts call, so lifetimes cannot drift. The rollup is <c>Scoped</c>
-/// because it captures the scoped <see cref="IRoadmapPlanning"/> and <see cref="ITaskItems"/>.
+/// because it captures the scoped <see cref="IRoadmapPlanning"/> and the <c>ListTasks</c> handler.
 /// </para>
 /// </summary>
 public static class WorkAdaptersRegistration
@@ -38,8 +40,8 @@ public static class WorkAdaptersRegistration
         ArgumentNullException.ThrowIfNull(services);
 
         // The rollup also captures the storage root, read per call rather than
-        // pinned, so it stays a factory — but a scoped one, resolving its scoped
-        // ITaskItems from the same scope the request runs in, per call: the backlog's
+        // pinned, so it stays a factory — but a scoped one, resolving the scoped
+        // ListTasks handler from the same scope the request runs in, per call: the backlog's
         // plan import reaches the roadmap importer, which gathers through this, so
         // taking the backlog in the constructor deadlocks the scope, as for the
         // finished work AddWorkJoins registers. The session source is optional: it dates work its entry
@@ -51,7 +53,7 @@ public static class WorkAdaptersRegistration
         services.TryAddSingleton<IRoadmapBrainNotes, NoRoadmapBrainNotes>();
         services.AddScoped<IRoadmapItemRollup>(sp =>
             new RoadmapItemRollupService(
-                () => sp.GetRequiredService<ITaskItems>(),
+                () => sp.GetRequiredService<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>(),
                 () => sp.GetRequiredService<WorkspaceSettingsStore>().RootDirectory,
                 sp.GetService<IAgentSessionSource>(),
                 sp.GetService<TimeProvider>(),
@@ -144,7 +146,7 @@ public static class WorkAdaptersRegistration
                 var scope = sp.GetRequiredService<IServiceScopeFactory>().CreateAsyncScope();
                 await using var disposing = scope.ConfigureAwait(false);
 
-                return await scope.ServiceProvider.GetRequiredService<ITaskItems>().ListAsync(cancellationToken).ConfigureAwait(false);
+                return await scope.ServiceProvider.GetRequiredService<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>().Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false);
             },
             sp.GetService<ITaskChangeSignal>(),
             sp.GetService<IAppFeatureSettings>(),

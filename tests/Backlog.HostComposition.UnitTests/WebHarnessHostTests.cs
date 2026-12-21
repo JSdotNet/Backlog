@@ -605,8 +605,8 @@ public class WebHarnessHostTests
         Assert.Same(
             services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarEvents>(),
             second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarEvents>());
-        // The Tasks layer's port over Tasks' ITaskItems, and its layer, one of each per
-        // window, as ITaskItems is (local ADR 0099 §2).
+        // The Tasks layer's port over Tasks' TaskHandlersDouble, and its layer, one of each per
+        // window, as TaskHandlersDouble is (local ADR 0099 §2).
         Assert.IsType<Backlog.Modules.Calendar.Adapters.FileSystem.TasksCalendarTasks>(
             services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarTasks>());
         Assert.NotSame(

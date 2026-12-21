@@ -1,6 +1,8 @@
 using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Services;
+using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Work.Extensions;
@@ -14,7 +16,7 @@ namespace Backlog.Modules.Work.Extensions;
 /// (<see cref="IRoadmapCompletedWork"/>), and the task writes the plan hears
 /// (<see cref="IRoadmapWorkChanges"/>). Call after <c>AddTasksModule</c> and <c>AddRoadmapModule</c>.
 /// </summary>
-/// <remarks>Scoped: each captures the scoped <see cref="IRoadmapPlanning"/> or <see cref="ITaskItems"/>.</remarks>
+/// <remarks>Scoped: each captures the scoped <see cref="IRoadmapPlanning"/> or the <c>ListTasks</c> handler.</remarks>
 public static class WorkModuleRegistration
 {
     public static IServiceCollection AddWorkJoins(this IServiceCollection services)
@@ -40,18 +42,18 @@ public static class WorkModuleRegistration
                 sp.GetService<IPlanSessionRequests>()));
 
         // The shelf of plans not yet on the roadmap reads the backlog, so it is scoped
-        // for the same reason: ITaskItems is.
+        // for the same reason: the ListTasks handler is.
         services.AddScoped<IImportedPlanSource, ImportedPlanSource>();
 
         // The finished work a measured pace is counted from, read from the backlog —
-        // scoped because ITaskItems is, and resolving it per call because the backlog's
+        // scoped because the ListTasks handler is, and resolving it per call because the backlog's
         // plan import reaches the roadmap importer, which reaches the pace, which
         // reaches this: taken in the constructor, that loop deadlocks the scope. The
         // repository directory, which turns a task's repository ids into the aliases a
         // pace is kept under, is resolved per call for the same reason.
         services.AddScoped<IRoadmapCompletedWork>(sp =>
             new RoadmapCompletedWork(
-                () => sp.GetRequiredService<ITaskItems>(),
+                () => sp.GetRequiredService<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>(),
                 () => sp.GetRequiredService<IRepositoryDirectory>()));
 
         // A singleton: it holds only the task signal, itself a singleton, and a write in

@@ -177,7 +177,7 @@ public sealed class SqliteRevisionsTests : IDisposable
 
         using (ChangeContext.Begin(ChangeActor.Agent, "copying"))
         {
-            await new RecordTaskUsage.Handler(repository)
+            await new RecordTaskUsageHandler(repository)
                 .Handle(new RecordTaskUsage.Command(task.Id, "copied"), Token);
         }
 

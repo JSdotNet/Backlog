@@ -259,7 +259,7 @@ public sealed partial class LinkedTaskSyncWorker : ILinkedTaskSync, IDisposable
             await using (scope.ConfigureAwait(false))
             {
                 var handler = scope.ServiceProvider
-                    .GetRequiredService<ICommandHandler<SyncLinkedTasks.Command, Result<LinkedTaskSyncSummary>>>();
+                    .GetRequiredService<ICommandHandler<SyncLinkedTasks.Command, Result<SyncLinkedTasks.Response>>>();
 
                 var result = await handler
                     .Handle(new SyncLinkedTasks.Command(connectorId, target), _stopping)
@@ -267,7 +267,7 @@ public sealed partial class LinkedTaskSyncWorker : ILinkedTaskSync, IDisposable
 
                 return result switch
                 {
-                    Ok<LinkedTaskSyncSummary>(var summary) => Synced(summary),
+                    Ok<SyncLinkedTasks.Response>(var summary) => Synced(summary),
                     Failure { Error: var error } => NotSynced(error),
                 };
             }
@@ -283,7 +283,7 @@ public sealed partial class LinkedTaskSyncWorker : ILinkedTaskSync, IDisposable
             return new LinkedTaskSyncOutcome(false, $"The sync of {target} did not finish. Try again.", "linked_tasks.sync_threw");
         }
 
-        LinkedTaskSyncOutcome Synced(LinkedTaskSyncSummary summary)
+        LinkedTaskSyncOutcome Synced(SyncLinkedTasks.Response summary)
         {
             // Information, not Debug: the Aspire dashboard shows nothing below
             // it, and a sync that worked must leave a trace there too.
@@ -300,7 +300,7 @@ public sealed partial class LinkedTaskSyncWorker : ILinkedTaskSync, IDisposable
 
     /// <summary>What a sync did, in words: the counts that moved something, or that
     /// nothing did.</summary>
-    private static string Describe(LinkedTaskSyncSummary summary)
+    private static string Describe(SyncLinkedTasks.Response summary)
     {
         var parts = new List<string>(4);
         if (summary.Created > 0) parts.Add($"{summary.Created} new");

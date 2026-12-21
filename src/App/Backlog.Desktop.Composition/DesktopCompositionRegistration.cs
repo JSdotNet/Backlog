@@ -291,7 +291,7 @@ public static partial class DesktopCompositionRegistration
         // context's published surface. Scoped where they capture a module service.
         services.AddWorkAdapters();
 
-        // The Calendar's Tasks layer over Work's published ITaskItems (local ADR 0099 §2), its
+        // The Calendar's Tasks layer over Work's published task queries (local ADR 0099 §2), its
         // Plans layer and working week, answered over Work's plan ports, and its Events layer
         // over Events' read contract, offering nothing while the `events` area is off; after
         // the Roadmap module and its adapters, whose ports these resolve. Each resolves its
@@ -548,6 +548,8 @@ public static partial class DesktopCompositionRegistration
         // One window's state, and what reads it. The panes' state captures the
         // modules' scoped services; see WindowStateLifetime for why that makes it
         // scoped, one per window, in both heads.
+        // The Tasks handlers it sends its commands and queries to, resolved with it.
+        services.Add(new ServiceDescriptor(typeof(TasksDesktopHandlers), typeof(TasksDesktopHandlers), options.WindowStateLifetime));
         services.Add(new ServiceDescriptor(typeof(TasksDesktopState), typeof(TasksDesktopState), options.WindowStateLifetime));
         // Which task a session or a pull request belongs to, asked of Tasks over this
         // window's rows (local ADR 0102, V8): the window's state answers the candidates,

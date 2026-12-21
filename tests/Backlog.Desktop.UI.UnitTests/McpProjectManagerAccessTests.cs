@@ -362,7 +362,7 @@ public sealed class McpProjectManagerAccessTests : IDisposable
     private static readonly NotificationView TheirQuestion = Question(new NotificationSubject("sessions", "session", TheirSession));
     private static readonly NotificationView GateQuestion = Question(new NotificationSubject("sessions", "run", "run-stated"));
 
-    private static McpRepositoryReach Reach(IHeldQuestions? held = null) => new(
+    private static McpRepositoryReach Reach(IHeldQuestions? held = null) => Reach(
         new ListedTaskItems(
         [
             Entry(MyEntry, ["+mine", "+mixed"], Mine),
@@ -370,6 +370,11 @@ public sealed class McpProjectManagerAccessTests : IDisposable
             Entry(TheirEntry, ["+mixed"], Theirs),
             Entry(UnfiledEntry, ["+nobody"]),
         ]),
+        held);
+
+    private static McpRepositoryReach Reach(ListedTaskItems tasks, IHeldQuestions? held) => new(
+        tasks,
+        tasks,
         new StubSessionSource(Session(MySession, resolved: Mine), Session(TheirSession, recorded: Theirs)),
         new ListedRuns([Run("run-stated", Mine), Run("run-in-my-session", null, MySession), Run("run-theirs", Theirs), Run("run-nowhere", null)]),
         new ListedCentre([MyQuestion, TheirQuestion, GateQuestion]),
@@ -377,6 +382,7 @@ public sealed class McpProjectManagerAccessTests : IDisposable
         held);
 
     private static McpRepositoryReach WorktreeReach() => new(
+        null,
         null,
         new StubSessionSource(
             SessionIn(MySession, @"D:\worktrees\my-session-only", Mine),
@@ -439,7 +445,7 @@ public sealed class McpProjectManagerAccessTests : IDisposable
     private static Dictionary<string, JsonElement> Args(params (string Name, string Value)[] values) =>
         values.ToDictionary(value => value.Name, value => JsonSerializer.SerializeToElement(value.Value));
 
-    private static TaskItemDto Entry(Guid id, string[] tags, params string[] repoIds) =>
+    private static TaskView Entry(Guid id, string[] tags, params string[] repoIds) =>
         new(id, "An entry", string.Empty, EntryType.Task, Priority.Medium, EntryStatus.Ready, null, tags, 0, 0, 0, [], RepoIds: repoIds);
 
     private static AgentSession Session(string id, string? recorded = null, string? resolved = null) =>
@@ -495,30 +501,30 @@ public sealed class McpProjectManagerAccessTests : IDisposable
 
     /// <summary>The backlog as a list; every write refused.</summary>
     // Differs from RecordingTaskItems: answers a fixed list of filed entries and refuses every write.
-    private sealed class ListedTaskItems(IReadOnlyList<TaskItemDto> tasks) : ITaskItems
+    private sealed class ListedTaskItems(IReadOnlyList<TaskView> tasks) : TaskHandlersDouble
     {
-        public Task<IReadOnlyList<TaskItemDto>> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult(tasks);
+        public override Task<IReadOnlyList<TaskView>> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult(tasks);
 
-        public Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<SavedTaskDto>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result<SaveTaskFromText.Response>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<TaskItemDto>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result<TaskView>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<TaskItemDto>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result<TaskView>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<TaskItemDto>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result<TaskView>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<ImportPlanResultDto>> ImportPlanAsync(string rawText, string? defaultRepo = null, IReadOnlyDictionary<string, string>? repoMatches = null, string? sourceInboxId = null, IReadOnlyDictionary<string, string>? sourceInboxIds = null, bool layOutOnRoadmap = false, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result<ImportPlan.Response>> ImportPlanAsync(string rawText, string? defaultRepo = null, IReadOnlyDictionary<string, string>? repoMatches = null, string? sourceInboxId = null, IReadOnlyDictionary<string, string>? sourceInboxIds = null, bool layOutOnRoadmap = false, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 }

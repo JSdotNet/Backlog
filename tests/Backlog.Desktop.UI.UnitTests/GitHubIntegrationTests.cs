@@ -551,7 +551,7 @@ public sealed class GitHubLinkTests
         Assert.Equal(42, TasksIssues.FindLink(pushedThenMerged)!.IssueNumber);
     }
 
-    private static TaskItemDto Entry(params EntryProjectionDto[] projections) => new(
+    private static TaskView Entry(params EntryProjectionDto[] projections) => new(
         Guid.NewGuid(),
         "Add GitHub support",
         string.Empty,

@@ -1,6 +1,7 @@
 using Backlog.Modules.Factory.Sequencing;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Factory.Adapters.Work;
@@ -21,15 +22,24 @@ public sealed class WorkEntryStatus(IServiceScopeFactory scopes) : IEntryStatusM
 
         await using (scope.ConfigureAwait(false))
         {
-            if (scope.ServiceProvider.GetService<ITaskItems>() is not { } entries) return "This host composed no Tasks.";
+            if (scope.ServiceProvider.GetService<IQueryHandler<GetTask.Query, TaskView?>>() is not { } get
+                || scope.ServiceProvider.GetService<ICommandHandler<ChangeTaskStatus.Command, Result<ChangeTaskStatus.Response>>>() is not { } changeStatus)
+            {
+                return "This host composed no Tasks.";
+            }
 
-            return await MoveAsync(entries, entryId, status, cancellationToken).ConfigureAwait(false);
+            return await MoveAsync(get, changeStatus, entryId, status, cancellationToken).ConfigureAwait(false);
         }
     }
 
     /// <summary>Moves <paramref name="entryId"/> to <paramref name="status"/> through
-    /// <paramref name="entries"/>; the refusal, or null once it holds the status.</summary>
-    internal static async Task<string?> MoveAsync(ITaskItems entries, Guid entryId, string status, CancellationToken cancellationToken)
+    /// <paramref name="changeStatus"/>; the refusal, or null once it holds the status.</summary>
+    internal static async Task<string?> MoveAsync(
+        IQueryHandler<GetTask.Query, TaskView?> get,
+        ICommandHandler<ChangeTaskStatus.Command, Result<ChangeTaskStatus.Response>> changeStatus,
+        Guid entryId,
+        string status,
+        CancellationToken cancellationToken)
     {
         EntryStatus target;
         try
@@ -41,18 +51,18 @@ public sealed class WorkEntryStatus(IServiceScopeFactory scopes) : IEntryStatusM
             return $"'{status}' is not a status.";
         }
 
-        if (await entries.GetAsync(entryId, cancellationToken).ConfigureAwait(false) is not { } entry)
+        if (await get.Handle(new GetTask.Query(entryId), cancellationToken).ConfigureAwait(false) is not { } entry)
         {
             return $"No entry {entryId:D}.";
         }
 
         if (entry.Status == target) return null;
 
-        var moved = await entries.ChangeStatusAsync(entry.Id, target, cancellationToken: cancellationToken).ConfigureAwait(false);
+        var moved = await changeStatus.Handle(new ChangeTaskStatus.Command(entry.Id, target), cancellationToken).ConfigureAwait(false);
 
         return moved switch
         {
-            Ok<Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects.TaskItemDto> => null,
+            Ok<ChangeTaskStatus.Response> => null,
             Failure { Error: var error } => error.Message,
         };
     }

@@ -23,7 +23,7 @@ namespace Backlog.Modules.Work.UI.UnitTests;
 /// Both hosts compose the roadmap/backlog use cases and the adapters that answer
 /// what Roadmap asks of the world outside it. The two cross-context ones capture
 /// services the modules register as
-/// <c>Scoped</c> (<see cref="IRoadmapPlanning"/> and <see cref="ITaskItems"/>), so a
+/// <c>Scoped</c> (<see cref="IRoadmapPlanning"/> and the Tasks handlers), so a
 /// captive dependency — a singleton over a scoped service — makes the whole app
 /// return HTTP 500 on the first render, even though every use-case unit test still
 /// passes.
@@ -226,11 +226,11 @@ public sealed class RoadmapCrossContextAdapterScopeTests : IDisposable
         {
             using var scope = provider.CreateScope();
 
-            if (backlogFirst) Assert.NotNull(scope.ServiceProvider.GetRequiredService<ITaskItems>());
+            if (backlogFirst) Assert.NotNull(scope.ServiceProvider.GetRequiredService<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>());
 
             var pace = scope.ServiceProvider.GetRequiredService<IPlanningPace>();
             Assert.NotNull(scope.ServiceProvider.GetRequiredService<IPlanningVelocity>());
-            Assert.NotNull(scope.ServiceProvider.GetRequiredService<ITaskItems>());
+            Assert.NotNull(scope.ServiceProvider.GetRequiredService<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>());
 
             // The importer gathers the plan's work through the rollup, which reads the
             // backlog: the same loop again, closed at the rollup.

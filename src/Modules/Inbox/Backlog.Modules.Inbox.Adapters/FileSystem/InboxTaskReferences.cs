@@ -5,21 +5,22 @@ using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Inbox.Adapters.FileSystem;
 
 /// <summary>
-/// Answers the Inbox's <see cref="IInboxTaskReferences"/> port over Work's published <see cref="ITaskItems"/>: each task
+/// Answers the Inbox's <see cref="IInboxTaskReferences"/> port over Work's published <c>ListTasks</c> handler: each task
 /// by what an item's text could name it with, and where it came from. An <c>issue</c> or <c>pull-request</c> projection
 /// on an <c>owner/name</c> repository becomes its GitHub link; a session projection is left out. The source link is the
 /// <c>Source:</c> line <see cref="InboxBacklogTarget.Compose"/> writes; a source id that is no guid (the sync service's
 /// <c>desktop</c>) names no item. The two reads differ as the port says.
 /// </summary>
-internal sealed partial class InboxTaskReferences(ITaskItems tasks) : IInboxTaskReferences
+internal sealed partial class InboxTaskReferences(IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>> tasks) : IInboxTaskReferences
 {
     public async Task<IReadOnlyList<InboxTaskReferenceDto>> OpenTasksAsync(CancellationToken cancellationToken = default)
     {
-        var entries = await tasks.ListAsync(cancellationToken).ConfigureAwait(false);
+        var entries = await tasks.Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false);
 
         return [.. entries
             .Where(entry => entry.Status is not (EntryStatus.Done or EntryStatus.Archived))
@@ -28,14 +29,14 @@ internal sealed partial class InboxTaskReferences(ITaskItems tasks) : IInboxTask
 
     public async Task<IReadOnlyList<InboxTaskReferenceDto>> AllTasksAsync(CancellationToken cancellationToken = default)
     {
-        var entries = await tasks.ListAsync(cancellationToken).ConfigureAwait(false);
+        var entries = await tasks.Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false);
 
         return [.. entries
             .Where(entry => entry.Status is not EntryStatus.Archived)
             .Select(Reference)];
     }
 
-    private static InboxTaskReferenceDto Reference(TaskItemDto entry)
+    private static InboxTaskReferenceDto Reference(TaskView entry)
     {
         var issues = Numbered(entry, EntryProjectionDto.IssueTargetType);
         var pulls = Numbered(entry, EntryProjectionDto.PullRequestTargetType);
@@ -77,7 +78,7 @@ internal sealed partial class InboxTaskReferences(ITaskItems tasks) : IInboxTask
     /// with the number they carry — a projection whose repository is not
     /// <c>owner/name</c>, or whose id is not a number, is not one a link can be
     /// made of, and is left out rather than drawn as a link to nowhere.</summary>
-    private static List<InboxIssueReferenceDto> Numbered(TaskItemDto entry, string targetType) =>
+    private static List<InboxIssueReferenceDto> Numbered(TaskView entry, string targetType) =>
         [.. entry.Projections
             .Where(projection => string.Equals(projection.TargetType, targetType, StringComparison.OrdinalIgnoreCase)
                 && projection.RepoId.Split('/').Length == 2)

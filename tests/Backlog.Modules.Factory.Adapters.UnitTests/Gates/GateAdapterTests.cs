@@ -26,7 +26,7 @@ public sealed class GateAdapterTests
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    private static TaskItemDto Task(Guid id, string title, EntryStatus status, IReadOnlyList<string>? dependsOn = null, string? importItemId = null) =>
+    private static TaskView Task(Guid id, string title, EntryStatus status, IReadOnlyList<string>? dependsOn = null, string? importItemId = null) =>
         new(id, title, string.Empty, EntryType.Prompt, Priority.Medium, status, null, ["factory-configuration"], 0, 0, 0, [],
             DependsOn: dependsOn, ImportPlanId: "factory-configuration", ImportItemId: importItemId);
 

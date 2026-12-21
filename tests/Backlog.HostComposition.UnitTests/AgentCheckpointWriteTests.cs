@@ -1,6 +1,7 @@
 extern alias DesktopHarness;
 
 using Backlog.Infrastructure.FileSystem;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel;
@@ -34,8 +35,8 @@ public sealed class AgentCheckpointWriteTests
         await using var harness = new FullDiskHarness(log);
         using var client = harness.CreateClient();
         using var scope = harness.Services.CreateScope();
-        var tasks = scope.ServiceProvider.GetRequiredService<ITaskItems>();
-        var created = Assert.IsType<Ok<SavedTaskDto>>((await tasks.SaveFromTextAsync(null, "# Shared\n`task`\n", 0, cancellationToken: Ct)).Value).Value;
+        var tasks = new ModuleTasks(scope.ServiceProvider);
+        var created = Assert.IsType<Ok<SaveTaskFromText.Response>>((await tasks.SaveFromTextAsync(null, "# Shared\n`task`\n", 0, cancellationToken: Ct)).Value).Value;
         Assert.Empty(harness.Services.GetRequiredService<AgentCheckpoints>().List());
 
         // When the write runs

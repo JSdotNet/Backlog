@@ -234,7 +234,7 @@ public sealed class SyncLinkedTasksTests
         var task = Assert.Single(_tasks.Entries.Values);
         Assert.Empty(task.SubItems);
 
-        var raw = EntryTextParser.ToRawText(task.ToDto());
+        var raw = EntryTextParser.ToRawText(task.ToView());
         Assert.Single(EntryTextParser.SplitSegments(raw));
         Assert.Equal(0, EntryTextParser.CountSubItems(raw));
 
@@ -1864,15 +1864,15 @@ public sealed class SyncLinkedTasksTests
         FakeRepositoryDirectory? repositories = null) =>
         new([_connector], tasks ?? _tasks, targets ?? _targets, _time, repositories);
 
-    private async Task<LinkedTaskSyncSummary> SyncAsync(
+    private async Task<SyncLinkedTasks.Response> SyncAsync(
         InMemoryTaskRepository? tasks = null,
         InMemoryConnectedTargets? targets = null,
         FakeRepositoryDirectory? repositories = null)
     {
-        Result<LinkedTaskSyncSummary> result = await Handler(tasks, targets, repositories)
+        Result<SyncLinkedTasks.Response> result = await Handler(tasks, targets, repositories)
             .Handle(new SyncLinkedTasks.Command(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
 
-        var ok = Assert.IsType<Ok<LinkedTaskSyncSummary>>(result.Value);
+        var ok = Assert.IsType<Ok<SyncLinkedTasks.Response>>(result.Value);
         return ok.Value;
     }
 

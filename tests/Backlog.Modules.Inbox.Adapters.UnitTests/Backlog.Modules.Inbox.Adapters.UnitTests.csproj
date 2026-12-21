@@ -22,6 +22,8 @@
        from tests/Directory.Build.props: a double that implements a product
        interface only compiles in a project that references it. -->
   <ItemGroup>
+    <Compile Include="..\Shared\TestDoubles\TaskHandlersDouble.cs" Link="Shared\TestDoubles\TaskHandlersDouble.cs" />
+    <Compile Include="..\Shared\TestDoubles\ModuleTasks.cs" Link="Shared\TestDoubles\ModuleTasks.cs" />
     <Compile Include="..\Shared\TestDoubles\RecordingTaskItems.cs" Link="Shared\TestDoubles\RecordingTaskItems.cs" />
   </ItemGroup>
 

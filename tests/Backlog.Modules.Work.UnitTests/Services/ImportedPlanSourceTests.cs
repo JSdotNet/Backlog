@@ -13,7 +13,7 @@ namespace Backlog.Modules.Work.UnitTests.Services;
 /// </summary>
 public class ImportedPlanSourceTests
 {
-    private static TaskItemDto Entry(string? planId, int? effort, params string[] repoIds) =>
+    private static TaskView Entry(string? planId, int? effort, params string[] repoIds) =>
         new(
             Guid.NewGuid(),
             "Step",

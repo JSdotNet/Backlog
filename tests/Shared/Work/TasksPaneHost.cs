@@ -195,13 +195,13 @@ internal sealed partial class TasksPaneHost : IDisposable
     /// <summary>The module's use cases over this host's folder, composed apart from
     /// the pane's own — what the MCP server's tools or a sync pull write through, as
     /// far as the pane can tell. A write through these is never the pane's own.</summary>
-    public ITaskItems EntriesElsewhere() =>
+    public ModuleTasks EntriesElsewhere() =>
         TasksTestHost.EntriesFor(new WorkspaceSettingsStore(StorageRoot, Path.Combine(StorageRoot, "elsewhere.json")));
 
     /// <summary>As <see cref="EntriesElsewhere()"/>, raising <paramref name="changes"/> on
     /// every write: the process-wide signal an MCP write or another window's save is
     /// heard through. Hand it the one this host's state was composed over.</summary>
-    public ITaskItems EntriesElsewhere(ITaskChangeSignal changes) =>
+    public ModuleTasks EntriesElsewhere(ITaskChangeSignal changes) =>
         TasksTestHost.EntriesFor(TasksTestHost.RepositoryFor(
             new WorkspaceSettingsStore(StorageRoot, Path.Combine(StorageRoot, "elsewhere.json")), changes));
 

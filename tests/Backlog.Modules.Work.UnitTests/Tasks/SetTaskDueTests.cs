@@ -26,8 +26,8 @@ public sealed class SetTaskDueTests
 
         var result = await Handle(store, entry.Id, Monday);
 
-        var ok = Assert.IsType<Ok<TaskItemDto>>(result.Value);
-        Assert.Equal(Monday, ok.Value.DueOn);
+        var ok = Assert.IsType<Ok<SetTaskDue.Response>>(result.Value);
+        Assert.Equal(Monday, ok.Value.Entry.DueOn);
         Assert.Equal(Monday, store.Entries[entry.Id].DueOn);
         Assert.Equal(1, store.Writes);
     }
@@ -42,8 +42,8 @@ public sealed class SetTaskDueTests
 
         var result = await Handle(store, entry.Id, null);
 
-        var ok = Assert.IsType<Ok<TaskItemDto>>(result.Value);
-        Assert.Null(ok.Value.DueOn);
+        var ok = Assert.IsType<Ok<SetTaskDue.Response>>(result.Value);
+        Assert.Null(ok.Value.Entry.DueOn);
         Assert.Null(store.Entries[entry.Id].DueOn);
     }
 
@@ -72,11 +72,11 @@ public sealed class SetTaskDueTests
         entry.SetPlannedHours([PlannedHoursBlock.Create(Monday, 3m)]);
         entry.SetDevbookReferences([".devbook/domain/calendar/context.md"]);
         await store.SaveAsync(entry, TestContext.Current.CancellationToken);
-        var before = entry.ToDto();
+        var before = entry.ToView();
 
         var result = await Handle(store, entry.Id, Monday.AddDays(3));
 
-        Assert.Equal(before with { DueOn = Monday.AddDays(3) }, Assert.IsType<Ok<TaskItemDto>>(result.Value).Value, new SameEntry());
+        Assert.Equal(before with { DueOn = Monday.AddDays(3) }, Assert.IsType<Ok<SetTaskDue.Response>>(result.Value).Value.Entry, new SameEntry());
     }
 
     /// <summary>A host or a double that keeps no due-date command still composes, and
@@ -84,7 +84,7 @@ public sealed class SetTaskDueTests
     [Fact]
     public async Task A_port_with_no_due_date_command_refuses_without_throwing()
     {
-        ITaskItems port = new ListOnlyTaskItems();
+        TaskHandlersDouble port = new ListOnlyTaskItems();
 
         var result = await port.SetDueAsync(Guid.NewGuid(), Monday, TestContext.Current.CancellationToken);
 
@@ -92,15 +92,15 @@ public sealed class SetTaskDueTests
         Assert.Equal("entry.due_unavailable", error.Code);
     }
 
-    private static Task<Result<TaskItemDto>> Handle(InMemoryTaskRepository store, Guid id, DateOnly? dueOn) =>
-        new SetTaskDue.Handler(store)
+    private static Task<Result<SetTaskDue.Response>> Handle(InMemoryTaskRepository store, Guid id, DateOnly? dueOn) =>
+        new SetTaskDueHandler(store)
             .Handle(new SetTaskDue.Command(id, dueOn), TestContext.Current.CancellationToken);
 
     /// <summary>Record equality compares the list members by reference, so the lists are
     /// compared by their items here.</summary>
-    private sealed class SameEntry : IEqualityComparer<TaskItemDto>
+    private sealed class SameEntry : IEqualityComparer<TaskView>
     {
-        public bool Equals(TaskItemDto? x, TaskItemDto? y) =>
+        public bool Equals(TaskView? x, TaskView? y) =>
             x is not null && y is not null
             && x.Title == y.Title
             && x.Body == y.Body
@@ -113,41 +113,41 @@ public sealed class SetTaskDueTests
             && x.DevbookReferences.SequenceEqual(y.DevbookReferences)
             && x.Tags.SequenceEqual(y.Tags);
 
-        public int GetHashCode(TaskItemDto obj) => obj.Id.GetHashCode();
+        public int GetHashCode(TaskView obj) => obj.Id.GetHashCode();
     }
 
     // Differs from RecordingTaskItems: answers an empty list and throws on every write.
-    private sealed class ListOnlyTaskItems : ITaskItems
+    private sealed class ListOnlyTaskItems : TaskHandlersDouble
     {
-        public Task<IReadOnlyList<TaskItemDto>> ListAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<TaskItemDto>>([]);
+        public override Task<IReadOnlyList<TaskView>> ListAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<TaskView>>([]);
 
-        public Task<Result<SavedTaskDto>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default) =>
+        public override Task<Result<SaveTaskFromText.Response>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<TaskItemDto>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result<TaskItemDto>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result<TaskItemDto>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) =>
+        public override Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result<ImportPlanResultDto>> ImportPlanAsync(
+        public override Task<Result<ImportPlan.Response>> ImportPlanAsync(
             string rawText,
             string? defaultRepo = null,
             IReadOnlyDictionary<string, string>? repoMatches = null,

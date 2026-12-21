@@ -116,14 +116,6 @@
     <Compile Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\UserDpapi.cs" Link="SpecManager\UserDpapi.cs" />
   </ItemGroup>
 
-  <!-- The validation source generator builds the metadata of the [ValidatableType] commands
-       the handler pipeline validates, which AddTasksModule() registers (local ADR 0085 §12).
-       JSdotNet.Validation, for the RuleAdapter a command's [Rule<T>] asks through. -->
-  <ItemGroup>
-    <PackageReference Include="JSdotNet.Validation" />
-    <PackageReference Include="Microsoft.Extensions.Validation" />
-  </ItemGroup>
-
   <ItemGroup>
     <!-- The plan's invariants — acyclicity above all — and the task aggregate are
          worth testing directly rather than only through a handler. -->

@@ -35,7 +35,7 @@ public static class InsightsAdaptersRegistration
         services.AddSingleton<IAssistantSessionSource, AgentSessionAssistantSessionSource>();
         services.AddSingleton<IAssistantActivitySource, AgentActivityAssistantActivitySource>();
 
-        // Scoped, unlike the two above: the backlog port it reads (ITaskItems) is scoped,
+        // Scoped, unlike the two above: the backlog handler it reads (ListTasks) is scoped,
         // and a singleton holding it would be the captive dependency the roadmap's
         // adapters are scoped to avoid.
         services.AddScoped<ICompletedTaskSource, TaskItemsCompletedTaskSource>();

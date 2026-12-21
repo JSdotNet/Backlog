@@ -761,7 +761,7 @@ public sealed class EntryWorkLinksTests
         Assert.Empty(pane.FindAll("[data-testid='row-work-links']"));
     }
 
-    private static TaskItemDto Dto(params EntryProjectionDto[] projections) => new(
+    private static TaskView Dto(params EntryProjectionDto[] projections) => new(
         Guid.NewGuid(),
         "Record the adoption decision",
         string.Empty,

@@ -111,7 +111,7 @@ public class AttachmentTests
         var entry = new TaskItem("Review the panel", string.Empty, EntryType.Task);
         entry.SetAttachment(new Attachment("D:/reviews/panel-review"));
 
-        var dto = new TaskItemDto(
+        var dto = new TaskView(
             entry.Id,
             entry.Title,
             entry.ContentMd,

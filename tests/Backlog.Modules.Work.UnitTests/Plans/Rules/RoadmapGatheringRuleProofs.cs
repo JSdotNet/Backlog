@@ -33,7 +33,7 @@ public sealed class RoadmapGatheringRuleProofs
             Tag: "sync",
             CompletedOn: completedOn);
 
-    private static TaskItemDto Entry(Guid id, string title, string[] tags, EntryStatus status = EntryStatus.Ready, IReadOnlyList<string>? dependsOn = null) =>
+    private static TaskView Entry(Guid id, string title, string[] tags, EntryStatus status = EntryStatus.Ready, IReadOnlyList<string>? dependsOn = null) =>
         new(
             id,
             title,

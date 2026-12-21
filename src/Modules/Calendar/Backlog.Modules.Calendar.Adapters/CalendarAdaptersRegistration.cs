@@ -1,11 +1,13 @@
 using Backlog.Modules.Calendar.Abstractions.Services;
 using Backlog.Modules.Events.Abstractions.Services;
 using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Backlog.Modules.Calendar.Adapters.FileSystem;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Calendar.Adapters;
 
@@ -59,12 +61,18 @@ public static class CalendarAdaptersRegistration
                 : new NoCalendarEvents());
 
         // The Tasks layer's port, read and written through Work's published port — Scoped,
-        // because ITaskItems is: one per window. It hears the task signal and the store
+        // because the task handlers are: one per window. It hears the task signal and the store
         // moving, as the Tasks pane does. A host composed without Tasks has no port to ask:
         // its Calendar is answered Off and still draws its plans and events.
         services.TryAddScoped<ICalendarTasks>(sp =>
-            sp.GetService<ITaskItems>() is { } items
-                ? new TasksCalendarTasks(items, sp.GetService<ITaskChangeSignal>(), sp.GetService<ITaskStore>())
+            sp.GetService<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>() is { } list
+                ? new TasksCalendarTasks(
+                    list,
+                    sp.GetRequiredService<IQueryHandler<GetTask.Query, TaskView?>>(),
+                    sp.GetRequiredService<ICommandHandler<SetTaskDue.Command, Result<SetTaskDue.Response>>>(),
+                    sp.GetRequiredService<ICommandHandler<SetPlannedHours.Command, Result<SetPlannedHours.Response>>>(),
+                    sp.GetService<ITaskChangeSignal>(),
+                    sp.GetService<ITaskStore>())
                 : new NoCalendarTasks());
 
         return services;

@@ -138,7 +138,7 @@ public sealed class ImportPlanDevbookReferenceTests
     {
         var store = new InMemoryTaskRepository();
 
-        var result = await new ImportPlan.Handler(store, new FakeRepositoryDirectory()).Handle(
+        var result = await new ImportPlanHandler(store, new FakeRepositoryDirectory()).Handle(
             new ImportPlan.Command("# First prompt\n`prompt` `+myplan` `devbook:task`\n\n# Second prompt\n`prompt` `+myplan`\n"),
             TestContext.Current.CancellationToken);
 
@@ -156,21 +156,21 @@ public sealed class ImportPlanDevbookReferenceTests
     {
         var store = new InMemoryTaskRepository();
 
-        var saved = await new SaveTaskFromText.Handler(store, new FakeRepositoryDirectory()).Handle(
+        var saved = await new SaveTaskFromTextHandler(store, new FakeRepositoryDirectory()).Handle(
             new SaveTaskFromText.Command(null, "# Typed by hand\n`task` `devbook:.devbook/domain/tasks/domain.md#task`\n\nBody.\n", 0),
             TestContext.Current.CancellationToken);
 
-        var savedOk = Assert.IsType<Ok<SavedTaskDto>>(saved.Value);
+        var savedOk = Assert.IsType<Ok<SaveTaskFromText.Response>>(saved.Value);
         Assert.Empty(savedOk.Value.Entry.DevbookReferences);
         Assert.Equal("Body.", store.Entries[savedOk.Value.Entry.Id].ContentMd);
     }
 
-    private static async Task<ImportPlanResultDto> Import(InMemoryTaskRepository store, string rawText)
+    private static async Task<ImportPlan.Response> Import(InMemoryTaskRepository store, string rawText)
     {
-        var result = await new ImportPlan.Handler(store, new FakeRepositoryDirectory())
+        var result = await new ImportPlanHandler(store, new FakeRepositoryDirectory())
             .Handle(new ImportPlan.Command(rawText), TestContext.Current.CancellationToken);
 
-        var ok = Assert.IsType<Ok<ImportPlanResultDto>>(result.Value);
+        var ok = Assert.IsType<Ok<ImportPlan.Response>>(result.Value);
         return ok.Value;
     }
 }

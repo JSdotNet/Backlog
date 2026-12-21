@@ -1385,7 +1385,7 @@ public sealed class TasksBulkEditTests
         var token = TestContext.Current.CancellationToken;
         var theirs = (await elsewhere.ListAsync(token)).Single(entry => entry.Id == three.Id);
         var theirText = EntryTextParser.ToRawText(theirs) + "\nOrdered from the other supplier.\n";
-        Assert.IsType<Ok<SavedTaskDto>>((await elsewhere.SaveFromTextAsync(theirs.Id, theirText, theirs.Order, cancellationToken: token)).Value);
+        Assert.IsType<Ok<SaveTaskFromText.Response>>((await elsewhere.SaveFromTextAsync(theirs.Id, theirText, theirs.Order, cancellationToken: token)).Value);
 
         // When the person sets their status
         var outcome = await host.State.BulkChangeStatusAsync(EntryStatus.InProgress);

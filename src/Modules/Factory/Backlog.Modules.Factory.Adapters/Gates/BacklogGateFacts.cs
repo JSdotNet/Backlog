@@ -6,6 +6,7 @@ using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Factory.Adapters.Gates;
@@ -42,9 +43,9 @@ public sealed class BacklogGateFacts(
             await using (scope.ConfigureAwait(false))
             {
                 var services = scope.ServiceProvider;
-                if (services.GetService<ITaskItems>() is not { } tasks) return FactReading.Holds("This host composed no Tasks.");
+                if (services.GetService<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>() is not { } tasks) return FactReading.Holds("This host composed no Tasks.");
 
-                var all = await tasks.ListAsync(cancellationToken).ConfigureAwait(false);
+                var all = await tasks.Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false);
                 if (all.FirstOrDefault(task => task.Id == entryId) is not { } entry)
                 {
                     return FactReading.Holds($"No entry {entryId:D} to read the {request.Kind} fact of.");
@@ -70,7 +71,7 @@ public sealed class BacklogGateFacts(
     }
 
     /// <summary>Every entry <paramref name="entry"/> depends on is done or archived.</summary>
-    internal static FactReading Dependencies(TaskItemDto entry, IReadOnlyList<TaskItemDto> all)
+    internal static FactReading Dependencies(TaskView entry, IReadOnlyList<TaskView> all)
     {
         var after = entry.DependsOn ?? [];
         if (after.Count == 0) return FactReading.Clear("The entry depends on nothing.");
@@ -97,7 +98,7 @@ public sealed class BacklogGateFacts(
             : FactReading.Holds($"It waits on {string.Join(", ", open)}.");
     }
 
-    private static async Task<FactReading> ImpedimentsAsync(IServiceProvider services, TaskItemDto entry, CancellationToken cancellationToken)
+    private static async Task<FactReading> ImpedimentsAsync(IServiceProvider services, TaskView entry, CancellationToken cancellationToken)
     {
         if (services.GetService<IImpediments>() is not { } impediments) return FactReading.Holds("This host composed no impediments.");
 
@@ -110,7 +111,7 @@ public sealed class BacklogGateFacts(
     }
 
     /// <summary>No open impediment holds back <paramref name="entry"/> or a plan it belongs to.</summary>
-    internal static FactReading OpenImpediments(TaskItemDto entry, IReadOnlyList<ImpedimentDto> impediments)
+    internal static FactReading OpenImpediments(TaskView entry, IReadOnlyList<ImpedimentDto> impediments)
     {
         var plans = Plans(entry);
 
@@ -126,7 +127,7 @@ public sealed class BacklogGateFacts(
             : FactReading.Holds($"Held back by {string.Join(", ", holding)}.");
     }
 
-    private static async Task<FactReading> IterationAsync(IServiceProvider services, TaskItemDto entry, CancellationToken cancellationToken)
+    private static async Task<FactReading> IterationAsync(IServiceProvider services, TaskView entry, CancellationToken cancellationToken)
     {
         if (services.GetService<IGoals>() is not { } goals || services.GetService<IStandUp>() is not { } standUp)
         {
@@ -208,7 +209,7 @@ public sealed class BacklogGateFacts(
     }
 
     /// <summary>The plans the entry belongs to: its import plan and its tags, without a sigil.</summary>
-    private static HashSet<string> Plans(TaskItemDto entry)
+    private static HashSet<string> Plans(TaskView entry)
     {
         var plans = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         if (!string.IsNullOrWhiteSpace(entry.ImportPlanId)) plans.Add(entry.ImportPlanId.TrimStart('+'));

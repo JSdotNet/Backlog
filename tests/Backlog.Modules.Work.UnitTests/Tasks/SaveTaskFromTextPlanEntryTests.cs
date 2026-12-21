@@ -37,7 +37,7 @@ public class SaveTaskFromTextPlanEntryTests
         var result = await Save(null, PlanEntry);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(SaveTaskFromText.Handler.PlanBelongsToImport, error);
+        Assert.Equal(SaveTaskFromTextHandler.PlanBelongsToImport, error);
     }
 
     /// <summary>The message has one job: say where the entry does belong, so the
@@ -62,7 +62,7 @@ public class SaveTaskFromTextPlanEntryTests
         var result = await Save(Guid.NewGuid(), PlanEntry);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(SaveTaskFromText.Handler.PlanBelongsToImport, error);
+        Assert.Equal(SaveTaskFromTextHandler.PlanBelongsToImport, error);
     }
 
     /// <summary>The whole line is read before the kind is judged, so a plan entry
@@ -80,10 +80,10 @@ public class SaveTaskFromTextPlanEntryTests
             + "What the plan is about.\n");
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(SaveTaskFromText.Handler.PlanBelongsToImport, error);
+        Assert.Equal(SaveTaskFromTextHandler.PlanBelongsToImport, error);
     }
 
-    private static Task<Result<SavedTaskDto>> Save(Guid? id, string rawText) =>
-        new SaveTaskFromText.Handler(null!, null!)
+    private static Task<Result<SaveTaskFromText.Response>> Save(Guid? id, string rawText) =>
+        new SaveTaskFromTextHandler(null!, null!)
             .Handle(new SaveTaskFromText.Command(id, rawText, 0));
 }

@@ -26,9 +26,9 @@ public sealed class SetDevbookReferencesTests
 
         var result = await Handle(store, entry.Id, ["[.devbook/domain/tasks/domain.md#task]", @".devbook\arc42\adr\0007.md"]);
 
-        var ok = Assert.IsType<Ok<TaskItemDto>>(result.Value);
-        Assert.Equal([".devbook/domain/tasks/domain.md#task", ".devbook/arc42/adr/0007.md"], ok.Value.DevbookReferences);
-        Assert.Equal(ok.Value.DevbookReferences, store.Entries[entry.Id].DevbookReferences);
+        var ok = Assert.IsType<Ok<SetDevbookReferences.Response>>(result.Value);
+        Assert.Equal([".devbook/domain/tasks/domain.md#task", ".devbook/arc42/adr/0007.md"], ok.Value.Entry.DevbookReferences);
+        Assert.Equal(ok.Value.Entry.DevbookReferences, store.Entries[entry.Id].DevbookReferences);
         Assert.Equal(1, store.Writes);
     }
 
@@ -44,7 +44,7 @@ public sealed class SetDevbookReferencesTests
 
         var result = await Handle(store, entry.Id, ["domain/tasks/domain.md#task", ".devbook/domain/tasks/domain.md#task", "docs/handbook.md"]);
 
-        Assert.IsType<Ok<TaskItemDto>>(result.Value);
+        Assert.IsType<Ok<SetDevbookReferences.Response>>(result.Value);
         Assert.Equal([".devbook/domain/tasks/domain.md#task", "docs/handbook.md"], store.Entries[entry.Id].DevbookReferences);
     }
 
@@ -58,8 +58,8 @@ public sealed class SetDevbookReferencesTests
 
         var result = await Handle(store, entry.Id, []);
 
-        var ok = Assert.IsType<Ok<TaskItemDto>>(result.Value);
-        Assert.Empty(ok.Value.DevbookReferences);
+        var ok = Assert.IsType<Ok<SetDevbookReferences.Response>>(result.Value);
+        Assert.Empty(ok.Value.Entry.DevbookReferences);
         Assert.Empty(store.Entries[entry.Id].DevbookReferences);
     }
 
@@ -79,7 +79,7 @@ public sealed class SetDevbookReferencesTests
 
         var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(ErrorType.Validation, error.Type);
-        Assert.Equal(SetDevbookReferences.Handler.InvalidReferenceCode, error.Code);
+        Assert.Equal(SetDevbookReferencesHandler.InvalidReferenceCode, error.Code);
         Assert.Contains("task", error.Message, StringComparison.Ordinal);
         Assert.Equal(0, store.Writes);
         Assert.Equal([".devbook/domain/tasks/domain.md#task"], store.Entries[entry.Id].DevbookReferences);
@@ -108,20 +108,20 @@ public sealed class SetDevbookReferencesTests
         await store.SaveAsync(entry, TestContext.Current.CancellationToken);
         await Handle(store, entry.Id, [".devbook/domain/tasks/domain.md#task"]);
 
-        var saved = await new SaveTaskFromText.Handler(store, new FakeRepositoryDirectory()).Handle(
+        var saved = await new SaveTaskFromTextHandler(store, new FakeRepositoryDirectory()).Handle(
             new SaveTaskFromText.Command(entry.Id, "# Link the chapter, renamed\n`task` `!ready`\n\nA new body.\n", 0),
             TestContext.Current.CancellationToken);
 
-        var savedOk = Assert.IsType<Ok<SavedTaskDto>>(saved.Value);
+        var savedOk = Assert.IsType<Ok<SaveTaskFromText.Response>>(saved.Value);
         Assert.Equal([".devbook/domain/tasks/domain.md#task"], savedOk.Value.Entry.DevbookReferences);
         Assert.Equal([".devbook/domain/tasks/domain.md#task"], store.Entries[entry.Id].DevbookReferences);
         Assert.DoesNotContain("devbook", store.Entries[entry.Id].ContentMd, StringComparison.Ordinal);
     }
 
-    private static Task<Result<Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects.TaskItemDto>> Handle(
+    private static Task<Result<SetDevbookReferences.Response>> Handle(
         InMemoryTaskRepository store,
         Guid id,
         IReadOnlyList<string> references) =>
-        new SetDevbookReferences.Handler(store)
+        new SetDevbookReferencesHandler(store)
             .Handle(new SetDevbookReferences.Command(id, references), TestContext.Current.CancellationToken);
 }

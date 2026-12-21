@@ -24,7 +24,7 @@ namespace Backlog.Tests;
 /// desktop through the real use cases rather than a stand-in for them.
 /// <para>
 /// The desktop project itself can no longer see the module implementation — it
-/// only knows <see cref="ITaskItems"/> — but a test is a host, and wiring
+/// only knows the commands and queries in Work.Contracts — but a test is a host, and wiring
 /// the handlers to a real file store is exactly what makes these tests worth
 /// having.
 /// </para>
@@ -36,7 +36,7 @@ internal static class TasksTestHost
     public static ITaskRepository RepositoryFor(WorkspaceSettingsStore store, ITaskChangeSignal? changes = null) =>
         new SignalledTaskRepository(new RootedSqliteTaskRepository(() => store.RootDirectory), changes);
 
-    public static ITaskItems EntriesFor(WorkspaceSettingsStore store) =>
+    public static ModuleTasks EntriesFor(WorkspaceSettingsStore store) =>
         EntriesFor(RepositoryFor(store));
 
     /// <summary>
@@ -54,13 +54,12 @@ internal static class TasksTestHost
     /// </summary>
     /// <param name="repositories">The repository registry the use cases ask; one
     /// that forgets every registration when none is given.</param>
-    public static ITaskItems EntriesFor(ITaskRepository repository, IRepositoryDirectory? repositories = null) =>
-        new ServiceCollection()
+    public static ModuleTasks EntriesFor(ITaskRepository repository, IRepositoryDirectory? repositories = null) =>
+        new(new ServiceCollection()
             .AddSingleton(repository)
             .AddSingleton(repositories ?? new NoRepositoryDirectory())
             .AddTasksModule()
-            .BuildServiceProvider()
-            .GetRequiredService<ITaskItems>();
+            .BuildServiceProvider());
 
     /// <summary>
     /// Tasks' store port over a workspace settings file. The two are
@@ -171,7 +170,7 @@ internal static class TasksTestHost
         ITaskChangeSignal? taskWrites = null)
     {
         var entries = EntriesFor(RepositoryFor(store, taskWrites));
-        return new(TaskStoreFor(store), storeCalls?.Watch(entries) ?? entries, gitHub, copilot, roadmapTags, toasts, timeProvider: clock, devbookReferences: devbookReferences, linkedSources: linkedSources, sessionStates: sessionStates, showArchived: showArchived, myDayPreferences: myDayPreferences, pullRequestStates: pullRequestStates ?? PullRequestStatesOver(gitHub, clock), finishMemory: finishMemory, taskWrites: taskWrites);
+        return new(TaskStoreFor(store), (storeCalls?.Watch(entries) ?? entries).DesktopHandlers(), gitHub, copilot, roadmapTags, toasts, timeProvider: clock, devbookReferences: devbookReferences, linkedSources: linkedSources, sessionStates: sessionStates, showArchived: showArchived, myDayPreferences: myDayPreferences, pullRequestStates: pullRequestStates ?? PullRequestStatesOver(gitHub, clock), finishMemory: finishMemory, taskWrites: taskWrites);
     }
 
     /// <summary>

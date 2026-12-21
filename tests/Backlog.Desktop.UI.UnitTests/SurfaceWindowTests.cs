@@ -207,7 +207,7 @@ public sealed class SurfaceWindowTests
         var signal = new TaskChangeSignal();
         using var host = await CreateHostAsync(signal);
         var elsewhere = host.Pane.EntriesElsewhere(signal);
-        var saved = Assert.IsType<Ok<SavedTaskDto>>((await elsewhere.SaveFromTextAsync(null, "# Named in the main window\n`task` `!ready`\n", 0, cancellationToken: TestContext.Current.CancellationToken)).Value).Value;
+        var saved = Assert.IsType<Ok<SaveTaskFromText.Response>>((await elsewhere.SaveFromTextAsync(null, "# Named in the main window\n`task` `!ready`\n", 0, cancellationToken: TestContext.Current.CancellationToken)).Value).Value;
         await host.Pane.State.ReloadFromStoreAsync();
 
         var window = host.Render("rows");
@@ -260,7 +260,7 @@ public sealed class SurfaceWindowTests
         var signal = new TaskChangeSignal();
         using var host = await CreateHostAsync(signal);
         var elsewhere = host.Pane.EntriesElsewhere(signal);
-        var saved = Assert.IsType<Ok<SavedTaskDto>>((await elsewhere.SaveFromTextAsync(null, "# Named before the window closed\n`task` `!ready`\n", 0, cancellationToken: TestContext.Current.CancellationToken)).Value).Value;
+        var saved = Assert.IsType<Ok<SaveTaskFromText.Response>>((await elsewhere.SaveFromTextAsync(null, "# Named before the window closed\n`task` `!ready`\n", 0, cancellationToken: TestContext.Current.CancellationToken)).Value).Value;
         await host.Pane.State.ReloadFromStoreAsync();
 
         host.Render("rows");

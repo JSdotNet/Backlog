@@ -1,16 +1,18 @@
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks.Domain;
 
 namespace Backlog.Modules.Work.Tasks.Services;
 
 /// <summary>
-/// Turns an aggregate into the shape callers are allowed to hold. One place, so
-/// a field added to the entry is a deliberate decision to publish it rather than
-/// something that leaks out of whichever handler happened to be edited.
+/// The one projection of a task into <see cref="TaskView"/>, the read record the module
+/// publishes (local ADR 0085 §6). One place, so a field added to the task is a deliberate
+/// decision to publish it rather than something that leaks out of whichever handler happened
+/// to be edited.
 /// </summary>
-internal static class TaskItemMapper
+internal static class TaskViewProjection
 {
-    public static TaskItemDto ToDto(this TaskItem entry) => new(
+    public static TaskView ToView(this TaskItem entry) => new(
         entry.Id,
         entry.Title,
         entry.ContentMd,

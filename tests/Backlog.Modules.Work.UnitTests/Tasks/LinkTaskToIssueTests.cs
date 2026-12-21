@@ -31,11 +31,11 @@ public class LinkTaskToIssueTests
         entry.SetRepoIds(["JSdotNet/Backlog", "JSdotNet/Docs"]);
         await store.SaveAsync(entry, TestContext.Current.CancellationToken);
 
-        var result = await new LinkTaskToIssue.Handler(store)
+        var result = await new LinkTaskToIssueHandler(store)
             .Handle(new LinkTaskToIssue.Command(entry.Id, "JSdotNet/Docs", "42", "issue"), TestContext.Current.CancellationToken);
 
-        var ok = Assert.IsType<Ok<TaskItemDto>>(result.Value);
-        Assert.Equal(["JSdotNet/Backlog", "JSdotNet/Docs"], ok.Value.RepoIds!);
+        var ok = Assert.IsType<Ok<LinkTaskToIssue.Response>>(result.Value);
+        Assert.Equal(["JSdotNet/Backlog", "JSdotNet/Docs"], ok.Value.Entry.RepoIds!);
     }
 
     /// <summary>A push to a repository the entry did not name adds it rather than
@@ -49,11 +49,11 @@ public class LinkTaskToIssueTests
         entry.SetRepoIds(["JSdotNet/Backlog"]);
         await store.SaveAsync(entry, TestContext.Current.CancellationToken);
 
-        var result = await new LinkTaskToIssue.Handler(store)
+        var result = await new LinkTaskToIssueHandler(store)
             .Handle(new LinkTaskToIssue.Command(entry.Id, "JSdotNet/Docs", "42", "issue"), TestContext.Current.CancellationToken);
 
-        var ok = Assert.IsType<Ok<TaskItemDto>>(result.Value);
-        Assert.Equal(["JSdotNet/Backlog", "JSdotNet/Docs"], ok.Value.RepoIds!);
+        var ok = Assert.IsType<Ok<LinkTaskToIssue.Response>>(result.Value);
+        Assert.Equal(["JSdotNet/Backlog", "JSdotNet/Docs"], ok.Value.Entry.RepoIds!);
     }
 
     /// <summary>Two casings are one target, so the stored spelling — which came
@@ -66,10 +66,10 @@ public class LinkTaskToIssueTests
         entry.SetRepoIds(["JSdotNet/Backlog"]);
         await store.SaveAsync(entry, TestContext.Current.CancellationToken);
 
-        var result = await new LinkTaskToIssue.Handler(store)
+        var result = await new LinkTaskToIssueHandler(store)
             .Handle(new LinkTaskToIssue.Command(entry.Id, "jsdotnet/backlog", "42", "issue"), TestContext.Current.CancellationToken);
 
-        var ok = Assert.IsType<Ok<TaskItemDto>>(result.Value);
-        Assert.Equal(["JSdotNet/Backlog"], ok.Value.RepoIds!);
+        var ok = Assert.IsType<Ok<LinkTaskToIssue.Response>>(result.Value);
+        Assert.Equal(["JSdotNet/Backlog"], ok.Value.Entry.RepoIds!);
     }
 }

@@ -406,7 +406,7 @@ related: [.devbook/arc42/05-building-block-view.md]
 | Repositories | The pull request contract (`.devbook/domain/repositories/domain.md#pull-request-status`, `.devbook/domain/repositories/domain.md#readiness-verdict`, `.devbook/domain/repositories/domain.md#merge-command`), through `IPullRequests` in `Backlog.Modules.Repositories.Abstractions` (local ADR 0102) | Work through adapters, Sessions through the shell |
 | Work | `ITaskLookup` in `Backlog.Modules.Work.Contracts` (local ADR 0102 §11), from a session id or a pull request to its task | The desktop shell, for Repositories' and Sessions' screens |
 | Notifications | `INotifications`, `INotificationAnswerHandler` and `NotificationDraft` in `Backlog.Modules.Notifications.Abstractions`, under `.devbook/domain/notifications/domain.md#notification` | Sessions, Sync, Devbook, Work |
-| Work | `ITaskItems`, `ITaskStore` and `ITaskChangeSignal` in `Backlog.Modules.Work.Contracts` (local ADR 0099 §2) | The Calendar, through an adapter, for its Tasks layer |
+| Work | `ListTasks`, `GetTask`, `SetTaskDue`, `SetPlannedHours`, `TaskView`, `ITaskStore` and `ITaskChangeSignal` in `Backlog.Modules.Work.Contracts`: four use cases, their read record and the change signal (local ADR 0099 §2, local ADR 0085 §6) | The Calendar, through an adapter, for its Tasks layer |
 | Events | The events read contract: `IKnowledgeEventReader` in `Backlog.Modules.Events.Abstractions`, which answers the decided events and their key dates, under `.devbook/domain/events/domain.md#knowledge-event` (local ADR 0101) | The Calendar, through an adapter, for its Events layer |
 | Events | `IKnowledgeEventReplication` and `IEventAttachmentRequests` in `Backlog.Modules.Events.Abstractions`, under `.devbook/domain/events/domain.md#knowledge-event` and `.devbook/domain/events/domain.md#attachment-request` (local ADR 0101) | Sync, through `Backlog.Modules.Sync.Adapters` |
 | Sync | The replica protocol: the routes and DTOs in `Backlog.Modules.Sync.Abstractions` (`SyncRoutes`, `DataTransferObjects`), under `.devbook/domain/sync/domain.md#change-precedence` | Work, Sessions, Devbook, Inbox, Events |
@@ -426,7 +426,7 @@ related: [.devbook/arc42/05-building-block-view.md]
 - `Inbox` publishes `ItemTriaged` and `Work` conforms to it, in-process
   rather than by an asynchronous event. The payload is a DTO in the Inbox's
   Abstractions, handed over the `IInboxBacklogTarget` port. The Inbox's own
-  adapter answers that port over Work's `ITaskItems`, and the Inbox module's
+  adapter answers that port over Work's Tasks handlers, and the Inbox module's
   `InboxEntryText` is the only place an inbox item becomes entry text, written in
   Work's published grammar. Neither module references the other's implementation.
 - A capture reaches the Inbox in one of two ways:

@@ -145,10 +145,10 @@ public sealed class TaskItemStartedOnTests
 
     private static async Task<Guid> Save(InMemoryTaskRepository store, Guid? id, string rawText)
     {
-        var result = await new SaveTaskFromText.Handler(store, new FakeRepositoryDirectory())
+        var result = await new SaveTaskFromTextHandler(store, new FakeRepositoryDirectory())
             .Handle(new SaveTaskFromText.Command(id, rawText, 0));
 
-        var ok = Assert.IsType<Ok<SavedTaskDto>>(result.Value);
+        var ok = Assert.IsType<Ok<SaveTaskFromText.Response>>(result.Value);
         return ok.Value.Entry.Id;
     }
 }

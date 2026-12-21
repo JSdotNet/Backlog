@@ -441,7 +441,7 @@ public sealed class InboxAddPersistsAnItemTests
         BunitContext Context,
         CaptureSourcesSettingsStore CaptureSources,
         FakeCaptureSourceAdapter Adapter,
-        ITaskItems Entries,
+        TaskHandlersDouble Entries,
         FakeInboxItems Inbox) : IDisposable
     {
         public void Dispose()

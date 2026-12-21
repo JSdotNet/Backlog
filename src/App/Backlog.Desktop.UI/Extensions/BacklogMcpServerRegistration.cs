@@ -5,8 +5,10 @@ using Backlog.Desktop.UI.Mcp;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 using Backlog.SharedKernel.Mcp;
 
 using Microsoft.AspNetCore.Authorization;
@@ -54,7 +56,7 @@ public static class BacklogMcpServerRegistration
     /// Registers the Backlog MCP server, its tools and filters, without a transport: each host
     /// adds <c>WithHttpTransport()</c> on its own pipeline.
     /// </summary>
-    /// <remarks><see cref="McpServerOptions.ScopeRequests"/> stays <c>true</c>, or the scoped <c>ITaskItems</c> would be captive to the root provider.</remarks>
+    /// <remarks><see cref="McpServerOptions.ScopeRequests"/> stays <c>true</c>, or the scoped Tasks handlers would be captive to the root provider.</remarks>
     /// <param name="services">The host's container.</param>
     /// <param name="caller">The audit caller when the request's principal names none
     /// (<see cref="McpAudit.SharedTokenCaller"/> or <see cref="McpAudit.HarnessCaller"/>).</param>
@@ -82,7 +84,8 @@ public static class BacklogMcpServerRegistration
         // list_needs_you names on each question it lists. Each part the host did not compose
         // reads as unknown, which a bound grant is refused on.
         services.TryAddScoped(provider => new McpRepositoryReach(
-            provider.GetService<ITaskItems>(),
+            provider.GetService<IQueryHandler<GetTask.Query, TaskView?>>(),
+            provider.GetService<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>(),
             provider.GetService<IAgentSessionSource>(),
             provider.GetService<IDeliveryRunSource>(),
             provider.GetService<INotificationCentre>(),

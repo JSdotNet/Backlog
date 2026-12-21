@@ -175,7 +175,7 @@ public sealed class RecurringTaskTests
         var id = await Save(store, null, Text(Open));
         await Save(store, id, Text(Ticked));
         var successor = store.Successor(id);
-        await new DeleteTask.Handler(store).Handle(new DeleteTask.Command(successor.Id), TestContext.Current.CancellationToken);
+        await new DeleteTaskHandler(store).Handle(new DeleteTask.Command(successor.Id), TestContext.Current.CancellationToken);
 
         // When the person unticks the weekly task and ticks it off again
         await Save(store, id, Text(Open));
@@ -356,15 +356,15 @@ public sealed class RecurringTaskTests
     private static async Task<Guid> Save(InMemoryTaskRepository store, Guid? id, string rawText) =>
         (await SaveResult(store, id, rawText)).Entry.Id;
 
-    private static async Task<SavedTaskDto> SaveResult(InMemoryTaskRepository store, Guid? id, string rawText)
+    private static async Task<SaveTaskFromText.Response> SaveResult(InMemoryTaskRepository store, Guid? id, string rawText)
     {
         // A registry that knows nothing, because none of these entries names a
         // repository: what is under test is the spawn, and resolution has to be
         // handed something either way.
-        var result = await new SaveTaskFromText.Handler(store, new FakeRepositoryDirectory())
+        var result = await new SaveTaskFromTextHandler(store, new FakeRepositoryDirectory())
             .Handle(new SaveTaskFromText.Command(id, rawText, 0));
 
-        var ok = Assert.IsType<Ok<SavedTaskDto>>(result.Value);
+        var ok = Assert.IsType<Ok<SaveTaskFromText.Response>>(result.Value);
         return ok.Value;
     }
 }

@@ -155,7 +155,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
 
         backlog.desktop.work -> backlog.desktop.persistence "Reads and writes entries, planned work, goals and impediments"
         backlog.desktop.inbox -> backlog.desktop.persistence "Reads and writes items"
-        backlog.desktop.inbox -> backlog.desktop.work "OHS + Published Language: ItemTriaged, routing items to the backlog through the IInboxBacklogTarget port Work's ITaskItems answers"
+        backlog.desktop.inbox -> backlog.desktop.work "OHS + Published Language: ItemTriaged, routing items to the backlog through the IInboxBacklogTarget port, answered over Work's Tasks handlers"
         backlog.desktop.capture -> backlog.desktop.inbox "OHS + Published Language: ItemCaptured, delivering captured items through the IInboxIntake port"
         backlog.desktop.work -> backlog.desktop.repositories "Customer/Supplier: repo registry lookup by id and by alias, and linked pull-request status and verdict through an adapter, ILinkedPullRequestStates"
         backlog.desktop.work -> backlog.desktop.repositories "Customer/Supplier: a goal's repo registry lookup by alias, and goal pull-request status through an adapter, IGoalPullRequestReader"

@@ -67,8 +67,8 @@ public sealed class RestoreDeletedLinkedTasksTests
 
         var result = await RestoreAsync(StubTaskConnector.Id, Repo);
 
-        var ok = Assert.IsType<Ok<int>>(result.Value);
-        Assert.Equal(2, ok.Value);
+        var ok = Assert.IsType<Ok<RestoreDeletedLinkedTasks.Response>>(result.Value);
+        Assert.Equal(2, ok.Value.Restored);
         Assert.All([withSource, onItsOwn], task => Assert.Null(task.DeletedAt));
         Assert.All([otherTarget, otherConnector, local], task => Assert.NotNull(task.DeletedAt));
         Assert.True(withSource.UpdatedAt > tombstonedAt);
@@ -116,7 +116,7 @@ public sealed class RestoreDeletedLinkedTasksTests
         await new ListDeletedLinkedSources.Handler(_tasks)
             .Handle(new ListDeletedLinkedSources.Query(), TestContext.Current.CancellationToken);
 
-    private async Task<Result<int>> RestoreAsync(string connectorId, string target) =>
+    private async Task<Result<RestoreDeletedLinkedTasks.Response>> RestoreAsync(string connectorId, string target) =>
         await new RestoreDeletedLinkedTasks.Handler(_tasks, _targets)
             .Handle(new RestoreDeletedLinkedTasks.Command(connectorId, target), TestContext.Current.CancellationToken);
 

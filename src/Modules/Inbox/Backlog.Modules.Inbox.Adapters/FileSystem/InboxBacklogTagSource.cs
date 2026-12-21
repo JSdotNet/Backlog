@@ -1,18 +1,20 @@
 using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Inbox.Adapters.FileSystem;
 
 /// <summary>
-/// Answers the Inbox's <see cref="IBacklogTagSource"/> port over Work's published <see cref="ITaskItems"/>: the words
+/// Answers the Inbox's <see cref="IBacklogTagSource"/> port over Work's published <c>ListTasks</c> handler: the words
 /// the backlog files entries under. Only general tags, without a sigil, since <see cref="InboxBacklogTarget.Compose"/>
 /// drops any tag that does not open with a letter.
 /// </summary>
-internal sealed class InboxBacklogTagSource(ITaskItems tasks) : IBacklogTagSource
+internal sealed class InboxBacklogTagSource(IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>> tasks) : IBacklogTagSource
 {
     public async Task<IReadOnlyList<string>> TagsInUseAsync(CancellationToken cancellationToken = default)
     {
-        var entries = await tasks.ListAsync(cancellationToken).ConfigureAwait(false);
+        var entries = await tasks.Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false);
 
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var tags = new List<string>();

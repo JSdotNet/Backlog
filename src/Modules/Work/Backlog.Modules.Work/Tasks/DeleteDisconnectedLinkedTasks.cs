@@ -29,12 +29,14 @@ public static class DeleteDisconnectedLinkedTasks
             $"{target} is connected again, so its tasks were not deleted.");
     }
 
-    /// <summary>Runs the delete and answers how many tasks it tombstoned, for the
-    /// settings page's status line.</summary>
+    /// <summary>How many tasks the delete tombstoned, for the settings page's status line.</summary>
+    public sealed record Response(int Deleted);
+
+    /// <summary>Runs the delete and answers how many tasks it tombstoned.</summary>
     public sealed class Handler(ITaskRepository tasks, IConnectedTargets targets)
-        : ICommandHandler<Command, Result<int>>
+        : ICommandHandler<Command, Result<Response>>
     {
-        public async Task<Result<int>> Handle(Command command, CancellationToken cancellationToken = default)
+        public async Task<Result<Response>> Handle(Command command, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(command);
 
@@ -68,7 +70,7 @@ public static class DeleteDisconnectedLinkedTasks
                 deleted++;
             }
 
-            return deleted;
+            return new Response(deleted);
         }
     }
 }

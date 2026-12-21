@@ -13,7 +13,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 public sealed class TasksIssues(GitHubIntegration gitHub)
 {
     /// <summary>The issue an entry was already pushed to, or null.</summary>
-    public static GitHubIssueLink? FindLink(TaskItemDto entry)
+    public static GitHubIssueLink? FindLink(TaskView entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
 
@@ -32,7 +32,7 @@ public sealed class TasksIssues(GitHubIntegration gitHub)
     /// <summary>Files the issue for an entry and hands back the link. Recording
     /// it on the entry is the module's job — nothing here can change one.</summary>
     public Task<GitHubIssueLink> PushAsync(
-        TaskItemDto entry,
+        TaskView entry,
         GitHubRepositoryRef repository,
         CancellationToken cancellationToken = default)
     {

@@ -16,7 +16,7 @@ using Backlog.Modules.Work.UnitTests.Storage;
 namespace Backlog.Modules.Work.UnitTests.Tasks.Storage;
 
 /// <summary>
-/// A write pinned to the version its caller read — <c>ITaskItems.GetUpdatedAtAsync</c>
+/// A write pinned to the version its caller read — <c>GetTaskVersion</c>
 /// handed back as <c>expectedUpdatedAt</c> — through the module's own port over the real
 /// store: refused with <c>tasks.stale_write</c>, the row untouched, once the entry has
 /// been saved since; written while it has not.
@@ -27,7 +27,7 @@ public sealed class SqliteTaskPinnedWriteTests : IDisposable
     private readonly TemporaryDirectory _temp = new("backlog-sqlite-pinned");
     private readonly SqliteTaskRepository _repository;
     private readonly ServiceProvider _provider;
-    private readonly ITaskItems _entries;
+    private readonly TaskHandlersDouble _entries;
 
     public SqliteTaskPinnedWriteTests()
     {
@@ -38,7 +38,7 @@ public sealed class SqliteTaskPinnedWriteTests : IDisposable
         services.AddSingleton<ITaskRepository>(_repository);
         services.AddSingleton<IRepositoryDirectory>(new NoRepositories());
         _provider = services.BuildServiceProvider();
-        _entries = _provider.CreateScope().ServiceProvider.GetRequiredService<ITaskItems>();
+        _entries = new ModuleTasks(_provider.CreateScope().ServiceProvider);
     }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -71,7 +71,7 @@ public sealed class SqliteTaskPinnedWriteTests : IDisposable
 
         var saved = await _entries.SaveFromTextAsync(id, "# Renamed\n", 0, read, Token);
 
-        Assert.IsType<Ok<SavedTaskDto>>(saved.Value);
+        Assert.IsType<Ok<SaveTaskFromText.Response>>(saved.Value);
         Assert.Equal("Renamed", (await _repository.GetAsync(id, Token))!.Title);
     }
 
@@ -123,9 +123,11 @@ public sealed class SqliteTaskPinnedWriteTests : IDisposable
         var read = (await _entries.GetUpdatedAtAsync(id, Token))!.Value;
         await _entries.SaveFromTextAsync(id, "# Renamed\n\nBody.\n", 0, cancellationToken: Token);
 
-        var refused = await _entries.CommentAsync(id, "A note.", new DateOnly(2026, 11, 25), "test", read, Token);
+        var comment = new CommentOnItem.Handler(_entries, _entries, _entries, _entries);
+        var refused = await Assert.ThrowsAsync<ModelContextProtocol.McpException>(() =>
+            comment.Handle(new CommentOnItem.Command(id, "A note.", read), Token));
 
-        AssertStale(refused.Value);
+        Assert.Contains(TaskEntryErrorCodes.StaleWrite, refused.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("A note.", (await _repository.GetAsync(id, Token))!.ContentMd, StringComparison.Ordinal);
     }
 

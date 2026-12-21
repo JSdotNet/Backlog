@@ -18,12 +18,16 @@ namespace Backlog.Modules.Work.Tasks;
 /// <remarks>The text is the only shape of an entry, so no field parameters (local ADR 0096).</remarks>
 public static class CreateItem
 {
-    [OutsideUnitOfWork("Counts the backlog, then saves the entry through the Tasks port, whose command runs in its own unit of work.")]
+    [OutsideUnitOfWork("Counts the backlog, then saves the entry through the SaveTaskFromText handler, whose command runs in its own unit of work.")]
     public sealed record Command(string RawText, string? Repository = null);
 
-    /// <param name="entries">The Tasks port, through which the write goes as entry text (local ADR 0096).</param>
+    /// <param name="count">How many tasks the backlog holds: the new one is appended after them.</param>
+    /// <param name="save">The text save, through which the write goes as entry text (local ADR 0096).</param>
     /// <param name="repositories">Resolves an <c>owner/name</c> to a known repository; never registers one (local ADR 0093 §4).</param>
-    public sealed class Handler(ITaskItems entries, IRepositoryDirectory repositories) : ICommandHandler<Command, EntryRefPayload>
+    public sealed class Handler(
+        IQueryHandler<CountTasks.Query, int> count,
+        ICommandHandler<SaveTaskFromText.Command, Result<SaveTaskFromText.Response>> save,
+        IRepositoryDirectory repositories) : ICommandHandler<Command, EntryRefPayload>
     {
         public async Task<EntryRefPayload> Handle(Command command, CancellationToken cancellationToken = default)
         {
@@ -48,7 +52,7 @@ public static class CreateItem
                 ? null
                 : RepositoryScope.Resolve(repositories, command.Repository).ValueOrThrow();
 
-            var count = await entries.CountAsync(cancellationToken).ConfigureAwait(false);
+            var order = await count.Handle(new CountTasks.Query(), cancellationToken).ConfigureAwait(false);
 
             if (scope is not null && (EntryTextParser.Parse(text).RepoIds ?? []).Count == 0)
             {
@@ -60,8 +64,8 @@ public static class CreateItem
             // everything currently listed" - and a new entry the person has not
             // ranked belongs at the bottom, not wherever an old gap in the numbering
             // happens to put it.
-            var saved = await entries
-                .SaveFromTextAsync(null, text, count, cancellationToken: cancellationToken)
+            var saved = await save
+                .Handle(new SaveTaskFromText.Command(null, text, order), cancellationToken)
                 .ConfigureAwait(false);
 
             return ToolSupport.Reference(saved.ValueOrThrow().Entry);

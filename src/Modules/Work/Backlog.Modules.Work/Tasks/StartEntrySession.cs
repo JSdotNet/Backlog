@@ -35,13 +35,13 @@ public static class StartEntrySession
             new(request.Id, request.State.ToString().ToLowerInvariant(), request.Repository, request.RequestedAt, request.QueuePosition);
     }
 
-    /// <param name="entries">The Tasks port, read for the entry.</param>
+    /// <param name="get">One task by its id, read for the entry.</param>
     /// <param name="repositories">Resolves an entry's <c>owner/name</c>; never registers (local ADR 0093 §4).</param>
     /// <param name="requests">The Start session action's port over the Sessions queue.</param>
     /// <param name="roadmap">The roadmap's plan tags, read for whether the entry's tag names a plan.</param>
     /// <param name="clones">The clones registered on this machine; null where the host composed none.</param>
     public sealed class Handler(
-        ITaskItems entries,
+        IQueryHandler<GetTask.Query, TaskView?> get,
         IRepositoryDirectory repositories,
         IEntrySessionRequests requests,
         IRoadmapTagSource roadmap,
@@ -58,7 +58,7 @@ public static class StartEntrySession
                     "Starting a session is not available here: the session queue is switched off or not composed."));
             }
 
-            var entry = await entries.GetAsync(command.Id, cancellationToken).ConfigureAwait(false)
+            var entry = await get.Handle(new GetTask.Query(command.Id), cancellationToken).ConfigureAwait(false)
                 ?? throw McpFailure.From(Error.NotFound("item.not_found", $"No backlog entry has the id '{command.Id}'."));
 
             if (!SessionStartRules.Offers(entry.Type, persisted: true))

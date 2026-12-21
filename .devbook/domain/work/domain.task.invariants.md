@@ -372,7 +372,7 @@ tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Rules.TaskRuleProofs.Un
 
 Unlinking a Projection Ref the task does not hold is not a failure, and leaves the task and its `updated_at` as they were.
 
-Enforced at: `TaskRules.UnlinkOfNothingChangesNothing` (`work.task.unlink-of-nothing-changes-nothing`), in `RemoveProjectionRef()`, which restamps only when it removed something and otherwise answers the rule's error, which `UnlinkTaskFromIssue.Command` takes as nothing to save
+Enforced at: `TaskRules.UnlinkOfNothingChangesNothing` (`work.task.unlink-of-nothing-changes-nothing`), in `RemoveProjectionRef()`, which restamps only when it removed something and otherwise answers the rule's error, which `UnlinkTaskFromIssueHandler` takes as nothing to save
 
 ### Filing and sizing
 
@@ -416,4 +416,4 @@ tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Rules.TaskRuleProofs.A_
 A task's `import_plan_id` holds the plan's tag as written, sigil included, and matching tasks by plan compares it exactly, so `#slug` and `+slug` are two plans.
 One spelling means one comparison on the task; the sigil is lifted only where the plan reads the tag, and nowhere else.
 
-Enforced at: `TaskRules.PlanIdKeepsItsSigil` (`work.task.plan-id-keeps-its-sigil`), in `SetImportPlanId()`, which trims and never lifts the sigil; `ImportPlan.Handler` and `DependencyResolution` compare plan ids ordinally
+Enforced at: `TaskRules.PlanIdKeepsItsSigil` (`work.task.plan-id-keeps-its-sigil`), in `SetImportPlanId()`, which trims and never lifts the sigil; `ImportPlanHandler` and `DependencyResolution` compare plan ids ordinally

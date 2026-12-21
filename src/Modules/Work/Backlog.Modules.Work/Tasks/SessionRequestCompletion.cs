@@ -20,7 +20,7 @@ namespace Backlog.Modules.Work.Tasks;
 public sealed partial class SessionRequestCompletion : IDisposable
 {
     private readonly ISessionRequestStore? _queue;
-    private readonly Func<CancellationToken, Task<IReadOnlyList<TaskItemDto>>> _entries;
+    private readonly Func<CancellationToken, Task<IReadOnlyList<TaskView>>> _entries;
     private readonly ITaskChangeSignal? _signal;
     private readonly IAppFeatureSettings? _features;
     private readonly ILogger _logger;
@@ -30,12 +30,12 @@ public sealed partial class SessionRequestCompletion : IDisposable
 
     /// <param name="queue">The request queue, or null when the host composed none.</param>
     /// <param name="entries">Reads the backlog whole, on a sweep that has a request to judge.
-    /// A function rather than <see cref="ITaskItems"/>, which is scoped: the host opens a
+    /// A function rather than a task handler, which is scoped: the host opens a
     /// scope per read.</param>
     /// <param name="signal">The local task writes; null for a host or test that sweeps by hand.</param>
     public SessionRequestCompletion(
         ISessionRequestStore? queue,
-        Func<CancellationToken, Task<IReadOnlyList<TaskItemDto>>> entries,
+        Func<CancellationToken, Task<IReadOnlyList<TaskView>>> entries,
         ITaskChangeSignal? signal = null,
         IAppFeatureSettings? features = null,
         ILogger<SessionRequestCompletion>? logger = null)
@@ -91,7 +91,7 @@ public sealed partial class SessionRequestCompletion : IDisposable
     /// carrying its tag with no import of their own, as <c>get_plan_items</c> reads them. A
     /// ship request is finished with its run's entry, which reads Done once the pull request
     /// merged (local ADR 0094 §2).</summary>
-    public static bool IsFinished(SessionRequest request, IReadOnlyList<TaskItemDto> entries)
+    public static bool IsFinished(SessionRequest request, IReadOnlyList<TaskView> entries)
     {
         ArgumentNullException.ThrowIfNull(request);
         ArgumentNullException.ThrowIfNull(entries);
@@ -118,7 +118,7 @@ public sealed partial class SessionRequestCompletion : IDisposable
         if (_signal is not null) _signal.Changed -= OnChanged;
     }
 
-    private static bool IsClosed(TaskItemDto entry) => entry.Status is EntryStatus.Done or EntryStatus.Archived;
+    private static bool IsClosed(TaskView entry) => entry.Status is EntryStatus.Done or EntryStatus.Archived;
 
     private void OnChanged()
     {

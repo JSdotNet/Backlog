@@ -5,7 +5,9 @@ using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.SharedKernel.Handlers;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -184,7 +186,10 @@ public static class BrainAdapterRegistration
         // service. The backlog is optional, so a host without one composes, and the
         // pane's action reads as unavailable with the reason.
         services.TryAddScoped<IBrainPickup>(sp => new BrainPickup(
-            sp.GetService<ITaskItems>(),
+            sp.GetService<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>(),
+            sp.GetService<IQueryHandler<GetTask.Query, TaskView?>>(),
+            sp.GetService<ICommandHandler<SaveTaskFromText.Command, Result<SaveTaskFromText.Response>>>(),
+            sp.GetService<ICommandHandler<SetDevbookReferences.Command, Result<SetDevbookReferences.Response>>>(),
             sp.GetRequiredService<IBrainFolderSource>(),
             sp.GetRequiredService<IBrainNoteLinkWriter>(),
             sp.GetService<IRepositoryDirectory>()));

@@ -36,9 +36,9 @@ public sealed class InboxUndoRouteTests : IDisposable
             .BuildServiceProvider();
     }
 
-    private ITaskItems Tasks => _provider.GetRequiredService<ITaskItems>();
+    private TaskHandlersDouble Tasks => new ModuleTasks(_provider);
 
-    private InboxBacklogTarget Target => new(Tasks, new NoRepositories());
+    private InboxBacklogTarget Target => new(Tasks, Tasks, Tasks, Tasks, new NoRepositories());
 
     [Fact]
     public async Task Draft_and_ready_entries_are_deleted_and_an_entry_already_gone_is_no_reason_to_refuse()
@@ -98,11 +98,11 @@ public sealed class InboxUndoRouteTests : IDisposable
         Assert.Equal([archived.Id], left.Select(task => task.Id));
     }
 
-    private async Task<TaskItemDto> TaskAsync(string text)
+    private async Task<TaskView> TaskAsync(string text)
     {
         var saved = await Tasks.SaveFromTextAsync(null, text, 0, cancellationToken: TestContext.Current.CancellationToken);
-        Assert.True(saved is Ok<SavedTaskDto>, saved is Failure failure ? failure.Error.Message : null);
-        return Assert.IsType<Ok<SavedTaskDto>>(saved.Value).Value.Entry;
+        Assert.True(saved is Ok<SaveTaskFromText.Response>, saved is Failure failure ? failure.Error.Message : null);
+        return Assert.IsType<Ok<SaveTaskFromText.Response>>(saved.Value).Value.Entry;
     }
 
     public void Dispose()

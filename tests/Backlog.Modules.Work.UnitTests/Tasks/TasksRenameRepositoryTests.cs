@@ -116,10 +116,10 @@ public class TasksRenameRepositoryTests
     {
         var store = StoreWith(Entry([OldId]));
 
-        var result = await new RenameRepository.Handler(store).Handle(new RenameRepository.Command(OldId, "jsdotnet/backlog"), TestContext.Current.CancellationToken);
+        var result = await new RenameRepositoryHandler(store).Handle(new RenameRepository.Command(OldId, "jsdotnet/backlog"), TestContext.Current.CancellationToken);
 
-        var ok = Assert.IsType<Ok<int>>(result.Value);
-        Assert.Equal(0, ok.Value);
+        var ok = Assert.IsType<Ok<RenameRepository.Response>>(result.Value);
+        Assert.Equal(0, ok.Value.Changed);
         Assert.Equal(0, store.Writes);
     }
 
@@ -128,7 +128,7 @@ public class TasksRenameRepositoryTests
     {
         var store = StoreWith(Entry([OldId]));
 
-        var result = await new RenameRepository.Handler(store).Handle(new RenameRepository.Command(OldId, " "), TestContext.Current.CancellationToken);
+        var result = await new RenameRepositoryHandler(store).Handle(new RenameRepository.Command(OldId, " "), TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(RenameRepository.Command.BlankId, error);
@@ -137,10 +137,10 @@ public class TasksRenameRepositoryTests
 
     private static async Task<int> Rename(InMemoryTaskRepository store)
     {
-        var result = await new RenameRepository.Handler(store).Handle(new RenameRepository.Command(OldId, NewId));
+        var result = await new RenameRepositoryHandler(store).Handle(new RenameRepository.Command(OldId, NewId));
 
-        var ok = Assert.IsType<Ok<int>>(result.Value);
-        return ok.Value;
+        var ok = Assert.IsType<Ok<RenameRepository.Response>>(result.Value);
+        return ok.Value.Changed;
     }
 
     private static TaskItem Entry(IEnumerable<string> repoIds)

@@ -33,7 +33,7 @@ public sealed class CompleteLinkedTaskTests
 
         var outcome = await CompleteAsync(task.Id);
 
-        Assert.Equal(LinkedTaskWriteBackOutcome.Completed, outcome);
+        Assert.Equal(CompleteLinkedTask.Outcome.Completed, outcome);
         Assert.Equal(task.SourceRef, Assert.Single(_connector.Completed));
 
         // Nothing to record is nothing to save, and the status and the held state are
@@ -51,7 +51,7 @@ public sealed class CompleteLinkedTaskTests
         var task = Seed(Linked());
         _targets.Save(new ConnectedTarget(CompletingConnector.Id, Repo, Enabled: false) { CompleteAtSource = true });
 
-        Assert.Equal(LinkedTaskWriteBackOutcome.Completed, await CompleteAsync(task.Id));
+        Assert.Equal(CompleteLinkedTask.Outcome.Completed, await CompleteAsync(task.Id));
         Assert.Single(_connector.Completed);
     }
 
@@ -60,7 +60,7 @@ public sealed class CompleteLinkedTaskTests
     {
         var task = Seed(Linked(target: "jsdotnet/backlog"));
 
-        Assert.Equal(LinkedTaskWriteBackOutcome.Completed, await CompleteAsync(task.Id));
+        Assert.Equal(CompleteLinkedTask.Outcome.Completed, await CompleteAsync(task.Id));
     }
 
     // --- Not asking -----------------------------------------------------------------
@@ -116,7 +116,7 @@ public sealed class CompleteLinkedTaskTests
         var cannot = new CompletingConnector(canComplete: false);
         var task = Seed(Linked());
 
-        Assert.Equal(LinkedTaskWriteBackOutcome.NotAsked, await CompleteAsync(task.Id, cannot));
+        Assert.Equal(CompleteLinkedTask.Outcome.NotAsked, await CompleteAsync(task.Id, cannot));
         Assert.Empty(cannot.Completed);
     }
 
@@ -148,7 +148,7 @@ public sealed class CompleteLinkedTaskTests
 
         var outcome = await CompleteAsync(task.Id);
 
-        Assert.Equal(LinkedTaskWriteBackOutcome.Refused, outcome);
+        Assert.Equal(CompleteLinkedTask.Outcome.Refused, outcome);
         var stored = _tasks.Entries[task.Id];
         Assert.Equal("GitHub refused (403): Resource not accessible by personal access token", stored.SourceRef!.WriteBackRefusal);
         Assert.Equal(EntryStatus.Done, stored.Status);
@@ -163,7 +163,7 @@ public sealed class CompleteLinkedTaskTests
 
         var outcome = await CompleteAsync(task.Id);
 
-        Assert.Equal(LinkedTaskWriteBackOutcome.Refused, outcome);
+        Assert.Equal(CompleteLinkedTask.Outcome.Refused, outcome);
         Assert.Equal("No such host is known.", _tasks.Entries[task.Id].SourceRef!.WriteBackRefusal);
     }
 
@@ -194,7 +194,7 @@ public sealed class CompleteLinkedTaskTests
 
         var outcome = await CompleteAsync(task.Id);
 
-        Assert.Equal(LinkedTaskWriteBackOutcome.Refused, outcome);
+        Assert.Equal(CompleteLinkedTask.Outcome.Refused, outcome);
         Assert.Equal(
             "The source did not answer in time; the item may not have been completed there.",
             _tasks.Entries[task.Id].SourceRef!.WriteBackRefusal);
@@ -233,7 +233,7 @@ public sealed class CompleteLinkedTaskTests
 
         var outcome = await CompleteAsync(task.Id);
 
-        Assert.Equal(LinkedTaskWriteBackOutcome.Completed, outcome);
+        Assert.Equal(CompleteLinkedTask.Outcome.Completed, outcome);
         Assert.Null(_tasks.Entries[task.Id].SourceRef!.WriteBackRefusal);
     }
 
@@ -295,21 +295,21 @@ public sealed class CompleteLinkedTaskTests
     {
         var writes = _tasks.Writes;
 
-        Assert.Equal(LinkedTaskWriteBackOutcome.NotAsked, await CompleteAsync(taskId));
+        Assert.Equal(CompleteLinkedTask.Outcome.NotAsked, await CompleteAsync(taskId));
 
         Assert.Empty(_connector.Completed);
         Assert.Equal(writes, _tasks.Writes);
     }
 
-    private async Task<LinkedTaskWriteBackOutcome> CompleteAsync(Guid taskId, ITaskConnector? connector = null, CancellationToken? cancellationToken = null)
+    private async Task<CompleteLinkedTask.Outcome> CompleteAsync(Guid taskId, ITaskConnector? connector = null, CancellationToken? cancellationToken = null)
     {
         var handler = new CompleteLinkedTask.Handler([connector ?? _connector], _tasks, _targets);
 
-        Result<LinkedTaskWriteBackOutcome> result = await handler.Handle(
+        Result<CompleteLinkedTask.Outcome> result = await handler.Handle(
             new CompleteLinkedTask.Command(taskId),
             cancellationToken ?? TestContext.Current.CancellationToken);
 
-        var ok = Assert.IsType<Ok<LinkedTaskWriteBackOutcome>>(result.Value);
+        var ok = Assert.IsType<Ok<CompleteLinkedTask.Outcome>>(result.Value);
         return ok.Value;
     }
 

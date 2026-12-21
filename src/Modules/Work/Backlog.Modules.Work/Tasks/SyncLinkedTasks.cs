@@ -30,7 +30,7 @@ public static partial class SyncLinkedTasks
         TimeProvider time,
         IRepositoryDirectory? repositories = null,
         ILogger<Handler>? log = null)
-        : ICommandHandler<Command, Result<LinkedTaskSyncSummary>>
+        : ICommandHandler<Command, Result<SyncLinkedTasks.Response>>
     {
         public static readonly Error ConnectorNotFound = Error.NotFound(
             "linked_tasks.connector_not_found",
@@ -54,7 +54,7 @@ public static partial class SyncLinkedTasks
 
         private readonly ILogger _log = log ?? NullLogger<Handler>.Instance;
 
-        public async Task<Result<LinkedTaskSyncSummary>> Handle(
+        public async Task<Result<SyncLinkedTasks.Response>> Handle(
             Command command,
             CancellationToken cancellationToken = default)
         {
@@ -211,7 +211,7 @@ public static partial class SyncLinkedTasks
 
             RecordSync(target, fetchStartedAt, cutoff);
 
-            return new LinkedTaskSyncSummary(items.Count, created, restored, updated, unchanged, tombstoned, untouched, vanished);
+            return new SyncLinkedTasks.Response(items.Count, created, restored, updated, unchanged, tombstoned, untouched, vanished);
         }
 
         // --- The status map -----------------------------------------------------
@@ -804,23 +804,23 @@ public static partial class SyncLinkedTasks
         [LoggerMessage(Level = LogLevel.Warning, Message = "The sync of {Connector} {Target} could not record its progress: {Error}")]
         private static partial void LogProgressNotRecorded(ILogger logger, string connector, string target, string error);
     }
-}
 
-/// <summary>What one sync did, counted per task.</summary>
-/// <param name="Fetched">Items the source answered, whatever the sync did with each.</param>
-/// <param name="Created">Items that became a task.</param>
-/// <param name="Restored">Tasks deleted with their source (<see cref="LinkedTaskFlags.DeletedWithSource"/>) brought back because their item was fetched again; not counted as updated.</param>
-/// <param name="Updated">Tasks the sync changed anything on.</param>
-/// <param name="Unchanged">Tasks the sync read and left alone.</param>
-/// <param name="SkippedTombstoned">Items whose task the person deleted on its own; never made again.</param>
-/// <param name="SkippedUntouched">Items older than the target's first-sync cut-off, with no task yet.</param>
-/// <param name="Vanished">Tasks archived because their item was gone.</param>
-public sealed record LinkedTaskSyncSummary(
-    int Fetched,
-    int Created,
-    int Restored,
-    int Updated,
-    int Unchanged,
-    int SkippedTombstoned,
-    int SkippedUntouched,
-    int Vanished);
+    /// <summary>What one sync did, counted per task.</summary>
+    /// <param name="Fetched">Items the source answered, whatever the sync did with each.</param>
+    /// <param name="Created">Items that became a task.</param>
+    /// <param name="Restored">Tasks deleted with their source (<see cref="LinkedTaskFlags.DeletedWithSource"/>) brought back because their item was fetched again; not counted as updated.</param>
+    /// <param name="Updated">Tasks the sync changed anything on.</param>
+    /// <param name="Unchanged">Tasks the sync read and left alone.</param>
+    /// <param name="SkippedTombstoned">Items whose task the person deleted on its own; never made again.</param>
+    /// <param name="SkippedUntouched">Items older than the target's first-sync cut-off, with no task yet.</param>
+    /// <param name="Vanished">Tasks archived because their item was gone.</param>
+    public sealed record Response(
+        int Fetched,
+        int Created,
+        int Restored,
+        int Updated,
+        int Unchanged,
+        int SkippedTombstoned,
+        int SkippedUntouched,
+        int Vanished);
+}

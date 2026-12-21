@@ -3,6 +3,7 @@ using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.SharedKernel.Handlers;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -50,9 +51,9 @@ public sealed class PublishedNotificationRepositories(
             async (taskId, cancellationToken) =>
             {
                 await using var scope = services.CreateAsyncScope();
-                if (scope.ServiceProvider.GetService<ITaskItems>() is not { } tasks) return TaskFiling.NotRead;
+                if (scope.ServiceProvider.GetService<IQueryHandler<GetTask.Query, TaskView?>>() is not { } tasks) return TaskFiling.NotRead;
 
-                return await tasks.GetAsync(taskId, cancellationToken).ConfigureAwait(false) is { } entry
+                return await tasks.Handle(new GetTask.Query(taskId), cancellationToken).ConfigureAwait(false) is { } entry
                     ? TaskFiling.Under(entry.RepoIds?.FirstOrDefault())
                     : TaskFiling.NotHeld;
             },

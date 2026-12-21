@@ -1,6 +1,8 @@
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Desktop.UI.Mcp;
 
@@ -11,7 +13,8 @@ namespace Backlog.Desktop.UI.Mcp;
 /// question it lists, a held one placed by its session. Fails closed: an unknown answers null or
 /// empty. Each parameter is null where the host composed none.
 /// </summary>
-/// <param name="entries">The backlog's entries; null where the host composed none.</param>
+/// <param name="get">One backlog entry by its id; null where the host composed none.</param>
+/// <param name="list">The backlog in rank order; null where the host composed none.</param>
 /// <param name="sessions">The session list; null where the host composed none.</param>
 /// <param name="runs">The delivery runs; null where the host composed none.</param>
 /// <param name="centre">The notification centre the questions are read from; null where none.</param>
@@ -19,7 +22,8 @@ namespace Backlog.Desktop.UI.Mcp;
 /// <param name="held">The questions Backlog holds for a project manager first (local ADR 0094 §17),
 /// which a question id may name before it is published; null where none.</param>
 public sealed class McpRepositoryReach(
-    ITaskItems? entries = null,
+    IQueryHandler<GetTask.Query, TaskView?>? get = null,
+    IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>? list = null,
     IAgentSessionSource? sessions = null,
     IDeliveryRunSource? runs = null,
     INotificationCentre? centre = null,
@@ -36,11 +40,11 @@ public sealed class McpRepositoryReach(
     /// empty for an entry that is unknown, filed against none, or unreadable.</summary>
     public async Task<IReadOnlyList<string>> RepositoriesOfEntryAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        if (entries is null) return [];
+        if (get is null) return [];
 
         try
         {
-            var entry = await entries.GetAsync(id, cancellationToken).ConfigureAwait(false);
+            var entry = await get.Handle(new GetTask.Query(id), cancellationToken).ConfigureAwait(false);
 
             return entry?.RepoIds is { } repositories ? [.. repositories.Select(Canonical).OfType<string>()] : [];
         }
@@ -54,11 +58,11 @@ public sealed class McpRepositoryReach(
     /// <c>get_plan_items</c> reads the plan; null when the plan cannot be read, so it is refused.</summary>
     public async Task<IReadOnlyList<string>?> RepositoriesOfPlanAsync(string planId, CancellationToken cancellationToken = default)
     {
-        if (entries is null || string.IsNullOrWhiteSpace(planId)) return null;
+        if (list is null || string.IsNullOrWhiteSpace(planId)) return null;
 
         try
         {
-            var all = await entries.ListAsync(cancellationToken).ConfigureAwait(false);
+            var all = await list.Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false);
             var plan = all.Where(entry => entry.ImportPlanId is { } owner
                 ? string.Equals(owner, planId, StringComparison.Ordinal)
                 : entry.Tags.Contains(planId, StringComparer.Ordinal)).ToList();

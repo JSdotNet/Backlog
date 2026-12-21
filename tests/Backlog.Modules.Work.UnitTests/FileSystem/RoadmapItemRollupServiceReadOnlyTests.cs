@@ -7,6 +7,7 @@ using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Work.UnitTests.FileSystem;
 
@@ -26,9 +27,11 @@ public sealed class RoadmapItemRollupServiceReadOnlyTests : IDisposable
     {
         var id = Guid.NewGuid();
         // Done, undated and linked to a session, so the session source is read too.
-        var entry = new TaskItemDto(id, "Worked", string.Empty, EntryType.Task, Priority.Medium, EntryStatus.Done, null, ["+sync"], 0, 0, 0,
+        var entry = new TaskView(id, "Worked", string.Empty, EntryType.Task, Priority.Medium, EntryStatus.Done, null, ["+sync"], 0, 0, 0,
             [new EntryProjectionDto("owner/repo", "worked", EntryProjectionDto.SessionTargetType)]);
-        var backlog = Recording<ITaskItems>.Answering(nameof(ITaskItems.ListAsync), Task.FromResult<IReadOnlyList<TaskItemDto>>([entry]));
+        var backlog = Recording<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>.Answering(
+            nameof(IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>.Handle),
+            Task.FromResult<IReadOnlyList<TaskView>>([entry]));
         var brain = Recording<IRoadmapBrainNotes>.Answering(
             nameof(IRoadmapBrainNotes.ReadAsync),
             Task.FromResult<IReadOnlyList<RoadmapBrainNote>?>([new RoadmapBrainNote("projects/sync.md", null, "Sync rework", 5, ["sync"])]));
@@ -44,7 +47,7 @@ public sealed class RoadmapItemRollupServiceReadOnlyTests : IDisposable
 
         Assert.Single(one.BacklogEntries);
         Assert.Single(Assert.Single(all.Values).BrainNotes);
-        Assert.All(backlog.Calls, call => Assert.Equal(nameof(ITaskItems.ListAsync), call));
+        Assert.All(backlog.Calls, call => Assert.Equal(nameof(IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>.Handle), call));
         Assert.All(brain.Calls, call => Assert.Equal(nameof(IRoadmapBrainNotes.ReadAsync), call));
         Assert.All(sessions.Calls, call => Assert.Equal(nameof(IAgentSessionSource.GetSessionsAsync), call));
         Assert.Equal(2, backlog.Calls.Count);

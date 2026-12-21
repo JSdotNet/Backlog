@@ -1,26 +1,23 @@
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Work.Tasks;
 
-/// <summary>The <c>ListTasks</c> use case, one file (local ADR 0085 §6).</summary>
-public static class ListTasks
+/// <summary>The handler of the <c>ListTasks</c> use case, whose request and response
+/// <c>Backlog.Modules.Work.Contracts</c> publishes for the screens and modules that send it
+/// (local ADR 0085 §6, §7).</summary>
+public sealed class ListTasksHandler(ITaskRepository repository)
+    : IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>
 {
-    /// <summary>Every task in the backlog, in rank order.</summary>
-    public sealed record Query;
-
-    public sealed class Handler(ITaskRepository repository)
-        : IQueryHandler<Query, IReadOnlyList<TaskItemDto>>
+    public async Task<IReadOnlyList<TaskView>> Handle(
+        ListTasks.Query query,
+        CancellationToken cancellationToken = default)
     {
-        public async Task<IReadOnlyList<TaskItemDto>> Handle(
-            Query query,
-            CancellationToken cancellationToken = default)
-        {
-            // The store returns whole aggregates already ordered.
-            var tasks = await repository.ListAsync(cancellationToken);
+        // The store returns whole aggregates already ordered.
+        var tasks = await repository.ListAsync(cancellationToken);
 
-            return [.. tasks.Select(task => task.ToDto())];
-        }
+        return [.. tasks.Select(task => task.ToView())];
     }
 }

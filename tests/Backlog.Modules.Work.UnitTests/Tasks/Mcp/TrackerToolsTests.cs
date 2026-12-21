@@ -1407,7 +1407,7 @@ public class TrackerToolsTests
     private static TrackerToolCalls PinnedTools(FakeTaskItems entries) =>
         new(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
 
-    private static TrackerToolCalls Tools(params TaskItemDto[] entries) =>
+    private static TrackerToolCalls Tools(params TaskView[] entries) =>
         new(new FakeTaskItems(entries), new FakeRepositoryDirectory([Backlog, Other]), new FakeDevbookReferenceResolver(), Clock());
 }
 

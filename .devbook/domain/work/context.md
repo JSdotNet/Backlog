@@ -386,10 +386,14 @@ Every group that takes a `repository` argument resolves it through Work's `IRepo
   `Goals` folders of `Backlog.Modules.Work.UI`, which the shell offers. The weekly review
   is the `Goals/WeeklyReview` folder; it reaches none of the modules it reads, so the
   window's shell gathers what it checks and carries out each action.
-- **The ports:** `ITaskItems`, `ITaskLookup`, `ITaskFollowUps`, `IRoadmapPlanning`,
-  `IGoals`, `IImpediments`, `IStandUp` and the other interfaces in
-  `Backlog.Modules.Work.Contracts`. Other contexts and the MCP server reach Work
-  through them. `IGoalPullRequestReader` is the goals port an adapter answers from
+- **The Tasks use cases:** the commands and queries in `Backlog.Modules.Work.Contracts`'
+  `Tasks` namespace, such as `ListTasks`, `SaveTaskFromText` and `ChangeTaskStatus`, each with
+  its own `Response`. Other contexts and the screens inject their handlers; the read record
+  they share is `TaskView`.
+- **The ports:** `ITaskLookup`, `ITaskFollowUps`, `IRoadmapPlanning`, `IGoals`,
+  `IImpediments`, `IStandUp` and the other interfaces in
+  `Backlog.Modules.Work.Contracts`. Other contexts and the MCP server reach Plans and
+  Goals through them. `IGoalPullRequestReader` is the goals port an adapter answers from
   Repositories' contract.
 - **The blocked mark:** a `blocked:` token with the day it was set, on the task's
   metadata line; an agent sets or clears it with `set_blocked`.
@@ -401,7 +405,7 @@ Every group that takes a `repository` argument resolves it through Work's `IRepo
 
 | Project | Holds |
 | --- | --- |
-| `Backlog.Modules.Work.Contracts` | The ports, which reference only the shared kernel |
+| `Backlog.Modules.Work.Contracts` | The Tasks use cases other code sends, the ports and the specs, which reference only the shared kernel |
 | `Backlog.Modules.Work` | The task, plan, goal and impediment models, their use cases and services, and their adapters |
 | `Backlog.Modules.Work.UI` | The Tasks pane, the Roadmap view, the Goals view and the weekly review |
 
@@ -415,15 +419,21 @@ what serves one area sits in that area, what serves the module sits at its root,
 under a `Domain/` folder uses SQLite, MCP, HTTP or the file system.
 
 In Tasks a use case is one file, a `public static class` named after it that holds its
-`Command` or `Query`, its `Handler` and, where an agent calls it, its `Response` and the MCP
+`Command` or `Query`, its `Response`, its `Handler` and, where an agent calls it, the MCP
 `Tool` that only maps arguments to the command
 ([local ADR 0085 §6](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)).
-Plans and Goals still keep their use cases in `Features/` folders and their tools in `Mcp/`.
+A use case other code sends is split at the assembly line: its `Command` or `Query` and its
+`Response` in `Work.Contracts`, its `XHandler` in the module's file of the same name. No
+façade stands in front of a handler, and no use case answers another's DTO: the read record
+several contexts share is `TaskView` in `Work.Contracts`, which a command's `Response` carries
+as its `Entry`. This is the shape every later module takes. Plans and Goals still keep their
+use cases in `Features/` folders and their tools in `Mcp/`.
 
 ```text
 Backlog.Modules.Work/
 ├── Tasks/  Plans/  Goals/   one area per aggregate
-│   ├── ChangeTaskStatus.cs  Tasks: one file per use case, its tool inside it
+│   ├── ChangeTaskStatus.cs  Tasks: one file per use case, its tool inside it, or the
+│   │                        handler of a use case published in .Contracts
 │   ├── Domain/              the aggregate and its rules; no technology
 │   ├── Features/            Plans and Goals: the use cases, a folder each
 │   ├── Services/            what the use cases share
@@ -438,7 +448,8 @@ Backlog.Modules.Work/
 ├── GitHub/  SpecManager/    the task connectors
 └── Extensions/              AddWorkAdapters() and the module's registration
 Backlog.Modules.Work.Contracts/
-└── Tasks/  Plans/  Goals/   the ports, DTOs, specs and published rules of each area
+└── Tasks/  Plans/  Goals/   Tasks: the published use cases, TaskView, specs and rules;
+                             Plans and Goals: their ports, DTOs and published rules
 ```
 
 

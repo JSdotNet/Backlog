@@ -4,6 +4,7 @@ using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Work.Contracts.Goals;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Goals.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Mcp;
@@ -55,7 +56,7 @@ public sealed class BlockedMarkRaisesNoImpedimentTests
     {
         using var harness = new Harness();
         using var scope = harness.Services.CreateScope();
-        var tasks = scope.ServiceProvider.GetRequiredService<ITaskItems>();
+        var tasks = new ModuleTasks(scope.ServiceProvider);
         var impediments = scope.ServiceProvider.GetRequiredService<IImpediments>();
 
         var entry = await ActivatorUtilities.CreateInstance<CreateItem.Tool>(scope.ServiceProvider)
@@ -67,7 +68,7 @@ public sealed class BlockedMarkRaisesNoImpedimentTests
 
         var stored = Assert.Single(await tasks.ListAsync(Ct), task => task.Id == entry.Id);
         var unmarked = await tasks.SaveFromTextAsync(entry.Id, "# Bank import mapping\n`task`\n", stored.Order, cancellationToken: Ct);
-        Assert.Null(Assert.IsType<Ok<SavedTaskDto>>(unmarked.Value).Value.Entry.BlockedSince);
+        Assert.Null(Assert.IsType<Ok<SaveTaskFromText.Response>>(unmarked.Value).Value.Entry.BlockedSince);
 
         var still = Assert.Single(Assert.IsType<Ok<IReadOnlyList<ImpedimentDto>>>((await impediments.ListAsync(cancellationToken: Ct)).Value).Value);
         Assert.Equal(handled.Id, still.Id);

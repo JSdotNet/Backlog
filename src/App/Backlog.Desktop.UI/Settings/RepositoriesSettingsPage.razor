@@ -13,6 +13,7 @@
 @using Backlog.SharedKernel
 @using Backlog.SharedKernel.Changes
 @using Backlog.SharedKernel.Devbook
+@using Backlog.SharedKernel.Handlers
 @using Backlog.Modules.Work.Contracts.Tasks
 @using Backlog.Modules.Work.Contracts.Tasks.Services
 @using Backlog.Modules.Inbox.Abstractions.Services
@@ -276,7 +277,7 @@
                            Id="@($"archive-status-{activeRepo.Alias}")"
                            TestId="repo-archive-status"
                            Message="Archived. Backlog keeps its settings and tasks, no longer reads it from GitHub, and hides it unless show archived is on." />
-                    @if (Services.GetService<ITaskItems>() is not null)
+                    @if (Services.GetService<ICommandHandler<RefileRepositoryTasks.Command, Result<RefileRepositoryTasks.Response>>>() is not null)
                     {
                         <div class="setting__actions">
                             <AppButton Variant="ButtonVariant.None"
@@ -1230,16 +1231,16 @@
     {
         if (_offer is not { } offer || _offerRunning) return;
         if (!drop && _moveToId is null) return;
-        if (Services.GetService<ITaskItems>() is not { } tasks) return;
+        if (Services.GetService<ICommandHandler<RefileRepositoryTasks.Command, Result<RefileRepositoryTasks.Response>>>() is not { } refile) return;
 
         _offerRunning = true;
         try
         {
             var moveTo = drop ? null : _moveToId;
-            var result = await tasks.RefileRepositoryTasksAsync(offer.Repository.FullName, moveTo, drop);
+            var result = await refile.Handle(new RefileRepositoryTasks.Command(offer.Repository.FullName, moveTo, drop));
             var done = result switch
             {
-                Ok<int>(var refiled) => Done(refiled),
+                Ok<RefileRepositoryTasks.Response>({ Changed: var refiled }) => Done(refiled),
                 Failure { Error: var error } => Refused(error),
             };
             if (done is null) return;
@@ -1271,9 +1272,9 @@
     /// repository; nought for a host that composes no Work module.</summary>
     private async Task<int> CountOpenTasksAsync(GitHubRepositoryRef repository)
     {
-        if (Services.GetService<ITaskItems>() is not { } tasks) return 0;
+        if (Services.GetService<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>() is not { } tasks) return 0;
 
-        var entries = await tasks.ListAsync();
+        var entries = await tasks.Handle(new ListTasks.Query());
         return entries.Count(entry =>
             entry.Status is EntryStatus.Draft or EntryStatus.Ready or EntryStatus.InProgress
             && (entry.RepoIds ?? []).Any(id => string.Equals(id, repository.FullName, StringComparison.OrdinalIgnoreCase)));
@@ -1577,14 +1578,14 @@
     /// </summary>
     private async Task<string> FollowRenameAsync(RepositoryRename rename, bool merged, string? relabelledTo)
     {
-        var tasks = Services.GetService<ITaskItems>();
+        var tasks = Services.GetService<ICommandHandler<RenameRepository.Command, Result<RenameRepository.Response>>>();
         var inbox = Services.GetService<IInboxItems>();
 
         // One rename is one change set (local ADR 0086 §7), every entry and inbox
         // item it moves included: the one ApplyRenameAsync opened when it is current.
         using var change = ChangeContext.BeginIfNone(ChangeActor.Person, $"renaming {rename.OldId} to {rename.NewId}");
 
-        var entries = tasks is null ? 0 : await CountOrReport(tasks.RenameRepositoryAsync(rename.OldId, rename.NewId), "Entries");
+        var entries = tasks is null ? 0 : await CountOrReport(Changed(tasks.Handle(new RenameRepository.Command(rename.OldId, rename.NewId))), "Entries");
         var items = inbox is null ? 0 : await CountOrReport(inbox.RenameRepositoryAsync(rename.OldId, rename.NewId), "Inbox items");
 
         // A plain rename that moved the alias says so in the same sentence: the
@@ -1595,6 +1596,13 @@
             : relabelledTo is null
                 ? $"Renamed {rename.OldId} to {rename.NewId}; {followed}"
                 : $"Renamed {rename.OldId} to {rename.NewId}; it now answers to @{relabelledTo}, and {followed}";
+
+        static async Task<Result<int>> Changed(Task<Result<RenameRepository.Response>> rename) =>
+            (await rename) switch
+            {
+                Ok<RenameRepository.Response>({ Changed: var changed }) => changed,
+                Failure { Error: var error } => error,
+            };
 
         async Task<int> CountOrReport(Task<Result<int>> rewrite, string what)
         {

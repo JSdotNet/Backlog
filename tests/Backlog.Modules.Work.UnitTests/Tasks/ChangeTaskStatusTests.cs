@@ -1,5 +1,6 @@
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
@@ -27,7 +28,7 @@ public sealed class ChangeTaskStatusTests
 
         var result = await Handle(new ChangeTaskStatus.Command(task.Id, EntryStatus.InProgress));
 
-        var moved = Assert.IsType<Ok<TaskItemDto>>(result.Value).Value;
+        var moved = Assert.IsType<Ok<ChangeTaskStatus.Response>>(result.Value).Value.Entry;
         Assert.Equal(EntryStatus.InProgress, moved.Status);
         Assert.Equal(EntryStatus.InProgress, _store.Entries[task.Id].Status);
         Assert.Equal(new DateOnly(2026, 12, 20), _store.Entries[task.Id].StartedOn);
@@ -57,7 +58,7 @@ public sealed class ChangeTaskStatusTests
 
         var result = await Handle(new ChangeTaskStatus.Command(task.Id, EntryStatus.InProgress));
 
-        Assert.Equal(EntryStatus.InProgress, Assert.IsType<Ok<TaskItemDto>>(result.Value).Value.Status);
+        Assert.Equal(EntryStatus.InProgress, Assert.IsType<Ok<ChangeTaskStatus.Response>>(result.Value).Value.Entry.Status);
         Assert.Equal(0, _store.Writes);
         Assert.Equal(stamp, _store.Entries[task.Id].UpdatedAt);
     }
@@ -78,8 +79,11 @@ public sealed class ChangeTaskStatusTests
     {
         var task = await SeedAsync(EntryStatus.Ready);
 
-        await Assert.ThrowsAsync<StaleTaskWriteException>(() =>
-            Handle(new ChangeTaskStatus.Command(task.Id, EntryStatus.InProgress, ExpectedUpdatedAt: Now.AddDays(-1))));
+        // The handler answers the store's refusal as the stale write the screens and tools read,
+        // now that no façade stands between them and it.
+        var result = await Handle(new ChangeTaskStatus.Command(task.Id, EntryStatus.InProgress, ExpectedUpdatedAt: Now.AddDays(-1)));
+
+        Assert.Equal(StaleTaskWrites.StaleWrite, Assert.IsType<Failure>(result.Value).Error);
 
         Assert.Equal(EntryStatus.Ready, _store.Entries[task.Id].Status);
         Assert.Equal(0, _store.Writes);
@@ -148,7 +152,7 @@ public sealed class ChangeTaskStatusTests
         return task;
     }
 
-    private Task<Result<TaskItemDto>> Handle(ChangeTaskStatus.Command command) =>
-        new ChangeTaskStatus.Handler(_store, _writeBack, new FakeTimeProvider(Now))
+    private Task<Result<ChangeTaskStatus.Response>> Handle(ChangeTaskStatus.Command command) =>
+        new ChangeTaskStatusHandler(_store, _writeBack, new FakeTimeProvider(Now))
             .Handle(command, TestContext.Current.CancellationToken);
 }

@@ -11,16 +11,20 @@ using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Inbox.Adapters.FileSystem;
 
 /// <summary>
-/// Answers the Inbox's <see cref="IInboxBacklogTarget"/> port over Work's published <see cref="ITaskItems"/>
+/// Answers the Inbox's <see cref="IInboxBacklogTarget"/> port over Work's published task handlers
 /// (local ADR 0085 §8): saves, imports and undoes what a routed item becomes. The entry text is <see cref="InboxEntryText"/>'s
 /// (local ADR 0085 §10); the <c>repo:</c> token is resolved by the ordinary save path without registering.
 /// </summary>
 internal sealed partial class InboxBacklogTarget(
-    ITaskItems tasks,
+    IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>> list,
+    ICommandHandler<SaveTaskFromText.Command, Result<SaveTaskFromText.Response>> save,
+    ICommandHandler<ImportPlan.Command, Result<ImportPlan.Response>> importPlan,
+    ICommandHandler<DeleteTask.Command, Result> delete,
     IRepositoryDirectory repositories) : IInboxBacklogTarget
 {
     public async Task<Result<IReadOnlyList<Guid>>> CreateTasksAsync(
@@ -31,20 +35,20 @@ internal sealed partial class InboxBacklogTarget(
 
         // Appended after everything the person has ranked, the way a fresh row
         // typed at the bottom of the pane is.
-        var order = (await tasks.ListAsync(cancellationToken).ConfigureAwait(false)).Count;
+        var order = (await list.Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false)).Count;
 
         IReadOnlyList<string?> targets = request.RepoIds.Count == 0 ? [null] : [.. request.RepoIds];
         var created = new List<Guid>(targets.Count);
 
         foreach (var repo in targets)
         {
-            var saved = await tasks
-                .SaveFromTextAsync(null, InboxEntryText.Compose(request, repo), order++, request.InboxItemId.ToString("D"), cancellationToken)
+            var saved = await save
+                .Handle(new SaveTaskFromText.Command(null, InboxEntryText.Compose(request, repo), order++, request.InboxItemId.ToString("D")), cancellationToken)
                 .ConfigureAwait(false);
 
             Error? failure = saved switch
             {
-                Ok<SavedTaskDto>(var savedTask) => Created(savedTask.Entry.Id),
+                Ok<SaveTaskFromText.Response>(var savedTask) => Created(savedTask.Entry.Id),
                 Failure { Error: var refused } => Named(refused),
             };
             if (failure is { } failed) return Result.Failure<IReadOnlyList<Guid>>(failed);
@@ -131,8 +135,8 @@ internal sealed partial class InboxBacklogTarget(
             sent.Add((item.InboxItemId, importItemIdsOf[item.InboxItemId]));
         }
 
-        var imported = await tasks
-            .ImportPlanAsync(document.ToString(), defaultRepo: null, repoMatches: null, sourceInboxId: null, sourceInboxIds: sources, cancellationToken: cancellationToken)
+        var imported = await importPlan
+            .Handle(new ImportPlan.Command(document.ToString(), SourceInboxIds: sources), cancellationToken)
             .ConfigureAwait(false);
 
         return RoutedOrRefused(imported, sent, refused, request);
@@ -143,18 +147,18 @@ internal sealed partial class InboxBacklogTarget(
     /// <see cref="CreateBatchTasksAsync"/>, the compiler's flow analysis holds the import's result
     /// as maybe null and the exhaustive switch over its two cases as incomplete.</summary>
     private static InboxBatchTargetResultDto RoutedOrRefused(
-        Result<ImportPlanResultDto> imported,
+        Result<ImportPlan.Response> imported,
         List<(Guid Item, IReadOnlyList<string> ImportItemIds)> sent,
         List<(int Position, InboxBatchFailureDto Failure)> refused,
         InboxBatchRouteRequestDto request)
     {
         return imported switch
         {
-            Ok<ImportPlanResultDto>(var plan) => Routed(plan),
+            Ok<ImportPlan.Response>(var plan) => Routed(plan),
             Failure { Error: var error } => new InboxBatchTargetResultDto([], Ordered(refused), error),
         };
 
-        InboxBatchTargetResultDto Routed(ImportPlanResultDto plan)
+        InboxBatchTargetResultDto Routed(ImportPlan.Response plan)
         {
             var byImportItemId = plan.Entries
                 .Where(entry => entry.ImportItemId is not null)
@@ -255,26 +259,26 @@ internal sealed partial class InboxBacklogTarget(
         var present = await DeletableTasksAsync(taskIds, madeDone, cancellationToken).ConfigureAwait(false);
         return present switch
         {
-            Ok<List<TaskItemDto>>(var deletable) => await DeletedAsync(deletable).ConfigureAwait(false),
+            Ok<List<TaskView>>(var deletable) => await DeletedAsync(deletable).ConfigureAwait(false),
             Failure failure => failure,
         };
 
-        async Task<Result> DeletedAsync(List<TaskItemDto> deletable) =>
+        async Task<Result> DeletedAsync(List<TaskView> deletable) =>
             await DeleteAsync(deletable, cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The entries an undo may delete — those the backlog still lists —
     /// or the refusal naming the first that has started.</summary>
-    private async Task<Result<List<TaskItemDto>>> DeletableTasksAsync(IReadOnlyList<Guid> taskIds, bool madeDone, CancellationToken cancellationToken)
+    private async Task<Result<List<TaskView>>> DeletableTasksAsync(IReadOnlyList<Guid> taskIds, bool madeDone, CancellationToken cancellationToken)
     {
-        if (taskIds.Count == 0) return new List<TaskItemDto>();
+        if (taskIds.Count == 0) return new List<TaskView>();
 
-        var byId = (await tasks.ListAsync(cancellationToken).ConfigureAwait(false)).ToDictionary(task => task.Id);
+        var byId = (await list.Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false)).ToDictionary(task => task.Id);
         var present = taskIds.Distinct().Where(byId.ContainsKey).Select(id => byId[id]).ToList();
 
         if (present.FirstOrDefault(task => !(task.Status is EntryStatus.Draft or EntryStatus.Ready || (madeDone && task.Status is EntryStatus.Done))) is { } started)
         {
-            return Result.Failure<List<TaskItemDto>>(InboxErrors.UndoTaskStarted(WhitespaceRun().Replace(started.Title.Trim(), " ")));
+            return Result.Failure<List<TaskView>>(InboxErrors.UndoTaskStarted(WhitespaceRun().Replace(started.Title.Trim(), " ")));
         }
 
         return present;
@@ -283,11 +287,11 @@ internal sealed partial class InboxBacklogTarget(
     /// <summary>Deletes each entry in turn and stops at the first the backlog
     /// refuses — <c>tasks.stale_write</c> when somebody saved it since the check —
     /// so the undo says it did not finish instead of reporting every entry gone.</summary>
-    private async Task<Result> DeleteAsync(List<TaskItemDto> present, CancellationToken cancellationToken)
+    private async Task<Result> DeleteAsync(List<TaskView> present, CancellationToken cancellationToken)
     {
         foreach (var task in present)
         {
-            var deleted = await tasks.DeleteAsync(task.Id, cancellationToken).ConfigureAwait(false);
+            var deleted = await delete.Handle(new DeleteTask.Command(task.Id), cancellationToken).ConfigureAwait(false);
             if (deleted is Failure) return deleted;
         }
 

@@ -3,6 +3,7 @@ using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Work.Tasks.Mcp;
 
@@ -32,9 +33,12 @@ internal static class ToolSupport
     /// <summary>The entry, or the refusal that names the id. One read of one entry
     /// for the tools that start with "the entry you mean is this one" - never the
     /// whole backlog, mapped, to find it.</summary>
-    internal static async Task<TaskItemDto> RequireAsync(this ITaskItems entries, Guid id, CancellationToken cancellationToken)
+    internal static async Task<TaskView> RequireAsync(
+        this IQueryHandler<GetTask.Query, TaskView?> get,
+        Guid id,
+        CancellationToken cancellationToken)
     {
-        return await entries.GetAsync(id, cancellationToken).ConfigureAwait(false)
+        return await get.Handle(new GetTask.Query(id), cancellationToken).ConfigureAwait(false)
             ?? throw McpFailure.From(Error.NotFound(
                 "item.not_found",
                 $"No backlog entry has the id '{id}'."));
@@ -43,18 +47,19 @@ internal static class ToolSupport
     /// <summary>
     /// The entry a write is about to rebuild, and the version that write is pinned to: the caller's
     /// <paramref name="expectedUpdatedAt"/> when given, refused as stale once the entry has moved on;
-    /// otherwise the version read here before the entry. Null only on a port that keeps no versions,
+    /// otherwise the version read here before the entry. Null only when the store holds no version,
     /// where the save is unpinned.
     /// </summary>
     /// <remarks>Rule: local ADR 0086 §12 (a save built on an older <c>updated_at</c> is refused).</remarks>
-    internal static async Task<(TaskItemDto Entry, DateTimeOffset? Version)> ReadPinnedAsync(
-        this ITaskItems entries,
+    internal static async Task<(TaskView Entry, DateTimeOffset? Version)> ReadPinnedAsync(
+        this IQueryHandler<GetTaskVersion.Query, DateTimeOffset?> versions,
+        IQueryHandler<GetTask.Query, TaskView?> get,
         Guid id,
         DateTimeOffset? expectedUpdatedAt,
         CancellationToken cancellationToken)
     {
-        var current = await entries.GetUpdatedAtAsync(id, cancellationToken).ConfigureAwait(false);
-        var entry = await entries.RequireAsync(id, cancellationToken).ConfigureAwait(false);
+        var current = await versions.Handle(new GetTaskVersion.Query(id), cancellationToken).ConfigureAwait(false);
+        var entry = await get.RequireAsync(id, cancellationToken).ConfigureAwait(false);
 
         if (expectedUpdatedAt is { } expected && current != expected)
         {
@@ -66,15 +71,13 @@ internal static class ToolSupport
 
     /// <summary>Saves the text a tool rebuilt from <paramref name="entry"/>, pinned to
     /// <paramref name="version"/> when there is one (<see cref="ReadPinnedAsync"/>).</summary>
-    internal static Task<Result<SavedTaskDto>> SavePinnedAsync(
-        this ITaskItems entries,
-        TaskItemDto entry,
+    internal static Task<Result<SaveTaskFromText.Response>> SavePinnedAsync(
+        this ICommandHandler<SaveTaskFromText.Command, Result<SaveTaskFromText.Response>> save,
+        TaskView entry,
         string rawText,
         DateTimeOffset? version,
         CancellationToken cancellationToken) =>
-        version is { } pinned
-            ? entries.SaveFromTextAsync(entry.Id, rawText, entry.Order, pinned, cancellationToken)
-            : entries.SaveFromTextAsync(entry.Id, rawText, entry.Order, cancellationToken: cancellationToken);
+        save.Handle(new SaveTaskFromText.Command(entry.Id, rawText, entry.Order, ExpectedUpdatedAt: version), cancellationToken);
 
     /// <summary>The wire token as a status, or the refusal naming it. Deliberately
     /// this assembly's error rather than the <c>FormatException</c>
@@ -97,13 +100,13 @@ internal static class ToolSupport
     }
 
     /// <summary>One entry named: its id, title and wire status.</summary>
-    internal static EntryRefPayload Reference(TaskItemDto entry) =>
+    internal static EntryRefPayload Reference(TaskView entry) =>
         new(entry.Id, entry.Title, EnumMap.ToWire(entry.Status));
 
     /// <summary>The entry's Devbook references, resolved in <paramref name="scope"/>'s devbook.</summary>
     internal static async Task<DevbookReferencesPayload> ResolvedAsync(
         this IDevbookReferenceResolver devbookReferences,
-        TaskItemDto entry,
+        TaskView entry,
         TasksRepositoryRef scope,
         CancellationToken cancellationToken)
     {

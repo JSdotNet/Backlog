@@ -21,10 +21,10 @@ public sealed class SourceInboxIdTests
     {
         var store = new InMemoryTaskRepository();
 
-        var result = await new SaveTaskFromText.Handler(store, new FakeRepositoryDirectory())
+        var result = await new SaveTaskFromTextHandler(store, new FakeRepositoryDirectory())
             .Handle(new SaveTaskFromText.Command(null, "# Ship it\n`task` `!draft`\n", 0, InboxItem), TestContext.Current.CancellationToken);
 
-        Assert.IsType<Ok<SavedTaskDto>>(result.Value);
+        Assert.IsType<Ok<SaveTaskFromText.Response>>(result.Value);
         Assert.Equal(InboxItem, store.Entries.Values.Single().SourceInboxId);
     }
 
@@ -33,7 +33,7 @@ public sealed class SourceInboxIdTests
     {
         var store = new InMemoryTaskRepository();
 
-        await new SaveTaskFromText.Handler(store, new FakeRepositoryDirectory())
+        await new SaveTaskFromTextHandler(store, new FakeRepositoryDirectory())
             .Handle(new SaveTaskFromText.Command(null, "# Ship it\n`task`\n", 0), TestContext.Current.CancellationToken);
 
         Assert.Null(store.Entries.Values.Single().SourceInboxId);
@@ -43,14 +43,14 @@ public sealed class SourceInboxIdTests
     public async Task An_update_does_not_rewrite_where_an_entry_came_from()
     {
         var store = new InMemoryTaskRepository();
-        var handler = new SaveTaskFromText.Handler(store, new FakeRepositoryDirectory());
+        var handler = new SaveTaskFromTextHandler(store, new FakeRepositoryDirectory());
 
         var created = await handler.Handle(new SaveTaskFromText.Command(null, "# Ship it\n`task`\n", 0), TestContext.Current.CancellationToken);
         var updated = await handler.Handle(
-            new SaveTaskFromText.Command(Assert.IsType<Ok<SavedTaskDto>>(created.Value).Value.Entry.Id, "# Ship it now\n`task`\n", 0, InboxItem),
+            new SaveTaskFromText.Command(Assert.IsType<Ok<SaveTaskFromText.Response>>(created.Value).Value.Entry.Id, "# Ship it now\n`task`\n", 0, InboxItem),
             TestContext.Current.CancellationToken);
 
-        Assert.IsType<Ok<SavedTaskDto>>(updated.Value);
+        Assert.IsType<Ok<SaveTaskFromText.Response>>(updated.Value);
         Assert.Equal("Ship it now", store.Entries.Values.Single().Title);
         Assert.Null(store.Entries.Values.Single().SourceInboxId);
     }
@@ -59,7 +59,7 @@ public sealed class SourceInboxIdTests
     public async Task An_imported_plan_stamps_the_entries_it_creates_and_not_the_ones_it_keeps()
     {
         var store = new InMemoryTaskRepository();
-        var handler = new ImportPlan.Handler(store, new FakeRepositoryDirectory());
+        var handler = new ImportPlanHandler(store, new FakeRepositoryDirectory());
 
         // A prompt already under way from an earlier, hand-pasted import: the
         // re-import updates it in place and must not rewrite its provenance.
@@ -70,7 +70,7 @@ public sealed class SourceInboxIdTests
         const string second = first + "\n# Second prompt\n`prompt` `#myplan` `id:second`\n";
         var result = await handler.Handle(new ImportPlan.Command(second, SourceInboxId: InboxItem), TestContext.Current.CancellationToken);
 
-        var ok = Assert.IsType<Ok<ImportPlanResultDto>>(result.Value);
+        var ok = Assert.IsType<Ok<ImportPlan.Response>>(result.Value);
         Assert.Equal(1, ok.Value.Created);
         Assert.Equal(1, ok.Value.Updated);
 
@@ -91,7 +91,7 @@ public sealed class SourceInboxIdTests
     {
         // Given entries drafted from an inbox item, the first stating ready
         var store = new InMemoryTaskRepository();
-        var handler = new ImportPlan.Handler(store, new FakeRepositoryDirectory());
+        var handler = new ImportPlanHandler(store, new FakeRepositoryDirectory());
         const string plan =
             "# Says ready\n`prompt` `!ready` `#inbox-plan-1` `id:one`\n\n"
             + "# Says nothing\n`prompt` `#inbox-plan-1` `id:two`\n\n"
@@ -101,7 +101,7 @@ public sealed class SourceInboxIdTests
         var result = await handler.Handle(new ImportPlan.Command(plan, SourceInboxId: InboxItem), TestContext.Current.CancellationToken);
 
         // Then its task is at draft — every entry's is, whatever its text states
-        var ok = Assert.IsType<Ok<ImportPlanResultDto>>(result.Value);
+        var ok = Assert.IsType<Ok<ImportPlan.Response>>(result.Value);
         Assert.Equal(3, ok.Value.Created);
         Assert.All(store.Entries.Values, entry =>
         {
@@ -118,7 +118,7 @@ public sealed class SourceInboxIdTests
     public async Task An_imported_batch_stamps_each_entry_with_its_own_inbox_item()
     {
         var store = new InMemoryTaskRepository();
-        var handler = new ImportPlan.Handler(store, new FakeRepositoryDirectory());
+        var handler = new ImportPlanHandler(store, new FakeRepositoryDirectory());
 
         const string other = "0199a3f2-7c41-7d1a-9d0f-000000000002";
         const string plan =
@@ -133,7 +133,7 @@ public sealed class SourceInboxIdTests
                 SourceInboxIds: new Dictionary<string, string> { ["first"] = InboxItem, ["second/owner/repo"] = other }),
             TestContext.Current.CancellationToken);
 
-        Assert.IsType<Ok<ImportPlanResultDto>>(result.Value);
+        Assert.IsType<Ok<ImportPlan.Response>>(result.Value);
         var byTitle = store.Entries.Values.ToDictionary(entry => entry.Title);
         Assert.Equal(InboxItem, byTitle["From the first item"].SourceInboxId);
         Assert.Equal(other, byTitle["From the second item"].SourceInboxId);
@@ -149,7 +149,7 @@ public sealed class SourceInboxIdTests
     public async Task An_entry_the_batch_map_does_not_name_keeps_the_single_source()
     {
         var store = new InMemoryTaskRepository();
-        var handler = new ImportPlan.Handler(store, new FakeRepositoryDirectory());
+        var handler = new ImportPlanHandler(store, new FakeRepositoryDirectory());
 
         const string other = "0199a3f2-7c41-7d1a-9d0f-000000000002";
         const string plan =
@@ -169,7 +169,7 @@ public sealed class SourceInboxIdTests
     public async Task A_hand_pasted_plan_still_defaults_to_ready_and_keeps_what_it_says()
     {
         var store = new InMemoryTaskRepository();
-        var handler = new ImportPlan.Handler(store, new FakeRepositoryDirectory());
+        var handler = new ImportPlanHandler(store, new FakeRepositoryDirectory());
 
         const string plan =
             "# Says ready\n`prompt` `!ready` `#myplan` `id:one`\n\n"

@@ -34,7 +34,7 @@ public sealed class BrainPickupTests : IDisposable
     private BrainPickup Pickup(PickupRecordingTaskItems? tasks, string? brainFolder = "<default>")
     {
         var source = new BrainFolderSource(() => brainFolder == "<default>" ? _temp.Path : brainFolder);
-        return new BrainPickup(tasks, source, new BrainNoteLinkWriter(source), new KnownRepositories());
+        return new BrainPickup(tasks, tasks, tasks, tasks, source, new BrainNoteLinkWriter(source), new KnownRepositories());
     }
 
     private const string Plain = """
@@ -245,51 +245,51 @@ public sealed class BrainPickupTests : IDisposable
     }
 
     // Differs from RecordingTaskItems: records devbook references.
-    private sealed class PickupRecordingTaskItems : ITaskItems
+    private sealed class PickupRecordingTaskItems : TaskHandlersDouble
     {
         public List<(Guid Id, string RawText)> Saves { get; } = [];
 
         public Dictionary<Guid, IReadOnlyList<string>> References { get; } = [];
 
-        public Task<IReadOnlyList<TaskItemDto>> ListAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<TaskItemDto>>(
+        public override Task<IReadOnlyList<TaskView>> ListAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<TaskView>>(
                 [.. Saves.Select(save => Entry(save.Id, "x") with { DevbookReferences = References.GetValueOrDefault(save.Id) ?? [] })]);
 
-        public Task<Result<SavedTaskDto>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default)
+        public override Task<Result<SaveTaskFromText.Response>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default)
         {
             var created = Guid.NewGuid();
             Saves.Add((created, rawText));
-            return Task.FromResult(Result.Success(new SavedTaskDto(Entry(created, EntryTextParser.Parse(rawText).Title))));
+            return Task.FromResult(Result.Success(new SaveTaskFromText.Response(Entry(created, EntryTextParser.Parse(rawText).Title))));
         }
 
-        public Task<Result<ImportPlanResultDto>> ImportPlanAsync(string rawText, string? defaultRepo = null, IReadOnlyDictionary<string, string>? repoMatches = null, string? sourceInboxId = null, IReadOnlyDictionary<string, string>? sourceInboxIds = null, bool layOutOnRoadmap = false, CancellationToken cancellationToken = default) =>
+        public override Task<Result<ImportPlan.Response>> ImportPlanAsync(string rawText, string? defaultRepo = null, IReadOnlyDictionary<string, string>? repoMatches = null, string? sourceInboxId = null, IReadOnlyDictionary<string, string>? sourceInboxIds = null, bool layOutOnRoadmap = false, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException("A pickup imports no plan.");
 
-        public Task<Result<TaskItemDto>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default)
+        public override Task<Result<TaskView>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default)
         {
             References[id] = references;
             return Task.FromResult(Result.Success(Entry(id, "x")));
         }
 
-        public Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(Result.Success());
+        public override Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult(Result.Success());
 
-        public Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => Task.FromResult(Result.Success());
+        public override Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => Task.FromResult(Result.Success());
 
-        public Task<Result<TaskItemDto>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result<TaskItemDto>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default) => Task.CompletedTask;
+        public override Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default) => Task.CompletedTask;
 
-        public Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) => Task.FromResult(Result.Success(0));
+        public override Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) => Task.FromResult(Result.Success(0));
 
-        public Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) => Task.FromResult(Result.Success(0));
+        public override Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) => Task.FromResult(Result.Success(0));
 
-        public Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) => Task.FromResult(Result.Success(0));
+        public override Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) => Task.FromResult(Result.Success(0));
 
-        private static TaskItemDto Entry(Guid id, string title) =>
+        private static TaskView Entry(Guid id, string title) =>
             new(id, title, string.Empty, EntryType.Task, Priority.Medium, EntryStatus.Draft, null, [], 0, 0, 0, []);
     }
 }

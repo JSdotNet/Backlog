@@ -37,11 +37,11 @@ public sealed class SessionRequestCompletionTests : IDisposable
 
     private SqliteSessionRequestStore Store() => new(_root, _clock);
 
-    private static TaskItemDto Entry(EntryStatus status, string? plan = null, IReadOnlyList<string>? tags = null, Guid? id = null) =>
+    private static TaskView Entry(EntryStatus status, string? plan = null, IReadOnlyList<string>? tags = null, Guid? id = null) =>
         new(id ?? Guid.NewGuid(), "An entry", string.Empty, EntryType.Prompt, Priority.Medium, status, null, tags ?? [], 0, 0, 0, [], ImportPlanId: plan);
 
-    private static Func<CancellationToken, Task<IReadOnlyList<TaskItemDto>>> Listing(params TaskItemDto[] entries) =>
-        _ => Task.FromResult<IReadOnlyList<TaskItemDto>>(entries);
+    private static Func<CancellationToken, Task<IReadOnlyList<TaskView>>> Listing(params TaskView[] entries) =>
+        _ => Task.FromResult<IReadOnlyList<TaskView>>(entries);
 
     private async Task<SessionRequest> StartedPlanAsync(SqliteSessionRequestStore store, string tag)
     {
