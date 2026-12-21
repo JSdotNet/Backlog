@@ -611,7 +611,10 @@ public sealed class TasksSaveStateBandTests : IDisposable
         var integration = new GitHubIntegration(settings, new StubGitHubClient(), new StubProbe());
 
         var repository = TasksTestHost.RepositoryFor(store);
-        var entries = TasksTestHost.EntriesFor(wrapRepository is null ? repository : wrapRepository(repository), repositories);
+        var entries = TasksTestHost.EntriesFor(
+            wrapRepository is null ? repository : wrapRepository(repository),
+            repositories,
+            TasksTestHost.ReadsOver(repository));
         var state = new TasksDesktopState(
             TasksTestHost.TaskStoreFor(store),
             (decorate is null ? entries : decorate(entries)).DesktopHandlers(),

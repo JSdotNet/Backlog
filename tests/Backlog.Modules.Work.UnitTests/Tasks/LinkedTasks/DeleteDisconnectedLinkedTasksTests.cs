@@ -238,7 +238,7 @@ public sealed class DeleteDisconnectedLinkedTasksTests
     // --- Helpers ----------------------------------------------------------------
 
     private async Task<IReadOnlyList<DisconnectedSource>> ListAsync() =>
-        await new ListDisconnectedSources.Handler(_tasks, _targets)
+        await new ListDisconnectedSources.Handler(new AggregateTaskReads(_tasks), _targets)
             .Handle(new ListDisconnectedSources.Query(), TestContext.Current.CancellationToken);
 
     private async Task<Result<DeleteDisconnectedLinkedTasks.Response>> DeleteAsync(string connectorId, string target) =>

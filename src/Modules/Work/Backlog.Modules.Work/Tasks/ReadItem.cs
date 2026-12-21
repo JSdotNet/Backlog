@@ -41,9 +41,8 @@ public static class ReadItem
         public DateTimeOffset? UpdatedAt { get; init; }
     }
 
-    /// <param name="versions">The version the store holds of a task.</param>
-    /// <param name="get">One task by its id.</param>
-    public sealed class Handler(IQueryHandler<GetTaskVersion.Query, DateTimeOffset?> versions, IQueryHandler<GetTask.Query, TaskView?> get) : IQueryHandler<Query, Response>
+    /// <param name="reads">The version the store holds of a task, and the task.</param>
+    public sealed class Handler(ITaskReads reads) : IQueryHandler<Query, Response>
     {
         public async Task<Response> Handle(Query query, CancellationToken cancellationToken = default)
         {
@@ -52,8 +51,8 @@ public static class ReadItem
             // The version before the entry, so a save landing between the two reads
             // leaves the answer pinned to the older version: a write built on it is
             // refused rather than allowed to overwrite the save it never saw.
-            var version = await versions.Handle(new GetTaskVersion.Query(query.Id), cancellationToken).ConfigureAwait(false);
-            var entry = await get.RequireAsync(query.Id, cancellationToken).ConfigureAwait(false);
+            var version = await reads.GetVersionAsync(query.Id, cancellationToken).ConfigureAwait(false);
+            var entry = await reads.RequireAsync(query.Id, cancellationToken).ConfigureAwait(false);
 
             // ToRawText and not the Body alone. The body omits the title and the
             // metadata line, so a session editing what it was given here would hand

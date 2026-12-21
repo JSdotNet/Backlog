@@ -12,8 +12,8 @@ namespace Backlog.Modules.Work.Tasks.Extensions;
 /// The module's composition root: a host calls this once and gets every use case
 /// the context offers, never registering a handler or seeing the aggregate.
 /// </summary>
-/// <remarks><see cref="ITaskRepository"/> is deliberately not registered here: which
-/// adapter implements that internal port is the host's decision.</remarks>
+/// <remarks><see cref="ITaskRepository"/> and <see cref="ITaskReads"/> are deliberately not
+/// registered here: which adapter implements those internal ports is the host's decision.</remarks>
 public static class TasksModuleRegistration
 {
     public static IServiceCollection AddTasksModule(this IServiceCollection services)

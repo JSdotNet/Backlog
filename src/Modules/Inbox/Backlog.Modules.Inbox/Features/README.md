@@ -9,8 +9,8 @@ Features/
     └── RouteToBacklogCommand.cs   the request record and its handler
 ```
 
-Rules for a slice, the same ones `Backlog.Modules.Work/Tasks/Features/README.md`
-states:
+Rules for a slice, until this module takes the one-file shape of local ADR 0085 §6
+(`.devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md`):
 
 - It returns `Result` / `Result<T>` from `JSdotNet.Results`. Failures a
   caller can be expected to handle are values, not exceptions; the codes live in

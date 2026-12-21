@@ -20,7 +20,7 @@ public static class WorkSqliteRegistration
     public const int BootstrapOrder = 100;
 
     /// <summary>
-    /// Registers the task repository and the roadmap plan, each a singleton rooted at
+    /// Registers the task repository, its read port and the roadmap plan, each a singleton rooted at
     /// <paramref name="rootDirectory"/>, their tables' bootstrap, and the journalled kinds the change
     /// journal reads and restores them through.
     /// </summary>
@@ -50,6 +50,10 @@ public static class WorkSqliteRegistration
                     sp.GetService<INotifications>,
                     sp.GetService<ILogger<RootedSqliteTaskRepository>>()),
                 sp.GetService<ITaskChangeSignal>()));
+
+        // The read side beside it, over the same root: the Tasks queries project through it
+        // and never load a task (local ADR 0085 §6). It raises nothing and writes nothing.
+        services.AddSingleton<ITaskReads>(sp => new SqliteTaskReads(() => rootDirectory(sp)));
 
         services.AddSingleton(sp =>
             new RootedSqliteRoadmapPlanRepository(() => rootDirectory(sp), sp.GetService<TimeProvider>()));

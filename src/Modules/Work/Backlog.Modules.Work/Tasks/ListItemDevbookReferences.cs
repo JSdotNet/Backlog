@@ -19,10 +19,10 @@ public static class ListItemDevbookReferences
 {
     public sealed record Query(Guid Id, string Repository);
 
-    /// <param name="get">One task by its id.</param>
+    /// <param name="reads">One task by its id.</param>
     /// <param name="repositories">Resolves an <c>owner/name</c> to a known repository; never registers one (local ADR 0093 §4).</param>
     /// <param name="devbookReferences">Resolves an entry's Devbook references in the repository the call names.</param>
-    public sealed class Handler(IQueryHandler<GetTask.Query, TaskView?> get, IRepositoryDirectory repositories, IDevbookReferenceResolver devbookReferences)
+    public sealed class Handler(ITaskReads reads, IRepositoryDirectory repositories, IDevbookReferenceResolver devbookReferences)
         : IQueryHandler<Query, DevbookReferencesPayload>
     {
         public async Task<DevbookReferencesPayload> Handle(Query query, CancellationToken cancellationToken = default)
@@ -30,7 +30,7 @@ public static class ListItemDevbookReferences
             ArgumentNullException.ThrowIfNull(query);
 
             var scope = RepositoryScope.Resolve(repositories, query.Repository).ValueOrThrow();
-            var entry = await get.RequireAsync(query.Id, cancellationToken).ConfigureAwait(false);
+            var entry = await reads.RequireAsync(query.Id, cancellationToken).ConfigureAwait(false);
 
             return await devbookReferences.ResolvedAsync(entry, scope, cancellationToken).ConfigureAwait(false);
         }

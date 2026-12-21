@@ -36,6 +36,7 @@ public sealed class SqliteTaskPinnedWriteTests : IDisposable
         var services = new ServiceCollection();
         services.AddTasksModule();
         services.AddSingleton<ITaskRepository>(_repository);
+        services.AddSingleton<ITaskReads>(new SqliteTaskReads(() => _temp.Path));
         services.AddSingleton<IRepositoryDirectory>(new NoRepositories());
         _provider = services.BuildServiceProvider();
         _entries = new ModuleTasks(_provider.CreateScope().ServiceProvider);

@@ -27,7 +27,7 @@ built. The module's new inside is decided and arrives step by step:
 | Section | Today | Plan step that changes it |
 | --- | --- | --- |
 | §5 | Work's screen tests under `UI/` still declare `Backlog.Modules.Work.UI.UnitTests` | No step yet (`r2-test-namespaces` moved Tasks and Plans only) |
-| §6 | Tasks' query handlers still read through the write repository `ITaskRepository` | `pilot-tasks-queries-project` |
+| §6 | Only Tasks' queries project through a read port; Plans', Goals', the Inbox's and every other module's query handlers still load their aggregate through the write repository | Each `wave3-*` step adds its area's read port, `wave3-work-plans-goals` first |
 | §6 | Plans, Goals and every other module keep a use case as a folder of several files, and only five modules have handlers | Each `wave3-*` step, `wave3-work-plans-goals` first |
 | §6 | Repositories' pull-request handlers are built inside the one `PullRequests` over its cache, not registered | No step yet |
 | §7 | Work's contracts project is `.Contracts` and holds the Tasks use cases other code sends; every other module's is still `.Abstractions`, and it and Work's Plans and Goals areas still hold service ports and shared DTOs | Each `wave3-*` step renames its module's `.Abstractions`, adding the module to `Repository.ContractsModules`, and replaces its ports with handlers |
@@ -169,6 +169,7 @@ Backlog.Modules.Work/
 │   ├── Domain/            the aggregate, its rules and value objects
 │   ├── Storage/           repositories, read ports' SQL, mappings, DDL
 │   ├── CreateTask.cs      one file per use case
+│   ├── ITaskReads.cs      the read port the queries project through
 │   └── ITaskRepository.cs
 ├── Sync/                  a slice folder: the answer to one outside port
 └── WorkModuleRegistration.cs
@@ -215,8 +216,17 @@ A command or query that other code sends is declared in `.Contracts` instead (§
   several contexts truly share, declared once in `.Contracts` — Tasks' is `TaskView`, which a
   `Response` carries as its `Entry`. The exceptions are Sync's wire shapes (§11) and an MCP wire
   record two tools answer alike; each is listed with its reason in the test of §13.
-- **A query projects into its response.** It reads the columns it needs through a read port,
-  and loads no aggregate.
+- **A query projects into its response.** Its handler takes its area's read port, never the
+  repository or another query's handler. The port sits beside the repository port, as
+  `Tasks/ITaskReads.cs` beside `Tasks/ITaskRepository.cs`, and is implemented in
+  `<Area>/Storage/` beside the repository, as `SqliteTaskReads`. Each member selects the columns
+  one query answers straight into that query's `Response`, or into a `Row` the use case declares
+  where its handler still groups, as `ListDisconnectedSources.Row`, and builds no aggregate. A
+  value the aggregate works out as it loads a row, such as the count of done sub-items or a
+  trimmed area, is written out in the projection, and a test compares the two on the same rows.
+  The port writes no row of the aggregate, begins no transaction of its own and tracks nothing;
+  it opens the file as the repository's reads do, so a command that reads after its own write reads that write. Tasks'
+  queries are the pattern each later module's read port follows.
 - **No façade.** A screen, an MCP tool and another module inject `ICommandHandler<,>` or
   `IQueryHandler<,>`. No service port sits in front of a handler. A screen that needs many
   handlers may take them as one parameter object, such as Work.UI's `TasksDesktopHandlers`,
@@ -240,11 +250,14 @@ Work's Tasks area is the pattern every later module follows:
 Backlog.Modules.Work/Tasks/
 ├── ChangeTaskStatus.cs        ChangeTaskStatusHandler; its Command and Response in .Contracts (§7)
 ├── TransitionItem.cs          public static class: Command, Response, Handler, Tool
+├── ListTasks.cs               ListTasksHandler(ITaskReads): projects, loads no TaskItem
 ├── …                          one file per use case
+├── ITaskRepository.cs         the write port the command handlers save through
+├── ITaskReads.cs              the read port the query handlers project through
 ├── Domain/                    the aggregate, its rules, no technology
 ├── Mcp/                       wire records several tools share, their helpers
 ├── Services/                  ports and helpers no single use case owns
-├── Storage/                   repositories, read ports, DDL
+├── Storage/                   SqliteTaskRepository, SqliteTaskReads, DDL
 └── Extensions/                Add<C>Module
 ```
 
@@ -288,7 +301,7 @@ SQLite, MCP, HTTP or file-system namespace.
 
 | Adapter | Where it sits |
 | --- | --- |
-| Repositories, read ports, mappings and bootstrap DDL | `<Area>/Storage/` |
+| Repositories, the read ports' implementations, mappings and bootstrap DDL | `<Area>/Storage/` |
 | An MCP tool | Its use case's file (§6) |
 | A port answered over a technology or another context | A slice folder named for what it does |
 | A replication port's answer | The owner's `Sync/` folder (§11) |
@@ -490,7 +503,7 @@ architecture tests reference no project.
 | §5: every `dotnet` `tests` id in a chapter names a real test, by its namespace now | `tools/devbook/check-metadata.mjs` | `r2-test-namespaces` |
 | §6: a use-case class holds at most one handler, every Tasks tool is the nested `Tool` of a use case, a tool takes only its own use case's handler and publishes one tool, and a public `TaskItem` behaviour takes at most one data argument besides the clock, ids and services | `UseCaseFileTests` (`Backlog.Modules.Work.UnitTests`); four `TaskItem` behaviours are its written exceptions | `pilot-tasks-use-case-files`, for Tasks; each `wave3-*` step widens it to its module |
 | §6: a command handler's result type is its own, a bare `Result` or nothing, or a Sync contract; a use case published in `.Contracts` has its one `XHandler` in the module | `A_command_handlers_result_type_is_declared_in_its_use_case`, `A_published_use_case_has_its_one_handler_in_the_module` in `UseCaseFileTests`; `CreateItem` and `SetItemDevbookReferences`, which answer a wire record a query tool answers too, are its written exceptions | `pilot-tasks-drop-facades`, for Tasks; each `wave3-*` step widens it to its module |
-| §6: no query handler depends on a write repository | — | `pilot-tasks-queries-project` |
+| §6: no query handler depends on a write repository or another query's handler, and each reads through its area's read port | `No_query_handler_depends_on_a_write_repository` in `UseCaseFileTests`; `SqliteTaskReadsTests` (`Backlog.Modules.Work.UnitTests`) compares each read with the aggregate loaded from the same rows | `pilot-tasks-queries-project`, for Tasks; each `wave3-*` step widens it to its module |
 | §6: every handler resolves, under each handler interface it implements, from its `Add<C>Module` | `ModuleHandlerRegistrationTests` (`Backlog.HostComposition.UnitTests`); Repositories' pull-request handlers are its written exception | — |
 | §11: Sync's client half references no module but Sync | `Sync_client_adapters_reference_no_module_but_sync` | — |
 | §11: `Backlog.Modules.Sync` references no `Infrastructure.*` | `A_module_references_neither_its_adapters_nor_a_technology` | Keeps holding for Sync after the folds |
@@ -562,6 +575,7 @@ covered with no change. An exception carries a written reason.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | §6 piloted on Tasks: a query projects into its response. `ITaskReads` sits beside `ITaskRepository` and `SqliteTaskReads` beside the repository in `Tasks/Storage/`; the eleven Tasks query handlers take it and load no `TaskItem`, and the composing ones read it rather than another query's handler. `ListDisconnectedSources` and `ListDeletedLinkedSources` read a `Row` of their own. Each read answers what the aggregate answered, and `SqliteTaskReadsTests` holds it on the same rows. `Tasks/Features/README.md` is deleted. The published tool list is byte-identical. §13 gains the read-port rule. This is the read side every later module takes. | Plan `backlog-solution-refactor`, entry `pilot-tasks-queries-project` (proposals R25 and R7). |
 | 2026-12-21 | §6 and §7 piloted on Tasks, with no façade and no shared DTO: `ITaskItems`, `TaskItems`, `SavedTaskDto`, `ImportPlanResultDto` and `TaskItemMapper` are deleted, and Work.UI's `SelfAttributedTaskItems` with them. The nineteen use cases other code sends keep their `Command` or `Query` and `Response` in `Work.Contracts` and their `XHandler` in the module; screens, tools and other modules inject the handlers. `TaskItemDto` is `TaskView`, the one read record several contexts share. Linked-task sync, delete and restore answer a nested `Response`. The published tool list is byte-identical. §13 gains the result-type and published-handler rules. This is the shape every later module takes. | Plan `backlog-solution-refactor`, entry `pilot-tasks-drop-facades` (proposals R15 and R16). |
 | 2026-12-21 | §6 piloted on Tasks: each use case is one `public static class` in `Tasks/`, its `Features/` slice folders gone but for the README `pilot-tasks-queries-project` deletes, with `Command` or `Query` and `Handler` nested and their helpers in `Tasks/Services/`. `TrackerTools`, `WorkTools` and `EntrySessionTools` dissolve into thirteen agent-operation use cases, each a `Command` or `Query`, a `Response` where one tool alone answers it, a `Handler` and the `Tool` that only maps; the published tool list is byte-identical. §6 gains the rule for a tool and the folder pattern later modules follow; §13 gains `UseCaseFileTests`. | Plan `backlog-solution-refactor`, entry `pilot-tasks-use-case-files` (proposals R14 and R22). |
 | 2026-12-21 | §7 piloted on Work: `Backlog.Modules.Work.Abstractions` is renamed `Backlog.Modules.Work.Contracts`, its project, folder and namespaces, with no type changed. `Repository.ContractsModules` lists the modules renamed, and the rules of §13 read `.Contracts` and the `.Abstractions` not yet renamed alike. Every later module's rename follows it. | Plan `backlog-solution-refactor`, entry `pilot-work-contracts` (proposal R15, the rename). |

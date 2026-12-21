@@ -9,8 +9,8 @@ namespace Backlog.Modules.Work.Tasks.Services;
 /// carries on to a <see cref="TaskItem"/>.
 /// </summary>
 /// <remarks>
-/// Shared by <c>SaveTaskFromText</c> and Import, which may not call each other (this module's
-/// <c>Features/README.md</c>), so the logic neither owns lives here.
+/// Shared by <c>SaveTaskFromText</c> and Import, two use cases with a file each (local ADR 0085 §6),
+/// so the logic neither owns lives here.
 /// </remarks>
 internal static class TaskEntryFields
 {
