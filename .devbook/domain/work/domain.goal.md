@@ -28,6 +28,8 @@ The goal is the consistency boundary for its own attachments: [an item is attach
 
 [Deleting a goal](requirements.goals.md#requirement-deleting-a-goal-leaves-its-work-unchanged) removes it and its attachments, and frees the work it held.
 
+Every change a goal takes, its deletion included, raises [GoalChanged](domain.md#goalchanged).
+
 ### Goal Attachment
 
 ```meta

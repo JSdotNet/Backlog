@@ -3,9 +3,9 @@ using System.Text.RegularExpressions;
 namespace Backlog.ArchitectureTests;
 
 /// <summary>
-/// A module's change signal is raised by the module after the save, as Work's <c>GoalChanges</c> does, and never by a
+/// A module's change signal is raised by the module after the save, as Work's <c>ImpedimentChanges</c> does, and never by a
 /// storage adapter, a tool or any other <c>.Adapters</c> type (local ADR 0085 §8). A module signal's <c>Raise()</c> takes
-/// no argument — <c>ITaskChangeSignal</c>, <c>IInboxChangeSignal</c>, <c>IDeliveryRunChangeSignal</c>, <c>GoalSaved</c>
+/// no argument — <c>ITaskChangeSignal</c>, <c>IInboxChangeSignal</c>, <c>IDeliveryRunChangeSignal</c>, <c>ImpedimentSaved</c>
 /// and the rest — so no code line in an <c>.Adapters</c> project may call a parameterless <c>Raise()</c>, or hand
 /// <c>.Raise</c> on as a method group. Comments and string literals are left out of the match. A <c>Suppress()</c>
 /// scope for pulled replicas stays allowed: it silences the module's raise, it raises nothing.
@@ -34,7 +34,7 @@ public sealed partial class ChangeSignalRaiserTests
     /// <summary>The pattern finds what it is for: the modules themselves raise their signals, each where it took the
     /// raise over from an adapter, so a rule that passes on the adapters passes for the right reason.</summary>
     [Theory]
-    [InlineData("Work/Backlog.Modules.Work/Goals/Services/GoalChanges.cs")]
+    [InlineData("Work/Backlog.Modules.Work/Goals/Services/ImpedimentChanges.cs")]
     [InlineData("Work/Backlog.Modules.Work/Tasks/Services/SignalledTaskRepository.cs")]
     [InlineData("Inbox/Backlog.Modules.Inbox/Services/InboxOutsideWrites.cs")]
     [InlineData("Sessions/Backlog.Modules.Sessions/DeliveryRunWrites.cs")]

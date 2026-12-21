@@ -374,6 +374,10 @@ public static partial class MauiProgram
         // And annotation replication's loop, the third sibling, on the same terms.
         _ = app.Services.GetRequiredService<AnnotationSyncWorker>();
 
+        // And the outbox's dispatcher (local ADR 0086 §6), which runs a [Durable] event handler's
+        // rows after their commands commit; it starts nothing while no durable handler is registered.
+        app.Services.GetRequiredService<Backlog.Infrastructure.Sqlite.OutboxDispatcher>().Start();
+
         // And the journal's catch-up (local ADR 0092 §15): every journal note handed to the
         // Brain once on this start, so phone lines held back while no Brain was set, or an
         // append failed, reach their day without waiting for the phone's next line.

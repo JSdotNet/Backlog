@@ -223,6 +223,86 @@ internal sealed class UnitOfWorkDecorator<TCommand>(object inner, IServiceProvid
     }
 }
 
+/// <summary>
+/// The innermost step: once the handler answers anything but a <see cref="Failure"/>, it drains the
+/// events every aggregate the command tracked raised and hands each to its
+/// <see cref="IDomainEventHandler{TEvent}"/>s, inside the command's unit of work, or queues it in the
+/// outbox for a <see cref="DurableAttribute"/> one. A handler's refusal becomes the command's failure,
+/// so the unit of work rolls back and the events go with it. A command that runs in no unit of work
+/// still has its events handled, after its writes. A command sent inside another leaves the draining to
+/// the outer command's step, so each event is handed on once, when the outer handler has answered.
+/// </summary>
+/// <remarks>Decision: local ADR 0086 §6</remarks>
+internal sealed class EventsDecorator<TRequest, TResult>(object inner, IServiceProvider services)
+    : HandlerStep<TRequest, TResult>(inner)
+{
+    public override async Task<TResult> Handle(TRequest request, CancellationToken cancellationToken = default)
+    {
+        if (HandlerEvents.IsDraining) return await Next(request, cancellationToken).ConfigureAwait(false);
+
+        var tracked = HandlerEvents.Begin();
+        var result = await Next(request, cancellationToken).ConfigureAwait(false);
+        if (ResultShape<TResult>.FailureOf(result) is not null) return result;
+
+        if (await DomainEventDispatcher.DispatchAsync(tracked, services, cancellationToken).ConfigureAwait(false) is not { } refused)
+        {
+            return result;
+        }
+
+        return ResultShape<TResult>.CarriesFailure
+            ? ResultShape<TResult>.From(refused)
+            : throw new DomainEventRefusedException(typeof(TRequest), refused);
+    }
+}
+
+/// <inheritdoc cref="EventsDecorator{TRequest, TResult}"/>
+internal sealed class EventsDecorator<TCommand>(object inner, IServiceProvider services)
+    : HandlerStep<TCommand>(inner)
+{
+    public override async Task Handle(TCommand command, CancellationToken cancellationToken = default)
+    {
+        if (HandlerEvents.IsDraining)
+        {
+            await Next(command, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        var tracked = HandlerEvents.Begin();
+        await Next(command, cancellationToken).ConfigureAwait(false);
+
+        if (await DomainEventDispatcher.DispatchAsync(tracked, services, cancellationToken).ConfigureAwait(false) is { } refused)
+        {
+            throw new DomainEventRefusedException(typeof(TCommand), refused);
+        }
+    }
+}
+
+/// <summary>The events step's one question, shared by both kinds: whether an outer command's step
+/// already drains on this flow.</summary>
+internal static class HandlerEvents
+{
+    private static readonly AsyncLocal<bool> s_draining = new();
+
+    public static bool IsDraining => s_draining.Value;
+
+    /// <summary>Marks this flow's events as the calling step's to drain, until its async method
+    /// returns, and answers the set it drains.</summary>
+    public static TrackedAggregates Begin()
+    {
+        s_draining.Value = true;
+        return TrackedAggregates.Current ?? TrackedAggregates.BeginWithoutUnitOfWork();
+    }
+}
+
+/// <summary>An event handler refused an event of a command whose handler answers no
+/// <see cref="Result"/>, so the refusal has no failure to travel in; its unit of work rolls back.</summary>
+public sealed class DomainEventRefusedException(Type command, Failure refusal)
+    : InvalidOperationException($"An event handler refused an event {command.Name} raised: {refusal.Error.Code}.")
+{
+    /// <summary>The handler's refusal.</summary>
+    public Failure Refusal { get; } = refusal;
+}
+
 /// <summary>The unit-of-work step's one question, shared by both kinds.</summary>
 internal static class HandlerUnitOfWork
 {

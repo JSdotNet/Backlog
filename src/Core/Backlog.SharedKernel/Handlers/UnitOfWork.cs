@@ -1,3 +1,4 @@
+using JSdotNet.Domain.Entities;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -48,10 +49,18 @@ public abstract partial class UnitOfWork : IAsyncDisposable
     public TrackedAggregates Tracked { get; } = new();
 
     /// <summary>Records that the command wrote <paramref name="kind"/> <paramref name="id"/>; nothing
-    /// when no unit of work is current.</summary>
+    /// when no command is tracking (<see cref="TrackedAggregates.Current"/>).</summary>
     /// <param name="kind">The aggregate's kind, as its store names it, such as <c>task</c>.</param>
     /// <param name="id">The aggregate's id.</param>
-    public static void Track(string kind, string id) => Current?.Tracked.Add(kind, id);
+    public static void Track(string kind, string id) => TrackedAggregates.Current?.Add(kind, id);
+
+    /// <summary>Records that the command saved <paramref name="aggregate"/>, so the pipeline's events
+    /// step drains the events it raised; nothing when no command is tracking.</summary>
+    /// <param name="aggregate">The aggregate as the command changed it.</param>
+    /// <param name="kind">The aggregate's kind, as its store names it, such as <c>goal</c>.</param>
+    /// <param name="id">The aggregate's id.</param>
+    public static void Track(IVersionedAggregateRoot aggregate, string kind, string id) =>
+        TrackedAggregates.Current?.Add(aggregate, kind, id);
 
     /// <summary>
     /// Runs <paramref name="announce"/> once the current unit of work commits, after the writes queued
@@ -204,13 +213,26 @@ public interface IUnitOfWorkFactory
 /// <param name="Id">The aggregate's id.</param>
 public sealed record TrackedAggregate(string Kind, string Id);
 
-/// <summary>What a command touched: each aggregate once, in the order it was first written. The seam
-/// the events step reads the raised events through (local ADR 0086 §6).</summary>
+/// <summary>What a command touched: each aggregate once, in the order it was first written, and the
+/// instances whose raised events the events step drains (local ADR 0086 §6).</summary>
 public sealed class TrackedAggregates : IReadOnlyCollection<TrackedAggregate>
 {
+    private static readonly AsyncLocal<TrackedAggregates?> s_withoutUnitOfWork = new();
+
     private readonly Lock _gate = new();
     private readonly List<TrackedAggregate> _order = [];
     private readonly HashSet<TrackedAggregate> _seen = [];
+    private readonly List<IVersionedAggregateRoot> _instances = [];
+    private readonly HashSet<IVersionedAggregateRoot> _drained = new(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<object> _reacted = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>The set the command running on this flow tracks into: its unit of work's, or, for a
+    /// command that runs in none, the one the events step began for it; null outside a command.</summary>
+    public static TrackedAggregates? Current => UnitOfWork.Current?.Tracked ?? s_withoutUnitOfWork.Value;
+
+    /// <summary>Begins a set for a command that runs in no unit of work, current on the calling flow
+    /// until that flow's async method returns; the events step's call.</summary>
+    internal static TrackedAggregates BeginWithoutUnitOfWork() => s_withoutUnitOfWork.Value = new();
 
     public int Count
     {
@@ -231,6 +253,53 @@ public sealed class TrackedAggregates : IReadOnlyCollection<TrackedAggregate>
         {
             if (_seen.Add(aggregate)) _order.Add(aggregate);
         }
+    }
+
+    /// <summary>Records <paramref name="kind"/> <paramref name="id"/> as <see cref="Add(string, string)"/>
+    /// does, and keeps <paramref name="aggregate"/>, once per instance, for <see cref="DequeueEvents"/>.</summary>
+    public void Add(IVersionedAggregateRoot aggregate, string kind, string id)
+    {
+        ArgumentNullException.ThrowIfNull(aggregate);
+        Add(kind, id);
+
+        lock (_gate)
+        {
+            // An immutable aggregate already drained is held as its cleared copy; its original, kept
+            // again, would hand the same events on twice.
+            if (!_drained.Contains(aggregate) && !_instances.Exists(held => ReferenceEquals(held, aggregate))) _instances.Add(aggregate);
+        }
+    }
+
+    /// <summary>Takes every event the kept aggregates raised and have not handed on, aggregate by
+    /// aggregate in the order each was first kept, each one's oldest first. A second call answers
+    /// only what was raised since.</summary>
+    public IReadOnlyList<IDomainEvent> DequeueEvents()
+    {
+        var events = new List<IDomainEvent>();
+        lock (_gate)
+        {
+            for (var i = 0; i < _instances.Count; i++)
+            {
+                // An immutable aggregate answers a copy without its events; it is kept in place of
+                // the original, so a second call does not answer the same events again.
+                var original = _instances[i];
+                var (raised, cleared) = original.DequeueEvents();
+                events.AddRange(raised);
+                if (!ReferenceEquals(original, cleared)) _drained.Add(original);
+                _instances[i] = cleared;
+            }
+        }
+
+        return events;
+    }
+
+    /// <summary>True the first time <paramref name="reaction"/> is asked about in this command, false
+    /// after: so a reaction to several aggregates' events, such as one screen notice, runs once.</summary>
+    /// <param name="reaction">What reacts, compared by reference.</param>
+    public bool FirstFor(object reaction)
+    {
+        ArgumentNullException.ThrowIfNull(reaction);
+        lock (_gate) return _reacted.Add(reaction);
     }
 
     public IEnumerator<TrackedAggregate> GetEnumerator()

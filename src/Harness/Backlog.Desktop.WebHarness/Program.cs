@@ -271,6 +271,9 @@ if (app.Configuration.GetValue(EventsSeed.ConfigurationKey, false)
 // can test against the harness.
 _ = app.Services.GetRequiredService<TaskSyncWorker>();
 
+// And the outbox's dispatcher (local ADR 0086 §6), as the desktop head starts it.
+app.Services.GetRequiredService<Backlog.Infrastructure.Sqlite.OutboxDispatcher>().Start();
+
 // And the journal's catch-up on start (local ADR 0092 §15), as the desktop head runs it.
 app.Services.GetRequiredService<Backlog.Modules.Inbox.Services.InboxJournalCatchUp>().Start();
 

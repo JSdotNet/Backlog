@@ -13,9 +13,9 @@ namespace Backlog.Modules.Work.Goals.Services;
 /// The published <see cref="IGoals"/> port over the module's goal handlers. Goals are always
 /// on: no feature switch stands in front of them (local ADR 0097 §9).
 /// <para>
-/// <see cref="Changed"/> is held on <see cref="GoalSaved"/>, the singleton every save
-/// raises, so a screen holding this scoped port hears a goal saved through another scope
-/// or pulled by the sync.
+/// <see cref="Changed"/> is held on <see cref="GoalChangeNotice"/>, the singleton raised after
+/// every goal a command changed and every copy the sync pulled, so a screen holding this scoped
+/// port hears a goal changed through another scope or pulled by the sync.
 /// </para>
 /// </summary>
 /// <remarks>Each use case arrives as the handler interface the module registers it under
@@ -30,18 +30,18 @@ public sealed class Goals(
     ICommandHandler<MoveGoalCommand, Result> move,
     ICommandHandler<AttachToGoalCommand, Result<GoalDto>> attach,
     ICommandHandler<DetachFromGoalCommand, Result<GoalDto>> detach,
-    GoalSaved? saved = null)
+    GoalChangeNotice? notice = null)
     : IGoals
 {
     public event Action? Changed
     {
         add
         {
-            if (saved is not null) saved.Changed += value;
+            if (notice is not null) notice.Changed += value;
         }
         remove
         {
-            if (saved is not null) saved.Changed -= value;
+            if (notice is not null) notice.Changed -= value;
         }
     }
 

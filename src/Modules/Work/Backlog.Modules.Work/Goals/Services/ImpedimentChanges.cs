@@ -5,9 +5,9 @@ using Backlog.Modules.Work.Goals.Domain;
 namespace Backlog.Modules.Work.Goals.Services;
 
 /// <summary>
-/// The one place a saved impediment is announced, on the terms <see cref="GoalSaved"/>
-/// gives a goal: every change that saves one raises it once the gate is let go, and a
-/// pulled copy raises it too. A singleton, because the commands run in scopes of their own.
+/// The one place a saved impediment is announced: every change that saves one raises it once
+/// the gate is let go, and a pulled copy raises it too. A goal raises
+/// <see cref="Domain.GoalChanged"/> instead (local ADR 0086 §6). A singleton, because the commands run in scopes of their own.
 /// </summary>
 public sealed class ImpedimentSaved : DocumentSaved;
 
