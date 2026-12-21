@@ -13,9 +13,9 @@ using Backlog.Mobile.UI.Goals;
 using Backlog.Mobile.UI.Services;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.SharedKernel;
 

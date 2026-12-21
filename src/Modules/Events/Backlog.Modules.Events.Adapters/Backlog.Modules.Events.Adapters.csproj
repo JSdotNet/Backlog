@@ -25,7 +25,7 @@
     <!-- The shared database file, its open and stamp, and the change journal. -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
     <!-- Tasks' published port, for the prep task an event files and its task chips (FileSystem/EventsTaskTarget, local ADR 0101 §3). -->
-    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
     <!-- Sync/: Events' answer to the exchanges' IEventReplication, mapping Events' replica shapes
          to the wire copies Sync publishes (local ADR 0085 §11). Sync's published surface only; Sync's
          adapters never see this project. -->

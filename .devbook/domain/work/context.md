@@ -388,7 +388,7 @@ Every group that takes a `repository` argument resolves it through Work's `IRepo
   window's shell gathers what it checks and carries out each action.
 - **The ports:** `ITaskItems`, `ITaskLookup`, `ITaskFollowUps`, `IRoadmapPlanning`,
   `IGoals`, `IImpediments`, `IStandUp` and the other interfaces in
-  `Backlog.Modules.Work.Abstractions`. Other contexts and the MCP server reach Work
+  `Backlog.Modules.Work.Contracts`. Other contexts and the MCP server reach Work
   through them. `IGoalPullRequestReader` is the goals port an adapter answers from
   Repositories' contract.
 - **The blocked mark:** a `blocked:` token with the day it was set, on the task's
@@ -401,9 +401,13 @@ Every group that takes a `repository` argument resolves it through Work's `IRepo
 
 | Project | Holds |
 | --- | --- |
-| `Backlog.Modules.Work.Abstractions` | The ports, which reference only the shared kernel |
+| `Backlog.Modules.Work.Contracts` | The ports, which reference only the shared kernel |
 | `Backlog.Modules.Work` | The task, plan, goal and impediment models, their use cases and services, and their adapters |
 | `Backlog.Modules.Work.UI` | The Tasks pane, the Roadmap view, the Goals view and the weekly review |
+
+Work's contract project is the first named `.Contracts`, the name every module takes
+([local ADR 0085 §7](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#7-contracts-hold-what-callers-send));
+the other modules still publish `.Abstractions` until their own step renames it.
 
 Work's adapters sit in the module, in folders
 ([local ADR 0085 §8](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#8-storage-and-adapters-sit-in-their-module)):
@@ -424,6 +428,8 @@ Backlog.Modules.Work/
 ├── FileSystem/              workspace stores and joins over other contexts
 ├── GitHub/  SpecManager/    the task connectors
 └── Extensions/              AddWorkAdapters() and the module's registration
+Backlog.Modules.Work.Contracts/
+└── Tasks/  Plans/  Goals/   the ports, DTOs, specs and published rules of each area
 ```
 
 

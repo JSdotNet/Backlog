@@ -1,5 +1,5 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Connectors;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.UI.Components.Settings;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;

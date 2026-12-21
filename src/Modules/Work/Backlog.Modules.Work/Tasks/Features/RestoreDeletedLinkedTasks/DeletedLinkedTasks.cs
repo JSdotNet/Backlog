@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
+using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Work.Tasks.Features.RestoreDeletedLinkedTasks;

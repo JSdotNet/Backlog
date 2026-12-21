@@ -28,7 +28,7 @@
     <!-- The Inbox's IInboxBrainTarget port. -->
     <ProjectReference Include="..\..\Inbox\Backlog.Modules.Inbox.Abstractions\Backlog.Modules.Inbox.Abstractions.csproj" />
     <!-- Tasks' ITaskItems, which the pickup saves its work through. -->
-    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,9 +1,9 @@
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Capture.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 using Bunit;
 

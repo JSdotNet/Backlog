@@ -1,7 +1,7 @@
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 namespace Backlog.Modules.Work.Sync;
 

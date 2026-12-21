@@ -277,7 +277,7 @@ tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.MyDayTests, unit:dotnet
 Whether a task or a plan is in today's My Day is answered by the same rule over its date, today, the day it was finished and the Clear My Day overnight setting.
 Two rules would let a plan and its own entries disagree about today.
 
-Enforced at: structure — `MyDay.Includes()` in `Backlog.Modules.Work.Abstractions`, which the plan's reading calls with the plan's date and the day its last entry was ticked off; its ordinary test is `MyDayTests`
+Enforced at: structure — `MyDay.Includes()` in `Backlog.Modules.Work.Contracts`, which the plan's reading calls with the plan's date and the day its last entry was ticked off; its ordinary test is `MyDayTests`
 
 ### Invariant: Putting a plan on My Day never moves its window
 

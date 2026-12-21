@@ -1,7 +1,7 @@
 using Backlog.Modules.Insights.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using TasksRepositoryDirectory = Backlog.Modules.Work.Abstractions.Tasks.Services.IRepositoryDirectory;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using TasksRepositoryDirectory = Backlog.Modules.Work.Contracts.Tasks.Services.IRepositoryDirectory;
 
 namespace Backlog.Modules.Insights.Adapters.FileSystem;
 

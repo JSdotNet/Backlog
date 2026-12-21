@@ -6,7 +6,7 @@ using Backlog.Modules.Devbook.Adapters.Roslyn;
 using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 namespace Backlog.HostComposition.UnitTests;
 

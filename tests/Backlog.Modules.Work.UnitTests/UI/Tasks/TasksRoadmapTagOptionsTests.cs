@@ -1,5 +1,5 @@
 using Backlog.Modules.Work.Services;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.UI.Components.Selects;
 
 using Bunit;

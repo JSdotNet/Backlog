@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
 
-using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Contracts.Goals;
 using Backlog.Modules.Work.Goals.Domain.Rules;
 using JSdotNet.Domain.Entities;
 using JSdotNet.Domain.Rules;

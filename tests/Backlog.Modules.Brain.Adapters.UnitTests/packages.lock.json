@@ -493,7 +493,7 @@
           "Backlog.Modules.Brain.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Devbook.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Work.Contracts": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )"
@@ -518,7 +518,7 @@
           "Backlog.Modules.Devbook.Contracts.Database": "[1.0.0, )",
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Work.Contracts": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )"
@@ -551,7 +551,7 @@
           "Backlog.Modules.Devbook.Contracts.Database": "[1.0.0, )",
           "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sync.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Work.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Work.Contracts": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )",
@@ -601,7 +601,7 @@
           "JSdotNet.Results": "[1.0.23, )"
         }
       },
-      "backlog.modules.work.abstractions": {
+      "backlog.modules.work.contracts": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",

@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 
-using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
+using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 using Backlog.SharedKernel.Handlers;
 using Backlog.SharedKernel.Changes;
 

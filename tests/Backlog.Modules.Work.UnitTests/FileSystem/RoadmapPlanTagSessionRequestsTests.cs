@@ -8,8 +8,8 @@ using Backlog.Modules.Work.UnitTests.Tasks.Storage;
 using Backlog.Modules.Work.Services;
 using Backlog.Modules.Work.FileSystem;
 using Backlog.Modules.Sessions.Adapters.Sqlite;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;

@@ -1,8 +1,8 @@
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Calendar.Adapters.FileSystem;
 using Backlog.Modules.Work.FileSystem;
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem;

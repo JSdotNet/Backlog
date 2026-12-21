@@ -1,12 +1,12 @@
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.Services;
 
 namespace Backlog.Modules.Work.Goals.Services;
 
 /// <summary>
 /// The module's own answer to <see cref="IGoalPullRequestReader"/> until a host
 /// registers one that reads GitHub: every pull request
-/// <see cref="Abstractions.Goals.LinkedPullRequestState.Unknown"/>, with no checks, no
+/// <see cref="Contracts.Goals.LinkedPullRequestState.Unknown"/>, with no checks, no
 /// approvals and no author. A task is then done by its status alone.
 /// </summary>
 public sealed class UnreadPullRequests : IGoalPullRequestReader

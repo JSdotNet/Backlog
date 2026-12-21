@@ -8,7 +8,7 @@ namespace Backlog.ArchitectureTests;
 public class ModuleSurfaceTests
 {
     private const string Module = "Backlog.Modules.Work";
-    private const string Abstractions = "Backlog.Modules.Work.Abstractions";
+    private const string Contracts = "Backlog.Modules.Work.Contracts";
 
     /// <summary>The second module the desktop hosts compose beside Work. Named
     /// here rather than discovered, because the rule is about the two contexts
@@ -28,17 +28,25 @@ public class ModuleSurfaceTests
     /// the Brain and Dev PC Management currently have a <c>.UI</c> project and no
     /// domain module at all, and that is a statement about how far each context
     /// has been built rather than a boundary violation. This rule stays silent
-    /// about it on purpose; demanding an abstractions project for a module nobody
+    /// about it on purpose; demanding a contracts project for a module nobody
     /// has written yet would only produce empty ones. Inbox and Roadmap used to be
     /// on that list; each now has a module and publishes one.</para>
+    ///
+    /// <para>The contract project is <c>.Contracts</c> for a module in
+    /// <see cref="Repository.ContractsModules"/> and <c>.Abstractions</c> for one not yet
+    /// renamed (local ADR 0085 §7); a module never carries both.</para>
     /// </summary>
     [Fact]
-    public void Every_module_publishes_an_abstractions_project()
+    public void Every_module_publishes_a_contracts_project()
     {
+        var projects = Repository.ProjectsUnder("src", "Modules")
+            .Select(p => Path.GetFileNameWithoutExtension(p.Name))
+            .ToHashSet(StringComparer.Ordinal);
+
         var modules = Repository.ProjectsUnder("src", "Modules")
             .Where(project => !Repository.IsUserInterface(project))
             .Select(project => Path.GetFileNameWithoutExtension(project.Name))
-            .Where(name => !name.EndsWith(".Abstractions", StringComparison.Ordinal))
+            .Where(name => !Repository.IsContractProject(name))
             .Where(name => !name.EndsWith(".Api", StringComparison.Ordinal))
             // A context's adapters answer its module's ports; they publish nothing
             // of their own (local ADR 0085 §8).
@@ -51,25 +59,38 @@ public class ModuleSurfaceTests
 
         foreach (var module in modules)
         {
-            Assert.Contains(
-                $"{module}.Abstractions",
-                Repository.ProjectsUnder("src", "Modules").Select(p => Path.GetFileNameWithoutExtension(p.Name)));
+            Assert.Contains(Repository.ContractProjectOf(module), projects);
+
+            var other = Repository.ContractSuffixes
+                .Select(suffix => module + suffix)
+                .Where(name => name != Repository.ContractProjectOf(module) && projects.Contains(name))
+                .ToList();
+            Assert.True(
+                other.Count == 0,
+                $"{module} publishes {Repository.ContractProjectOf(module)}; a module has one contract project, "
+                + "so rename or delete: " + string.Join(", ", other));
         }
     }
 
     /// <summary>
-    /// Abstractions is the module's contract, so it cannot depend on the thing it
-    /// is a contract for — that would let an implementation type leak out through
-    /// a DTO and make the split decorative.
+    /// The contracts project is the module's contract, so it cannot depend on the thing
+    /// it is a contract for — that would let an implementation type leak out through
+    /// a DTO and make the split decorative. It reads <c>.Contracts</c> and the
+    /// <c>.Abstractions</c> not yet renamed alike.
     /// </summary>
     [Fact]
-    public void Abstractions_never_reference_their_own_module()
+    public void Contracts_never_reference_their_own_module()
     {
-        foreach (var project in Repository.ProjectsUnder("src", "Modules")
-                     .Where(p => p.Name.EndsWith(".Abstractions.csproj", StringComparison.Ordinal)))
+        var contracts = Repository.ProjectsUnder("src", "Modules")
+            .Where(p => Repository.IsContractProject(Path.GetFileNameWithoutExtension(p.Name)))
+            .ToList();
+
+        Assert.Contains(contracts, p => Path.GetFileNameWithoutExtension(p.Name) == Contracts);
+
+        foreach (var project in contracts)
         {
-            var module = Path.GetFileNameWithoutExtension(project.Name)
-                .Replace(".Abstractions", string.Empty, StringComparison.Ordinal);
+            var name = Path.GetFileNameWithoutExtension(project.Name);
+            var module = name[..name.LastIndexOf('.')];
 
             Assert.DoesNotContain(module, Repository.ReferencedProjectNames(project));
         }
@@ -106,7 +127,7 @@ public class ModuleSurfaceTests
 
         Assert.True(
             offenders.Except(ImplementationReferenceExceptions.Select(row => row.Project), StringComparer.Ordinal).ToList() is [],
-            $"The presentation side asks {Module} through {Abstractions}. Referencing the implementation "
+            $"The presentation side asks {Module} through {Contracts}. Referencing the implementation "
             + "puts the aggregate, its repository and the handlers back within reach of a component: "
             + string.Join(", ", offenders.Except(ImplementationReferenceExceptions.Select(row => row.Project), StringComparer.Ordinal)));
 
@@ -117,13 +138,13 @@ public class ModuleSurfaceTests
 
         var consumers = presentation
             .Where(project => Repository.ReferencedProjectNames(project)
-                .Contains(Abstractions, StringComparer.OrdinalIgnoreCase))
+                .Contains(Contracts, StringComparer.OrdinalIgnoreCase))
             .Select(project => project.Name)
             .ToList();
 
         Assert.True(
             consumers.Count > 0,
-            $"Nothing on the presentation side references {Abstractions}. Either the desktop stopped "
+            $"Nothing on the presentation side references {Contracts}. Either the desktop stopped "
             + "dispatching backlog use cases, or it found another way to reach them — and the second "
             + "is what this rule exists to notice.");
     }

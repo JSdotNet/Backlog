@@ -1,9 +1,9 @@
 using Backlog.Modules.Work.FileSystem;
 using Backlog.Modules.Sessions.Adapters.Sqlite;
 using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 using Backlog.Modules.Work.Tasks;
 using Microsoft.Data.Sqlite;

@@ -21,7 +21,7 @@
     <!-- The ports these adapters answer. -->
     <ProjectReference Include="..\Backlog.Modules.Calendar.Abstractions\Backlog.Modules.Calendar.Abstractions.csproj" />
     <!-- The published surfaces the layers are read through. -->
-    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
     <ProjectReference Include="..\..\Events\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
   </ItemGroup>

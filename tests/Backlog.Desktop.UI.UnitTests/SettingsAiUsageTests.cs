@@ -4,7 +4,7 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Insights.Abstractions.Services;
 using Microsoft.Extensions.Time.Testing;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Capture.Adapters.FileSystem;
 using Backlog.Modules.Devbook.Adapters.FileSystem;

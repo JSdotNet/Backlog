@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
 

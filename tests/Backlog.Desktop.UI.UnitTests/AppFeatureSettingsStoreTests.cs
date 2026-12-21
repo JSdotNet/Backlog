@@ -59,7 +59,7 @@ public sealed class AppFeatureSettingsStoreTests
         Assert.Equal(
             [
                 // Product areas
-                Backlog.Modules.Work.Abstractions.Goals.GoalsFeatures.WeeklyReview,
+                Backlog.Modules.Work.Contracts.Goals.GoalsFeatures.WeeklyReview,
                 DevbookFeatures.LobesAtlas,
                 DevbookFeatures.Search,
                 DevbookFeatures.Editing,
@@ -197,7 +197,7 @@ public sealed class AppFeatureSettingsStoreTests
     {
         using var temp = new TemporaryDirectory("backlog-feature-tests");
         var path = temp.Combine("features.json");
-        const string weeklyReview = Backlog.Modules.Work.Abstractions.Goals.GoalsFeatures.WeeklyReview;
+        const string weeklyReview = Backlog.Modules.Work.Contracts.Goals.GoalsFeatures.WeeklyReview;
 
         var store = new AppFeatureSettingsStore(AppFeatures.All, path);
 
@@ -332,7 +332,7 @@ public sealed class AppFeatureSettingsStoreTests
     {
         using var temp = new TemporaryDirectory("backlog-feature-tests");
         var path = temp.Combine("features.json");
-        const string weeklyReview = Backlog.Modules.Work.Abstractions.Goals.GoalsFeatures.WeeklyReview;
+        const string weeklyReview = Backlog.Modules.Work.Contracts.Goals.GoalsFeatures.WeeklyReview;
 
         File.WriteAllText(path, JsonSerializer.Serialize(new Dictionary<string, string[]>
         {

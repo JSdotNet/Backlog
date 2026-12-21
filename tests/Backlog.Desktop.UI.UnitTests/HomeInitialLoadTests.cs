@@ -2,7 +2,7 @@ using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Capture.Extensions;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Capture.Adapters.FileSystem;

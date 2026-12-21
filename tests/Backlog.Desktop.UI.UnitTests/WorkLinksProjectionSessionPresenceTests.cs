@@ -1,7 +1,7 @@
 using Backlog.Desktop.UI.ShellGoals;
 using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.UI.Components.Integrations;
 
 namespace Backlog.Desktop.UI.UnitTests;

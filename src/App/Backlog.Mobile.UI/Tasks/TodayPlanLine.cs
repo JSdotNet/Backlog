@@ -1,7 +1,7 @@
 using Backlog.Mobile.UI.Goals;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 
-using MyDayRule = Backlog.Modules.Work.Abstractions.Tasks.MyDay;
+using MyDayRule = Backlog.Modules.Work.Contracts.Tasks.MyDay;
 
 namespace Backlog.Mobile.UI.Tasks;
 

@@ -48,7 +48,7 @@
     <!-- Roadmap's IRoadmapBrainNotes port, answered over the Brain's database: a
          roadmap item's #brain: refs and its tag reach the owner's notes (local ADR
          0092 §13). -->
-    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
     <!-- Devbook's published database read surface: the corpus registry and the
          reader, for the database location and the readers over the Brain's
          database, and the refresher port the folder watch asks. -->

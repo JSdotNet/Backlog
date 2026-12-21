@@ -2,9 +2,9 @@ using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Services;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 
-using MyDayRule = Backlog.Modules.Work.Abstractions.Tasks.MyDay;
+using MyDayRule = Backlog.Modules.Work.Contracts.Tasks.MyDay;
 
 namespace Backlog.Mobile.UI.Tasks;
 

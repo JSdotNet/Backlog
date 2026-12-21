@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Contracts.Goals;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Work.Goals.Domain.Rules;

@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Plans;
+using Backlog.Modules.Work.Contracts.Plans;
 using Backlog.Modules.Work.Plans.Domain.Rules;
 using Backlog.Modules.Work.Plans.Services;
 using JSdotNet.Domain.Entities;

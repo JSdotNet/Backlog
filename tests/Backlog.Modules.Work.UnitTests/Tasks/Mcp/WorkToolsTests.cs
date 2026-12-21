@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 using ModelContextProtocol;
 using Backlog.Modules.Work.UnitTests.Plans.Mcp;
@@ -153,8 +153,8 @@ public class WorkToolsTests
         var entries = new FakeTaskItems(Entries.Entry(
             "In flight",
             repoIds: ["JSdotNet/Backlog"],
-            status: Modules.Work.Abstractions.Tasks.EntryStatus.InProgress,
-            priority: Modules.Work.Abstractions.Tasks.Priority.Critical));
+            status: Modules.Work.Contracts.Tasks.EntryStatus.InProgress,
+            priority: Modules.Work.Contracts.Tasks.Priority.Critical));
 
         var tools = new WorkTools(entries, new FakeRepositoryDirectory([Backlog]));
 

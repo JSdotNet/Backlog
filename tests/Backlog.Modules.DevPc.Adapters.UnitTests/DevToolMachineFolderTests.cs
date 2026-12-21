@@ -1,5 +1,5 @@
 using System.Reflection;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel;
 
 namespace Backlog.Modules.DevPc.Adapters.UnitTests;

@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Plans.Domain;
 using Backlog.Modules.Work.Plans.Features.CompleteItem;
@@ -105,8 +105,8 @@ public class CompleteItemTests
             "reschedule" => _plans.Plan.Reschedule(id, PlannedWindow.Of(Day(12), Day(16))),
             "pin-end" => _plans.Plan.PinEnd(id, Day(20)),
             "unpin-end" => _plans.Plan.UnpinEnd(id),
-            "update" => _plans.Plan.UpdateItem(id, "Write the launch post, again", PlannedWindow.Of(Day(3), Day(8)), Backlog.Modules.Work.Abstractions.Plans.PlanningPriority.High),
-            _ => _plans.Plan.Prioritise(id, Backlog.Modules.Work.Abstractions.Plans.PlanningPriority.Low)
+            "update" => _plans.Plan.UpdateItem(id, "Write the launch post, again", PlannedWindow.Of(Day(3), Day(8)), Backlog.Modules.Work.Contracts.Plans.PlanningPriority.High),
+            _ => _plans.Plan.Prioritise(id, Backlog.Modules.Work.Contracts.Plans.PlanningPriority.Low)
         };
 
         Assert.IsType<Ok<RoadmapItem>>(changed.Value);

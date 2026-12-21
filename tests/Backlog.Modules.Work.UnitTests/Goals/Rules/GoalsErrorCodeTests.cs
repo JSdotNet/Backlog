@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Goals;
+using Backlog.Modules.Work.Contracts.Goals;
 using Backlog.Modules.Work.Goals.Domain;
 using Backlog.Modules.Work.Goals.Domain.Rules;
 using Backlog.Modules.Work.Goals.Services;
@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.UnitTests.Goals.Rules;
 
 /// <summary>
 /// Each <see cref="GoalsErrors"/> factory that stands for a named rule answers with that rule's
-/// id as its code. The codes are written out in the Abstractions assembly, which cannot see the
+/// id as its code. The codes are written out in the Contracts assembly, which cannot see the
 /// rules, so a rule renamed without its factory would split the wire code from the rule.
 /// </summary>
 public sealed class GoalsErrorCodeTests

@@ -18,14 +18,14 @@ using Backlog.Modules.Insights.Abstractions.Services;
 using Backlog.Modules.Insights.UI;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sessions.UI;
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.Modules.Work.UI.Goals;
 using Backlog.Modules.Work.UI.Tasks;
-using ITaskLookupCandidates = Backlog.Modules.Work.Abstractions.Tasks.Services.ITaskLookupCandidates;
-using PullRequestTaskQuestion = Backlog.Modules.Work.Abstractions.Tasks.Services.PullRequestTaskQuestion;
+using ITaskLookupCandidates = Backlog.Modules.Work.Contracts.Tasks.Services.ITaskLookupCandidates;
+using PullRequestTaskQuestion = Backlog.Modules.Work.Contracts.Tasks.Services.PullRequestTaskQuestion;
 using Backlog.SharedKernel.Changes;
 using Bunit;
 using Microsoft.AspNetCore.Components.Sections;
@@ -2685,11 +2685,11 @@ public sealed class HomeWorkspaceSurfaceTests
             seed: InProgressEntryText,
             configureServices: services =>
             {
-                services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IStandUp>(new GoalsHostTests.FakeStandUp());
-                services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IGoals>(new GoalsHostTests.FakeGoals());
-                services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IImpediments>(new GoalsHostTests.FakeImpediments());
-                services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettings>(new GoalsHostTests.FakeIterationSettings());
-                services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IGoalPullRequestReader>(new GoalsHostTests.FakePullRequests());
+                services.AddSingleton<Backlog.Modules.Work.Contracts.Goals.Services.IStandUp>(new GoalsHostTests.FakeStandUp());
+                services.AddSingleton<Backlog.Modules.Work.Contracts.Goals.Services.IGoals>(new GoalsHostTests.FakeGoals());
+                services.AddSingleton<Backlog.Modules.Work.Contracts.Goals.Services.IImpediments>(new GoalsHostTests.FakeImpediments());
+                services.AddSingleton<Backlog.Modules.Work.Contracts.Goals.Services.IIterationSettings>(new GoalsHostTests.FakeIterationSettings());
+                services.AddSingleton<Backlog.Modules.Work.Contracts.Goals.Services.IGoalPullRequestReader>(new GoalsHostTests.FakePullRequests());
             });
         var component = Render(harness);
 

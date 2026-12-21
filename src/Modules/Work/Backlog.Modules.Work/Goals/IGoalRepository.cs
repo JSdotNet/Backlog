@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Goals.Domain;
 
 namespace Backlog.Modules.Work.Goals;
@@ -14,7 +14,7 @@ namespace Backlog.Modules.Work.Goals;
 /// </summary>
 public interface IGoalRepository
 {
-    /// <summary>Every goal, in the person's order (<see cref="Abstractions.Goals.GoalOrder"/>): the order
+    /// <summary>Every goal, in the person's order (<see cref="Contracts.Goals.GoalOrder"/>): the order
     /// they were set in until one is moved. Empty, never null, on a first run.</summary>
     Task<IReadOnlyList<Goal>> ListAsync(CancellationToken cancellationToken = default);
 

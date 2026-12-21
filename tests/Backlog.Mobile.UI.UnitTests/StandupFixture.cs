@@ -2,8 +2,8 @@ using System.Globalization;
 
 using Backlog.Mobile.UI.Goals;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 
 namespace Backlog.Mobile.UI.UnitTests;
 

@@ -1,7 +1,7 @@
 using System.Net;
 
 using Backlog.Modules.Work.SpecManager.Questions;
-using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
+using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 
 using Backlog.Modules.Work.SpecManager;
 

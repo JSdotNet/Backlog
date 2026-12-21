@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.UI.Components.Badges;
 
 namespace Backlog.Modules.Work.UI.Tasks;

@@ -259,12 +259,12 @@ public class ModuleBoundaryTests
     [Fact]
     public void A_module_ui_asks_only_its_own_modules_published_surface()
     {
-        var abstractions = Repository.ProjectsUnder("src", "Modules")
+        var contracts = Repository.ProjectsUnder("src", "Modules")
             .Select(project => Path.GetFileNameWithoutExtension(project.Name))
-            .Where(name => name.EndsWith(".Abstractions", StringComparison.Ordinal))
+            .Where(Repository.IsContractProject)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        Assert.NotEmpty(abstractions);
+        Assert.NotEmpty(contracts);
 
         var offenders = new List<string>();
 
@@ -273,7 +273,7 @@ public class ModuleBoundaryTests
             var self = OwningModuleOf(Path.GetFileNameWithoutExtension(project.Name));
 
             offenders.AddRange(Repository.ReferencedProjectNames(project)
-                .Where(abstractions.Contains)
+                .Where(contracts.Contains)
                 .Where(reference => !OwningModuleOf(reference).Equals(self, StringComparison.OrdinalIgnoreCase))
                 .Where(reference => !IsAllowedCrossContextEdge(Path.GetFileNameWithoutExtension(project.Name), reference))
                 .Select(reference => $"{project.Name} -> {reference}"));
@@ -327,7 +327,7 @@ public class ModuleBoundaryTests
                 .Where(reference => !reference.StartsWith(OwningModuleOf(self), StringComparison.OrdinalIgnoreCase))
                 // A module and its adapters may take another context's published surface
                 // (local ADR 0085 §5); its contract never does.
-                .Where(reference => self.EndsWith(".Abstractions", StringComparison.OrdinalIgnoreCase)
+                .Where(reference => Repository.IsContractProject(self)
                                  || !IsPublishedSurface(reference))
                 .ToList();
 
@@ -853,7 +853,7 @@ public class ModuleBoundaryTests
 
         // The tasks adapter reads and writes Tasks through its published port.
         Assert.Contains(reached, entry =>
-            entry.Assembly.Equals("Backlog.Modules.Work.Abstractions", StringComparison.OrdinalIgnoreCase)
+            entry.Assembly.Equals("Backlog.Modules.Work.Contracts", StringComparison.OrdinalIgnoreCase)
             && entry.Type.EndsWith(".ITaskItems", StringComparison.Ordinal));
 
         string[] forbidden = ["Backlog.Modules.Work", EventsImplementation];
@@ -1088,10 +1088,11 @@ public class ModuleBoundaryTests
     private static bool IsAdapters(FileInfo project) =>
         project.Name.EndsWith(".Adapters.csproj", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Another context's published surface: its <c>.Abstractions</c> or a
-    /// <c>.Contracts.*</c> project, which a module may take (local ADR 0085 §5).</summary>
+    /// <summary>Another context's published surface: its contract project, <c>.Contracts</c> or
+    /// the <c>.Abstractions</c> not yet renamed, or a <c>.Contracts.*</c> project, which a module
+    /// may take (local ADR 0085 §5).</summary>
     private static bool IsPublishedSurface(string reference) =>
-        reference.EndsWith(".Abstractions", StringComparison.OrdinalIgnoreCase)
+        Repository.IsContractProject(reference)
         || reference.Contains(".Contracts.", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>A composition root: it hosts one context's surface rather than
@@ -1132,7 +1133,7 @@ public class ModuleBoundaryTests
             && allowed.To.Equals(to, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// <c>Backlog.Modules.Work.Abstractions</c> and friends belong to the same
+    /// <c>Backlog.Modules.Work.Contracts</c> and friends belong to the same
     /// module as <c>Backlog.Modules.Work</c>; only the first three segments identify it.
     /// </summary>
     private static string OwningModuleOf(string projectName)

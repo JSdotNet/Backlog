@@ -1,5 +1,5 @@
 using System.Globalization;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.UI.Components.Tasks;
 using Bunit;
 

@@ -6,9 +6,9 @@ using Backlog.Modules.Work.Plans.Storage;
 using Backlog.Modules.Work.Storage;
 
 using Backlog.Modules.Work.Tasks.Storage;
-using Backlog.Modules.Work.Abstractions.Plans;
+using Backlog.Modules.Work.Contracts.Plans;
 using Backlog.Modules.Work.Plans.Domain;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 
 using Microsoft.Data.Sqlite;

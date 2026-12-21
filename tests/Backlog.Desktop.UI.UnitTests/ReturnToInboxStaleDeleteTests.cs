@@ -4,8 +4,8 @@ using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Inbox.Domain;
 using Backlog.Modules.Inbox.Features.ReturnToInbox;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Tests;
 
 using Microsoft.Extensions.DependencyInjection;

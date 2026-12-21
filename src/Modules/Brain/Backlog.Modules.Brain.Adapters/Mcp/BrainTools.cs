@@ -4,7 +4,7 @@ using System.Globalization;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Brain.Abstractions;
 using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.SharedKernel;
 
 using ModelContextProtocol.Server;

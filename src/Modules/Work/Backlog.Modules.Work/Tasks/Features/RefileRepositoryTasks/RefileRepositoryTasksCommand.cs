@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Work.Tasks.Features.RefileRepositoryTasks;

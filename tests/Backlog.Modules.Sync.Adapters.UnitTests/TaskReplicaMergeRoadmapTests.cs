@@ -1,5 +1,5 @@
 using Backlog.Modules.Work.Sync;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.SharedKernel.Replication;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;

@@ -1,8 +1,8 @@
 using Backlog.Modules.Work.Sync;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Work.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Services;
 
@@ -714,7 +714,7 @@ public sealed class TaskReplicaMergeTests
         var source = new SourceRef(
             "github", "JSdotNet/Backlog", "I_kwDO42", "https://github.com/JSdotNet/Backlog/issues/42", "#42",
             "Job", "open", Noon.AddDays(-1), [LinkedTaskFlags.DoneLocally, LinkedTaskFlags.DeletedWithSource],
-            Backlog.Modules.Work.Abstractions.Tasks.Connectors.NormalisedSourceState.Open,
+            Backlog.Modules.Work.Contracts.Tasks.Connectors.NormalisedSourceState.Open,
             "The title at the source");
         var task = TaskChanges.Task("Linked", Noon);
         task.SetSourceRef(source);
@@ -729,7 +729,7 @@ public sealed class TaskReplicaMergeTests
 
         var restored = TaskReplicaDocuments.ToTaskItem(change);
         Assert.Equal(source, restored.SourceRef);
-        Assert.Equal(Backlog.Modules.Work.Abstractions.Tasks.Connectors.NormalisedSourceState.Open, restored.SourceRef!.NormalisedState);
+        Assert.Equal(Backlog.Modules.Work.Contracts.Tasks.Connectors.NormalisedSourceState.Open, restored.SourceRef!.NormalisedState);
         Assert.Equal("The title at the source", restored.SourceRef.SourceTitle);
         Assert.Equal(Noon, restored.UpdatedAt);
     }

@@ -3,7 +3,7 @@ using System.Text;
 
 using Backlog.Modules.Work.SpecManager.Api;
 using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 
 namespace Backlog.Modules.Work.SpecManager.Questions;
 

@@ -1,5 +1,5 @@
 using Backlog.Modules.Repositories.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.Contracts.Goals.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Backlog.Modules.Work.Goals.FileSystem;

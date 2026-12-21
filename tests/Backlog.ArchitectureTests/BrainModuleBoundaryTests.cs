@@ -179,12 +179,12 @@ public sealed partial class BrainModuleBoundaryTests
         Assert.Contains("Backlog.Modules.Brain.Abstractions", module);
 
         var beyond = module
-            .Where(name => name != "Backlog.SharedKernel" && !name.EndsWith(".Abstractions", StringComparison.Ordinal))
+            .Where(name => name != "Backlog.SharedKernel" && !Repository.IsContractProject(name))
             .ToList();
 
         Assert.True(
             beyond.Count == 0,
-            "Backlog.Modules.Brain references only the shared kernel and .Abstractions projects (local ADR 0085 §5):\n"
+            "Backlog.Modules.Brain references only the shared kernel and contract projects, .Abstractions or .Contracts (local ADR 0085 §5):\n"
             + string.Join('\n', beyond));
 
         foreach (var file in new[] { "BrainPickup.cs", "InboxBrainTarget.cs" })

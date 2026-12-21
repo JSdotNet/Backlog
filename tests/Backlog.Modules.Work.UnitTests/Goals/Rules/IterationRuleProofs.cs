@@ -1,5 +1,5 @@
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.Rules;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.Rules;
 using Backlog.SharedKernel;
 using JSdotNet.Domain.Rules;
 using JSdotNet.Domain.Testing;
@@ -69,8 +69,8 @@ public sealed class IterationRuleProofs
 }
 
 /// <summary>
-/// Every <c>work.iteration.*</c> rule of the Work Abstractions is proved; the
-/// <see cref="Backlog.Modules.Work.UnitTests.Tasks.Rules.WorkAbstractionsRulesAreProved"/> gate
+/// Every <c>work.iteration.*</c> rule of the Work Contracts is proved; the
+/// <see cref="Backlog.Modules.Work.UnitTests.Tasks.Rules.WorkContractsRulesAreProved"/> gate
 /// answers for the rest of that assembly.
 /// </summary>
 public sealed class IterationRulesAreProved() : RuleCoverageGate(typeof(IterationRules).Assembly)

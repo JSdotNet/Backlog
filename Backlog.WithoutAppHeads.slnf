@@ -47,7 +47,7 @@
       "src\\Modules\\Brain\\Backlog.Modules.Brain.Abstractions\\Backlog.Modules.Brain.Abstractions.csproj",
       "src\\Modules\\Brain\\Backlog.Modules.Brain.Adapters\\Backlog.Modules.Brain.Adapters.csproj",
       "src\\Modules\\Brain\\Backlog.Modules.Brain.UI\\Backlog.Modules.Brain.UI.csproj",
-      "src\\Modules\\Work\\Backlog.Modules.Work.Abstractions\\Backlog.Modules.Work.Abstractions.csproj",
+      "src\\Modules\\Work\\Backlog.Modules.Work.Contracts\\Backlog.Modules.Work.Contracts.csproj",
       "src\\Modules\\Work\\Backlog.Modules.Work.UI\\Backlog.Modules.Work.UI.csproj",
       "src\\Modules\\Work\\Backlog.Modules.Work\\Backlog.Modules.Work.csproj",
       "src\\Modules\\Repositories\\Backlog.Modules.Repositories.Abstractions\\Backlog.Modules.Repositories.Abstractions.csproj",

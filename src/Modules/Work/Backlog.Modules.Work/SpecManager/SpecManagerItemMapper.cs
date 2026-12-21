@@ -1,7 +1,7 @@
 using System.Globalization;
 
 using Backlog.Modules.Work.SpecManager.Api;
-using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
+using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 
 namespace Backlog.Modules.Work.SpecManager;
 

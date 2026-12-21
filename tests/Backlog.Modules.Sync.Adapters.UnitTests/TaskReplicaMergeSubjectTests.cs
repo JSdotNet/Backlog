@@ -2,7 +2,7 @@ using Backlog.Modules.Work.Sync;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Tests;
 using Backlog.Modules.Work.Plans.Storage;
 using Backlog.Modules.Work.Storage;

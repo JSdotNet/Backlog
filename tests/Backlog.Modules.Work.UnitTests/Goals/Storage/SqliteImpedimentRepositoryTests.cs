@@ -2,8 +2,8 @@ using Backlog.Modules.Work.Goals.Storage;
 using Backlog.Modules.Work.UnitTests.Plans.Storage;
 using Backlog.Modules.Work.UnitTests.Storage;
 using Backlog.Modules.Work.UnitTests.Tasks.Storage;
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Goals.Domain;
 
 using Microsoft.Data.Sqlite;
@@ -85,7 +85,7 @@ public sealed class SqliteImpedimentRepositoryTests : IDisposable
         await _repository.SaveAsync(impediment, Cancellation);
 
         var stored = Assert.Single(await _repository.ReadAllAsync(Cancellation));
-        var read = Modules.Work.Abstractions.Goals.GoalsDocuments.ReadImpediment(stored.Content, impediment.Id);
+        var read = Modules.Work.Contracts.Goals.GoalsDocuments.ReadImpediment(stored.Content, impediment.Id);
 
         Assert.NotNull(read);
         Assert.Equivalent(Modules.Work.Goals.Services.ImpedimentMapper.ToDto(impediment), read.Impediment, strict: true);

@@ -1,5 +1,5 @@
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Goals.Domain;
 
@@ -43,7 +43,7 @@ internal static class MakeImpediment
 
     /// <summary>An impediment moved through <paramref name="path"/>, one step a day from
     /// <see cref="Wed14"/>.</summary>
-    public static Impediment At(params Abstractions.Goals.ImpedimentState[] path)
+    public static Impediment At(params Contracts.Goals.ImpedimentState[] path)
     {
         var impediment = Raised();
         var day = Wed14;

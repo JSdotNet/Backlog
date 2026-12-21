@@ -24,7 +24,7 @@
     <!-- The shared database file, its open and stamp, and the change journal. -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
     <!-- TaskNotificationSubjects: a notification about a task names its subject in Work's published words. -->
-    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
     <!-- Sync's published language (local ADR 0085 §11): Sync/ answers INotificationReplication — what
          a notification is pushed as, its screenshots (read off disk by FileSystem/), the repository
          it is about, the owner check and the reply gate — and IPairingNotices (AddNotificationsSync),

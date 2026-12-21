@@ -57,7 +57,7 @@
     <ProjectReference Include="..\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
     <!-- ITaskFollowUps: the validation answers hand a follow-up to Tasks. The published
          surface only, never the module. -->
-    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
     <!-- Sync's published surface (local ADR 0085 §5 and §11): Sync/ answers the
          session exchange's ISessionReplication — which sessions this machine pushes, the
          record each goes as (SessionRecordMapping), and the store the pulled records are

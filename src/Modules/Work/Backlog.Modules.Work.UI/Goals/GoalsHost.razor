@@ -1,5 +1,5 @@
-@using global::Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects
-@using global::Backlog.Modules.Work.Abstractions.Goals.Services
+@using global::Backlog.Modules.Work.Contracts.Goals.DataTransferObjects
+@using global::Backlog.Modules.Work.Contracts.Goals.Services
 @using global::Backlog.SharedKernel.Changes
 @using global::Backlog.UI.Components.Feedback
 @using global::Backlog.UI.Components.Goals
@@ -149,7 +149,7 @@ else
 
 @code {
     /// <summary>The refusal an item another goal holds is attached with.</summary>
-    public const string ItemInOtherGoal = global::Backlog.Modules.Work.Abstractions.Goals.GoalsErrors.ItemInOtherGoalCode;
+    public const string ItemInOtherGoal = global::Backlog.Modules.Work.Contracts.Goals.GoalsErrors.ItemInOtherGoalCode;
 
     /// <summary>The shell's tasks, plan tags and open pull requests, asked for on every
     /// mapping and never kept.</summary>

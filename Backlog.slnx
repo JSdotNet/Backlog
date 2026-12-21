@@ -118,7 +118,7 @@
     <Project Path="src/Modules/Sync/Backlog.Modules.Sync/Backlog.Modules.Sync.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Work/">
-    <Project Path="src/Modules/Work/Backlog.Modules.Work.Abstractions/Backlog.Modules.Work.Abstractions.csproj" />
+    <Project Path="src/Modules/Work/Backlog.Modules.Work.Contracts/Backlog.Modules.Work.Contracts.csproj" />
     <Project Path="src/Modules/Work/Backlog.Modules.Work.UI/Backlog.Modules.Work.UI.csproj" />
     <Project Path="src/Modules/Work/Backlog.Modules.Work/Backlog.Modules.Work.csproj" />
   </Folder>

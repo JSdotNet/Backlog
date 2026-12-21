@@ -1,9 +1,9 @@
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 namespace Backlog.Modules.Work.Goals.Services;
 
@@ -131,7 +131,7 @@ public class GoalTasks(Func<ITaskItems?> tasks, Func<IRepositoryDirectory?> repo
 /// pace, which reads as no capacity figure. <see cref="PointsPerWeekAsync"/> is virtual
 /// so the module's tests can fix the pace.
 /// </summary>
-public class StandUpPace(Func<Abstractions.Plans.Services.IPlanningVelocity?> velocity)
+public class StandUpPace(Func<Contracts.Plans.Services.IPlanningVelocity?> velocity)
 {
     /// <summary>A pace with no plan behind it, for a test double to override.</summary>
     protected StandUpPace() : this(() => null)

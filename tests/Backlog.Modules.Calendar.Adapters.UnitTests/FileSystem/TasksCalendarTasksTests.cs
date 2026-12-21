@@ -2,9 +2,9 @@ using Backlog.Modules.Calendar.Adapters;
 using Backlog.Modules.Calendar.Adapters.FileSystem;
 using Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
 using Backlog.Modules.Calendar.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Services;
 using Microsoft.Extensions.DependencyInjection;
 

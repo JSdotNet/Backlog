@@ -1,6 +1,6 @@
 using System.Globalization;
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.UI.Components.Goals;
 
 namespace Backlog.Modules.Work.UI.Goals;
@@ -9,8 +9,8 @@ namespace Backlog.Modules.Work.UI.Goals;
 /// The Goals view's reading turned into the board the library draws
 /// (<c>.devbook/domain/work/features.goals.md#the-goals-view</c>): the stand-up's goals,
 /// counts and forecasts, joined on id with each goal's attachments from
-/// <see cref="Abstractions.Goals.Services.IGoals.ListAsync"/>, the pull requests' status from
-/// <see cref="Abstractions.Goals.Services.IGoalPullRequestReader"/>, with the title of a pull
+/// <see cref="Contracts.Goals.Services.IGoals.ListAsync"/>, the pull requests' status from
+/// <see cref="Contracts.Goals.Services.IGoalPullRequestReader"/>, with the title of a pull
 /// request no candidate holds, and the shell's candidates
 /// for titles, plan counts, the attach search and No goal. The library takes plain values,
 /// so every Goals word is translated here. Pure.

@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Services;
 
@@ -132,7 +132,7 @@ public class EntryContextTagTests
         Assert.DoesNotContain("#@bob", rewritten, StringComparison.Ordinal);
     }
 
-    private static Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects.TaskItemDto ReparsedDto(string raw)
+    private static Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects.TaskItemDto ReparsedDto(string raw)
     {
         var parsed = EntryTextParser.Parse(raw);
         var entry = new TaskItem(parsed.Title, string.Empty, EntryType.Task, Priority.Medium);

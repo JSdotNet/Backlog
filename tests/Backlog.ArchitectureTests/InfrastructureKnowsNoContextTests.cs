@@ -152,8 +152,8 @@ public class InfrastructureKnowsNoContextTests
             found,
             AdapterReferenceExceptions.Select(row => Edge(row.Project, row.Reference)),
             nameof(AdapterReferenceExceptions),
-            "A context's .Adapters project references its own module and .Abstractions, other modules' "
-            + ".Abstractions and .Contracts.*, and technology projects — never another module's "
+            "A context's .Adapters project references its own module and contract project (.Abstractions or .Contracts), other modules' "
+            + "contract projects and .Contracts.*, and technology projects — never another module's "
             + "implementation or .Adapters, and never a .UI (local ADR 0085 §5)");
     }
 
@@ -272,7 +272,7 @@ public class InfrastructureKnowsNoContextTests
     [Theory]
     [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.Modules.Inbox", true)]
     [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.Modules.Inbox.Abstractions", true)]
-    [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.Modules.Work.Abstractions", true)]
+    [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.Modules.Work.Contracts", true)]
     [InlineData("Backlog.Modules.Brain.Adapters", "Backlog.Modules.Devbook.Contracts.Search", true)]
     [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.Infrastructure.Sqlite", true)]
     [InlineData("Backlog.Modules.Inbox.Adapters", "Backlog.SharedKernel", true)]
@@ -292,7 +292,7 @@ public class InfrastructureKnowsNoContextTests
     [InlineData("Backlog.Modules.Sync", true)]
     [InlineData("Backlog.SharedKernel", true)]
     [InlineData("Backlog.Infrastructure.FileSystem", true)]
-    [InlineData("Backlog.Modules.Work.Abstractions", false)]
+    [InlineData("Backlog.Modules.Work.Contracts", false)]
     [InlineData("Backlog.Modules.Notifications.Abstractions", false)]
     [InlineData("Backlog.Modules.Devbook.Contracts.Database", false)]
     [InlineData("Backlog.Modules.SyncPoint.Abstractions", false)]
@@ -496,7 +496,7 @@ public class InfrastructureKnowsNoContextTests
         var own = ContextOf(adapters);
         var context = ContextOf(reference);
         var module = ModulesPrefix + context;
-        var published = reference.Equals(module + ".Abstractions", StringComparison.Ordinal)
+        var published = Repository.ContractSuffixes.Any(suffix => reference.Equals(module + suffix, StringComparison.Ordinal))
                      || reference.StartsWith(module + ".Contracts.", StringComparison.Ordinal);
 
         if (published) return null;

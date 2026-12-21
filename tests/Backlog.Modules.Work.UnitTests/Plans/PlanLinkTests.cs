@@ -1,5 +1,5 @@
 using System.Reflection;
-using Backlog.Modules.Work.Abstractions.Plans;
+using Backlog.Modules.Work.Contracts.Plans;
 using Backlog.Modules.Work.Plans.Domain;
 
 namespace Backlog.Modules.Work.UnitTests.Plans;
@@ -36,7 +36,7 @@ public sealed class PlanLinkTests
         var bare = Nullable.GetUnderlyingType(type) ?? (type.IsArray ? type.GetElementType()! : type);
         return bare.Namespace is { } name
                && (name.StartsWith("Backlog.Modules.Work.Tasks", StringComparison.Ordinal)
-                   || name.StartsWith("Backlog.Modules.Work.Abstractions.Tasks", StringComparison.Ordinal))
+                   || name.StartsWith("Backlog.Modules.Work.Contracts.Tasks", StringComparison.Ordinal))
                || (bare.IsGenericType && bare.GetGenericArguments().Any(IsATaskType));
     }
 

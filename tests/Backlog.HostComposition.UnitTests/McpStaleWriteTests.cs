@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.Goals.Storage;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Tests;
 
 using Microsoft.Extensions.DependencyInjection;

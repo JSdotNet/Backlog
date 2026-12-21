@@ -29,7 +29,7 @@ built. The module's new inside is decided and arrives step by step:
 | §5 | Work's screen tests under `UI/` still declare `Backlog.Modules.Work.UI.UnitTests` | No step yet (`r2-test-namespaces` moved Tasks and Plans only) |
 | §6 | A use case is a folder of several files, and only five modules have handlers | `pilot-tasks-use-case-files`, then each `wave3-*` step |
 | §6 | Repositories' pull-request handlers are built inside the one `PullRequests` over its cache, not registered | No step yet |
-| §7 | The contracts project is `.Abstractions` and holds service ports and shared DTOs | `pilot-work-contracts`, `pilot-tasks-drop-facades`, then each `wave3-*` step |
+| §7 | Work's contracts project is `.Contracts`; every other module's is still `.Abstractions`. Each holds service ports and shared DTOs | `pilot-tasks-drop-facades` for Work's ports; each `wave3-*` step renames its module's `.Abstractions`, adding the module to `Repository.ContractsModules` |
 | §7 | One spec so far, a pilot on a behaviour with one data input: `ChangeTaskStatusCommand` implements `IChangeTaskStatusSpec`, whose `TaskId` the task checks against its own, and `TaskItem.ChangeStatus` takes it | Each `wave3-*` step, as it touches a behaviour with more than one data input |
 | §8 | Every module but Work keeps its storage, MCP and file-system code in an `.Adapters` project | Each `wave3-*` step, adding its module to `Repository.FoldedModules` |
 | §8 | Work's adapters sit in its folders, but its MCP tools sit in `<Area>/Mcp/`, and its cross-area adapters at the module root in folders named for their technology: `FileSystem/`, `GitHub/`, `SpecManager/` | `pilot-tasks-use-case-files` for the tools; no step yet for the root folders |
@@ -222,7 +222,9 @@ A command or query that other code sends is declared in `.Contracts` instead (§
 ```meta
 ```
 
-`Backlog.Modules.<C>.Contracts` is the renamed `.Abstractions` project. It holds:
+`Backlog.Modules.<C>.Contracts` is the renamed `.Abstractions` project. Work's was renamed first;
+each later module renames its own the same way: the project, its folder and its namespaces, moved
+with `git mv`, with no type changed. It holds:
 
 - **the commands and queries** other code sends, each with its response;
 - **`I…Spec` interfaces.** A domain behaviour that takes more than one data input takes one
@@ -439,7 +441,7 @@ architecture tests reference no project.
 | §9: nothing in infrastructure is named after a context | `No_infrastructure_project_folder_or_namespace_names_a_context` | — |
 | §9: the infrastructure graph has no cycle | `InfrastructureGraphTests` | — |
 | §5: a module never references another module | `A_module_never_references_another_module` | — |
-| §5, §7: contracts never reference their own module | `Abstractions_never_reference_their_own_module`, `Every_module_publishes_an_abstractions_project` | Renamed with `.Contracts` |
+| §5, §7: a module publishes one contracts project, `.Contracts` if `Repository.ContractsModules` lists it and `.Abstractions` until then, which never references its own module | `Contracts_never_reference_their_own_module`, `Every_module_publishes_a_contracts_project` | `pilot-work-contracts` renamed them and listed Work; each rename step lists its module |
 | §5: a screen asks only published surfaces | `A_module_ui_asks_only_its_own_modules_published_surface`, `A_module_ui_may_take_an_adapter_but_never_another_modules_implementation` | — |
 | §5: a screen does no file or process I/O | `ModuleUiIoTests` | — |
 | §8, until a module is folded: no technology in the module | `A_module_references_neither_its_adapters_nor_a_technology`, `A_module_never_references_infrastructure`, `No_module_reaches_infrastructure_through_its_compiled_references`, `An_adapters_project_references_only_its_module_and_published_surfaces` | Each fold step narrows them by adding its module to `Repository.FoldedModules`; `pilot-fold-work-adapters` added Work |
@@ -521,6 +523,7 @@ covered with no change. An exception carries a written reason.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | §7 piloted on Work: `Backlog.Modules.Work.Abstractions` is renamed `Backlog.Modules.Work.Contracts`, its project, folder and namespaces, with no type changed. `Repository.ContractsModules` lists the modules renamed, and the rules of §13 read `.Contracts` and the `.Abstractions` not yet renamed alike. Every later module's rename follows it. | Plan `backlog-solution-refactor`, entry `pilot-work-contracts` (proposal R15, the rename). |
 | 2026-12-21 | §8 piloted on Work: `Backlog.Modules.Work.Adapters` and its tests folded into `Backlog.Modules.Work` and `Backlog.Modules.Work.UnitTests`. Storage sits in `Tasks/Storage/`, `Plans/Storage/` and `Goals/Storage/`, with the module's table registration in `Storage/`; tools in `<Area>/Mcp/`; the answer to `ITaskReplication` in `Sync/`. `Repository.FoldedModules` lists each folded module and its adapter folders, and the project rules of §13 skip a listed module while folder rules hold it. Status gains a row for what Work still differs in. | Plan `backlog-solution-refactor`, entry `pilot-fold-work-adapters` (proposal R13). |
 | 2026-12-21 | Status: a §12 row for the goal's handlers, which save the new version of an immutable `Goal` over the version they loaded. | Plan `backlog-solution-refactor`, entry `r12-immutable-goal` (proposal R12). |
 | 2026-12-21 | §12: the events step is built, inside the unit of work, with `AddEventHandlers` and the outbox of ADR 0086 §6. The goal is its pilot. §13 gains `EventsStepTests` and `OutboxTests`. | Plan `backlog-solution-refactor`, entry `r11-domain-events` (proposal R11). |

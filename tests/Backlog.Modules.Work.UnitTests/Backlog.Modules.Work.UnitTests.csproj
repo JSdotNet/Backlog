@@ -12,7 +12,7 @@
   -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
     <!-- The module's screens: the Tasks pane and the Roadmap band, whose bUnit tests
          sit here with them (local ADR 0085 §5). The tests that compose the shell around
          them stay in Backlog.Desktop.UI.UnitTests. -->
@@ -58,11 +58,11 @@
          they came from did: the module's published surface, the two namespaces
          Work.UI publishes (Tasks/ and Roadmap/ kept theirs through the merge), and
          the shared kernel, library and workspace stores. -->
-    <Using Include="Backlog.Modules.Work.Abstractions.Tasks" />
-    <Using Include="Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects" />
-    <Using Include="Backlog.Modules.Work.Abstractions.Plans" />
-    <Using Include="Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects" />
-    <Using Include="Backlog.Modules.Work.Abstractions.Plans.Services" />
+    <Using Include="Backlog.Modules.Work.Contracts.Tasks" />
+    <Using Include="Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects" />
+    <Using Include="Backlog.Modules.Work.Contracts.Plans" />
+    <Using Include="Backlog.Modules.Work.Contracts.Plans.DataTransferObjects" />
+    <Using Include="Backlog.Modules.Work.Contracts.Plans.Services" />
     <Using Include="Backlog.Modules.Work.Services" />
     <Using Include="Backlog.Modules.Work.UI.Tasks" />
     <Using Include="Backlog.Modules.Work.UI.Roadmap" />

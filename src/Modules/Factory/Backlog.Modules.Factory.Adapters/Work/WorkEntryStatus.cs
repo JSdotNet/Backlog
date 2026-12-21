@@ -1,6 +1,6 @@
 using Backlog.Modules.Factory.Sequencing;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Factory.Adapters.Work;
@@ -52,7 +52,7 @@ public sealed class WorkEntryStatus(IServiceScopeFactory scopes) : IEntryStatusM
 
         return moved switch
         {
-            Ok<Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects.TaskItemDto> => null,
+            Ok<Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects.TaskItemDto> => null,
             Failure { Error: var error } => error.Message,
         };
     }

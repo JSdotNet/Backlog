@@ -84,7 +84,7 @@ flowchart LR
 ```
 
 Work holds four aggregates: Task, Plan, Goal and Impediment. The goal and impediment code lives
-in Work's projects under `Backlog.Modules.Work.Goals`, `Backlog.Modules.Work.Abstractions.Goals`
+in Work's projects under `Backlog.Modules.Work.Goals`, `Backlog.Modules.Work.Contracts.Goals`
 and `Backlog.Modules.Work.UI.Goals`; `GoalTasks` and `StandUpPace` read tasks and the pace in the
 module. `RepositoriesGoalPullRequests` reads Repositories' contract from Work's adapters
 (ADR 0085 §9). Work's own screens read goals in process; the hooks in
@@ -145,7 +145,7 @@ its due date, or when an open impediment holds back one of its items
 An [Iteration](../../domain/work/domain.md#iteration) is a window computed when read; Work stores
 none, and its length and two-week anchor are settings (ADR 0088 §10).
 [The stand-up](../../domain/work/features.goals.md#the-stand-up) is derived on every reading and
-stores nothing. The counting and stand-up rules live in `Backlog.Modules.Work.Abstractions.Goals`
+stores nothing. The counting and stand-up rules live in `Backlog.Modules.Work.Contracts.Goals`
 (`GoalItems`, `StandUpReading`), which the desktop and the phone both call.
 
 ### 5. An impediment has its own lifecycle, and only a person moves it

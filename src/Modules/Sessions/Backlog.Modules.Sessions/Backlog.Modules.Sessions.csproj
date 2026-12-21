@@ -40,7 +40,7 @@
     <!-- ITaskFollowUps: an Approve + follow-up answer files a follow-up entry after the
          gated entry, which is Tasks' to create
          (.devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry). -->
-    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
   </ItemGroup>
 
 </Project>
