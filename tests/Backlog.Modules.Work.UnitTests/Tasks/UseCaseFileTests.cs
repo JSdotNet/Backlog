@@ -94,8 +94,8 @@ public sealed class UseCaseFileTests
         var offenders = new List<string>();
         foreach (var tool in tools)
         {
-            var constructor = Assert.Single(tool.GetConstructors());
-            var parameters = constructor.GetParameters();
+            var constructors = tool.GetConstructors();
+            var parameters = constructors is [var constructor] ? constructor.GetParameters() : [];
             var handler = parameters is [var only] ? only.ParameterType : null;
 
             if (handler is not { IsInterface: true, IsGenericType: true } || !HandlerKinds.Contains(handler.GetGenericTypeDefinition()))
@@ -103,9 +103,11 @@ public sealed class UseCaseFileTests
             else if (handler.GenericTypeArguments[0].DeclaringType != tool.DeclaringType)
                 offenders.Add($"{tool.DeclaringType!.Name}.Tool calls the handler of {handler.GenericTypeArguments[0].FullName}, not its own use case's");
 
-            var methods = tool.GetMethods().Count(method => method.IsDefined(typeof(McpServerToolAttribute), inherit: false));
-            if (methods != 1)
-                offenders.Add($"{tool.DeclaringType!.Name}.Tool publishes {methods} tools, not one");
+            var methods = tool.GetMethods().Where(method => method.IsDefined(typeof(McpServerToolAttribute), inherit: false)).ToList();
+            if (methods.Count != 1)
+                offenders.Add($"{tool.DeclaringType!.Name}.Tool publishes {methods.Count} tools, not one");
+            else if (methods[0].GetCustomAttribute<McpServerToolAttribute>()!.Name != (string?)tool.GetField("Name")?.GetRawConstantValue())
+                offenders.Add($"{tool.DeclaringType!.Name}.Tool publishes a tool not named by its Name constant");
         }
 
         Assert.True(offenders.Count == 0, string.Join('\n', offenders));
@@ -122,6 +124,7 @@ public sealed class UseCaseFileTests
         [nameof(TaskItem.UpdateSubItem)] = "As AddSubItem, for the sub-item the id names.",
         [nameof(TaskItem.RemoveProjectionRef)] = "The projection and a match-any-repository switch the unlink reads; folds into a spec with the unlink's response.",
         [nameof(TaskItem.Supersede)] = "The two stamps a pulled replica holds the task at, read together from one row.",
+        [nameof(TaskItem.RenameRepository)] = "The repository's old and new owner/name, one rename; folds into a spec with the rename's response.",
     };
 
     [Fact]
@@ -155,6 +158,9 @@ public sealed class UseCaseFileTests
         Assert.True(stale.Count == 0, "These exceptions no longer apply; remove them:\n" + string.Join('\n', stale));
     }
 
+    /// <summary>The name endings of a service interface; any other interface, a collection or a spec, is data.</summary>
+    private static readonly string[] Services = ["Provider", "Service", "Repository", "Source", "Signal"];
+
     /// <summary>Whether a parameter carries the caller's data, rather than a clock, an id, a service
     /// or the cancellation token.</summary>
     private static bool IsData(ParameterInfo parameter)
@@ -163,16 +169,17 @@ public sealed class UseCaseFileTests
         var name = parameter.Name ?? string.Empty;
 
         if (type == typeof(CancellationToken) || type == typeof(TimeProvider)) return false;
-        if (type == typeof(Guid) || name.EndsWith("Id", StringComparison.Ordinal)) return false;
+        if (type == typeof(Guid)) return false;
         if ((type == typeof(DateOnly) || type == typeof(DateTimeOffset)) && name is "today" or "now") return false;
-        if (type.IsInterface && !type.Name.EndsWith("Spec", StringComparison.Ordinal)) return false;
+        if (type.IsInterface && Services.Any(suffix => type.Name.EndsWith(suffix, StringComparison.Ordinal))) return false;
 
         return true;
     }
 
     [Theory]
     [InlineData(nameof(TaskItem.ChangeStatus), 1)]
-    [InlineData(nameof(TaskItem.RenameRepository), 0)]
+    [InlineData(nameof(TaskItem.RenameRepository), 2)]
+    [InlineData(nameof(TaskItem.SetTags), 1)]
     [InlineData(nameof(TaskItem.UpdateSubItem), 2)]
     public void The_data_count_leaves_out_clocks_ids_and_services(string behaviour, int most)
     {

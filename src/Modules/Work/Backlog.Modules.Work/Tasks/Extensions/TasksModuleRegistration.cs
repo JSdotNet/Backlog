@@ -58,7 +58,8 @@ public static class TasksModuleRegistration
             // The agent operations, each the handler its MCP tool calls (local ADR 0085 §6). They answer
             // the tool's payload and refuse with an McpException, as the tools did, so the pipeline's
             // errors step lets the refusal through. The Sessions and Devbook ports they read are the
-            // host's; a host that composes no MCP server never resolves them.
+            // host's: every host that calls this registers them, but only one that composes those ports, as an
+            // MCP host does, can resolve them.
             handlers.AddScoped<IQueryHandler<FindItem.Query, EntryRefPayload>, FindItem.Handler>();
             handlers.AddScoped<IQueryHandler<ReadItem.Query, ReadItem.Response>, ReadItem.Handler>();
             handlers.AddScoped<IQueryHandler<ListEntries.Query, ListEntries.Response>, ListEntries.Handler>();
