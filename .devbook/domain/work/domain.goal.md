@@ -10,7 +10,7 @@ type: domain
 type: aggregate
 related: [.devbook/domain/work/domain.goal.invariants.md#goal, .devbook/domain/work/features.goals.md#setting-a-goal, .devbook/domain/work/features.goals.md#attaching-work-to-a-goal, .devbook/domain/work/domain.md#iteration, .devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md#10-immutable-aggregates-derive-from-immutableaggregateroottself-tid]
 aliases: [goal, goals]
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalChangedTests.A_refused_change_raises_nothing_and_a_change_leaves_the_goal_it_was_made_on_as_it_was, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalChangedTests.A_save_over_a_version_another_write_moved_on_is_refused_and_writes_nothing, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Sqlite.SqliteGoalRepositoryTests.A_save_over_a_version_another_write_moved_on_is_refused_and_writes_nothing, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Sqlite.SqliteGoalRepositoryTests.A_goal_stored_before_rows_had_a_version_reads_at_version_0]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalChangedTests.A_refused_change_raises_nothing_and_a_change_leaves_the_goal_it_was_made_on_as_it_was, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalChangedTests.A_save_over_a_version_another_write_moved_on_is_refused_and_writes_nothing, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Storage.SqliteGoalRepositoryTests.A_save_over_a_version_another_write_moved_on_is_refused_and_writes_nothing, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Storage.SqliteGoalRepositoryTests.A_goal_stored_before_rows_had_a_version_reads_at_version_0]
 ```
 
 Something a person is working towards, and when it should be reached. A goal holds:

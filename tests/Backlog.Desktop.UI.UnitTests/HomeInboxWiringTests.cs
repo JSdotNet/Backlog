@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Adapters.Sync;
+using Backlog.Modules.Work.Sync;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Mcp;
@@ -603,7 +603,7 @@ public sealed class HomeInboxWiringTests
         context.Services.AddSingleton<IRoadmapPlanning>(sp =>
             TasksTestHost.PlanningFor(sp.GetRequiredService<WorkspaceSettingsStore>()));
         context.Services.AddSingleton<IRoadmapItemRollup>(sp =>
-            new Backlog.Modules.Work.Adapters.FileSystem.RoadmapItemRollupService(
+            new Backlog.Modules.Work.FileSystem.RoadmapItemRollupService(
                 TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>()),
                 () => sp.GetRequiredService<WorkspaceSettingsStore>().RootDirectory));
         context.Services.AddSingleton<IImportedPlanSource>(sp =>
@@ -611,7 +611,7 @@ public sealed class HomeInboxWiringTests
         context.Services.AddSingleton<IRoadmapWorkChanges>(TasksTestHost.WorkChanges());
         context.Services.AddSingleton(TasksTestHost.UntouchedPace());
         context.Services.AddSingleton<IRoadmapActualHours>(new ScriptedActualHours());
-        context.Services.AddSingleton<IRoadmapViewPreferences>(new Backlog.Modules.Work.Adapters.FileSystem.RoadmapViewPreferences(null));
+        context.Services.AddSingleton<IRoadmapViewPreferences>(new Backlog.Modules.Work.FileSystem.RoadmapViewPreferences(null));
         context.Services.AddSingleton<DesignDevbookProvider>();
         context.Services.AddSingleton<AiDevbookProvider>();
         context.Services.AddSingleton<TechnologyDevbookService>();

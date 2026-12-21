@@ -250,7 +250,7 @@ Enforced at: structure — `RoadmapItemRollupBuilder.BuildPlan()`; its ordinary 
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.RoadmapItemRollupServiceReadOnlyTests.Gathering_an_item_and_a_whole_plan_only_reads
+tests: unit:dotnet:Backlog.Modules.Work.UnitTests.FileSystem.RoadmapItemRollupServiceReadOnlyTests.Gathering_an_item_and_a_whole_plan_only_reads
 ```
 
 Gathering changes nothing in the plan, in a task, in a chapter or in a Brain note, and stores none of what it reads, the actual dates included.

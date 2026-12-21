@@ -1,11 +1,11 @@
 using Backlog.Desktop.Composition;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Work.Adapters.Goals.FileSystem;
+using Backlog.Modules.Work.Goals.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Tests;
 
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 
 namespace Backlog.HostComposition.UnitTests;
 

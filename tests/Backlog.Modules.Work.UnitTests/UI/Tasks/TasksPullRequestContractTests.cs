@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Work.Adapters.Goals.FileSystem;
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Work.Goals.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Repositories.Abstractions;
 using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;

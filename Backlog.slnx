@@ -119,7 +119,6 @@
   </Folder>
   <Folder Name="/src/Modules/Work/">
     <Project Path="src/Modules/Work/Backlog.Modules.Work.Abstractions/Backlog.Modules.Work.Abstractions.csproj" />
-    <Project Path="src/Modules/Work/Backlog.Modules.Work.Adapters/Backlog.Modules.Work.Adapters.csproj" />
     <Project Path="src/Modules/Work/Backlog.Modules.Work.UI/Backlog.Modules.Work.UI.csproj" />
     <Project Path="src/Modules/Work/Backlog.Modules.Work/Backlog.Modules.Work.csproj" />
   </Folder>
@@ -159,7 +158,6 @@
     <Project Path="tests/Backlog.Modules.Repositories.UnitTests/Backlog.Modules.Repositories.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Repositories.Adapters.UnitTests/Backlog.Modules.Repositories.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Sessions.Adapters.UnitTests/Backlog.Modules.Sessions.Adapters.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Modules.Work.Adapters.UnitTests/Backlog.Modules.Work.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Notifications.Adapters.UnitTests/Backlog.Modules.Notifications.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Events.Adapters.UnitTests/Backlog.Modules.Events.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Factory.Adapters.UnitTests/Backlog.Modules.Factory.Adapters.UnitTests.csproj" />

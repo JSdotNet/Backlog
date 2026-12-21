@@ -31,7 +31,8 @@ built. The module's new inside is decided and arrives step by step:
 | §6 | Repositories' pull-request handlers are built inside the one `PullRequests` over its cache, not registered | No step yet |
 | §7 | The contracts project is `.Abstractions` and holds service ports and shared DTOs | `pilot-work-contracts`, `pilot-tasks-drop-facades`, then each `wave3-*` step |
 | §7 | One spec so far, a pilot on a behaviour with one data input: `ChangeTaskStatusCommand` implements `IChangeTaskStatusSpec`, whose `TaskId` the task checks against its own, and `TaskItem.ChangeStatus` takes it | Each `wave3-*` step, as it touches a behaviour with more than one data input |
-| §8 | Storage, MCP and file-system code sit in an `.Adapters` project per module | `pilot-fold-work-adapters`, then each `wave3-*` step |
+| §8 | Every module but Work keeps its storage, MCP and file-system code in an `.Adapters` project | Each `wave3-*` step, adding its module to `Repository.FoldedModules` |
+| §8 | Work's adapters sit in its folders, but its MCP tools sit in `<Area>/Mcp/`, and its cross-area adapters at the module root in folders named for their technology: `FileSystem/`, `GitHub/`, `SpecManager/` | `pilot-tasks-use-case-files` for the tools; no step yet for the root folders |
 | §12 | Tracing, validation, errors, unit of work and events wrap every registered handler but Repositories' pull-request handlers; only the goal raises events, and only `SetPlannedHoursCommand` is validatable | Each `wave3-*` step for the commands it touches |
 | §12 | Only the goal's handlers save a new version of their aggregate, over the `Version` they loaded (ADR 0079 §10); every other handler changes its aggregate in place | One step per aggregate, after the pilot `r12-immutable-goal` |
 
@@ -441,10 +442,11 @@ architecture tests reference no project.
 | §5, §7: contracts never reference their own module | `Abstractions_never_reference_their_own_module`, `Every_module_publishes_an_abstractions_project` | Renamed with `.Contracts` |
 | §5: a screen asks only published surfaces | `A_module_ui_asks_only_its_own_modules_published_surface`, `A_module_ui_may_take_an_adapter_but_never_another_modules_implementation` | — |
 | §5: a screen does no file or process I/O | `ModuleUiIoTests` | — |
-| §8, until a module is folded: no technology in the module | `A_module_references_neither_its_adapters_nor_a_technology`, `A_module_never_references_infrastructure`, `An_adapters_project_references_only_its_module_and_published_surfaces` | Each fold step narrows them |
-| §8: no technology namespace under `Domain/` | — | `pilot-fold-work-adapters` |
+| §8, until a module is folded: no technology in the module | `A_module_references_neither_its_adapters_nor_a_technology`, `A_module_never_references_infrastructure`, `No_module_reaches_infrastructure_through_its_compiled_references`, `An_adapters_project_references_only_its_module_and_published_surfaces` | Each fold step narrows them by adding its module to `Repository.FoldedModules`; `pilot-fold-work-adapters` added Work |
+| §8: a folded module has no `.Adapters` project, its adapter folders exist, and it references no `.Adapters` project | `A_folded_module_has_no_adapters_project_and_its_adapter_folders_exist`, `A_module_references_neither_its_adapters_nor_a_technology` | `pilot-fold-work-adapters` |
+| §8: in a folded module, no type under a `Domain/` folder uses a SQLite, MCP, HTTP, file-system or adapter-folder namespace, and every file there declares a `Domain` namespace | `Nothing_under_a_folded_modules_Domain_folder_uses_a_technology_namespace`, `Every_file_under_a_folded_modules_Domain_folder_declares_a_Domain_namespace`, `The_domain_scan_finds_technology_where_the_adapters_use_it`, `A_type_is_a_technology_by_its_namespace` | `pilot-fold-work-adapters` |
 | §5: no folder is named `DomainModels` | `No_folder_under_src_is_named_DomainModels` | — |
-| §8: no `.Adapters` type raises a module's change signal | `No_adapters_type_raises_a_module_signal`, `The_modules_still_raise_their_signals` | — |
+| §8: no adapter type raises a module's change signal, in an `.Adapters` project or a folded module's adapter folder | `No_adapters_type_raises_a_module_signal`, `The_modules_still_raise_their_signals`, `The_scan_reads_a_folded_modules_adapter_folders_and_not_its_raisers` | `pilot-fold-work-adapters` added the folder form |
 | §5: every `dotnet` `tests` id in a chapter names a real test, by its namespace now | `tools/devbook/check-metadata.mjs` | `r2-test-namespaces` |
 | §6: a use-case class holds at most one handler, its result type is its own, and a tool calls one handler | — | `pilot-tasks-use-case-files` |
 | §6: no query handler depends on a write repository | — | `pilot-tasks-queries-project` |
@@ -519,6 +521,7 @@ covered with no change. An exception carries a written reason.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | §8 piloted on Work: `Backlog.Modules.Work.Adapters` and its tests folded into `Backlog.Modules.Work` and `Backlog.Modules.Work.UnitTests`. Storage sits in `Tasks/Storage/`, `Plans/Storage/` and `Goals/Storage/`, with the module's table registration in `Storage/`; tools in `<Area>/Mcp/`; the answer to `ITaskReplication` in `Sync/`. `Repository.FoldedModules` lists each folded module and its adapter folders, and the project rules of §13 skip a listed module while folder rules hold it. Status gains a row for what Work still differs in. | Plan `backlog-solution-refactor`, entry `pilot-fold-work-adapters` (proposal R13). |
 | 2026-12-21 | Status: a §12 row for the goal's handlers, which save the new version of an immutable `Goal` over the version they loaded. | Plan `backlog-solution-refactor`, entry `r12-immutable-goal` (proposal R12). |
 | 2026-12-21 | §12: the events step is built, inside the unit of work, with `AddEventHandlers` and the outbox of ADR 0086 §6. The goal is its pilot. §13 gains `EventsStepTests` and `OutboxTests`. | Plan `backlog-solution-refactor`, entry `r11-domain-events` (proposal R11). |
 | 2026-12-21 | §12: the unit-of-work step is built. It runs each outermost command in one `SqliteUnitOfWork` and commits it unless the handler fails. Seven commands that call out or write files between their writes, or keep a write their failure answers, are marked `[OutsideUnitOfWork]`. §13 gains `UnitOfWorkStepTests`. | Plan `backlog-solution-refactor`, entry `r26-unit-of-work` (proposal R26). |

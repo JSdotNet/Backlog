@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Adapters.Goals.FileSystem;
+using Backlog.Modules.Work.Goals.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Work.Abstractions.Tasks;
@@ -8,9 +8,11 @@ using Backlog.Tests;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
-using Backlog.Modules.Work.Adapters.Sqlite;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
 using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 
 namespace Backlog.Infrastructure.FileSystem.UnitTests;
 

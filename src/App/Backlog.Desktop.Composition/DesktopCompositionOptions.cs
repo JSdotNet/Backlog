@@ -4,9 +4,9 @@ using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Work.Adapters.Goals.FileSystem;
+using Backlog.Modules.Work.Goals.FileSystem;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Work.Adapters.SpecManager;
+using Backlog.Modules.Work.SpecManager;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Insights.Abstractions.Services;
@@ -16,7 +16,7 @@ using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 
 namespace Backlog.Desktop.Composition;
 

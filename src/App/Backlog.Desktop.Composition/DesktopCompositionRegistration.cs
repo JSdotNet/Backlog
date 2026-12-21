@@ -18,25 +18,27 @@ using Backlog.Modules.Calendar.Adapters;
 using Backlog.Modules.DevPc.Adapters;
 using Backlog.Modules.Events.Adapters;
 using Backlog.Modules.Factory.Adapters;
-using Backlog.Modules.Work.Adapters.Goals;
-using Backlog.Modules.Work.Adapters.Goals.FileSystem;
-using Backlog.Modules.Work.Adapters;
+using Backlog.Modules.Work.Goals.Extensions;
+using Backlog.Modules.Work.Goals.FileSystem;
+using Backlog.Modules.Work.Extensions;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions;
 using Backlog.Modules.Sessions.Adapters;
-using Backlog.Modules.Work.Adapters.SpecManager;
+using Backlog.Modules.Work.SpecManager;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Infrastructure.Sqlite.Mcp;
 using Backlog.Modules.Events.Adapters.Sqlite;
-using Backlog.Modules.Work.Adapters.Goals.Sqlite;
+using Backlog.Modules.Work.Goals.Storage;
 using Backlog.Modules.Inbox.Adapters.Sqlite;
 using Backlog.Modules.Notifications.Adapters.Mcp;
 using Backlog.Modules.Notifications.Adapters.Sqlite;
 using Backlog.Modules.Notifications.Adapters.Sync;
 using Backlog.Modules.Sessions.Adapters.Sqlite;
-using Backlog.Modules.Work.Adapters.Sqlite;
-using Backlog.Modules.Work.Adapters.Sync;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
+using Backlog.Modules.Work.Sync;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.Extensions;
 using Backlog.Modules.Calendar.Abstractions.Services;
@@ -52,7 +54,6 @@ using Backlog.Modules.Repositories.Adapters.Sync;
 using Backlog.Modules.Inbox.Adapters.Sync;
 using Backlog.Modules.Events.Adapters.Sync;
 using Backlog.Modules.Sessions.Adapters.Sync;
-using Backlog.Modules.Work.Extensions;
 using Backlog.Modules.Insights.UI.Extensions;
 using Backlog.Modules.Brain.Abstractions;
 using Backlog.Modules.Brain.UI.Extensions;
@@ -73,7 +74,6 @@ using Backlog.Modules.Sessions.UI;
 using Backlog.Modules.Sessions.UI.Extensions;
 using Backlog.Modules.Sync.UI;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.Modules.Work.Plans.Extensions;
 using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.Modules.Work.UI.Goals;
@@ -93,8 +93,8 @@ using Backlog.Modules.Devbook.Adapters.FileSystem;
 using Backlog.Modules.Repositories.Adapters.FileSystem;
 using Backlog.Modules.Insights.Adapters.FileSystem;
 using Backlog.Modules.Sessions.Adapters.FileSystem;
-using Backlog.Modules.Work.Adapters.FileSystem;
-using Backlog.Modules.Work.Adapters.GitHub;
+using Backlog.Modules.Work.FileSystem;
+using Backlog.Modules.Work.GitHub;
 
 namespace Backlog.Desktop.Composition;
 
@@ -673,7 +673,7 @@ public static partial class DesktopCompositionRegistration
         // as an optional parameter of the merge, the session and the loop.
         services.AddSingleton(options.IterationSettings);
         services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettings>(sp =>
-            new Backlog.Modules.Work.Adapters.Goals.FileSystem.IterationSettings(sp.GetRequiredService<IterationSettingsStore>()));
+            new Backlog.Modules.Work.Goals.FileSystem.IterationSettings(sp.GetRequiredService<IterationSettingsStore>()));
         services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettingsReplication>(sp =>
             sp.GetRequiredService<IterationSettingsStore>());
         // Show archived (local ADR 0102 §2): whether the archived repositories are

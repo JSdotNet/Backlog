@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Adapters.Sync;
+using Backlog.Modules.Work.Sync;
 using Backlog.Modules.Inbox.Abstractions.Services;
 using Backlog.Modules.Inbox.Adapters.Sync;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;

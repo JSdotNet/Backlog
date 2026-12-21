@@ -1,10 +1,12 @@
 using Backlog.Infrastructure.Sqlite.Changes;
 using Backlog.Modules.Events.Adapters.Sqlite;
-using Backlog.Modules.Work.Adapters.Goals.Sqlite;
+using Backlog.Modules.Work.Goals.Storage;
 using Backlog.Modules.Inbox.Adapters.Sqlite;
 using Backlog.Modules.Notifications.Adapters.Sqlite;
 using Backlog.Modules.Sessions.Adapters.Sqlite;
-using Backlog.Modules.Work.Adapters.Sqlite;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 

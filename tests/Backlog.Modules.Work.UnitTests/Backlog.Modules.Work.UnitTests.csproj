@@ -1,7 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
+  <!--
+    The suite of the Work module (local ADR 0085 §5): its aggregates, handlers and screens, and,
+    since plan step pilot-fold-work-adapters folded Backlog.Modules.Work.Adapters.UnitTests in,
+    its adapters, each under the folder of the code it tests - the SQLite stores over a database
+    in a temporary folder, the way the app opens one (Tasks/Storage/, Plans/Storage/,
+    Goals/Storage/), the MCP tool groups (Tasks/Mcp/, Plans/Mcp/, Goals/Mcp/), the workspace
+    stores and joins (FileSystem/, Goals/FileSystem/), the spec-manager connector against
+    recorded responses and a stub server (SpecManager/), and Work's half of the task exchange
+    (Sync/, local ADR 0085 §11) against the recorded wire documents (Wire/Fixtures/).
+  -->
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
     <!-- The module's screens: the Tasks pane and the Roadmap band, whose bUnit tests
@@ -91,6 +100,33 @@
 
   <ItemGroup>
     <Compile Include="..\Shared\TestDoubles\StubSessionSource.cs" Link="Shared\TestDoubles\StubSessionSource.cs" />
+  </ItemGroup>
+
+  <!-- SpecManager/Fixtures: responses recorded in the shape spec-manager answers with,
+       read from disk so a reader can compare them with the contract without reading C#. -->
+  <ItemGroup>
+    <None Update="SpecManager\Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- Wire/Fixtures: the Work documents the task feed carried before their mapping moved here
+       from Sync's adapters (local ADR 0085 §11), read through the shared WireFixture. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\WireFixture.cs" Link="Shared\WireFixture.cs" />
+    <None Update="Wire\Fixtures\*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The doubles the adapter tests share with other suites. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\TestDoubles\RecordingNotifications.cs" Link="Shared\TestDoubles\RecordingNotifications.cs" />
+    <Compile Include="..\Shared\TestDoubles\InMemoryPullRequests.cs" Link="Shared\TestDoubles\InMemoryPullRequests.cs" />
+    <Compile Include="..\Shared\TestDoubles\HeldWaitingQuestions.cs" Link="Shared\TestDoubles\HeldWaitingQuestions.cs" />
+    <Compile Include="..\Shared\TestDoubles\InMemoryLoopRegister.cs" Link="Shared\TestDoubles\InMemoryLoopRegister.cs" />
+  </ItemGroup>
+
+  <!-- The MCP tool doubles the context tool test projects share. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Mcp\FakeRepositoryDirectory.cs" Link="Shared\Mcp\FakeRepositoryDirectory.cs" />
+    <Compile Include="..\Shared\Mcp\FakeSessions.cs" Link="Shared\Mcp\FakeSessions.cs" />
   </ItemGroup>
 
 </Project>

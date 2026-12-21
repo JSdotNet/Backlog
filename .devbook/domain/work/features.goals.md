@@ -69,7 +69,7 @@ An open goal's search finds each by its name, number or id, leaving out [finishe
 ```meta
 type: sub-feature
 related: [.devbook/domain/work/domain.goal.md#goal, .devbook/domain/work/domain.goal.md#goal-attachment, .devbook/domain/work/features.goals.md#setting-a-goal, .devbook/domain/work/requirements.goals.md#attaching-work-to-a-goal, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
-tests: [unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Mcp.GoalToolsTests]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Mcp.GoalToolsTests]
 ```
 
 Let an agent keep the goals its work is for. An agent [reads the goals](requirements.goals.md#requirement-an-agent-keeps-the-goals-through-mcp) with their progress and forecast as the [Goals view](#the-goals-view) draws them, sets, changes and deletes one, and attaches or detaches a plan, task or pull request. A session attaches on the desktop alone.
@@ -192,7 +192,7 @@ Retired. Marking a task blocked used to raise a New impediment nobody resolved, 
 ```meta
 type: feature
 related: [.devbook/domain/work/requirements.goals.md#pull-request-status, .devbook/domain/repositories/features.md#pull-request-status, .devbook/domain/repositories/features.md#pull-request-readiness, .devbook/design/color-scheme.md, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
-tests: [unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.FileSystem.RepositoriesGoalPullRequestsTests]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.FileSystem.RepositoriesGoalPullRequestsTests]
 ```
 
 See how each pull request on a goal stands without leaving the Goals view. Every pull request row carries its number and the checks and approvals marks of [Pull request status](../repositories/features.md#pull-request-status), "merged" in their place once merged, and "your review" when it waits on the person, on the desktop and the phone alike. On a goal's desktop row its title stands above that line.

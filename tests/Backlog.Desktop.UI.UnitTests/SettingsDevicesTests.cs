@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Adapters.Sync;
+using Backlog.Modules.Work.Sync;
 ﻿using System.Collections.Concurrent;
 using System.Net;
 using System.Text;

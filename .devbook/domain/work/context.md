@@ -402,9 +402,30 @@ Every group that takes a `repository` argument resolves it through Work's `IRepo
 | Project | Holds |
 | --- | --- |
 | `Backlog.Modules.Work.Abstractions` | The ports, which reference only the shared kernel |
-| `Backlog.Modules.Work` | The task, plan, goal and impediment models and their services |
+| `Backlog.Modules.Work` | The task, plan, goal and impediment models, their use cases and services, and their adapters |
 | `Backlog.Modules.Work.UI` | The Tasks pane, the Roadmap view, the Goals view and the weekly review |
-| `Backlog.Modules.Work.Adapters` | Under `Goals/`, the goals' SQLite store, MCP tools, iteration settings and pull request reader |
+
+Work's adapters sit in the module, in folders
+([local ADR 0085 §8](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#8-storage-and-adapters-sit-in-their-module)):
+what serves one area sits in that area, what serves the module sits at its root, and nothing
+under a `Domain/` folder uses SQLite, MCP, HTTP or the file system.
+
+```text
+Backlog.Modules.Work/
+├── Tasks/  Plans/  Goals/   one area per aggregate
+│   ├── Domain/              the aggregate and its rules; no technology
+│   ├── Features/  Services/ the use cases and what they share
+│   ├── Extensions/          the area's registration
+│   ├── Storage/             the area's SQLite repository and documents
+│   └── Mcp/                 the area's MCP tools (Goals/ also has FileSystem/)
+├── Storage/                 WorkSqliteRegistration: the four tables
+├── Mcp/                     WorkMcpTools: the set the channel composes
+├── Sync/                    the answer to ITaskReplication, every Work feed document
+├── FileSystem/              workspace stores and joins over other contexts
+├── GitHub/  SpecManager/    the task connectors
+└── Extensions/              AddWorkAdapters() and the module's registration
+```
+
 
 The goals and impediments are kept in the `work_goal` and `work_impediment` tables of
 `backlog.db`. A file from before Goals merged into Work has its `goals_*` rows, or older

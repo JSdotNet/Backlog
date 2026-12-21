@@ -23,6 +23,9 @@
   <ItemGroup>
     <!-- The modules the heads compose: picking the adapter behind each and calling
          its Add*Module() means seeing both sides of it. -->
+    <!-- Work, with its storage, MCP tools, sync documents and the spec-manager connector for
+         linked tasks under SpecManager/, whose token store each head hands in through the options
+         (local ADR 0085 §8). -->
     <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
     <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories\Backlog.Modules.Repositories.csproj" />
     <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories.Adapters\Backlog.Modules.Repositories.Adapters.csproj" />
@@ -65,9 +68,6 @@
          AzureMaps/: AddAzureMaps registers them. -->
     <ProjectReference Include="..\..\Modules\Events\Backlog.Modules.Events.Adapters\Backlog.Modules.Events.Adapters.csproj" />
     <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications.Adapters\Backlog.Modules.Notifications.Adapters.csproj" />
-    <!-- Also the spec-manager connector for linked tasks under SpecManager/, and the
-         token store each head hands in through the options. -->
-    <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work.Adapters\Backlog.Modules.Work.Adapters.csproj" />
     <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
     <!-- The shell and, through it, every context's screen project: the window's
          state and the settings pages are registered from

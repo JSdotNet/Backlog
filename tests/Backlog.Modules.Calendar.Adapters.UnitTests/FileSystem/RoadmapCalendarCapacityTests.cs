@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Calendar.Adapters.FileSystem;
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 using Backlog.Modules.Work.Abstractions.Plans;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.SharedKernel;

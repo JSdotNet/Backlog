@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Events.Adapters.Sqlite;
 using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 
 namespace Backlog.HostComposition.UnitTests;
 
@@ -390,7 +390,7 @@ public class WebHarnessHostTests
                 "WorkspaceSettingsStore"
             ],
             stores.Select(store => store.GetType().Name).Order(StringComparer.Ordinal));
-        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Modules.Work.Adapters.FileSystem.PlanningVelocitySettingsStore>()));
+        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Modules.Work.FileSystem.PlanningVelocitySettingsStore>()));
         Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Modules.Devbook.Adapters.FileSystem.DevbookSubjectStateStore>()));
         Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Modules.Devbook.Adapters.FileSystem.DevbookAnnotationStore>()));
         Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Infrastructure.FileSystem.ShellNavigationStore>()));
@@ -438,13 +438,13 @@ public class WebHarnessHostTests
         Assert.IsType<Backlog.Modules.Repositories.Adapters.FileSystem.SettledPullRequestStore>(
             harness.Services.GetRequiredService<Backlog.Modules.Repositories.Abstractions.Services.ISettledPullRequestStore>());
         // Goals reads pull requests through the same contract (V6).
-        Assert.IsType<Backlog.Modules.Work.Adapters.Goals.FileSystem.RepositoriesGoalPullRequests>(
+        Assert.IsType<Backlog.Modules.Work.Goals.FileSystem.RepositoriesGoalPullRequests>(
             harness.Services.GetRequiredService<Backlog.Modules.Work.Abstractions.Goals.Services.IGoalPullRequestReader>());
         // And so does the task row, through Tasks' own port (V5, V10); which entries a
         // merge's finish is settled for stays Tasks' fact, in the folder it always had.
-        Assert.IsType<Backlog.Modules.Work.Adapters.FileSystem.LinkedPullRequestStates>(
+        Assert.IsType<Backlog.Modules.Work.FileSystem.LinkedPullRequestStates>(
             harness.Services.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.ILinkedPullRequestStates>());
-        Assert.IsType<Backlog.Modules.Work.Adapters.FileSystem.PullRequestFinishMemory>(
+        Assert.IsType<Backlog.Modules.Work.FileSystem.PullRequestFinishMemory>(
             harness.Services.GetRequiredService<Backlog.Modules.Work.Abstractions.Tasks.Services.IPullRequestFinishMemory>());
     }
 
@@ -693,12 +693,12 @@ public class WebHarnessHostTests
     {
         using var harness = new Harness<DesktopHarness::Program>();
 
-        var store = harness.Services.GetRequiredService<Backlog.Modules.Work.Adapters.Goals.FileSystem.IterationSettingsStore>();
+        var store = harness.Services.GetRequiredService<Backlog.Modules.Work.Goals.FileSystem.IterationSettingsStore>();
 
         Assert.Same(
             store,
             harness.Services.GetRequiredService<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettingsReplication>());
-        Assert.IsType<Backlog.Modules.Work.Adapters.Goals.FileSystem.IterationSettings>(
+        Assert.IsType<Backlog.Modules.Work.Goals.FileSystem.IterationSettings>(
             harness.Services.GetRequiredService<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettings>());
         Assert.StartsWith(HarnessIsolation.Root, Path.GetFullPath(store.SettingsPath), StringComparison.OrdinalIgnoreCase);
     }

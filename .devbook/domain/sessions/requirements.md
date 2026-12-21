@@ -530,7 +530,7 @@ The system SHALL hand a Claimed request to the next dispatcher once two minutes 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.SessionRequestActionsTests.No_dispatcher_runs_for_days, integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.SessionRequestActionsTests.The_person_cancels_a_waiting_request]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.FileSystem.SessionRequestActionsTests.No_dispatcher_runs_for_days, integration:dotnet:Backlog.Modules.Work.UnitTests.FileSystem.SessionRequestActionsTests.The_person_cancels_a_waiting_request]
 ```
 
 The system SHALL keep a request until a session answers it or the person cancels it, however long no dispatcher runs.
@@ -551,7 +551,7 @@ The system SHALL keep a request until a session answers it or the person cancels
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.SessionRequestActionsTests.The_started_session_picks_the_entry_up]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.FileSystem.SessionRequestActionsTests.The_started_session_picks_the_entry_up]
 ```
 
 The system SHALL mark a Started request Linked when the session its dispatcher reported calls `link_session` on its entry.

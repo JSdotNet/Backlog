@@ -5,7 +5,7 @@ using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.Modules.Work.UI.Goals;
-using Backlog.Modules.Work.Adapters.Goals.Sqlite;
+using Backlog.Modules.Work.Goals.Storage;
 using Backlog.SharedKernel.Changes;
 using Backlog.UI.Components.Goals;
 

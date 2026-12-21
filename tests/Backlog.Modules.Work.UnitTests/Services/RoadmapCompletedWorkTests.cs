@@ -136,7 +136,7 @@ public class RoadmapCompletedWorkTests
         IReadOnlyList<TasksRepositoryRef> registry = Configured;
         var work = new RoadmapCompletedWork(() => entries, () => new FixedDirectory(registry));
         var pace = TasksTestHost.PaceFor(
-            new Backlog.Modules.Work.Adapters.FileSystem.PlanningVelocitySettingsStore(Path.Combine(temp.Path, "planning-velocity.json")),
+            new Backlog.Modules.Work.FileSystem.PlanningVelocitySettingsStore(Path.Combine(temp.Path, "planning-velocity.json")),
             work,
             new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero)));
 

@@ -6,7 +6,9 @@ using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Adapters.Mcp;
+using Backlog.Modules.Work.Mcp;
+using Backlog.Modules.Work.Plans.Mcp;
+using Backlog.Modules.Work.Tasks.Mcp;
 using Backlog.SharedKernel;
 
 using Microsoft.AspNetCore.Hosting;

@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 using Backlog.Modules.Work.Tasks.Services;
 
 using Bunit;

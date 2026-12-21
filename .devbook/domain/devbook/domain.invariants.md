@@ -331,7 +331,7 @@ Enforced at: `DevbookGraphBuilder.RoadmapDrawsNoEdge` (`devbook.planning-fields.
 ```meta
 type: invariant
 rule: devbook.planning-fields.unreadable-effort-is-no-estimate
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Rules.PlanningFieldRuleProofs.A_negative_effort_is_no_estimate, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.FileSystem.KnowledgeGraphTests.AMissingOrUnreadableEffortIsNull_NotZero]
+tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Rules.PlanningFieldRuleProofs.A_negative_effort_is_no_estimate, unit:dotnet:Backlog.Modules.Work.UnitTests.FileSystem.KnowledgeGraphTests.AMissingOrUnreadableEffortIsNull_NotZero]
 ```
 
 A chapter's `effort` that is not a whole number of zero or more, a negative one included, reads as no estimate rather than as zero.

@@ -15,7 +15,7 @@
     repositories = component "Repositories" "Pull-request state of the registered repositories: status, readiness verdict, stacks, merge commands and one cache." ".NET" "Supporting"
     sessions = component "Sessions" "The record of Claude and Copilot sessions on this PC." ".NET" "Supporting"
     sync = component "Sync" "Device pairing and the push and pull loops against the cloud service." ".NET" "Generic"
-    work = component "Work" "Tasks, plans, goals and impediments (local ADRs 0085 §1, 0097): entries, sub-items and the entry text language, the Tasks pane, the Roadmap view over planned work, and the Goals view and stand-up." ".NET" "Core"
+    work = component "Work" "Tasks, plans, goals and impediments (local ADRs 0085 §1, 0097): entries, sub-items and the entry text language, the Roadmap's planned work, and the Goals view and stand-up, with their SQLite storage, MCP tools, sync documents and the GitHub and spec-manager connectors (local ADR 0085 §8)." ".NET" "Core"
 }
 
 backlog.desktop.brain -> backlog.desktop.devbook "References"
