@@ -39,8 +39,7 @@ The intended design is an event-triggered policy, or process manager, that
 reacts to `TaskProjected` and
 `TaskCompleted`; its promises are in
 [the Projection requirements](requirements.task.md#projection). Neither event is
-emitted yet; see [Occurrence Spawning](#occurrence-spawning) for why this context
-publishes none.
+emitted yet; see [Occurrence Spawning](#occurrence-spawning) for why.
 
 A `Projection Ref` recorded by hand, such as a session or pull request linked to
 a task, records the work whatever its state. A pull request that merged or
@@ -94,13 +93,12 @@ aggregate instance, which an aggregate cannot do to itself.
 
 Invocation semantics: called synchronously by the use case that completes the
 task. It is deliberately not an event-triggered policy, unlike the intended
-`Projection`. This context publishes no domain events yet.
+`Projection`. The one event this context emits is [GoalChanged](#goalchanged).
 
-Guideline ADR 0006
-([Application layer](../../arc42/adr/guidelines/0006-application-layer.md))
-rejected putting a mediator behind its handlers, so `OccurrenceSpawned` below
-is documented rather than emitted until there is machinery to carry it. The spawn does not wait on
-that machinery; an event would only tell a consumer.
+The handler pipeline now carries domain events
+([local ADR 0086 §6](../../arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#6-domain-events)),
+but no task raises one yet, so `OccurrenceSpawned` below is documented rather than emitted. The
+spawn does not wait on it; an event would only tell a consumer.
 
 The new occurrence carries over what the repeat is of:
 
@@ -451,6 +449,36 @@ and on every reschedule that actually moves a date.
 - The event carries no status and no progress. Those are the Task's
   published language; a consumer that wants both correlates on
   `task_id`.
+
+## GoalChanged
+
+```meta
+type: domain-event
+related: [.devbook/domain/work/domain.goal.md#goal, .devbook/domain/work/features.goals.md#syncing-goals-and-impediments, .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#6-domain-events]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalChangedTests, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalReplicationTests.Only_a_persons_change_reaches_the_sync_loop_and_every_change_reaches_the_screens]
+```
+
+Raised by a [Goal](domain.goal.md#goal) when it is set, edited, moved in the person's order, given
+or relieved of an item, or deleted. A goal raises one per save, however much the command changed,
+and a goal read back from storage raises none. It replaced the `GoalSaved` change signal, which
+every goal command used to raise after its save.
+
+### Payload
+
+- `goal_id` - the goal that changed. Nothing else: a consumer reads the goal as it stands.
+
+### Consumers
+
+Both in process, inside the command's unit of work, and both act after its commit:
+
+- The goal screens, through the notice they re-read on.
+- The sync loop, which pushes the goal to the other devices.
+
+### Published language rules
+
+- A goal pulled from another device is written as it arrived and raises no `GoalChanged`, so it is
+  never pushed back. The screens still hear it, through the same notice.
+- A command that fails or rolls back raises nothing a consumer hears.
 
 ## My Day
 

@@ -6,7 +6,7 @@ namespace Backlog.Modules.Work.Tasks.Services;
 /// <summary>
 /// The module's <see cref="ITaskRepository"/> over the store a host composes: every read and write is the store's, and
 /// <see cref="ITaskChangeSignal.Raise"/> follows each write once it landed — the module raising its own signal after the
-/// save, as <c>GoalChanges</c> does, and never the storage adapter (local ADR 0085 §8). Every head registers its store
+/// save, as <c>ImpedimentChanges</c> does, and never the storage adapter (local ADR 0085 §8). Every head registers its store
 /// behind this, so every task write on the machine, the sync merge's and an undo's included, is announced; the merge's
 /// <see cref="ITaskChangeSignal.Suppress"/> scope silences its own.
 /// </summary>

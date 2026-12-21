@@ -13,7 +13,7 @@ namespace Backlog.Modules.Work.Adapters.Goals.Mcp;
 public static class GoalsMcpTools
 {
     /// <summary>The notice a goal write raises.</summary>
-    public const string GoalChanges = "IGoals.Changed, held on GoalSaved: the Goals view and goal attachments";
+    public const string GoalChanges = "IGoals.Changed, held on GoalChangeNotice, raised for GoalChanged: the Goals view and goal attachments";
 
     /// <summary>The notice an impediment write raises.</summary>
     public const string ImpedimentChanges = "IImpediments.Changed, held on ImpedimentSaved: the Goals view and the stand-up's impediments";

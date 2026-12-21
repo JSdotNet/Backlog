@@ -62,12 +62,13 @@ handler asked. `ReplicaFaultFilter` turns each into the problem body every other
 | No pipeline: a handler runs undecorated | Tracing, validation and errors around every handler | `r23-handler-pipeline` |
 | No command is a `[ValidatableType]`; only the form `PlannedHoursForm` is | Every command and query is | `r23-handler-pipeline`, then each `wave3-*` step |
 | An unexpected exception reaches the caller | It becomes a `Failure` | `r23-handler-pipeline` |
-| No domain event is raised or handled | The pipeline handles them before the commit | `r11-domain-events` |
 | Screens, MCP tools and other modules call façades | They inject the handler interface | `pilot-tasks-drop-facades`, then each `wave3-*` step |
 | Handlers return shared DTOs | Each returns its own `Response` | `pilot-tasks-drop-facades`, then each `wave3-*` step |
 
 **Gaps no step names:**
 
+- The pipeline handles domain events before the commit, but only the goal raises one (local ADR
+  0086 §6); the other aggregates announce a write through their module's change signal.
 - A command marked `[OutsideUnitOfWork]` still spans several transactions (local ADR 0086 §5).
 - The handler interfaces leave the result type open, and a handler without a result returns a bare
   `Task`. The decision's interfaces always answer a `Result`.

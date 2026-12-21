@@ -9,7 +9,8 @@ namespace Backlog.Modules.Work.Goals.Domain;
 /// Something a person is working towards, with an optional date it should be reached by; the
 /// consistency boundary for its own attachments. <see cref="Attach"/> is internal because an
 /// item belongs to at most one goal, which <see cref="Services.GoalAssignment"/> decides.
-/// How far it has come is never stored (<see cref="Services.GoalCounting"/>).
+/// How far it has come is never stored (<see cref="Services.GoalCounting"/>). Every behaviour that
+/// changes it, and <see cref="Create"/>, raises <see cref="GoalChanged"/>; <see cref="Restore"/> does not.
 /// </summary>
 /// <remarks>Term: .devbook/domain/work/domain.goal.md#goal
 /// Rule: .devbook/domain/work/domain.goal.invariants.md#goal</remarks>
@@ -75,10 +76,16 @@ public sealed class Goal : AggregateRoot<Guid>
             var cleanOutcome = CleanOutcome(outcome);
             return cleanOutcome switch
             {
-                Ok<string?>(var goalOutcome) => new Goal(id, goalTitle, goalOutcome, dueDate, [], createdAt),
+                Ok<string?>(var goalOutcome) => Created(new Goal(id, goalTitle, goalOutcome, dueDate, [], createdAt)),
                 Failure failure => failure,
             };
         }
+    }
+
+    private static Goal Created(Goal goal)
+    {
+        goal.RaiseChanged();
+        return goal;
     }
 
     /// <summary>Rehydration from storage. Trusted, as every stored aggregate is: the rules
@@ -105,6 +112,7 @@ public sealed class Goal : AggregateRoot<Guid>
         Result Renamed(string clean)
         {
             Title = clean;
+            RaiseChanged();
             return Result.Success();
         }
     }
@@ -122,6 +130,7 @@ public sealed class Goal : AggregateRoot<Guid>
         Result Changed(string? clean)
         {
             Outcome = clean;
+            RaiseChanged();
             return Result.Success();
         }
     }
@@ -130,6 +139,7 @@ public sealed class Goal : AggregateRoot<Guid>
     public Result ChangeDueDate(DateOnly? dueDate)
     {
         DueDate = dueDate;
+        RaiseChanged();
         return Result.Success();
     }
 
@@ -144,11 +154,24 @@ public sealed class Goal : AggregateRoot<Guid>
     {
         ArgumentNullException.ThrowIfNull(item);
         if (GoalRules.ItemAttachedOnce.Check((this, item))) _attachments.Add(item);
+        RaiseChanged();
     }
 
     /// <summary>Places the goal at <paramref name="rank"/> in the person's order. Whether
     /// that is between the goals the person meant is <see cref="Services.GoalOrdering"/>'s.</summary>
-    internal void PlaceAt(long rank) => Rank = rank;
+    internal void PlaceAt(long rank)
+    {
+        Rank = rank;
+        RaiseChanged();
+    }
+
+    /// <summary>Deletes the goal. The store's tombstone is the deletion; this raises
+    /// <see cref="GoalChanged"/> for it, so its listeners hear a deletion as they hear a save.</summary>
+    public Result Delete()
+    {
+        RaiseChanged();
+        return Result.Success();
+    }
 
     /// <summary>Detaches <paramref name="item"/>; nothing on the item changes. One the goal
     /// does not hold changes nothing and is answered as the rule's error
@@ -162,7 +185,14 @@ public sealed class Goal : AggregateRoot<Guid>
         if (held is Failure failure) return failure;
 
         _attachments.Remove(item);
+        RaiseChanged();
         return Result.Success();
+    }
+
+    // One GoalChanged per save, however many behaviours the command ran on the goal.
+    private void RaiseChanged()
+    {
+        if (!DomainEvents.OfType<GoalChanged>().Any()) Raise(new GoalChanged(Id));
     }
 
     private static Result<string> CleanTitle(string? title) =>

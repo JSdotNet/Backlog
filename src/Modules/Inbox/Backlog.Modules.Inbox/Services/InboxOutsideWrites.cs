@@ -7,7 +7,7 @@ namespace Backlog.Modules.Inbox.Services;
 /// <summary>
 /// The one <see cref="IInboxOutsideWrites"/>: the write through <see cref="IInboxItems"/>, then
 /// <see cref="IInboxChangeSignal.Raise"/> once it succeeded — the module raising its own signal after the save, as
-/// Work's <c>GoalChanges</c> does, and never a storage adapter or a tool.
+/// Work's <c>ImpedimentChanges</c> does, and never a storage adapter or a tool.
 /// </summary>
 public sealed class InboxOutsideWrites(IInboxItems inbox, IInboxChangeSignal changes) : IInboxOutsideWrites
 {

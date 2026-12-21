@@ -3,6 +3,7 @@ using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Abstractions.Goals.Services;
 using Backlog.Modules.Work.Abstractions.Plans.Services;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Goals.Domain;
 using Backlog.Modules.Work.Goals.Features.AttachWork;
 using Backlog.Modules.Work.Goals.Features.ListGoals;
 using Backlog.Modules.Work.Goals.Features.ListImpediments;
@@ -38,8 +39,15 @@ public static class GoalsModuleRegistration
         services.TryAddSingleton<IGoalPullRequestReader, UnreadPullRequests>();
 
         // Goals (local ADR 0097). The repository and the replica store are the host's.
-        services.TryAddSingleton<GoalSaved>();
+        services.TryAddSingleton<GoalChangeNotice>();
         services.AddScoped<GoalChanges>();
+        // What a GoalChanged sets off, inside the command's unit of work (local ADR 0086 §6): the
+        // screens' notice and the sync loop's push, each after the commit.
+        services.AddEventHandlers(handlers =>
+        {
+            handlers.AddScoped<IDomainEventHandler<GoalChanged>, AnnounceGoalChange>();
+            handlers.AddScoped<IDomainEventHandler<GoalChanged>, ForwardGoalChangeToSync>();
+        });
         services.AddHandlers(handlers =>
         {
             // Every handler under each interface it implements (local ADR 0085 §6), as Tasks do.
@@ -63,7 +71,7 @@ public static class GoalsModuleRegistration
             sp.GetRequiredService<ICommandHandler<MoveGoalCommand, Result>>(),
             sp.GetRequiredService<ICommandHandler<AttachToGoalCommand, Result<GoalDto>>>(),
             sp.GetRequiredService<ICommandHandler<DetachFromGoalCommand, Result<GoalDto>>>(),
-            sp.GetRequiredService<GoalSaved>()));
+            sp.GetRequiredService<GoalChangeNotice>()));
 
         // The stand-up (local ADR 0097). The iteration setting is the host's, and the
         // module's own keeps Week in memory; the tasks and the pace are read in process.
@@ -87,10 +95,11 @@ public static class GoalsModuleRegistration
             sp.GetRequiredService<TimeProvider>()));
 
         // Each goal as a `goal` document on the task feed (local ADR 0088).
-        services.TryAddSingleton<IGoalReplication>(sp => new GoalReplication(
+        services.TryAddSingleton(sp => new GoalReplication(
             sp.GetService<IGoalReplicaStore>(),
-            sp.GetRequiredService<GoalSaved>(),
+            sp.GetRequiredService<GoalChangeNotice>(),
             sp.GetRequiredService<GoalsGate>()));
+        services.TryAddSingleton<IGoalReplication>(sp => sp.GetRequiredService<GoalReplication>());
 
         // Impediments (local ADR 0097 §5). Composed through factories
         // so a host that keeps no impediments still builds: the repository is the host's,

@@ -18,8 +18,9 @@ public static class SqliteRegistration
     /// Registers the change journal's read side, its restore and the journal port a JSON
     /// file store records through (local ADR 0086 §7 and §9), the journal's own bootstrap,
     /// the runner over every registered <see cref="SqliteBootstrap"/>, the worker the
-    /// hosts start it with, and the <see cref="IUnitOfWorkFactory"/> the handler pipeline begins a
-    /// command's <see cref="SqliteUnitOfWork"/> through — each a singleton following <paramref name="rootDirectory"/>.
+    /// hosts start it with, the <see cref="IUnitOfWorkFactory"/> the handler pipeline begins a
+    /// command's <see cref="SqliteUnitOfWork"/> through, and the outbox's <see cref="OutboxWriter"/> and
+    /// <see cref="OutboxDispatcher"/> — each a singleton following <paramref name="rootDirectory"/>.
     /// The registered kinds are resolved per call, so registration order does not matter.
     /// </summary>
     /// <remarks>The root is read per call, as the backlog can move while the app is open;
@@ -58,6 +59,24 @@ public static class SqliteRegistration
         services.AddSingleton<IUnitOfWorkFactory>(sp => new SqliteUnitOfWorkFactory(
             () => SqliteDatabaseFile.PathFor(rootDirectory(sp)),
             sp.GetService<ILogger<SqliteUnitOfWork>>()));
+
+        // The outbox of a [Durable] event handler (local ADR 0086 §6): its row written in the
+        // command's transaction, and the dispatcher the heads start, which runs the rows after the
+        // commit. With no durable handler registered the dispatcher starts nothing and the table is
+        // never created.
+        services.AddSingleton<OutboxWake>();
+        services.AddSingleton(sp => new OutboxWriter(
+            () => SqliteDatabaseFile.PathFor(rootDirectory(sp)),
+            sp.GetRequiredService<OutboxWake>(),
+            sp.GetService<TimeProvider>()));
+        services.AddSingleton<IOutboxWriter>(sp => sp.GetRequiredService<OutboxWriter>());
+        services.AddSingleton(sp => new OutboxDispatcher(
+            sp.GetServices<DurableHandler>(),
+            sp.GetRequiredService<OutboxWriter>(),
+            sp.GetRequiredService<OutboxWake>(),
+            sp.GetRequiredService<IServiceScopeFactory>(),
+            sp.GetService<TimeProvider>(),
+            sp.GetService<ILogger<OutboxDispatcher>>()));
 
         return services;
     }

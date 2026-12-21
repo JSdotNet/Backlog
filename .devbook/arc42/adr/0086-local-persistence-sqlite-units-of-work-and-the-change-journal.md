@@ -21,13 +21,13 @@ Accepted, 2026-12-20, in plan `backlog-solution-refactor`. A **local** decision:
 inherited ADR 0005 to a client app and keeps the differences it names. Every bare ADR number
 below means the local one.
 
-Built: the store (§1 to §4), the unit of work (§5 and §8), the journal (§7 to §13) and the backup
-(§14). Not built yet:
+Built: the store (§1 to §4), the unit of work (§5 and §8), the domain events and their outbox (§6),
+the journal (§7 to §13) and the backup (§14). Not built yet:
 
 | Section | Today | Plan step |
 | --- | --- | --- |
 | §5 | A sync pull is no unit of work: each document it applies commits alone, with change signals suppressed, because a pulled capture downloads its attachments inside the page. Seven commands that call out or write files between their writes, or keep a write their failure answers, are marked `[OutsideUnitOfWork]` and commit each write alone | No step yet |
-| §6 | No aggregate raises a domain event, and no outbox exists; change signals, raised by each module after its save (ADR 0085 §8), announce a write | `r11-domain-events` |
+| §6 | Only the goal raises a domain event, `GoalChanged`; every other aggregate's write is announced by a change signal its module raises after the save (ADR 0085 §8), and a pulled task is applied under the task signal's `Suppress()`. No handler is `[Durable]`, so no host keeps an outbox table | No step yet |
 | §11 | Deleting an inbox item removes its attachment files at once | No step yet |
 
 ## Proposed
@@ -211,7 +211,8 @@ write lock. Every store that opens the file through `SqliteSchema.OpenAsync` is 
 connection: the stores of Work, Inbox, Events, Notifications and Sessions, the change restore and
 the document journal. A store left on a connection of its own would wait on the unit of work's write
 lock. `TrackedAggregates` records the tasks, inbox items, knowledge events and notifications a
-command wrote.
+command wrote, and the goals Work's `GoalChanges` saved or deleted, with the instance whose events
+§6 drains.
 
 - **After the commit.** A change signal is queued with `UnitOfWork.AfterCommit` and runs once
   the commit lands. A write that cannot join, such as a Brain note or `devbook.db`, goes through
@@ -236,6 +237,33 @@ and it runs after the commit, at least once, so the handler is idempotent.
 There are no integration events and there is no broker between modules. Between devices the replica
 and the phone's write outbox carry the change (ADR 0087). `DeviceOutbox` on the phone is not the
 outbox of this section.
+
+**How it is built.** The events step of the pipeline (ADR 0085 §12) sits inside the unit of work.
+Once the handler answers anything but a `Failure`, it drains `DequeueEvents()` from every aggregate
+the command tracked with `UnitOfWork.Track(aggregate, kind, id)`, and hands each event to its
+`IDomainEventHandler<T>`s, registered with `AddEventHandlers`.
+
+- **A refusal rolls back.** A handler's `Failure` becomes the command's, so the unit of work rolls
+  back, and with it the outbox rows and everything queued with `UnitOfWork.AfterCommit`.
+- **A reaction that tells a screen** queues its notice with `UnitOfWork.AfterCommit`, so the screen
+  reads the committed state.
+- **A command in no unit of work** (a host without one, or `[OutsideUnitOfWork]`) still has its
+  events handled, after its writes.
+- **A `[Durable]` handler** is not run but written as a row of `outbox` in `backlog.db`, through the
+  shared `OutboxWriter` of `Backlog.Infrastructure.Sqlite`, in the command's transaction. Once the
+  command commits it wakes the `OutboxDispatcher` through a channel. The dispatcher runs each
+  durable handler's rows oldest first, in a scope of its own and no unit of work. It deletes a
+  handled row and retries a failed one after 2, 4, 8 … seconds. After ten attempts it keeps the row,
+  with its error and no due time, for a person. The table is created by the first write or the
+  dispatcher's first look, so a host with no durable handler has none. Each head starts the
+  dispatcher with its other workers, since the MAUI head has no generic host.
+
+**The goal is the pilot.** `Goal` raises one `GoalChanged` per save, a deletion included. Two
+handlers replace every listener of the retired `GoalSaved` signal: `AnnounceGoalChange` raises the
+`GoalChangeNotice` the goal screens re-read on, and `ForwardGoalChangeToSync` tells the sync loop,
+each after the commit. A pulled goal is written verbatim, never through the aggregate. It raises
+no event and is never pushed back, and the screens hear it through the notice. The other aggregates
+keep their signals, and the task keeps `Suppress()` for a pulled task, until their own step.
 
 ### 7. The change journal
 
@@ -466,6 +494,7 @@ repository's history holds the earlier ones.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | §6 built: the pipeline's events step drains the tracked aggregates' events inside the unit of work, a `[Durable]` handler's row goes into `outbox` through `OutboxWriter` and the `OutboxDispatcher` runs it after the commit. The goal is the pilot: `GoalChanged` replaces the `GoalSaved` signal, and a pulled goal raises nothing. §5's `TrackedAggregates` records goals. | Plan `backlog-solution-refactor`, entry `r11-domain-events` (proposal R11). |
 | 2026-12-21 | §5 and §8 built: `SqliteUnitOfWork` holds one connection and one transaction per command, every store opening `backlog.db` joins it, and `ChangeSetTransaction` is its transaction. Change signals run after the commit. The sync pull stays outside, recorded in the Status table. | Plan `backlog-solution-refactor`, entry `r26-unit-of-work` (proposal R26). |
 | 2026-12-21 | Status: §6's change signals are raised by their modules after the save, no longer by a storage adapter, so only `r11-domain-events` is left for §6. | Plan `backlog-solution-refactor`, entry `r6-signals-in-module`. |
 | 2026-12-20 | One record for local persistence, merging ADRs 0003, 0006, 0010, 0064 and 0071. New: one unit of work per command, domain events handled inside it, an outbox only for `[Durable]` handlers, and the change set as the unit of work's transaction. The events and their outbox narrow 0064 §4. | Plan `backlog-solution-refactor`, after the inherited ADRs were imported again on 2026-12-20. |

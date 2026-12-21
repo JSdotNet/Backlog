@@ -32,7 +32,7 @@ built. The module's new inside is decided and arrives step by step:
 | §7 | The contracts project is `.Abstractions` and holds service ports and shared DTOs | `pilot-work-contracts`, `pilot-tasks-drop-facades`, then each `wave3-*` step |
 | §7 | One spec so far, a pilot on a behaviour with one data input: `ChangeTaskStatusCommand` implements `IChangeTaskStatusSpec`, whose `TaskId` the task checks against its own, and `TaskItem.ChangeStatus` takes it | Each `wave3-*` step, as it touches a behaviour with more than one data input |
 | §8 | Storage, MCP and file-system code sit in an `.Adapters` project per module | `pilot-fold-work-adapters`, then each `wave3-*` step |
-| §12 | Tracing, validation, errors and unit of work wrap every registered handler but Repositories' pull-request handlers; the events step is still empty, and only `SetPlannedHoursCommand` is validatable | `r11-domain-events`, and each `wave3-*` step for the commands it touches |
+| §12 | Tracing, validation, errors, unit of work and events wrap every registered handler but Repositories' pull-request handlers; only the goal raises events, and only `SetPlannedHoursCommand` is validatable | Each `wave3-*` step for the commands it touches |
 
 Until its step lands, a module follows the *Today* column, and the tests of §13 hold it there.
 
@@ -261,7 +261,7 @@ SQLite, MCP, HTTP or file-system namespace.
   `McpToolSet`. `BacklogMcpTools` in `Backlog.Desktop.UI` lists every set once, so the desktop
   listener and the web harness cannot list different tools. The module's registration adds no
   tool, and `Backlog.Infrastructure.Mcp` keeps the host, the transport and the scope checks.
-- **A change signal is raised by its module after the save,** as Work's `GoalChanges` does, never
+- **A change signal is raised by its module after the save,** as Work's `ImpedimentChanges` does, never
   by a storage adapter, a tool or another context's adapter. Work's `SignalledTaskRepository`
   raises `ITaskChangeSignal` over the store every head composes, the Inbox's
   `IInboxOutsideWrites` raises `IInboxChangeSignal` for a write from outside its pane, and the
@@ -412,7 +412,13 @@ result is not always a `Result`:
   unit of work, and its failure is the outer handler's to answer. A host with no factory, such as the sync service, and a command marked
   `[OutsideUnitOfWork(reason)]` begin none.
 
-The events step joins after unit of work with plan step `r11-domain-events`.
+- **Events** drains, after anything but a `Failure`, the events of every aggregate the command
+  tracked, and hands each to its `IDomainEventHandler<T>`s inside the unit of work, or writes a
+  `[Durable]` handler's outbox row ([ADR 0086 §6](0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#6-domain-events)).
+  A handler's refusal becomes the command's `Failure`, or a `DomainEventRefusedException` for a
+  handler that answers no `Result`, and the unit of work rolls back. A command in no unit of work
+  still has its events handled. A module registers its event handlers with
+  `services.AddEventHandlers(handlers => …)`.
 
 ### 13. The tests that hold the rules
 
@@ -446,6 +452,7 @@ architecture tests reference no project.
 | §11: `Backlog.Modules.Sync` references no `Infrastructure.*` | `A_module_references_neither_its_adapters_nor_a_technology` | Keeps holding for Sync after the folds |
 | §12: every handler resolves wrapped in its kind's pipeline, in this order | `ModuleHandlerRegistrationTests` | — |
 | §12: the unit-of-work step commits a success, rolls back a failure or an exception, and lets a nested command join | `UnitOfWorkStepTests` (`Backlog.SharedKernel.UnitTests`) | — |
+| §12: the events step hands each event on inside the unit of work, queues a durable handler's, and a refusal or a rollback drops them | `EventsStepTests` (`Backlog.SharedKernel.UnitTests`), `OutboxTests` (`Backlog.Infrastructure.Sqlite.UnitTests`) | — |
 | §12: a validatable request is handled by a handler that answers a `Result` | `Every_validatable_request_is_handled_by_a_handler_that_answers_a_result` | — |
 
 The context names these tests use are the folder names under `src/Modules/`, so a new context is
@@ -511,6 +518,7 @@ covered with no change. An exception carries a written reason.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | §12: the events step is built, inside the unit of work, with `AddEventHandlers` and the outbox of ADR 0086 §6. The goal is its pilot. §13 gains `EventsStepTests` and `OutboxTests`. | Plan `backlog-solution-refactor`, entry `r11-domain-events` (proposal R11). |
 | 2026-12-21 | §12: the unit-of-work step is built. It runs each outermost command in one `SqliteUnitOfWork` and commits it unless the handler fails. Seven commands that call out or write files between their writes, or keep a write their failure answers, are marked `[OutsideUnitOfWork]`. §13 gains `UnitOfWorkStepTests`. | Plan `backlog-solution-refactor`, entry `r26-unit-of-work` (proposal R26). |
 | 2026-12-21 | §12 built: `HandlerPipeline` and its `Decorate` helper wrap every handler that Capture, Inbox, Sync and Work's three areas register in tracing, validation and errors. `SetPlannedHoursCommand` is the first validatable command, and `ModuleHandlerRegistrationTests` checks each handler's pipeline (§13). | Plan `backlog-solution-refactor`, entry `r23-handler-pipeline` (proposals R23 and R24). |
 | 2026-12-21 | §1: Factory is a supporting context with its own `domain/` chapters, and every folder under `src/Modules/` is named by exactly one context's `code`: Brain, Calendar, Capture, Dev PCs, Insights, Repositories and Sessions gained theirs, and Devbook's names its whole module. §13 gains the test that holds it. | Plan `backlog-solution-refactor`, entry `r9-contexts-name-modules` (proposal R9). |
