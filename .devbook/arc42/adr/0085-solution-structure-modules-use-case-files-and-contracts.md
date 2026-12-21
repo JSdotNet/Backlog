@@ -27,13 +27,14 @@ built. The module's new inside is decided and arrives step by step:
 | Section | Today | Plan step that changes it |
 | --- | --- | --- |
 | §5 | Work's screen tests under `UI/` still declare `Backlog.Modules.Work.UI.UnitTests` | No step yet (`r2-test-namespaces` moved Tasks and Plans only) |
-| §6 | A use case is a folder of several files, and only five modules have handlers | `pilot-tasks-use-case-files`, then each `wave3-*` step |
+| §6 | Tasks' use cases are one file each, but only the agent operations answer a `Response` of their own: the rest still answer `ITaskItems`' DTOs, and screens and tools reach the old ones through that façade | `pilot-tasks-drop-facades` |
+| §6 | Plans, Goals and every other module keep a use case as a folder of several files, and only five modules have handlers | Each `wave3-*` step, `wave3-work-plans-goals` first |
 | §6 | Repositories' pull-request handlers are built inside the one `PullRequests` over its cache, not registered | No step yet |
 | §7 | Work's contracts project is `.Contracts`; every other module's is still `.Abstractions`. Each holds service ports and shared DTOs | `pilot-tasks-drop-facades` for Work's ports; each `wave3-*` step renames its module's `.Abstractions`, adding the module to `Repository.ContractsModules` |
-| §7 | One spec so far, a pilot on a behaviour with one data input: `ChangeTaskStatusCommand` implements `IChangeTaskStatusSpec`, whose `TaskId` the task checks against its own, and `TaskItem.ChangeStatus` takes it | Each `wave3-*` step, as it touches a behaviour with more than one data input |
+| §7 | One spec so far, a pilot on a behaviour with one data input: `ChangeTaskStatus.Command` implements `IChangeTaskStatusSpec`, whose `TaskId` the task checks against its own, and `TaskItem.ChangeStatus` takes it | Each `wave3-*` step, as it touches a behaviour with more than one data input |
 | §8 | Every module but Work keeps its storage, MCP and file-system code in an `.Adapters` project | Each `wave3-*` step, adding its module to `Repository.FoldedModules` |
-| §8 | Work's adapters sit in its folders, but its MCP tools sit in `<Area>/Mcp/`, and its cross-area adapters at the module root in folders named for their technology: `FileSystem/`, `GitHub/`, `SpecManager/` | `pilot-tasks-use-case-files` for the tools; no step yet for the root folders |
-| §12 | Tracing, validation, errors, unit of work and events wrap every registered handler but Repositories' pull-request handlers; only the goal raises events, and only `SetPlannedHoursCommand` is validatable | Each `wave3-*` step for the commands it touches |
+| §8 | Work's adapters sit in its folders and Tasks' tools in their use-case files, but Plans' and Goals' tools still sit in `<Area>/Mcp/`, and its cross-area adapters at the module root in folders named for their technology: `FileSystem/`, `GitHub/`, `SpecManager/` | `wave3-work-plans-goals` for the tools; no step yet for the root folders |
+| §12 | Tracing, validation, errors, unit of work and events wrap every registered handler but Repositories' pull-request handlers; only the goal raises events, and only `SetPlannedHours.Command` is validatable | Each `wave3-*` step for the commands it touches |
 | §12 | Only the goal's handlers save a new version of their aggregate, over the `Version` they loaded (ADR 0079 §10); every other handler changes its aggregate in place | One step per aggregate, after the pilot `r12-immutable-goal` |
 
 Until its step lands, a module follows the *Today* column, and the tests of §13 hold it there.
@@ -216,6 +217,28 @@ A command or query that other code sends is declared in `.Contracts` instead (§
   `IQueryHandler<,>`. No service port such as `ITaskItems` sits in front of a handler.
 - **One registration.** `Add<C>Module` registers every handler under its interface, inside
   the pipeline of §12.
+- **A tool only maps.** The nested `Tool` is an `[McpServerToolType]` class whose one
+  constructor argument is its own use case's handler. Its one tool method builds the `Command`
+  or `Query` from its arguments and returns what the handler answers. The tool's name is its
+  `Name` constant. A tool use case is named for the agent operation, such as `TransitionItem`
+  for `transition`, so it sits beside the screen's `ChangeTaskStatus` until their responses
+  meet. Its handler answers the tool's payload and refuses with the `McpException` a session
+  reads. The wire records several tools share stay in `<Area>/Mcp/`, with the helpers their
+  handlers share.
+
+Work's Tasks area is the pattern every later module follows:
+
+```text
+Backlog.Modules.Work/Tasks/
+├── ChangeTaskStatus.cs        public static class: Command, Handler
+├── TransitionItem.cs          public static class: Command, Response, Handler, Tool
+├── …                          one file per use case
+├── Domain/                    the aggregate, its rules, no technology
+├── Mcp/                       wire records several tools share, their helpers
+├── Services/                  ports and helpers no single use case owns
+├── Storage/                   repositories, read ports, DDL
+└── Extensions/                Add<C>Module
+```
 
 ### 7. Contracts hold what callers send
 
@@ -450,7 +473,8 @@ architecture tests reference no project.
 | §5: no folder is named `DomainModels` | `No_folder_under_src_is_named_DomainModels` | — |
 | §8: no adapter type raises a module's change signal, in an `.Adapters` project or a folded module's adapter folder | `No_adapters_type_raises_a_module_signal`, `The_modules_still_raise_their_signals`, `The_scan_reads_a_folded_modules_adapter_folders_and_not_its_raisers` | `pilot-fold-work-adapters` added the folder form |
 | §5: every `dotnet` `tests` id in a chapter names a real test, by its namespace now | `tools/devbook/check-metadata.mjs` | `r2-test-namespaces` |
-| §6: a use-case class holds at most one handler, its result type is its own, and a tool calls one handler | — | `pilot-tasks-use-case-files` |
+| §6: a use-case class holds at most one handler, every Tasks tool is the nested `Tool` of a use case, a tool takes only its own use case's handler and publishes one tool, and a public `TaskItem` behaviour takes at most one data argument besides the clock, ids and services | `UseCaseFileTests` (`Backlog.Modules.Work.UnitTests`); four `TaskItem` behaviours are its written exceptions | `pilot-tasks-use-case-files`, for Tasks; each `wave3-*` step widens it to its module |
+| §6: a command handler's result type is its own | — | `pilot-tasks-drop-facades` |
 | §6: no query handler depends on a write repository | — | `pilot-tasks-queries-project` |
 | §6: every handler resolves, under each handler interface it implements, from its `Add<C>Module` | `ModuleHandlerRegistrationTests` (`Backlog.HostComposition.UnitTests`); Repositories' pull-request handlers are its written exception | — |
 | §11: Sync's client half references no module but Sync | `Sync_client_adapters_reference_no_module_but_sync` | — |
@@ -523,6 +547,7 @@ covered with no change. An exception carries a written reason.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | §6 piloted on Tasks: each use case is one `public static class` in `Tasks/`, its `Features/` slice folders gone but for the README `pilot-tasks-queries-project` deletes, with `Command` or `Query` and `Handler` nested and their helpers in `Tasks/Services/`. `TrackerTools`, `WorkTools` and `EntrySessionTools` dissolve into thirteen agent-operation use cases, each a `Command` or `Query`, a `Response` where one tool alone answers it, a `Handler` and the `Tool` that only maps; the published tool list is byte-identical. §6 gains the rule for a tool and the folder pattern later modules follow; §13 gains `UseCaseFileTests`. | Plan `backlog-solution-refactor`, entry `pilot-tasks-use-case-files` (proposals R14 and R22). |
 | 2026-12-21 | §7 piloted on Work: `Backlog.Modules.Work.Abstractions` is renamed `Backlog.Modules.Work.Contracts`, its project, folder and namespaces, with no type changed. `Repository.ContractsModules` lists the modules renamed, and the rules of §13 read `.Contracts` and the `.Abstractions` not yet renamed alike. Every later module's rename follows it. | Plan `backlog-solution-refactor`, entry `pilot-work-contracts` (proposal R15, the rename). |
 | 2026-12-21 | §8 piloted on Work: `Backlog.Modules.Work.Adapters` and its tests folded into `Backlog.Modules.Work` and `Backlog.Modules.Work.UnitTests`. Storage sits in `Tasks/Storage/`, `Plans/Storage/` and `Goals/Storage/`, with the module's table registration in `Storage/`; tools in `<Area>/Mcp/`; the answer to `ITaskReplication` in `Sync/`. `Repository.FoldedModules` lists each folded module and its adapter folders, and the project rules of §13 skip a listed module while folder rules hold it. Status gains a row for what Work still differs in. | Plan `backlog-solution-refactor`, entry `pilot-fold-work-adapters` (proposal R13). |
 | 2026-12-21 | Status: a §12 row for the goal's handlers, which save the new version of an immutable `Goal` over the version they loaded. | Plan `backlog-solution-refactor`, entry `r12-immutable-goal` (proposal R12). |

@@ -2,7 +2,6 @@ using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
-using Backlog.Modules.Work.Tasks.Features.ReconcileRepositoryIds;
 
 namespace Backlog.Modules.Work.UnitTests.Tasks;
 
@@ -250,8 +249,8 @@ public class ReconcileRepositoryIdsTests
 
     private static async Task<int> Reconcile(InMemoryTaskRepository store, FakeRepositoryDirectory directory)
     {
-        var result = await new ReconcileRepositoryIdsCommandHandler(store, directory)
-            .Handle(new ReconcileRepositoryIdsCommand());
+        var result = await new ReconcileRepositoryIds.Handler(store, directory)
+            .Handle(new ReconcileRepositoryIds.Command());
 
         var ok = Assert.IsType<Ok<int>>(result.Value);
         return ok.Value;

@@ -59,40 +59,11 @@ public sealed record EntryPayload(
     public DateOnly? FollowUpOn { get; init; }
 }
 
-/// <summary>The entries filed against one repository, in rank order.</summary>
-public sealed record EntryListPayload(string Repository, string RepositoryAlias, int Count, IReadOnlyList<EntryPayload> Entries);
-
-/// <summary>The entries of one import plan — imported or filed under its tag since — in rank order.</summary>
-public sealed record PlanItemsPayload(string PlanId, int Count, IReadOnlyList<EntryPayload> Entries);
-
 /// <summary>
 /// One entry named: its id and where it stands. What every tracker operation that is not a read
 /// of the text answers with; <c>read_item</c> answers with the entry itself.
 /// </summary>
 public sealed record EntryRefPayload(Guid Id, string Title, string Status);
-
-/// <summary>One entry as its text, which in this product is the entry itself.</summary>
-/// <param name="Markdown">Exactly what <c>EntryTextParser.ToRawText</c> composes, metadata line
-/// and all: byte for byte what the pane would save.</param>
-/// <param name="DevbookReferences">The Devbook pages and chapters the entry points at, as stored
-/// (<c>path</c> or <c>path#anchor</c>). Never part of the text: saving the markdown leaves them
-/// alone, and <c>set_devbook_references</c> changes them.</param>
-public sealed record EntryTextPayload(Guid Id, string Title, string Status, string Markdown, IReadOnlyList<string> DevbookReferences)
-{
-    /// <summary>Who the entry waits on, or null — the <c>waiting:</c> token the
-    /// markdown already carries, read out so a session need not parse the line.</summary>
-    public string? WaitingFor { get; init; }
-
-    /// <summary>The day to follow up, or null — the <c>followup:</c> token.</summary>
-    public DateOnly? FollowUpOn { get; init; }
-
-    /// <summary>The version of the entry this read is — when the store last wrote
-    /// it. A write tool given it back as <c>expectedUpdatedAt</c> is refused with
-    /// <c>tasks.stale_write</c> once somebody has saved the entry since, so a change
-    /// built on this read never overwrites one it did not see. Null where the store
-    /// keeps no versions.</summary>
-    public DateTimeOffset? UpdatedAt { get; init; }
-}
 
 /// <summary>
 /// An entry's Devbook references, each resolved against the repository's
@@ -178,66 +149,6 @@ public sealed record DevbookReferencePayload(
     public string? Scope { get; init; }
 }
 
-/// <summary>What a requested status change did, or did not do.</summary>
-/// <param name="Status">Where the entry stands now: on a refusal, the status it kept, never the
-/// one asked for.</param>
-/// <param name="Changed">Whether the entry moved; false for a refused move and for a move to the
-/// status it already had, which <paramref name="Refusal"/> tells apart.</param>
-/// <param name="Refusal">Why the move was refused, in words, or null when nothing was refused.</param>
-/// <param name="NextStatuses">Where the entry may go from <paramref name="Status"/>, off the
-/// module's own graph; on every answer, not only a refusal.</param>
-public sealed record TransitionPayload(
-    Guid Id,
-    string Status,
-    bool Changed,
-    string? Refusal,
-    IReadOnlyList<string> NextStatuses)
-{
-    /// <summary>The id of the rule that refused the move — <c>work.task.status-lifecycle</c> — or
-    /// null when nothing was refused.</summary>
-    public string? Rule { get; init; }
-}
-
-/// <summary>
-/// Whether an entry is marked blocked after a <c>set_blocked</c> call, and whether the call
-/// changed anything.
-/// </summary>
-/// <param name="Status">The lifecycle status, which marking an entry blocked never moves.</param>
-/// <param name="BlockedSince">The day the entry was marked blocked, or null when it is not marked;
-/// an entry already marked keeps its original day.</param>
-/// <param name="Changed">False when the entry was already where the call asked; nothing was saved.</param>
-public sealed record BlockedPayload(
-    Guid Id,
-    string Title,
-    string Status,
-    DateOnly? BlockedSince,
-    bool Changed);
-
-/// <summary>
-/// A note left on an entry, and the sub-items that survived it.
-/// </summary>
-/// <param name="SubItems">How many the entry has now. Reported because the
-/// failure this tool's construction guards against — rewriting the entry's own
-/// prose and taking its steps with it — is invisible in a success message, and
-/// a session that appended one line has a right to see that it cost nothing.</param>
-public sealed record CommentPayload(Guid Id, string Title, string Status, int SubItems);
-
-/// <summary>
-/// The external object an entry's work produced, recorded against the entry.
-/// </summary>
-/// <param name="TargetType">The vocabulary this context keeps for what was
-/// linked — <c>pull-request</c> here, never <c>issue</c>, which is a different
-/// object with its own screen reading it.</param>
-public sealed record LinkPayload(Guid Id, string Repository, string ExternalId, string TargetType);
-
-/// <summary>
-/// The AI session recorded against an entry.
-/// </summary>
-/// <param name="AlreadyLinked">True when the entry already named this session and
-/// nothing was written, so a session that records itself again learns it was a
-/// no-op rather than wondering whether it now appears twice.</param>
-public sealed record SessionLinkPayload(Guid Id, string Repository, string SessionId, bool AlreadyLinked);
-
 /// <summary>One piece of planned work. Both days are inclusive — "through the
 /// 31st" means the 31st.</summary>
 public sealed record RoadmapItemPayload(
@@ -276,3 +187,4 @@ public sealed record RoadmapPayload(
     IReadOnlyList<RoadmapItemPayload> Items,
     IReadOnlyList<RoadmapMilestonePayload> Milestones,
     IReadOnlyList<RoadmapContradictionPayload> Contradictions);
+

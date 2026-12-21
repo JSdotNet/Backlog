@@ -200,7 +200,7 @@ public class TrackerToolsTests
     public async Task An_unknown_repository_filter_is_refused_and_never_registered()
     {
         var directory = new FakeRepositoryDirectory([Backlog]);
-        var tools = new TrackerTools(new FakeTaskItems(Entries.Entry("The one")), directory, new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(new FakeTaskItems(Entries.Entry("The one")), directory, new FakeDevbookReferenceResolver());
 
         var failure = await Assert.ThrowsAsync<McpException>(() => tools.FindItemAsync(
             title: "The one",
@@ -217,7 +217,7 @@ public class TrackerToolsTests
     public async Task Finding_an_entry_writes_nothing()
     {
         var entries = new FakeTaskItems(Entries.Entry("The one"));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
 
         await tools.FindItemAsync(title: "The one", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -275,7 +275,7 @@ public class TrackerToolsTests
     {
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Something else"), Entries.Entry("The one", id: id));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
 
         await tools.ReadItemAsync(id, TestContext.Current.CancellationToken);
 
@@ -289,7 +289,7 @@ public class TrackerToolsTests
     public async Task An_id_nothing_answers_to_is_refused_without_listing_the_backlog()
     {
         var entries = new FakeTaskItems(Entries.Entry("The one"));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
         var missing = Guid.NewGuid();
 
         var failure = await Assert.ThrowsAsync<McpException>(() =>
@@ -313,7 +313,7 @@ public class TrackerToolsTests
     {
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Fix the parser", id: id, order: 7, status: from));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
 
         var answer = await tools.TransitionAsync(id, token, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -337,7 +337,7 @@ public class TrackerToolsTests
     {
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Fix the parser", id: id, status: EntryStatus.Draft));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
 
         var answer = await tools.TransitionAsync(id, "done", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -359,7 +359,7 @@ public class TrackerToolsTests
     {
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Fix the parser", id: id, status: EntryStatus.Done));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
 
         var answer = await tools.TransitionAsync(id, "draft", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -396,7 +396,7 @@ public class TrackerToolsTests
     {
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Fix the parser", id: id, status: EntryStatus.InProgress));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
 
         var answer = await tools.TransitionAsync(id, "in-progress", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -422,7 +422,7 @@ public class TrackerToolsTests
             status: EntryStatus.Ready,
             body: "## First step\n`!ready`\n\n## Second step\n`!ready`"));
 
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
 
         await tools.TransitionAsync(id, "in-progress", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -442,7 +442,7 @@ public class TrackerToolsTests
     {
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Wait for the vendor", id: id, order: 4, status: EntryStatus.InProgress));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
 
         var answer = await tools.SetBlockedAsync(id, blocked: true, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -462,7 +462,7 @@ public class TrackerToolsTests
     {
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Wait for the vendor", id: id, blockedSince: new DateOnly(2026, 9, 1)));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
 
         var answer = await tools.SetBlockedAsync(id, blocked: false, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -482,7 +482,7 @@ public class TrackerToolsTests
         var id = Guid.NewGuid();
         DateOnly? since = blocked ? new DateOnly(2026, 9, 1) : null;
         var entries = new FakeTaskItems(Entries.Entry("Wait for the vendor", id: id, blockedSince: since));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
 
         var answer = await tools.SetBlockedAsync(id, blocked, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -508,7 +508,7 @@ public class TrackerToolsTests
     {
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Wait for the vendor", id: id, blockedSince: new DateOnly(2026, 9, 1)));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
 
         var read = await tools.ReadItemAsync(id, TestContext.Current.CancellationToken);
 
@@ -532,7 +532,7 @@ public class TrackerToolsTests
             id: id,
             body: "The parser drops trailing tokens.\n\n## Reproduce it\nNotes.\n\n## Fix it\nMore notes.\n\n- [ ] And a checklist line"));
 
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
 
         var answer = await tools.CommentAsync(id, "Picked this up.", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -574,7 +574,7 @@ public class TrackerToolsTests
             id: id,
             body: "The parser drops trailing tokens.\n\n## Reproduce it\nNotes."));
 
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
 
         var refusal = await Assert.ThrowsAsync<McpException>(
             () => tools.CommentAsync(id, text, cancellationToken: TestContext.Current.CancellationToken));
@@ -603,7 +603,7 @@ public class TrackerToolsTests
             id: id,
             body: "The parser drops trailing tokens.\n\n## Reproduce it\nNotes."));
 
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
 
         var answer = await tools.CommentAsync(
             id,
@@ -625,7 +625,7 @@ public class TrackerToolsTests
     {
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Fix the parser", id: id));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
 
         await tools.CommentAsync(id, "Opened the pull request.", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -646,14 +646,14 @@ public class TrackerToolsTests
     {
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Fix the parser", id: id));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
 
         await tools.CommentAsync(id, "Picked this up.", cancellationToken: TestContext.Current.CancellationToken);
 
         var usage = Assert.Single(entries.Usages);
 
         Assert.Equal(id, usage.Id);
-        Assert.Equal(TrackerTools.CommentUsageAction, usage.Action);
+        Assert.Equal(TrackerToolCalls.CommentUsageAction, usage.Action);
     }
 
     /// <summary>Two comments leave two lines. This tool is not idempotent and its
@@ -664,7 +664,7 @@ public class TrackerToolsTests
     {
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Fix the parser", id: id));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
 
         await tools.CommentAsync(id, "First.", cancellationToken: TestContext.Current.CancellationToken);
         await tools.CommentAsync(id, "Second.", cancellationToken: TestContext.Current.CancellationToken);
@@ -682,7 +682,7 @@ public class TrackerToolsTests
     {
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Fix the parser", id: id));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
 
         var failure = await Assert.ThrowsAsync<McpException>(() =>
             tools.CommentAsync(id, "   ", cancellationToken: TestContext.Current.CancellationToken));
@@ -704,7 +704,7 @@ public class TrackerToolsTests
     {
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Fix the parser", id: id));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog, Other]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog, Other]), new FakeDevbookReferenceResolver());
 
         var answer = await tools.LinkChangeAsync(id, "JSdotNet/Backlog", "582", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -725,7 +725,7 @@ public class TrackerToolsTests
     {
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Fix the parser", id: id));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
 
         await tools.LinkChangeAsync(id, "jsdotnet/backlog", "582", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -740,7 +740,7 @@ public class TrackerToolsTests
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Fix the parser", id: id));
         var directory = new FakeRepositoryDirectory([Backlog]);
-        var tools = new TrackerTools(entries, directory, new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, directory, new FakeDevbookReferenceResolver());
 
         var failure = await Assert.ThrowsAsync<McpException>(() =>
             tools.LinkChangeAsync(id, "JSdotNet/Nowhere", "582", cancellationToken: TestContext.Current.CancellationToken));
@@ -773,7 +773,7 @@ public class TrackerToolsTests
     {
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Fix the parser", id: id));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
 
         var answer = await tools.LinkSessionAsync(id, "jsdotnet/backlog", " e711d47d-3e09 ", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -793,7 +793,7 @@ public class TrackerToolsTests
     {
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Fix the parser", id: id));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
 
         await tools.LinkSessionAsync(id, "JSdotNet/Backlog", "abc", cancellationToken: TestContext.Current.CancellationToken);
         var second = await tools.LinkSessionAsync(id, "JSdotNet/Backlog", "ABC", cancellationToken: TestContext.Current.CancellationToken);
@@ -808,7 +808,7 @@ public class TrackerToolsTests
     {
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Fix the parser", id: id));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
 
         await tools.LinkSessionAsync(id, "JSdotNet/Backlog", "first", cancellationToken: TestContext.Current.CancellationToken);
         await tools.LinkSessionAsync(id, "JSdotNet/Backlog", "second", cancellationToken: TestContext.Current.CancellationToken);
@@ -826,7 +826,7 @@ public class TrackerToolsTests
             "Fix the parser",
             id: id,
             projections: [new EntryProjectionDto("JSdotNet/Backlog", "582", EntryProjectionDto.PullRequestTargetType)]));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
 
         var answer = await tools.LinkSessionAsync(id, "JSdotNet/Backlog", "582", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -839,7 +839,7 @@ public class TrackerToolsTests
     {
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Fix the parser", id: id));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
 
         var failure = await Assert.ThrowsAsync<McpException>(() =>
             tools.LinkSessionAsync(id, "JSdotNet/Backlog", "  ", cancellationToken: TestContext.Current.CancellationToken));
@@ -858,7 +858,7 @@ public class TrackerToolsTests
         var entries = new FakeTaskItems(Entries.Entry("Fix the parser", id: id, importPlanId: "+session-dispatch", tags: ["+session-dispatch", "parser"]));
         var queue = new RecordingSessionRequestStore();
         var features = new FakeAppFeatureSettings(SessionFeatures.SessionRequests);
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), sessionRequests: queue, features: features);
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), sessionRequests: queue, features: features);
 
         await tools.LinkSessionAsync(id, "JSdotNet/Backlog", " session-a ", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -883,7 +883,7 @@ public class TrackerToolsTests
             [TestSessions.Session("session-a") with { DesktopSessionId = "local_desktop-a" }],
             Unreadable: [],
             Discovered: 1);
-        var tools = new TrackerTools(
+        var tools = new TrackerToolCalls(
             entries,
             new FakeRepositoryDirectory([Backlog]),
             new FakeDevbookReferenceResolver(),
@@ -912,7 +912,7 @@ public class TrackerToolsTests
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Run the plan", id: id, importPlanId: "+session-dispatch"));
         var queue = new RecordingSessionRequestStore();
-        var tools = new TrackerTools(
+        var tools = new TrackerToolCalls(
             entries,
             new FakeRepositoryDirectory([Backlog]),
             new FakeDevbookReferenceResolver(),
@@ -939,7 +939,7 @@ public class TrackerToolsTests
             "Run the plan",
             id: id,
             projections: [new EntryProjectionDto("JSdotNet/Backlog", "local_desktop-a", EntryProjectionDto.SessionTargetType)]));
-        var tools = new TrackerTools(
+        var tools = new TrackerToolCalls(
             entries,
             new FakeRepositoryDirectory([Backlog]),
             new FakeDevbookReferenceResolver(),
@@ -959,7 +959,7 @@ public class TrackerToolsTests
     {
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Run the plan", id: id));
-        var tools = new TrackerTools(
+        var tools = new TrackerToolCalls(
             entries,
             new FakeRepositoryDirectory([Backlog]),
             new FakeDevbookReferenceResolver(),
@@ -979,7 +979,7 @@ public class TrackerToolsTests
         var queue = new RecordingSessionRequestStore();
         var features = new FakeAppFeatureSettings(SessionFeatures.SessionRequests);
         features.Enabled.Clear();
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), sessionRequests: queue, features: features);
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), sessionRequests: queue, features: features);
 
         await tools.LinkSessionAsync(id, "JSdotNet/Backlog", "session-a", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -991,7 +991,7 @@ public class TrackerToolsTests
     public async Task Linking_a_session_to_an_entry_that_is_gone_is_refused()
     {
         var entries = new FakeTaskItems(Entries.Entry("Fix the parser"));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
 
         var failure = await Assert.ThrowsAsync<McpException>(() =>
             tools.LinkSessionAsync(Guid.NewGuid(), "JSdotNet/Backlog", "abc", cancellationToken: TestContext.Current.CancellationToken));
@@ -1008,7 +1008,7 @@ public class TrackerToolsTests
     public async Task Create_item_saves_with_a_null_id_at_the_end_of_the_backlog()
     {
         var entries = new FakeTaskItems(Entries.Entry("First"), Entries.Entry("Second"));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
 
         var answer = await tools.CreateItemAsync(
             "# Write the release notes\n`task` `*high` `!ready`\n\nThe ones for 0.9.",
@@ -1029,7 +1029,7 @@ public class TrackerToolsTests
     public async Task Create_item_counts_the_backlog_rather_than_listing_it()
     {
         var entries = new FakeTaskItems(Entries.Entry("First"), Entries.Entry("Second"), Entries.Entry("Third"));
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
 
         await tools.CreateItemAsync("# Fourth\n`task` `!ready`", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -1045,7 +1045,7 @@ public class TrackerToolsTests
     public async Task The_repository_argument_fills_a_gap_and_never_overrides()
     {
         var entries = new FakeTaskItems();
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog, Other]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog, Other]), new FakeDevbookReferenceResolver());
 
         await tools.CreateItemAsync(
             "# Needs a home\n`task` `!ready`",
@@ -1084,7 +1084,7 @@ public class TrackerToolsTests
     public async Task Create_item_refuses_a_metadata_line_written_without_backticks()
     {
         var entries = new FakeTaskItems();
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
 
         var failure = await Assert.ThrowsAsync<McpException>(() =>
             tools.CreateItemAsync(
@@ -1109,7 +1109,7 @@ public class TrackerToolsTests
     public async Task Create_item_reads_a_backticked_metadata_line_into_the_entry()
     {
         var entries = new FakeTaskItems();
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
 
         await tools.CreateItemAsync(
             "# 22 - Show a TDR's decision chain\n\n"
@@ -1137,7 +1137,7 @@ public class TrackerToolsTests
     public async Task Create_item_saves_a_prose_first_line_unchanged(string firstLine)
     {
         var entries = new FakeTaskItems();
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
 
         await tools.CreateItemAsync($"# A plain entry\n\n{firstLine}\n\nMore prose.", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -1150,7 +1150,7 @@ public class TrackerToolsTests
     public async Task Create_item_saves_an_entry_whose_first_body_line_is_a_step_heading()
     {
         var entries = new FakeTaskItems();
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver());
 
         await tools.CreateItemAsync("# Fix X\n\n## Plan\nRead the logs.", cancellationToken: TestContext.Current.CancellationToken);
 
@@ -1162,7 +1162,7 @@ public class TrackerToolsTests
     [Fact]
     public void Create_item_describes_the_backticked_metadata_line()
     {
-        var method = typeof(TrackerTools).GetMethod(nameof(TrackerTools.CreateItemAsync))!;
+        var method = typeof(global::Backlog.Modules.Work.Tasks.CreateItem.Tool).GetMethod(nameof(global::Backlog.Modules.Work.Tasks.CreateItem.Tool.CreateItemAsync))!;
         var description = method.GetCustomAttribute<DescriptionAttribute>()!.Description;
         var rawText = method.GetParameters().Single(p => p.Name == "rawText").GetCustomAttribute<DescriptionAttribute>()!.Description;
 
@@ -1209,8 +1209,8 @@ public class TrackerToolsTests
 
     public static TheoryData<string> StaleWriteTools =>
     [
-        TrackerTools.Transition, TrackerTools.SetBlocked, TrackerTools.Comment,
-        TrackerTools.LinkChange, TrackerTools.LinkSession, TrackerTools.SetDevbookReferences,
+        TrackerToolCalls.Transition, TrackerToolCalls.SetBlocked, TrackerToolCalls.Comment,
+        TrackerToolCalls.LinkChange, TrackerToolCalls.LinkSession, TrackerToolCalls.SetDevbookReferences,
     ];
 
     /// <summary>A write the store refused as stale reaches the agent as a refusal
@@ -1222,7 +1222,7 @@ public class TrackerToolsTests
     {
         var id = Guid.NewGuid();
         var entries = new FakeTaskItems(Entries.Entry("Shared", id: id, status: EntryStatus.Ready)) { RefuseWritesWith = StaleWrite };
-        var tools = new TrackerTools(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
+        var tools = new TrackerToolCalls(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
         var token = TestContext.Current.CancellationToken;
 
         var failure = await Assert.ThrowsAsync<McpException>(() => Call(tools, tool, id, expectedUpdatedAt: null, token));
@@ -1236,8 +1236,8 @@ public class TrackerToolsTests
 
     public static TheoryData<string> PinnableTools =>
     [
-        TrackerTools.Transition, TrackerTools.SetBlocked, TrackerTools.Comment,
-        TrackerTools.LinkChange, TrackerTools.LinkSession, TrackerTools.SetDevbookReferences,
+        TrackerToolCalls.Transition, TrackerToolCalls.SetBlocked, TrackerToolCalls.Comment,
+        TrackerToolCalls.LinkChange, TrackerToolCalls.LinkSession, TrackerToolCalls.SetDevbookReferences,
     ];
 
     /// <summary>read_item answers the version it read, so a session can hand it back.</summary>
@@ -1303,9 +1303,9 @@ public class TrackerToolsTests
     /// it already carries, a session it already names - still answers about the version
     /// the caller read, so an outdated read is refused rather than told "already there".</summary>
     [Theory]
-    [InlineData(TrackerTools.Transition)]
-    [InlineData(TrackerTools.SetBlocked)]
-    [InlineData(TrackerTools.LinkSession)]
+    [InlineData(TrackerToolCalls.Transition)]
+    [InlineData(TrackerToolCalls.SetBlocked)]
+    [InlineData(TrackerToolCalls.LinkSession)]
     public async Task A_no_op_on_an_outdated_read_is_refused(string tool)
     {
         var id = Guid.NewGuid();
@@ -1356,9 +1356,9 @@ public class TrackerToolsTests
     /// save to the version it read itself, before the entry - so a save landing between
     /// the tool's read and its write is refused rather than rebuilt over.</summary>
     [Theory]
-    [InlineData(TrackerTools.Transition)]
-    [InlineData(TrackerTools.SetBlocked)]
-    [InlineData(TrackerTools.Comment)]
+    [InlineData(TrackerToolCalls.Transition)]
+    [InlineData(TrackerToolCalls.SetBlocked)]
+    [InlineData(TrackerToolCalls.Comment)]
     public async Task A_save_landing_inside_the_call_refuses_the_rebuilt_text(string tool)
     {
         var id = Guid.NewGuid();
@@ -1393,21 +1393,21 @@ public class TrackerToolsTests
         Assert.Single(entries.StatusChanges);
     }
 
-    private static Task Call(TrackerTools tools, string tool, Guid id, DateTimeOffset? expectedUpdatedAt, CancellationToken token) =>
+    private static Task Call(TrackerToolCalls tools, string tool, Guid id, DateTimeOffset? expectedUpdatedAt, CancellationToken token) =>
         tool switch
         {
-            TrackerTools.Transition => tools.TransitionAsync(id, "in-progress", expectedUpdatedAt: expectedUpdatedAt, cancellationToken: token),
-            TrackerTools.SetBlocked => tools.SetBlockedAsync(id, blocked: true, expectedUpdatedAt: expectedUpdatedAt, cancellationToken: token),
-            TrackerTools.Comment => tools.CommentAsync(id, "A note.", expectedUpdatedAt: expectedUpdatedAt, cancellationToken: token),
-            TrackerTools.LinkChange => tools.LinkChangeAsync(id, "JSdotNet/Backlog", "12", expectedUpdatedAt: expectedUpdatedAt, cancellationToken: token),
-            TrackerTools.LinkSession => tools.LinkSessionAsync(id, "JSdotNet/Backlog", "session-1", expectedUpdatedAt, token),
+            TrackerToolCalls.Transition => tools.TransitionAsync(id, "in-progress", expectedUpdatedAt: expectedUpdatedAt, cancellationToken: token),
+            TrackerToolCalls.SetBlocked => tools.SetBlockedAsync(id, blocked: true, expectedUpdatedAt: expectedUpdatedAt, cancellationToken: token),
+            TrackerToolCalls.Comment => tools.CommentAsync(id, "A note.", expectedUpdatedAt: expectedUpdatedAt, cancellationToken: token),
+            TrackerToolCalls.LinkChange => tools.LinkChangeAsync(id, "JSdotNet/Backlog", "12", expectedUpdatedAt: expectedUpdatedAt, cancellationToken: token),
+            TrackerToolCalls.LinkSession => tools.LinkSessionAsync(id, "JSdotNet/Backlog", "session-1", expectedUpdatedAt, token),
             _ => tools.SetDevbookReferencesAsync(id, "JSdotNet/Backlog", [".devbook/domain/tasks/domain.md"], expectedUpdatedAt: expectedUpdatedAt, cancellationToken: token),
         };
 
-    private static TrackerTools PinnedTools(FakeTaskItems entries) =>
+    private static TrackerToolCalls PinnedTools(FakeTaskItems entries) =>
         new(entries, new FakeRepositoryDirectory([Backlog]), new FakeDevbookReferenceResolver(), Clock());
 
-    private static TrackerTools Tools(params TaskItemDto[] entries) =>
+    private static TrackerToolCalls Tools(params TaskItemDto[] entries) =>
         new(new FakeTaskItems(entries), new FakeRepositoryDirectory([Backlog, Other]), new FakeDevbookReferenceResolver(), Clock());
 }
 

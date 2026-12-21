@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks.Extensions;
-using Backlog.Modules.Work.Tasks.Features.SetPlannedHours;
+using Backlog.Modules.Work.Tasks;
 using JSdotNet.Domain.Testing;
 using JSdotNet.Validation;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,7 +24,7 @@ public sealed class TaskCommandRuleProofs
     [ProofFact("work.task.planned-hours-within-a-day", Adapter = typeof(PlannedHoursWithinADayOnCommand))]
     public async Task The_set_planned_hours_command_refuses_a_figure_of_more_than_a_day()
     {
-        var command = new SetPlannedHoursCommand(
+        var command = new SetPlannedHours.Command(
             Guid.NewGuid(),
             [new PlannedHoursDto(new DateOnly(2026, 12, 4), 3m), new PlannedHoursDto(new DateOnly(2026, 12, 5), 25m)]);
 

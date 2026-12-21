@@ -496,7 +496,7 @@ tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.Rules.SessionRequestAccessRuleP
 
 A request is created only by the app, in two ways. The person presses a queue icon in the desktop app, or `start_session` is called under one of the two grants the app makes on start. Those are Herdr mods, for a herdr mod's Start session, and Manager, for a project manager (ADR 0094 §4, local ADR 0093 §11, local ADR 0094 §16). The tool queues on the Start session action's terms. The app also queues a resume or ship request for a run a request started (ADR 0094 §1). No other MCP tool, no grant a person or an agent made, and no import, sync or capture creates one.
 
-Enforced at: `McpToolScopes`, which places `start_session` under `herdr:mods`, a scope only the app's Herdr mods grant holds; `McpManagerAccess.OnlyTheAppCreatesARequest` (`sessions.session-request-queue.only-the-app-creates-a-request`), asked by `McpManagerAccess.Admits()`, which admits it for the app's own Manager grant alone; and `SessionStartRules`, the terms the tool and the Start session action share. `EntrySessionTools.StartSessionAsync()` is the only MCP tool that calls `IEntrySessionRequests.RequestAsync()`
+Enforced at: `McpToolScopes`, which places `start_session` under `herdr:mods`, a scope only the app's Herdr mods grant holds; `McpManagerAccess.OnlyTheAppCreatesARequest` (`sessions.session-request-queue.only-the-app-creates-a-request`), asked by `McpManagerAccess.Admits()`, which admits it for the app's own Manager grant alone; and `SessionStartRules`, the terms the tool and the Start session action share. `StartEntrySession.Handler` is the only MCP tool that calls `IEntrySessionRequests.RequestAsync()`
 
 ### Invariant: One open request per entry or plan
 
@@ -601,7 +601,7 @@ A session link, a Started request and an answer delivery name a Claude session b
 A Claude desktop app id, `local_<guid>`, is accepted wherever a session id is, and is stored as the transcript id its desktop record names; one no record names yet is kept as given.
 A link, request or delivery stored under the desktop id still resolves to the same session, so a session linked under either id is linked once.
 
-Enforced at: `DesktopSessionIds.ASessionIsKeyedByItsTranscriptId` (`sessions.session-request-queue.a-session-is-keyed-by-its-transcript-id`), in `DesktopSessionIds.ResolveAsync()`; also held at `DesktopSessionIds` (`ResolveAsync()`, `CanonicalAsync()`, `AliasesAsync()`), which `TrackerTools.LinkSessionAsync()`, `SessionRequestTools.MarkSessionRequestAsync()` and the delivery tools and wait route resolve through; `WorkLinksProjection`, `LinkedSessionStates` and `SessionsPane.IsFocused()`, which find a session under either id (ADR 0094 §3)
+Enforced at: `DesktopSessionIds.ASessionIsKeyedByItsTranscriptId` (`sessions.session-request-queue.a-session-is-keyed-by-its-transcript-id`), in `DesktopSessionIds.ResolveAsync()`; also held at `DesktopSessionIds` (`ResolveAsync()`, `CanonicalAsync()`, `AliasesAsync()`), which `LinkSession.Handler.Handle()`, `SessionRequestTools.MarkSessionRequestAsync()` and the delivery tools and wait route resolve through; `WorkLinksProjection`, `LinkedSessionStates` and `SessionsPane.IsFocused()`, which find a session under either id (ADR 0094 §3)
 
 ## Agent Limits
 

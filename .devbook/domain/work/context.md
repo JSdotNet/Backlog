@@ -369,12 +369,12 @@ The date two-week iterations are counted from; each window starts on it or a who
 
 Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). Its groups are always listed: Work has no switch.
 
-- `WorkTools`: `list_entries` and `get_plan_items`.
+- `ListEntries` and `GetPlanItems`: `list_entries` and `get_plan_items`.
 - `RoadmapTools`: `get_planned_work`, and `get_roadmap`, its old name, kept as an alias.
-- `TrackerTools`: `find_item`, `read_item`, `transition`, `set_blocked`, `comment`, `link_change`, `link_session`, `create_item`, `set_devbook_references` and `list_devbook_references`.
+- The tracker: `find_item`, `read_item`, `transition`, `set_blocked`, `comment`, `link_change`, `link_session`, `create_item`, `set_devbook_references` and `list_devbook_references`, each the `Tool` of its own Tasks use case, such as `TransitionItem` for `transition`.
 - `GoalTools` and `ImpedimentTools`: one group for goals and one for impediments, which the channel names the tools of. They name tasks by id and plans by tag, as a goal does, and read neither aggregate (local [ADR 0097 §12](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md#12-stored-values-were-renamed-for-work)). `GoalTools` holds `list_goals`, `create_goal`, `update_goal`, `delete_goal`, `attach_to_goal`, `detach_from_goal` and `read_iterations`; `ImpedimentTools` holds `raise_impediment`, `link_to_impediment`, `unlink_from_impediment` and `set_impediment_state`. A pull request is named by repository and number, and no tool attaches a session (local [ADR 0097](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md)). A refusal carries its rule's code, such as `work.goal.item-belongs-to-one-goal` or `work.iteration_length_unknown`.
 
-`TrackerTools` composes two contexts: the entry is Work's, and `link_session` tells the [Sessions](../sessions/context.md#over-mcp) request queue that a session picked the entry up. `DecisionTools` and `SyncDirectionTools` compose Work with [Devbook](../devbook/context.md#over-mcp). A composing group only combines calls; each rule it reaches stays in one context.
+`LinkSession` composes two contexts: the entry is Work's, and `link_session` tells the [Sessions](../sessions/context.md#over-mcp) request queue that a session picked the entry up. `DecisionTools` and `SyncDirectionTools` compose Work with [Devbook](../devbook/context.md#over-mcp). A composing group only combines calls; each rule it reaches stays in one context.
 
 [No tool deletes a backlog entry](requirements.task.md#requirement-no-agent-tool-deletes-a-backlog-entry), on purpose. A deleted entry disappears from every device, and no tool call brings it back: a person restores its change set in the Changes surface. A [linked task](requirements.task.md#requirement-restore-deleted-tasks-restores-every-deleted-task-of-the-target) can also return with its target.
 
@@ -414,14 +414,23 @@ Work's adapters sit in the module, in folders
 what serves one area sits in that area, what serves the module sits at its root, and nothing
 under a `Domain/` folder uses SQLite, MCP, HTTP or the file system.
 
+In Tasks a use case is one file, a `public static class` named after it that holds its
+`Command` or `Query`, its `Handler` and, where an agent calls it, its `Response` and the MCP
+`Tool` that only maps arguments to the command
+([local ADR 0085 §6](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)).
+Plans and Goals still keep their use cases in `Features/` folders and their tools in `Mcp/`.
+
 ```text
 Backlog.Modules.Work/
 ├── Tasks/  Plans/  Goals/   one area per aggregate
+│   ├── ChangeTaskStatus.cs  Tasks: one file per use case, its tool inside it
 │   ├── Domain/              the aggregate and its rules; no technology
-│   ├── Features/  Services/ the use cases and what they share
+│   ├── Features/            Plans and Goals: the use cases, a folder each
+│   ├── Services/            what the use cases share
 │   ├── Extensions/          the area's registration
 │   ├── Storage/             the area's SQLite repository and documents
-│   └── Mcp/                 the area's MCP tools (Goals/ also has FileSystem/)
+│   └── Mcp/                 Tasks: the wire records its tools share; Plans and Goals: their
+│                            MCP tools (Goals/ also has FileSystem/)
 ├── Storage/                 WorkSqliteRegistration: the four tables
 ├── Mcp/                     WorkMcpTools: the set the channel composes
 ├── Sync/                    the answer to ITaskReplication, every Work feed document

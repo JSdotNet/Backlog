@@ -74,7 +74,7 @@ internal static class TaskEntryFields
     /// <summary>Brings an existing entry's fields up to date from a parsed
     /// segment. Deliberately does not touch status or record the completion of a
     /// repeat — those stay the caller's own decision, the way
-    /// <c>SaveTaskFromTextCommand.UpdateAsync</c> keeps them, because "was this
+    /// <c>SaveTaskFromText.Command.UpdateAsync</c> keeps them, because "was this
     /// save the one that finished a repeating entry" is a question only that
     /// caller can answer.</summary>
     public static void ApplyToExisting(TaskItem entry, EntryTextParser.ParsedEntry parsed)
@@ -139,7 +139,7 @@ internal static class TaskEntryFields
         // here rather than beside the status because it is not a lifecycle step
         // — the aggregate takes any value at any status, and the caller that
         // spawns a repeat's successor reads the before-and-after of this field,
-        // not of the status (SaveTaskFromTextCommand.UpdateAsync).
+        // not of the status (SaveTaskFromText.Command.UpdateAsync).
         entry.SetCompletedOn(parsed.CompletedOn);
 
         // The hand-set block, beside the tick and on the same terms: not

@@ -1,7 +1,7 @@
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 using Backlog.Modules.Work.Tasks.Domain;
-using Backlog.Modules.Work.Tasks.Features.CompleteLinkedTask;
+using Backlog.Modules.Work.Tasks;
 
 namespace Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
 
@@ -211,7 +211,7 @@ public sealed class CompleteLinkedTaskTests
         await CompleteAsync(task.Id);
 
         var refusal = _tasks.Entries[task.Id].SourceRef!.WriteBackRefusal!;
-        Assert.Equal(CompleteLinkedTaskCommandHandler.RefusalLimit, refusal.Length);
+        Assert.Equal(CompleteLinkedTask.Handler.RefusalLimit, refusal.Length);
         Assert.EndsWith("…", refusal, StringComparison.Ordinal);
         Assert.DoesNotContain("Backlog.Somewhere", refusal, StringComparison.Ordinal);
     }
@@ -222,7 +222,7 @@ public sealed class CompleteLinkedTaskTests
     [InlineData("   ", "The source refused.")]
     public void A_refusal_is_read_from_its_first_line_that_says_something(string answered, string recorded)
     {
-        Assert.Equal(recorded, CompleteLinkedTaskCommandHandler.Shorten(answered));
+        Assert.Equal(recorded, CompleteLinkedTask.Handler.Shorten(answered));
     }
 
     [Fact]
@@ -303,10 +303,10 @@ public sealed class CompleteLinkedTaskTests
 
     private async Task<LinkedTaskWriteBackOutcome> CompleteAsync(Guid taskId, ITaskConnector? connector = null, CancellationToken? cancellationToken = null)
     {
-        var handler = new CompleteLinkedTaskCommandHandler([connector ?? _connector], _tasks, _targets);
+        var handler = new CompleteLinkedTask.Handler([connector ?? _connector], _tasks, _targets);
 
         Result<LinkedTaskWriteBackOutcome> result = await handler.Handle(
-            new CompleteLinkedTaskCommand(taskId),
+            new CompleteLinkedTask.Command(taskId),
             cancellationToken ?? TestContext.Current.CancellationToken);
 
         var ok = Assert.IsType<Ok<LinkedTaskWriteBackOutcome>>(result.Value);

@@ -14,7 +14,7 @@ namespace Backlog.Modules.Notifications.Adapters.Mcp;
 /// What an agent may do with the change journal (local ADR 0086 §10): <c>list_change_sets</c>
 /// reads, and <c>propose_restore</c> asks the person an <c>mcp</c>-source question and no tool
 /// restores. The answer's handler is the host's (<see cref="RestoreProposals"/>), since what opens
-/// a view lives under <c>src/App</c>. An instance per call, as <see cref="WorkTools"/> states.
+/// a view lives under <c>src/App</c>. An instance per call, as each Work tool states.
 /// </summary>
 /// <param name="notifications">The Notifications port the proposal is published through.</param>
 /// <param name="journal">The change journal, or null when the host composes none; both tools

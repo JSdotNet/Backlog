@@ -8,7 +8,7 @@ using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Mcp;
 using Backlog.Modules.Work.Plans.Mcp;
-using Backlog.Modules.Work.Tasks.Mcp;
+using Backlog.Modules.Work.Tasks;
 using Backlog.SharedKernel;
 
 using Microsoft.AspNetCore.Hosting;
@@ -37,12 +37,15 @@ public sealed class BlockedMarkRaisesNoImpedimentTests
     {
         using var harness = new Harness();
         using var scope = harness.Services.CreateScope();
-        var tracker = ActivatorUtilities.CreateInstance<TrackerTools>(scope.ServiceProvider);
         var impediments = scope.ServiceProvider.GetRequiredService<IImpediments>();
 
-        var entry = await tracker.CreateItemAsync("# Bank import mapping\n`task`\n", cancellationToken: Ct);
-        await tracker.SetBlockedAsync(entry.Id, blocked: true, cancellationToken: Ct);
-        await tracker.CommentAsync(entry.Id, "Waiting on the bank.", cancellationToken: Ct);
+        // Each tool as the server builds it: its handler resolved from the harness, wrapped.
+        var entry = await ActivatorUtilities.CreateInstance<CreateItem.Tool>(scope.ServiceProvider)
+            .CreateItemAsync("# Bank import mapping\n`task`\n", cancellationToken: Ct);
+        await ActivatorUtilities.CreateInstance<SetItemBlocked.Tool>(scope.ServiceProvider)
+            .SetBlockedAsync(entry.Id, blocked: true, cancellationToken: Ct);
+        await ActivatorUtilities.CreateInstance<CommentOnItem.Tool>(scope.ServiceProvider)
+            .CommentAsync(entry.Id, "Waiting on the bank.", cancellationToken: Ct);
 
         Assert.Empty(Assert.IsType<Ok<IReadOnlyList<ImpedimentDto>>>((await impediments.ListAsync(cancellationToken: Ct)).Value).Value);
     }
@@ -52,11 +55,11 @@ public sealed class BlockedMarkRaisesNoImpedimentTests
     {
         using var harness = new Harness();
         using var scope = harness.Services.CreateScope();
-        var tracker = ActivatorUtilities.CreateInstance<TrackerTools>(scope.ServiceProvider);
         var tasks = scope.ServiceProvider.GetRequiredService<ITaskItems>();
         var impediments = scope.ServiceProvider.GetRequiredService<IImpediments>();
 
-        var entry = await tracker.CreateItemAsync("# Bank import mapping\n`task` `blocked:2026-10-16`\n", cancellationToken: Ct);
+        var entry = await ActivatorUtilities.CreateInstance<CreateItem.Tool>(scope.ServiceProvider)
+            .CreateItemAsync("# Bank import mapping\n`task` `blocked:2026-10-16`\n", cancellationToken: Ct);
         var raised = Assert.IsType<Ok<ImpedimentDto>>((await impediments.RaiseAsync(
             new RaiseImpedimentRequest("Bank sample files missing", [HeldBackItemDto.ForTask(entry.Id)]), Ct)).Value).Value;
         Assert.IsType<Ok<ImpedimentDto>>((await impediments.MoveAsync(raised.Id, ImpedimentState.Reported, "bank support", Ct)).Value);

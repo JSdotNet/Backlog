@@ -98,7 +98,9 @@ internal static class Repository
 
     /// <summary>The source files in the adapter folders of a folded module's implementation
     /// project: every <c>.cs</c> under a folder <see cref="FoldedModules"/> names, at any depth,
-    /// so <c>Tasks/Storage/</c> and the module-wide <c>Storage/</c> both count.</summary>
+    /// so <c>Tasks/Storage/</c> and the module-wide <c>Storage/</c> both count — and every use-case
+    /// file that holds an MCP tool, which sits in its area beside the handler it calls rather than
+    /// in an <c>Mcp/</c> folder (local ADR 0085 §6).</summary>
     public static IEnumerable<FileInfo> FoldedAdapterSourceFiles() =>
         FoldedModules.SelectMany(module =>
         {
@@ -107,9 +109,14 @@ internal static class Repository
             {
                 var folders = Path.GetRelativePath(project.FullName, file.DirectoryName!)
                     .Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-                return folders.Any(folder => module.Value.Contains(folder, StringComparer.Ordinal));
+                return folders.Any(folder => module.Value.Contains(folder, StringComparer.Ordinal))
+                    || HoldsAnMcpTool(file);
             });
         });
+
+    /// <summary>Whether <paramref name="file"/> declares an MCP tool class.</summary>
+    public static bool HoldsAnMcpTool(FileInfo file) =>
+        File.ReadLines(file.FullName).Any(line => line.TrimStart().StartsWith("[McpServerToolType]", StringComparison.Ordinal));
 
     /// <summary>
     /// The modules whose contract project is <c>Backlog.Modules.&lt;Module&gt;.Contracts</c>

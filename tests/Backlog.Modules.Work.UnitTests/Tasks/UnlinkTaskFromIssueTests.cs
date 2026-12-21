@@ -1,7 +1,7 @@
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks.Domain;
-using Backlog.Modules.Work.Tasks.Features.UnlinkTaskFromIssue;
+using Backlog.Modules.Work.Tasks;
 
 namespace Backlog.Modules.Work.UnitTests.Tasks;
 
@@ -23,8 +23,8 @@ public class UnlinkTaskFromIssueTests
         entry.AddProjectionRef(new ProjectionRef("JSdotNet/Backlog", "656", "pull-request"));
         await store.SaveAsync(entry, TestContext.Current.CancellationToken);
 
-        var result = await new UnlinkTaskFromIssueCommandHandler(store)
-            .Handle(new UnlinkTaskFromIssueCommand(entry.Id, "JSdotNet/Backlog", "655", "pull-request"), TestContext.Current.CancellationToken);
+        var result = await new UnlinkTaskFromIssue.Handler(store)
+            .Handle(new UnlinkTaskFromIssue.Command(entry.Id, "JSdotNet/Backlog", "655", "pull-request"), TestContext.Current.CancellationToken);
 
         var ok = Assert.IsType<Ok<TaskItemDto>>(result.Value);
         Assert.Equal(
@@ -43,8 +43,8 @@ public class UnlinkTaskFromIssueTests
         entry.AddProjectionRef(new ProjectionRef("JSdotNet/Backlog", "abc", "session"));
         await store.SaveAsync(entry, TestContext.Current.CancellationToken);
 
-        var result = await new UnlinkTaskFromIssueCommandHandler(store)
-            .Handle(new UnlinkTaskFromIssueCommand(entry.Id, "jsdotnet/backlog", "ABC", "session"), TestContext.Current.CancellationToken);
+        var result = await new UnlinkTaskFromIssue.Handler(store)
+            .Handle(new UnlinkTaskFromIssue.Command(entry.Id, "jsdotnet/backlog", "ABC", "session"), TestContext.Current.CancellationToken);
 
         var ok = Assert.IsType<Ok<TaskItemDto>>(result.Value);
         Assert.Empty(ok.Value.Projections);
@@ -61,8 +61,8 @@ public class UnlinkTaskFromIssueTests
         entry.AddProjectionRef(new ProjectionRef("JSdotNet/Backlog", "655", "pull-request"));
         await store.SaveAsync(entry, TestContext.Current.CancellationToken);
 
-        var result = await new UnlinkTaskFromIssueCommandHandler(store)
-            .Handle(new UnlinkTaskFromIssueCommand(entry.Id, "JSdotNet/Docs", "655", "pull-request"), TestContext.Current.CancellationToken);
+        var result = await new UnlinkTaskFromIssue.Handler(store)
+            .Handle(new UnlinkTaskFromIssue.Command(entry.Id, "JSdotNet/Docs", "655", "pull-request"), TestContext.Current.CancellationToken);
 
         var ok = Assert.IsType<Ok<TaskItemDto>>(result.Value);
         Assert.Single(ok.Value.Projections);
@@ -71,11 +71,11 @@ public class UnlinkTaskFromIssueTests
     [Fact]
     public async Task Unlinking_from_an_entry_that_is_gone_is_not_found()
     {
-        var result = await new UnlinkTaskFromIssueCommandHandler(new InMemoryTaskRepository())
-            .Handle(new UnlinkTaskFromIssueCommand(Guid.NewGuid(), "JSdotNet/Backlog", "655", "pull-request"), TestContext.Current.CancellationToken);
+        var result = await new UnlinkTaskFromIssue.Handler(new InMemoryTaskRepository())
+            .Handle(new UnlinkTaskFromIssue.Command(Guid.NewGuid(), "JSdotNet/Backlog", "655", "pull-request"), TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(UnlinkTaskFromIssueCommandHandler.NotFound, error);
+        Assert.Equal(UnlinkTaskFromIssue.Handler.NotFound, error);
     }
 
     /// <summary>A session is one link whatever repository it was recorded under, the
@@ -89,8 +89,8 @@ public class UnlinkTaskFromIssueTests
         entry.AddProjectionRef(new ProjectionRef("JSdotNet/Docs", " abc ", "session"));
         await store.SaveAsync(entry, TestContext.Current.CancellationToken);
 
-        var result = await new UnlinkTaskFromIssueCommandHandler(store)
-            .Handle(new UnlinkTaskFromIssueCommand(entry.Id, "JSdotNet/Backlog", "abc", "session"), TestContext.Current.CancellationToken);
+        var result = await new UnlinkTaskFromIssue.Handler(store)
+            .Handle(new UnlinkTaskFromIssue.Command(entry.Id, "JSdotNet/Backlog", "abc", "session"), TestContext.Current.CancellationToken);
 
         var ok = Assert.IsType<Ok<TaskItemDto>>(result.Value);
         Assert.Empty(ok.Value.Projections);
@@ -107,8 +107,8 @@ public class UnlinkTaskFromIssueTests
         await store.SaveAsync(entry, TestContext.Current.CancellationToken);
         var before = (await store.GetAsync(entry.Id, TestContext.Current.CancellationToken))!.UpdatedAt;
 
-        var result = await new UnlinkTaskFromIssueCommandHandler(store)
-            .Handle(new UnlinkTaskFromIssueCommand(entry.Id, "JSdotNet/Backlog", "999", "pull-request"), TestContext.Current.CancellationToken);
+        var result = await new UnlinkTaskFromIssue.Handler(store)
+            .Handle(new UnlinkTaskFromIssue.Command(entry.Id, "JSdotNet/Backlog", "999", "pull-request"), TestContext.Current.CancellationToken);
 
         var ok = Assert.IsType<Ok<TaskItemDto>>(result.Value);
         Assert.Single(ok.Value.Projections);

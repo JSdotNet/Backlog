@@ -195,7 +195,7 @@ public sealed class TasksConcurrentWriteTests
         Assert.DoesNotContain(host.Toasts.Visible, toast => toast.TestId == "entry-changed-elsewhere");
     }
 
-    /// <summary>What <c>TrackerTools.CommentAsync</c> writes: a dated line appended
+    /// <summary>What <c>CommentOnItem.Handler</c> writes: a dated line appended
     /// to the parent text, through a use-case graph the list does not share.</summary>
     private static async Task CommentFromElsewhereAsync(TasksPaneHost host, Guid id)
     {

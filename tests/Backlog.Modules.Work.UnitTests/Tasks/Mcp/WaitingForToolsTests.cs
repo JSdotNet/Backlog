@@ -29,7 +29,7 @@ public class WaitingForToolsTests
             Entries.Entry("Fix the roof", order: 1, repoIds: ["JSdotNet/Backlog"]) with { WaitingFor = Roofer },
             Entries.Entry("Paint the fence", order: 2, repoIds: ["JSdotNet/Backlog"]));
 
-        var tools = new WorkTools(entries, new FakeRepositoryDirectory([Backlog]));
+        var tools = new WorkToolCalls(entries, new FakeRepositoryDirectory([Backlog]));
 
         var answer = await tools.ListEntriesAsync("JSdotNet/Backlog", TestContext.Current.CancellationToken);
 
@@ -48,7 +48,7 @@ public class WaitingForToolsTests
         var entry = Entries.Entry("Fix the roof", id: id) with { WaitingFor = Roofer };
 
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 11, 11, 9, 0, 0, TimeSpan.Zero));
-        var tools = new TrackerTools(
+        var tools = new TrackerToolCalls(
             new FakeTaskItems(entry),
             new FakeRepositoryDirectory([Backlog]),
             new FakeDevbookReferenceResolver(),

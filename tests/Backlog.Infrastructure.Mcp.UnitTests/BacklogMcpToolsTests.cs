@@ -189,8 +189,8 @@ public class BacklogMcpToolsTests
     [Fact]
     public void Each_group_reads_the_feature_key_its_area_owns()
     {
-        Assert.Null(BacklogMcpTools.Work.FeatureKey);
-        Assert.Null(BacklogMcpTools.Tracker.FeatureKey);
+        Assert.All(BacklogMcpTools.Work, group => Assert.Null(group.FeatureKey));
+        Assert.All(BacklogMcpTools.Tracker, group => Assert.Null(group.FeatureKey));
         Assert.Null(BacklogMcpTools.Roadmap.FeatureKey);
         Assert.Null(BacklogMcpTools.Devbook.FeatureKey);
         Assert.Null(DecisionTools.Group.FeatureKey);
@@ -244,10 +244,10 @@ public class BacklogMcpToolsTests
     [Fact]
     public void Groups_share_a_key_only_where_they_are_one_area()
     {
-        Assert.Equal(
+        Assert.Equal<McpToolGroup>(
             [
-                BacklogMcpTools.Work,
-                BacklogMcpTools.Tracker,
+                .. BacklogMcpTools.Work,
+                .. BacklogMcpTools.Tracker,
                 BacklogMcpTools.Roadmap,
                 ChangeTools.Group,
                 BacklogMcpTools.Devbook,
@@ -381,13 +381,13 @@ public class BacklogMcpToolsTests
             DecisionTools.PostNote,
             DecisionTools.ResolveNote,
             DecisionTools.RemoveResolvedNotes,
-            TrackerTools.Transition,
-            TrackerTools.SetBlocked,
-            TrackerTools.Comment,
-            TrackerTools.LinkChange,
-            TrackerTools.LinkSession,
-            TrackerTools.CreateItem,
-            TrackerTools.SetDevbookReferences,
+            TransitionItem.Tool.Name,
+            SetItemBlocked.Tool.Name,
+            CommentOnItem.Tool.Name,
+            LinkChange.Tool.Name,
+            LinkSession.Tool.Name,
+            CreateItem.Tool.Name,
+            SetItemDevbookReferences.Tool.Name,
             SurfaceTools.OpenDashboard,
             SurfaceTools.StartRun,
             SurfaceTools.RecordPrompt,
@@ -422,7 +422,7 @@ public class BacklogMcpToolsTests
             DigestTools.RecordDigest,
             NeedsYouTools.AnswerQuestion,
             ClearTools.ClearNotifications,
-            EntrySessionTools.StartSession,
+            StartEntrySession.Tool.Name,
             QueueControlTools.SetDispatchPaused,
             AgentLimitTools.SetKillSwitch,
             AgentLimitTools.ResumeRepository
@@ -454,10 +454,10 @@ public class BacklogMcpToolsTests
             DecisionTools.ResolveNote,
             // A second removal finds nothing resolved left and answers no ids.
             DecisionTools.RemoveResolvedNotes,
-            TrackerTools.Transition,
-            TrackerTools.SetBlocked,
-            TrackerTools.LinkSession,
-            TrackerTools.SetDevbookReferences,
+            TransitionItem.Tool.Name,
+            SetItemBlocked.Tool.Name,
+            LinkSession.Tool.Name,
+            SetItemDevbookReferences.Tool.Name,
             SurfaceTools.OpenDashboard,
             SurfaceTools.StartRun,
             SurfaceTools.SetRunContext,
@@ -550,8 +550,8 @@ public class BacklogMcpToolsTests
             DevbookTools.ListContexts,
             DevbookTools.ListChapters,
             DevbookTools.ReadChapter,
-            TrackerTools.SetDevbookReferences,
-            TrackerTools.ListDevbookReferences,
+            SetItemDevbookReferences.Tool.Name,
+            ListItemDevbookReferences.Tool.Name,
             GoalTools.ListGoals,
             GoalTools.ReadIterations
         ];
@@ -605,8 +605,8 @@ public class BacklogMcpToolsTests
         }
 
         Assert.All(
-            BacklogMcpTools.Work.ToolNames
-                .Concat(BacklogMcpTools.Tracker.ToolNames)
+            BacklogMcpTools.WorkToolNames
+                .Concat(BacklogMcpTools.TrackerToolNames)
                 .Concat(BacklogMcpTools.Roadmap.ToolNames)
                 .Concat(BacklogMcpTools.Devbook.ToolNames)
                 .Concat(BacklogMcpTools.Inbox.ToolNames),
@@ -788,7 +788,7 @@ public class BacklogMcpToolsTests
     [Fact]
     public void Every_tracker_tool_is_always_listed()
     {
-        Assert.Null(BacklogMcpTools.Tracker.FeatureKey);
+        Assert.All(BacklogMcpTools.Tracker, group => Assert.Null(group.FeatureKey));
 
         var features = new FakeAppFeatureSettings([.. BacklogMcpTools.Groups.Select(group => group.FeatureKey).OfType<string>().Distinct(StringComparer.Ordinal)]);
         foreach (var key in BacklogMcpTools.Groups.Select(group => group.FeatureKey).OfType<string>().Distinct(StringComparer.Ordinal))
@@ -796,7 +796,7 @@ public class BacklogMcpToolsTests
             features.SetEnabled(key, enabled: false);
         }
 
-        Assert.All(BacklogMcpTools.Tracker.ToolNames, name => Assert.True(BacklogMcpTools.IsExposed(name, features)));
+        Assert.All(BacklogMcpTools.TrackerToolNames, name => Assert.True(BacklogMcpTools.IsExposed(name, features)));
     }
 
     /// <summary>No tool restores directly (local ADR 0086 §10): no served tool class is handed

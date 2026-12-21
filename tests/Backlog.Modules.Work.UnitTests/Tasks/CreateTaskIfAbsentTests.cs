@@ -1,7 +1,6 @@
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
-using Backlog.Modules.Work.Tasks.Features.CreateTaskIfAbsent;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -96,8 +95,8 @@ public sealed class CreateTaskIfAbsentTests
         var store = new InMemoryTaskRepository();
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 3, 14, 9, 26, 0, TimeSpan.Zero));
 
-        var result = await new CreateTaskIfAbsentCommandHandler(store, new FakeRepositoryDirectory(), clock)
-            .Handle(new CreateTaskIfAbsentCommand(Id, "# Harvest Techorama Belgium\n`task` `!in-progress`\n", 0), TestContext.Current.CancellationToken);
+        var result = await new CreateTaskIfAbsent.Handler(store, new FakeRepositoryDirectory(), clock)
+            .Handle(new CreateTaskIfAbsent.Command(Id, "# Harvest Techorama Belgium\n`task` `!in-progress`\n", 0), TestContext.Current.CancellationToken);
 
         Assert.True(Assert.IsType<Ok<bool>>(result.Value).Value);
         var created = store.Entries[Id];
@@ -109,6 +108,6 @@ public sealed class CreateTaskIfAbsentTests
         new(Id, title, string.Empty, EntryType.Task, EntryStatus.Draft, Priority.Medium, null, null, null, DateTimeOffset.UtcNow);
 
     private static Task<Result<bool>> Handle(InMemoryTaskRepository store, string rawText, int order = 0) =>
-        new CreateTaskIfAbsentCommandHandler(store, new FakeRepositoryDirectory())
-            .Handle(new CreateTaskIfAbsentCommand(Id, rawText, order), TestContext.Current.CancellationToken);
+        new CreateTaskIfAbsent.Handler(store, new FakeRepositoryDirectory())
+            .Handle(new CreateTaskIfAbsent.Command(Id, rawText, order), TestContext.Current.CancellationToken);
 }

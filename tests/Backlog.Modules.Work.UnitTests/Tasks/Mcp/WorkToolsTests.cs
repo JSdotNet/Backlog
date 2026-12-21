@@ -34,7 +34,7 @@ public class WorkToolsTests
             Entries.Entry("Somewhere else", order: 0, repoIds: ["JSdotNet/Other"]),
             Entries.Entry("Unfiled", order: 0));
 
-        var tools = new WorkTools(entries, new FakeRepositoryDirectory([Backlog, Other]));
+        var tools = new WorkToolCalls(entries, new FakeRepositoryDirectory([Backlog, Other]));
 
         var answer = await tools.ListEntriesAsync("JSdotNet/Backlog", TestContext.Current.CancellationToken);
 
@@ -54,7 +54,7 @@ public class WorkToolsTests
             Entries.Entry("First", order: 10, repoIds: ["JSdotNet/Backlog"]),
             Entries.Entry("Second", order: 20, repoIds: ["JSdotNet/Backlog"]));
 
-        var tools = new WorkTools(entries, new FakeRepositoryDirectory([Backlog]));
+        var tools = new WorkToolCalls(entries, new FakeRepositoryDirectory([Backlog]));
 
         var answer = await tools.ListEntriesAsync("JSdotNet/Backlog", TestContext.Current.CancellationToken);
 
@@ -70,7 +70,7 @@ public class WorkToolsTests
     public async Task An_unknown_repository_is_an_error_naming_it_and_never_a_registration()
     {
         var directory = new FakeRepositoryDirectory([Backlog]);
-        var tools = new WorkTools(new FakeTaskItems(), directory);
+        var tools = new WorkToolCalls(new FakeTaskItems(), directory);
 
         var failure = await Assert.ThrowsAsync<McpException>(() =>
             tools.ListEntriesAsync("JSdotNet/Nowhere", TestContext.Current.CancellationToken));
@@ -96,7 +96,7 @@ public class WorkToolsTests
             Entries.Entry("Another plan", order: 0, importPlanId: "+dashboard-headers"),
             Entries.Entry("Typed by hand", order: 0));
 
-        var tools = new WorkTools(entries, new FakeRepositoryDirectory([Backlog]));
+        var tools = new WorkToolCalls(entries, new FakeRepositoryDirectory([Backlog]));
 
         var answer = await tools.GetPlanItemsAsync("+backlog-mcp-server", TestContext.Current.CancellationToken);
 
@@ -122,7 +122,7 @@ public class WorkToolsTests
             Entries.Entry("Tag in another case", order: 4, tags: ["+Backlog-MCP-Server"]),
             Entries.Entry("Tag without sigil", order: 5, tags: ["backlog-mcp-server"]));
 
-        var tools = new WorkTools(entries, new FakeRepositoryDirectory([Backlog]));
+        var tools = new WorkToolCalls(entries, new FakeRepositoryDirectory([Backlog]));
 
         var answer = await tools.GetPlanItemsAsync("+backlog-mcp-server", TestContext.Current.CancellationToken);
 
@@ -137,7 +137,7 @@ public class WorkToolsTests
     {
         var entries = new FakeTaskItems(Entries.Entry("In the plan", importPlanId: "+backlog-mcp-server"));
 
-        var tools = new WorkTools(entries, new FakeRepositoryDirectory([Backlog]));
+        var tools = new WorkToolCalls(entries, new FakeRepositoryDirectory([Backlog]));
 
         var answer = await tools.GetPlanItemsAsync("+Backlog-MCP-Server", TestContext.Current.CancellationToken);
 
@@ -156,7 +156,7 @@ public class WorkToolsTests
             status: Modules.Work.Contracts.Tasks.EntryStatus.InProgress,
             priority: Modules.Work.Contracts.Tasks.Priority.Critical));
 
-        var tools = new WorkTools(entries, new FakeRepositoryDirectory([Backlog]));
+        var tools = new WorkToolCalls(entries, new FakeRepositoryDirectory([Backlog]));
 
         var answer = await tools.ListEntriesAsync("JSdotNet/Backlog", TestContext.Current.CancellationToken);
 

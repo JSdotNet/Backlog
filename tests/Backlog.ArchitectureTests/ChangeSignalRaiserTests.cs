@@ -82,15 +82,16 @@ public sealed partial class ChangeSignalRaiserTests
             .SelectMany(project => Repository.SourceFilesUnder(project.Directory!, ".cs"))
             .Concat(Repository.FoldedAdapterSourceFiles());
 
-    /// <summary>The folder form reaches the folded adapters: Work's task store and its tool classes are scanned,
-    /// and the module's own raisers are not.</summary>
+    /// <summary>The folder form reaches the folded adapters: Work's task store and the use-case files that hold
+    /// its tools are scanned, and the module's own raisers and a use case with no tool are not.</summary>
     [Fact]
     public void The_scan_reads_a_folded_modules_adapter_folders_and_not_its_raisers()
     {
         var scanned = AdaptersSourceFiles().Select(Repository.RelativePath).ToList();
 
         Assert.Contains("src/Modules/Work/Backlog.Modules.Work/Tasks/Storage/RootedSqliteTaskRepository.cs", scanned);
-        Assert.Contains("src/Modules/Work/Backlog.Modules.Work/Tasks/Mcp/TrackerTools.cs", scanned);
+        Assert.Contains("src/Modules/Work/Backlog.Modules.Work/Tasks/TransitionItem.cs", scanned);
+        Assert.DoesNotContain("src/Modules/Work/Backlog.Modules.Work/Tasks/ChangeTaskStatus.cs", scanned);
         Assert.Contains("src/Modules/Work/Backlog.Modules.Work/Sync/TaskReplication.cs", scanned);
         Assert.DoesNotContain("src/Modules/Work/Backlog.Modules.Work/Tasks/Services/SignalledTaskRepository.cs", scanned);
         Assert.DoesNotContain("src/Modules/Work/Backlog.Modules.Work/Goals/Services/ImpedimentChanges.cs", scanned);

@@ -2,7 +2,7 @@ using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Domain;
-using Backlog.Modules.Work.Tasks.Features.SetTaskDue;
+using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Services;
 
 namespace Backlog.Modules.Work.UnitTests.Tasks;
@@ -93,8 +93,8 @@ public sealed class SetTaskDueTests
     }
 
     private static Task<Result<TaskItemDto>> Handle(InMemoryTaskRepository store, Guid id, DateOnly? dueOn) =>
-        new SetTaskDueCommandHandler(store)
-            .Handle(new SetTaskDueCommand(id, dueOn), TestContext.Current.CancellationToken);
+        new SetTaskDue.Handler(store)
+            .Handle(new SetTaskDue.Command(id, dueOn), TestContext.Current.CancellationToken);
 
     /// <summary>Record equality compares the list members by reference, so the lists are
     /// compared by their items here.</summary>

@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
-using Backlog.Modules.Work.Tasks.Features.RecordTaskUsage;
+using Backlog.Modules.Work.Tasks;
 using Backlog.SharedKernel.Changes;
 using Microsoft.Data.Sqlite;
 using Backlog.Modules.Work.Plans.Storage;
@@ -177,8 +177,8 @@ public sealed class SqliteRevisionsTests : IDisposable
 
         using (ChangeContext.Begin(ChangeActor.Agent, "copying"))
         {
-            await new RecordTaskUsageCommandHandler(repository)
-                .Handle(new RecordTaskUsageCommand(task.Id, "copied"), Token);
+            await new RecordTaskUsage.Handler(repository)
+                .Handle(new RecordTaskUsage.Command(task.Id, "copied"), Token);
         }
 
         Assert.Single(await ReadAsync(repository.DatabasePath));

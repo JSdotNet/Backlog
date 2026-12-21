@@ -2,7 +2,6 @@
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks.Domain;
-using Backlog.Modules.Work.Tasks.Features.ImportPlan;
 
 namespace Backlog.Modules.Work.UnitTests.Tasks;
 
@@ -14,7 +13,7 @@ namespace Backlog.Modules.Work.UnitTests.Tasks;
 /// not-yet-started entries cleared before the version being brought in is
 /// written, work already under way matched by
 /// <c>(import_plan_id, import_item_id)</c> and kept.
-/// These tests drive <see cref="ImportPlanCommandHandler"/> directly against an
+/// These tests drive <see cref="ImportPlan.Handler"/> directly against an
 /// in-memory repository, the same style <c>RecurringTaskTests</c> uses.
 /// </summary>
 public sealed class ImportPlanTests
@@ -787,11 +786,11 @@ public sealed class ImportPlanTests
     {
         var store = new InMemoryTaskRepository();
 
-        var result = await new ImportPlanCommandHandler(store, new FakeRepositoryDirectory())
-            .Handle(new ImportPlanCommand("\n\n   \n"), TestContext.Current.CancellationToken);
+        var result = await new ImportPlan.Handler(store, new FakeRepositoryDirectory())
+            .Handle(new ImportPlan.Command("\n\n   \n"), TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(ImportPlanCommandHandler.EmptyPlan, error);
+        Assert.Equal(ImportPlan.Handler.EmptyPlan, error);
     }
 
     /// <summary>
@@ -812,10 +811,10 @@ public sealed class ImportPlanTests
             "# First prompt\n`prompt` `#myplan` `id:same` `repo:brand-new`\n\n"
             + "# Second prompt\n`prompt` `#myplan` `id:same` `repo:brand-new`\n";
 
-        var result = await new ImportPlanCommandHandler(store, directory).Handle(new ImportPlanCommand(plan), TestContext.Current.CancellationToken);
+        var result = await new ImportPlan.Handler(store, directory).Handle(new ImportPlan.Command(plan), TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(ImportPlanCommandHandler.DuplicateItemId("same"), error);
+        Assert.Equal(ImportPlan.Handler.DuplicateItemId("same"), error);
         Assert.Contains("same", error.Message, StringComparison.Ordinal);
 
         // Refused before the writing pass, so the plan leaves nothing half-imported.
@@ -844,11 +843,11 @@ public sealed class ImportPlanTests
             "# Renamed once\n`prompt` `#myplan` `id:same`\n\n"
             + "# Renamed twice\n`prompt` `#myplan` `id:same`\n";
 
-        var result = await new ImportPlanCommandHandler(store, new FakeRepositoryDirectory())
-            .Handle(new ImportPlanCommand(plan), TestContext.Current.CancellationToken);
+        var result = await new ImportPlan.Handler(store, new FakeRepositoryDirectory())
+            .Handle(new ImportPlan.Command(plan), TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(ImportPlanCommandHandler.DuplicateItemId("same"), error);
+        Assert.Equal(ImportPlan.Handler.DuplicateItemId("same"), error);
         Assert.Equal(before, Assert.Single(store.Entries).Value.Title);
     }
 
@@ -1031,8 +1030,8 @@ public sealed class ImportPlanTests
         var store = new InMemoryTaskRepository();
         var directory = new FakeRepositoryDirectory { FailsWith = "The registry could not be written." };
 
-        var result = await new ImportPlanCommandHandler(store, directory)
-            .Handle(new ImportPlanCommand("# Only prompt\n`prompt` `repo:newcomer`\n"), TestContext.Current.CancellationToken);
+        var result = await new ImportPlan.Handler(store, directory)
+            .Handle(new ImportPlan.Command("# Only prompt\n`prompt` `repo:newcomer`\n"), TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("The registry could not be written.", error.Message);
@@ -1056,9 +1055,9 @@ public sealed class ImportPlanTests
         store.Writes = 0;
 
         directory.FailsWith = "The registry could not be written.";
-        var result = await new ImportPlanCommandHandler(store, directory)
+        var result = await new ImportPlan.Handler(store, directory)
             .Handle(
-                new ImportPlanCommand("# First prompt, revised\n`prompt` `#myplan` `id:first` `repo:newcomer`\n"),
+                new ImportPlan.Command("# First prompt, revised\n`prompt` `#myplan` `id:first` `repo:newcomer`\n"),
                 TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
@@ -1132,8 +1131,8 @@ public sealed class ImportPlanTests
         FakeRepositoryDirectory? directory = null,
         IReadOnlyDictionary<string, string>? repoMatches = null)
     {
-        var handler = new ImportPlanCommandHandler(store, directory ?? new FakeRepositoryDirectory());
-        var result = await handler.Handle(new ImportPlanCommand(rawText, defaultRepo, repoMatches));
+        var handler = new ImportPlan.Handler(store, directory ?? new FakeRepositoryDirectory());
+        var result = await handler.Handle(new ImportPlan.Command(rawText, defaultRepo, repoMatches));
 
         var ok = Assert.IsType<Ok<ImportPlanResultDto>>(result.Value);
         return ok.Value;

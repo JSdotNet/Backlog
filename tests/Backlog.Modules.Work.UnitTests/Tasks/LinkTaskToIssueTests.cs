@@ -1,7 +1,7 @@
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks.Domain;
-using Backlog.Modules.Work.Tasks.Features.LinkTaskToIssue;
+using Backlog.Modules.Work.Tasks;
 
 namespace Backlog.Modules.Work.UnitTests.Tasks;
 
@@ -31,8 +31,8 @@ public class LinkTaskToIssueTests
         entry.SetRepoIds(["JSdotNet/Backlog", "JSdotNet/Docs"]);
         await store.SaveAsync(entry, TestContext.Current.CancellationToken);
 
-        var result = await new LinkTaskToIssueCommandHandler(store)
-            .Handle(new LinkTaskToIssueCommand(entry.Id, "JSdotNet/Docs", "42", "issue"), TestContext.Current.CancellationToken);
+        var result = await new LinkTaskToIssue.Handler(store)
+            .Handle(new LinkTaskToIssue.Command(entry.Id, "JSdotNet/Docs", "42", "issue"), TestContext.Current.CancellationToken);
 
         var ok = Assert.IsType<Ok<TaskItemDto>>(result.Value);
         Assert.Equal(["JSdotNet/Backlog", "JSdotNet/Docs"], ok.Value.RepoIds!);
@@ -49,8 +49,8 @@ public class LinkTaskToIssueTests
         entry.SetRepoIds(["JSdotNet/Backlog"]);
         await store.SaveAsync(entry, TestContext.Current.CancellationToken);
 
-        var result = await new LinkTaskToIssueCommandHandler(store)
-            .Handle(new LinkTaskToIssueCommand(entry.Id, "JSdotNet/Docs", "42", "issue"), TestContext.Current.CancellationToken);
+        var result = await new LinkTaskToIssue.Handler(store)
+            .Handle(new LinkTaskToIssue.Command(entry.Id, "JSdotNet/Docs", "42", "issue"), TestContext.Current.CancellationToken);
 
         var ok = Assert.IsType<Ok<TaskItemDto>>(result.Value);
         Assert.Equal(["JSdotNet/Backlog", "JSdotNet/Docs"], ok.Value.RepoIds!);
@@ -66,8 +66,8 @@ public class LinkTaskToIssueTests
         entry.SetRepoIds(["JSdotNet/Backlog"]);
         await store.SaveAsync(entry, TestContext.Current.CancellationToken);
 
-        var result = await new LinkTaskToIssueCommandHandler(store)
-            .Handle(new LinkTaskToIssueCommand(entry.Id, "jsdotnet/backlog", "42", "issue"), TestContext.Current.CancellationToken);
+        var result = await new LinkTaskToIssue.Handler(store)
+            .Handle(new LinkTaskToIssue.Command(entry.Id, "jsdotnet/backlog", "42", "issue"), TestContext.Current.CancellationToken);
 
         var ok = Assert.IsType<Ok<TaskItemDto>>(result.Value);
         Assert.Equal(["JSdotNet/Backlog"], ok.Value.RepoIds!);

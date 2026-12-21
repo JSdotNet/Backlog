@@ -347,7 +347,7 @@ public sealed class SessionRequestActionsTests : IDisposable
         await store.ClaimAsync(request.Id, "manager", Ct);
         await store.ReportStartedAsync(request.Id, "manager", "session-1", Ct);
         var entries = new Backlog.Modules.Work.UnitTests.Tasks.Mcp.FakeTaskItems(Backlog.Modules.Work.UnitTests.Tasks.Mcp.Entries.Entry("Fix the parser", id: entryId));
-        var tools = new Backlog.Modules.Work.Tasks.Mcp.TrackerTools(
+        var tools = new Backlog.Modules.Work.UnitTests.Tasks.Mcp.TrackerToolCalls(
             entries,
             new FakeRepositoryDirectory([new TasksRepositoryRef("backlog", "JSdotNet", "Backlog")]),
             new Backlog.Modules.Work.UnitTests.Tasks.Mcp.FakeDevbookReferenceResolver(),

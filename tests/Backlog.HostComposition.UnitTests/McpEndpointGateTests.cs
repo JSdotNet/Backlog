@@ -381,7 +381,7 @@ public class McpEndpointGateTests
         // The endpoint is answering and the other areas are listed: the eight are
         // missing because the switch says so, not because nothing was published.
         Assert.All(
-            WorkMcpTools.Tracker.ToolNames,
+            WorkMcpTools.TrackerToolNames,
             tool => Assert.Contains($"\"{tool}\"", body, StringComparison.Ordinal));
     }
 
@@ -417,7 +417,7 @@ public class McpEndpointGateTests
             tool => Assert.DoesNotContain($"\"{tool}\"", body, StringComparison.Ordinal));
 
         Assert.All(
-            SessionsMcpTools.Sessions.ToolNames.Concat(WorkMcpTools.Tracker.ToolNames),
+            SessionsMcpTools.Sessions.ToolNames.Concat(WorkMcpTools.TrackerToolNames),
             tool => Assert.Contains($"\"{tool}\"", body, StringComparison.Ordinal));
     }
 
@@ -525,7 +525,7 @@ public class McpEndpointGateTests
         var body = await ListToolsAsync(client);
 
         Assert.Equal(sessions, body.Contains($"\"{SessionsMcpTools.Schedules.ToolNames.Single()}\"", StringComparison.Ordinal));
-        Assert.All(WorkMcpTools.Tracker.ToolNames, tool => Assert.Contains($"\"{tool}\"", body, StringComparison.Ordinal));
+        Assert.All(WorkMcpTools.TrackerToolNames, tool => Assert.Contains($"\"{tool}\"", body, StringComparison.Ordinal));
     }
 
     /// <summary>The harness maps the report route too, recording a report while
@@ -762,7 +762,7 @@ public class McpEndpointGateTests
         // Then the events tool is missing and the tracker's tools are all there
         Assert.DoesNotContain($"\"{AddKnowledgeEvent}\"", body, StringComparison.Ordinal);
         Assert.All(
-            WorkMcpTools.Tracker.ToolNames,
+            WorkMcpTools.TrackerToolNames,
             tool => Assert.Contains($"\"{tool}\"", body, StringComparison.Ordinal));
     }
 
