@@ -1,18 +1,17 @@
-using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.SharedKernel;
 
 using JSdotNet.Domain.Rules;
 
-namespace Backlog.Modules.DevPc.Adapters.FileSystem;
+namespace Backlog.Modules.Sessions.Adapters.FileSystem;
 
 /// <summary>
 /// The machines this installation knows: this device, and every machine that has
 /// sent this one a session record (local ADR 0073 §7).
 /// </summary>
 /// <remarks>
-/// Rule: .devbook/domain/dev-pc-management/domain.invariants.md#invariant-a-machine-is-known-by-its-device-identity.
-/// Here, not in the module, as it joins the kernel's device identity to Sessions' records. The rest
+/// Rule: .devbook/domain/sessions/domain.invariants.md#invariant-a-machine-is-known-by-its-device-identity.
+/// In the adapters, not the module, as it joins the kernel's device identity to Sessions' records. The rest
 /// follow by name, then id, so the list does not reorder as sessions arrive.
 /// </remarks>
 public sealed class SessionMachineRegistry(IDeviceIdentitySource identity, IAgentSessionSource? sessions)
@@ -22,13 +21,13 @@ public sealed class SessionMachineRegistry(IDeviceIdentitySource identity, IAgen
     /// A machine is known by its device identity, never its name: a session record adds a
     /// machine only when its environment id is a <see cref="MachineId"/> the list does not
     /// hold yet, this device's included
-    /// (<c>.devbook/domain/dev-pc-management/domain.invariants.md#machine-registry</c>,
+    /// (<c>.devbook/domain/sessions/domain.invariants.md#machine-registry</c>,
     /// local ADR 0079). The Machine Registry has no aggregate class, so the rule sits here,
     /// where <see cref="GetMachinesAsync"/> enforces it.
     /// </summary>
     public static readonly Guard<(string? EnvironmentId, IReadOnlySet<MachineId> Listed)> MachineIsKnownByItsDeviceIdentity =
         Rule.Guard<(string? EnvironmentId, IReadOnlySet<MachineId> Listed)>(
-            "dev-pc-management.machine-registry.machine-is-known-by-its-device-identity",
+            "sessions.machine-registry.machine-is-known-by-its-device-identity",
             record => MachineId.TryParse(record.EnvironmentId, out var id) && !record.Listed.Contains(id),
             record => $"'{record.EnvironmentId}' is no device identity, or names a machine already listed.");
 

@@ -1,9 +1,9 @@
-namespace Backlog.Modules.DevPc.Abstractions;
+namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
-/// This machine's own MCP server (local ADR 0012 §1), as far as a catalog row and the Settings
-/// screen's MCP server page need to know it. A catalog row registers from <see cref="Port"/> and
-/// notes <see cref="Unavailable"/>; the rest is the Settings page's.
+/// This machine's own MCP server (local ADR 0012 §1), as far as the Settings screen's MCP server
+/// page needs to know it: Backlog's registration in every Claude folder is written from
+/// <see cref="Port"/> and <see cref="HeadersHelper"/> (local ADR 0103).
 /// </summary>
 /// <remarks>A port because the worker lives in the desktop head, which no test project references.
 /// The worker builds <see cref="Endpoint"/> with the helper a registration is written with, so the
@@ -17,7 +17,7 @@ public interface IMcpEndpointSource
 
     /// <summary>Why nothing is listening, in the words the worker already has for it — a
     /// port somebody else holds, most often — or nothing when there is nothing
-    /// wrong. A sentence rather than a flag, because the row shows it and the
+    /// wrong. A sentence rather than a flag, because the page shows it and the
     /// operator is the one who has to act on it.</summary>
     string? Unavailable { get; }
 
@@ -53,25 +53,20 @@ public interface IMcpEndpointSource
     void Retry();
 
     /// <summary>
-    /// What a <c>${BACKLOG_MCP_TOKEN}</c> placeholder is filled with: the
-    /// <c>BACKLOG_MCP_TOKEN</c> escape hatch's token where a debug setting switched it on
-    /// (local ADR 0058, Phase 1), else <see langword="null"/> — and null leaves the
-    /// placeholder unresolved, so the row reports it rather than registering a token the
-    /// listener refuses. Nothing is minted: since the shared token was retired a
-    /// registration names a grant, which the MCP server's own Settings page makes.
+    /// The <c>BACKLOG_MCP_TOKEN</c> escape hatch's token where a debug setting switched it on
+    /// (local ADR 0058, Phase 1), else <see langword="null"/>. Nothing is minted: since the
+    /// shared token was retired a registration names a grant, which the MCP server's own
+    /// Settings page makes.
     /// </summary>
-    /// <remarks>A method rather than a property, because it is the moment a registration
-    /// asks for a secret — see the two resolvers on <see cref="McpPlaceholders"/>.</remarks>
+    /// <remarks>A method rather than a property, because it is the moment a caller asks for a
+    /// secret.</remarks>
     string? EnsureToken();
 
     /// <summary>
-    /// What a <c>${BACKLOG_MCP_HEADERS_HELPER}</c> placeholder is filled with: the command that
-    /// runs the app's installed headers helper for its "Backlog delivery" grant — node on the
-    /// helper's absolute path, then <c>--grant &lt;id&gt;</c> (local ADR 0058 §3) — or
-    /// <see langword="null"/> while the app has recorded no such grant, which leaves the
-    /// placeholder unresolved and the row reporting it. A grant id is a label, not a secret, and
-    /// the catalog never sees one: it carries the placeholder, and this answers it on the machine
-    /// that registers.
+    /// The command a registration's <c>headersHelper</c> is written with: node on the app's
+    /// installed headers helper's absolute path, then <c>--grant &lt;id&gt;</c> for its
+    /// "Backlog delivery" grant (local ADR 0058 §3) — or <see langword="null"/> while the app
+    /// has recorded no such grant. A grant id is a label, not a secret.
     /// </summary>
     string? HeadersHelper => null;
 

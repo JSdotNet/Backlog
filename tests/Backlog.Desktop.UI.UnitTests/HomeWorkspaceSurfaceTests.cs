@@ -678,7 +678,7 @@ public sealed class HomeWorkspaceSurfaceTests
             """{ "plugins": [], "mcpServers": [] }""");
 
         return DevToolService.CatalogOnly(
-            TasksTestHost.TaskStoreFor(new WorkspaceSettingsStore(root, Path.Combine(root, "settings.json"))),
+            Path.Combine(root, ".tools", DevToolConfigurationPaths.CatalogFileName),
             TestMachine.DevPc);
     }
 

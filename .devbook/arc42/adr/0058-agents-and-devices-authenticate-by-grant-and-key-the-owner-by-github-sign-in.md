@@ -1,7 +1,7 @@
 # ADR 0058: Agents and devices authenticate by grant and key, the owner by GitHub sign-in
 
 ```meta
-date: 2026-12-19
+date: 2026-12-21
 related: [".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/adr/guidelines/0012-authentication-external-identity-providers.md", ".devbook/arc42/adr/guidelines/0013-authorization-zero-trust.md", ".devbook/arc42/adr/guidelines/0017-http-error-contract-and-problem-details.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md", ".devbook/design/settings-pages.md"]
 c4: [backlog.desktop, backlog.cloud]
 c4-touches: [backlog.mobile, github, claude]
@@ -179,7 +179,7 @@ exchange before that reply is deleted, and the next cycle reads it again (ADR 00
 A **grant** is one registration: Claude Code at user scope, this repository's
 `.mcp.json`, Copilot, the telemetry exporter or the question hook. The desktop app
 keeps the grants. A registration carries only the grant's id, never a secret, so a
-registration Dev PC copies between machines grants nothing.
+registration copied to another machine grants nothing.
 
 ```mermaid
 sequenceDiagram
@@ -263,9 +263,10 @@ repository in the grant store, and the listener reads the name there, never from
 lists the tools it reaches. A repository registered later gets its grant on the next start, and
 a revoked one is never made again.
 
-The Dev PC `backlog` row carries `${BACKLOG_MCP_HEADERS_HELPER}`, not a token. When the
-row registers, the desktop app fills it with the installed headers helper and `--grant`
-with the delivery grant's id. That id is all the Tools pane reads of a grant. The rewrite
+Backlog's own registration at user scope, which Settings › MCP server writes, carries a
+`headersHelper` and never a token: the installed helper and `--grant` with the delivery
+grant's id. Without a delivery grant the page refuses to register, because every call would
+get a 401. The tools pane reads nothing of a grant. The rewrite
 of Claude Code's files reads each file again before an atomic replace, so a write Claude
 Code makes in between is kept.
 
@@ -624,6 +625,7 @@ signing key into Key Vault under a managed identity, with a planned rotation.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | §3: Settings › MCP server writes Backlog's user-scope registration, with the headers helper for the delivery grant, into this person's Claude folder and each herdr account folder it lists. It refuses without a delivery grant. The Dev PC tool list holds no `backlog` row and no `${BACKLOG_MCP_*}` placeholder is filled there. | Plan `dev-pcs-app`, entry `cut-ties` (local ADR 0103 §9): Backlog's registration stays in Backlog, and Dev PCs reads no grant. |
 | 2026-12-19 | §3, §4 and §7: each repository's project manager has a grant of its own, bound to that repository, with a fixed tool list and no `start_session`. It may answer its sessions' questions and decide their gates. The `sessions:dispatch` row no longer names the project manager. | Local ADR 0080 §2 gives it that grant, built in plan `orchestrator-pm-roles` entries 2, 3 and 17, and this record still had it calling under the Manager grant. The plan's final check found the gap. |
 | 2026-12-14 | §4: reading a decision's or debt's workflow state, `devbook_get_state`, is on the Herdr mods grant's fixed list of reads. It stays `devbook:read` and reads only; setting a state is not on the list. | The herdr Devbook tab's ADR view draws a record's status track from its workflow state. PR #2466 added the tool to the grant without a row; plan `herdr-devbook-tab` entry 20 records it. |
 | 2026-12-08 | §4: `clear_notifications`, which settles the owner desktop's open notifications older than a cutoff on the person's request, is placed under `work:admin` as a bulk change, so §6's Windows Hello asks on every call. No scope is added. | An agent could not clean up older notifications for the person. Flow-code run `run-mxf3m052-z86q7l`. |

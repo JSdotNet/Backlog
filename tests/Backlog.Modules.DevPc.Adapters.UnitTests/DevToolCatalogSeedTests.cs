@@ -49,7 +49,8 @@ public sealed class DevToolCatalogSeedTests : IDisposable
           "numStartups": 12,
           "mcpServers": {
             "aspire": { "type": "stdio", "command": "aspire", "args": [ "agent", "mcp" ] },
-            "backlog": { "type": "http", "url": "http://127.0.0.1:5000/mcp", "headersHelper": "backlog-token" }
+            "backlog": { "type": "http", "url": "http://127.0.0.1:5000/mcp", "headersHelper": "backlog-token" },
+            "tracker": { "type": "http", "url": "https://mcp.example.com/mcp", "headersHelper": "tracker-token" }
           }
         }
         """;
@@ -136,10 +137,10 @@ public sealed class DevToolCatalogSeedTests : IDisposable
         Assert.Equal(["agent", "mcp"], aspire["args"]!.AsArray().Select(a => (string?)a));
         Assert.Equal(["claude", "claude-desktop"], aspire["hosts"]!.AsArray().Select(h => (string?)h));
 
-        var backlog = Server(seed, "backlog");
-        Assert.Equal("http", (string?)backlog["type"]);
-        Assert.Equal("http://127.0.0.1:5000/mcp", (string?)backlog["url"]);
-        Assert.Equal(["claude"], backlog["hosts"]!.AsArray().Select(h => (string?)h));
+        var tracker = Server(seed, "tracker");
+        Assert.Equal("http", (string?)tracker["type"]);
+        Assert.Equal("https://mcp.example.com/mcp", (string?)tracker["url"]);
+        Assert.Equal(["claude"], tracker["hosts"]!.AsArray().Select(h => (string?)h));
 
         Assert.Equal(["claude-desktop"], Server(seed, "files")["hosts"]!.AsArray().Select(h => (string?)h));
         Assert.Equal(3, seed.McpServers);
@@ -152,8 +153,23 @@ public sealed class DevToolCatalogSeedTests : IDisposable
         var written = seed.Catalog.ToJsonString();
 
         Assert.DoesNotContain("secret-value", written, StringComparison.Ordinal);
-        Assert.DoesNotContain("backlog-token", written, StringComparison.Ordinal);
-        Assert.Contains(seed.Notes, note => note.Contains("backlog, files", StringComparison.Ordinal));
+        Assert.DoesNotContain("tracker-token", written, StringComparison.Ordinal);
+        Assert.Contains(seed.Notes, note => note.Contains("files, tracker", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// Backlog's own server is registered from Backlog's Settings, never from the tool list
+    /// (local ADR 0103): a machine that has it registered seeds a list without it, and the
+    /// seed says where it went.
+    /// </summary>
+    [Fact]
+    public void Backlogs_own_server_is_left_out_and_said_to_be_registered_from_settings()
+    {
+        var seed = Seed();
+
+        Assert.DoesNotContain(seed.Catalog["mcpServers"]!.AsArray(), server => (string?)server!["name"] == "backlog");
+        Assert.DoesNotContain("127.0.0.1:5000", seed.Catalog.ToJsonString(), StringComparison.Ordinal);
+        Assert.Contains(seed.Notes, note => note.Contains("backlog is registered from Backlog's Settings", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -266,8 +282,8 @@ public sealed class DevToolCatalogSeedTests : IDisposable
         var servers = DevToolConfiguration.ReadMcpServers(config.Root).ToDictionary(s => s.Id);
         Assert.Equal(DevToolMcpMechanism.Command, servers["aspire"].Mechanism);
         Assert.Equal(DevToolHosts.Claude | DevToolHosts.ClaudeDesktop, servers["aspire"].Hosts);
-        Assert.Equal(DevToolMcpMechanism.Http, servers["backlog"].Mechanism);
-        Assert.Equal(DevToolHosts.Claude, servers["backlog"].Hosts);
+        Assert.Equal(DevToolMcpMechanism.Http, servers["tracker"].Mechanism);
+        Assert.Equal(DevToolHosts.Claude, servers["tracker"].Hosts);
         Assert.Equal(DevToolHosts.ClaudeDesktop, servers["files"].Hosts);
 
         var architecture = config.Root["plugins"]!.AsArray().Single(p => (string?)p!["name"] == "architecture");
@@ -317,7 +333,7 @@ public sealed class DevToolCatalogSeedTests : IDisposable
         Write(manifests.ClaudeDesktopConfigCandidates[0], ClaudeDesktopConfig);
 
         var paths = DevToolConfigurationPaths.FromStorageRoot(Path.Combine(home, "repo"), TestMachine.DevPc);
-        var service = new DevToolService(configPath: paths.CatalogPath) { HostManifestPaths = manifests, Machine = TestMachine.DevPc };
+        var service = new DevToolService(configPath: paths.CatalogPath) { HostManifestPaths = manifests, Pc = TestMachine.DevPc };
 
         return (service, paths, home);
     }

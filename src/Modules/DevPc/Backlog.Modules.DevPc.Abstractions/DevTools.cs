@@ -926,19 +926,19 @@ public sealed record DevToolConfigurationPaths(string CatalogPath, string PcConf
 
     /// <summary>
     /// Where this machine's choices were kept before its folder was keyed by
-    /// <see cref="Machine"/> (local ADR 0073 §7): the folder named after the machine's
+    /// <see cref="PcFolder.Key"/> (local ADR 0073 §7): the folder named after the machine's
     /// normalised name. Set only on paths keyed by a machine, and only where the two
     /// folders differ; <see cref="DevToolConfiguration.AdoptLegacyPcFolder"/> reads it.
     /// </summary>
     public string? LegacyPcConfigPath { get; init; }
 
     /// <summary>
-    /// The default paths with the per-PC folder keyed by <paramref name="machine"/>'s
-    /// id rather than its name (local ADR 0073 §7), so a rename keeps the machine's
-    /// choices and two machines sharing a name keep their own.
+    /// The default paths with the per-PC folder keyed by <paramref name="pc"/>'s
+    /// key rather than its name (local ADR 0073 §7), so a rename keeps the PC's
+    /// choices and two PCs sharing a name keep their own.
     /// </summary>
-    public static DevToolConfigurationPaths CreateDefault(Machine machine, string? startPath = null, string? storageRootDirectory = null) =>
-        FromStorageRoot(DefaultStorageRoot(startPath, storageRootDirectory), machine);
+    public static DevToolConfigurationPaths CreateDefault(PcFolder pc, string? startPath = null, string? storageRootDirectory = null) =>
+        FromStorageRoot(DefaultStorageRoot(startPath, storageRootDirectory), pc);
 
     private static string DefaultStorageRoot(string? startPath, string? storageRootDirectory)
     {
@@ -952,30 +952,39 @@ public sealed record DevToolConfigurationPaths(string CatalogPath, string PcConf
             ?? DefaultRepositoryRoot;
     }
 
-    /// <inheritdoc cref="CreateDefault(Machine, string?, string?)" />
-    public static DevToolConfigurationPaths FromStorageRoot(string storageRoot, Machine machine)
+    /// <inheritdoc cref="CreateDefault(PcFolder, string?, string?)" />
+    public static DevToolConfigurationPaths FromStorageRoot(string storageRoot, PcFolder pc)
     {
         var toolFolder = Path.Combine(Environment.ExpandEnvironmentVariables(storageRoot), ToolFolderName);
-        return KeyedBy(machine, Path.Combine(toolFolder, CatalogFileName), toolFolder);
+        return KeyedBy(pc, Path.Combine(toolFolder, CatalogFileName), toolFolder);
     }
 
-    /// <inheritdoc cref="CreateDefault(Machine, string?, string?)" />
-    public static DevToolConfigurationPaths FromCatalogPath(string catalogPath, Machine machine)
+    /// <summary>The shared tool list under <paramref name="storageRoot"/>:
+    /// <c>.tools\ai-tools.json</c>, the path a host hands the adapter.</summary>
+    public static string CatalogPathUnder(string storageRoot)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(storageRoot);
+
+        return Path.Combine(storageRoot, ToolFolderName, CatalogFileName);
+    }
+
+    /// <inheritdoc cref="CreateDefault(PcFolder, string?, string?)" />
+    public static DevToolConfigurationPaths FromCatalogPath(string catalogPath, PcFolder pc)
     {
         var expandedCatalog = Environment.ExpandEnvironmentVariables(catalogPath);
-        return KeyedBy(machine, expandedCatalog, Path.GetDirectoryName(expandedCatalog) ?? Environment.CurrentDirectory);
+        return KeyedBy(pc, expandedCatalog, Path.GetDirectoryName(expandedCatalog) ?? Environment.CurrentDirectory);
     }
 
     /// <summary>
-    /// The per-PC folder is the machine's id in its <c>D</c> form; the folder its
-    /// normalised name gave is kept as the legacy path for the one-time adoption.
+    /// The per-PC folder is the PC's key; the folder its normalised name gave is kept as
+    /// the legacy path for the one-time adoption.
     /// </summary>
-    private static DevToolConfigurationPaths KeyedBy(Machine machine, string catalogPath, string toolFolder)
+    private static DevToolConfigurationPaths KeyedBy(PcFolder pc, string catalogPath, string toolFolder)
     {
-        ArgumentNullException.ThrowIfNull(machine);
+        ArgumentNullException.ThrowIfNull(pc);
 
-        var pcConfig = Path.Combine(toolFolder, machine.Id.ToString(), CatalogFileName);
-        var legacy = Path.Combine(toolFolder, NormalizeMachineName(machine.Name), CatalogFileName);
+        var pcConfig = Path.Combine(toolFolder, pc.Key, CatalogFileName);
+        var legacy = Path.Combine(toolFolder, NormalizeMachineName(pc.Name), CatalogFileName);
 
         return new DevToolConfigurationPaths(catalogPath, pcConfig)
         {
@@ -991,7 +1000,7 @@ public sealed record DevToolConfigurationPaths(string CatalogPath, string PcConf
 
         while (directory is not null)
         {
-            if (File.Exists(Path.Combine(directory.FullName, ToolFolderName, CatalogFileName)))
+            if (File.Exists(CatalogPathUnder(directory.FullName)))
             {
                 return directory.FullName;
             }
@@ -1027,11 +1036,11 @@ public sealed record DevToolConfigurationDocument(JsonNode Root, bool PcConfigEx
 public static partial class DevToolConfiguration
 {
     /// <summary>
-    /// A machine's choices and last run follow its <see cref="MachineId"/>, so a rename keeps
+    /// A machine's choices and last run follow its <see cref="PcFolder.Key"/>, so a rename keeps
     /// them: the folder named after the machine is copied under the id once, when none
     /// exists there yet (<c>.devbook/domain/dev-pc-management/domain.invariants.md#machine-registry</c>,
     /// local ADR 0079). The effect is that copy, in <see cref="AdoptLegacyPcFolder"/>; the
-    /// Machine Registry has no aggregate class, so the rule sits on the type that enforces it.
+    /// per-PC folder has no aggregate class, so the rule sits on the type that enforces it.
     /// </summary>
     public static readonly Effect PerPcChoicesFollowTheMachine =
         Rule.Effect("dev-pc-management.machine-registry.per-pc-choices-follow-the-machine");

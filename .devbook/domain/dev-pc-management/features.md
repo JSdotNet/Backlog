@@ -23,8 +23,8 @@ machine's:
 A heartbeat tracks whether the machine is online, sleeping or offline, and the
 registration is removed after a period of inactivity.
 
-Not built. The Dev PCs app needs no machine identity, and the machine list moves to
-[Sessions](../sessions/domain.session-log.md#session-log), which session records fill.
+Not built. The Dev PCs app needs no machine identity, and the machine list is
+[Sessions'](../sessions/domain.md#machine-registry), which session records fill.
 
 ## Wake-on-LAN
 

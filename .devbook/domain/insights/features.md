@@ -126,7 +126,7 @@ Read the dashboard as six tabs [in a fixed order](requirements.md#requirement-th
 ```meta
 type: sub-feature
 related: [.devbook/domain/insights/features.md#six-tabs-and-what-each-answers, .devbook/domain/sessions/domain.md#session-history, .devbook/domain/insights/requirements.md#the-header-and-its-controls, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#7-machine]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneHeaderTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InsightsHeadlinesTests, unit:dotnet:Backlog.Modules.Insights.UnitTests.InsightsScopeTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.MachineFilterOptionsTests, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.FileSystem.SessionMachineRegistryTests]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneHeaderTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InsightsHeadlinesTests, unit:dotnet:Backlog.Modules.Insights.UnitTests.InsightsScopeTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.MachineFilterOptionsTests, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.FileSystem.SessionMachineRegistryTests]
 ```
 
 Know at a glance what a tab says: the pane's header names the tab and leads with [one templated sentence](requirements.md#requirement-headlines-and-brief-sentences-come-from-templates) over its figures, such as "41 of 55 points done, 1 behind pace". The repository chips, a Machine select and a Window toggle narrow what the tabs show; [the requirements](requirements.md#the-header-and-its-controls) say where each applies.

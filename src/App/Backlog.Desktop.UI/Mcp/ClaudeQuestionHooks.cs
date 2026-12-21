@@ -1,22 +1,19 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-using Backlog.Modules.DevPc.Abstractions;
 
-namespace Backlog.Modules.DevPc.Adapters;
+namespace Backlog.Desktop.UI.Mcp;
 
 /// <summary>
-/// The question relay's five hooks, installed beside the user-scope <c>backlog</c> MCP server
-/// registration in Claude's <c>settings.json</c> and nowhere else (local ADR 0041 §4).
+/// The question relay's five hooks in a Claude folder's <c>settings.json</c>, the half of
+/// <see cref="BacklogClaudeRegistration"/> that travels with the user-scope <c>backlog</c> server
+/// and nowhere else (local ADR 0041 §4).
 /// </summary>
 /// <remarks>The file is the person's whole Claude configuration, so this edits the document it read
 /// and puts back only the entries whose command runs an <c>ask-backlog.mjs</c> in the entry's mode,
 /// wherever it lives. The build that installs last rewrites them all to its own script.</remarks>
-public static partial class DevToolClaudeQuestionHooks
+public static partial class ClaudeQuestionHooks
 {
-    /// <summary>The Claude server name whose registration carries the hooks.</summary>
-    public const string ServerName = "backlog";
-
     /// <summary>Where the hooks live in <c>settings.json</c>.</summary>
     public const string HooksPropertyName = "hooks";
 
@@ -49,10 +46,6 @@ public static partial class DevToolClaudeQuestionHooks
         new("UserPromptSubmit", null, "prompt", 10),
         new("SessionEnd", null, "end", 10)
     ];
-
-    /// <summary>Whether a Claude server name is the one the hooks travel with.</summary>
-    public static bool IsBacklogServer(string? name) =>
-        string.Equals(name, ServerName, StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// Adds each of the five hooks the document does not already carry, points one it
@@ -176,74 +169,41 @@ public static partial class DevToolClaudeQuestionHooks
 
     /// <summary>
     /// Installs or removes the hooks in the <c>settings.json</c> at <paramref name="path"/>,
-    /// and answers what happened in a sentence the row reports. A file that does not parse
-    /// is refused rather than replaced; an absent file is an empty one, and removing from it
-    /// writes nothing.
+    /// and answers what happened in a sentence. A file that does not parse is refused rather
+    /// than replaced; an absent file is an empty one, and removing from it writes nothing.
     /// </summary>
-    /// <param name="path">Claude's user-scope <c>settings.json</c>.</param>
+    /// <param name="path">A Claude folder's <c>settings.json</c>.</param>
     /// <param name="install">Whether to install the hooks, or remove them.</param>
     /// <param name="scriptPath">The absolute path of the installing build's own script, which every installed command names.</param>
     /// <param name="ct">Cancels the read and the write.</param>
-    public static async Task<DevToolActionResult> ApplyAsync(string path, bool install, string scriptPath, CancellationToken ct = default)
+    public static async Task<ClaudeFileEdit> ApplyAsync(string path, bool install, string scriptPath, CancellationToken ct = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(path);
         RequireAbsolute(scriptPath);
 
-        JsonObject root;
-        if (File.Exists(path))
-        {
-            try
-            {
-                var text = await File.ReadAllTextAsync(path, ct).ConfigureAwait(false);
-                root = string.IsNullOrWhiteSpace(text)
-                    ? []
-                    : JsonNode.Parse(text, documentOptions: new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true }) as JsonObject
-                        ?? throw new JsonException("the document is not a JSON object");
-            }
-            catch (JsonException ex)
-            {
-                return DevToolActionResult.Failed($"question hooks: {path} could not be read ({ex.Message}), so it was left as it is.");
-            }
-        }
-        else
-        {
-            if (!install)
-            {
-                return DevToolActionResult.Ok("question hooks were already absent.");
-            }
-
-            root = [];
-        }
-
-        bool changed;
+        var changed = false;
+        string? problem;
         try
         {
-            changed = install ? Merge(root, scriptPath) : Remove(root);
+            problem = await ClaudeJsonFile.EditAsync(
+                path,
+                root => changed = install ? Merge(root, scriptPath) : Remove(root),
+                createWhenAbsent: install,
+                ct).ConfigureAwait(false);
         }
         catch (InvalidOperationException ex)
         {
-            return DevToolActionResult.Failed($"question hooks: {ex.Message} {path} was left as it is.");
+            return ClaudeFileEdit.Failed($"question hooks: {ex.Message} {path} was left as it is.");
         }
+
+        if (problem is not null) return ClaudeFileEdit.Failed($"question hooks: {problem}");
 
         if (!changed)
         {
-            return DevToolActionResult.Ok(install ? "question hooks were already installed." : "question hooks were already absent.");
+            return ClaudeFileEdit.Ok(install ? "question hooks were already installed." : "question hooks were already absent.");
         }
 
-        Directory.CreateDirectory(Path.GetDirectoryName(path) ?? Environment.CurrentDirectory);
-
-        // Through a temp file, as the desktop config is written: Claude may be reading this
-        // file, and a serialise straight into it truncates first.
-        var tempPath = path + ".tmp";
-        var stream = File.Create(tempPath);
-        await using (stream.ConfigureAwait(false))
-        {
-            await JsonSerializer.SerializeAsync(stream, root, JsonOptions, ct).ConfigureAwait(false);
-        }
-
-        File.Move(tempPath, path, overwrite: true);
-
-        return DevToolActionResult.Ok(install
+        return ClaudeFileEdit.Ok(install
             ? $"question hooks were installed in {path}."
             : $"question hooks were removed from {path}.");
     }
@@ -336,7 +296,16 @@ public static partial class DevToolClaudeQuestionHooks
 
     [GeneratedRegex("""^\s*node\s+"?(?:[^"]*[/\\])?ask-backlog\.mjs"?\s+(?<mode>[A-Za-z]+)\s*$""", RegexOptions.CultureInvariant)]
     private static partial Regex OurCommand();
+}
 
-    /// <summary>Indented: a file people open and edit by hand.</summary>
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
+/// <summary>What one edit of a Claude file did, in a sentence the page shows.</summary>
+/// <param name="Succeeded">Whether the file now says what was asked.</param>
+/// <param name="Message">What happened, or why the file was left as it was.</param>
+public sealed record ClaudeFileEdit(bool Succeeded, string Message)
+{
+    /// <summary>The file says what was asked.</summary>
+    public static ClaudeFileEdit Ok(string message) => new(true, message);
+
+    /// <summary>The file was left as it was, for the reason given.</summary>
+    public static ClaudeFileEdit Failed(string message) => new(false, message);
 }

@@ -1,7 +1,7 @@
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.DevPc.Abstractions;
 
-namespace Backlog.Modules.DevPc.Adapters.UnitTests.FileSystem;
+namespace Backlog.HostComposition.UnitTests;
 
 /// <summary>
 /// The workspace store names the tools catalog folder a root move carries as a literal,
