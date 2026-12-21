@@ -61,6 +61,7 @@ public static class MauiProgram
         services.AddSingleton<IDevPcsToolList>(sp => sp.GetRequiredService<DevPcsComposition>().ToolService);
         services.AddSingleton(sp => sp.GetRequiredService<DevPcsComposition>().Import);
         services.AddSingleton(sp => sp.GetRequiredService<DevPcsComposition>().Preferences);
+        services.AddSingleton(sp => sp.GetRequiredService<DevPcsComposition>().Guide);
 
         // The setup run on this PC: an administrator step in an elevated process of its own, its
         // output in a file under the app's folder, and a restart that opens the app after sign-in.

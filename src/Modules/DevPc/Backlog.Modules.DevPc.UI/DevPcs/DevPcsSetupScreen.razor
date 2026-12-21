@@ -1,12 +1,15 @@
 @namespace Backlog.Modules.DevPc.UI.DevPcs
 @inject ISetupRun Run
+@inject ISetupGuideSource GuideSource
 @implements IDisposable
 
 @*
     The setup run (the design's Review, Run, Restart and Done artboards): the check of this PC grouped
     by who does each step, the run in the order the needs give, the restart it may ask for, and what is
-    left by hand. The run itself is ISetupRun's; this screen only shows where it stands.
+    left by hand. The run itself is ISetupRun's; this screen only shows where it stands. A step by
+    hand and a failed step show the part of the setup guide their row names.
     Feature: .devbook/domain/dev-pc-management/features.md#setup-run
+    Feature: .devbook/domain/dev-pc-management/features.md#setup-guide-in-the-app
 *@
 <div class="devpcs-start" data-testid="devpcs-setup">
     <nav class="devpcs-start__steps" aria-label="Setup">
@@ -43,6 +46,10 @@
     [Parameter]
     public EventCallback OpenOverview { get; set; }
 
+    /// <summary>Opens the Guide page at a heading; null opens it at its start.</summary>
+    [Parameter]
+    public EventCallback<string?> OpenGuide { get; set; }
+
     private enum SetupStage
     {
         Review,
@@ -61,6 +68,8 @@
     private SetupReview? _review;
     private readonly HashSet<string> _leftOut = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _outputOpen = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _howOpen = new(StringComparer.OrdinalIgnoreCase);
+    private SetupGuide? _guide;
     private bool _checking;
     private bool _acting;
     private string? _restartProblem;
@@ -77,6 +86,10 @@
         {
             await CheckAsync();
         }
+
+        // Read after the run is shown: without a guide a failed step shows its output alone, and
+        // "How to do this" links to the guide on GitHub.
+        _guide = await GuideSource.ReadAsync();
     }
 
     private SetupRunState? State => Run.Current;
@@ -227,7 +240,7 @@
                         <ul class="devpcs-setup__hand" data-testid="devpcs-setup-hand">
                             @foreach (var hand in review.ByHand)
                             {
-                                <li>@hand.Name</li>
+                                <li>@hand.Name @HowTo(hand)</li>
                             }
                         </ul>
                     </section>
@@ -370,13 +383,26 @@
     private RenderFragment Failures(SetupRunState state) => @<text>
         @foreach (var step in state.Steps.Where(step => step.Status is SetupStepStatus.Failed))
         {
+            var helped = _guide?.ProblemsFor(step.GuideHeading) is { Count: > 0 };
             <Callout Tone="warning" Heading="@($"{step.Name} did not finish")" TestId="@($"devpcs-setup-failed-{step.Key}")">
                 <p class="devpcs-setup__why">@step.Message. @HeldBy(state, step)</p>
                 <div class="devpcs-actions">
                     <AppButton Variant="ButtonVariant.Primary" Disabled="Run.IsRunning" OnClick="() => Run.RetryAsync(step.Key)" aria-label="@($"Try {step.Name} again")" TestId="@($"devpcs-setup-retry-{step.Key}")">Try again</AppButton>
-                    <AppButton Variant="ButtonVariant.Ghost" OnClick="() => ToggleOutput(step.Key)" aria-expanded="@(_outputOpen.Contains(step.Key) ? "true" : "false")" TestId="@($"devpcs-setup-output-{step.Key}")">@(_outputOpen.Contains(step.Key) ? "Hide output" : "Show output")</AppButton>
+                    @if (helped)
+                    {
+                        <AppButton Variant="ButtonVariant.Ghost" OnClick="() => ToggleOutput(step.Key)" aria-expanded="@(_outputOpen.Contains(step.Key) ? "true" : "false")" TestId="@($"devpcs-setup-output-{step.Key}")">@(_outputOpen.Contains(step.Key) ? "Hide output" : "Show output")</AppButton>
+                    }
                 </div>
-                @if (_outputOpen.Contains(step.Key))
+                @if (helped)
+                {
+                    <p class="devpcs-card__title">What your guide says</p>
+                    <SetupGuidePart Guide="_guide" Heading="@step.GuideHeading" Problems="true" OpenGuide="OpenGuide" TestId="@($"devpcs-setup-help-{step.Key}")" />
+                }
+                else if (_guide is not null && step.GuideHeading is { Length: > 0 } && _guide.Find(step.GuideHeading) is null)
+                {
+                    <SetupGuidePart Guide="_guide" Heading="@step.GuideHeading" OpenGuide="OpenGuide" TestId="@($"devpcs-setup-help-{step.Key}")" />
+                }
+                @if (!helped || _outputOpen.Contains(step.Key))
                 {
                     <CodeView Source="@(step.Output.Length > 0 ? step.Output : "The step printed nothing.")" Language="console" TestId="@($"devpcs-setup-output-text-{step.Key}")" />
                 }
@@ -519,12 +545,15 @@
                 <section class="devpcs-card" aria-label="Steps by hand" data-testid="devpcs-setup-checklist">
                     @foreach (var hand in state.ByHand)
                     {
-                        <Checkbox Label="@hand.Name"
-                                  Checked="hand.Done"
-                                  Busy="_acting"
-                                  CheckedChanged="ticked => TickAsync(hand.Key, ticked)"
-                                  CssClass="devpcs-setup__pick"
-                                  TestId="@($"devpcs-setup-hand-{hand.Key}")" />
+                        <div class="devpcs-setup__hand-row">
+                            <Checkbox Label="@hand.Name"
+                                      Checked="hand.Done"
+                                      Busy="_acting"
+                                      CheckedChanged="ticked => TickAsync(hand.Key, ticked)"
+                                      CssClass="devpcs-setup__pick"
+                                      TestId="@($"devpcs-setup-hand-{hand.Key}")" />
+                            @HowTo(hand)
+                        </div>
                     }
                 </section>
             }
@@ -570,6 +599,29 @@
         finally
         {
             _acting = false;
+        }
+    }
+
+    // ---- The guide ---------------------------------------------------------------------------
+
+    /// <summary>"How to do this" under a step by hand: the guide's part for it, folded away until asked for.</summary>
+    private RenderFragment HowTo(SetupHandStep hand) => @<FoldControl Label="How to do this"
+        Expanded="@_howOpen.Contains(hand.Key)"
+        ExpandedChanged="open => ToggleHow(hand.Key, open)"
+        CssClass="devpcs-setup__how"
+        TestId="@($"devpcs-setup-how-{hand.Key}")">
+        <SetupGuidePart Guide="_guide" Heading="@hand.GuideHeading" OpenGuide="OpenGuide" TestId="@($"devpcs-setup-how-text-{hand.Key}")" />
+    </FoldControl>;
+
+    private void ToggleHow(string key, bool open)
+    {
+        if (open)
+        {
+            _howOpen.Add(key);
+        }
+        else
+        {
+            _howOpen.Remove(key);
         }
     }
 

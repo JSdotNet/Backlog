@@ -32,6 +32,10 @@ public sealed record DevPcsComposition(
     public SetupRunCoordinator SetupRun(ISetupStepRunner runner, ISetupRestart restart, IWingetCheck winget, TimeProvider time) =>
         new(ToolService, new SetupRunStore(Folders.SetupRunPath), runner, restart, winget, time);
 
+    /// <summary>The setup guide beside the list <see cref="ToolService"/> has open.</summary>
+    /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#setup-guide-in-the-app</remarks>
+    public ISetupGuideSource Guide => new SetupGuideFile(ToolService);
+
     /// <param name="folders">The app's folder on this PC.</param>
     /// <param name="http">What reads GitHub, with no credential on it.</param>
     /// <param name="serviceFor">Builds the tools service over a list file and this PC's choices file:

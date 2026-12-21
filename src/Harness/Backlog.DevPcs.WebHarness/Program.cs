@@ -36,6 +36,7 @@ builder.Services.AddSingleton<IDevToolService>(sp => sp.GetRequiredService<DevPc
 builder.Services.AddSingleton<IDevPcsToolList>(sp => sp.GetRequiredService<DevPcsComposition>().ToolService);
 builder.Services.AddSingleton(sp => sp.GetRequiredService<DevPcsComposition>().Import);
 builder.Services.AddSingleton(sp => sp.GetRequiredService<DevPcsComposition>().Preferences);
+builder.Services.AddSingleton(sp => sp.GetRequiredService<DevPcsComposition>().Guide);
 
 // The setup run with its steps simulated: nothing is installed and nothing restarts. A row that
 // needs a restart asks for one once; Harness:SetupRun:Fail names rows whose step fails, and
