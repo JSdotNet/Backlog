@@ -8,7 +8,7 @@ namespace Backlog.Modules.Work.Goals.Services;
 /// <summary>
 /// Attaches an item to a goal, and holds the rule that spans goals: an item belongs to at
 /// most one goal. A service because no single goal can see the others; which goal counts a
-/// task held directly and through its plan is <see cref="GoalCounting"/>'s.
+/// task held directly and through its plan is <see cref="GoalSummaries"/>'s.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/work/domain.goal.invariants.md#invariant-an-item-belongs-to-at-most-one-goal</remarks>
 public static class GoalAssignment

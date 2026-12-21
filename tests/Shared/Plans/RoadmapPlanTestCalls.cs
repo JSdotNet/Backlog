@@ -5,7 +5,7 @@ namespace Backlog.Tests;
 
 /// <summary>
 /// The plan's behaviours as a test calls them with the plan's own value objects: each builds the
-/// published request the behaviour takes as its spec (local ADR 0085 §12) and calls it, so a test
+/// published request the behaviour takes as its spec (local ADR 0085 §7) and calls it, so a test
 /// that arranges a plan reads as the plan's steps. It decides nothing the plan does not.
 /// </summary>
 internal static class RoadmapPlanTestCalls

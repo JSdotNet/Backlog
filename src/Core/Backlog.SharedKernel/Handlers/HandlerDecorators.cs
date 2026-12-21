@@ -230,7 +230,8 @@ internal sealed class UnitOfWorkDecorator<TCommand>(object inner, IServiceProvid
 /// outbox for a <see cref="DurableAttribute"/> one. A handler's refusal becomes the command's failure,
 /// so the unit of work rolls back and the events go with it. A command that runs in no unit of work
 /// still has its events handled, after its writes. A command sent inside another leaves the draining to
-/// the outer command's step, so each event is handed on once, when the outer handler has answered.
+/// the outer command's step when it tracks into the outer's set, so each event is handed on once, when
+/// the outer handler has answered; one that begins its own unit of work drains its own.
 /// </summary>
 /// <remarks>Decision: local ADR 0086 §6</remarks>
 internal sealed class EventsDecorator<TRequest, TResult>(object inner, IServiceProvider services)
@@ -278,19 +279,25 @@ internal sealed class EventsDecorator<TCommand>(object inner, IServiceProvider s
 }
 
 /// <summary>The events step's one question, shared by both kinds: whether an outer command's step
-/// already drains on this flow.</summary>
+/// already drains the set this command tracks into. A command sent inside another that joins its unit
+/// of work, or runs in none as the outer does, tracks into the outer's set and leaves the draining to
+/// it; one that begins a unit of work of its own, under an outer command marked
+/// <see cref="OutsideUnitOfWorkAttribute"/>, tracks into that unit of work's set, which no outer step
+/// drains, so it drains its own before that unit of work commits.</summary>
 internal static class HandlerEvents
 {
-    private static readonly AsyncLocal<bool> s_draining = new();
+    private static readonly AsyncLocal<TrackedAggregates?> s_draining = new();
 
-    public static bool IsDraining => s_draining.Value;
+    public static bool IsDraining =>
+        s_draining.Value is { } draining && ReferenceEquals(draining, TrackedAggregates.Current);
 
-    /// <summary>Marks this flow's events as the calling step's to drain, until its async method
-    /// returns, and answers the set it drains.</summary>
+    /// <summary>Marks the set this flow tracks into as the calling step's to drain, until its async
+    /// method returns, and answers it.</summary>
     public static TrackedAggregates Begin()
     {
-        s_draining.Value = true;
-        return TrackedAggregates.Current ?? TrackedAggregates.BeginWithoutUnitOfWork();
+        var tracked = TrackedAggregates.Current ?? TrackedAggregates.BeginWithoutUnitOfWork();
+        s_draining.Value = tracked;
+        return tracked;
     }
 }
 

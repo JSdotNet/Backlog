@@ -8,7 +8,7 @@ namespace Backlog.Modules.Work.UI.Roadmap;
 
 /// <summary>
 /// The plan's handlers the roadmap band sends its gestures to, gathered so the band takes one
-/// parameter rather than eighteen. It maps nothing and decides nothing: each property is the
+/// parameter rather than sixteen. It maps nothing and decides nothing: each property is the
 /// handler of one published use case (local ADR 0085 §7).
 /// </summary>
 public sealed class RoadmapHandlers(

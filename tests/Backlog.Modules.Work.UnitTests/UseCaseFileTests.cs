@@ -39,7 +39,7 @@ public sealed class UseCaseFileTests
     private static readonly IReadOnlyDictionary<string, Area> Areas = new Dictionary<string, Area>(StringComparer.Ordinal)
     {
         ["Tasks"] = new("Tasks", Tools: 13, CommandHandlers: 20, QueryHandlers: 11),
-        ["Plans"] = new("Plans", Tools: 2, CommandHandlers: 15, QueryHandlers: 1),
+        ["Plans"] = new("Plans", Tools: 2, CommandHandlers: 18, QueryHandlers: 3),
         ["Goals"] = new("Goals", Tools: 11, CommandHandlers: 10, QueryHandlers: 5),
     };
 

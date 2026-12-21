@@ -250,6 +250,44 @@ public sealed class EventsStepTests
         Assert.Equal((1, 1), (factory.Commits, seen.AfterCommit));
     }
 
+    [OutsideUnitOfWork("Sends Touch, whose command runs in its own unit of work.")]
+    public sealed record OuterOutside;
+
+    /// <summary>Sends <see cref="Touch"/> from inside its own handling, outside any unit of work.</summary>
+    private sealed class SendsTouchOutside(IServiceProvider services, Seen seen) : ICommandHandler<OuterOutside, Result<string>>
+    {
+        public async Task<Result<string>> Handle(OuterOutside command, CancellationToken cancellationToken = default)
+        {
+            await services.GetRequiredService<ICommandHandler<Touch, Result<string>>>().Handle(new Touch(), cancellationToken);
+            seen.HeardBeforeOuterAnswered = seen.Calls.Count;
+            return "sent";
+        }
+    }
+
+    /// <summary>A command sent inside one that runs outside any unit of work begins its own, and has its
+    /// events handed on inside it, before it commits: the outer step drains only its own set, which the
+    /// inner command never tracked into.</summary>
+    [Fact]
+    public async Task A_nested_command_in_a_unit_of_work_of_its_own_hands_its_events_on_itself()
+    {
+        var services = new ServiceCollection();
+        var factory = new Factory();
+        var seen = new Seen();
+        services.AddSingleton<IUnitOfWorkFactory>(factory).AddSingleton(factory).AddSingleton(seen);
+        services.AddEventHandlers(events => events.AddScoped<IDomainEventHandler<Touched>, Reacts>());
+        services.AddHandlers(handlers => handlers
+            .AddSingleton<ICommandHandler<Touch, Result<string>>>(new TouchHandler())
+            .AddScoped<ICommandHandler<OuterOutside, Result<string>>, SendsTouchOutside>());
+        await using var provider = services.BuildServiceProvider();
+
+        await provider.GetRequiredService<ICommandHandler<OuterOutside, Result<string>>>().Handle(new OuterOutside(), Token);
+
+        Assert.Equal(1, seen.HeardBeforeOuterAnswered);
+        var call = Assert.Single(seen.Calls);
+        Assert.True(call.InUnitOfWork);
+        Assert.Equal((1, 1), (factory.Commits, seen.AfterCommit));
+    }
+
     [Fact]
     public void Only_a_durable_handler_is_registered_for_the_outbox()
     {

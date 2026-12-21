@@ -82,14 +82,7 @@
 }
 else if (_model is null)
 {
-    @if (_readError is not null)
-    {
-        <Alert Message="@_readError" ActionLabel="Try again" OnAction="ReadAsync" TestId="goals-host-error" />
-    }
-    else
-    {
-        <Spinner Label="Reading the goals" TestId="goals-host-loading" />
-    }
+    <Spinner Label="Reading the goals" TestId="goals-host-loading" />
 }
 else
 {
@@ -113,7 +106,7 @@ else
                 OnMoveGoal="MoveGoalAsync"
                 OnQuickAddTask="@(CreateTask is null ? default : EventCallback.Factory.Create<GoalQuickAddRequest>(this, QuickAddAsync))"
                 EditError="@_editError"
-                Error="@(_writeError ?? _readError)"
+                Error="@_writeError"
                 Busy="_writing"
                 TestId="goals-board" />
 }
@@ -188,7 +181,6 @@ else
     private int _ownWrites;
 
     private string? _selectedGoalId;
-    private string? _readError;
     private string? _writeError;
     private bool _writing;
     private bool _creating;
@@ -341,7 +333,6 @@ else
         _reading = reading;
         _summaries = summaries;
         _pulls = pulls;
-        _readError = null;
         Remap();
     }
 

@@ -88,6 +88,32 @@ public sealed class GoalChangedTests
         Assert.Equal(["screens after 1 commits", "sync after 1 commits"], heard);
     }
 
+    /// <summary>An agent's <c>create_goal</c> runs outside a unit of work and sends the screens'
+    /// <see cref="CreateGoal"/>, which commits in its own: the goal still reaches the screens and the
+    /// sync loop, once, after that commit.</summary>
+    [Fact]
+    public async Task A_goal_an_agent_sets_reaches_the_screens_and_the_sync_loop_after_its_commit()
+    {
+        var factory = new HeldUnitOfWorkFactory();
+        var services = new ServiceCollection();
+        services.AddSingleton<IUnitOfWorkFactory>(factory);
+        services.AddSingleton<IGoalRepository>(new InMemoryGoalRepository());
+        services.AddSingleton<IGoalReads>(sp => new AggregateGoalReads(sp.GetRequiredService<IGoalRepository>()));
+        services.AddSingleton<GoalTasks>(new FakeTaskSource());
+        services.AddGoalsModule();
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+
+        var heard = new List<string>();
+        provider.GetRequiredService<IGoalChangeNotice>().Changed += () => heard.Add($"screens after {factory.Commits} commits");
+        provider.GetRequiredService<IGoalReplication>().Changed += () => heard.Add($"sync after {factory.Commits} commits");
+
+        await scope.ServiceProvider.GetRequiredService<ICommandHandler<CreateGoalForAgent.Command, Backlog.Modules.Work.Goals.Mcp.GoalPayload>>()
+            .Handle(new CreateGoalForAgent.Command("Set by an agent", MakeGoal.Due), Cancellation);
+
+        Assert.Equal(["screens after 1 commits", "sync after 1 commits"], heard);
+    }
+
     [Fact]
     public async Task A_command_that_changes_two_goals_tells_the_screens_and_the_sync_loop_once()
     {

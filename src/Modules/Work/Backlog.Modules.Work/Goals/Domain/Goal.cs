@@ -15,7 +15,7 @@ namespace Backlog.Modules.Work.Goals.Domain;
 /// loaded. <see cref="Attach"/> and <see cref="PlaceAt"/> are internal because an item belongs to
 /// at most one goal, which <see cref="Services.GoalAssignment"/> decides, and a place in the order
 /// is counted among the other goals, which <see cref="Services.GoalOrdering"/> sees.
-/// How far it has come is never stored (<see cref="Services.GoalCounting"/>). Every behaviour that
+/// How far it has come is never stored (<see cref="Services.GoalSummaries"/>). Every behaviour that
 /// changes it, and <see cref="Create"/>, raises <see cref="GoalChanged"/>, once per version however
 /// many behaviours built it; <see cref="Restore"/> raises none.
 /// </summary>

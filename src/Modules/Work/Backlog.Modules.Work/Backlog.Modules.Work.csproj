@@ -20,10 +20,12 @@
       Domain/        aggregates, value objects, enums, domain exceptions; no technology
                      namespace (SQLite, MCP, HTTP, file system), which the folder rule
                      ModuleBoundaryTests holds (local ADR 0085 §8, §13)
-      Features/      one vertical slice per use case (command/query + handler)
-      Services/      domain services shared by more than one slice
-      Storage/       the area's SQLite repository and its documents (local ADR 0085 §8)
-      Mcp/           the area's MCP tool classes, until each moves into its use case's file (§6)
+      X.cs           one file per use case: its command or query, response, handler and MCP
+                     tool, or the handler of a use case published in Work.Contracts (local ADR 0085 §6)
+      I…Repository.cs, I…Reads.cs   the write port and the read port the queries project through
+      Services/      what more than one use case shares
+      Storage/       the area's SQLite repository, read port and documents (local ADR 0085 §8)
+      Mcp/           the wire records and helpers several of the area's tools share
       FileSystem/    (Goals) the iteration settings and goal pull-request joins
       Extensions/    AddTasksModule() / AddRoadmapModule() / AddGoalsModule() composition roots for hosts
     And at the module root, the adapters that serve more than one area:
