@@ -58,7 +58,7 @@ public sealed class PhoneGoalsTests : IDisposable
         var linked = new PullRequestRefDto("JSdotNet/Backlog", "1360");
         var task = Make.Task("Read the checks", GoalsTaskStatus.InProgress, pullRequests: linked);
         _tasks.Tasks.Add(task);
-        await _goals.SaveAsync(MakeGoal.Named("Merge without opening GitHub", MakeGoal.Task(task.Id), MakeGoal.PullRequest("JSdotNet/Backlog", 1364)), Cancellation);
+        await _goals.SaveAsync(MakeGoal.Named("Merge without opening GitHub", MakeGoal.Task(task.Id), MakeGoal.PullRequest("JSdotNet/Backlog", 1364)), expectedVersion: 0, Cancellation);
         _pulls.Known.Add(new GoalPullRequestDto("JSdotNet/Backlog", "1360", LinkedPullRequestState.Open, null,
             new GoalPullRequestChecksDto(9, 0, 5, []), new GoalPullRequestApprovalsDto(1, 2), ReviewRequested: true));
         _pulls.Known.Add(new GoalPullRequestDto("JSdotNet/Backlog", "1364", LinkedPullRequestState.Merged, new DateOnly(2026, 10, 16),
@@ -86,7 +86,7 @@ public sealed class PhoneGoalsTests : IDisposable
     [Fact]
     public async Task An_unchanged_reading_keeps_its_stamp_and_a_changed_one_is_stamped_afresh()
     {
-        await _goals.SaveAsync(MakeGoal.Named("Merge without opening GitHub", MakeGoal.PullRequest("JSdotNet/Backlog", 1364)), Cancellation);
+        await _goals.SaveAsync(MakeGoal.Named("Merge without opening GitHub", MakeGoal.PullRequest("JSdotNet/Backlog", 1364)), expectedVersion: 0, Cancellation);
         _pulls.Known.Add(new GoalPullRequestDto("JSdotNet/Backlog", "1364", LinkedPullRequestState.Open, null, new GoalPullRequestChecksDto(2, 0, 12, []), new GoalPullRequestApprovalsDto(0, 1)));
 
         var first = await Context.ReadAsync(Cancellation);

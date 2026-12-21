@@ -172,17 +172,17 @@ public sealed class SqliteChangeRestoreTests : IDisposable
     public async Task A_deleted_goal_comes_back_and_a_created_one_is_tombstoned()
     {
         var goals = new SqliteGoalRepository(_temp.Path);
-        var kept = Goal.Restore(Guid.NewGuid(), "Ship the journal", "Agents can be undone", new DateOnly(2026, 12, 1), [], DateTimeOffset.UtcNow);
+        var kept = Goal.Restore(new GoalId(Guid.NewGuid()), "Ship the journal", "Agents can be undone", new DateOnly(2026, 12, 1), [], DateTimeOffset.UtcNow);
         using (ChangeContext.Begin(ChangeActor.Person, "adding"))
         {
-            await goals.SaveAsync(kept, Token);
+            await goals.SaveAsync(kept, kept.Version, Token);
         }
 
-        var made = Goal.Restore(Guid.NewGuid(), "Made by the agent", null, null, [], DateTimeOffset.UtcNow);
+        var made = Goal.Restore(new GoalId(Guid.NewGuid()), "Made by the agent", null, null, [], DateTimeOffset.UtcNow);
         var agent = await AgentAsync("goals", async () =>
         {
             await goals.DeleteAsync(kept.Id, Token);
-            await goals.SaveAsync(made, Token);
+            await goals.SaveAsync(made, made.Version, Token);
         });
         Assert.Null(await goals.GetAsync(kept.Id, Token));
 
@@ -204,17 +204,17 @@ public sealed class SqliteChangeRestoreTests : IDisposable
         // journalled by triggers stamped under journal:goals_goals. A revision those wrote
         // is still a step of its change set, and restoring it writes the goal into work_goal.
         var goals = new SqliteGoalRepository(_temp.Path);
-        var kept = Goal.Restore(Guid.NewGuid(), "Ship the journal", "Agents can be undone", new DateOnly(2026, 12, 1), [], DateTimeOffset.UtcNow);
+        var kept = Goal.Restore(new GoalId(Guid.NewGuid()), "Ship the journal", "Agents can be undone", new DateOnly(2026, 12, 1), [], DateTimeOffset.UtcNow);
         using (ChangeContext.Begin(ChangeActor.Person, "adding"))
         {
-            await goals.SaveAsync(kept, Token);
+            await goals.SaveAsync(kept, kept.Version, Token);
         }
 
         var agent = await AgentAsync("update_goal", async () =>
         {
             var held = (await goals.GetAsync(kept.Id, Token))!;
-            held.Rename("Renamed by the agent");
-            await goals.SaveAsync(held, Token);
+            var renamed = Assert.IsType<Ok<Goal>>(held.Rename("Renamed by the agent").Value).Value;
+            Assert.True(await goals.SaveAsync(renamed, held.Version, Token));
         });
 
         // The file as a build before the merge left it: the table, its triggers and its

@@ -18,6 +18,11 @@ public static class GoalsErrors
     public static Error GoalNotFound(Guid goalId) =>
         Error.NotFound("work.goal_not_found", $"There is no goal {goalId}.");
 
+    /// <summary>Another write, such as a copy pulled from another device, moved the stored goal on
+    /// after it was read, so the change made on what was read is not saved.</summary>
+    public static Error GoalChangedSinceRead(Guid goalId) =>
+        Error.Conflict("work.goal.changed-since-read", $"Goal {goalId} changed since it was read; read it again and redo the change.");
+
     public static Error GoalWithoutTitle() =>
         Error.Validation("work.goal.has-a-title", "A goal needs a title.");
 

@@ -27,7 +27,7 @@ tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.GoalRuleProofs.A_
 
 A goal's title is not blank (`work.goal.has-a-title`).
 
-Enforced at: `GoalRules.HasATitle` (`work.goal.has-a-title`), in the constructor (`Create()`) and `Rename()`
+Enforced at: `GoalRules.HasATitle` (`work.goal.has-a-title`), in the constructor (`Create()`), `Rename()` and `Edit()`
 
 ### Invariant: An outcome is one line
 
@@ -39,7 +39,7 @@ tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.GoalRuleProofs.An
 
 A goal's outcome holds no line break (`work.goal.outcome-is-one-line`).
 
-Enforced at: `GoalRules.OutcomeIsOneLine` (`work.goal.outcome-is-one-line`), in the constructor (`Create()`) and `ChangeOutcome()`
+Enforced at: `GoalRules.OutcomeIsOneLine` (`work.goal.outcome-is-one-line`), in the constructor (`Create()`), `ChangeOutcome()` and `Edit()`
 
 ### Invariant: An item is attached to a goal once
 

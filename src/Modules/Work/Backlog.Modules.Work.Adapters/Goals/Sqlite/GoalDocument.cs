@@ -71,7 +71,7 @@ internal sealed record GoalDocument
     public static GoalDocument From(Goal goal) =>
         new()
         {
-            Id = goal.Id,
+            Id = goal.Id.Value,
             Title = goal.Title,
             Outcome = goal.Outcome,
             DueDate = goal.DueDate,
@@ -83,8 +83,9 @@ internal sealed record GoalDocument
     /// <summary>The goal this document holds. Throws <see cref="JsonException"/> for one
     /// that does not read as a goal — no title, or an attachment of no known kind — so the
     /// store refuses it as it refuses text that will not parse. <paramref name="setAt"/> is
-    /// when the goal reads as set when the document does not say.</summary>
-    public Goal ToGoal(DateTimeOffset? setAt = null)
+    /// when the goal reads as set when the document does not say; <paramref name="version"/> is
+    /// the version its row is at, which the document does not carry, since it travels.</summary>
+    public Goal ToGoal(DateTimeOffset? setAt = null, uint version = 0)
     {
         if (string.IsNullOrWhiteSpace(Title)) throw new JsonException("A goal document has no title.");
 
@@ -99,7 +100,7 @@ internal sealed record GoalDocument
             });
         }
 
-        return Goal.Restore(Id, Title, Outcome, GoalsDocuments.StoredDueDate(DueDate), attachments, CreatedAt ?? setAt, Rank);
+        return Goal.Restore(new GoalId(Id), Title, Outcome, GoalsDocuments.StoredDueDate(DueDate), attachments, CreatedAt ?? setAt, Rank, version);
     }
 }
 

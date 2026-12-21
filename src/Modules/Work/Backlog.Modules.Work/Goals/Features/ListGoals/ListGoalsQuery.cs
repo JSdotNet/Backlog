@@ -63,7 +63,7 @@ public sealed class ListGoalsQueryHandler(IGoalRepository repository, GoalTasks 
     {
         ArgumentNullException.ThrowIfNull(query);
 
-        var goal = await repository.GetAsync(query.GoalId, cancellationToken).ConfigureAwait(false);
+        var goal = await repository.GetAsync(new GoalId(query.GoalId), cancellationToken).ConfigureAwait(false);
         return goal is null ? GoalsErrors.GoalNotFound(query.GoalId) : goal.ToDto();
     }
 

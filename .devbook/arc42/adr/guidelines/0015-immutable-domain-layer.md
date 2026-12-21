@@ -32,15 +32,17 @@ rules. An app that adopts this also makes a discarded `Result` an error.
 
 - `JSdotNet.Domain` is referenced, so the base type and its analyzers are at hand
   ([local ADR 0079 §10](../0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md#10-immutable-aggregates-derive-from-immutableaggregateroottself-tid)).
+- `Goal` is the pilot: a record on `ImmutableAggregateRoot<Goal, GoalId>`, saved with the version it was
+  loaded at (plan step `r12-immutable-goal` of `backlog-solution-refactor`).
 - Sync's `Device`, `PairingCode`, `ConnectorClient`, `ConnectorAuthorization`, `ConnectorRefreshToken` and
   `EnrolmentTicket`, and Devbook's `DevbookAnnotation` and `DevbookSubjectState`, are records that carry the
   `IAggregateRoot` marker. None derives from the immutable base.
 
 ## Deviations and gaps
 
-- **Every class aggregate is mutable**, on `AggregateRoot<TId>`: `TaskItem`, `Goal`, `Impediment`,
+- **Every other class aggregate is mutable**, on `AggregateRoot<TId>`: `TaskItem`, `Impediment`,
   `RoadmapPlan`, `InboxItem`, `InboxList`, `InboxGroup`, `KnowledgeEvent`, `EventSeries`,
   `AttachmentRequest` and `Notification`. That base is upstream's default for an existing app.
-- Plan step `r12-immutable-goal` of `backlog-solution-refactor` makes `Goal` the pilot.
+- No analyzer yet holds an immutable aggregate free of persistence attributes; `Goal` carries none.
 - `TaskItem`, `RoadmapPlan` and the Inbox aggregates create ids themselves. `TaskItem` and the Inbox
   aggregates also read the clock.

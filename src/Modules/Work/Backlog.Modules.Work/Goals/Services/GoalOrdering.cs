@@ -16,15 +16,15 @@ public static class GoalOrdering
     /// <summary>
     /// Moves <paramref name="goal"/> to <paramref name="toIndex"/> among
     /// <paramref name="all"/> in the person's order, clamped to the list. Answers the goals
-    /// whose rank changed, <paramref name="goal"/> among them, to be saved; none when the goal
-    /// already holds that place.
+    /// whose rank changed, each its new version with <paramref name="goal"/>'s among them, to be
+    /// saved; none when the goal already holds that place. No goal it was given changes.
     /// </summary>
     public static IReadOnlyList<Goal> MoveTo(IReadOnlyList<Goal> all, Goal goal, int toIndex)
     {
         ArgumentNullException.ThrowIfNull(all);
         ArgumentNullException.ThrowIfNull(goal);
 
-        var ordered = GoalOrder.Sort(all, g => g.Rank, g => g.CreatedAt, g => g.Id).ToList();
+        var ordered = GoalOrder.Sort(all, g => g.Rank, g => g.CreatedAt, g => g.Id.Value).ToList();
         var from = ordered.FindIndex(g => g.Id == goal.Id);
         if (from < 0) return [];
 
@@ -51,8 +51,7 @@ public static class GoalOrdering
                 var rank = ranks[index - start];
                 if (placed.Id != goal.Id && placed.Rank == rank) continue;
 
-                placed.PlaceAt(rank);
-                written.Add(placed);
+                written.Add(PlacedAt(placed, rank));
             }
 
             return written;
@@ -64,22 +63,31 @@ public static class GoalOrdering
     /// Set now, it is keyed by the newest moment and is last already — unless a goal moved to
     /// the bottom, or spread there by a re-rank, holds a rank a gap past the newest key and so
     /// ahead of the clock. Then the new goal is ranked a gap past that one: written with its
-    /// own create, so placing it is no second write. Answers whether it was ranked.
+    /// own create, so placing it is no second write. Answers the goal to save: ranked, or
+    /// <paramref name="goal"/> as it was given.
     /// </summary>
-    public static bool PlaceNew(IReadOnlyList<Goal> all, Goal goal)
+    public static Goal PlaceNew(IReadOnlyList<Goal> all, Goal goal)
     {
         ArgumentNullException.ThrowIfNull(all);
         ArgumentNullException.ThrowIfNull(goal);
 
         var keys = all.Where(other => other.Id != goal.Id).Select(other => other.OrderKey).Where(key => key != long.MaxValue).ToList();
-        if (keys.Count == 0) return false;
+        if (keys.Count == 0) return goal;
 
         var last = keys.Max();
-        if (goal.OrderKey > last) return false;
+        if (goal.OrderKey > last) return goal;
 
-        goal.PlaceAt((long)Int128.Min((Int128)last + GoalOrder.Gap, long.MaxValue - 1));
-        return true;
+        return PlacedAt(goal, (long)Int128.Min((Int128)last + GoalOrder.Gap, long.MaxValue - 1));
     }
+
+    /// <summary>The new version of <paramref name="goal"/> at <paramref name="rank"/>; placing a goal
+    /// is never refused.</summary>
+    private static Goal PlacedAt(Goal goal, long rank) =>
+        goal.PlaceAt(rank) switch
+        {
+            Ok<Goal>(var placed) => placed,
+            Failure failure => throw new InvalidOperationException($"Placing a goal is never refused, yet it was: {failure.Error.Code}."),
+        };
 
     /// <summary>Keys for the goals from <paramref name="start"/> to <paramref name="end"/>,
     /// strictly rising and strictly between the keys outside the window; null when they do

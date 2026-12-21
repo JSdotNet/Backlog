@@ -29,6 +29,7 @@ the journal (§7 to §13) and the backup (§14). Not built yet:
 | §5 | A sync pull is no unit of work: each document it applies commits alone, with change signals suppressed, because a pulled capture downloads its attachments inside the page. Seven commands that call out or write files between their writes, or keep a write their failure answers, are marked `[OutsideUnitOfWork]` and commit each write alone | No step yet |
 | §6 | Only the goal raises a domain event, `GoalChanged`; every other aggregate's write is announced by a change signal its module raises after the save (ADR 0085 §8), and a pulled task is applied under the task signal's `Suppress()`. No handler is `[Durable]`, so no host keeps an outbox table | No step yet |
 | §11 | Deleting an inbox item removes its attachment files at once | No step yet |
+| §12 | Only a goal is saved over the version it was read at; a task refuses on its `updated_at`, and every other aggregate keeps the save it had | One step per aggregate made immutable, after `r12-immutable-goal` |
 
 ## Proposed
 
@@ -262,7 +263,10 @@ the command tracked with `UnitOfWork.Track(aggregate, kind, id)`, and hands each
 handlers replace every listener of the retired `GoalSaved` signal: `AnnounceGoalChange` raises the
 `GoalChangeNotice` the goal screens re-read on, and `ForwardGoalChangeToSync` tells the sync loop,
 each after the commit. A pulled goal is written verbatim, never through the aggregate. It raises
-no event and is never pushed back, and the screens hear it through the notice. The other aggregates
+no event and is never pushed back, and the screens hear it through the notice. A goal is immutable
+(ADR 0079 §10), so `GoalChanges` tracks the version it saved, and a version built from another
+carries that one's events: `TrackedAggregates` hands each event on once, compared by reference,
+however many tracked versions carry it. The other aggregates
 keep their signals, and the task keeps `Suppress()` for a pulled task, until their own step.
 
 ### 7. The change journal
@@ -387,6 +391,11 @@ of ADR 0093 §11.
   remarks. At most one is taken every 30 minutes, and the newest 10 are kept.
 - **A task save, delete or reorder refuses a write based on an older `updated_at`** as
   `tasks.stale_write`, so two sessions cannot silently overwrite each other.
+- **A goal is saved over the version it was read at.** `work_goal` keeps a `version` beside the
+  document, since the document travels; every write of the row, a pulled copy and a tombstone
+  included, moves it on, and a save while the row holds another version writes nothing and is
+  refused as `work.goal.changed-since-read`. A restore writes the journalled columns back and leaves
+  the version as it is.
 - **MCP write tools on an existing entry take an optional `expectedUpdatedAt`,** the `updatedAt`
   that `read_item` answered, so a write built on an older read is refused too.
 
@@ -494,6 +503,7 @@ repository's history holds the earlier ones.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | §6: the goal is immutable, and `TrackedAggregates` hands each event on once however many tracked versions carry it. §12: a goal is saved over the version it was read at, kept in `work_goal.version`. | Plan `backlog-solution-refactor`, entry `r12-immutable-goal` (proposal R12). |
 | 2026-12-21 | §6 built: the pipeline's events step drains the tracked aggregates' events inside the unit of work, a `[Durable]` handler's row goes into `outbox` through `OutboxWriter` and the `OutboxDispatcher` runs it after the commit. The goal is the pilot: `GoalChanged` replaces the `GoalSaved` signal, and a pulled goal raises nothing. §5's `TrackedAggregates` records goals. | Plan `backlog-solution-refactor`, entry `r11-domain-events` (proposal R11). |
 | 2026-12-21 | §5 and §8 built: `SqliteUnitOfWork` holds one connection and one transaction per command, every store opening `backlog.db` joins it, and `ChangeSetTransaction` is its transaction. Change signals run after the commit. The sync pull stays outside, recorded in the Status table. | Plan `backlog-solution-refactor`, entry `r26-unit-of-work` (proposal R26). |
 | 2026-12-21 | Status: §6's change signals are raised by their modules after the save, no longer by a storage adapter, so only `r11-domain-events` is left for §6. | Plan `backlog-solution-refactor`, entry `r6-signals-in-module`. |

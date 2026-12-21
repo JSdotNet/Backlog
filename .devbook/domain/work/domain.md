@@ -455,12 +455,13 @@ and on every reschedule that actually moves a date.
 ```meta
 type: domain-event
 related: [.devbook/domain/work/domain.goal.md#goal, .devbook/domain/work/features.goals.md#syncing-goals-and-impediments, .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#6-domain-events]
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalChangedTests, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalReplicationTests.Only_a_persons_change_reaches_the_sync_loop_and_every_change_reaches_the_screens]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalChangedTests, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalReplicationTests.Only_a_persons_change_reaches_the_sync_loop_and_every_change_reaches_the_screens, unit:dotnet:Backlog.SharedKernel.UnitTests.Handlers.TrackedAggregatesTests.Two_tracked_versions_of_one_immutable_aggregate_hand_their_shared_event_on_once]
 ```
 
 Raised by a [Goal](domain.goal.md#goal) when it is set, edited, moved in the person's order, given
 or relieved of an item, or deleted. A goal raises one per save, however much the command changed,
-and a goal read back from storage raises none. It replaced the `GoalSaved` change signal, which
+and a goal read back from storage raises none. A goal is immutable, so each new version carries the
+event its first change raised, and the command hands it on once. It replaced the `GoalSaved` change signal, which
 every goal command used to raise after its save.
 
 ### Payload

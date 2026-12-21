@@ -39,7 +39,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     private static Goal Goal(string title = "Customers get paid faster", DateTimeOffset? createdAt = null)
     {
         return Modules.Work.Goals.Domain.Goal.Restore(
-            Guid.NewGuid(),
+            new GoalId(Guid.NewGuid()),
             title,
             "Invoices settle in a day",
             Due,
@@ -55,7 +55,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     public async Task A_first_run_has_no_goal()
     {
         Assert.Empty(await _repository.ListAsync(Cancellation));
-        Assert.Null(await _repository.GetAsync(Guid.NewGuid(), Cancellation));
+        Assert.Null(await _repository.GetAsync(new GoalId(Guid.NewGuid()), Cancellation));
         Assert.Empty(await _repository.ReadAllAsync(Cancellation));
     }
 
@@ -67,9 +67,9 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
         var repository = new SqliteGoalRepository(_dir, new FakeTimeProvider(saved));
         var goal = Goal();
 
-        await repository.SaveAsync(goal, Cancellation);
+        await repository.SaveAsync(goal, goal.Version, Cancellation);
 
-        Assert.Equal(saved, (await repository.ReadAsync(goal.Id, Cancellation))!.UpdatedAt);
+        Assert.Equal(saved, (await repository.ReadAsync(goal.Id.Value, Cancellation))!.UpdatedAt);
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     {
         var goal = Goal(createdAt: new DateTimeOffset(2026, 10, 17, 8, 0, 0, TimeSpan.Zero));
 
-        await _repository.SaveAsync(goal, Cancellation);
+        await _repository.SaveAsync(goal, goal.Version, Cancellation);
         var loaded = await _repository.GetAsync(goal.Id, Cancellation);
 
         Assert.NotNull(loaded);
@@ -95,10 +95,10 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
         var first = Goal("First");
         var second = Goal("Second");
 
-        await _repository.SaveAsync(first, Cancellation);
-        await _repository.SaveAsync(second, Cancellation);
-        first.Rename("First, renamed");
-        await _repository.SaveAsync(first, Cancellation);
+        await _repository.SaveAsync(first, first.Version, Cancellation);
+        await _repository.SaveAsync(second, second.Version, Cancellation);
+        first = Renamed(first, "First, renamed");
+        await _repository.SaveAsync(first, first.Version, Cancellation);
 
         var all = await _repository.ListAsync(Cancellation);
 
@@ -108,7 +108,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     }
 
     private static Goal Placed(string title, DateTimeOffset createdAt, long? rank) =>
-        Modules.Work.Goals.Domain.Goal.Restore(Guid.NewGuid(), title, null, null, [], createdAt, rank);
+        Modules.Work.Goals.Domain.Goal.Restore(new GoalId(Guid.NewGuid()), title, null, null, [], createdAt, rank);
 
     private static readonly DateTimeOffset Eight = new(2026, 10, 17, 8, 0, 0, TimeSpan.Zero);
 
@@ -119,17 +119,17 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     {
         var placed = Placed("Placed", Eight, 1234);
         var unplaced = Placed("Unplaced", Eight.AddHours(1), null);
-        await _repository.SaveAsync(placed, Cancellation);
-        await _repository.SaveAsync(unplaced, Cancellation);
+        await _repository.SaveAsync(placed, placed.Version, Cancellation);
+        await _repository.SaveAsync(unplaced, unplaced.Version, Cancellation);
 
         Assert.Equal(1234, (await _repository.GetAsync(placed.Id, Cancellation))!.Rank);
         Assert.Null((await _repository.GetAsync(unplaced.Id, Cancellation))!.Rank);
-        var placedContent = (await _repository.ReadAsync(placed.Id, Cancellation))!.Content;
+        var placedContent = (await _repository.ReadAsync(placed.Id.Value, Cancellation))!.Content;
         Assert.Contains("\"rank\":1234", placedContent, StringComparison.Ordinal);
-        Assert.DoesNotContain("rank", (await _repository.ReadAsync(unplaced.Id, Cancellation))!.Content, StringComparison.Ordinal);
+        Assert.DoesNotContain("rank", (await _repository.ReadAsync(unplaced.Id.Value, Cancellation))!.Content, StringComparison.Ordinal);
 
         // And the phone, which reads the same document, reads the same rank.
-        Assert.Equal(1234, Modules.Work.Abstractions.Goals.GoalsDocuments.ReadGoal(placedContent, placed.Id)!.Rank);
+        Assert.Equal(1234, Modules.Work.Abstractions.Goals.GoalsDocuments.ReadGoal(placedContent, placed.Id.Value)!.Rank);
     }
 
     /// <summary>Goals list in the person's order: by rank where placed, by when they were set
@@ -140,7 +140,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
         var first = Placed("First", Eight, null);
         var second = Placed("Second", Eight.AddHours(1), null);
         var third = Placed("Third", Eight.AddHours(2), Eight.UtcTicks - 1);
-        foreach (var goal in new[] { first, second, third }) await _repository.SaveAsync(goal, Cancellation);
+        foreach (var goal in new[] { first, second, third }) await _repository.SaveAsync(goal, goal.Version, Cancellation);
 
         Assert.Equal(["Third", "First", "Second"], (await _repository.ListAsync(Cancellation)).Select(goal => goal.Title));
         Assert.Equal(["Third", "First", "Second"], (await _repository.ReadAllAsync(Cancellation)).Select(copy => copy.Title));
@@ -152,23 +152,26 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     [Fact]
     public async Task A_goal_without_a_date_is_keyed_alike_by_the_list_and_by_a_move()
     {
-        var undated = Modules.Work.Goals.Domain.Goal.Restore(Guid.NewGuid(), "U", null, null, []);
-        await _repository.SaveAsync(undated, Cancellation);
+        var undated = Modules.Work.Goals.Domain.Goal.Restore(new GoalId(Guid.NewGuid()), "U", null, null, []);
+        await _repository.SaveAsync(undated, undated.Version, Cancellation);
         var a = Placed("A", DateTimeOffset.UtcNow.AddHours(1), null);
         var b = Placed("B", DateTimeOffset.UtcNow.AddHours(2), null);
-        await _repository.SaveAsync(a, Cancellation);
-        await _repository.SaveAsync(b, Cancellation);
+        await _repository.SaveAsync(a, a.Version, Cancellation);
+        await _repository.SaveAsync(b, b.Version, Cancellation);
 
         var listed = await _repository.ListAsync(Cancellation);
         Assert.Equal(["U", "A", "B"], listed.Select(goal => goal.Title));
         Assert.NotNull(listed[0].CreatedAt);
 
-        var moved = Modules.Work.Goals.Services.GoalOrdering.MoveTo(listed, listed[2], 1);
+        var moved = Assert.Single(Modules.Work.Goals.Services.GoalOrdering.MoveTo(listed, listed[2], 1));
 
-        Assert.Single(moved);
         Assert.Equal(
             ["U", "B", "A"],
-            Modules.Work.Abstractions.Goals.GoalOrder.Sort(listed, goal => goal.Rank, goal => goal.CreatedAt, goal => goal.Id).Select(goal => goal.Title));
+            Modules.Work.Abstractions.Goals.GoalOrder.Sort(
+                listed.Select(goal => goal.Id == moved.Id ? moved : goal),
+                goal => goal.Rank,
+                goal => goal.CreatedAt,
+                goal => goal.Id.Value).Select(goal => goal.Title));
     }
 
     /// <summary>A pulled copy carrying a rank reorders the goals here as it did there.</summary>
@@ -177,15 +180,15 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     {
         var first = Placed("First", Eight, null);
         var second = Placed("Second", Eight.AddHours(1), null);
-        await _repository.SaveAsync(first, Cancellation);
-        await _repository.SaveAsync(second, Cancellation);
+        await _repository.SaveAsync(first, first.Version, Cancellation);
+        await _repository.SaveAsync(second, second.Version, Cancellation);
 
         var there = new SqliteGoalRepository(_other);
         // Moved to the top there: the same goal, now ranked before the first.
         await there.SaveAsync(
             Modules.Work.Goals.Domain.Goal.Restore(second.Id, "Second", null, null, [], second.CreatedAt, Eight.UtcTicks - 1),
-            Cancellation);
-        var copy = (await there.ReadAsync(second.Id, Cancellation))! with { UpdatedAt = DateTimeOffset.UtcNow.AddMinutes(1) };
+            expectedVersion: 0, Cancellation);
+        var copy = (await there.ReadAsync(second.Id.Value, Cancellation))! with { UpdatedAt = DateTimeOffset.UtcNow.AddMinutes(1) };
 
         Assert.True(await _repository.TryWriteAsync(copy, Cancellation));
 
@@ -205,9 +208,8 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
             DateTimeOffset.UtcNow);
         Assert.True(await _repository.TryWriteAsync(copy, Cancellation));
 
-        var goal = (await _repository.GetAsync(id, Cancellation))!;
-        goal.Rename("Edited here");
-        await _repository.SaveAsync(goal, Cancellation);
+        var goal = Renamed((await _repository.GetAsync(new GoalId(id), Cancellation))!, "Edited here");
+        await _repository.SaveAsync(goal, goal.Version, Cancellation);
 
         var stored = (await _repository.ReadAsync(id, Cancellation))!.Content;
         Assert.Contains("\"laterField\":{\"x\":1}", stored, StringComparison.Ordinal);
@@ -217,7 +219,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     [Fact]
     public async Task The_document_writes_dates_as_days_and_kinds_by_name()
     {
-        await _repository.SaveAsync(Goal(), Cancellation);
+        await _repository.SaveAsync(Goal(), expectedVersion: 0, Cancellation);
 
         var document = await ScalarAsync("SELECT document FROM work_goal;");
 
@@ -233,10 +235,9 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     [Fact]
     public async Task A_goal_without_a_due_date_is_written_without_one_and_reads_back_without_one()
     {
-        var goal = Goal();
-        goal.ChangeDueDate(null);
+        var goal = Assert.IsType<Ok<Goal>>(Goal().ChangeDueDate(null).Value).Value;
 
-        await _repository.SaveAsync(goal, Cancellation);
+        await _repository.SaveAsync(goal, goal.Version, Cancellation);
 
         Assert.DoesNotContain("dueDate", await ScalarAsync("SELECT document FROM work_goal;"), StringComparison.Ordinal);
         Assert.Null((await _repository.GetAsync(goal.Id, Cancellation))!.DueDate);
@@ -252,14 +253,14 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
 
         Assert.True(await _repository.TryWriteAsync(copy, Cancellation));
 
-        Assert.Null((await _repository.GetAsync(id, Cancellation))!.DueDate);
+        Assert.Null((await _repository.GetAsync(new GoalId(id), Cancellation))!.DueDate);
     }
 
     [Fact]
     public async Task A_row_that_will_not_parse_is_skipped_and_left_as_it_is()
     {
         var good = Goal();
-        await _repository.SaveAsync(good, Cancellation);
+        await _repository.SaveAsync(good, good.Version, Cancellation);
         await ExecuteAsync("INSERT INTO work_goal (id, document, created_at, updated_at) VALUES ('broken', '{not json', '2026-10-01', '2026-10-01');");
 
         var all = await _repository.ListAsync(Cancellation);
@@ -274,7 +275,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     public async Task A_deleted_goal_is_gone_but_its_tombstone_travels()
     {
         var goal = Goal();
-        await _repository.SaveAsync(goal, Cancellation);
+        await _repository.SaveAsync(goal, goal.Version, Cancellation);
         var saved = Assert.Single(await _repository.ReadAllAsync(Cancellation));
 
         await _repository.DeleteAsync(goal.Id, Cancellation);
@@ -292,7 +293,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     [Fact]
     public async Task Deleting_an_id_it_does_not_hold_writes_nothing()
     {
-        await _repository.DeleteAsync(Guid.NewGuid(), Cancellation);
+        await _repository.DeleteAsync(new GoalId(Guid.NewGuid()), Cancellation);
 
         Assert.Equal(0, await CountRowsAsync());
     }
@@ -304,12 +305,12 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     {
         var there = new SqliteGoalRepository(_other);
         var goal = Goal();
-        await there.SaveAsync(goal, Cancellation);
+        await there.SaveAsync(goal, goal.Version, Cancellation);
         var copy = Assert.Single(await there.ReadAllAsync(Cancellation));
 
         Assert.True(await _repository.TryWriteAsync(copy, Cancellation));
 
-        var here = await _repository.ReadAsync(goal.Id, Cancellation);
+        var here = await _repository.ReadAsync(goal.Id.Value, Cancellation);
         Assert.Equal(copy, here);
         Assert.Equal(goal.Attachments, (await _repository.GetAsync(goal.Id, Cancellation))!.Attachments);
     }
@@ -322,10 +323,10 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
         var there = new SqliteGoalRepository(_other);
         var first = Goal("First", createdAt: new DateTimeOffset(2026, 10, 17, 8, 0, 0, TimeSpan.Zero));
         var second = Goal("Second", createdAt: new DateTimeOffset(2026, 10, 17, 9, 0, 0, TimeSpan.Zero));
-        await there.SaveAsync(first, Cancellation);
-        await there.SaveAsync(second, Cancellation);
-        first.Rename("First, edited later");
-        await there.SaveAsync(first, Cancellation);
+        await there.SaveAsync(first, first.Version, Cancellation);
+        await there.SaveAsync(second, second.Version, Cancellation);
+        first = Renamed(first, "First, edited later");
+        await there.SaveAsync(first, first.Version, Cancellation);
 
         var copies = await there.ReadAllAsync(Cancellation);
         foreach (var copy in copies.OrderByDescending(copy => copy.UpdatedAt))
@@ -341,20 +342,20 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     public async Task A_copy_that_is_not_a_goal_or_names_another_is_refused_and_nothing_is_written()
     {
         var goal = Goal();
-        await _repository.SaveAsync(goal, Cancellation);
-        var held = await _repository.ReadAsync(goal.Id, Cancellation);
+        await _repository.SaveAsync(goal, goal.Version, Cancellation);
+        var held = await _repository.ReadAsync(goal.Id.Value, Cancellation);
 
-        var garbage = new GoalReplicaCopyDto(goal.Id, "x", "{not json", DateTimeOffset.UtcNow.AddDays(1));
-        var untitled = new GoalReplicaCopyDto(goal.Id, "x", $$"""{"version":1,"id":"{{goal.Id}}","title":"","dueDate":"2026-10-31"}""", DateTimeOffset.UtcNow.AddDays(1));
-        var unknownKind = new GoalReplicaCopyDto(goal.Id, "x", $$"""{"version":1,"id":"{{goal.Id}}","title":"T","dueDate":"2026-10-31","attachments":[{"kind":"Epic"}]}""", DateTimeOffset.UtcNow.AddDays(1));
-        var another = new GoalReplicaCopyDto(goal.Id, "x", $$"""{"version":1,"id":"{{Guid.NewGuid()}}","title":"T","dueDate":"2026-10-31"}""", DateTimeOffset.UtcNow.AddDays(1));
+        var garbage = new GoalReplicaCopyDto(goal.Id.Value, "x", "{not json", DateTimeOffset.UtcNow.AddDays(1));
+        var untitled = new GoalReplicaCopyDto(goal.Id.Value, "x", $$"""{"version":1,"id":"{{goal.Id}}","title":"","dueDate":"2026-10-31"}""", DateTimeOffset.UtcNow.AddDays(1));
+        var unknownKind = new GoalReplicaCopyDto(goal.Id.Value, "x", $$"""{"version":1,"id":"{{goal.Id}}","title":"T","dueDate":"2026-10-31","attachments":[{"kind":"Epic"}]}""", DateTimeOffset.UtcNow.AddDays(1));
+        var another = new GoalReplicaCopyDto(goal.Id.Value, "x", $$"""{"version":1,"id":"{{Guid.NewGuid()}}","title":"T","dueDate":"2026-10-31"}""", DateTimeOffset.UtcNow.AddDays(1));
 
         Assert.False(await _repository.TryWriteAsync(garbage, Cancellation));
         Assert.False(await _repository.TryWriteAsync(untitled, Cancellation));
         Assert.False(await _repository.TryWriteAsync(unknownKind, Cancellation));
         Assert.False(await _repository.TryWriteAsync(another, Cancellation));
 
-        Assert.Equal(held, await _repository.ReadAsync(goal.Id, Cancellation));
+        Assert.Equal(held, await _repository.ReadAsync(goal.Id.Value, Cancellation));
     }
 
     /// <summary>A save after a copy whose stamp runs ahead of this clock is still later
@@ -363,14 +364,59 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     public async Task A_save_after_a_copy_from_the_future_stamps_later_than_it()
     {
         var goal = Goal();
-        await _repository.SaveAsync(goal, Cancellation);
-        var ahead = (await _repository.ReadAsync(goal.Id, Cancellation))! with { UpdatedAt = DateTimeOffset.UtcNow.AddHours(3) };
+        await _repository.SaveAsync(goal, goal.Version, Cancellation);
+        var ahead = (await _repository.ReadAsync(goal.Id.Value, Cancellation))! with { UpdatedAt = DateTimeOffset.UtcNow.AddHours(3) };
         Assert.True(await _repository.TryWriteAsync(ahead, Cancellation));
 
-        goal.Rename("Edited here");
-        await _repository.SaveAsync(goal, Cancellation);
+        goal = Renamed((await _repository.GetAsync(goal.Id, Cancellation))!, "Edited here");
+        Assert.True(await _repository.SaveAsync(goal, goal.Version, Cancellation));
 
-        Assert.True((await _repository.ReadAsync(goal.Id, Cancellation))!.UpdatedAt > ahead.UpdatedAt);
+        Assert.True((await _repository.ReadAsync(goal.Id.Value, Cancellation))!.UpdatedAt > ahead.UpdatedAt);
+    }
+
+    /// <summary>A goal is saved over the version it was loaded at (inherited ADR 0015, rule 8):
+    /// every write moves the row's version on, a pulled copy and a deletion too, so a save of
+    /// the goal as read before one of them is refused and writes nothing.</summary>
+    [Fact]
+    public async Task A_save_over_a_version_another_write_moved_on_is_refused_and_writes_nothing()
+    {
+        var created = Goal();
+        Assert.True(await _repository.SaveAsync(created, expectedVersion: 0, Cancellation));
+        var loaded = (await _repository.GetAsync(created.Id, Cancellation))!;
+        Assert.Equal(0u, loaded.Version);
+
+        var pulled = (await _repository.ReadAsync(created.Id.Value, Cancellation))! with { UpdatedAt = DateTimeOffset.UtcNow.AddMinutes(1) };
+        Assert.True(await _repository.TryWriteAsync(pulled, Cancellation));
+        Assert.False(await _repository.SaveAsync(Renamed(loaded, "Edited on what was read"), loaded.Version, Cancellation));
+        Assert.Equal(created.Title, (await _repository.GetAsync(created.Id, Cancellation))!.Title);
+
+        var reloaded = (await _repository.GetAsync(created.Id, Cancellation))!;
+        Assert.Equal(1u, reloaded.Version);
+        Assert.True(await _repository.SaveAsync(Renamed(reloaded, "Edited on what is there"), reloaded.Version, Cancellation));
+        Assert.Equal(2u, (await _repository.GetAsync(created.Id, Cancellation))!.Version);
+
+        await _repository.DeleteAsync(created.Id, Cancellation);
+        Assert.False(await _repository.SaveAsync(Renamed(reloaded, "Brought back"), 2, Cancellation));
+        Assert.Null(await _repository.GetAsync(created.Id, Cancellation));
+    }
+
+    /// <summary>A file whose <c>work_goal</c> was made before rows had a version gains the
+    /// column; its rows read at version 0, and save over it.</summary>
+    [Fact]
+    public async Task A_goal_stored_before_rows_had_a_version_reads_at_version_0()
+    {
+        var id = Guid.NewGuid();
+        await ExecuteAsync(
+            $$$"""
+            CREATE TABLE work_goal (id TEXT PRIMARY KEY NOT NULL, document TEXT NOT NULL, created_at TEXT NOT NULL, updated_at TEXT NOT NULL);
+            INSERT INTO work_goal VALUES ('{{{id}}}', '{"version":1,"id":"{{{id}}}","title":"Stored long ago"}', '2026-10-17T08:00:00.0000000+00:00', '2026-10-17T08:00:00.0000000+00:00');
+            """);
+
+        var loaded = (await _repository.GetAsync(new GoalId(id), Cancellation))!;
+
+        Assert.Equal(("Stored long ago", 0u), (loaded.Title, loaded.Version));
+        Assert.True(await _repository.SaveAsync(Renamed(loaded, "Saved over it"), loaded.Version, Cancellation));
+        Assert.Equal(1u, (await _repository.GetAsync(loaded.Id, Cancellation))!.Version);
     }
 
     /// <summary>The goals' setup runs under a stamp of its own, and a file an older build
@@ -399,8 +445,8 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     public async Task Goals_a_build_before_the_rename_kept_in_progress_goals_are_carried_over()
     {
         var goal = Goal();
-        await new SqliteGoalRepository(_other).SaveAsync(goal, Cancellation);
-        var stored = await new SqliteGoalRepository(_other).ReadAsync(goal.Id, Cancellation);
+        await new SqliteGoalRepository(_other).SaveAsync(goal, goal.Version, Cancellation);
+        var stored = await new SqliteGoalRepository(_other).ReadAsync(goal.Id.Value, Cancellation);
 
         Directory.CreateDirectory(Path.GetDirectoryName(_repository.DatabasePath)!);
         await ExecuteAsync("""
@@ -432,8 +478,8 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
         var inserts = new System.Text.StringBuilder();
         foreach (var goal in goals)
         {
-            await source.SaveAsync(goal, Cancellation);
-            var stored = await source.ReadAsync(goal.Id, Cancellation);
+            await source.SaveAsync(goal, goal.Version, Cancellation);
+            var stored = await source.ReadAsync(goal.Id.Value, Cancellation);
             inserts.Append(System.Globalization.CultureInfo.InvariantCulture, $"INSERT INTO goals_goals VALUES ('{goal.Id:D}', '{stored!.Content.Replace("'", "''", StringComparison.Ordinal)}', '2026-11-12T00:00:00.0000000+00:00', '2026-11-12T00:00:00.0000000+00:00');\n");
         }
 
@@ -465,13 +511,13 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
         var shared = Goal("As goals_goals held it");
         var older = Goal("Only in progress_goals");
         var source = new SqliteGoalRepository(_other);
-        await source.SaveAsync(shared, Cancellation);
-        await source.SaveAsync(older, Cancellation);
-        var newer = (await source.ReadAsync(shared.Id, Cancellation))!.Content;
-        var olderRow = (await source.ReadAsync(older.Id, Cancellation))!.Content;
-        shared.Rename("As progress_goals held it");
-        await source.SaveAsync(shared, Cancellation);
-        var stale = (await source.ReadAsync(shared.Id, Cancellation))!.Content;
+        await source.SaveAsync(shared, shared.Version, Cancellation);
+        await source.SaveAsync(older, older.Version, Cancellation);
+        var newer = (await source.ReadAsync(shared.Id.Value, Cancellation))!.Content;
+        var olderRow = (await source.ReadAsync(older.Id.Value, Cancellation))!.Content;
+        shared = Renamed(shared, "As progress_goals held it");
+        await source.SaveAsync(shared, shared.Version, Cancellation);
+        var stale = (await source.ReadAsync(shared.Id.Value, Cancellation))!.Content;
 
         static string Quote(string text) => text.Replace("'", "''", StringComparison.Ordinal);
         Directory.CreateDirectory(Path.GetDirectoryName(_repository.DatabasePath)!);
@@ -494,13 +540,15 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
         var root = _dir;
         var rooted = new RootedSqliteGoalRepository(() => root);
         var goal = Goal();
-        await rooted.SaveAsync(goal, Cancellation);
+        await rooted.SaveAsync(goal, goal.Version, Cancellation);
 
         root = _other;
 
         Assert.Empty(await rooted.ListAsync(Cancellation));
         Assert.NotNull(await new SqliteGoalRepository(_dir).GetAsync(goal.Id, Cancellation));
     }
+
+    private static Goal Renamed(Goal goal, string title) => Assert.IsType<Ok<Goal>>(goal.Rename(title).Value).Value;
 
     private async Task<long> CountRowsAsync() =>
         long.Parse(await ScalarAsync("SELECT COUNT(*) FROM work_goal;"), System.Globalization.CultureInfo.InvariantCulture);
@@ -530,10 +578,10 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
     public async Task The_stored_document_reads_on_the_phone_as_the_goal_the_desktop_holds()
     {
         var goal = Goal(createdAt: new DateTimeOffset(2026, 10, 17, 9, 0, 0, TimeSpan.Zero));
-        await _repository.SaveAsync(goal, Cancellation);
+        await _repository.SaveAsync(goal, goal.Version, Cancellation);
 
         var stored = Assert.Single(await _repository.ReadAllAsync(Cancellation));
-        var read = Modules.Work.Abstractions.Goals.GoalsDocuments.ReadGoal(stored.Content, goal.Id);
+        var read = Modules.Work.Abstractions.Goals.GoalsDocuments.ReadGoal(stored.Content, goal.Id.Value);
 
         Assert.NotNull(read);
         Assert.False(read.Deleted);
@@ -546,7 +594,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
         await _repository.DeleteAsync(goal.Id, Cancellation);
 
         var tombstone = Assert.Single(await _repository.ReadAllAsync(Cancellation));
-        Assert.True(Modules.Work.Abstractions.Goals.GoalsDocuments.ReadGoal(tombstone.Content, goal.Id)!.Deleted);
+        Assert.True(Modules.Work.Abstractions.Goals.GoalsDocuments.ReadGoal(tombstone.Content, goal.Id.Value)!.Deleted);
     }
 
     public void Dispose()

@@ -64,7 +64,7 @@ public sealed class StandUpTests : IDisposable
     private async Task<Goal> GoalAsync(string title, params GoalAttachment[] holds)
     {
         var goal = MakeGoal.Named(title, holds);
-        await _goals.SaveAsync(goal, Cancellation);
+        await _goals.SaveAsync(goal, goal.Version, Cancellation);
         return goal;
     }
 
@@ -320,7 +320,7 @@ public sealed class StandUpTests : IDisposable
         var standUp = await ReadAsync(Oct(17));
 
         var line = Assert.Single(standUp.Goals);
-        Assert.Equal((goal.Id, 8, 14, 2), (line.Id, line.Progress.Done, line.Progress.Total, line.Progress.DoneInWindow));
+        Assert.Equal((goal.Id.Value, 8, 14, 2), (line.Id, line.Progress.Done, line.Progress.Total, line.Progress.DoneInWindow));
         Assert.Equal(new DateOnly(2026, 11, 6), line.LandsOn);
         Assert.Equal(MakeGoal.Due, line.DueDate);
         Assert.Equal(GoalStanding.AtRisk, line.Standing);
@@ -331,16 +331,15 @@ public sealed class StandUpTests : IDisposable
     [Fact]
     public async Task A_goal_without_a_due_date_reads_as_due_at_the_end_of_next()
     {
-        var dateless = MakeGoal.Named("Invoices settle in a day");
-        Assert.IsType<Ok>(dateless.ChangeDueDate(null).Value);
-        await _goals.SaveAsync(dateless, Cancellation);
+        var dateless = Assert.IsType<Ok<Goal>>(MakeGoal.Named("Invoices settle in a day").ChangeDueDate(null).Value).Value;
+        await _goals.SaveAsync(dateless, dateless.Version, Cancellation);
         var dated = await GoalAsync("Customers get paid faster");
 
         var standUp = await ReadAsync();
 
-        var derived = standUp.Goals.Single(goal => goal.Id == dateless.Id);
+        var derived = standUp.Goals.Single(goal => goal.Id == dateless.Id.Value);
         Assert.Equal((Oct(23), true), (derived.DueDate, derived.DueIsIterationEnd));
-        var own = standUp.Goals.Single(goal => goal.Id == dated.Id);
+        var own = standUp.Goals.Single(goal => goal.Id == dated.Id.Value);
         Assert.Equal((MakeGoal.Due, false), (own.DueDate, own.DueIsIterationEnd));
     }
 
@@ -424,8 +423,8 @@ public sealed class StandUpTests : IDisposable
 
         var standUp = await ReadAsync(Oct(17));
 
-        Assert.Equal((goal.Id, "Customers get paid faster"), (standUp.Impediments[0].GoalId, standUp.Impediments[0].GoalTitle));
-        Assert.Equal(GoalStanding.AtRisk, standUp.Goals.Single(line => line.Id == goal.Id).Standing);
+        Assert.Equal((goal.Id.Value, "Customers get paid faster"), (standUp.Impediments[0].GoalId, standUp.Impediments[0].GoalTitle));
+        Assert.Equal(GoalStanding.AtRisk, standUp.Goals.Single(line => line.Id == goal.Id.Value).Standing);
     }
 
     /// <summary>Scenario "An impediment on the goal's plan".</summary>
@@ -468,14 +467,14 @@ public sealed class StandUpTests : IDisposable
         var goal = await GoalAsync("Customers get paid faster", MakeGoal.Task(done.Id));
         var impediment = await ImpedimentAsync("Bank sample files missing", HeldTask(done));
 
-        var held = (await ReadAsync(Oct(17))).Goals.Single(line => line.Id == goal.Id);
+        var held = (await ReadAsync(Oct(17))).Goals.Single(line => line.Id == goal.Id.Value);
         Assert.Equal((1, 1), (held.Progress.Done, held.Progress.Total));
         Assert.Equal(GoalStanding.AtRisk, held.Standing);
 
         Assert.IsType<Ok>(impediment.MoveTo(ImpedimentState.Resolved, Oct(16)).Value);
         await _impediments.SaveAsync(impediment, Cancellation);
 
-        var resolved = (await ReadAsync(Oct(17))).Goals.Single(line => line.Id == goal.Id);
+        var resolved = (await ReadAsync(Oct(17))).Goals.Single(line => line.Id == goal.Id.Value);
         Assert.Equal((GoalStanding.OnTrack, (DateOnly?)null), (resolved.Standing, resolved.LandsOn));
     }
 

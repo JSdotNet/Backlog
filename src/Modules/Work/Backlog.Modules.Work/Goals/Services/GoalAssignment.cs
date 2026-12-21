@@ -34,10 +34,11 @@ public static class GoalAssignment
     /// Attaches <paramref name="item"/> to <paramref name="target"/>. Refused, with nothing
     /// changed, when another goal among <paramref name="all"/> holds it
     /// (<c>work.goal.item-belongs-to-one-goal</c>, naming that goal) — unless
-    /// <paramref name="move"/> is set, when it is detached from that goal first. Answers
-    /// the goal it moved from, which the caller saves too, or null.
+    /// <paramref name="move"/> is set, when it is detached from that goal first. Answers the new
+    /// version of the target, and of the goal the item moved from, which the caller saves too.
+    /// No goal it was given changes.
     /// </summary>
-    public static Result<Goal?> Assign(IReadOnlyList<Goal> all, Goal target, GoalAttachment item, bool move = false)
+    public static Result<GoalAssigned> Assign(IReadOnlyList<Goal> all, Goal target, GoalAttachment item, bool move = false)
     {
         ArgumentNullException.ThrowIfNull(all);
         ArgumentNullException.ThrowIfNull(target);
@@ -45,15 +46,27 @@ public static class GoalAssignment
 
         var holder = HolderOf(all.Where(goal => goal.Id != target.Id), item);
 
-        if (!ItemBelongsToOneGoal.Check(holder))
-        {
-            if (!move) return GoalsErrors.ItemInOtherGoal(holder!.Title);
-            // The holder was found by holding the item, so this detach always takes it out.
-            var detached = holder!.Detach(item);
-            if (detached is Failure failure) return failure;
-        }
+        if (ItemBelongsToOneGoal.Check(holder)) return Attached(movedFrom: null);
+        if (!move) return GoalsErrors.ItemInOtherGoal(holder!.Title);
 
-        target.Attach(item);
-        return holder;
+        // The holder was found by holding the item, so this detach always takes it out.
+        return holder!.Detach(item) switch
+        {
+            Ok<Goal>(var detached) => Attached(detached),
+            Failure failure => failure,
+        };
+
+        Result<GoalAssigned> Attached(Goal? movedFrom) =>
+            target.Attach(item) switch
+            {
+                Ok<Goal>(var attached) => new GoalAssigned(attached, movedFrom),
+                Failure failure => failure,
+            };
     }
 }
+
+/// <summary>What an attach changed: the goal that now holds the item, and the goal it moved from,
+/// or null — each its new version, to be saved.</summary>
+/// <param name="Target">The goal the item was attached to.</param>
+/// <param name="MovedFrom">The goal the item was detached from, or null when no other goal held it.</param>
+public sealed record GoalAssigned(Goal Target, Goal? MovedFrom);
