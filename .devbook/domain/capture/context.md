@@ -5,6 +5,7 @@ index: root
 type: context
 c4: [backlog.desktop.capture]
 related: [.devbook/arc42/05-building-block-view.md#desktop-app]
+code: [src/Modules/Capture]
 ```
 
 Capture owns **how items enter the system**. Once an item reaches the

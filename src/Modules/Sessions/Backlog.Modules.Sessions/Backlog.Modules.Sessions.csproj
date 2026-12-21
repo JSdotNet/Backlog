@@ -17,6 +17,10 @@
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Sessions</RootNamespace>
+    <!-- The Sessions component's one-line description in the C4 workspace:
+         devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
+    <Description>The record of Claude and Copilot sessions on this PC.</Description>
+    <C4Tags>Supporting</C4Tags>
   </PropertyGroup>
 
   <ItemGroup>

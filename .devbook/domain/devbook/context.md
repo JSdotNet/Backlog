@@ -5,7 +5,7 @@ index: root
 type: context
 c4: [backlog.desktop.devbook]
 related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md, .devbook/domain/devbook/features.md#c4-zoom-navigation, .devbook/arc42/02-constraints.md#technical-constraints, .devbook/domain/devbook/features.md#repository-devbook-areas]
-code: [src/Modules/Devbook/Backlog.Modules.Devbook.Adapters, src/Modules/Devbook/Backlog.Modules.Devbook.Abstractions]
+code: [src/Modules/Devbook]
 ```
 
 Devbook reads the devbook folders a repository carries beside its code: their

@@ -5,6 +5,7 @@ index: root
 type: context
 c4: [backlog.desktop.sessions]
 related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
+code: [src/Modules/Sessions]
 ```
 
 The Sessions context owns the record of what the AI coding agents have been doing. It

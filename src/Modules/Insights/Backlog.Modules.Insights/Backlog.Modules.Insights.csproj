@@ -20,6 +20,10 @@
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Insights</RootNamespace>
+    <!-- The Insights component's one-line description in the C4 workspace:
+         devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
+    <Description>Personal insight for one person: productivity, sessions, hours worked, usage and cost, and drift, read across the other contexts.</Description>
+    <C4Tags>Supporting</C4Tags>
   </PropertyGroup>
 
   <ItemGroup>

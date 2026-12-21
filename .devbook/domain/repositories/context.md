@@ -5,6 +5,7 @@ index: root
 type: context
 c4: [backlog.desktop.repositories]
 related: [.devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
+code: [src/Modules/Repositories]
 ```
 
 Repositories maintains a [registry](domain.md#repository-registry) of development repositories and tracks their health across the portfolio, so outdated or at-risk repositories surface without manual investigation. Health covers:

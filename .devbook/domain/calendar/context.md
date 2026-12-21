@@ -5,6 +5,7 @@ index: root
 type: context
 c4: [backlog.desktop.calendar]
 related: [.devbook/arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md, .devbook/arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md, .devbook/arc42/05-building-block-view.md]
+code: [src/Modules/Calendar]
 ```
 
 The Calendar lays what other contexts own out on a month or a week. It owns no data:

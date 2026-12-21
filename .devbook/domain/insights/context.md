@@ -4,6 +4,7 @@
 type: context
 c4: [backlog.desktop.insights]
 related: [.devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts]
+code: [src/Modules/Insights]
 ```
 
 Insights turns the work the person and their agents do into personal insight for
