@@ -54,7 +54,7 @@ public sealed class CaptureAdapterRegistrationTests
         });
         using var scope = provider.CreateScope();
 
-        Assert.NotNull(scope.ServiceProvider.GetRequiredService<ICaptureRunner>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<ICommandHandler<RunCapture.Command, Result<RunCapture.Response>>>());
         Assert.IsType<InboxCaptureDelivery>(scope.ServiceProvider.GetRequiredService<ICaptureDelivery>());
 
         var adapters = scope.ServiceProvider.GetServices<ICaptureSourceAdapter>().ToList();
@@ -101,13 +101,13 @@ public sealed class CaptureAdapterRegistrationTests
             ValidateScopes = true
         });
         await using var scope = provider.CreateAsyncScope();
-        var runner = scope.ServiceProvider.GetRequiredService<ICaptureRunner>();
+        var runCapture = scope.ServiceProvider.GetRequiredService<ICommandHandler<RunCapture.Command, Result<RunCapture.Response>>>();
 
         clock.Advance(TimeSpan.FromDays(1));
 
         Assert.Empty(wire.Requested);
 
-        await runner.RunAsync(TestContext.Current.CancellationToken);
+        await runCapture.Handle(new RunCapture.Command(), TestContext.Current.CancellationToken);
 
         Assert.Equal([watched], wire.Requested);
     }
@@ -275,7 +275,7 @@ public sealed class CaptureAdapterRegistrationTests
 
         public IReadOnlyList<CaptureRunLogEntry> EntriesFor(CaptureSourceKind kind) => [];
 
-        public void Record(CaptureRunResultDto run)
+        public void Record(RunCapture.Response run)
         {
         }
     }

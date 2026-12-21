@@ -22,7 +22,7 @@ internal sealed partial class PullRequestCache(
     IRegisteredRepositories registry,
     ISettledPullRequestStore settled,
     TimeProvider clock,
-    ILogger? logger = null)
+    ILogger? logger = null) : IPullRequestReads
 {
     /// <summary>The most numbers one read asks about, so one query stays the size the
     /// linked reads were batched to before.</summary>

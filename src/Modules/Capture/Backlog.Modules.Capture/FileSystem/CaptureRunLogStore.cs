@@ -64,7 +64,7 @@ public sealed class CaptureRunLogStore : ICaptureRunLog
         }
     }
 
-    public void Record(CaptureRunResultDto run)
+    public void Record(RunCapture.Response run)
     {
         ArgumentNullException.ThrowIfNull(run);
 

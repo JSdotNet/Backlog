@@ -1,7 +1,7 @@
 @implements IDisposable
 @inject ICaptureSourceSettings Settings
 @inject ICaptureRunLog Log
-@inject ICaptureRunner Runner
+@inject ICommandHandler<RunCapture.Command, Result<RunCapture.Response>> RunCaptureHandler
 @inject ICaptureSourceAvailability Availability
 
 @*
@@ -128,7 +128,7 @@
     /// <summary>Raised after an import ran, with what it said, so the host can
     /// refresh the Inbox the way it does after the Capture button's run.</summary>
     [Parameter]
-    public EventCallback<CaptureRunResultDto> OnImported { get; set; }
+    public EventCallback<RunCapture.Response> OnImported { get; set; }
 
     /// <summary>A manifest is text: five megabytes is thousands of items, and a
     /// file larger than that is not one.</summary>
@@ -207,7 +207,7 @@
         _importMessage = null;
 
         var folder = Path.Combine(Path.GetTempPath(), "Backlog", "import-" + Guid.NewGuid().ToString("n"));
-        CaptureRunResultDto? run = null;
+        RunCapture.Response? run = null;
 
         try
         {
@@ -215,7 +215,11 @@
             var path = Path.Combine(folder, "inbox-import.md");
             await File.WriteAllTextAsync(path, text);
 
-            run = await Runner.ImportAsync(path);
+            run = await RunCaptureHandler.Handle(RunCapture.Command.Import(path)) switch
+            {
+                Ok<RunCapture.Response>(var imported) => imported,
+                Failure { Error: var error } => throw new InvalidOperationException(error.Message),
+            };
             _importMessage = string.Join(" ", run.Sources.Select(source => source.Message));
         }
         catch (Exception ex) when (ex is not OperationCanceledException)

@@ -1,8 +1,9 @@
 using Backlog.Modules.Capture.Contracts;
 using Backlog.Modules.Capture.Contracts.DataTransferObjects;
 using Backlog.Modules.Capture.Contracts.Services;
-using Backlog.Modules.Capture.Features.RunCapture;
+using Backlog.Modules.Capture.Services;
 using Backlog.Modules.Capture.Ports;
+using Backlog.SharedKernel.Changes;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -19,7 +20,7 @@ namespace Backlog.Modules.Capture.UnitTests;
 /// test is the run and nothing it talks to.
 /// </para>
 /// </summary>
-public sealed class RunCaptureCommandHandlerTests
+public sealed class RunCaptureHandlerTests
 {
     private static readonly DateTimeOffset Now = new(2026, 9, 14, 8, 30, 0, TimeSpan.Zero);
 
@@ -28,8 +29,8 @@ public sealed class RunCaptureCommandHandlerTests
     {
         var handler = Handler(new FakeSettings(), new FakeDelivery());
 
-        var result = await handler.Handle(new RunCaptureCommand(), TestContext.Current.CancellationToken);
-        var reported = Assert.IsType<Ok<CaptureRunResultDto>>(result.Value).Value;
+        var result = await handler.Handle(new RunCapture.Command(), TestContext.Current.CancellationToken);
+        var reported = Assert.IsType<Ok<RunCapture.Response>>(result.Value).Value;
 
         Assert.True(reported.NothingEnabled);
         Assert.Empty(reported.Sources);
@@ -44,8 +45,8 @@ public sealed class RunCaptureCommandHandlerTests
         settings.SetEnabled(CaptureSourceKind.YouTube, true);
         var handler = Handler(settings, new FakeDelivery());
 
-        var result = await handler.Handle(new RunCaptureCommand(), TestContext.Current.CancellationToken);
-        var reported = Assert.IsType<Ok<CaptureRunResultDto>>(result.Value).Value;
+        var result = await handler.Handle(new RunCapture.Command(), TestContext.Current.CancellationToken);
+        var reported = Assert.IsType<Ok<RunCapture.Response>>(result.Value).Value;
 
         var source = Assert.Single(reported.Sources);
         Assert.Equal(CaptureSourceKind.YouTube, source.Kind);
@@ -63,8 +64,8 @@ public sealed class RunCaptureCommandHandlerTests
         settings.SetEnabled(CaptureSourceKind.Email, true);
         var handler = Handler(settings, new FakeDelivery());
 
-        var result = await handler.Handle(new RunCaptureCommand(), TestContext.Current.CancellationToken);
-        var reported = Assert.IsType<Ok<CaptureRunResultDto>>(result.Value).Value;
+        var result = await handler.Handle(new RunCapture.Command(), TestContext.Current.CancellationToken);
+        var reported = Assert.IsType<Ok<RunCapture.Response>>(result.Value).Value;
 
         Assert.Equal(
             [CaptureSourceKind.Website, CaptureSourceKind.Email],
@@ -80,8 +81,8 @@ public sealed class RunCaptureCommandHandlerTests
         var adapter = new RecordingAdapter(CaptureSourceKind.YouTube, Entry("a"), Entry("b"), Entry("c"));
         var handler = Handler(settings, new FakeDelivery(), adapter);
 
-        var result = await handler.Handle(new RunCaptureCommand(), TestContext.Current.CancellationToken);
-        var reported = Assert.IsType<Ok<CaptureRunResultDto>>(result.Value).Value;
+        var result = await handler.Handle(new RunCapture.Command(), TestContext.Current.CancellationToken);
+        var reported = Assert.IsType<Ok<RunCapture.Response>>(result.Value).Value;
 
         Assert.NotNull(adapter.Received);
         Assert.Equal(["https://www.youtube.com/@dotnet"], adapter.Received.Targets);
@@ -102,7 +103,7 @@ public sealed class RunCaptureCommandHandlerTests
         var entry = new CapturedEntry("https://example.org/post/1", "A post", "https://example.org/post/1", "The body.", published);
         var handler = Handler(settings, delivery, new RecordingAdapter(CaptureSourceKind.Website, entry));
 
-        await handler.Handle(new RunCaptureCommand(), TestContext.Current.CancellationToken);
+        await handler.Handle(new RunCapture.Command(), TestContext.Current.CancellationToken);
 
         var item = Assert.Single(delivery.Delivered);
         Assert.Equal(CaptureIds.For(CaptureSourceKind.Website, "https://example.org/post/1"), item.Id);
@@ -121,7 +122,7 @@ public sealed class RunCaptureCommandHandlerTests
         var delivery = new FakeDelivery();
         var handler = Handler(settings, delivery, new RecordingAdapter(CaptureSourceKind.Website, new CapturedEntry("undated", "Undated", null, null, PublishedAt: null)));
 
-        await handler.Handle(new RunCaptureCommand(), TestContext.Current.CancellationToken);
+        await handler.Handle(new RunCapture.Command(), TestContext.Current.CancellationToken);
 
         Assert.Equal(Now, Assert.Single(delivery.Delivered).CapturedAt);
     }
@@ -137,10 +138,10 @@ public sealed class RunCaptureCommandHandlerTests
         var delivery = new FakeDelivery();
         var handler = Handler(settings, delivery, new RecordingAdapter(CaptureSourceKind.YouTube, Entry("a"), Entry("b")));
 
-        var first = await handler.Handle(new RunCaptureCommand(), TestContext.Current.CancellationToken);
-        var firstRun = Assert.IsType<Ok<CaptureRunResultDto>>(first.Value).Value;
-        var second = await handler.Handle(new RunCaptureCommand(), TestContext.Current.CancellationToken);
-        var secondRun = Assert.IsType<Ok<CaptureRunResultDto>>(second.Value).Value;
+        var first = await handler.Handle(new RunCapture.Command(), TestContext.Current.CancellationToken);
+        var firstRun = Assert.IsType<Ok<RunCapture.Response>>(first.Value).Value;
+        var second = await handler.Handle(new RunCapture.Command(), TestContext.Current.CancellationToken);
+        var secondRun = Assert.IsType<Ok<RunCapture.Response>>(second.Value).Value;
 
         Assert.Equal(2, firstRun.TotalNewItems);
         Assert.Equal(0, secondRun.TotalNewItems);
@@ -159,8 +160,8 @@ public sealed class RunCaptureCommandHandlerTests
             new CapturedEntry("blank", "   ", null, null, null),
             Entry("kept")));
 
-        var result = await handler.Handle(new RunCaptureCommand(), TestContext.Current.CancellationToken);
-        var reported = Assert.IsType<Ok<CaptureRunResultDto>>(result.Value).Value;
+        var result = await handler.Handle(new RunCapture.Command(), TestContext.Current.CancellationToken);
+        var reported = Assert.IsType<Ok<RunCapture.Response>>(result.Value).Value;
 
         Assert.Equal("Entry kept", Assert.Single(delivery.Offered).Title);
         Assert.Equal(1, reported.TotalNewItems);
@@ -174,8 +175,8 @@ public sealed class RunCaptureCommandHandlerTests
         var delivery = new FakeDelivery { Answer = CaptureDeliveryOutcome.Ignored };
         var handler = Handler(settings, delivery, new RecordingAdapter(CaptureSourceKind.Website, Entry("a")));
 
-        var result = await handler.Handle(new RunCaptureCommand(), TestContext.Current.CancellationToken);
-        var reported = Assert.IsType<Ok<CaptureRunResultDto>>(result.Value).Value;
+        var result = await handler.Handle(new RunCapture.Command(), TestContext.Current.CancellationToken);
+        var reported = Assert.IsType<Ok<RunCapture.Response>>(result.Value).Value;
 
         Assert.Equal(0, reported.TotalNewItems);
     }
@@ -190,8 +191,8 @@ public sealed class RunCaptureCommandHandlerTests
             new CaptureSourceFindings([Entry("a")], ["https://x: no feed found", "https://y: timed out"]));
         var handler = Handler(settings, new FakeDelivery(), adapter);
 
-        var result = await handler.Handle(new RunCaptureCommand(), TestContext.Current.CancellationToken);
-        var reported = Assert.IsType<Ok<CaptureRunResultDto>>(result.Value).Value;
+        var result = await handler.Handle(new RunCapture.Command(), TestContext.Current.CancellationToken);
+        var reported = Assert.IsType<Ok<RunCapture.Response>>(result.Value).Value;
 
         Assert.Equal(
             "Website: 1 new item · https://x: no feed found · https://y: timed out.",
@@ -206,8 +207,8 @@ public sealed class RunCaptureCommandHandlerTests
         settings.SetEnabled(CaptureSourceKind.Website, true);
         var handler = Handler(settings, new FakeDelivery(), new ThrowingAdapter(CaptureSourceKind.YouTube, "The feed timed out."));
 
-        var result = await handler.Handle(new RunCaptureCommand(), TestContext.Current.CancellationToken);
-        var reported = Assert.IsType<Ok<CaptureRunResultDto>>(result.Value).Value;
+        var result = await handler.Handle(new RunCapture.Command(), TestContext.Current.CancellationToken);
+        var reported = Assert.IsType<Ok<RunCapture.Response>>(result.Value).Value;
 
         Assert.Equal(2, reported.Sources.Count);
 
@@ -237,8 +238,8 @@ public sealed class RunCaptureCommandHandlerTests
             new RecordingAdapter(CaptureSourceKind.YouTube, Entry("a"), Entry("b"), Entry("c")),
             new RecordingAdapter(CaptureSourceKind.Website, Entry("d")));
 
-        var result = await handler.Handle(new RunCaptureCommand(), TestContext.Current.CancellationToken);
-        var reported = Assert.IsType<Ok<CaptureRunResultDto>>(result.Value).Value;
+        var result = await handler.Handle(new RunCapture.Command(), TestContext.Current.CancellationToken);
+        var reported = Assert.IsType<Ok<RunCapture.Response>>(result.Value).Value;
 
         var failed = reported.Sources.Single(source => source.Kind == CaptureSourceKind.YouTube);
         Assert.Equal(1, failed.NewItems);
@@ -261,8 +262,8 @@ public sealed class RunCaptureCommandHandlerTests
         var log = new FakeLog();
         var handler = Handler(settings, new FakeDelivery(), log, new RecordingAdapter(CaptureSourceKind.YouTube, Entry("a"), Entry("b")));
 
-        var result = await handler.Handle(new RunCaptureCommand(), TestContext.Current.CancellationToken);
-        var reported = Assert.IsType<Ok<CaptureRunResultDto>>(result.Value).Value;
+        var result = await handler.Handle(new RunCapture.Command(), TestContext.Current.CancellationToken);
+        var reported = Assert.IsType<Ok<RunCapture.Response>>(result.Value).Value;
 
         var run = Assert.Single(log.Recorded);
         Assert.Same(reported, run);
@@ -281,7 +282,7 @@ public sealed class RunCaptureCommandHandlerTests
         var log = new FakeLog();
         var handler = Handler(new FakeSettings(), new FakeDelivery(), log);
 
-        await handler.Handle(new RunCaptureCommand(), TestContext.Current.CancellationToken);
+        await handler.Handle(new RunCapture.Command(), TestContext.Current.CancellationToken);
 
         Assert.True(Assert.Single(log.Recorded).NothingEnabled);
     }
@@ -295,7 +296,45 @@ public sealed class RunCaptureCommandHandlerTests
         var handler = Handler(settings, new FakeDelivery(), new CancellingAdapter(CaptureSourceKind.YouTube, cancellation));
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(
-            () => handler.Handle(new RunCaptureCommand(), cancellation.Token));
+            () => handler.Handle(new RunCapture.Command(), cancellation.Token));
+    }
+
+    /// <summary>The Capture button's run writes the Inbox as the system, one change set for the
+    /// run (local ADR 0086 §7), whatever the gesture that pressed it had open.</summary>
+    [Fact]
+    public async Task A_run_writes_as_the_system_in_one_change_set()
+    {
+        var settings = new FakeSettings();
+        settings.SetEnabled(CaptureSourceKind.YouTube, true);
+        var adapter = new ChangeSetReadingAdapter(CaptureSourceKind.YouTube);
+
+        using (ChangeContext.Begin(ChangeActor.Person, "pressing Capture"))
+        {
+            await Handler(settings, new FakeDelivery(), adapter).Handle(new RunCapture.Command(), TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(ChangeActor.System, adapter.Read?.Actor);
+        Assert.Equal("running capture", adapter.Read?.Label);
+        Assert.Null(ChangeContext.Current);
+    }
+
+    /// <summary>An import the person asked for is their change set, unless the gesture that asked
+    /// opened one already.</summary>
+    [Fact]
+    public async Task An_import_is_the_persons_change_set_unless_one_is_open()
+    {
+        var only = new MonitoredSource(CaptureSourceKind.Import, Enabled: true, Targets: ["todo.md"]);
+        var alone = new ChangeSetReadingAdapter(CaptureSourceKind.Import);
+        await Handler(new FakeSettings(), new FakeDelivery(), alone).Handle(new RunCapture.Command(only), TestContext.Current.CancellationToken);
+
+        var within = new ChangeSetReadingAdapter(CaptureSourceKind.Import);
+        using (ChangeContext.Begin(ChangeActor.Agent, "an agent's import"))
+        {
+            await Handler(new FakeSettings(), new FakeDelivery(), within).Handle(RunCapture.Command.Import("todo.md"), TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal((ChangeActor.Person, "importing into the Inbox"), (alone.Read?.Actor, alone.Read?.Label));
+        Assert.Equal((ChangeActor.Agent, "an agent's import"), (within.Read?.Actor, within.Read?.Label));
     }
 
     /// <summary>An import is run with its file whatever the settings say, and
@@ -310,8 +349,8 @@ public sealed class RunCaptureCommandHandlerTests
         var log = new FakeLog();
         var only = new MonitoredSource(CaptureSourceKind.Import, Enabled: true, Targets: ["C:/exports/todo.md"]);
 
-        var result = await Handler(settings, new FakeDelivery(), log, youtube, import).Handle(new RunCaptureCommand(only), TestContext.Current.CancellationToken);
-        var reported = Assert.IsType<Ok<CaptureRunResultDto>>(result.Value).Value;
+        var result = await Handler(settings, new FakeDelivery(), log, youtube, import).Handle(new RunCapture.Command(only), TestContext.Current.CancellationToken);
+        var reported = Assert.IsType<Ok<RunCapture.Response>>(result.Value).Value;
 
         Assert.Null(youtube.Received);
         Assert.Same(only, import.Received);
@@ -328,10 +367,10 @@ public sealed class RunCaptureCommandHandlerTests
         var only = new MonitoredSource(CaptureSourceKind.Import, true, ["todo.md"]);
         var handler = Handler(new FakeSettings(), delivery, import);
 
-        var first = await handler.Handle(new RunCaptureCommand(only), TestContext.Current.CancellationToken);
-        var firstRun = Assert.IsType<Ok<CaptureRunResultDto>>(first.Value).Value;
-        var second = await handler.Handle(new RunCaptureCommand(only), TestContext.Current.CancellationToken);
-        var secondRun = Assert.IsType<Ok<CaptureRunResultDto>>(second.Value).Value;
+        var first = await handler.Handle(new RunCapture.Command(only), TestContext.Current.CancellationToken);
+        var firstRun = Assert.IsType<Ok<RunCapture.Response>>(first.Value).Value;
+        var second = await handler.Handle(new RunCapture.Command(only), TestContext.Current.CancellationToken);
+        var secondRun = Assert.IsType<Ok<RunCapture.Response>>(second.Value).Value;
 
         Assert.Equal("Import (microsoft-todo): 3 new items · 0 already known.", Assert.Single(firstRun.Sources).Message);
         Assert.Equal("Import (microsoft-todo): 0 new items · 3 already known.", Assert.Single(secondRun.Sources).Message);
@@ -347,8 +386,8 @@ public sealed class RunCaptureCommandHandlerTests
         var delivery = new FakeDelivery();
 
         var result = await Handler(new FakeSettings(), delivery, import)
-            .Handle(new RunCaptureCommand(only), TestContext.Current.CancellationToken);
-        var reported = Assert.IsType<Ok<CaptureRunResultDto>>(result.Value).Value;
+            .Handle(new RunCapture.Command(only), TestContext.Current.CancellationToken);
+        var reported = Assert.IsType<Ok<RunCapture.Response>>(result.Value).Value;
 
         Assert.Equal(entries.Select(entry => entry.Title), delivery.Delivered.Select(item => item.Title));
         Assert.Equal("Import: 30 new items · 0 already known.", Assert.Single(reported.Sources).Message);
@@ -365,8 +404,8 @@ public sealed class RunCaptureCommandHandlerTests
         var delivery = new FakeDelivery { Answer = CaptureDeliveryOutcome.DeliveredUnfiled };
 
         var result = await Handler(new FakeSettings(), delivery, import)
-            .Handle(new RunCaptureCommand(new MonitoredSource(CaptureSourceKind.Import, true, ["todo.md"])), TestContext.Current.CancellationToken);
-        var reported = Assert.IsType<Ok<CaptureRunResultDto>>(result.Value).Value;
+            .Handle(new RunCapture.Command(new MonitoredSource(CaptureSourceKind.Import, true, ["todo.md"])), TestContext.Current.CancellationToken);
+        var reported = Assert.IsType<Ok<RunCapture.Response>>(result.Value).Value;
 
         var line = Assert.Single(reported.Sources);
         Assert.Equal(2, line.NewItems);
@@ -384,7 +423,7 @@ public sealed class RunCaptureCommandHandlerTests
         var delivery = new FakeDelivery();
 
         await Handler(new FakeSettings(), delivery, import)
-            .Handle(new RunCaptureCommand(new MonitoredSource(CaptureSourceKind.Import, true, ["todo.md"])), TestContext.Current.CancellationToken);
+            .Handle(new RunCapture.Command(new MonitoredSource(CaptureSourceKind.Import, true, ["todo.md"])), TestContext.Current.CancellationToken);
 
         var item = Assert.Single(delivery.Delivered);
         Assert.Same(facts, item.Facts);
@@ -411,7 +450,7 @@ public sealed class RunCaptureCommandHandlerTests
         var adapter = new RecordingAdapter(CaptureSourceKind.EventPage, Entry("eventbrite:2003121143262") with { Facts = facts });
         var delivery = new FakeDelivery();
 
-        await Handler(settings, OfferingEverything, delivery, new FakeLog(), adapter).Handle(new RunCaptureCommand(), TestContext.Current.CancellationToken);
+        await Handler(settings, OfferingEverything, delivery, new FakeLog(), adapter).Handle(new RunCapture.Command(), TestContext.Current.CancellationToken);
 
         var item = Assert.Single(delivery.Delivered);
         Assert.Same(facts, item.Facts);
@@ -440,8 +479,8 @@ public sealed class RunCaptureCommandHandlerTests
         var availability = new FakeAvailability(withdrawn: CaptureSourceKind.EventPage);
 
         var result = await Handler(settings, availability, new FakeDelivery(), new FakeLog(), eventPage, website)
-            .Handle(new RunCaptureCommand(), TestContext.Current.CancellationToken);
-        var reported = Assert.IsType<Ok<CaptureRunResultDto>>(result.Value).Value;
+            .Handle(new RunCapture.Command(), TestContext.Current.CancellationToken);
+        var reported = Assert.IsType<Ok<RunCapture.Response>>(result.Value).Value;
 
         Assert.Null(eventPage.Received);
         Assert.NotNull(website.Received);
@@ -462,12 +501,12 @@ public sealed class RunCaptureCommandHandlerTests
         var availability = new FakeAvailability(withdrawn: CaptureSourceKind.EventPage);
         var handler = Handler(settings, availability, new FakeDelivery(), new FakeLog(), eventPage);
 
-        await handler.Handle(new RunCaptureCommand(), TestContext.Current.CancellationToken);
+        await handler.Handle(new RunCapture.Command(), TestContext.Current.CancellationToken);
         Assert.Null(eventPage.Received);
 
         availability.Withdrawn.Clear();
-        var result = await handler.Handle(new RunCaptureCommand(), TestContext.Current.CancellationToken);
-        var reported = Assert.IsType<Ok<CaptureRunResultDto>>(result.Value).Value;
+        var result = await handler.Handle(new RunCapture.Command(), TestContext.Current.CancellationToken);
+        var reported = Assert.IsType<Ok<RunCapture.Response>>(result.Value).Value;
 
         Assert.NotNull(eventPage.Received);
         Assert.Equal(CaptureSourceKind.EventPage, Assert.Single(reported.Sources).Kind);
@@ -484,8 +523,8 @@ public sealed class RunCaptureCommandHandlerTests
         var availability = new FakeAvailability(withdrawn: CaptureSourceKind.Import);
 
         var result = await Handler(new FakeSettings(), availability, new FakeDelivery(), new FakeLog(), import)
-            .Handle(new RunCaptureCommand(only), TestContext.Current.CancellationToken);
-        var reported = Assert.IsType<Ok<CaptureRunResultDto>>(result.Value).Value;
+            .Handle(new RunCapture.Command(only), TestContext.Current.CancellationToken);
+        var reported = Assert.IsType<Ok<RunCapture.Response>>(result.Value).Value;
 
         Assert.Same(only, import.Received);
         Assert.Equal(CaptureSourceKind.Import, Assert.Single(reported.Sources).Kind);
@@ -503,7 +542,7 @@ public sealed class RunCaptureCommandHandlerTests
         var website = new RecordingAdapter(CaptureSourceKind.Website, Feed(Site, 8));
 
         var result = await Run(Website(Site), delivery, ledger, website);
-        var reported = Assert.IsType<Ok<CaptureRunResultDto>>(result.Value).Value;
+        var reported = Assert.IsType<Ok<RunCapture.Response>>(result.Value).Value;
 
         Assert.Equal(["Entry 0", "Entry 1", "Entry 2", "Entry 3", "Entry 4"], delivery.Delivered.Select(item => item.Title).ToArray());
         Assert.Equal(3, ledger.PassedOverAt(CaptureSourceKind.Website, Site)!.Count);
@@ -525,7 +564,7 @@ public sealed class RunCaptureCommandHandlerTests
 
         var fresh = Entry("fresh") with { Target = Site, PublishedAt = Now };
         var result = await Run(Website(Site), delivery, ledger, new RecordingAdapter(CaptureSourceKind.Website, [fresh, .. Feed(Site, 8)]));
-        var reported = Assert.IsType<Ok<CaptureRunResultDto>>(result.Value).Value;
+        var reported = Assert.IsType<Ok<RunCapture.Response>>(result.Value).Value;
 
         Assert.Equal("Entry fresh", delivery.Delivered[^1].Title);
         Assert.Equal(6, delivery.Delivered.Count);
@@ -544,9 +583,9 @@ public sealed class RunCaptureCommandHandlerTests
         var website = new RecordingAdapter(CaptureSourceKind.Website, Feed(Site, 30));
 
         var result = await Run(Website(Site), delivery, ledger, website);
-        var reported = Assert.IsType<Ok<CaptureRunResultDto>>(result.Value).Value;
+        var reported = Assert.IsType<Ok<RunCapture.Response>>(result.Value).Value;
         var again = await Run(Website(Site), delivery, ledger, website);
-        var againRun = Assert.IsType<Ok<CaptureRunResultDto>>(again.Value).Value;
+        var againRun = Assert.IsType<Ok<RunCapture.Response>>(again.Value).Value;
 
         Assert.Equal(20, delivery.Delivered.Count);
         Assert.Equal("Entry 0", delivery.Delivered[0].Title);
@@ -605,18 +644,18 @@ public sealed class RunCaptureCommandHandlerTests
         [.. Enumerable.Range(0, count).Select(index =>
             Entry($"{prefix}{index}") with { Target = target, PublishedAt = Now.AddHours(-1 - index) })];
 
-    private static Task<JSdotNet.Results.Result<CaptureRunResultDto>> Run(
+    private static Task<JSdotNet.Results.Result<RunCapture.Response>> Run(
         MonitoredSource source, ICaptureDelivery delivery, ICaptureTargetLedger ledger, params ICaptureSourceAdapter[] adapters) =>
-        new RunCaptureCommandHandler(new FakeSettings(), OfferingEverything, adapters, delivery, new FakeLog(), ledger, new FakeTimeProvider(Now))
-            .Handle(new RunCaptureCommand(source), TestContext.Current.CancellationToken);
+        new RunCaptureHandler(new FakeSettings(), OfferingEverything, adapters, delivery, new FakeLog(), ledger, new FakeTimeProvider(Now))
+            .Handle(new RunCapture.Command(source), TestContext.Current.CancellationToken);
 
-    private static RunCaptureCommandHandler Handler(ICaptureSourceSettings settings, ICaptureDelivery delivery, params ICaptureSourceAdapter[] adapters) =>
+    private static RunCaptureHandler Handler(ICaptureSourceSettings settings, ICaptureDelivery delivery, params ICaptureSourceAdapter[] adapters) =>
         Handler(settings, delivery, new FakeLog(), adapters);
 
-    private static RunCaptureCommandHandler Handler(ICaptureSourceSettings settings, ICaptureDelivery delivery, ICaptureRunLog log, params ICaptureSourceAdapter[] adapters) =>
+    private static RunCaptureHandler Handler(ICaptureSourceSettings settings, ICaptureDelivery delivery, ICaptureRunLog log, params ICaptureSourceAdapter[] adapters) =>
         Handler(settings, OfferingEverything, delivery, log, adapters);
 
-    private static RunCaptureCommandHandler Handler(
+    private static RunCaptureHandler Handler(
         ICaptureSourceSettings settings,
         ICaptureSourceAvailability availability,
         ICaptureDelivery delivery,
@@ -666,13 +705,13 @@ public sealed class RunCaptureCommandHandlerTests
             remove { }
         }
 
-        public List<CaptureRunResultDto> Recorded { get; } = [];
+        public List<RunCapture.Response> Recorded { get; } = [];
 
         public CaptureRunLogEntry? LastRunFor(CaptureSourceKind kind) => null;
 
         public IReadOnlyList<CaptureRunLogEntry> EntriesFor(CaptureSourceKind kind) => [];
 
-        public void Record(CaptureRunResultDto run) => Recorded.Add(run);
+        public void Record(RunCapture.Response run) => Recorded.Add(run);
     }
 
     private static CapturedEntry Entry(string id) =>
@@ -753,6 +792,20 @@ public sealed class RunCaptureCommandHandlerTests
         {
             Received = source;
             return Task.FromResult(findings);
+        }
+    }
+
+    /// <summary>An adapter that finds nothing and notes the change set it ran in.</summary>
+    private sealed class ChangeSetReadingAdapter(CaptureSourceKind kind) : ICaptureSourceAdapter
+    {
+        public CaptureSourceKind Kind => kind;
+
+        public ChangeSet? Read { get; private set; }
+
+        public Task<CaptureSourceFindings> RunAsync(MonitoredSource source, CancellationToken cancellationToken = default)
+        {
+            Read = ChangeContext.Current;
+            return Task.FromResult(new CaptureSourceFindings([], []));
         }
     }
 

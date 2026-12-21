@@ -1,6 +1,5 @@
-using Backlog.Modules.Capture.Contracts.DataTransferObjects;
+using Backlog.Modules.Capture.Contracts;
 using Backlog.Modules.Capture.Contracts.Services;
-using Backlog.Modules.Capture.Features.RunCapture;
 using Backlog.Modules.Capture.Services;
 using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Capture.Extensions;
 
 /// <summary>
-/// The module's composition root: a host calls this once and gets the run and its handler.
+/// The module's composition root: a host calls this once and gets the run's handler, which every caller injects (local ADR 0085 §6).
 /// </summary>
 /// <remarks>
 /// <see cref="ICaptureSourceSettings"/>, <see cref="ICaptureRunLog"/>, <see cref="ICaptureTargetLedger"/>,
@@ -24,9 +23,8 @@ public static class CaptureModuleRegistration
 
         services.AddHandlers(handlers =>
         {
-            handlers.AddScoped<ICommandHandler<RunCaptureCommand, Result<CaptureRunResultDto>>, RunCaptureCommandHandler>();
+            handlers.AddScoped<ICommandHandler<RunCapture.Command, Result<RunCapture.Response>>, RunCaptureHandler>();
         });
-        services.AddScoped<ICaptureRunner, CaptureRunner>();
 
         // The run stamps when it happened. TryAdd, so a host that already fixed
         // the clock — a test, or the dashboard's fake — keeps its own.

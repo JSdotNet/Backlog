@@ -26,5 +26,5 @@ public interface ICaptureRunLog
     /// throws: a run that happened is a run that happened, and a log that
     /// could not be saved for next time is not a reason to report the run as
     /// failed.</summary>
-    void Record(CaptureRunResultDto run);
+    void Record(RunCapture.Response run);
 }

@@ -3,7 +3,7 @@ using System.Text;
 
 using Backlog.Modules.Capture.Contracts;
 
-namespace Backlog.Modules.Capture.Features.RunCapture;
+namespace Backlog.Modules.Capture.Services;
 
 /// <summary>
 /// The id a capture is delivered under: an RFC 9562 version 8 name-based UUID (SHA-256) over

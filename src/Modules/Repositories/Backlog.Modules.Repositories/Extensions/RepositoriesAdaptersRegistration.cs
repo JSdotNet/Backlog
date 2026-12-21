@@ -48,6 +48,9 @@ public static class RepositoriesAdaptersRegistration
             new GitHubPullRequestProposals(
                 repository => sp.GetRequiredService<GitHubSettingsStore>().Current.Find(repository),
                 sp.GetRequiredService<IGitHubPullRequestProposalClient>())));
+        // The registry's rows list_repositories answers, four fields of each (local ADR 0093 §11).
+        services.Replace(ServiceDescriptor.Singleton<IRepositoryReads>(sp =>
+            new GitHubRepositoryReads(sp.GetRequiredService<GitHubSettingsStore>())));
         // The registry's named environments, on this device beside github.json and
         // following its renames (local ADR 0085 §1).
         services.Replace(ServiceDescriptor.Singleton<IEnvironmentStore>(sp =>

@@ -65,7 +65,7 @@ public class McpToolCreationTests
         NeedsYouTools.ListNeedsYou,
         AgentLimitTools.GetAgentLimits,
         DigestTools.ListDigest,
-        RepositoryTools.ListRepositoriesName
+        ListRepositories.Tool.Name
     ];
 
     /// <summary>The writers that destroy: <c>delete_goal</c> removes a goal and what it holds,

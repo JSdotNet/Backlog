@@ -12,7 +12,7 @@ namespace Backlog.Modules.Work.UnitTests;
 
 /// <summary>
 /// The shape of a use case (local ADR 0085 §6), in each of Work's three areas — Tasks, Plans and
-/// Goals — and in the Inbox and Sync, each one area in its module's own namespace: one <c>public static class</c>
+/// Goals — and in the Inbox, Sync, Repositories and Capture, each one area in its module's own namespace: one <c>public static class</c>
 /// in its area holding its request, its answer, at most
 /// one handler and, when an agent reaches it, the MCP <c>Tool</c> that only maps its arguments to
 /// the request — so a tool calls exactly one handler — and an aggregate behaviour that takes its
@@ -36,6 +36,14 @@ public sealed class UseCaseFileTests
 
     private static Assembly SyncContracts => typeof(Backlog.Modules.Sync.Contracts.SyncRoutes).Assembly;
 
+    private static Assembly Repositories => typeof(Backlog.Modules.Repositories.ListRepositories).Assembly;
+
+    private static Assembly RepositoriesContracts => typeof(Backlog.Modules.Repositories.Contracts.PullRequestStacks).Assembly;
+
+    private static Assembly Capture => typeof(Backlog.Modules.Capture.RunCaptureHandler).Assembly;
+
+    private static Assembly CaptureContracts => typeof(Backlog.Modules.Capture.Contracts.RunCapture).Assembly;
+
     /// <summary>One area of a module that follows the shape — Work's Tasks, Plans and Goals, and the
     /// Inbox and Sync, each one area in its module's own namespace — and the least of each kind the rules must find
     /// in it, so a rule that finds nothing fails rather than passes.</summary>
@@ -57,6 +65,13 @@ public sealed class UseCaseFileTests
         // are its own hosts, so it publishes no use case and holds no tool (see SyncPublishesNoUseCase).
         ["Sync"] = new("Sync", Sync, SyncContracts, "Backlog.Modules.Sync", "Backlog.Modules.Sync.Contracts",
             Tools: 0, CommandHandlers: 28, QueryHandlers: 15),
+        // Repositories: one area in its own namespace, whose pull-request use cases the one
+        // PullRequests builds over its cache (see RepositoriesPublishesNoUseCase).
+        ["Repositories"] = new("Repositories", Repositories, RepositoriesContracts, "Backlog.Modules.Repositories", "Backlog.Modules.Repositories.Contracts",
+            Tools: 1, CommandHandlers: 5, QueryHandlers: 4),
+        // Capture: one area, one use case, RunCapture, published in its Contracts.
+        ["Capture"] = new("Capture", Capture, CaptureContracts, "Backlog.Modules.Capture", "Backlog.Modules.Capture.Contracts",
+            Tools: 0, CommandHandlers: 1, QueryHandlers: 0),
     };
 
     /// <summary>
@@ -69,6 +84,24 @@ public sealed class UseCaseFileTests
     /// </summary>
     private const string SyncPublishesNoUseCase =
         "Sync's handlers are sent by its own cloud host only, which maps its HTTP routes to them; the remote capture tool is that host's.";
+
+    /// <summary>
+    /// Why Repositories' area publishes no use case, its written exception to the published-use-case
+    /// rule (local ADR 0085 §13). Its pull-request use cases are built by the one <c>PullRequests</c>
+    /// over its one cache (local ADR 0102 §10), and every reader — the pane, the session card, a
+    /// task's row, Goals and the Factory — reads and acts through <c>IPullRequests</c>, which also
+    /// answers the kept statuses and the change every reader redraws on; <c>list_repositories</c> is
+    /// its tool's own.
+    /// </summary>
+    private const string RepositoriesPublishesNoUseCase =
+        "Repositories' pull-request use cases are built by the one PullRequests over its cache, which every reader reaches through IPullRequests; list_repositories is its tool's.";
+
+    /// <summary>The areas whose use cases no other code sends, each with its reason.</summary>
+    private static readonly IReadOnlyDictionary<string, string> PublishesNoUseCase = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["Sync"] = SyncPublishesNoUseCase,
+        ["Repositories"] = RepositoriesPublishesNoUseCase,
+    };
 
     public static TheoryData<string> AreaNames => [.. Areas.Keys];
 
@@ -128,7 +161,8 @@ public sealed class UseCaseFileTests
     public void A_use_case_class_holds_at_most_one_handler(string name)
     {
         var useCases = UseCases(Areas[name]);
-        Assert.NotEmpty(useCases);
+        // Capture's one use case is published, so its module holds a handler and no use-case class.
+        Assert.NotEmpty(useCases.Concat(PublishedUseCases(Areas[name])));
         if (name == "Tasks")
         {
             Assert.Contains(typeof(SyncLinkedTasks), useCases);
@@ -189,7 +223,7 @@ public sealed class UseCaseFileTests
 
         if (Areas[name].Tools == 0)
         {
-            Assert.True(tools.Count == 0, SyncPublishesNoUseCase);
+            Assert.True(tools.Count == 0, $"{name} holds no tool.");
             return;
         }
 
@@ -233,9 +267,9 @@ public sealed class UseCaseFileTests
             Assert.Contains(typeof(Backlog.Modules.Work.Contracts.Tasks.ChangeTaskStatus), published);
             Assert.Contains(typeof(Backlog.Modules.Work.Contracts.Tasks.ListTasks), published);
         }
-        else if (name == "Sync")
+        else if (PublishesNoUseCase.TryGetValue(name, out var reason))
         {
-            Assert.True(published.Count == 0, SyncPublishesNoUseCase);
+            Assert.True(published.Count == 0, reason);
         }
         else
         {
@@ -309,13 +343,18 @@ public sealed class UseCaseFileTests
         [typeof(Backlog.Modules.Sync.DecideConnectorConsent.Handler)] = "As CompleteOwnerSignIn: the consent decision answers the client's redirect with its code or its error.",
     };
 
+    /// <summary>As <see cref="TasksSharedAnswers"/>, for Repositories and Capture: none, since their
+    /// commands answer a bare <c>Result</c> or their own <c>Response</c>.</summary>
+    private static readonly IReadOnlyDictionary<Type, string> NoSharedAnswers = new Dictionary<Type, string>();
+
     private static IReadOnlyDictionary<Type, string> SharedAnswers(string name) => name switch
     {
         "Tasks" => TasksSharedAnswers,
         "Plans" => PlansSharedAnswers,
         "Inbox" => InboxSharedAnswers,
         "Sync" => SyncSharedAnswers,
-        _ => GoalsSharedAnswers,
+        "Goals" => GoalsSharedAnswers,
+        _ => NoSharedAnswers,
     };
 
     /// <summary>

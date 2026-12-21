@@ -4,6 +4,7 @@ using Backlog.Modules.Capture.Contracts;
 using Backlog.Modules.Capture.Contracts.DataTransferObjects;
 using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Capture.UI;
+using Backlog.SharedKernel.Handlers;
 
 using Bunit;
 
@@ -228,7 +229,7 @@ public sealed class CaptureSourcesPanelTests
     [Fact]
     public void A_sources_last_run_is_its_date_and_count()
     {
-        using var panel = RenderPanel(log: log => log.Record(new CaptureRunResultDto(
+        using var panel = RenderPanel(log: log => log.Record(new RunCapture.Response(
             [
                 new CaptureRunSourceResult(CaptureSourceKind.YouTube, 2, "YouTube: 2 new items."),
                 new CaptureRunSourceResult(CaptureSourceKind.Website, 1, "Website: 1 new item.")
@@ -254,7 +255,7 @@ public sealed class CaptureSourcesPanelTests
     {
         using var panel = RenderPanel();
 
-        panel.Log.Record(new CaptureRunResultDto([new CaptureRunSourceResult(CaptureSourceKind.Email, 0, "Email: 0 new items.")], Noon));
+        panel.Log.Record(new RunCapture.Response([new CaptureRunSourceResult(CaptureSourceKind.Email, 0, "Email: 0 new items.")], Noon));
 
         panel.Component.WaitForAssertion(() =>
             Assert.Contains("0 new items", panel.Component.Find("[data-testid='capture-source-email-last-run']").TextContent, StringComparison.Ordinal));
@@ -265,8 +266,8 @@ public sealed class CaptureSourcesPanelTests
     {
         using var panel = RenderPanel(log: log =>
         {
-            log.Record(new CaptureRunResultDto([new CaptureRunSourceResult(CaptureSourceKind.YouTube, 1, "YouTube: 1 new item.")], Noon));
-            log.Record(new CaptureRunResultDto(
+            log.Record(new RunCapture.Response([new CaptureRunSourceResult(CaptureSourceKind.YouTube, 1, "YouTube: 1 new item.")], Noon));
+            log.Record(new RunCapture.Response(
                 [
                     new CaptureRunSourceResult(CaptureSourceKind.YouTube, 0, "YouTube: 0 new items · https://x: the server answered 404."),
                     new CaptureRunSourceResult(CaptureSourceKind.Website, 3, "Website: 3 new items.")
@@ -335,7 +336,7 @@ public sealed class CaptureSourcesPanelTests
     [Fact]
     public void A_picked_manifest_is_imported_and_its_line_shown()
     {
-        var imported = new List<CaptureRunResultDto>();
+        var imported = new List<RunCapture.Response>();
         using var panel = RenderPanel(imported: imported.Add);
         const string manifest = "---\nschema: 1\ntool: microsoft-todo\n---\n";
 
@@ -362,7 +363,7 @@ public sealed class CaptureSourcesPanelTests
     public void The_import_logs_last_run_is_read_like_a_monitors()
     {
         using var panel = RenderPanel(
-            log: store => store.Record(new CaptureRunResultDto(
+            log: store => store.Record(new RunCapture.Response(
                 [new CaptureRunSourceResult(CaptureSourceKind.Import, 3, "Import (microsoft-todo): 3 new items · 0 already known.")],
                 Noon)));
 
@@ -388,7 +389,7 @@ public sealed class CaptureSourcesPanelTests
         ICaptureSourceSettings? captureSources = null,
         Action<ICaptureSourceSettings>? before = null,
         Action<ICaptureRunLog>? log = null,
-        Action<CaptureRunResultDto>? imported = null,
+        Action<RunCapture.Response>? imported = null,
         ICaptureSourceAvailability? availability = null)
     {
         var temp = new TemporaryDirectory("backlog-capture-sources-panel-tests");
@@ -407,7 +408,7 @@ public sealed class CaptureSourcesPanelTests
         // fail-closed answer, and the state a fresh device is in.
         context.Services.AddSingleton(availability ?? new SwitchableAvailability(eventsAreaOn: false));
         var runner = new RecordingRunner();
-        context.Services.AddSingleton<ICaptureRunner>(runner);
+        context.Services.AddSingleton<ICommandHandler<RunCapture.Command, Result<RunCapture.Response>>>(runner);
 
         var component = context.Render<CaptureSourcesPanel>(parameters => parameters
             .Add(p => p.OnImported, run => imported?.Invoke(run)));
@@ -418,23 +419,23 @@ public sealed class CaptureSourcesPanelTests
     /// <summary>The run, answering an import with a fixed line and keeping the
     /// text of the file it was pointed at — read at the moment it was asked,
     /// since the panel removes the file afterwards.</summary>
-    private sealed class RecordingRunner : ICaptureRunner
+    private sealed class RecordingRunner : ICommandHandler<RunCapture.Command, Result<RunCapture.Response>>
     {
         public List<string> Imported { get; } = [];
 
         public List<string> Paths { get; } = [];
 
-        public Task<CaptureRunResultDto> RunAsync(CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException("The panel does not run the monitors.");
-
-        public async Task<CaptureRunResultDto> ImportAsync(string manifestPath, CancellationToken cancellationToken = default)
+        public async Task<Result<RunCapture.Response>> Handle(RunCapture.Command command, CancellationToken cancellationToken = default)
         {
+            if (command.Only is not { Kind: CaptureSourceKind.Import, Targets: [var manifestPath] })
+                throw new NotSupportedException("The panel does not run the monitors.");
+
             Paths.Add(manifestPath);
             Imported.Add(await File.ReadAllTextAsync(manifestPath, cancellationToken));
 
-            return new CaptureRunResultDto(
+            return Result.Success(new RunCapture.Response(
                 [new CaptureRunSourceResult(CaptureSourceKind.Import, 2, "Import (microsoft-todo): 2 new items · 1 already known.")],
-                Noon);
+                Noon));
         }
     }
 

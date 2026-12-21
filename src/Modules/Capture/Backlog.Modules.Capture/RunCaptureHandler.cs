@@ -2,34 +2,32 @@ using Backlog.Modules.Capture.Contracts;
 using Backlog.Modules.Capture.Contracts.DataTransferObjects;
 using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Capture.Ports;
+using Backlog.Modules.Capture.Services;
+using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Handlers;
 
-namespace Backlog.Modules.Capture.Features.RunCapture;
-
-/// <summary>Look at every enabled source now — or, with <paramref name="Only"/>,
-/// at that one source and nothing else.</summary>
-/// <param name="Only">A source to run on its own, whatever the settings say:
-/// an import, which is run with a file rather than switched on and polled
-/// (local ADR 0100). Null for the Capture button's run, where which sources and
-/// what they point at is the settings port's answer at the moment the run
-/// starts.</param>
-[OutsideUnitOfWork("A run reads each source between the captures it files.")]
-public sealed record RunCaptureCommand(MonitoredSource? Only = null);
+namespace Backlog.Modules.Capture;
 
 /// <summary>
-/// Runs each enabled and offered source, or only the one the command names, through its adapter,
-/// delivers what it found and answers one line per source. The result is always a success: a source
-/// that failed or has no adapter says so on its own line. Only cancellation ends a run early.
+/// Runs <see cref="RunCapture"/>: each enabled and offered source, or only the one the command
+/// names, through its adapter, delivers what it found and answers one line per source. The result
+/// is always a success: a source that failed or has no adapter says so on its own line. Only
+/// cancellation ends a run early.
+/// <para>
+/// The adapters write the Inbox as the system: one run is one change set (local ADR 0086 §7),
+/// whatever started it. An import the person asked for is their change set, unless the gesture
+/// that asked opened one already.
+/// </para>
 /// </summary>
 /// <remarks>Rules: .devbook/domain/capture/requirements.md#run-capture-now</remarks>
-public sealed class RunCaptureCommandHandler(
+public sealed class RunCaptureHandler(
     ICaptureSourceSettings settings,
     ICaptureSourceAvailability availability,
     IEnumerable<ICaptureSourceAdapter> adapters,
     ICaptureDelivery delivery,
     ICaptureRunLog log,
     ICaptureTargetLedger ledger,
-    TimeProvider clock) : ICommandHandler<RunCaptureCommand, Result<CaptureRunResultDto>>
+    TimeProvider clock) : ICommandHandler<RunCapture.Command, Result<RunCapture.Response>>
 {
     /// <summary>How many entries the first look at a target hands over: enough
     /// to show the target works, few enough that a whole-site feed is not a
@@ -41,9 +39,13 @@ public sealed class RunCaptureCommandHandler(
     /// rebuild that re-dates every page does.</summary>
     public const int MaxNewPerTarget = 20;
 
-    public async Task<Result<CaptureRunResultDto>> Handle(RunCaptureCommand command, CancellationToken cancellationToken = default)
+    public async Task<Result<RunCapture.Response>> Handle(RunCapture.Command command, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
+
+        using var change = command.Only is null
+            ? ChangeContext.Begin(ChangeActor.System, "running capture")
+            : ChangeContext.BeginIfNone(ChangeActor.Person, "importing into the Inbox");
 
         var results = new List<CaptureRunSourceResult>();
         IReadOnlyList<MonitoredSource> sources = command.Only is { } only
@@ -56,7 +58,7 @@ public sealed class RunCaptureCommandHandler(
             results.Add(await RunSourceAsync(source, cancellationToken));
         }
 
-        var run = new CaptureRunResultDto(results, clock.GetUtcNow());
+        var run = new RunCapture.Response(results, clock.GetUtcNow());
         log.Record(run);
 
         return Result.Success(run);

@@ -176,7 +176,7 @@ public class CaptureRunLogStoreTests : IDisposable
         Assert.Equal(2, announced);
     }
 
-    private static CaptureRunResultDto Run(DateTimeOffset ranAt, params CaptureRunSourceResult[] sources) =>
+    private static RunCapture.Response Run(DateTimeOffset ranAt, params CaptureRunSourceResult[] sources) =>
         new(sources, ranAt);
 
     public void Dispose()

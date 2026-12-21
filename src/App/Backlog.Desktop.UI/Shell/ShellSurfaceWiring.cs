@@ -1,7 +1,7 @@
 using Backlog.Desktop.UI.Devbook;
 using Backlog.Desktop.UI.PullRequests;
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Modules.Capture.Contracts.Services;
+using Backlog.Modules.Capture.Contracts;
 using Backlog.Modules.Factory.UI;
 using Backlog.Modules.Insights.UI;
 using Backlog.Modules.Inbox.UI;
@@ -12,6 +12,7 @@ using Backlog.Modules.Sessions.UI;
 using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 using Backlog.UI.Components.Feedback;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -168,7 +169,7 @@ public static class ShellSurfaceWiring
         services.Add(new ServiceDescriptor(
             typeof(ShellInboxCapture),
             sp => new ShellInboxCapture(
-                sp.GetRequiredService<ICaptureRunner>(),
+                sp.GetRequiredService<ICommandHandler<RunCapture.Command, Result<RunCapture.Response>>>(),
                 sp.GetRequiredService<InboxDesktopState>(),
                 sp.GetService<IToastChannel>()),
             windowStateLifetime));
