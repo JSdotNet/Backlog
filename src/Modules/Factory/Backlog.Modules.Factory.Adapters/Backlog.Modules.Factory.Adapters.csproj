@@ -69,7 +69,7 @@
     <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
     <!-- Repository Management's pull-request contract, which pr-checks reads (local ADR 0102 §9),
          and its trusted review activity, which the ship flow watches (Repositories/). -->
-    <ProjectReference Include="..\..\Repositories\Backlog.Modules.Repositories.Abstractions\Backlog.Modules.Repositories.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Repositories\Backlog.Modules.Repositories.Contracts\Backlog.Modules.Repositories.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

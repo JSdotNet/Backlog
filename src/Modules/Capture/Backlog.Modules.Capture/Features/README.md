@@ -16,7 +16,7 @@ Rules for a slice:
   caller can be expected to handle are values, not exceptions.
 - It talks to the outside world only through ports declared in this project
   (`ICaptureSourceAdapter`, which reads a source, and `ICaptureDelivery`, where a
-  capture goes) or published in `Backlog.Modules.Capture.Abstractions`
+  capture goes) or published in `Backlog.Modules.Capture.Contracts`
   (`ICaptureSourceSettings`). Adapters live beside the module —
   `Backlog.Modules.Capture.Adapters` answers the first two.
 - It does not call another slice. Shared behaviour moves down into `Services/`.

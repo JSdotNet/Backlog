@@ -1,7 +1,7 @@
 using Backlog.Modules.Work.Goals.FileSystem;
-using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
-using Backlog.Modules.Repositories.Abstractions.Services;
+using Backlog.Modules.Repositories.Contracts;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
+using Backlog.Modules.Repositories.Contracts.Services;
 using Backlog.Modules.Work.Contracts.Goals;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Tests;

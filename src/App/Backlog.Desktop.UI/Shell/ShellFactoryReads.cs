@@ -1,5 +1,5 @@
 using Backlog.Modules.Factory.UI;
-using Backlog.Modules.Repositories.Abstractions.Services;
+using Backlog.Modules.Repositories.Contracts.Services;
 using Backlog.Modules.Sessions.Abstractions;
 
 namespace Backlog.Desktop.UI.Shell;

@@ -1,12 +1,12 @@
 using Backlog.Desktop.UI.Devbook;
 using Backlog.Desktop.UI.PullRequests;
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Modules.Capture.Abstractions.Services;
+using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Factory.UI;
 using Backlog.Modules.Insights.UI;
 using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Notifications.UI;
-using Backlog.Modules.Repositories.Abstractions.Services;
+using Backlog.Modules.Repositories.Contracts.Services;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sessions.UI;
 using Backlog.Modules.Work.Contracts.Tasks.Connectors;

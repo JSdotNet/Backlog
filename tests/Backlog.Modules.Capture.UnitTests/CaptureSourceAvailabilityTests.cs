@@ -1,5 +1,5 @@
-using Backlog.Modules.Capture.Abstractions;
-using Backlog.Modules.Capture.Abstractions.Services;
+using Backlog.Modules.Capture.Contracts;
+using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Capture.Extensions;
 using Backlog.Modules.Capture.Services;
 

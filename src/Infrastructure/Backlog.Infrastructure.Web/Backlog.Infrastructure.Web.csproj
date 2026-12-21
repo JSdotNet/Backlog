@@ -21,7 +21,7 @@
                   the channel's Atom feed
     The named client itself — its timeout, resilience pipeline and handler — is
     registered by whoever fetches through it (inherited ADR 0004); today that is
-    Backlog.Modules.Capture.Adapters. This project references no module.
+    Backlog.Modules.Capture's Extensions/. This project references no module.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Infrastructure.Web</RootNamespace>

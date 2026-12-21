@@ -1,5 +1,5 @@
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
-using Backlog.Modules.Repositories.Abstractions.Services;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
+using Backlog.Modules.Repositories.Contracts.Services;
 using Backlog.Modules.Repositories.Features.ListMergedPullRequests;
 using Backlog.Modules.Repositories.Features.ListOpenPullRequests;
 using Backlog.Modules.Repositories.Features.MarkReady;

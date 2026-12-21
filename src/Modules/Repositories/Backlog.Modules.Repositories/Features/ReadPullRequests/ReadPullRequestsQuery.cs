@@ -1,4 +1,4 @@
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
 using Backlog.Modules.Repositories.Services;
 using Backlog.SharedKernel.Handlers;
 

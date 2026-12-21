@@ -28,7 +28,7 @@
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
     <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.Adapters\Backlog.Modules.Events.Adapters.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Repositories\Backlog.Modules.Repositories.Adapters\Backlog.Modules.Repositories.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Repositories\Backlog.Modules.Repositories\Backlog.Modules.Repositories.csproj" />
   </ItemGroup>
 
   <ItemGroup>
@@ -46,7 +46,8 @@
     <Using Include="Backlog.Modules.Inbox" />
     <Using Include="Backlog.Modules.Inbox.Mcp" />
     <Using Include="Backlog.Modules.Events.Adapters.Mcp" />
-    <Using Include="Backlog.Modules.Repositories.Adapters.Mcp" />
+    <Using Include="Backlog.Modules.Repositories" />
+    <Using Include="Backlog.Modules.Repositories.Mcp" />
   </ItemGroup>
   <!-- The feature switches and the delivery surface, shared with the context tool tests
        that moved out of this project. -->

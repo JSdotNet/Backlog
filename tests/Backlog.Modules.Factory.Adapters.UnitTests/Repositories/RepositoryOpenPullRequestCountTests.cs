@@ -1,6 +1,6 @@
 using Backlog.Modules.Factory.Adapters.Repositories;
-using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
+using Backlog.Modules.Repositories.Contracts;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
 using Backlog.Tests;
 
 namespace Backlog.Modules.Factory.Adapters.UnitTests.Repositories;

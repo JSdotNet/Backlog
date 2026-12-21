@@ -1,5 +1,5 @@
-using Backlog.Modules.Repositories.Abstractions.Environments;
-using Backlog.Modules.Repositories.Abstractions.Services;
+using Backlog.Modules.Repositories.Contracts.Environments;
+using Backlog.Modules.Repositories.Contracts.Services;
 using Backlog.Modules.Repositories.Extensions;
 using Backlog.Modules.Repositories.Services;
 using Microsoft.Extensions.DependencyInjection;

@@ -1,7 +1,7 @@
-using Backlog.Modules.Repositories.Abstractions;
+using Backlog.Modules.Repositories.Contracts;
 using Backlog.UI.Components.Goals;
 
-using PullRequestStatus = Backlog.Modules.Repositories.Abstractions.DataTransferObjects.PullRequestStatus;
+using PullRequestStatus = Backlog.Modules.Repositories.Contracts.DataTransferObjects.PullRequestStatus;
 
 namespace Backlog.Desktop.UI.PullRequests;
 
@@ -12,7 +12,7 @@ namespace Backlog.Desktop.UI.PullRequests;
 /// <c>received/required</c> against what its base branch's rules ask, and "your review"
 /// where a pending request names the person the repository is read as. The required total is
 /// a verdict only where the rules were read
-/// (<see cref="Backlog.Modules.Repositories.Abstractions.DataTransferObjects.PullRequestApprovals.RequiredRead"/>).
+/// (<see cref="Backlog.Modules.Repositories.Contracts.DataTransferObjects.PullRequestApprovals.RequiredRead"/>).
 /// Shared so the pane's row and a task's work-link card draw the same marks.
 /// </summary>
 public static class PullRequestStatusLines

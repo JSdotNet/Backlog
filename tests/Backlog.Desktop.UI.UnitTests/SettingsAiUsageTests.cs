@@ -1,12 +1,12 @@
 ﻿using Bunit;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Capture.Abstractions.Services;
+using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Insights.Abstractions.Services;
 using Microsoft.Extensions.Time.Testing;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Capture.Adapters.FileSystem;
+using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.Devbook.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;

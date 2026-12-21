@@ -1,5 +1,5 @@
-using Backlog.Modules.Capture.Abstractions.DataTransferObjects;
-using Backlog.Modules.Capture.Abstractions.Services;
+using Backlog.Modules.Capture.Contracts.DataTransferObjects;
+using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Capture.UI;
 using Backlog.Modules.Inbox.UI;
 using Backlog.UI.Components.Feedback;

@@ -4,7 +4,7 @@ using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Factory.Adapters.Gates;
 using Backlog.Modules.Factory.Adapters.Git;
 using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Repositories.Abstractions.Services;
+using Backlog.Modules.Repositories.Contracts.Services;
 using Microsoft.Extensions.Logging;
 using Backlog.Modules.Factory.Adapters.GitHub;
 using Backlog.Modules.Factory.Adapters.Mcp;

@@ -49,8 +49,7 @@
     <Project Path="src/Modules/Calendar/Backlog.Modules.Calendar/Backlog.Modules.Calendar.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Capture/">
-    <Project Path="src/Modules/Capture/Backlog.Modules.Capture.Adapters/Backlog.Modules.Capture.Adapters.csproj" />
-    <Project Path="src/Modules/Capture/Backlog.Modules.Capture.Abstractions/Backlog.Modules.Capture.Abstractions.csproj" />
+    <Project Path="src/Modules/Capture/Backlog.Modules.Capture.Contracts/Backlog.Modules.Capture.Contracts.csproj" />
     <Project Path="src/Modules/Capture/Backlog.Modules.Capture.UI/Backlog.Modules.Capture.UI.csproj" />
     <Project Path="src/Modules/Capture/Backlog.Modules.Capture/Backlog.Modules.Capture.csproj" />
   </Folder>
@@ -98,8 +97,7 @@
     <Project Path="src/Modules/Notifications/Backlog.Modules.Notifications/Backlog.Modules.Notifications.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Repositories/">
-    <Project Path="src/Modules/Repositories/Backlog.Modules.Repositories.Abstractions/Backlog.Modules.Repositories.Abstractions.csproj" />
-    <Project Path="src/Modules/Repositories/Backlog.Modules.Repositories.Adapters/Backlog.Modules.Repositories.Adapters.csproj" />
+    <Project Path="src/Modules/Repositories/Backlog.Modules.Repositories.Contracts/Backlog.Modules.Repositories.Contracts.csproj" />
     <Project Path="src/Modules/Repositories/Backlog.Modules.Repositories/Backlog.Modules.Repositories.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Sessions/">
@@ -141,7 +139,6 @@
     <Project Path="tests/Backlog.Modules.Sync.Adapters.UnitTests/Backlog.Modules.Sync.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Mobile.UI.UnitTests/Backlog.Mobile.UI.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Calendar.UnitTests/Backlog.Modules.Calendar.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Modules.Capture.Adapters.UnitTests/Backlog.Modules.Capture.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Capture.UnitTests/Backlog.Modules.Capture.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Insights.UnitTests/Backlog.Modules.Insights.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Devbook.Adapters.UnitTests/Backlog.Modules.Devbook.Adapters.UnitTests.csproj" />
@@ -154,7 +151,6 @@
     <Project Path="tests/Backlog.Modules.Inbox.UnitTests/Backlog.Modules.Inbox.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Notifications.UnitTests/Backlog.Modules.Notifications.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Repositories.UnitTests/Backlog.Modules.Repositories.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Modules.Repositories.Adapters.UnitTests/Backlog.Modules.Repositories.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Sessions.Adapters.UnitTests/Backlog.Modules.Sessions.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Notifications.Adapters.UnitTests/Backlog.Modules.Notifications.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Events.Adapters.UnitTests/Backlog.Modules.Events.Adapters.UnitTests.csproj" />

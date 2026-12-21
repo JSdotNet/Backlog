@@ -1,6 +1,6 @@
-using Backlog.Modules.Capture.Abstractions;
-using Backlog.Modules.Capture.Abstractions.DataTransferObjects;
-using Backlog.Modules.Capture.Abstractions.Services;
+using Backlog.Modules.Capture.Contracts;
+using Backlog.Modules.Capture.Contracts.DataTransferObjects;
+using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Capture.Ports;
 using Backlog.SharedKernel.Handlers;
 

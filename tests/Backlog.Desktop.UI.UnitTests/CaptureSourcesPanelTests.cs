@@ -1,8 +1,8 @@
 using System.Globalization;
 
-using Backlog.Modules.Capture.Abstractions;
-using Backlog.Modules.Capture.Abstractions.DataTransferObjects;
-using Backlog.Modules.Capture.Abstractions.Services;
+using Backlog.Modules.Capture.Contracts;
+using Backlog.Modules.Capture.Contracts.DataTransferObjects;
+using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Capture.UI;
 
 using Bunit;
@@ -10,7 +10,7 @@ using Bunit;
 using Microsoft.AspNetCore.Components.Forms;
 
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Capture.Adapters.FileSystem;
+using Backlog.Modules.Capture.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

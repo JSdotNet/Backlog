@@ -3,12 +3,14 @@
   <!--
     Repositories, tested at its published surface (local ADR 0102): the one
     verdict per pull request, its stack, its merge offer, the label filter and the
-    feature key; and the IPullRequests contract over its one cache and its commands,
-    against fakes of the ports GitHub, the registry and the settled-fact memory answer.
+    feature key; the IPullRequests contract over its one cache and its commands,
+    against fakes of the ports GitHub, the registry and the settled-fact memory answer;
+    and the adapters folded into the module (local ADR 0085 §8) — GitHub/, FileSystem/,
+    Sync/ and the list_repositories tool — which were Backlog.Modules.Repositories.Adapters.UnitTests.
   -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Repositories\Backlog.Modules.Repositories\Backlog.Modules.Repositories.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Repositories\Backlog.Modules.Repositories.Abstractions\Backlog.Modules.Repositories.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Repositories\Backlog.Modules.Repositories.Contracts\Backlog.Modules.Repositories.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <!-- The proof kit (local ADR 0079 §4): the environment rule's [ProofFact] (Rules/) runs with the
          rule on and knocked out, and the coverage gate fails a rule without one. -->
@@ -19,6 +21,9 @@
     <!-- The proposer's double, compiled here beside the contract it answers; the Factory's
          tests link it too. -->
     <Compile Include="..\Shared\TestDoubles\InMemoryPullRequestProposals.cs" Link="Shared\TestDoubles\InMemoryPullRequestProposals.cs" />
+    <Compile Include="..\Shared\TestDoubles\StubProbe.cs" Link="Shared\TestDoubles\StubProbe.cs" />
+    <!-- GitHub/: a binding that travelled is proved by the credential it resolves to. -->
+    <Compile Include="..\Shared\TestDoubles\StubGhCliAccountSource.cs" Link="Shared\TestDoubles\StubGhCliAccountSource.cs" />
   </ItemGroup>
 
   <ItemGroup>

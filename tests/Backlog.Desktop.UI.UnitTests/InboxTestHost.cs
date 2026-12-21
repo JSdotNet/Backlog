@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Capture.Abstractions;
-using Backlog.Modules.Capture.Abstractions.DataTransferObjects;
+using Backlog.Modules.Capture.Contracts;
+using Backlog.Modules.Capture.Contracts.DataTransferObjects;
 using Backlog.Modules.Capture.Ports;
 using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Contracts.DataTransferObjects;

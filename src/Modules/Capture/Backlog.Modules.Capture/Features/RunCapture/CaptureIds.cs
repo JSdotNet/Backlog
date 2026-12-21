@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-using Backlog.Modules.Capture.Abstractions;
+using Backlog.Modules.Capture.Contracts;
 
 namespace Backlog.Modules.Capture.Features.RunCapture;
 
