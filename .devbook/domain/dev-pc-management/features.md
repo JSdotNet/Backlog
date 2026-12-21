@@ -286,6 +286,17 @@ it changes. A script asks nothing, can run again, and ends done, failed or resta
 A check says whether a step is done; without one, the person ticks it. Plugin rows stay
 read-only while the AI tools script is a step.
 
+### Setup guide in the app
+
+```meta
+type: sub-feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#setup-run]
+```
+
+Read the setup guide where a step needs it: how to do a step by hand, and what to try when a
+step fails, else its output. A Guide page shows the whole guide, split into what the person does
+and what the app does. A heading the guide lost opens the whole guide.
+
 ## Disk space
 
 ```meta

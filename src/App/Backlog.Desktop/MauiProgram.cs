@@ -280,6 +280,8 @@ public static partial class MauiProgram
         // Starting at sign-in (local ADR 0043 §5): the packaged head's MSIX startup
         // task, which an unpackaged build answers as unavailable.
         builder.Services.TryAddSingleton<IStartupRegistration, WindowsStartupRegistration>();
+        // The header's Dev PCs link: the app through devpcs://, or its install page (local ADR 0103 §8).
+        builder.Services.TryAddSingleton<IDevPcsLauncher, WindowsDevPcsLauncher>();
         // The Brain card's Browse: this head has a window to open the Windows
         // folder picker over, so it is the one host that registers one. One per
         // window, so it stands over the window whose Settings asked for it.

@@ -880,6 +880,11 @@ public sealed record DevToolCatalog(
     /// names the file in its footer, and a host that cannot write one still
     /// constructs this without saying where it would be.</para></summary>
     public string PcConfigPath { get; init; } = "";
+
+    /// <summary>Why this list cannot be edited here, in a sentence the pane shows above it; null
+    /// says nothing. Backlog's pane answers that the list is changed in Dev PCs (local ADR 0103,
+    /// Consequences), so only one app writes it.</summary>
+    public string? ReadOnlyReason { get; init; }
 }
 
 public sealed record DevToolActionResult(bool Succeeded, string Message)

@@ -555,3 +555,107 @@
 .devpcs-setup__why {
     margin: 0 0 var(--spacing-sm);
 }
+
+/* The setup guide's parts where a step needs them: "How to do this" and what to do when it failed. */
+.devpcs-setup__hand-row {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.devpcs-setup__how {
+    font-size: var(--font-size-sm);
+}
+
+.devpcs-guide-part {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    max-width: 720px;
+    font-size: var(--font-size-sm);
+}
+
+.devpcs-guide-part__title {
+    margin: var(--spacing-xs) 0 0;
+    font-weight: 600;
+}
+
+.devpcs-guide-part__more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs) var(--spacing-md);
+    align-items: center;
+    margin: 0;
+}
+
+/* The Guide page: the guide's contents by who does each part, beside the part chosen. */
+.devpcs-guide__contents {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding-inline: 20px;
+}
+
+.devpcs-guide__group ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.devpcs-guide__group-title {
+    margin: 0 0 4px;
+    padding: 0 12px;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+}
+
+.devpcs-guide__entry {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 4px 12px;
+    border: 0;
+    border-radius: var(--border-radius-md);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    text-align: start;
+    cursor: pointer;
+}
+
+.devpcs-guide__entry:hover {
+    background: var(--color-background-alt);
+    color: var(--color-text-primary);
+}
+
+.devpcs-guide__entry--current {
+    background: var(--color-background-alt);
+    color: var(--color-text-primary);
+    font-weight: 600;
+}
+
+.devpcs-guide__text {
+    max-width: 720px;
+}
+
+.devpcs-guide__fails ul {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.devpcs-guide__source {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px var(--spacing-lg);
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    padding-top: var(--spacing-md);
+    border-top: var(--border-width) solid var(--color-border);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}

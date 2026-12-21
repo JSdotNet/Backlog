@@ -48,13 +48,13 @@ public static class SetupPlan
                     steps.Add(row);
                     break;
                 case DevToolState.NotConfirmed:
-                    byHand.Add(new SetupHandStep(row.Key, row.Name, Done: false));
+                    byHand.Add(new SetupHandStep(row.Key, row.Name, Done: false, row.Setup?.GuideHeading));
                     break;
                 case DevToolState.Missing or DevToolState.Update when row.Installable || row.Setup?.Script is not null:
                     steps.Add(row);
                     break;
                 case DevToolState.Missing or DevToolState.Update:
-                    byHand.Add(new SetupHandStep(row.Key, row.Name, Done: false));
+                    byHand.Add(new SetupHandStep(row.Key, row.Name, Done: false, row.Setup?.GuideHeading));
                     break;
                 case DevToolState.Off or DevToolState.Unknown:
                     break;
@@ -76,7 +76,8 @@ public static class SetupPlan
                 row.Source ?? string.Empty)
             {
                 NeedsRestart = row.Setup?.NeedsRestart == true,
-                Check = row.Setup?.Check
+                Check = row.Setup?.Check,
+                GuideHeading = row.Setup?.GuideHeading
             })
             .ToList();
 

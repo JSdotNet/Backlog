@@ -99,6 +99,14 @@
     font-size: var(--font-size-sm);
 }
 
+/* The host's reason the list is read-only here: Backlog's says it is changed in Dev PCs. */
+.tools-panel__read-only {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+}
+
 /* One column until there is room for two: the inventory, and then the transcript
    under it. This is the shape the pane keeps at every width below the threshold
    further down, and the shape it had everywhere before the rail existed. */

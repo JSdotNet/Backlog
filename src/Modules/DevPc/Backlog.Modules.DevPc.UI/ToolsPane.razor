@@ -140,6 +140,14 @@
        ToolMessage keeps it non-empty, so it never takes the alert's hidden shape. *@
     <Alert Message="@ToolMessage" BaseClass="tools-panel__message" Role="status" />
 
+    @* Why the list cannot be edited here, when the host says: in Backlog, that the list is
+       changed in Dev PCs (local ADR 0103, Consequences). A note rather than a status: it does not change
+       while the pane is open. *@
+    @if (_readOnlyReason is { } readOnlyReason)
+    {
+        <p class="tools-panel__read-only" data-testid="tools-read-only">@readOnlyReason</p>
+    }
+
     <div class="tools-panel__content" id="installed-tools-content">
         @* Two columns rather than one stack, at the widths that have room for them:
            the inventory, and the transcript of the last run in a rail beside it.
@@ -233,7 +241,10 @@
                     }
                     else
                     {
-                        <p class="tools-start__aside" data-testid="tools-start-read-only">This host can read a catalog but not write one.</p>
+                        @if (_readOnlyReason is null)
+                        {
+                            <p class="tools-start__aside" data-testid="tools-start-read-only">This host can read a catalog but not write one.</p>
+                        }
                     }
                 </section>
             }
@@ -1767,6 +1778,10 @@
 
     private bool CanEdit => _canEditCatalog;
 
+    /// <summary>The host's sentence for why the list cannot be edited here; null while it can be,
+    /// or when the host gives none.</summary>
+    private string? _readOnlyReason;
+
     /// <summary>Never empty, so the toolbar always has a status line. The
     /// shared alert renders nothing for a blank message, and "no message yet"
     /// here means the check is still running - which is the one thing the line
@@ -1824,7 +1839,9 @@
         ["70%", "52%"]
     ];
 
-    private string NoCatalogDescription => _catalogPath.Length == 0
+    private string NoCatalogDescription => _readOnlyReason is not null
+        ? "This PC has no tool list yet."
+        : _catalogPath.Length == 0
         ? "This machine has no tool catalog. Create one, or import a catalog you already have."
         : $"Nothing has been configured on this machine yet. The catalog will be written to {_catalogPath}.";
 
@@ -2185,6 +2202,7 @@
             _catalogPath = catalog.CatalogPath;
             _pcConfigPath = catalog.PcConfigPath;
             _canEditCatalog = catalog.CanEditCatalog;
+            _readOnlyReason = catalog.CanEditCatalog ? null : catalog.ReadOnlyReason;
             _commands = catalog.Commands;
             _checkedAt = Time.GetUtcNow();
             _lastReadFailed = false;

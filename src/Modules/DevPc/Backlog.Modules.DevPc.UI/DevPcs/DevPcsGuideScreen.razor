@@ -1,0 +1,183 @@
+@namespace Backlog.Modules.DevPc.UI.DevPcs
+@using global::Backlog.SharedKernel.Markdown
+@using global::Backlog.UI.Components.Markdown
+@inject ISetupGuideSource GuideSource
+@inject IDevToolService DevTools
+@inject IDevPcsToolList ToolList
+
+@*
+    The Guide page (the design's Guide artboard): the whole setup guide, its parts split into what the
+    person does, what Dev PCs does, what to do when something fails, and the rest, one part shown at a
+    time. Every word comes from the guide file beside the list; this page holds none of it.
+    Feature: .devbook/domain/dev-pc-management/features.md#setup-guide-in-the-app
+*@
+<div class="devpcs-start" data-testid="devpcs-guide">
+    @if (_guide is not { Sections.Count: > 0 } guide)
+    {
+        <main class="devpcs-start__main">
+            <div class="devpcs-start__intro">
+                <h1 class="devpcs-heading">Guide</h1>
+                @if (_loading)
+                {
+                    <Spinner Label="Reading the guide" TestId="devpcs-guide-loading" />
+                }
+                else
+                {
+                    <EmptyState Title="The list came without its guide"
+                                Description="Dev PCs shows the guide that sits beside the tool list. Read it on GitHub instead."
+                                TestId="devpcs-guide-none" />
+                    <p><a class="devpcs-link" href="@SetupGuide.WebAddress" target="_blank" rel="noopener">Read the setup guide on GitHub</a></p>
+                }
+            </div>
+        </main>
+    }
+    else
+    {
+        <nav class="devpcs-start__steps devpcs-guide__contents" aria-label="Guide contents" data-testid="devpcs-guide-contents">
+            @Group("You do these", "person", _outline!.ByPerson)
+            @Group("Dev PCs does these", "app", _outline.ByApp)
+            @Group("When something fails", "problems", _outline.Problems)
+            @Group("Also in the guide", "other", _outline.Other)
+        </nav>
+        <main class="devpcs-start__main devpcs-guide__main">
+            @if (_missing is { } missing)
+            {
+                <Callout Tone="warning" Heading="This part is not in your guide" TestId="devpcs-guide-missing">
+                    Your guide has no part called “@missing”. Here is the whole guide; choose a part on the left.
+                </Callout>
+            }
+            @if (Selected is { } section)
+            {
+                <div class="devpcs-start__intro">
+                    <h1 class="devpcs-heading" data-testid="devpcs-guide-heading">@section.Heading</h1>
+                    <p class="devpcs-quiet">@WhoLine(section)</p>
+                </div>
+                <div class="devpcs-guide__text" data-testid="devpcs-guide-text">
+                    <MarkdownView Blocks="@MarkdownPreview.ParseDocument(section.Body)" Source="@section.Body" />
+                </div>
+                @if (guide.ProblemsFor(section.Heading) is { Count: > 0 } problems)
+                {
+                    <section class="devpcs-guide__fails" aria-labelledby="devpcs-guide-fails">
+                        <h2 id="devpcs-guide-fails" class="devpcs-card__title">When it fails</h2>
+                        <ul>
+                            @foreach (var problem in problems)
+                            {
+                                <li><AppButton Variant="ButtonVariant.None" BaseClass="devpcs-link" OnClick="() => Select(problem)" TestId="@($"devpcs-guide-fail-{problem.Anchor}")">@problem.Heading</AppButton></li>
+                            }
+                        </ul>
+                    </section>
+                }
+            }
+            <footer class="devpcs-guide__source">
+                <span>From <code>.tools\@SetupGuide.FileName</code> @SourceLine</span>
+                <a class="devpcs-link" href="@SetupGuide.WebAddress" target="_blank" rel="noopener">Open it on GitHub</a>
+            </footer>
+        </main>
+    }
+</div>
+
+@code {
+    /// <summary>The heading to open the page at; null opens it at its first part.</summary>
+    [Parameter]
+    public string? Heading { get; set; }
+
+    private SetupGuide? _guide;
+    private SetupGuideOutline? _outline;
+    private SetupGuideSection? _selected;
+    private string? _missing;
+    private bool _loading = true;
+    private string? _openedAt;
+    private bool _opened;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _guide = await GuideSource.ReadAsync();
+            if (_guide is not null)
+            {
+                _outline = _guide.Outline(await RowsAsync());
+            }
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    /// <summary>The list's rows; none when they cannot be listed, so every part still shows, under the rest.</summary>
+    private async Task<IReadOnlyList<DevToolInfo>> RowsAsync()
+    {
+        try
+        {
+            return (await DevTools.ListAsync()).Tools;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or HttpRequestException)
+        {
+            return [];
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        // Runs once the guide is read, and again only when the page is opened at another heading.
+        if (_opened && string.Equals(_openedAt, Heading, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        _opened = true;
+        _openedAt = Heading;
+        _selected = _guide?.Find(Heading);
+        _missing = Heading is { Length: > 0 } && _guide is not null && _selected is null ? Heading : null;
+    }
+
+    /// <summary>The part shown: the one chosen or asked for, else the first part the person does.</summary>
+    private SetupGuideSection? Selected => _selected
+        ?? _outline?.ByPerson.FirstOrDefault()
+        ?? _outline?.ByApp.FirstOrDefault()
+        ?? _guide?.Sections.FirstOrDefault(section => section.Body.Length > 0);
+
+    private void Select(SetupGuideSection section)
+    {
+        _selected = section;
+        _missing = null;
+    }
+
+    private string WhoLine(SetupGuideSection section) => _outline switch
+    {
+        { } outline when outline.ByPerson.Contains(section) => "You do this yourself.",
+        { } outline when outline.ByApp.Contains(section) => "Dev PCs does this for you.",
+        { } outline when outline.Problems.Contains(section) => "What to do when this goes wrong.",
+        _ => "Part of the guide."
+    };
+
+    private string SourceLine => ToolList.Current?.Origin switch
+    {
+        ToolListOrigin.Checkout => "in your checkout",
+        ToolListOrigin.GitHub => "on GitHub, main branch",
+        ToolListOrigin.OfflineCopy => "in the copy kept on this PC",
+        _ => string.Empty
+    };
+
+    private RenderFragment Group(string title, string id, IReadOnlyList<SetupGuideSection> sections) => @<text>
+        @if (sections.Count > 0)
+        {
+            <div class="devpcs-guide__group" data-testid="@($"devpcs-guide-group-{id}")">
+                <p class="devpcs-guide__group-title" id="@($"devpcs-guide-group-{id}-title")">@title</p>
+                <ul aria-labelledby="@($"devpcs-guide-group-{id}-title")">
+                    @foreach (var section in sections)
+                    {
+                        <li>
+                            <AppButton Variant="ButtonVariant.None"
+                                       BaseClass="@(section == Selected ? "devpcs-guide__entry devpcs-guide__entry--current" : "devpcs-guide__entry")"
+                                       aria-current="@(section == Selected ? "true" : null)"
+                                       OnClick="() => Select(section)"
+                                       TestId="@($"devpcs-guide-entry-{section.Anchor}")">@section.Heading</AppButton>
+                        </li>
+                    }
+                </ul>
+            </div>
+        }
+    </text>;
+}

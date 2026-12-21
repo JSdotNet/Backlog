@@ -23,6 +23,8 @@
     <!-- Replaces the SDK's implicit reference (private, like it), whose version follows the SDK
          patch; why is at its PackageVersion in Directory.Packages.props. -->
     <PackageReference Include="Microsoft.AspNetCore.App.Internal.Assets" PrivateAssets="all" />
+    <!-- The same MCP server the app's listener serves, mapped at /mcp (local ADR 0103 §6). -->
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
   </ItemGroup>
 
 </Project>

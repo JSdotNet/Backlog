@@ -17,7 +17,7 @@ public sealed class ToolListReader : IToolListReader
     public static readonly Uri DefaultGitHubBase = new("https://raw.githubusercontent.com/JSdotNet/Backlog/main/.tools/");
 
     /// <summary>The setup guide beside the list.</summary>
-    public const string GuideFileName = "developer-pc-guide.md";
+    public const string GuideFileName = SetupGuide.FileName;
 
     /// <summary>The record of the kept copy: when it was read and from where.</summary>
     internal const string CopyRecordFileName = "read.json";
