@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Reflection;
 using System.Reflection.Emit;
 using System.Reflection.Metadata;
@@ -1236,6 +1237,49 @@ public class ModuleBoundaryTests
             + string.Join('\n', offenders));
     }
 
+    [Fact]
+    public void The_il_reader_steps_over_a_switch_and_reads_the_token_after_it()
+    {
+        // switch (2 targets), ldtoken 0x02000005, constrained. 0x02000007, ret: Release builds switch
+        // on an async state machine. The targets are 0xA7, no opcode, so a reader that lands in them throws.
+        byte[] il =
+        [
+            0x45, 0x02, 0x00, 0x00, 0x00, 0xA7, 0xA7, 0xA7, 0xA7, 0xA7, 0xA7, 0xA7, 0xA7,
+            0xD0, 0x05, 0x00, 0x00, 0x02,
+            0xFE, 0x15, 0x07, 0x00, 0x00, 0x02,
+            0x2A,
+        ];
+
+        Assert.Equal([0x02000005, 0x02000007], IlTokens(il));
+    }
+
+    [Fact]
+    public void The_il_reader_knows_and_sizes_every_opcode_ecma_335_defines()
+    {
+        // Each real opcode with an operand of 0xA7 bytes (no opcode, so a reader that stops short
+        // throws), then ldtoken 0x02000009, which a reader that skips too far misreads. A switch gets
+        // one target. The prefix1–7 and prefixref entries are encoding markers, not instructions.
+        var codes = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Select(field => (OpCode)field.GetValue(null)!)
+            .Where(code => code.OpCodeType != OpCodeType.Nternal)
+            .ToList();
+
+        Assert.True(codes.Count > 200, $"OpCodes listed only {codes.Count} opcodes.");
+
+        foreach (var code in codes)
+        {
+            var bytes = new List<byte>();
+            if (code.Size == 2) bytes.Add(0xFE);
+            bytes.Add(unchecked((byte)code.Value));
+            bytes.AddRange(code.OperandType is OperandType.InlineSwitch
+                ? [0x01, 0x00, 0x00, 0x00, 0xA7, 0xA7, 0xA7, 0xA7]
+                : Enumerable.Repeat((byte)0xA7, OperandSize(code.OperandType)));
+            bytes.AddRange([0xD0, 0x09, 0x00, 0x00, 0x02]);
+
+            Assert.True(IlTokens([.. bytes])[^1] == 0x02000009, $"{code.Name} was misread.");
+        }
+    }
+
     [Theory]
     [InlineData("Microsoft.Data.Sqlite.SqliteConnection", true)]
     [InlineData("ModelContextProtocol.Server.McpServerToolAttribute", true)]
@@ -1359,7 +1403,7 @@ public class ModuleBoundaryTests
                     Add(methodName + " (locals)", string.Join(' ', locals));
                 }
 
-                foreach (var token in IlTokens(body.GetILReader()))
+                foreach (var token in IlTokens(body.GetILContent().AsSpan()))
                 {
                     Add(methodName + " (body)", TokenTypes(metadata, names, MetadataTokens.EntityHandle(token)));
                 }
@@ -1394,46 +1438,57 @@ public class ModuleBoundaryTests
         }
     }
 
-    /// <summary>The operand types of every IL opcode, read off <see cref="OpCodes"/>.</summary>
+    /// <summary>The operand types of every IL opcode ECMA-335 defines, read off <see cref="OpCodes"/>
+    /// rather than a hand list, so no opcode can be missing.</summary>
     private static readonly Dictionary<short, OperandType> Operands = typeof(OpCodes)
         .GetFields(BindingFlags.Public | BindingFlags.Static)
         .Select(field => (OpCode)field.GetValue(null)!)
         .ToDictionary(code => code.Value, code => code.OperandType);
 
+    /// <summary>How many operand bytes follow an opcode of <paramref name="type"/>; a
+    /// <c>switch</c>'s are counted from its target count by the caller.</summary>
+    internal static int OperandSize(OperandType type) => type switch
+    {
+        OperandType.InlineNone => 0,
+        OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar => 1,
+        OperandType.InlineVar => 2,
+        OperandType.InlineI8 or OperandType.InlineR => 8,
+        // InlineBrTarget, InlineField, InlineI, InlineMethod, InlineSig, InlineString, InlineSwitch's
+        // count, InlineTok, InlineType, ShortInlineR.
+        _ => 4,
+    };
+
     /// <summary>The metadata tokens an IL stream names: the operands of the field, method, type and
-    /// token instructions.</summary>
-    private static IEnumerable<int> IlTokens(BlobReader il)
+    /// token instructions. An opcode outside ECMA-335 means the reader lost its place, and says so.</summary>
+    internal static IReadOnlyList<int> IlTokens(ReadOnlySpan<byte> il)
     {
         var tokens = new List<int>();
-        while (il.RemainingBytes > 0)
+        var offset = 0;
+        while (offset < il.Length)
         {
-            var first = il.ReadByte();
-            var code = first == 0xFE ? unchecked((short)(0xFE00 | il.ReadByte())) : first;
+            var at = offset;
+            int first = il[offset++];
+            var code = first == 0xFE ? unchecked((short)(0xFE00 | il[offset++])) : (short)first;
 
-            switch (Operands[code])
+            if (!Operands.TryGetValue(code, out var type))
             {
-                case OperandType.InlineNone:
-                    break;
-                case OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar:
-                    il.Offset += 1;
-                    break;
-                case OperandType.InlineVar:
-                    il.Offset += 2;
-                    break;
-                case OperandType.InlineI8 or OperandType.InlineR:
-                    il.Offset += 8;
-                    break;
-                case OperandType.InlineSwitch:
-                    il.Offset += 4 * il.ReadInt32();
-                    break;
-                case OperandType.InlineField or OperandType.InlineMethod or OperandType.InlineTok or OperandType.InlineType:
-                    tokens.Add(il.ReadInt32());
-                    break;
-                default:
-                    // InlineBrTarget, InlineI, InlineSig, InlineString, ShortInlineR: four bytes.
-                    il.Offset += 4;
-                    break;
+                throw new InvalidDataException($"IL byte 0x{code & 0xFFFF:X} at offset {at} is no ECMA-335 opcode: the reader lost its place.");
             }
+
+            if (type is OperandType.InlineSwitch)
+            {
+                // The target count, then four bytes per target.
+                var targets = BinaryPrimitives.ReadInt32LittleEndian(il[offset..]);
+                offset += 4 + 4 * targets;
+                continue;
+            }
+
+            if (type is OperandType.InlineField or OperandType.InlineMethod or OperandType.InlineTok or OperandType.InlineType)
+            {
+                tokens.Add(BinaryPrimitives.ReadInt32LittleEndian(il[offset..]));
+            }
+
+            offset += OperandSize(type);
         }
 
         return tokens;
