@@ -42,6 +42,13 @@ public sealed record DevPcsSettings
     /// <summary>The free share below which each drive counts as low; every drive at 15 until the person sets one.</summary>
     /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#disk-space</remarks>
     public DiskLimits DiskLimits { get; init; } = DiskLimits.Defaults;
+
+    /// <summary>The loopback port Dev PCs' own MCP server listens on, <see cref="DefaultMcpPort"/> until
+    /// the file names another; read when the app starts (local ADR 0103 §6).</summary>
+    public int McpPort { get; init; } = DefaultMcpPort;
+
+    /// <summary>Dev PCs' own port, one above Backlog's 5757, so both apps can be open at once.</summary>
+    public const int DefaultMcpPort = 5758;
 }
 
 /// <summary>Reads and writes <see cref="DevPcsSettings"/> on this PC.</summary>
@@ -113,6 +120,11 @@ public interface IDevPcsToolList
     /// <summary>Reads the list again from the source the settings name now.</summary>
     Task<ToolListReading> ReloadAsync(CancellationToken ct = default);
 
+    /// <summary>The rows and their states, checked apart from the screens: the list a screen's next
+    /// write is held to stays the one that screen loaded.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-write-stops-when-the-list-changed-since-it-was-read</remarks>
+    Task<DevToolCatalog> PeekAsync(CancellationToken ct = default);
+
     /// <summary>Raised after every read.</summary>
     event Action? Reloaded;
 }
@@ -171,6 +183,13 @@ public sealed record DevPcsFolders(string Root)
 
     /// <summary>The kept copy's list file.</summary>
     public string ListCopyPath => Path.Combine(ListCopyFolder, DevToolConfigurationPaths.CatalogFileName);
+
+    /// <summary>The bearer token the MCP server takes, made on first need and kept on this PC only.</summary>
+    public string McpTokenPath => Path.Combine(Root, "mcp-token");
+
+    /// <summary>The script Claude runs for the MCP server's <c>Authorization</c> header, so the token
+    /// stays in <see cref="McpTokenPath"/> and never in Claude's settings.</summary>
+    public string McpHeadersScriptPath => Path.Combine(Root, "mcp-headers.mjs");
 
     /// <summary>The paths the tools service reads for a list at <paramref name="catalogPath"/>:
     /// the list there, and this PC's choices here.</summary>

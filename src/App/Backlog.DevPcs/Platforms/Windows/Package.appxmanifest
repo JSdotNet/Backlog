@@ -41,6 +41,19 @@
         <uap:DefaultTile Square71x71Logo="$placeholder$.png" Wide310x150Logo="$placeholder$.png" Square310x310Logo="$placeholder$.png" />
         <uap:SplashScreen Image="$placeholder$.png" />
       </uap:VisualElements>
+      <!--
+        devpcs:// is how Backlog opens this app, and the only connection between the two (local
+        ADR 0103 §8). Windows starts a process per link; one that finds the app already running
+        hands it the activation and ends (DevPcsInstance.cs). Unpackaged (Debug), nothing
+        registers the scheme.
+      -->
+      <Extensions>
+        <uap:Extension Category="windows.protocol">
+          <uap:Protocol Name="devpcs">
+            <uap:DisplayName>Dev PCs</uap:DisplayName>
+          </uap:Protocol>
+        </uap:Extension>
+      </Extensions>
     </Application>
   </Applications>
 

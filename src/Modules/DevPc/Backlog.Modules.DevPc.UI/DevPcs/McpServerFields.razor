@@ -1,0 +1,78 @@
+@namespace Backlog.Modules.DevPc.UI.DevPcs
+@inject IServiceProvider Services
+@implements IDisposable
+
+@*
+    Dev PCs' own MCP server in Settings (local ADR 0103 §6): where it answers, and the registration in
+    Claude's user settings, made and taken out here. A host that composes no server draws nothing.
+*@
+@if (Server is { } server)
+{
+    <section aria-labelledby="devpcs-settings-mcp" data-testid="devpcs-settings-mcp">
+        <h2 id="devpcs-settings-mcp" class="devpcs-card__title">MCP server</h2>
+        <div class="devpcs-row">
+            <div class="devpcs-row__text">
+                <div>@(server.Address is { } address ? $"Listening on {address.AbsoluteUri}" : "Not listening")</div>
+                <p class="devpcs-quiet" data-testid="devpcs-settings-mcp-status">@(server.LastError ?? "AI sessions can read the list and this PC's status, and edit a list read from a checkout. Installing stays a click here.")</p>
+            </div>
+        </div>
+        @if (Registration is not null)
+        {
+            <div class="devpcs-row">
+                <div class="devpcs-row__text">
+                    <div>Claude</div>
+                    <p class="devpcs-quiet" data-testid="devpcs-settings-mcp-claude">@(_claude?.Message ?? "Reading Claude's settings.")</p>
+                </div>
+                @if (_claude?.State is DevPcsClaudeState.Registered)
+                {
+                    <AppButton Variant="ButtonVariant.Secondary" Busy="_busy" OnClick="RemoveAsync" TestId="devpcs-settings-mcp-remove">Remove from Claude</AppButton>
+                }
+                else
+                {
+                    <AppButton Variant="ButtonVariant.Secondary" Busy="_busy" OnClick="RegisterAsync" TestId="devpcs-settings-mcp-register">Register in Claude</AppButton>
+                }
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private DevPcsClaudeOutcome? _claude;
+    private bool _busy;
+
+    private IDevPcsMcpServer? Server => Services.GetService(typeof(IDevPcsMcpServer)) as IDevPcsMcpServer;
+
+    private IDevPcsClaudeRegistration? Registration => Services.GetService(typeof(IDevPcsClaudeRegistration)) as IDevPcsClaudeRegistration;
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (Server is { } server) server.Changed += OnServerChanged;
+        if (Registration is { } registration) _claude = await registration.DescribeAsync();
+    }
+
+    private async Task RegisterAsync() => await RunAsync(registration => registration.RegisterAsync());
+
+    private async Task RemoveAsync() => await RunAsync(registration => registration.RemoveAsync());
+
+    private async Task RunAsync(Func<IDevPcsClaudeRegistration, Task<DevPcsClaudeOutcome>> act)
+    {
+        if (Registration is not { } registration) return;
+
+        _busy = true;
+        try
+        {
+            _claude = await act(registration);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void OnServerChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        if (Server is { } server) server.Changed -= OnServerChanged;
+    }
+}

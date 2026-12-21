@@ -286,6 +286,17 @@ person sees a script before its first run and again after it changed. A script a
 can run again without harm, and ends done, failed or restart needed. A step's check command
 says whether it is already done. Not built.
 
+### Setup guide in the app
+
+```meta
+type: sub-feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#setup-run]
+```
+
+Read the setup guide where a step needs it: how to do a step by hand, and what to try when a
+step fails, else its output. A Guide page shows the whole guide, split into what the person does
+and what the app does. A heading the guide lost opens the whole guide.
+
 ## Disk space
 
 ```meta

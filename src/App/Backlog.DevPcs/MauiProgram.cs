@@ -1,6 +1,8 @@
+using Backlog.DevPcs.Mcp;
 using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.DevPc.Adapters;
 using Backlog.Modules.DevPc.Adapters.Disk;
+using Backlog.Modules.DevPc.Adapters.Mcp;
 using Backlog.Modules.DevPc.Adapters.Setup;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -31,7 +33,21 @@ public static class MauiProgram
         builder.Services.AddDevPcs(DevPcsFolders.ForCurrentUser(debug: IsDebug));
         builder.Services.AddSingleton<IDevPcsFolderPicker, WindowsFolderPicker>();
 
+        // Dev PCs' own MCP server (local ADR 0103 §6): the listener, and Settings' registration
+        // of it in the user's Claude settings.
+        builder.Services.AddSingleton<DevPcsMcpWorker>();
+        builder.Services.AddSingleton<IDevPcsMcpServer>(sp => sp.GetRequiredService<DevPcsMcpWorker>());
+        builder.Services.AddSingleton<IDevPcsClaudeRegistration>(sp => new DevPcsClaudeRegistration(
+            sp.GetRequiredService<DevPcsFolders>(),
+            DevPcsClaudeRegistration.UserClaudeConfigPath,
+            // The port the listener has, which was read once; the settings' only while it has none.
+            () => sp.GetRequiredService<IDevPcsMcpServer>().Address
+                ?? DevPcsMcpServerRegistration.EndpointUri(sp.GetRequiredService<IDevPcsSettingsStore>().Load().McpPort)));
+
         var app = builder.Build();
+
+        // A singleton whose first resolve binds the port: asked for here, or nothing listens.
+        app.Services.GetRequiredService<DevPcsMcpWorker>();
 
         // Started here, not by a screen, so the checks run whichever screen is shown
         // (.devbook/domain/dev-pc-management/features.md#disk-space).
@@ -68,6 +84,7 @@ public static class MauiProgram
         services.AddSingleton<IDevPcsToolList>(sp => sp.GetRequiredService<DevPcsComposition>().ToolService);
         services.AddSingleton(sp => sp.GetRequiredService<DevPcsComposition>().Import);
         services.AddSingleton(sp => sp.GetRequiredService<DevPcsComposition>().Preferences);
+        services.AddSingleton(sp => sp.GetRequiredService<DevPcsComposition>().Guide);
 
         // The setup run on this PC: an administrator step in an elevated process of its own, its
         // output in a file under the app's folder, and a restart that opens the app after sign-in.

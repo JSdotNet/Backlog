@@ -1,0 +1,71 @@
+@namespace Backlog.Modules.DevPc.UI.DevPcs
+@using global::Backlog.SharedKernel.Markdown
+@using global::Backlog.UI.Components.Markdown
+
+@*
+    The part of the setup guide a row's guide heading names, shown where the person needs it: the
+    step itself for "How to do this", or the troubleshooting its step links to when it failed. The text
+    is the guide file's; a heading the guide no longer has links to the whole guide instead.
+    Feature: .devbook/domain/dev-pc-management/features.md#setup-guide-in-the-app
+*@
+@if (Shown is { Count: > 0 } sections)
+{
+    <div class="devpcs-guide-part" data-testid="@TestId">
+        @foreach (var section in sections)
+        {
+            @if (Problems)
+            {
+                <p class="devpcs-guide-part__title">@section.Heading</p>
+            }
+            <MarkdownView Blocks="@MarkdownPreview.ParseDocument(section.Body)" Source="@section.Body" />
+        }
+        <p class="devpcs-guide-part__more">
+            <AppButton Variant="ButtonVariant.None" BaseClass="devpcs-link" OnClick="() => OpenGuide.InvokeAsync(Section?.Heading)" TestId="@($"{TestId}-more")">Read more in your guide</AppButton>
+        </p>
+    </div>
+}
+else if (!Problems)
+{
+    <p class="devpcs-guide-part devpcs-guide-part__more" data-testid="@($"{TestId}-whole")">
+        @if (Guide is null)
+        {
+            <a class="devpcs-link" href="@SetupGuide.WebAddress" target="_blank" rel="noopener">Read the setup guide</a>
+        }
+        else
+        {
+            @if (!string.IsNullOrWhiteSpace(Heading))
+            {
+                <span>Your guide has no part called “@Heading”.</span>
+            }
+            <AppButton Variant="ButtonVariant.None" BaseClass="devpcs-link" OnClick="() => OpenGuide.InvokeAsync(null)" TestId="@($"{TestId}-open")">Open the whole guide</AppButton>
+        }
+    </p>
+}
+
+@code {
+    /// <summary>The guide; null when the list came without one.</summary>
+    [Parameter]
+    public SetupGuide? Guide { get; set; }
+
+    /// <summary>The heading the row names; null when it names none.</summary>
+    [Parameter]
+    public string? Heading { get; set; }
+
+    /// <summary>True shows the troubleshooting the step's part links to, and nothing when it links to none;
+    /// false shows the step's own part, or a link to the whole guide when the guide has no such part.</summary>
+    [Parameter]
+    public bool Problems { get; set; }
+
+    /// <summary>Opens the Guide page at a heading; null opens it at its start.</summary>
+    [Parameter]
+    public EventCallback<string?> OpenGuide { get; set; }
+
+    [Parameter]
+    public string? TestId { get; set; }
+
+    private SetupGuideSection? Section => Guide?.Find(Heading);
+
+    private IReadOnlyList<SetupGuideSection>? Shown => Problems
+        ? Guide?.ProblemsFor(Heading)
+        : Section is { } section ? [section] : null;
+}

@@ -3,6 +3,7 @@ using Backlog.Modules.DevPc.Adapters.FileSystem;
 using Backlog.Modules.DevPc.Disk;
 using Backlog.Modules.DevPc.UI.DevPcs;
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
@@ -99,7 +100,7 @@ public sealed class DiskSpaceScreensTests : IDisposable
         Assert.All(CanGo, name => Assert.True(screen.Find($"[data-testid=devpcs-disk-pick-{name}] input").HasAttribute("checked")));
         Assert.Equal("Remove 4 worktrees", screen.Find("[data-testid=devpcs-disk-remove]").TextContent.Trim());
 
-        screen.Find("[data-testid=devpcs-disk-pick-brave-finch-9a07] input").Change(false);
+        Tick(screen, "[data-testid=devpcs-disk-pick-brave-finch-9a07] input", false);
 
         screen.WaitForAssertion(() =>
             Assert.Equal("Remove 3 worktrees", screen.Find("[data-testid=devpcs-disk-remove]").TextContent.Trim()));
@@ -145,7 +146,7 @@ public sealed class DiskSpaceScreensTests : IDisposable
         using var context = Context(SimulatedDisk.Sample(_time, TimeSpan.Zero), out _, out var script);
         var screen = OpenConfirmation(context);
 
-        screen.Find("[data-testid=devpcs-disk-keep]").Click();
+        Press(screen, "[data-testid=devpcs-disk-keep]");
 
         Assert.NotNull(screen.WaitForElement("[data-testid=devpcs-disk-removable]"));
         Assert.Empty(script.Removed);
@@ -157,10 +158,10 @@ public sealed class DiskSpaceScreensTests : IDisposable
         using var context = Context(SimulatedDisk.Sample(_time, TimeSpan.Zero), out _, out var script);
         var screen = context.Render<DevPcsDiskScreen>();
         screen.WaitForAssertion(() => Assert.NotNull(screen.Find("[data-testid=devpcs-disk-removable]")));
-        screen.Find("[data-testid=devpcs-disk-pick-brave-finch-9a07] input").Change(false);
-        screen.Find("[data-testid=devpcs-disk-remove]").Click();
+        Tick(screen, "[data-testid=devpcs-disk-pick-brave-finch-9a07] input", false);
+        Press(screen, "[data-testid=devpcs-disk-remove]");
 
-        screen.WaitForElement("[data-testid=devpcs-disk-confirm-remove]").Click();
+        Press(screen, "[data-testid=devpcs-disk-confirm-remove]");
 
         screen.WaitForAssertion(() => Assert.NotNull(screen.Find("[data-testid=devpcs-disk-done]")));
         Assert.Equal(
@@ -174,7 +175,7 @@ public sealed class DiskSpaceScreensTests : IDisposable
         using var context = Context(SimulatedDisk.Sample(_time, TimeSpan.Zero), out _);
         var screen = OpenConfirmation(context);
 
-        screen.WaitForElement("[data-testid=devpcs-disk-confirm-remove]").Click();
+        Press(screen, "[data-testid=devpcs-disk-confirm-remove]");
 
         screen.WaitForAssertion(() => Assert.NotNull(screen.Find("[data-testid=devpcs-disk-done]")));
         Assert.Equal("29.4 GB is free again", screen.Find("[data-testid=devpcs-disk-done-heading]").TextContent.Trim());
@@ -193,8 +194,8 @@ public sealed class DiskSpaceScreensTests : IDisposable
     {
         using var context = Context(SimulatedDisk.Sample(_time, TimeSpan.Zero), out _);
         var screen = OpenConfirmation(context);
-        screen.WaitForElement("[data-testid=devpcs-disk-confirm-remove]").Click();
-        screen.WaitForElement("[data-testid=devpcs-disk-retry-calm-birch-d35e]").Click();
+        Press(screen, "[data-testid=devpcs-disk-confirm-remove]");
+        Press(screen, "[data-testid=devpcs-disk-retry-calm-birch-d35e]");
 
         screen.WaitForAssertion(() =>
             Assert.Equal("38.4 GB is free again", screen.Find("[data-testid=devpcs-disk-done-heading]").TextContent.Trim()));
@@ -209,10 +210,10 @@ public sealed class DiskSpaceScreensTests : IDisposable
         var opened = 0;
         var screen = context.Render<DevPcsDiskScreen>(parameters => parameters.Add(p => p.OpenOverview, () => opened++));
         screen.WaitForAssertion(() => Assert.NotNull(screen.Find("[data-testid=devpcs-disk-removable]")));
-        screen.Find("[data-testid=devpcs-disk-remove]").Click();
-        screen.WaitForElement("[data-testid=devpcs-disk-confirm-remove]").Click();
+        Press(screen, "[data-testid=devpcs-disk-remove]");
+        Press(screen, "[data-testid=devpcs-disk-confirm-remove]");
 
-        screen.WaitForElement("[data-testid=devpcs-disk-back]").Click();
+        Press(screen, "[data-testid=devpcs-disk-back]");
 
         screen.WaitForAssertion(() => Assert.Equal(1, opened));
     }
@@ -223,10 +224,10 @@ public sealed class DiskSpaceScreensTests : IDisposable
         using var context = Context(SimulatedDisk.Sample(_time, TimeSpan.Zero), out var disk, out var script);
         var screen = context.Render<DevPcsDiskScreen>();
         screen.WaitForAssertion(() => Assert.NotNull(screen.Find("[data-testid=devpcs-disk-removable]")));
-        screen.Find("[data-testid=devpcs-disk-pick-brave-finch-9a07] input").Change(false);
+        Tick(screen, "[data-testid=devpcs-disk-pick-brave-finch-9a07] input", false);
         screen.WaitForAssertion(() =>
             Assert.Equal("Remove 3 worktrees", screen.Find("[data-testid=devpcs-disk-remove]").TextContent.Trim()));
-        screen.Find("[data-testid=devpcs-disk-remove]").Click();
+        Press(screen, "[data-testid=devpcs-disk-remove]");
         screen.WaitForElement("[data-testid=devpcs-disk-confirm]");
 
         script.Appeared = new WorktreeCandidate(
@@ -239,7 +240,7 @@ public sealed class DiskSpaceScreensTests : IDisposable
         await screen.InvokeAsync(() => { });
 
         Assert.Equal("Remove these 3 worktrees?", screen.Find("[data-testid=devpcs-disk-confirm-heading]").TextContent.Trim());
-        screen.WaitForElement("[data-testid=devpcs-disk-confirm-remove]").Click();
+        Press(screen, "[data-testid=devpcs-disk-confirm-remove]");
         screen.WaitForAssertion(() => Assert.NotNull(screen.Find("[data-testid=devpcs-disk-done]")));
         Assert.Equal(
             [@"D:\worktrees\Backlog\quiet-otter-41c2", @"D:\worktrees\Backlog\calm-birch-d35e", @"D:\worktrees\devbook\swift-heron-70b8"],
@@ -252,7 +253,7 @@ public sealed class DiskSpaceScreensTests : IDisposable
         using var context = Context(SimulatedDisk.Sample(_time, TimeSpan.Zero), out var disk);
         var screen = context.Render<DevPcsDiskScreen>();
         screen.WaitForAssertion(() => Assert.NotNull(screen.Find("[data-testid=devpcs-disk-removable]")));
-        screen.Find("[data-testid=devpcs-disk-pick-brave-finch-9a07] input").Change(false);
+        Tick(screen, "[data-testid=devpcs-disk-pick-brave-finch-9a07] input", false);
 
         _time.Advance(TimeSpan.FromMinutes(5));
         await disk.ListAsync(TestContext.Current.CancellationToken);
@@ -271,7 +272,7 @@ public sealed class DiskSpaceScreensTests : IDisposable
         using var context = Context(simulated, out _);
         var screen = OpenConfirmation(context);
 
-        screen.WaitForElement("[data-testid=devpcs-disk-confirm-remove]").Click();
+        Press(screen, "[data-testid=devpcs-disk-confirm-remove]");
 
         screen.WaitForAssertion(() => Assert.Equal(2, screen.FindAll(".devpcs-disk__left").Count));
         var labelledBy = screen.FindAll(".devpcs-disk__left").Select(section => section.GetAttribute("aria-labelledby")!).ToList();
@@ -287,7 +288,7 @@ public sealed class DiskSpaceScreensTests : IDisposable
 
         screen.WaitForAssertion(() => Assert.Equal(Reference(screen, "devpcs-disk-confirm-heading"), LastFocused(context)));
 
-        screen.WaitForElement("[data-testid=devpcs-disk-confirm-remove]").Click();
+        Press(screen, "[data-testid=devpcs-disk-confirm-remove]");
 
         screen.WaitForAssertion(() => Assert.Equal(Reference(screen, "devpcs-disk-done-heading"), LastFocused(context)));
         Assert.Equal("-1", screen.Find("[data-testid=devpcs-disk-done-heading]").GetAttribute("tabindex"));
@@ -327,7 +328,7 @@ public sealed class DiskSpaceScreensTests : IDisposable
         var pushed = new PushedDisk(Listed(0, Merged("one"), Merged("two"), Merged("three")));
         using var context = Context(SimulatedDisk.Sample(_time, TimeSpan.Zero), _ => pushed);
         var screen = context.Render<DevPcsDiskScreen>();
-        screen.Find("[data-testid=devpcs-disk-pick-two] input").Change(false);
+        Tick(screen, "[data-testid=devpcs-disk-pick-two] input", false);
 
         pushed.Push(Listed(5) with { ListProblem = "The script failed." });
         screen.WaitForAssertion(() => Assert.Empty(screen.FindAll("[data-testid=devpcs-disk-pick-one]")));
@@ -344,7 +345,7 @@ public sealed class DiskSpaceScreensTests : IDisposable
         using var context = Context(SimulatedDisk.Sample(_time, TimeSpan.Zero), disk => new FailingDisk(disk, failListing: false));
         var screen = OpenConfirmation(context);
 
-        screen.WaitForElement("[data-testid=devpcs-disk-confirm-remove]").Click();
+        Press(screen, "[data-testid=devpcs-disk-confirm-remove]");
 
         screen.WaitForAssertion(() =>
             Assert.Contains(FailingDisk.Message, screen.Find("[data-testid=devpcs-disk-problem]").TextContent, StringComparison.Ordinal));
@@ -359,11 +360,28 @@ public sealed class DiskSpaceScreensTests : IDisposable
             .LastOrDefault(invocation => invocation.Identifier.EndsWith("focus", StringComparison.Ordinal))
             .Arguments is [Microsoft.AspNetCore.Components.ElementReference reference, ..] ? reference.Id : null;
 
+    /// <summary>Presses on the renderer's own dispatcher: a listing that ends between finding a button and
+    /// pressing it would replace the button.</summary>
+    private static void Press<TComponent>(IRenderedComponent<TComponent> screen, string selector)
+        where TComponent : IComponent
+    {
+        screen.WaitForElement(selector);
+        screen.InvokeAsync(() => screen.Find(selector).Click()).GetAwaiter().GetResult();
+    }
+
+    /// <inheritdoc cref="Press{TComponent}"/>
+    private static void Tick<TComponent>(IRenderedComponent<TComponent> screen, string selector, bool ticked)
+        where TComponent : IComponent
+    {
+        screen.WaitForElement(selector);
+        screen.InvokeAsync(() => screen.Find(selector).Change(ticked)).GetAwaiter().GetResult();
+    }
+
     private static IRenderedComponent<DevPcsDiskScreen> OpenConfirmation(BunitContext context)
     {
         var screen = context.Render<DevPcsDiskScreen>();
         screen.WaitForAssertion(() => Assert.NotNull(screen.Find("[data-testid=devpcs-disk-removable]")));
-        screen.Find("[data-testid=devpcs-disk-remove]").Click();
+        Press(screen, "[data-testid=devpcs-disk-remove]");
 
         // The listing's last render may still hold the renderer, so the press can land after Click returns.
         screen.WaitForElement("[data-testid=devpcs-disk-confirm]");
@@ -478,5 +496,7 @@ public sealed class DiskSpaceScreensTests : IDisposable
         }
 
         public Task<ToolListReading> ReloadAsync(CancellationToken ct = default) => throw new NotSupportedException();
+
+        public Task<DevToolCatalog> PeekAsync(CancellationToken ct = default) => throw new NotSupportedException();
     }
 }

@@ -80,6 +80,20 @@ public sealed class DevPcsToolService : IDevToolService, IDevPcsToolList, IDispo
     public async Task<DevToolCatalog> ListAsync(CancellationToken ct = default)
     {
         var (inner, reading) = await OpenAsync(ct).ConfigureAwait(false);
+
+        return await ListAsync(inner, reading, ct).ConfigureAwait(false);
+    }
+
+    public async Task<DevToolCatalog> PeekAsync(CancellationToken ct = default)
+    {
+        var (_, reading) = await OpenAsync(ct).ConfigureAwait(false);
+
+        // A service of its own: the stamp a write is held to is kept per service, set by its listing.
+        return await ListAsync(reading.CatalogPath is { } path ? _serviceFor(path) : null, reading, ct).ConfigureAwait(false);
+    }
+
+    private static async Task<DevToolCatalog> ListAsync(IDevToolService? inner, ToolListReading reading, CancellationToken ct)
+    {
         if (inner is null) return new DevToolCatalog([], reading.Message, CatalogExists: false, CatalogPath: string.Empty, CanEditCatalog: false);
 
         var catalog = await inner.ListAsync(ct).ConfigureAwait(false);

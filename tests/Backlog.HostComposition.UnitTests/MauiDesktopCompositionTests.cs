@@ -310,7 +310,9 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
         Assert.IsType<DpapiDeviceCredentialStore>(provider.GetRequiredService<IDeviceCredentialStore>());
         Assert.IsType<CngDeviceKeyStore>(provider.GetRequiredService<IDeviceKeyStore>());
-        Assert.IsType<DevToolService>(provider.GetRequiredService<IDevToolService>());
+        // Backlog's pane reads the list through the head's tools service and never writes it: the
+        // list is changed in Dev PCs (local ADR 0103, Consequences).
+        Assert.IsType<Backlog.Modules.DevPc.Adapters.ToolList.ListChangedInDevPcsToolService>(provider.GetRequiredService<IDevToolService>());
     }
 
     /// <summary>

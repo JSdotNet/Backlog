@@ -3,6 +3,7 @@ using Backlog.Modules.DevPc.Adapters.FileSystem;
 using Backlog.Modules.DevPc.Disk;
 using Backlog.Modules.DevPc.UI.DevPcs;
 using Bunit;
+using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
@@ -54,7 +55,7 @@ public sealed class DiskLimitFieldsTests : IDisposable
         string? saved = null;
         var fields = context.Render<DiskLimitFields>(parameters => parameters.Add(p => p.Saved, message => saved = message));
 
-        fields.Find("[data-testid=devpcs-settings-limit-c] input").Change("25");
+        await fields.InvokeAsync(() => fields.Find("[data-testid=devpcs-settings-limit-c] input").ChangeAsync(new ChangeEventArgs { Value = "25" }));
 
         Assert.Equal("All changes saved", saved);
         Assert.Equal(25, _settings.Load().DiskLimits.For("C:"));
@@ -73,7 +74,7 @@ public sealed class DiskLimitFieldsTests : IDisposable
         string? saved = null;
         var fields = context.Render<DiskLimitFields>(parameters => parameters.Add(p => p.Saved, message => saved = message));
 
-        fields.Find("[data-testid=devpcs-settings-limit-c] input").Change(value);
+        await fields.InvokeAsync(() => fields.Find("[data-testid=devpcs-settings-limit-c] input").ChangeAsync(new ChangeEventArgs { Value = value }));
 
         Assert.Null(saved);
         Assert.Contains(DiskLimitFields.RangeMessage, fields.Find("[data-testid=devpcs-settings-limit-c]").TextContent, StringComparison.Ordinal);

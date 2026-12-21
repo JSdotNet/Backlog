@@ -5091,6 +5091,12 @@ h1, h2, h3 {
     background: var(--color-background-alt);
 }
 
+/* The header's one option that is a link: Dev PCs, which opens another app. */
+.header-group__option--link {
+    text-decoration: none;
+    white-space: nowrap;
+}
+
 /* Nothing clips a loose option, so its focus ring can sit outside it, where every
    other standalone control in the product puts one. */
 .header-group__option--loose:focus-visible {

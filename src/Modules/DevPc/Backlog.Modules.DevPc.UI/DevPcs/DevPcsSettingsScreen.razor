@@ -6,8 +6,9 @@
 @*
     Dev PCs' Settings (the design's Settings artboard): where the list comes from, and what is
     different on this PC — its herdr account folders, which never go into the list (local ADR
-    0103 §4, §5) — and the limit below which a drive counts as low (§7). AI sessions, app updates and
-    the Backlog link are later entries of the plan and are not drawn until they are built.
+    0103 §4, §5) — the limit below which a drive counts as low (§7), and Dev PCs' own MCP server
+    with its registration in Claude (§6). App updates and the Backlog link are later entries of
+    the plan and are not drawn until they are built.
 *@
 <main class="devpcs-page" data-testid="devpcs-settings">
     <div class="devpcs-page__head">
@@ -70,6 +71,8 @@
     </section>
 
     <DiskLimitFields Saved="OnDiskSaved" />
+
+    <McpServerFields />
 </main>
 
 @code {

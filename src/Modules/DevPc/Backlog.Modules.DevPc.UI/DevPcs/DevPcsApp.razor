@@ -6,7 +6,7 @@
 
 @*
     The Dev PCs app (local ADR 0103 §1): the first start until a list is chosen, then the setup run,
-    the overview, disk space (§7), the tools pane and Settings under one header. A setup run left unfinished, by a
+    the overview, disk space (§7), the tools pane, the setup guide and Settings under one header. A setup run left unfinished, by a
     restart or by the app closing, opens again where it stood. The app head and its harness both render this as
     their root, so the two show the same screens. Adding or editing an entry, a step's output, the
     list per kind and the host filter are the tools pane's, unchanged.
@@ -46,7 +46,7 @@
         @switch (_view)
         {
             case View.Setup:
-                <DevPcsSetupScreen OpenOverview="() => Show(View.Overview)" />
+                <DevPcsSetupScreen OpenOverview="() => Show(View.Overview)" OpenGuide="ShowGuide" />
                 break;
             case View.Overview:
                 <DevPcsOverviewScreen OpenTools="_ => Show(View.Tools)" OpenDisk="() => Show(View.Disk)" />
@@ -56,6 +56,9 @@
                 break;
             case View.Tools:
                 <div class="devpcs-tools"><ToolsPane /></div>
+                break;
+            case View.Guide:
+                <DevPcsGuideScreen Heading="@_guideHeading" />
                 break;
             case View.Settings:
                 <DevPcsSettingsScreen />
@@ -71,6 +74,7 @@
         Overview,
         Disk,
         Tools,
+        Guide,
         Settings
     }
 
@@ -80,11 +84,13 @@
         (View.Disk, "Disk space"),
         (View.Setup, "Set up this PC"),
         (View.Tools, "Tool list"),
+        (View.Guide, "Guide"),
         (View.Settings, "Settings")
     ];
 
     private bool _started;
     private View _view = View.Overview;
+    private string? _guideHeading;
 
     protected override async Task OnInitializedAsync()
     {
@@ -104,7 +110,18 @@
         _view = View.Setup;
     }
 
-    private void Show(View view) => _view = view;
+    private void Show(View view)
+    {
+        _view = view;
+        _guideHeading = null;
+    }
+
+    /// <summary>The Guide page at <paramref name="heading"/>, or at its start when null.</summary>
+    private void ShowGuide(string? heading)
+    {
+        _view = View.Guide;
+        _guideHeading = heading;
+    }
 
     private void OnReloaded() => _ = InvokeAsync(StateHasChanged);
 
