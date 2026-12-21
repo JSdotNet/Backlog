@@ -1,0 +1,32 @@
+@using Microsoft.Extensions.DependencyInjection
+@inject IServiceProvider Services
+
+@*
+    Backlog's way to Dev PCs, the second app (local ADR 0103 §8): one link, and no other
+    connection. With a launcher composed — the desktop head — a click opens the app, or its
+    install page when the app is not installed. Without one — the browser harness — it is a plain
+    link to the install page, which the browser opens in a tab of its own.
+*@
+<a class="header-group__option header-group__option--loose header-group__option--link"
+   href="@DevPcsLinks.InstallPage"
+   target="_blank"
+   rel="noopener noreferrer"
+   id="dev-pcs-link"
+   data-testid="dev-pcs-link"
+   title="Open Dev PCs, or its install page when it is not installed"
+   @onclick="OpenAsync"
+   @onclick:preventDefault="@(_launcher is not null)">Dev PCs</a>
+
+@code {
+    private IDevPcsLauncher? _launcher;
+
+    protected override void OnInitialized() =>
+        _launcher = Services.GetService<IDevPcsLauncher>();
+
+    private async Task OpenAsync()
+    {
+        if (_launcher is null) return;
+
+        await _launcher.OpenAsync();
+    }
+}

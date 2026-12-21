@@ -267,12 +267,57 @@ public class ContinuousIntegrationWorkflowTests
 
         Assert.DoesNotMatch(new Regex(@"mobile-v\$"), workflow);
         Assert.Contains("-p:ApplicationDisplayVersion=${{ needs.plan.outputs.display }}", JobText(ReleaseWorkflow, "desktop"), StringComparison.Ordinal);
+        Assert.Contains("-p:ApplicationDisplayVersion=${{ needs.plan.outputs.display }}", JobText(ReleaseWorkflow, "devpcs"), StringComparison.Ordinal);
         Assert.Contains("-p:ApplicationDisplayVersion=${{ needs.plan.outputs.display }}", JobText(ReleaseWorkflow, "mobile"), StringComparison.Ordinal);
         Assert.Contains("-p:ApplicationVersion=${{ needs.plan.outputs.code }}", JobText(ReleaseWorkflow, "mobile"), StringComparison.Ordinal);
 
         var publish = JobText(ReleaseWorkflow, "publish");
-        Assert.Contains("needs: [plan, sync-preflight, desktop, mobile, sync]", publish, StringComparison.Ordinal);
+        Assert.Contains("needs: [plan, sync-preflight, desktop, devpcs, mobile, sync]", publish, StringComparison.Ordinal);
         Assert.Contains("$tag = '${{ needs.plan.outputs.tag }}'", Step(publish, "Publish GitHub Release"), StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Dev PCs is the second desktop app (local ADR 0103 §8): its own build job beside desktop and
+    /// mobile, signed with the same certificate, its MSIX named from the plan's one number, and its
+    /// own <c>DevPCs.appinstaller</c> from <c>build/DevPCs.appinstaller.template</c>. The publish job
+    /// refuses a release without both, and a failure reports it.
+    /// </summary>
+    [Fact]
+    public void Dev_pcs_builds_beside_desktop_and_publishes_on_the_same_release()
+    {
+        var plan = JobText(ReleaseWorkflow, "plan");
+        Assert.Contains("devpcs_msix: ${{ steps.version.outputs.devpcs_msix }}", plan, StringComparison.Ordinal);
+        Assert.Contains("\"devpcs_msix=Backlog.DevPcs_$($next.Package)_x64.msix\"", Step(plan, "Derive version numbers"), StringComparison.Ordinal);
+
+        var devpcs = JobText(ReleaseWorkflow, "devpcs");
+        Assert.Contains("needs: [plan, sync-preflight]", devpcs, StringComparison.Ordinal);
+        Assert.Contains("runs-on: windows-latest", devpcs, StringComparison.Ordinal);
+        Assert.Contains("secrets.WINDOWS_CERTIFICATE_BASE64", Step(devpcs, "Import code-signing certificate"), StringComparison.Ordinal);
+        Assert.Contains(@"src\App\Backlog.DevPcs\Platforms\Windows\Package.appxmanifest", Step(devpcs, "Align package publisher with signing certificate"), StringComparison.Ordinal);
+
+        var publishMsix = Step(devpcs, "Publish packaged MSIX");
+        Assert.Contains(@"dotnet publish src\App\Backlog.DevPcs\Backlog.DevPcs.csproj", publishMsix, StringComparison.Ordinal);
+        Assert.Contains("-p:PackageCertificateThumbprint=${{ steps.cert.outputs.thumbprint }}", publishMsix, StringComparison.Ordinal);
+
+        var stage = Step(devpcs, "Stage MSIX and generate App Installer");
+        Assert.Contains("$msixName = '${{ needs.plan.outputs.devpcs_msix }}'", stage, StringComparison.Ordinal);
+        Assert.Contains("'DevPCs.appinstaller'", stage, StringComparison.Ordinal);
+        Assert.Contains("-TemplatePath ./build/DevPCs.appinstaller.template", stage, StringComparison.Ordinal);
+        Assert.Contains("-MsixPath $stagedMsix", stage, StringComparison.Ordinal);
+        // One certificate signs both packages, and the desktop job stages it: a second copy
+        // in this artifact would collide with it when publish merges the artifacts.
+        Assert.DoesNotContain(".cer", stage, StringComparison.Ordinal);
+        Assert.Contains("name: release-devpcs", devpcs, StringComparison.Ordinal);
+
+        var publish = Step(JobText(ReleaseWorkflow, "publish"), "Publish GitHub Release");
+        Assert.Contains("$devPcsMsix = Join-Path $dir '${{ needs.plan.outputs.devpcs_msix }}'", publish, StringComparison.Ordinal);
+        Assert.Contains("$devPcsAppInstaller = Join-Path $dir 'DevPCs.appinstaller'", publish, StringComparison.Ordinal);
+        Assert.Contains("$assets = @($msix, $appInstaller, $certificate, $devPcsMsix, $devPcsAppInstaller, $apk)", publish, StringComparison.Ordinal);
+        Assert.Contains("foreach ($asset in $assets)", publish, StringComparison.Ordinal);
+        Assert.Matches(new Regex(@"gh release create [^\n]*\$devPcsMsix \$devPcsAppInstaller"), publish);
+        Assert.Matches(new Regex(@"gh release upload [^\n]*\$devPcsMsix \$devPcsAppInstaller"), publish);
+
+        Assert.Contains("devpcs", JobKey(Jobs(File.ReadAllLines(WorkflowPath(ReleaseWorkflow))).Single(j => j.Name == "report-failure"), "needs"), StringComparison.Ordinal);
     }
 
     /// <summary>
@@ -304,6 +349,8 @@ public class ContinuousIntegrationWorkflowTests
         Assert.Contains("test(\"^v[0-9]+[.][0-9]+[.][0-9]+$\")", gate, StringComparison.Ordinal);
         Assert.Contains("src/App/Backlog.Desktop/Backlog.Desktop.csproj", gate, StringComparison.Ordinal);
         Assert.Contains("src/App/Backlog.Mobile/Backlog.Mobile.csproj", gate, StringComparison.Ordinal);
+        Assert.Contains("src/App/Backlog.DevPcs/Backlog.DevPcs.csproj", gate, StringComparison.Ordinal);
+        Assert.Contains("'build/DevPCs.appinstaller.template'", gate, StringComparison.Ordinal);
         Assert.Contains("'.github/workflows/release-all.yml'", gate, StringComparison.Ordinal);
         Assert.Contains("'build/Get-NextReleaseVersion.ps1'", gate, StringComparison.Ordinal);
     }
@@ -333,7 +380,7 @@ public class ContinuousIntegrationWorkflowTests
 
         var jobs = Jobs(File.ReadAllLines(WorkflowPath(ReleaseWorkflow)));
         Assert.Equal("needs.plan.outputs.should_release == 'true'", JobKey(jobs.Single(j => j.Name == "sync-preflight"), "if"));
-        foreach (var job in new[] { "desktop", "mobile", "sync", "publish" })
+        foreach (var job in new[] { "desktop", "devpcs", "mobile", "sync", "publish" })
         {
             Assert.Equal("needs.sync-preflight.outputs.configured == 'true'", JobKey(jobs.Single(j => j.Name == job), "if"));
         }
@@ -378,7 +425,7 @@ public class ContinuousIntegrationWorkflowTests
         var sync = JobText(ReleaseWorkflow, "sync");
 
         Assert.Contains("uses: ./.github/workflows/deploy-sync.yml", sync, StringComparison.Ordinal);
-        Assert.Contains("needs: [plan, sync-preflight, desktop, mobile]", sync, StringComparison.Ordinal);
+        Assert.Contains("needs: [plan, sync-preflight, desktop, devpcs, mobile]", sync, StringComparison.Ordinal);
         Assert.Contains("mode: service", sync, StringComparison.Ordinal);
         Assert.Contains("environment_name: ${{ inputs.sync_environment || 'backlog-sync' }}", sync, StringComparison.Ordinal);
         Assert.Contains("release_tag: ${{ needs.plan.outputs.tag }}", sync, StringComparison.Ordinal);
