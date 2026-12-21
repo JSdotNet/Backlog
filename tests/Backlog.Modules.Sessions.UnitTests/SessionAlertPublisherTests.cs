@@ -35,7 +35,7 @@ public sealed class SessionAlertPublisherTests
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     private SessionAlertPublisher Publisher() =>
-        new(_schedules, _loops, _sessions, () => _ledger, () => _ledger, () => _enabled, _requests, _questions, clock: _time, store: () => _ledger) { Zone = TimeZoneInfo.Utc };
+        new(_schedules, _loops, _sessions, () => _ledger.AsPublishing(), () => _ledger.AsScreen(), () => _enabled, _requests, _questions, clock: _time, store: () => _ledger.AsSnapshots()) { Zone = TimeZoneInfo.Utc };
 
     private Task ReportAsync(ScheduledRunEvent @event, string session, string? verdict = null, IReadOnlyList<string>? needsYou = null, string schedule = "weekly-update") =>
         _schedules.RecordAsync(
@@ -682,7 +682,7 @@ public sealed class SessionAlertPublisherTests
     /// go of what settled more than a week ago, which the store still holds.
     /// </summary>
     // Differs from RecordingNotifications: is also the centre and replication, closing a subject's notifications.
-    private sealed class Ledger : INotifications, INotificationCentre, INotificationSnapshots
+    private sealed class Ledger : IPublishingDouble, IScreenDouble, ISnapshotsDouble
     {
         private readonly List<NotificationView> _views = [];
         private readonly HashSet<Guid> _unlisted = [];

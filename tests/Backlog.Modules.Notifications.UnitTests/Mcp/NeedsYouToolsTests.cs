@@ -1,3 +1,6 @@
+using Backlog.Modules.Notifications.Extensions;
+using Backlog.Modules.Notifications.Services;
+using Backlog.SharedKernel.Handlers;
 using System.Security.Claims;
 
 using Backlog.Modules.Notifications.Contracts;
@@ -37,7 +40,7 @@ public sealed class NeedsYouToolsTests
         var alert = Question("FYI", Noon) with { Kind = NotificationKind.Alert, AnswerSpec = null };
         var centre = new FakeCentre(older, answered, newer, alert);
 
-        var payload = await new NeedsYouTools(centre).ListNeedsYouAsync(cancellationToken: Cancellation);
+        var payload = await new NeedsYouUnderTest(centre).ListNeedsYouAsync(cancellationToken: Cancellation);
 
         Assert.Equal([newer.Id, older.Id], payload.Questions.Select(question => question.Id));
 
@@ -67,9 +70,9 @@ public sealed class NeedsYouToolsTests
         var centre = new FakeCentre(mine, theirs, nowhere);
         var reader = new PlacedQuestions(new Dictionary<Guid, string> { [mine.Id] = "JSdotNet/Backlog", [theirs.Id] = "JSdotNet/Fincent" });
 
-        var narrowed = await new NeedsYouTools(centre, reader).ListNeedsYouAsync("jsdotnet/backlog", Cancellation);
-        var all = await new NeedsYouTools(centre, reader).ListNeedsYouAsync(cancellationToken: Cancellation);
-        var unread = await new NeedsYouTools(centre).ListNeedsYouAsync("JSdotNet/Backlog", Cancellation);
+        var narrowed = await new NeedsYouUnderTest(centre, reader).ListNeedsYouAsync("jsdotnet/backlog", Cancellation);
+        var all = await new NeedsYouUnderTest(centre, reader).ListNeedsYouAsync(cancellationToken: Cancellation);
+        var unread = await new NeedsYouUnderTest(centre).ListNeedsYouAsync("JSdotNet/Backlog", Cancellation);
 
         Assert.Equal([mine.Id], narrowed.Questions.Select(question => question.Id));
         Assert.Equal(3, all.Questions.Count);
@@ -89,7 +92,7 @@ public sealed class NeedsYouToolsTests
         {
             Sessions = { ["sess-mine"] = "JSdotNet/Backlog", ["sess-theirs"] = "JSdotNet/Fincent" },
         };
-        var tools = new NeedsYouTools(new FakeCentre(published), reader, new FakeHeld(mine, theirs));
+        var tools = new NeedsYouUnderTest(new FakeCentre(published), reader, new FakeHeld(mine, theirs));
 
         var narrowed = await tools.ListForAsync("JSdotNet/Backlog", Manager, Cancellation);
         var all = await tools.ListForAsync(null, Manager, Cancellation);
@@ -111,7 +114,7 @@ public sealed class NeedsYouToolsTests
         var known = Question("Known?", Noon);
         var unknown = Question("JSdotNet/Backlog or not?", Noon.AddMinutes(-1));
         var reader = new PlacedQuestions(new Dictionary<Guid, string> { [known.Id] = "JSdotNet/Backlog" });
-        var tools = new NeedsYouTools(new FakeCentre(known, unknown), reader);
+        var tools = new NeedsYouUnderTest(new FakeCentre(known, unknown), reader);
 
         var all = await tools.ListNeedsYouAsync(cancellationToken: Cancellation);
         var narrowed = await tools.ListNeedsYouAsync("JSdotNet/Backlog", Cancellation);
@@ -127,7 +130,7 @@ public sealed class NeedsYouToolsTests
     {
         var mine = Held("sess-mine");
         var reader = new PlacedQuestions(new Dictionary<Guid, string>()) { Sessions = { ["sess-mine"] = "JSdotNet/Backlog" } };
-        var tools = new NeedsYouTools(new FakeCentre(), reader, new FakeHeld(mine));
+        var tools = new NeedsYouUnderTest(new FakeCentre(), reader, new FakeHeld(mine));
 
         var narrowed = await tools.ListForAsync("jsdotnet/backlog", Manager, Cancellation);
 
@@ -141,7 +144,7 @@ public sealed class NeedsYouToolsTests
     {
         var question = Question("Merge it?", Noon);
 
-        var payload = await new NeedsYouTools(new FakeCentre(question)).ListNeedsYouAsync(cancellationToken: Cancellation);
+        var payload = await new NeedsYouUnderTest(new FakeCentre(question)).ListNeedsYouAsync(cancellationToken: Cancellation);
 
         Assert.Null(Assert.Single(payload.Questions).Repository);
         var json = System.Text.Json.JsonSerializer.SerializeToElement(payload.Questions[0]);
@@ -156,7 +159,7 @@ public sealed class NeedsYouToolsTests
         var known = Question("Known?", Noon);
         var broken = Question("Broken?", Noon.AddMinutes(-1));
         var reader = new PlacedQuestions(new Dictionary<Guid, string> { [known.Id] = "JSdotNet/Backlog" }) { Failing = { broken.Id } };
-        var tools = new NeedsYouTools(new FakeCentre(known, broken), reader);
+        var tools = new NeedsYouUnderTest(new FakeCentre(known, broken), reader);
 
         var all = await tools.ListNeedsYouAsync(cancellationToken: Cancellation);
         var narrowed = await tools.ListNeedsYouAsync("JSdotNet/Backlog", Cancellation);
@@ -173,7 +176,7 @@ public sealed class NeedsYouToolsTests
         var centre = new FakeCentre();
         var holding = new FakeHeld(held);
 
-        var payload = await new NeedsYouTools(centre, held: holding).AnswerForAsync(held.Id, ["option-1"], null, "The plan says so.", Manager, Cancellation);
+        var payload = await new NeedsYouUnderTest(centre, held: holding).AnswerForAsync(held.Id, ["option-1"], null, "The plan says so.", Manager, Cancellation);
 
         Assert.Equal(held.Id, payload.Id);
         Assert.Equal(["option-1"], payload.Choices);
@@ -190,7 +193,7 @@ public sealed class NeedsYouToolsTests
         var holding = new FakeHeld(held);
         var centre = new FakeCentre();
 
-        await new NeedsYouTools(centre, held: holding).AnswerQuestionAsync(held.Id, ["option-1"], cancellationToken: Cancellation);
+        await new NeedsYouUnderTest(centre, held: holding).AnswerQuestionAsync(held.Id, ["option-1"], cancellationToken: Cancellation);
 
         Assert.Empty(holding.Answered);
         Assert.Single(centre.Answers);
@@ -206,7 +209,7 @@ public sealed class NeedsYouToolsTests
         var centre = new FakeCentre(question);
 
         var failure = await Assert.ThrowsAsync<McpException>(() =>
-            new NeedsYouTools(centre, held: new FakeHeld()).AnswerForAsync(question.Id, ["a"], null, null, Manager, Cancellation));
+            new NeedsYouUnderTest(centre, held: new FakeHeld()).AnswerForAsync(question.Id, ["a"], null, null, Manager, Cancellation));
 
         Assert.Contains("relay.hold_ended", failure.Message, StringComparison.Ordinal);
         Assert.Contains("pass it on to the person", failure.Message, StringComparison.Ordinal);
@@ -219,7 +222,7 @@ public sealed class NeedsYouToolsTests
         var question = Question("Merge it?", Noon);
         var centre = new FakeCentre(question);
 
-        await new NeedsYouTools(centre, held: new FakeHeld()).AnswerQuestionAsync(question.Id, ["a"], cancellationToken: Cancellation);
+        await new NeedsYouUnderTest(centre, held: new FakeHeld()).AnswerQuestionAsync(question.Id, ["a"], cancellationToken: Cancellation);
 
         Assert.Single(centre.Answers);
     }
@@ -235,7 +238,7 @@ public sealed class NeedsYouToolsTests
         };
         var plain = Question("Which name?", Noon.AddHours(-1));
 
-        var payload = await new NeedsYouTools(new FakeCentre(question, plain)).ListNeedsYouAsync(cancellationToken: Cancellation);
+        var payload = await new NeedsYouUnderTest(new FakeCentre(question, plain)).ListNeedsYouAsync(cancellationToken: Cancellation);
 
         var first = payload.Questions[0];
         Assert.Equal("## Evidence\n\nThe build is green.", first.BodyMarkdown);
@@ -251,7 +254,7 @@ public sealed class NeedsYouToolsTests
         var question = Question("Which name?", Noon);
         var centre = new FakeCentre(question);
 
-        var payload = await new NeedsYouTools(centre).AnswerQuestionAsync(question.Id, ["other"], "Gamma", "because", cancellationToken: Cancellation);
+        var payload = await new NeedsYouUnderTest(centre).AnswerQuestionAsync(question.Id, ["other"], "Gamma", "because", cancellationToken: Cancellation);
 
         var asked = Assert.Single(centre.Answers);
         Assert.Equal(question.Id, asked.Id);
@@ -270,7 +273,7 @@ public sealed class NeedsYouToolsTests
         var question = Question("Why?", Noon);
         var centre = new FakeCentre(question);
 
-        await new NeedsYouTools(centre).AnswerQuestionAsync(question.Id, text: "Because", cancellationToken: Cancellation);
+        await new NeedsYouUnderTest(centre).AnswerQuestionAsync(question.Id, text: "Because", cancellationToken: Cancellation);
 
         Assert.Empty(Assert.Single(centre.Answers).ChoiceIds);
     }
@@ -282,7 +285,7 @@ public sealed class NeedsYouToolsTests
         var centre = new FakeCentre(question) { Refusal = NotificationsErrors.AlreadyAnswered() };
 
         var failure = await Assert.ThrowsAsync<McpException>(() =>
-            new NeedsYouTools(centre).AnswerQuestionAsync(question.Id, ["a"], cancellationToken: Cancellation));
+            new NeedsYouUnderTest(centre).AnswerQuestionAsync(question.Id, ["a"], cancellationToken: Cancellation));
 
         // Coded by its rule inside the context, published under the code the tool always answered with.
         Assert.Equal("notification.already_answered: The question is already answered.", failure.Message);
@@ -291,7 +294,7 @@ public sealed class NeedsYouToolsTests
     [Fact]
     public async Task Without_a_centre_both_tools_refuse_as_not_available()
     {
-        var tools = new NeedsYouTools();
+        var tools = new NeedsYouUnderTest(new FakeCentre(), role: NotificationsRole.Viewer);
 
         var list = await Assert.ThrowsAsync<McpException>(() => tools.ListNeedsYouAsync(cancellationToken: Cancellation));
         var answer = await Assert.ThrowsAsync<McpException>(() => tools.AnswerQuestionAsync(Guid.NewGuid(), ["a"], cancellationToken: Cancellation));
@@ -366,9 +369,15 @@ public sealed class NeedsYouToolsTests
         }
     }
 
-    private sealed class FakeCentre(params NotificationView[] views) : INotificationCentre
+    private sealed class FakeCentre(params NotificationView[] views) :
+        IQueryHandler<ListNotifications.Query, IReadOnlyList<NotificationView>>,
+        ICommandHandler<AnswerNotification.Command, Result<NotificationAnswer>>
     {
-        public event EventHandler<NotificationChanged>? Changed { add { } remove { } }
+        public Task<IReadOnlyList<NotificationView>> Handle(ListNotifications.Query query, CancellationToken cancellationToken = default) =>
+            ListAsync(cancellationToken);
+
+        public Task<Result<NotificationAnswer>> Handle(AnswerNotification.Command command, CancellationToken cancellationToken = default) =>
+            AnswerAsync(command.NotificationId, command.ChoiceIds, command.Text, command.Note, cancellationToken);
 
         public DeviceIdentity ThisDevice { get; } = new(Guid.NewGuid(), "Desk");
 
@@ -403,7 +412,35 @@ public sealed class NeedsYouToolsTests
             return Task.FromResult(result);
         }
 
-        public Task<Result> AcknowledgeAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+    }
+
+    /// <summary>The two tools over their handlers, as the tests drove the class that held both.</summary>
+    private sealed class NeedsYouUnderTest(FakeCentre centre, IQuestionRepositoryReader? repositories = null, IHeldQuestions? held = null, NotificationsRole role = NotificationsRole.Owner)
+    {
+        private readonly ListNeedsYou.Handler _list = new(centre, new NotificationsInstance(role), repositories, held);
+        private readonly AnswerQuestion.Handler _answer = new(centre, new NotificationsInstance(role), held);
+
+        public Task<NeedsYouListPayload> ListNeedsYouAsync(string? repository = null, CancellationToken cancellationToken = default) =>
+            new ListNeedsYou.Tool(_list).ListNeedsYouAsync(repository, cancellationToken);
+
+        public Task<NeedsYouListPayload> ListForAsync(string? repository, ClaimsPrincipal? caller, CancellationToken cancellationToken) =>
+            _list.Handle(new ListNeedsYou.Query(repository, caller), cancellationToken);
+
+        public Task<NeedsYouAnswerPayload> AnswerQuestionAsync(
+            Guid notificationId,
+            string[]? choiceIds = null,
+            string? text = null,
+            string? note = null,
+            CancellationToken cancellationToken = default) =>
+            new AnswerQuestion.Tool(_answer).AnswerQuestionAsync(notificationId, choiceIds, text, note, cancellationToken: cancellationToken);
+
+        public Task<NeedsYouAnswerPayload> AnswerForAsync(
+            Guid notificationId,
+            string[]? choiceIds,
+            string? text,
+            string? note,
+            ClaimsPrincipal? caller,
+            CancellationToken cancellationToken) =>
+            _answer.Handle(new AnswerQuestion.Command(notificationId, choiceIds, text, note, Caller: caller), cancellationToken);
     }
 }

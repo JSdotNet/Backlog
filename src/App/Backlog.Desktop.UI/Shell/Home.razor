@@ -766,7 +766,7 @@
         // The notification centre on the same optional terms: an owner desktop composes it, a
         // test rendering this page or a host without the module does not, and then the option
         // is simply not offered. The requests are a Windows notification asking for the centre.
-        _notificationCentreComposed = Services.GetService<INotificationCentre>() is not null;
+        _notificationCentreComposed = Services.GetService<NotificationScreen>() is not null;
         _notificationRequests = Services.GetService<NotificationCentreRequests>()?.Listen(OpenNotificationCentre);
 
         // The scenario screenshots an entry's body names, answered for the Tasks

@@ -48,7 +48,7 @@ public sealed class NotificationToolsImageTests : IDisposable
         var photo = Jpeg(Clone("shots", "photo.jpg"));
         var sketch = Webp(Clone("shots", "sketch.webp"));
 
-        var payload = await Tools().NotifyAsync("Look", images: [sketch, board, photo], cancellationToken: Cancellation);
+        var payload = await Tools().Notify.NotifyAsync("Look", images: [sketch, board, photo], cancellationToken: Cancellation);
 
         var (id, draft) = Assert.Single(_notifications.Published);
         Assert.Equal(id, payload.Id);
@@ -66,7 +66,7 @@ public sealed class NotificationToolsImageTests : IDisposable
         var first = Png(Clone("shots", "layout-a.png"));
         var second = Png(Clone("shots", "layout-b.png"));
 
-        await Tools().AskAsync("Which of these two layouts?", ["A", "B"], images: [first, second], cancellationToken: Cancellation);
+        await Tools().Ask.AskAsync("Which of these two layouts?", ["A", "B"], images: [first, second], cancellationToken: Cancellation);
 
         var draft = Assert.Single(_notifications.Published).Draft;
         Assert.Equal(NotificationKind.Question, draft.Kind);
@@ -79,7 +79,7 @@ public sealed class NotificationToolsImageTests : IDisposable
     {
         var board = Png(Clone("shots", "board.png"));
 
-        await Tools().NotifyAsync("Look", images: [Clone("shots", ".", "..", "shots", "board.png")], cancellationToken: Cancellation);
+        await Tools().Notify.NotifyAsync("Look", images: [Clone("shots", ".", "..", "shots", "board.png")], cancellationToken: Cancellation);
 
         Assert.Equal(Real(board), Assert.Single(Assert.Single(_notifications.Published).Draft.Images!).Path, LocalPaths.Comparer);
     }
@@ -87,8 +87,8 @@ public sealed class NotificationToolsImageTests : IDisposable
     [Fact]
     public async Task No_images_and_an_empty_list_publish_as_before_without_asking_for_the_checkouts()
     {
-        await Tools().NotifyAsync("One", cancellationToken: Cancellation);
-        await Tools().NotifyAsync("Two", images: [], cancellationToken: Cancellation);
+        await Tools().Notify.NotifyAsync("One", cancellationToken: Cancellation);
+        await Tools().Notify.NotifyAsync("Two", images: [], cancellationToken: Cancellation);
 
         Assert.All(_notifications.Published, published => Assert.Empty(published.Draft.Images ?? []));
         Assert.Equal(0, _clones.Calls);
@@ -101,8 +101,8 @@ public sealed class NotificationToolsImageTests : IDisposable
         var board = Png(Clone("shots", "board.png"));
 
         var failure = await Assert.ThrowsAsync<McpException>(() =>
-            new NotificationTools(_notifications, _notifications, relay, clones: _clones)
-                .AskAsync(sessionId: "sess-1", questions: [new AskQuestion("Which?")], images: [board], cancellationToken: Cancellation));
+            NotificationToolSet.Over(_notifications, relay, clones: _clones)
+                .Ask.AskAsync(sessionId: "sess-1", questions: [new AskQuestion("Which?")], images: [board], cancellationToken: Cancellation));
 
         Assert.StartsWith("notification.image_invalid", failure.Message, StringComparison.Ordinal);
         Assert.Empty(relay.Asked);
@@ -191,7 +191,7 @@ public sealed class NotificationToolsImageTests : IDisposable
         DirectoryLinks.Create(_root.Combine("behind"), _root.Combine("real"));
         var clones = new RecordingClones(new RegisteredClone("JSdotNet/Backlog", _root.Combine("behind")));
 
-        await Tools(clones).NotifyAsync("Look", images: [_root.Combine("behind", "shots", "board.png")], cancellationToken: Cancellation);
+        await Tools(clones).Notify.NotifyAsync("Look", images: [_root.Combine("behind", "shots", "board.png")], cancellationToken: Cancellation);
 
         Assert.Equal(Real(board), Assert.Single(Assert.Single(_notifications.Published).Draft.Images!).Path, LocalPaths.Comparer);
     }
@@ -260,7 +260,7 @@ public sealed class NotificationToolsImageTests : IDisposable
         var board = Png(Clone("shots", "board.png"));
 
         var failure = await Assert.ThrowsAsync<McpException>(() =>
-            new NotificationTools(_notifications, _notifications).NotifyAsync("Look", images: [board], cancellationToken: Cancellation));
+            NotificationToolSet.Over(_notifications).Notify.NotifyAsync("Look", images: [board], cancellationToken: Cancellation));
 
         Assert.StartsWith("notification.image_not_allowed", failure.Message, StringComparison.Ordinal);
         Assert.Empty(_notifications.Published);
@@ -274,7 +274,7 @@ public sealed class NotificationToolsImageTests : IDisposable
         var worktree = Worktree("feature", claims: Clone(".git", "worktrees", "feature"));
         var board = Png(Path.Combine(worktree, "board.png"));
 
-        await Tools().NotifyAsync("Look", images: [board], cancellationToken: Cancellation);
+        await Tools().Notify.NotifyAsync("Look", images: [board], cancellationToken: Cancellation);
 
         Assert.Equal(Real(board), Assert.Single(Assert.Single(_notifications.Published).Draft.Images!).Path, LocalPaths.Comparer);
     }
@@ -385,7 +385,7 @@ public sealed class NotificationToolsImageTests : IDisposable
         var body = new string('x', 32 * 1024 - 10);
 
         var failure = await Assert.ThrowsAsync<McpException>(() =>
-            Tools().NotifyAsync("Look", body: body, images: [board], cancellationToken: Cancellation));
+            Tools().Notify.NotifyAsync("Look", body: body, images: [board], cancellationToken: Cancellation));
 
         Assert.StartsWith("notification.content_too_long", failure.Message, StringComparison.Ordinal);
         Assert.Empty(_notifications.Published);
@@ -398,18 +398,18 @@ public sealed class NotificationToolsImageTests : IDisposable
         var references = NotificationImage.ReferenceBytes([new NotificationImage("board.png", "image/png", 1, board)]);
         var body = new string('x', 32 * 1024 - references);
 
-        await Tools().NotifyAsync("Look", body: body, images: [board], cancellationToken: Cancellation);
+        await Tools().Notify.NotifyAsync("Look", body: body, images: [board], cancellationToken: Cancellation);
 
         Assert.Equal(body, Assert.Single(_notifications.Published).Draft.BodyMarkdown);
     }
 
     // --- helpers ----------------------------------------------------------------------------
 
-    private NotificationTools Tools(IRegisteredClones? clones = null) =>
-        new(_notifications, _notifications, clones: clones ?? _clones);
+    private NotificationToolSet Tools(IRegisteredClones? clones = null) =>
+        NotificationToolSet.Over(_notifications, clones: clones ?? _clones);
 
     private Task<McpException> RefusedNotify(params string[] images) =>
-        Assert.ThrowsAsync<McpException>(() => Tools().NotifyAsync("Look", images: images, cancellationToken: Cancellation));
+        Assert.ThrowsAsync<McpException>(() => Tools().Notify.NotifyAsync("Look", images: images, cancellationToken: Cancellation));
 
     private string Clone(params string[] parts) => _root.Combine(["clone", .. parts]);
 

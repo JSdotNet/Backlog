@@ -37,8 +37,8 @@ internal sealed class NotificationScenario : IDisposable
         Sync = new SpecManagerNotificationSync(
             Connector.Client,
             Connector.SignIn,
-            Ledger,
-            Ledger,
+            Ledger.AsPublishing(),
+            Ledger.AsSnapshots(),
             defaultInstallation: false);
     }
 

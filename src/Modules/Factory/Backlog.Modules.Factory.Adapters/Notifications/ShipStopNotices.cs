@@ -10,7 +10,7 @@ namespace Backlog.Modules.Factory.Adapters.Notifications;
 /// device, with the pull request one click away: from here the change is theirs to take on. One
 /// per run — a later stop of the same run replaces nothing, because a flow stops once.
 /// </summary>
-public sealed partial class ShipStopNotices(Func<INotifications?> notifications, ILogger<ShipStopNotices>? logger = null) : IShipNotices
+public sealed partial class ShipStopNotices(Func<NotificationPublishing?> notifications, ILogger<ShipStopNotices>? logger = null) : IShipNotices
 {
     /// <summary>The boundary a ship notice comes from.</summary>
     public const string Context = "factory";
@@ -32,8 +32,7 @@ public sealed partial class ShipStopNotices(Func<INotifications?> notifications,
 
         try
         {
-            var result = await port.PublishAsync(
-                new NotificationDraft(
+            var result = await port.Publish.Handle(new PublishNotification.Command(new NotificationDraft(
                     new NotificationSource(Context, $"ship/{stop.RunId}"),
                     new NotificationSubject(Context, "ship", stop.RunId),
                     NotificationKind.Alert,
@@ -42,8 +41,7 @@ public sealed partial class ShipStopNotices(Func<INotifications?> notifications,
                     NotificationText.Cut(stop.Reason, 180),
                     body,
                     DeepLink: link,
-                    Origin: NotificationOrigin.Fit(NotificationOrigins.Backlog, $"Factory · {pull}")),
-                cancellationToken).ConfigureAwait(false);
+                    Origin: NotificationOrigin.Fit(NotificationOrigins.Backlog, $"Factory · {pull}"))), cancellationToken).ToIdAsync().ConfigureAwait(false);
 
             if (result is JSdotNet.Results.Failure { Error: var error }) NoticeNotRaised(_logger, pull, error.Message);
         }

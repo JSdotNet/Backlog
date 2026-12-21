@@ -50,7 +50,7 @@ public sealed class NotificationToolsRelayTests
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    private NotificationTools Tools() => new(_notifications, _notifications, _relay);
+    private NotificationToolSet Tools() => NotificationToolSet.Over(_notifications, _relay);
 
     // --- ask ------------------------------------------------------------------------------
 
@@ -59,7 +59,7 @@ public sealed class NotificationToolsRelayTests
     {
         _relay.IsAway = true;
 
-        var payload = await Tools().AskAsync(sessionId: Session, toolUseId: ToolUse, questions: [Database, Tags], kind: "dialog", cancellationToken: Cancellation);
+        var payload = await Tools().Ask.AskAsync(sessionId: Session, toolUseId: ToolUse, questions: [Database, Tags], kind: "dialog", cancellationToken: Cancellation);
 
         var (session, toolUse, questions) = Assert.Single(_relay.Asked);
         Assert.Equal((Session, ToolUse), (session, toolUse));
@@ -80,7 +80,7 @@ public sealed class NotificationToolsRelayTests
     [Fact]
     public async Task Ask_at_the_keyboard_answers_the_session_route()
     {
-        var payload = await Tools().AskAsync(sessionId: Session, toolUseId: ToolUse, questions: [Database], cancellationToken: Cancellation);
+        var payload = await Tools().Ask.AskAsync(sessionId: Session, toolUseId: ToolUse, questions: [Database], cancellationToken: Cancellation);
 
         Assert.Equal("session", payload.Route);
     }
@@ -88,7 +88,7 @@ public sealed class NotificationToolsRelayTests
     [Fact]
     public async Task Ask_with_a_prose_question_registers_it_without_a_tool_use()
     {
-        var payload = await Tools().AskAsync(sessionId: Session, questions: [new AskQuestion("What should the module be called?")], kind: "prose", cancellationToken: Cancellation);
+        var payload = await Tools().Ask.AskAsync(sessionId: Session, questions: [new AskQuestion("What should the module be called?")], kind: "prose", cancellationToken: Cancellation);
 
         var asked = Assert.Single(_relay.Asked);
         Assert.Null(asked.ToolUseId);
@@ -102,7 +102,7 @@ public sealed class NotificationToolsRelayTests
     public async Task A_kind_that_does_not_match_the_tool_use_is_refused_before_the_relay_is_asked(string? toolUseId, string kind, string code)
     {
         var failure = await Assert.ThrowsAsync<McpException>(() =>
-            Tools().AskAsync(sessionId: Session, toolUseId: toolUseId, questions: [Database], kind: kind, cancellationToken: Cancellation));
+            Tools().Ask.AskAsync(sessionId: Session, toolUseId: toolUseId, questions: [Database], kind: kind, cancellationToken: Cancellation));
 
         Assert.StartsWith(code, failure.Message, StringComparison.Ordinal);
         Assert.Empty(_relay.Asked);
@@ -112,7 +112,7 @@ public sealed class NotificationToolsRelayTests
     public async Task A_relayed_question_needs_the_session()
     {
         var failure = await Assert.ThrowsAsync<McpException>(() =>
-            Tools().AskAsync(toolUseId: ToolUse, questions: [Database], cancellationToken: Cancellation));
+            Tools().Ask.AskAsync(toolUseId: ToolUse, questions: [Database], cancellationToken: Cancellation));
 
         Assert.StartsWith("relay.session_required", failure.Message, StringComparison.Ordinal);
         Assert.Empty(_relay.Asked);
@@ -124,7 +124,7 @@ public sealed class NotificationToolsRelayTests
         AskQuestion[] five = [Database, Database, Database, Database, Database];
 
         var failure = await Assert.ThrowsAsync<McpException>(() =>
-            Tools().AskAsync(sessionId: Session, toolUseId: ToolUse, questions: five, cancellationToken: Cancellation));
+            Tools().Ask.AskAsync(sessionId: Session, toolUseId: ToolUse, questions: five, cancellationToken: Cancellation));
 
         Assert.StartsWith("relay.questions_invalid", failure.Message, StringComparison.Ordinal);
     }
@@ -133,7 +133,7 @@ public sealed class NotificationToolsRelayTests
     public async Task A_relay_argument_with_no_relay_composed_answers_notifications_not_available()
     {
         var failure = await Assert.ThrowsAsync<McpException>(() =>
-            new NotificationTools(_notifications, _notifications).AskAsync(sessionId: Session, toolUseId: ToolUse, questions: [Database], cancellationToken: Cancellation));
+            NotificationToolSet.Over(_notifications).Ask.AskAsync(sessionId: Session, toolUseId: ToolUse, questions: [Database], cancellationToken: Cancellation));
 
         Assert.StartsWith("notifications.not_available", failure.Message, StringComparison.Ordinal);
         Assert.Empty(_notifications.Published);
@@ -142,7 +142,7 @@ public sealed class NotificationToolsRelayTests
     [Fact]
     public async Task Ask_without_the_relay_arguments_publishes_through_notifications_as_before_and_never_reaches_the_relay()
     {
-        var payload = await Tools().AskAsync("Run the migration?", ["Yes", "No"], sessionId: Session, cancellationToken: Cancellation);
+        var payload = await Tools().Ask.AskAsync("Run the migration?", ["Yes", "No"], sessionId: Session, cancellationToken: Cancellation);
 
         var (id, draft) = Assert.Single(_notifications.Published);
         Assert.Equal(id, payload.Id);
@@ -154,7 +154,7 @@ public sealed class NotificationToolsRelayTests
     [Fact]
     public async Task Ask_without_the_relay_arguments_still_needs_its_title()
     {
-        var failure = await Assert.ThrowsAsync<McpException>(() => Tools().AskAsync(choices: ["Yes", "No"], cancellationToken: Cancellation));
+        var failure = await Assert.ThrowsAsync<McpException>(() => Tools().Ask.AskAsync(choices: ["Yes", "No"], cancellationToken: Cancellation));
 
         Assert.StartsWith("notification.title_required", failure.Message, StringComparison.Ordinal);
     }
@@ -167,7 +167,7 @@ public sealed class NotificationToolsRelayTests
         var id = await AskAsync();
         var asked = _relay.Questions[id];
 
-        var payload = await Tools().GetAnswerAsync(id, Session, cancellationToken: Cancellation);
+        var payload = await Tools().GetAnswer.GetAnswerAsync(id, Session, cancellationToken: Cancellation);
 
         Assert.Equal((id, "open"), (payload.Id, payload.Status));
         Assert.Null(payload.Answers);
@@ -181,7 +181,7 @@ public sealed class NotificationToolsRelayTests
     {
         var id = await AskAsync(Database, Tags);
 
-        var held = Tools().GetAnswerAsync(id, Session, waitSeconds: 50, cancellationToken: Cancellation);
+        var held = Tools().GetAnswer.GetAnswerAsync(id, Session, waitSeconds: 50, cancellationToken: Cancellation);
         Assert.False(held.IsCompleted, "The call holds while nobody has answered.");
 
         _clock.Advance(TimeSpan.FromSeconds(5));
@@ -208,7 +208,7 @@ public sealed class NotificationToolsRelayTests
         var id = await AskAsync(Database);
         _relay.Answer(id, RelayAnswer.Open("Redis, for now"));
 
-        var payload = await Tools().GetAnswerAsync(id, Session, cancellationToken: Cancellation);
+        var payload = await Tools().GetAnswer.GetAnswerAsync(id, Session, cancellationToken: Cancellation);
 
         Assert.Equal("Redis, for now", payload.Answers!["Which database should the cache use?"]);
     }
@@ -219,10 +219,10 @@ public sealed class NotificationToolsRelayTests
         var id = await AskAsync();
         var tools = Tools();
 
-        var held = tools.GetAnswerAsync(id, Session, waitSeconds: 50, cancellationToken: Cancellation);
+        var held = tools.GetAnswer.GetAnswerAsync(id, Session, waitSeconds: 50, cancellationToken: Cancellation);
         Assert.False(held.IsCompleted);
 
-        await tools.CloseAsync(id, "session-ended", Session, cancellationToken: Cancellation);
+        await tools.Close.CloseAsync(id, "session-ended", Session, cancellationToken: Cancellation);
         var payload = await held;
 
         Assert.Equal(("closed", "session-ended"), (payload.Status, payload.Reason));
@@ -234,7 +234,7 @@ public sealed class NotificationToolsRelayTests
     {
         var id = await AskAsync();
 
-        var held = Tools().GetAnswerAsync(id, Session, waitSeconds: 20, cancellationToken: Cancellation);
+        var held = Tools().GetAnswer.GetAnswerAsync(id, Session, waitSeconds: 20, cancellationToken: Cancellation);
 
         _clock.Advance(TimeSpan.FromSeconds(19));
         Assert.False(held.IsCompleted);
@@ -251,7 +251,7 @@ public sealed class NotificationToolsRelayTests
     {
         var id = await AskAsync();
 
-        var held = Tools().GetAnswerAsync(id, Session, waitSeconds: waitSeconds, cancellationToken: Cancellation);
+        var held = Tools().GetAnswer.GetAnswerAsync(id, Session, waitSeconds: waitSeconds, cancellationToken: Cancellation);
 
         Assert.Equal(TimeSpan.FromSeconds(55), Assert.Single(_relay.Waits).Wait);
         _clock.Advance(TimeSpan.FromSeconds(54));
@@ -268,7 +268,7 @@ public sealed class NotificationToolsRelayTests
     {
         var id = await AskAsync();
 
-        var failure = await Assert.ThrowsAsync<McpException>(() => Tools().GetAnswerAsync(id, Session, waitSeconds: waitSeconds, cancellationToken: Cancellation));
+        var failure = await Assert.ThrowsAsync<McpException>(() => Tools().GetAnswer.GetAnswerAsync(id, Session, waitSeconds: waitSeconds, cancellationToken: Cancellation));
 
         Assert.StartsWith("relay.wait_invalid", failure.Message, StringComparison.Ordinal);
         Assert.Empty(_relay.Waits);
@@ -279,7 +279,7 @@ public sealed class NotificationToolsRelayTests
     {
         var id = await AskAsync();
 
-        var failure = await Assert.ThrowsAsync<McpException>(() => Tools().GetAnswerAsync(id, "sess-other", cancellationToken: Cancellation));
+        var failure = await Assert.ThrowsAsync<McpException>(() => Tools().GetAnswer.GetAnswerAsync(id, "sess-other", cancellationToken: Cancellation));
 
         Assert.StartsWith("notification.not_found", failure.Message, StringComparison.Ordinal);
         Assert.Empty(_relay.Waits);
@@ -290,7 +290,7 @@ public sealed class NotificationToolsRelayTests
     {
         var id = _notifications.Seed(NotificationState.Open, subject: new NotificationSubject("sessions", "session", Session));
 
-        var payload = await Tools().GetAnswerAsync(id, Session, cancellationToken: Cancellation);
+        var payload = await Tools().GetAnswer.GetAnswerAsync(id, Session, cancellationToken: Cancellation);
 
         Assert.Equal("pending", payload.Status);
         Assert.Null(payload.Answers);
@@ -304,7 +304,7 @@ public sealed class NotificationToolsRelayTests
     {
         var id = await AskAsync(Database, Tags);
 
-        var payload = await Tools().CloseAsync(
+        var payload = await Tools().Close.CloseAsync(
             id,
             "answered-in-session",
             Session,
@@ -324,7 +324,7 @@ public sealed class NotificationToolsRelayTests
     {
         var id = await AskAsync(Database);
 
-        await Tools().CloseAsync(id, "answered-in-session", Session, Given(("Which database should the cache use?", "Neither, use Redis")), Cancellation);
+        await Tools().Close.CloseAsync(id, "answered-in-session", Session, Given(("Which database should the cache use?", "Neither, use Redis")), Cancellation);
 
         RelayAnswer[] expected = [RelayAnswer.Open("Neither, use Redis")];
         Assert.Equal(expected, Assert.Single(_relay.Closes).Answers!);
@@ -335,7 +335,7 @@ public sealed class NotificationToolsRelayTests
     {
         var id = await AskAsync(Database, Tags);
 
-        var failure = await Assert.ThrowsAsync<McpException>(() => Tools().CloseAsync(
+        var failure = await Assert.ThrowsAsync<McpException>(() => Tools().Close.CloseAsync(
             id, "answered-in-session", Session, Given(("Which tags apply?", "ui")), Cancellation));
 
         Assert.StartsWith("relay.answers_invalid", failure.Message, StringComparison.Ordinal);
@@ -353,7 +353,7 @@ public sealed class NotificationToolsRelayTests
     {
         var id = await AskAsync(Colours);
 
-        await Tools().CloseAsync(id, "answered-in-session", Session, new Dictionary<string, JsonElement> { [Colours.Question] = given }, Cancellation);
+        await Tools().Close.CloseAsync(id, "answered-in-session", Session, new Dictionary<string, JsonElement> { [Colours.Question] = given }, Cancellation);
 
         RelayAnswer[] expected = [new(picked)];
         Assert.Equal(expected, Assert.Single(_relay.Closes).Answers!);
@@ -373,7 +373,7 @@ public sealed class NotificationToolsRelayTests
     {
         var id = await AskAsync(Database);
 
-        var failure = await Assert.ThrowsAsync<McpException>(() => Tools().CloseAsync(
+        var failure = await Assert.ThrowsAsync<McpException>(() => Tools().Close.CloseAsync(
             id,
             "answered-in-session",
             Session,
@@ -390,7 +390,7 @@ public sealed class NotificationToolsRelayTests
     {
         var id = await AskAsync(Colours);
 
-        await Tools().CloseAsync(id, "answered-in-session", Session, Given((Colours.Question, "Red, light")), Cancellation);
+        await Tools().Close.CloseAsync(id, "answered-in-session", Session, Given((Colours.Question, "Red, light")), Cancellation);
 
         RelayAnswer[] expected = [RelayAnswer.Open("Red, light")];
         Assert.Equal(expected, Assert.Single(_relay.Closes).Answers!);
@@ -407,7 +407,7 @@ public sealed class NotificationToolsRelayTests
         var id = await AskAsync(Database, Colours);
         _relay.Answer(id, new RelayAnswer(["SQLite"]), new RelayAnswer(["Red, dark", "Blue"]));
 
-        var payload = await Tools().GetAnswerAsync(id, Session, cancellationToken: Cancellation);
+        var payload = await Tools().GetAnswer.GetAnswerAsync(id, Session, cancellationToken: Cancellation);
 
         Assert.Equal("Red, dark, Blue", payload.Answers![Colours.Question]);
         var selections = Assert.Single(payload.Selections!);
@@ -422,7 +422,7 @@ public sealed class NotificationToolsRelayTests
         var id = await AskAsync(Database);
         _relay.Answer(id, new RelayAnswer(["SQLite"]));
 
-        var payload = await Tools().GetAnswerAsync(id, Session, cancellationToken: Cancellation);
+        var payload = await Tools().GetAnswer.GetAnswerAsync(id, Session, cancellationToken: Cancellation);
 
         Assert.Null(payload.Selections);
     }
@@ -434,7 +434,7 @@ public sealed class NotificationToolsRelayTests
     {
         var id = await AskAsync();
 
-        var payload = await Tools().CloseAsync(id, spelling, Session, cancellationToken: Cancellation);
+        var payload = await Tools().Close.CloseAsync(id, spelling, Session, cancellationToken: Cancellation);
 
         Assert.Equal(reason, Assert.Single(_relay.Closes).Reason);
         Assert.Equal(("closed", spelling), (payload.Status, payload.Reason));
@@ -448,7 +448,7 @@ public sealed class NotificationToolsRelayTests
     {
         var id = await AskAsync();
 
-        var failure = await Assert.ThrowsAsync<McpException>(() => Tools().CloseAsync(id, reason, Session, cancellationToken: Cancellation));
+        var failure = await Assert.ThrowsAsync<McpException>(() => Tools().Close.CloseAsync(id, reason, Session, cancellationToken: Cancellation));
 
         Assert.StartsWith("relay.reason_invalid", failure.Message, StringComparison.Ordinal);
         Assert.Empty(_relay.Closes);
@@ -462,7 +462,7 @@ public sealed class NotificationToolsRelayTests
         var id = await AskAsync(Database);
         _relay.Answer(id, new RelayAnswer(["SQLite"]));
 
-        var payload = await Tools().CloseAsync(
+        var payload = await Tools().Close.CloseAsync(
             id, spelling, Session, Given(("Which database should the cache use?", "Postgres")), Cancellation);
 
         Assert.Equal("answered", payload.Status);
@@ -476,7 +476,7 @@ public sealed class NotificationToolsRelayTests
         var id = await AskAsync(Database);
         _relay.Answer(id, new RelayAnswer(["SQLite"]));
 
-        var failure = await Assert.ThrowsAsync<McpException>(() => Tools().CloseAsync(id, "timed-out", Session, cancellationToken: Cancellation));
+        var failure = await Assert.ThrowsAsync<McpException>(() => Tools().Close.CloseAsync(id, "timed-out", Session, cancellationToken: Cancellation));
 
         Assert.StartsWith("relay.already_ended", failure.Message, StringComparison.Ordinal);
         Assert.Equal(AnswerDeliveryState.Pending, _relay.Questions[id].Delivery);
@@ -486,9 +486,9 @@ public sealed class NotificationToolsRelayTests
     public async Task Closing_a_question_already_ended_reaches_the_client_with_its_code()
     {
         var id = await AskAsync();
-        await Tools().CloseAsync(id, "timed-out", Session, cancellationToken: Cancellation);
+        await Tools().Close.CloseAsync(id, "timed-out", Session, cancellationToken: Cancellation);
 
-        var failure = await Assert.ThrowsAsync<McpException>(() => Tools().CloseAsync(id, "timed-out", Session, cancellationToken: Cancellation));
+        var failure = await Assert.ThrowsAsync<McpException>(() => Tools().Close.CloseAsync(id, "timed-out", Session, cancellationToken: Cancellation));
 
         Assert.StartsWith("relay.already_ended", failure.Message, StringComparison.Ordinal);
     }
@@ -498,7 +498,7 @@ public sealed class NotificationToolsRelayTests
     {
         var id = _notifications.Seed(NotificationState.Open, subject: new NotificationSubject("sessions", "session", Session));
 
-        var payload = await Tools().CloseAsync(id, "Decided without it", Session, cancellationToken: Cancellation);
+        var payload = await Tools().Close.CloseAsync(id, "Decided without it", Session, cancellationToken: Cancellation);
 
         Assert.Equal((id, "Decided without it"), Assert.Single(_notifications.Closed));
         Assert.Equal("closed", payload.Status);
@@ -534,7 +534,7 @@ public sealed class NotificationToolsRelayTests
         answers.ToDictionary(given => given.Question, given => JsonSerializer.SerializeToElement(given.Answer), StringComparer.Ordinal);
 
     private async Task<Guid> AskAsync(params AskQuestion[] questions) =>
-        (await Tools().AskAsync(
+        (await Tools().Ask.AskAsync(
             sessionId: Session,
             toolUseId: ToolUse,
             questions: questions.Length == 0 ? [Database] : questions,

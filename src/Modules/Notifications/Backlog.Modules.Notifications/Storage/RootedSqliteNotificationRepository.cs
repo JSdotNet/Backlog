@@ -1,4 +1,5 @@
 using Backlog.Modules.Notifications;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.Domain;
 
 using Backlog.Infrastructure.Sqlite;
@@ -11,7 +12,7 @@ namespace Backlog.Modules.Notifications.Storage;
 /// <c>backlog.db</c> does: the root is asked per call, because somebody can move their backlog
 /// while the app is open and the database follows the folder.
 /// </summary>
-public sealed class RootedSqliteNotificationRepository(Func<string> currentRootDirectory, TimeProvider? clock = null) : INotificationRepository
+public sealed class RootedSqliteNotificationRepository(Func<string> currentRootDirectory, TimeProvider? clock = null) : INotificationRepository, INotificationReads
 {
     private readonly Func<string> _currentRootDirectory =
         currentRootDirectory ?? throw new ArgumentNullException(nameof(currentRootDirectory));
@@ -55,4 +56,16 @@ public sealed class RootedSqliteNotificationRepository(Func<string> currentRootD
 
     public Task SaveAsync(Notification notification, CancellationToken cancellationToken = default) =>
         Current.SaveAsync(notification, cancellationToken);
+
+    public Task<NotificationStatus?> GetStatusAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
+        Current.GetStatusAsync(notificationId, cancellationToken);
+
+    public Task<NotificationSnapshot?> GetSnapshotAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
+        Current.GetSnapshotAsync(notificationId, cancellationToken);
+
+    public Task<IReadOnlyList<NotificationSnapshot>> ListOpenSnapshotsAsync(CancellationToken cancellationToken = default) =>
+        Current.ListOpenSnapshotsAsync(cancellationToken);
+
+    public Task<IReadOnlyList<NotificationView>> ListViewsAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) =>
+        Current.ListViewsAsync(settledSince, cancellationToken);
 }

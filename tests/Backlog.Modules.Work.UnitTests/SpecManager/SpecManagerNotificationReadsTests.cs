@@ -126,7 +126,7 @@ public sealed class SpecManagerNotificationReadsTests
 
     private static SpecManagerNotificationReads Start(NotificationScenario scenario, FakeNotificationCentre centre)
     {
-        var reads = new SpecManagerNotificationReads(scenario.Connector.Client, scenario.Connector.SignIn, centre);
+        var reads = new SpecManagerNotificationReads(scenario.Connector.Client, scenario.Connector.SignIn, centre.AsScreen());
         reads.Start();
         return reads;
     }

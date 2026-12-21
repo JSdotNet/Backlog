@@ -134,7 +134,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             typeof(Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseRefresher),
             typeof(BrainFolderWatch),
             typeof(Backlog.Modules.Notifications.UI.NotificationCentreRequests),
-            typeof(Backlog.Modules.Notifications.Contracts.INotificationCentre),
+            typeof(Backlog.Modules.Notifications.Contracts.NotificationScreen),
             typeof(Backlog.Modules.Sessions.Abstractions.ISessionsSurfaceActivator),
             typeof(IMcpEndpointSource)
         ];

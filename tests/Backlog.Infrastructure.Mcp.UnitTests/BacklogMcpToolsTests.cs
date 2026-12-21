@@ -210,9 +210,9 @@ public class BacklogMcpToolsTests
         // read and answer ride notifications' (local ADR 0093 §11).
         Assert.Equal(SessionFeatures.SessionRequests, SessionsMcpTools.QueueControl.FeatureKey);
         Assert.Equal(SessionFeatures.SessionRequests, WorkMcpTools.EntrySessions.FeatureKey);
-        Assert.Equal(NotificationsFeatures.Notifications, NotificationsMcpTools.NeedsYou.FeatureKey);
+        Assert.All(NotificationsMcpTools.NeedsYou, group => Assert.Equal(NotificationsFeatures.Notifications, group.FeatureKey));
         Assert.Equal(NotificationsFeatures.Notifications, NotificationsMcpTools.Clear.FeatureKey);
-        Assert.Equal(NotificationsFeatures.Notifications, BacklogMcpTools.Notifications.FeatureKey);
+        Assert.All(BacklogMcpTools.Notifications, group => Assert.Equal(NotificationsFeatures.Notifications, group.FeatureKey));
         // The Inbox is always on: its flag is retired, so its tools carry no key.
         Assert.All(BacklogMcpTools.Inbox, group => Assert.Null(group.FeatureKey));
         // Events is withdrawn whole by its own key (local ADR 0101 §6).
@@ -250,7 +250,7 @@ public class BacklogMcpToolsTests
                 .. BacklogMcpTools.Work,
                 .. BacklogMcpTools.Tracker,
                 .. BacklogMcpTools.Roadmap,
-                ChangeTools.Group,
+                .. NotificationsMcpTools.Changes,
                 BacklogMcpTools.Devbook,
                 DecisionTools.Group,
                 SyncDirectionTools.Group,
@@ -284,7 +284,7 @@ public class BacklogMcpToolsTests
             [WorkMcpTools.EntrySessions, BacklogMcpTools.SessionRequests, SessionsMcpTools.QueueControl, SessionsMcpTools.AgentLimits],
             byKey[SessionFeatures.SessionRequests]);
         Assert.Equal(
-            [BacklogMcpTools.Notifications, NotificationsMcpTools.NeedsYou, NotificationsMcpTools.Clear],
+            [.. BacklogMcpTools.Notifications, .. NotificationsMcpTools.NeedsYou, NotificationsMcpTools.Clear],
             byKey[NotificationsFeatures.Notifications]);
 
         // Every other key is one group's. Named rather than asserted as "a few may
@@ -821,7 +821,7 @@ public class BacklogMcpToolsTests
 
         features.SetEnabled(NotificationsFeatures.Notifications, enabled: false);
 
-        McpToolGroup[] notifications = [BacklogMcpTools.Notifications, NotificationsMcpTools.NeedsYou, NotificationsMcpTools.Clear];
+        McpToolGroup[] notifications = [.. BacklogMcpTools.Notifications, .. NotificationsMcpTools.NeedsYou, NotificationsMcpTools.Clear];
 
         Assert.All(notifications.SelectMany(group => group.ToolNames), name => Assert.False(BacklogMcpTools.IsExposed(name, features)));
         Assert.All(

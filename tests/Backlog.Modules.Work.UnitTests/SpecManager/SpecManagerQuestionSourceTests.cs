@@ -309,7 +309,7 @@ public sealed class SpecManagerQuestionSourceTests
     {
         using var scenario = new QuestionScenario();
         var centre = new FakeNotificationCentre();
-        var reads = new SpecManagerNotificationReads(scenario.Connector.Client, scenario.Connector.SignIn, centre);
+        var reads = new SpecManagerNotificationReads(scenario.Connector.Client, scenario.Connector.SignIn, centre.AsScreen());
         var acknowledged = SpecManagerNotificationReadsTests.ViewOf(scenario.Root, NotificationScenario.Mention, Backlog.Modules.Notifications.Contracts.NotificationState.Acknowledged);
         var source = Start(scenario, new FakeStreams(), out _, Notifications(scenario), reads);
 
@@ -323,7 +323,7 @@ public sealed class SpecManagerQuestionSourceTests
     }
 
     private static SpecManagerNotificationSync Notifications(QuestionScenario scenario) =>
-        new(scenario.Connector.Client, scenario.Connector.SignIn, scenario.Ledger, scenario.Ledger, defaultInstallation: false);
+        new(scenario.Connector.Client, scenario.Connector.SignIn, scenario.Ledger.AsPublishing(), scenario.Ledger.AsSnapshots(), defaultInstallation: false);
 
     private static SpecManagerQuestionSource Start(
         QuestionScenario scenario,

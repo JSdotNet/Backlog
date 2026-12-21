@@ -150,11 +150,11 @@ public sealed class McpManagerAccessTests : IDisposable
         var centre = new ListedCentre([mine, gate]);
         var ct = TestContext.Current.CancellationToken;
 
-        Assert.True(await McpManagerAccess.MayAnswerAsync(centre, Arguments(mine.Id), ct));
-        Assert.False(await McpManagerAccess.MayAnswerAsync(centre, Arguments(gate.Id), ct));
-        Assert.False(await McpManagerAccess.MayAnswerAsync(centre, Arguments(Guid.NewGuid()), ct));
+        Assert.True(await McpManagerAccess.MayAnswerAsync(centre.AsScreen(), Arguments(mine.Id), ct));
+        Assert.False(await McpManagerAccess.MayAnswerAsync(centre.AsScreen(), Arguments(gate.Id), ct));
+        Assert.False(await McpManagerAccess.MayAnswerAsync(centre.AsScreen(), Arguments(Guid.NewGuid()), ct));
         Assert.False(await McpManagerAccess.MayAnswerAsync(null, Arguments(mine.Id), ct));
-        Assert.False(await McpManagerAccess.MayAnswerAsync(centre, new Dictionary<string, JsonElement>(), ct));
+        Assert.False(await McpManagerAccess.MayAnswerAsync(centre.AsScreen(), new Dictionary<string, JsonElement>(), ct));
     }
 
     [Fact]
@@ -211,7 +211,7 @@ public sealed class McpManagerAccessTests : IDisposable
             new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero), NotificationState.Open, null, null, null);
 
     /// <summary>A centre that lists what it was given and nothing else.</summary>
-    private sealed class ListedCentre(IReadOnlyList<NotificationView> views) : INotificationCentre
+    private sealed class ListedCentre(IReadOnlyList<NotificationView> views) : IScreenDouble
     {
         public DeviceIdentity ThisDevice => throw new NotSupportedException();
 

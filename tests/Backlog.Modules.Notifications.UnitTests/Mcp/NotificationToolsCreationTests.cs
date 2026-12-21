@@ -1,3 +1,4 @@
+using Backlog.SharedKernel.Handlers;
 using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Sessions.Abstractions;
 
@@ -21,13 +22,13 @@ public sealed class NotificationToolsCreationTests
         var port = new FakeNotifications();
         var relay = new FakeQuestionRelay(TimeProvider.System);
 
-        var bare = ActivatorUtilities.CreateInstance<NotificationTools>(new ServiceCollection()
-            .AddSingleton<INotifications>(port)
-            .AddSingleton<INotificationStatuses>(port)
+        var bare = AskTool(new ServiceCollection()
+            .AddSingleton<ICommandHandler<PublishNotification.Command, Result<PublishNotification.Response>>>(port)
+            .AddSingleton<IQueryHandler<GetNotificationStatus.Query, Result<NotificationStatus>>>(port)
             .BuildServiceProvider());
-        var relayed = ActivatorUtilities.CreateInstance<NotificationTools>(new ServiceCollection()
-            .AddSingleton<INotifications>(port)
-            .AddSingleton<INotificationStatuses>(port)
+        var relayed = AskTool(new ServiceCollection()
+            .AddSingleton<ICommandHandler<PublishNotification.Command, Result<PublishNotification.Response>>>(port)
+            .AddSingleton<IQueryHandler<GetNotificationStatus.Query, Result<NotificationStatus>>>(port)
             .AddSingleton<IQuestionRelay>(relay)
             .BuildServiceProvider());
 
@@ -39,4 +40,7 @@ public sealed class NotificationToolsCreationTests
         Assert.Equal("session", payload.Route);
         Assert.Single(relay.Asked);
     }
+
+    /// <summary>The <c>ask</c> tool as the host creates it: its handler built from what the host registered.</summary>
+    private static AskPerson.Tool AskTool(IServiceProvider services) => new(ActivatorUtilities.CreateInstance<AskPerson.Handler>(services));
 }

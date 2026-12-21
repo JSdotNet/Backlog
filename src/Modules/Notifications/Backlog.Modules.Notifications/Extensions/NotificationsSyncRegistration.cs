@@ -1,3 +1,5 @@
+using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.FileSystem;
 using Backlog.Modules.Notifications.Sync;
@@ -15,8 +17,7 @@ public static class NotificationsSyncRegistration
 {
     /// <summary>
     /// Registers <see cref="NotificationReplication"/> behind <see cref="INotificationReplication"/>
-    /// over the module's snapshots and reply gate, and whichever of <see cref="INotifications"/>
-    /// and <see cref="INotificationRepositorySource"/> the head composes; <see cref="PairingNotices"/>
+    /// over the module's use cases, and the <see cref="INotificationRepositorySource"/> the head composes; <see cref="PairingNotices"/>
     /// behind <see cref="IPairingNotices"/>; and <see cref="NotificationImageFiles"/> behind
     /// <see cref="INotificationImageFiles"/>, which the owner's centre draws a screenshot from and
     /// the exchange uploads it from. Transient ports, like the exchange that asks for them: they
@@ -26,8 +27,14 @@ public static class NotificationsSyncRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        services.TryAddTransient<NotificationExchangeHandlers>();
         services.TryAddTransient<INotificationReplication, NotificationReplication>();
-        services.TryAddTransient<IPairingNotices, PairingNotices>();
+        // A head that composed no notifications asks and closes nothing.
+        services.TryAddTransient<IPairingNotices>(sp => new PairingNotices(
+            sp.GetService<ICommandHandler<PublishNotification.Command, Result<PublishNotification.Response>>>() is { } publish
+            && sp.GetService<ICommandHandler<CloseNotificationsForSubject.Command, Result<CloseNotificationsForSubject.Response>>>() is { } close
+                ? new PairingNoticeHandlers(publish, close)
+                : null));
         services.TryAddSingleton<INotificationImageFiles, NotificationImageFiles>();
 
         return services;

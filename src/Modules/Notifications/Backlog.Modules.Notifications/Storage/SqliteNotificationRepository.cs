@@ -20,7 +20,7 @@ namespace Backlog.Modules.Notifications.Storage;
 /// handler. Creates only its own table under its own schema stamp (local ADR 0086 §4).
 /// </summary>
 /// <remarks>A document that will not parse is skipped, not rewritten, so a bad write never becomes data loss.</remarks>
-public sealed class SqliteNotificationRepository : INotificationRepository
+public sealed class SqliteNotificationRepository : INotificationRepository, INotificationReads
 {
     private readonly string _databasePath;
     private readonly TimeProvider _clock;
@@ -105,7 +105,83 @@ public sealed class SqliteNotificationRepository : INotificationRepository
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
 
-        UnitOfWork.Track("notification", Key(notification.Id));
+        // Tracked whole, so the command's events step hands on the NotificationUpdated it raised.
+        UnitOfWork.Track(notification, "notification", Key(notification.Id));
+    }
+
+    public async Task<NotificationStatus?> GetStatusAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
+        (await DocumentAsync(notificationId, cancellationToken).ConfigureAwait(false)) is { } document ? Projected(document, d => d.ToStatus()) : null;
+
+    public async Task<NotificationSnapshot?> GetSnapshotAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
+        (await DocumentAsync(notificationId, cancellationToken).ConfigureAwait(false)) is { } document ? Projected(document, d => d.ToSnapshot()) : null;
+
+    public Task<IReadOnlyList<NotificationSnapshot>> ListOpenSnapshotsAsync(CancellationToken cancellationToken = default) =>
+        ProjectAllAsync($"WHERE state = '{nameof(NotificationState.Open)}' ORDER BY created_at, id", null, document => document.ToSnapshot(), cancellationToken);
+
+    public Task<IReadOnlyList<NotificationView>> ListViewsAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) =>
+        ProjectAllAsync(
+            $"WHERE state = '{nameof(NotificationState.Open)}' OR updated_at >= $since ORDER BY created_at DESC, id",
+            Stamp(settledSince),
+            document => document.ToView(),
+            cancellationToken);
+
+    private async Task<NotificationDocument?> DocumentAsync(Guid id, CancellationToken cancellationToken)
+    {
+        await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = "SELECT document FROM notifications WHERE id = $id;";
+        command.Parameters.AddWithValue("$id", Key(id));
+
+        return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is string document ? Document(document) : null;
+    }
+
+    private async Task<IReadOnlyList<T>> ProjectAllAsync<T>(string where, string? since, Func<NotificationDocument, T> project, CancellationToken cancellationToken)
+        where T : class
+    {
+        await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+
+        command.CommandText = $"SELECT document FROM notifications {where};";
+        if (since is not null) command.Parameters.AddWithValue("$since", since);
+
+        var all = new List<T>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            if (Document(reader.GetString(0)) is { } document && Projected(document, project) is { } projected) all.Add(projected);
+        }
+
+        return all;
+    }
+
+    /// <summary>A stored document as the read port projects it, or null for one this build cannot read:
+    /// skipped, as the aggregate's own read skips it.</summary>
+    private static T? Projected<T>(NotificationDocument document, Func<NotificationDocument, T> project)
+        where T : class
+    {
+        try
+        {
+            return project(document);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static NotificationDocument? Document(string document)
+    {
+        if (string.IsNullOrWhiteSpace(document)) return null;
+
+        try
+        {
+            return JsonSerializer.Deserialize<NotificationDocument>(document, NotificationDocument.JsonOptions);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     private async Task<IReadOnlyList<Notification>> ListAsync(string where, CancellationToken cancellationToken)

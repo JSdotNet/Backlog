@@ -23,8 +23,8 @@ internal sealed partial class SpecManagerNotificationSync :IDisposable
 
     private readonly SpecManagerClient _client;
     private readonly SpecManagerSignIn _signIn;
-    private readonly INotifications _notifications;
-    private readonly INotificationSnapshots? _held;
+    private readonly NotificationPublishing _notifications;
+    private readonly NotificationSnapshotReads? _held;
     private readonly bool _defaultInstallation;
     private readonly ILogger _log;
 
@@ -39,8 +39,8 @@ internal sealed partial class SpecManagerNotificationSync :IDisposable
     public SpecManagerNotificationSync(
         SpecManagerClient client,
         SpecManagerSignIn signIn,
-        INotifications notifications,
-        INotificationSnapshots? held,
+        NotificationPublishing notifications,
+        NotificationSnapshotReads? held,
         bool defaultInstallation,
         ILogger? log = null)
     {
@@ -105,7 +105,7 @@ internal sealed partial class SpecManagerNotificationSync :IDisposable
         foreach (var notification in admitted)
         {
             var id = SpecManagerQuestionIds.ForNotification(_client.Root, notification.Id);
-            var held = _held is null ? null : await _held.GetAsync(id, cancellationToken).ConfigureAwait(false);
+            var held = _held is null ? null : await _held.Get.Handle(new GetNotificationSnapshot.Query(id), cancellationToken).ConfigureAwait(false);
 
             if (held is null)
             {
@@ -139,7 +139,7 @@ internal sealed partial class SpecManagerNotificationSync :IDisposable
     {
         var place = notification.ProductId is { } productId && places.TryGetValue(productId, out var name) ? name : null;
         var draft = SpecManagerNotificationMapper.ToDraft(notification, _client.Root, _defaultInstallation, place);
-        var published = await _notifications.PublishAsync(draft, cancellationToken).ConfigureAwait(false);
+        var published = await _notifications.Publish.Handle(new PublishNotification.Command(draft), cancellationToken).ToIdAsync().ConfigureAwait(false);
 
         Error? refused = published switch { Failure f => f.Error, _ => null };
         if (refused is { } error)
@@ -185,12 +185,12 @@ internal sealed partial class SpecManagerNotificationSync :IDisposable
 
         var unread = listed.Select(notification => notification.Id).ToHashSet();
 
-        foreach (var open in await _held.ListOpenAsync(cancellationToken).ConfigureAwait(false))
+        foreach (var open in await _held.ListOpen.Handle(new ListOpenNotifications.Query(), cancellationToken).ConfigureAwait(false))
         {
             if (SpecManagerNotificationMapper.NotificationOf(open.Id, open.Kind, open.Source, _client.Root) is not { } notificationId) continue;
             if (unread.Contains(notificationId)) continue;
 
-            var closed = await _notifications.CloseAsync(open.Id, SpecManagerNotificationMapper.ReadReason, cancellationToken).ConfigureAwait(false);
+            var closed = await _notifications.Close.Handle(new CloseNotification.Command(open.Id, SpecManagerNotificationMapper.ReadReason), cancellationToken).ConfigureAwait(false);
             Error? refused = closed switch { Failure f => f.Error, _ => null };
             if (refused is { } error)
             {

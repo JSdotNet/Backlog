@@ -305,8 +305,8 @@ public sealed class SpecManagerAnswersTests
     private static SpecManagerAnswers Handler(QuestionScenario scenario) => new(
         scenario.Connector.Client,
         scenario.Connector.SignIn,
-        () => scenario.Ledger,
-        () => scenario.Ledger,
+        () => scenario.Ledger.AsPublishing(),
+        () => scenario.Ledger.AsSnapshots(),
         defaultInstallation: false);
 
     private static NotificationAnswer Answer(IReadOnlyList<string> choices, string? text, string? note) => new(

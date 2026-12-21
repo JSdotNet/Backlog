@@ -85,7 +85,7 @@ public static class SessionsAdapterRegistration
             new WaitingSessionSource(
                 new SessionEndWatchingSource(
                     new CompositeAgentSessionSource([.. sp.GetKeyedServices<IAgentSessionSource>(KeyedService.AnyKey)]),
-                    sp.GetService<INotifications>,
+                    sp.GetService<NotificationPublishing>,
                     sp.GetService<ILogger<SessionEndWatchingSource>>(),
                     sp.GetService<QuestionRelay>),
                 sp.GetService<QuestionRelay>,
@@ -155,7 +155,7 @@ public static class SessionsAdapterRegistration
                 sp.GetRequiredService<IDeviceIdentitySource>(),
                 sp.GetService<ISessionsSurfaceActivator>(),
                 sp.GetService<IDevbookSyncVerdicts>(),
-                sp.GetService<INotifications>,
+                sp.GetService<NotificationPublishing>,
                 sp.GetService<ILogger<LocalDeliverySurfaceLifecycle>>(),
                 sp.GetService<ISessionRepositoryResolver>(),
                 // Resolved per call: the desktop shell composes it, after this registration.

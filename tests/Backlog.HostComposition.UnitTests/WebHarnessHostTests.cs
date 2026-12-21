@@ -487,7 +487,7 @@ public class WebHarnessHostTests
         var handlers = harness.Services.GetServices<Backlog.Modules.Notifications.Contracts.INotificationAnswerHandler>().ToList();
 
         Assert.Equal(["factory", "mcp", "mcp", "notifications", "sessions", "spec-manager", "sync"], handlers.Select(handler => handler.Source).Order(StringComparer.Ordinal));
-        Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Notifications.Contracts.INotifications>());
+        Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Notifications.Contracts.NotificationPublishing>());
     }
 
     /// <summary>

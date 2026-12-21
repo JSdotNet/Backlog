@@ -1,3 +1,6 @@
+using Backlog.Modules.Notifications.Extensions;
+using Backlog.Modules.Notifications.Services;
+using Backlog.SharedKernel.Handlers;
 using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.SharedKernel;
@@ -27,7 +30,8 @@ public sealed class ClearToolsTests
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    private ClearTools Tools() => new(_owner, _owner, _owner, _relay, _clock);
+    private ClearNotifications.Tool Tools() =>
+        new(new ClearNotifications.Handler(_owner, _owner, _owner, new NotificationsInstance(NotificationsRole.Owner), _relay, _clock));
 
     [Fact]
     public async Task An_alert_older_than_the_cutoff_is_acknowledged_and_a_newer_one_is_untouched()
@@ -234,7 +238,7 @@ public sealed class ClearToolsTests
     public async Task Without_a_centre_or_snapshots_the_tool_refuses_as_not_available()
     {
         var failure = await Assert.ThrowsAsync<McpException>(() =>
-            new ClearTools(_owner).ClearNotificationsAsync(cancellationToken: Cancellation));
+            new ClearNotifications.Tool(new ClearNotifications.Handler(_owner, _owner, _owner, new NotificationsInstance(NotificationsRole.Viewer), _relay, _clock)).ClearNotificationsAsync(cancellationToken: Cancellation));
 
         Assert.Contains("notifications.not_available", failure.Message, StringComparison.Ordinal);
     }
@@ -306,13 +310,21 @@ public sealed class ClearToolsTests
     /// each refusing one already settled, as the module does.
     /// </summary>
     // Differs from RecordingNotifications: closes over the store the centre and snapshots share, refusing one already settled.
-    private sealed class FakeOwner : INotificationCentre, INotificationSnapshots, INotifications
+    private sealed class FakeOwner :
+        IQueryHandler<ListOpenNotifications.Query, IReadOnlyList<NotificationSnapshot>>,
+        ICommandHandler<AcknowledgeNotification.Command, Result>,
+        ICommandHandler<CloseNotification.Command, Result>
     {
+        public Task<IReadOnlyList<NotificationSnapshot>> Handle(ListOpenNotifications.Query query, CancellationToken cancellationToken = default) =>
+            ListOpenAsync(cancellationToken);
+
+        public Task<Result> Handle(AcknowledgeNotification.Command command, CancellationToken cancellationToken = default) =>
+            AcknowledgeAsync(command.NotificationId, cancellationToken);
+
+        public Task<Result> Handle(CloseNotification.Command command, CancellationToken cancellationToken = default) =>
+            CloseAsync(command.NotificationId, command.Reason, cancellationToken);
+
         private readonly Dictionary<Guid, NotificationSnapshot> _store = [];
-
-        public event EventHandler<NotificationChanged>? Changed { add { } remove { } }
-
-        public DeviceIdentity ThisDevice { get; } = new(Guid.NewGuid(), "Desk");
 
         public List<Guid> Acknowledged { get; } = [];
 
@@ -366,24 +378,5 @@ public sealed class ClearToolsTests
             return Result.Success();
         }
 
-        public Task<IReadOnlyList<NotificationView>> ListAsync(CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public Task<Result<NotificationAnswer>> AnswerAsync(
-            Guid notificationId,
-            IReadOnlyList<string> choiceIds,
-            string? text,
-            string? note = null,
-            CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public Task<Result<Guid>> PublishAsync(NotificationDraft draft, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public Task<Result<int>> CloseForSubjectAsync(NotificationSubject subject, string reason, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public Task<Result<NotificationAnswer?>> GetAnswerAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
     }
 }

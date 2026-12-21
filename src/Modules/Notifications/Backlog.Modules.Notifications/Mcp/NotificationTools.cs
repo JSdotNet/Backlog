@@ -1,13 +1,12 @@
-using System.ComponentModel;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Sessions.Abstractions;
+using Backlog.SharedKernel.Handlers;
 
 using ModelContextProtocol.Protocol;
-using ModelContextProtocol.Server;
 
 namespace Backlog.Modules.Notifications.Mcp;
 
@@ -17,16 +16,9 @@ namespace Backlog.Modules.Notifications.Mcp;
 /// <see cref="IQuestionRelay"/> (local ADR 0094 §8 and §9); images are checked by
 /// <see cref="AgentImages"/> first (local ADR 0039 §8).</summary>
 /// <remarks><c>ask</c> never blocks: a question has no deadline, so the session polls instead.</remarks>
-/// <param name="notifications">The Notifications port every publish and close goes through.</param>
-/// <param name="statuses">Where a notification stands, for <c>get_answer</c> and <c>close</c>.</param>
-/// <param name="relay">The Sessions question relay, or null: a relay argument is refused.</param>
-/// <param name="clones">The registered clones an image may come from, or null: every image is refused.</param>
-[McpServerToolType]
-public sealed class NotificationTools(
-    INotifications notifications,
-    INotificationStatuses statuses,
-    IQuestionRelay? relay = null,
-    IRegisteredClones? clones = null)
+/// <remarks>The constants and helpers the tools' use cases share: <see cref="NotifyPerson"/>,
+/// <see cref="AskPerson"/>, <see cref="GetAgentAnswer"/> and <see cref="CloseForAgent"/>.</remarks>
+internal static class NotificationTools
 {
     internal const string Notify = "notify";
     internal const string Ask = "ask";
@@ -73,11 +65,11 @@ public sealed class NotificationTools(
     /// <c>runs:write</c> as well (<see cref="McpToolCatalog.ArgumentScopeOf"/>).</summary>
     internal const string ImagesArgument = "images";
 
-    private const string ImagesHelp =
+    internal const string ImagesHelp =
         "images attaches files by full path: at most 6 png, jpeg or webp of at most 5 MB each, inside a registered clone "
         + "or one of its worktrees. It needs the scope runs:write as well, and one refused image refuses the whole call.";
 
-    private const string ImagesParameterHelp =
+    internal const string ImagesParameterHelp =
         "Full paths of images to show with it, in order: at most 6 png, jpeg or webp of at most 5 MB each, inside a "
         + "registered clone or one of its worktrees, through no link. Needs the scope runs:write. Optional.";
 
@@ -90,191 +82,6 @@ public sealed class NotificationTools(
             ["critical"] = NotificationSeverity.Critical,
         };
 
-    [McpServerTool(Name = Notify, Title = "Tell the person something", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
-    [Description(
-        "Publishes an alert: something the person should know, on this desktop and on every paired device. Nothing "
-        + "waits on it. Answers the notification's id, which close takes. Pass sessionId - your Claude session id - "
-        + "so the alert is about your session; then pass it to close too. Calling it twice publishes two. "
-        + ImagesHelp)]
-    public async Task<NotificationPublishedPayload> NotifyAsync(
-        [Description("One line of plain text, at most 80 characters, shaped repository · change · what the person must do, e.g. \"Backlog · Notification titles · Approve or revise\".")]
-        string title,
-        [Description("Plain text, at most 180 characters, shown under the title.")]
-        string? summary = null,
-        [Description("The full message as Markdown, at most 32 KB.")]
-        string? body = null,
-        [Description("info, warning or critical. Defaults to info.")]
-        string? severity = null,
-        [Description("Your Claude session id, so the alert is about this session. Optional.")]
-        string? sessionId = null,
-        CancellationToken cancellationToken = default,
-        McpServer? server = null,
-        [Description(ImagesParameterHelp)]
-        string[]? images = null)
-    {
-        var attached = AgentImages.Check(images, body, clones).ValueOrThrow();
-        var key = NewKey();
-        var draft = new NotificationDraft(
-            new NotificationSource(SourceContext, key),
-            SessionSubject(sessionId),
-            NotificationKind.Alert,
-            ReadSeverity(severity),
-            title,
-            summary ?? string.Empty,
-            body ?? string.Empty,
-            Origin: Origin(server?.ClientInfo, sessionId, NotificationOrigins.McpNotify),
-            Images: attached);
-
-        var id = (await notifications.PublishAsync(draft, cancellationToken).ConfigureAwait(false)).Published().ValueOrThrow();
-
-        return new NotificationPublishedPayload(id);
-    }
-
-    [McpServerTool(Name = Ask, Title = "Ask the person a question", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
-    [Description(
-        "Asks the person a question they can answer on this desktop or on any paired device. Offer 2 to 8 choices, "
-        + "an open plain-text answer, or both (one choice, or the open answer instead). allowMultiple lets them pick "
-        + "several choices, and takes no open answer. Answers the notification's id at once and never waits for the "
-        + "answer: poll get_answer with the id. There is no deadline and no default answer. Pass sessionId - your "
-        + "Claude session id - so the question is about your session; then pass it to get_answer and close too. "
-        + "Calling it twice asks twice. "
-        + "A session hook relaying its own question passes sessionId with questions (and toolUseId for a question "
-        + "dialog) instead of title and choices: Backlog then decides from the person's presence whether the question "
-        + "stays in the session for now or is published at once, and answers route (session or backlog) and the waiting "
-        + "question's id. The question still shows in the session, and an answer given in Backlog reaches the session as "
-        + "a message. Asked again for the same tool use, it answers the same question; a relayed question takes no images. "
-        + ImagesHelp)]
-    public async Task<NotificationPublishedPayload> AskAsync(
-        [Description("One line of plain text, at most 80 characters, shaped repository · change · what the person must do, e.g. \"Backlog · Notification titles · Approve or revise\". Required unless questions is given.")]
-        string? title = null,
-        [Description("The choices, as the labels the person reads, e.g. [\"Yes\", \"No\"]. Each label is also the choice's id get_answer answers with. Omit for an open question.")]
-        string[]? choices = null,
-        [Description("True to let the person pick several choices.")]
-        bool allowMultiple = false,
-        [Description("True to accept a plain-text answer, instead of a choice or on its own.")]
-        bool openAnswer = false,
-        [Description("The hint shown in the empty open answer, e.g. \"Name the module\". Implies openAnswer.")]
-        string? placeholder = null,
-        [Description("Plain text, at most 180 characters, shown under the question.")]
-        string? summary = null,
-        [Description("The context the person needs to answer, as Markdown, at most 32 KB.")]
-        string? body = null,
-        [Description("info, warning or critical. Defaults to info.")]
-        string? severity = null,
-        [Description("Your Claude session id, so the question is about this session. Optional; required with questions.")]
-        string? sessionId = null,
-        [Description("The question dialog's tool use id (AskUserQuestion), so asking again for it answers the same question. Omit for a prose question.")]
-        string? toolUseId = null,
-        [Description("The questions in the dialog's shape: one to four, each with question, header, options (2 to 4, each a label and a description) and multiSelect. A prose question is one question with no options.")]
-        AskQuestion[]? questions = null,
-        [Description("dialog or prose. Defaults to dialog with toolUseId, prose without.")]
-        string? kind = null,
-        CancellationToken cancellationToken = default,
-        McpServer? server = null,
-        [Description(ImagesParameterHelp)]
-        string[]? images = null)
-    {
-        if (toolUseId is not null || questions is not null || kind is not null)
-        {
-            // Its content is the session's own dialog, which shows no images.
-            if (images is { Length: > 0 })
-                throw McpFailure.From(NotificationsErrors.ImageInvalid("A session's relayed question takes no images."));
-
-            return await RelayAskAsync(sessionId, toolUseId, questions, kind, cancellationToken).ConfigureAwait(false);
-        }
-
-        if (string.IsNullOrWhiteSpace(title))
-            throw McpFailure.From(Error.Validation("notification.title_required", "A question needs its title."));
-
-        var key = NewKey();
-        var labels = (choices ?? []).Select(label => label?.Trim() ?? string.Empty).ToList();
-        if (labels.Any(string.IsNullOrEmpty)) throw InvalidChoices("Every choice has a label.");
-        if (labels.Distinct(StringComparer.OrdinalIgnoreCase).Count() != labels.Count) throw InvalidChoices("Every choice has its own label.");
-        var open = openAnswer || !string.IsNullOrWhiteSpace(placeholder)
-            ? new OpenAnswer(string.IsNullOrWhiteSpace(placeholder) ? null : placeholder.Trim())
-            : null;
-
-        var attached = AgentImages.Check(images, body, clones).ValueOrThrow();
-        var draft = new NotificationDraft(
-            new NotificationSource(SourceContext, key),
-            SessionSubject(sessionId) ?? new NotificationSubject(SourceContext, AskSubjectType, key),
-            NotificationKind.Question,
-            ReadSeverity(severity),
-            title,
-            summary ?? string.Empty,
-            body ?? string.Empty,
-            new AnswerSpec([.. labels.Select(label => new AnswerChoice(label, label))], allowMultiple, open),
-            Origin: Origin(server?.ClientInfo, sessionId),
-            Images: attached);
-
-        var id = (await notifications.PublishAsync(draft, cancellationToken).ConfigureAwait(false)).Published().ValueOrThrow();
-
-        return new NotificationPublishedPayload(id);
-    }
-
-    [McpServerTool(Name = GetAnswer, Title = "Read the answer to a question", ReadOnly = false, Idempotent = true, Destructive = false, OpenWorld = false)]
-    [Description(
-        "Where a notification you published stands: pending while nobody has answered, answered with the chosen "
-        + "choices and the open answer's text, closed with the reason it was closed with, or acknowledged for an "
-        + "alert the person saw. Poll it after ask; once it is not pending it never changes again. "
-        + "For a waiting question's id it answers open, answered with answers keyed by question text (several picked "
-        + "labels comma-joined, and as an array per multi-select in selections), or closed with its reason; "
-        + "waitSeconds holds the call until then, at most 55 seconds.")]
-    public async Task<NotificationAnswerPayload> GetAnswerAsync(
-        [Description("The notification's id, as ask or notify answered it, or the waiting question's id.")]
-        Guid id,
-        [Description("Your Claude session id, when you passed one to ask or notify; required then.")]
-        string? sessionId = null,
-        [Description("For a waiting question: how long to hold the call for the answer, 1 to 55 seconds; a longer wait is held 55. Omit to answer at once.")]
-        int? waitSeconds = null,
-        CancellationToken cancellationToken = default)
-    {
-        var wait = ReadWait(waitSeconds);
-
-        if (await OwnWaitingQuestionAsync(id, sessionId, cancellationToken).ConfigureAwait(false) is { } waiting)
-        {
-            var held = await relay!.WaitAsync(waiting.Id, wait, cancellationToken).ConfigureAwait(false) ?? waiting;
-
-            return NotificationAnswerPayload.From(held);
-        }
-
-        var status = await OwnStatusAsync(id, sessionId, cancellationToken).ConfigureAwait(false);
-
-        return NotificationAnswerPayload.From(status);
-    }
-
-    [McpServerTool(Name = Close, Title = "Withdraw a notification", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
-    [Description(
-        "Closes an open notification you published, with an optional reason, on every device: use it when you no "
-        + "longer need the answer. A reply sent afterwards is rejected as closed. Refused for one already answered, "
-        + "acknowledged or closed, and for one this server did not publish. "
-        + "For a waiting question's id the reason is answered-in-session (with answers), timed-out or session-ended, "
-        + "and every notification it was published as closes with it. Once Backlog has answered it, answered-in-session "
-        + "or session-ended withdraws the answer's message if it is not sent yet, and the question stays answered with "
-        + "Backlog's answers; timed-out is refused then.")]
-    public async Task<NotificationAnswerPayload> CloseAsync(
-        [Description("The notification's id, as ask or notify answered it, or the waiting question's id.")]
-        Guid id,
-        [Description("Why it is withdrawn, in words, e.g. \"Decided without it\". Optional. For a waiting question: answered-in-session, timed-out or session-ended.")]
-        string? reason = null,
-        [Description("Your Claude session id, when you passed one to ask or notify; required then.")]
-        string? sessionId = null,
-        [Description("With answered-in-session: the answers the person gave in the session, keyed by question text - as the question dialog answers: a string, or for several picked labels an array of them or the labels comma-joined.")]
-        Dictionary<string, JsonElement>? answers = null,
-        CancellationToken cancellationToken = default)
-    {
-        if (await OwnWaitingQuestionAsync(id, sessionId, cancellationToken).ConfigureAwait(false) is { } waiting)
-            return await RelayCloseAsync(waiting, reason, answers, cancellationToken).ConfigureAwait(false);
-
-        _ = await OwnStatusAsync(id, sessionId, cancellationToken).ConfigureAwait(false);
-
-        var closed = await notifications.CloseAsync(id, reason, cancellationToken).ConfigureAwait(false);
-        if (closed is Failure { Error: var error }) throw McpFailure.From(NotificationsPublishedCodes.Published(error));
-
-        return NotificationAnswerPayload.From(
-            (await statuses.GetStatusAsync(id, cancellationToken).ConfigureAwait(false)).ValueOrThrow());
-    }
-
     internal static string ToWire(NotificationState state) => state switch
     {
         NotificationState.Open => Pending,
@@ -286,9 +93,13 @@ public sealed class NotificationTools(
 
     /// <summary>The notification, when this server published it and — when it was published about a
     /// session — the caller names that session; otherwise the failure a missing one gets.</summary>
-    private async Task<NotificationStatus> OwnStatusAsync(Guid id, string? sessionId, CancellationToken cancellationToken)
+    internal static async Task<NotificationStatus> OwnStatusAsync(
+        IQueryHandler<GetNotificationStatus.Query, Result<NotificationStatus>> statuses,
+        Guid id,
+        string? sessionId,
+        CancellationToken cancellationToken)
     {
-        var status = (await statuses.GetStatusAsync(id, cancellationToken).ConfigureAwait(false)).ValueOrThrow();
+        var status = (await statuses.Handle(new GetNotificationStatus.Query(id), cancellationToken).ConfigureAwait(false)).ValueOrThrow();
 
         var published = string.Equals(status.Source.Context, SourceContext, StringComparison.Ordinal);
         var aboutASession = status.Subject is { Context: SessionsContext, Type: SessionSubjectType };
@@ -496,7 +307,8 @@ public sealed class NotificationTools(
         _ => TimeSpan.FromSeconds(Math.Min(waitSeconds.Value, MaxWaitSeconds)),
     };
 
-    private async Task<NotificationPublishedPayload> RelayAskAsync(
+    internal static async Task<NotificationPublishedPayload> RelayAskAsync(
+        IQuestionRelay? relay,
         string? sessionId,
         string? toolUseId,
         AskQuestion[]? questions,
@@ -532,7 +344,8 @@ public sealed class NotificationTools(
             waiting.Route == WaitingQuestionRoute.Backlog ? BacklogRoute : SessionRoute);
     }
 
-    private async Task<NotificationAnswerPayload> RelayCloseAsync(
+    internal static async Task<NotificationAnswerPayload> RelayCloseAsync(
+        IQuestionRelay relay,
         WaitingQuestion waiting,
         string? reason,
         Dictionary<string, JsonElement>? answers,
@@ -560,7 +373,7 @@ public sealed class NotificationTools(
             given = read;
         }
 
-        var result = await relay!.CloseAsync(waiting.Id, because, given, cancellationToken).ConfigureAwait(false);
+        var result = await relay.CloseAsync(waiting.Id, because, given, cancellationToken).ConfigureAwait(false);
 
         return NotificationAnswerPayload.From(Succeeded(result));
     }
@@ -568,7 +381,7 @@ public sealed class NotificationTools(
     /// <summary>The waiting question with <paramref name="id"/>, when a relay is composed and holds
     /// one; null for a notification id. One the caller did not ask, naming its own session, is
     /// not found.</summary>
-    private async Task<WaitingQuestion?> OwnWaitingQuestionAsync(Guid id, string? sessionId, CancellationToken cancellationToken)
+    internal static async Task<WaitingQuestion?> OwnWaitingQuestionAsync(IQuestionRelay? relay, Guid id, string? sessionId, CancellationToken cancellationToken)
     {
         if (relay is null || await relay.FindAsync(id, cancellationToken).ConfigureAwait(false) is not { } waiting) return null;
 
@@ -591,15 +404,15 @@ public sealed class NotificationTools(
         return Error.Validation(result.Code is { } code ? NotificationsPublishedCodes.For(code, message) : "relay.failed", message);
     }
 
-    private static ModelContextProtocol.McpException InvalidChoices(string reason) =>
+    internal static ModelContextProtocol.McpException InvalidChoices(string reason) =>
         McpFailure.From(NotificationsErrors.InvalidAnswerSpec(reason));
 
-    private static string NewKey() => Guid.NewGuid().ToString("D");
+    internal static string NewKey() => Guid.NewGuid().ToString("D");
 
-    private static NotificationSubject? SessionSubject(string? sessionId) =>
+    internal static NotificationSubject? SessionSubject(string? sessionId) =>
         string.IsNullOrWhiteSpace(sessionId) ? null : new NotificationSubject(SessionsContext, SessionSubjectType, sessionId.Trim());
 
-    private static NotificationSeverity ReadSeverity(string? severity)
+    internal static NotificationSeverity ReadSeverity(string? severity)
     {
         if (string.IsNullOrWhiteSpace(severity)) return NotificationSeverity.Info;
         if (Severities.TryGetValue(severity.Trim(), out var read)) return read;

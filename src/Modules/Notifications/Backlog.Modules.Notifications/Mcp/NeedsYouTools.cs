@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Security.Claims;
 using System.Text.Json.Serialization;
 
@@ -7,175 +6,17 @@ using Backlog.Modules.Notifications.Contracts;
 using Backlog.SharedKernel.Mcp;
 using JSdotNet.Results;
 
-using ModelContextProtocol.Protocol;
-using ModelContextProtocol.Server;
 
 namespace Backlog.Modules.Notifications.Mcp;
 
 /// <summary>The questions waiting on the person, for the herdr mods' grant alone (<c>herdr:mods</c>,
 /// local ADR 0093 §11): <c>list_needs_you</c> reads every open question, and
-/// <c>answer_question</c> answers one through <see cref="INotificationCentre.AnswerAsync"/>.
+/// <c>answer_question</c> answers one through <see cref="AnswerNotification"/>.
 /// Not the <c>notify:ask</c> tools: no delegated, tokenless or shared-token caller holds the scope.</summary>
-/// <param name="centre">The owner's notification centre, or null: both tools refuse as not available.</param>
-/// <param name="repositories">Which repository a question belongs to, named on each listed question
-/// and kept by a narrowed list (local ADR 0094 §16), or null: no question names one and a narrowed
-/// list holds nothing.</param>
-/// <param name="held">The questions held for a project manager first (local ADR 0094 §17), or null.</param>
-[McpServerToolType]
-public sealed class NeedsYouTools(INotificationCentre? centre = null, IQuestionRepositoryReader? repositories = null, IHeldQuestions? held = null)
+internal static class NeedsYouTools
 {
     internal const string ListNeedsYou = "list_needs_you";
     internal const string AnswerQuestion = "answer_question";
-
-    [McpServerTool(Name = ListNeedsYou, Title = "List the questions waiting on the person", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description(
-        "Every open question waiting on the person in the Backlog app, newest first: its id, title, summary, "
-        + "its Markdown body (the evidence the asker gave), severity, where it came from, the context that asked it, what it is about, when it was asked, the repository it belongs to (owner/name, left out when none is known), and how it may be answered - its choices "
-        + "with their ids and labels, whether several may be picked, and whether it takes text or a note. "
-        + "Answer one with answer_question. Optionally only the questions of one repository's sessions: under a "
-        + "project manager's grant that list also holds, marked held with heldUntil, the questions Backlog holds for "
-        + "it before the person sees them. Read-only.")]
-    public Task<NeedsYouListPayload> ListNeedsYouAsync(
-        [Description("Optional. The repository in owner/name form, e.g. JSdotNet/Backlog: only the questions its sessions asked. "
-            + "Omit it for every open question. A project manager's grant must name its own.")]
-        string? repository = null,
-        CancellationToken cancellationToken = default,
-        RequestContext<CallToolRequestParams>? request = null) =>
-        ListForAsync(repository, request?.User, cancellationToken);
-
-    /// <summary><c>list_needs_you</c> as <paramref name="caller"/> asks it: the held questions
-    /// only for a project manager's grant (local ADR 0094 §17), whose repository the host already
-    /// holds the call to.</summary>
-    internal async Task<NeedsYouListPayload> ListForAsync(string? repository, ClaimsPrincipal? caller, CancellationToken cancellationToken)
-    {
-        var listed = await Centre().ListAsync(cancellationToken).ConfigureAwait(false);
-        var open = listed.Where(view => view.IsOpenQuestion).OrderByDescending(view => view.CreatedAt).ToList();
-
-        // Each question says which repository it belongs to, so a caller can group them; one the
-        // host cannot place, or whose read fails, carries none.
-        var placed = new List<NeedsYouPayload>(open.Count);
-
-        foreach (var view in open)
-        {
-            var belongs = await ReadAsync(() => repositories!.RepositoryOfAsync(view, cancellationToken)).ConfigureAwait(false);
-
-            placed.Add(NeedsYouPayload.From(view) with { Repository = belongs });
-        }
-
-        if (!string.IsNullOrWhiteSpace(repository))
-        {
-            var kept = placed.Where(question => string.Equals(question.Repository, repository.Trim(), StringComparison.OrdinalIgnoreCase));
-
-            // The questions Backlog still holds from the person go to the project manager first
-            // (local ADR 0094 §17): listed beside the published ones, oldest held first.
-            var holding = IsProjectManager(caller)
-                ? await HeldOfAsync(repository.Trim(), cancellationToken).ConfigureAwait(false)
-                : [];
-
-            return new NeedsYouListPayload([.. holding, .. kept]);
-        }
-
-        return new NeedsYouListPayload(placed);
-    }
-
-    /// <summary>A repository read through the host's reader: null where the host composed none,
-    /// named none, or the read failed — one question that cannot be placed never fails the list.</summary>
-    private async Task<string?> ReadAsync(Func<Task<string?>> read)
-    {
-        if (repositories is null) return null;
-
-        try
-        {
-            var belongs = await read().ConfigureAwait(false);
-
-            return string.IsNullOrWhiteSpace(belongs) ? null : belongs.Trim();
-        }
-        catch (Exception exception) when (exception is not OperationCanceledException)
-        {
-            return null;
-        }
-    }
-
-    [McpServerTool(Name = AnswerQuestion, Title = "Answer a question waiting on the person", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
-    [Description(
-        "Answers an open question from list_needs_you on the person's behalf, from this desktop, as the app's own "
-        + "notification centre would: pick choiceIds, write text, or both where the question takes both, with an "
-        + "optional note where it takes one. Refused with the centre's own error code when the question is already "
-        + "settled, the choices do not fit it, or the text is missing or too long. Under a project manager's grant "
-        + "it answers only a question Backlog holds for it; any other — its hold ended, or it was never held — has "
-        + "gone to the person and is refused (relay.hold_ended): pass it on to the person instead.")]
-    public Task<NeedsYouAnswerPayload> AnswerQuestionAsync(
-        [Description("The question's id, as list_needs_you gave it.")]
-        Guid notificationId,
-        [Description("The ids of the choices picked, as list_needs_you gave them. Optional for a question answered in text alone.")]
-        string[]? choiceIds = null,
-        [Description("The open answer's text, or the text a picked choice takes. Optional.")]
-        string? text = null,
-        [Description("A note beside the answer, where the question takes one. Optional.")]
-        string? note = null,
-        [Description("Your session id, so this write joins your change set. Optional.")]
-        string? sessionId = null,
-        CancellationToken cancellationToken = default,
-        RequestContext<CallToolRequestParams>? request = null,
-        [Description("A project manager's only: the line of the entry, plan or chapter that settled the answer, kept in its digest beside it and never sent to the session. Optional.")]
-        string? settledBy = null) =>
-        AnswerForAsync(notificationId, choiceIds, text, note, request?.User, cancellationToken);
-
-    /// <summary><c>answer_question</c> as <paramref name="caller"/> gives it: a project manager's
-    /// grant answers only a question Backlog holds for it, and is refused with
-    /// <c>relay.hold_ended</c> for any other — one whose hold ended, or that was never held, has
-    /// gone to the person (local ADR 0094 §17); every other caller answers through the centre alone,
-    /// as before.</summary>
-    internal async Task<NeedsYouAnswerPayload> AnswerForAsync(
-        Guid notificationId,
-        string[]? choiceIds,
-        string? text,
-        string? note,
-        ClaimsPrincipal? caller,
-        CancellationToken cancellationToken)
-    {
-        if (IsProjectManager(caller))
-        {
-            // A question Backlog still holds for a project manager is answered there, before it is
-            // ever published (local ADR 0094 §17).
-            if (held is not null
-                && await held.AnswerAsync(notificationId, choiceIds ?? [], text, note, cancellationToken).ConfigureAwait(false) is { } heldAnswer)
-            {
-                var taken = heldAnswer.ValueOrThrow();
-
-                return new NeedsYouAnswerPayload(taken.Id, taken.ChoiceIds, taken.Text, taken.Note, taken.AnsweredAt);
-            }
-
-            // Everything else waits on the person, and the first answer wins.
-            throw McpFailure.From(NotHeld());
-        }
-
-        var answered = await Centre()
-            .AnswerAsync(notificationId, choiceIds ?? [], text, note, cancellationToken)
-            .ConfigureAwait(false);
-
-        var answer = answered.Published().ValueOrThrow();
-
-        return new NeedsYouAnswerPayload(answer.NotificationId, answer.ChoiceIds, answer.Text, answer.Note, answer.AnsweredAt);
-    }
-
-    /// <summary>The held questions of <paramref name="repository"/>'s sessions; none where the
-    /// host holds none or cannot place a session.</summary>
-    private async Task<IReadOnlyList<NeedsYouPayload>> HeldOfAsync(string repository, CancellationToken cancellationToken)
-    {
-        if (held is null || repositories is null) return [];
-
-        var kept = new List<NeedsYouPayload>();
-
-        foreach (var question in await held.ListAsync(cancellationToken).ConfigureAwait(false))
-        {
-            var belongs = await ReadAsync(() => repositories.RepositoryOfSessionAsync(question.SessionId, cancellationToken)).ConfigureAwait(false);
-
-            if (string.Equals(belongs, repository, StringComparison.OrdinalIgnoreCase)) kept.Add(NeedsYouPayload.From(question) with { Repository = belongs });
-        }
-
-        return kept;
-    }
 
     /// <summary>Whether <paramref name="caller"/> is a project manager's grant: one bound to a
     /// repository (local ADR 0094 §16).</summary>
@@ -188,7 +29,6 @@ public sealed class NeedsYouTools(INotificationCentre? centre = null, IQuestionR
             "relay.hold_ended",
             "This question is not held for the project manager: its hold has ended, or it was never held, and it has gone to the person, whose answer it waits on; pass it on to the person rather than answer it.");
 
-    private INotificationCentre Centre() => centre ?? throw McpFailure.From(NotificationsErrors.NotAvailable());
 }
 
 /// <summary>What <c>list_needs_you</c> answers.</summary>

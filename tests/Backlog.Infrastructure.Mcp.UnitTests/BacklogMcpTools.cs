@@ -61,7 +61,7 @@ internal static class BacklogMcpTools
 
     public static IReadOnlyList<McpToolGroup> Goals => GoalsMcpTools.Goals;
 
-    public static McpToolGroup Notifications => NotificationsMcpTools.Notifications;
+    public static IReadOnlyList<McpToolGroup> Notifications => NotificationsMcpTools.Notifications;
 
     public static IReadOnlyList<McpToolGroup> Inbox => InboxMcpTools.Inbox;
 

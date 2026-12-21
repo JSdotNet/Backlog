@@ -96,8 +96,8 @@ public sealed class QuestionRelayTests : IDisposable
     public async Task Two_relays_over_one_store_publish_a_due_question_once()
     {
         var gated = new GatedNotifications();
-        var first = new QuestionRelay(_store, _presence, () => NotifyAfter, () => gated, _clock);
-        var second = new QuestionRelay(_store, _presence, () => NotifyAfter, () => gated, _clock);
+        var first = new QuestionRelay(_store, _presence, () => NotifyAfter, () => gated.AsPublishing(), _clock);
+        var second = new QuestionRelay(_store, _presence, () => NotifyAfter, () => gated.AsPublishing(), _clock);
         var asked = Assert.IsType<Ok<WaitingQuestion>>((await first.AskAsync("session-1", "toolu_1", [Pick], Ct)).Value).Value;
         _clock.Advance(NotifyAfter);
 
@@ -787,7 +787,7 @@ public sealed class QuestionRelayTests : IDisposable
     {
         _presence.IsAway = true;
         var refusing = new RefusingNotifications();
-        var relay = new QuestionRelay(_store, _presence, () => NotifyAfter, () => refusing, _clock);
+        var relay = new QuestionRelay(_store, _presence, () => NotifyAfter, () => refusing.AsPublishing(), _clock);
 
         var asked = await relay.AskAsync("session-1", "toolu_1", [Pick], Ct);
 
@@ -956,7 +956,7 @@ public sealed class QuestionRelayTests : IDisposable
     /// <summary>Notifications whose publish holds until <see cref="Release"/>, so a test can
     /// race a second publisher against one still publishing.</summary>
     // Differs from RecordingNotifications: holds each publish until the test releases it.
-    private sealed class GatedNotifications : INotifications
+    private sealed class GatedNotifications : IPublishingDouble
     {
         private readonly TaskCompletionSource _entered = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource _gate = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -987,7 +987,7 @@ public sealed class QuestionRelayTests : IDisposable
     }
 
     // Differs from RecordingNotifications: refuses every publish and counts the attempts.
-    private sealed class RefusingNotifications : INotifications
+    private sealed class RefusingNotifications : IPublishingDouble
     {
         public int Attempts { get; private set; }
 

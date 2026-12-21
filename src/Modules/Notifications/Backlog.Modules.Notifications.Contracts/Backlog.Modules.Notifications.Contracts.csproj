@@ -3,13 +3,16 @@
   <!--
     The Notifications module's public surface (.devbook/domain/notifications,
     local ADR 0039) — everything another context or a host is allowed to see:
-      INotifications            the one port every context publishes through
-      INotificationReplies      where a reply reaches the owner instance
-      INotificationCentre       what the owner's screens read and answer through
-      INotificationSnapshots    what the owner's adapters read the notifications
-                                off to carry them to the other devices (they
-                                answer Sync's INotificationReplication, local
-                                ADR 0085 §11)
+      the use cases         one file each (PublishNotification, AnswerNotification,
+                            AcceptNotificationReply, ListOpenNotifications, ...):
+                            a Command or Query and its Response, sent through
+                            the module's handlers
+      NotificationPublishing, NotificationScreen, NotificationSnapshotReads
+                            the handler sets a source, a screen and an exchange
+                            adapter take (the exchange answers Sync's
+                            INotificationReplication, local ADR 0085 §11)
+      INotificationChangeNotice
+                            raised once per stored notification per command
       INotificationRepositorySource
                                 which repository each pushed notification is
                                 about, which the desktop's shell answers

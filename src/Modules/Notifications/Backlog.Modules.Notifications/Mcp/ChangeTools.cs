@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Globalization;
 using System.Text;
 
@@ -6,7 +5,6 @@ using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Notifications.Contracts;
 using Backlog.SharedKernel.Changes;
 
-using ModelContextProtocol.Server;
 
 namespace Backlog.Modules.Notifications.Mcp;
 
@@ -16,12 +14,7 @@ namespace Backlog.Modules.Notifications.Mcp;
 /// restores. The answer's handler is the host's (<see cref="RestoreProposals"/>), since what opens
 /// a view lives under <c>src/App</c>. An instance per call, as each Work tool states.
 /// </summary>
-/// <param name="notifications">The Notifications port the proposal is published through.</param>
-/// <param name="journal">The change journal, or null when the host composes none; both tools
-/// then refuse as <c>change_journal.not_available</c>.</param>
-/// <param name="call">The principal of the current call, named in a proposal's origin; or null.</param>
-[McpServerToolType]
-public sealed class ChangeTools(INotifications notifications, IChangeJournal? journal = null, McpCallContext? call = null)
+internal static class ChangeTools
 {
     internal const string ListChangeSets = "list_change_sets";
     internal const string ProposeRestore = "propose_restore";
@@ -29,109 +22,7 @@ public sealed class ChangeTools(INotifications notifications, IChangeJournal? jo
     /// <summary>The most change sets one <c>list_change_sets</c> answers.</summary>
     internal const int MaxLimit = 200;
 
-    /// <summary>
-    /// This class as a group, always listed as <c>WorkMcpTools.Tracker</c> is: the
-    /// journal is not switchable. Declared here, so adding it to
-    /// <see cref="McpToolCatalog.Groups"/> is the one shared line this class touches.
-    /// </summary>
-    internal static McpToolGroup Group { get; } = new(
-        FeatureKey: null,
-        typeof(ChangeTools),
-        [ListChangeSets, ProposeRestore]);
-
-    [McpServerTool(Name = ListChangeSets, Title = "List the change sets", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description(
-        "The change sets of Backlog's change journal, newest first: the writes one agent session, one gesture of the "
-        + "person, one sync page or one background pass made together. Each has its id, label, actor (person, agent, "
-        + "sync, system or unknown), the MCP caller, the session id, when it started, how many documents it changed, "
-        + "and whether it was restored. Narrow by sessionId, caller, or a since/until window. Read-only; "
-        + "propose_restore takes an id from here.")]
-    public async Task<ChangeSetListPayload> ListChangeSetsAsync(
-        [Description("Only the change sets made in this Claude session, e.g. your own session id. Optional.")]
-        string? sessionId = null,
-        [Description("Only the change sets this MCP caller made, as the list names it - a grant as \"name (id)\", or unauthenticated. Optional.")]
-        string? caller = null,
-        [Description("Only the change sets started at or after this instant, ISO 8601, e.g. 2026-11-25T09:00:00Z. Optional.")]
-        DateTimeOffset? since = null,
-        [Description("Only the change sets started before this instant, ISO 8601. Optional.")]
-        DateTimeOffset? until = null,
-        [Description("The most change sets to answer, 1 to 200. Defaults to 50.")]
-        int? limit = null,
-        CancellationToken cancellationToken = default)
-    {
-        var read = Journal();
-
-        if (since is { } from && until is { } to && to <= from)
-            throw McpFailure.From(Error.Validation("change_sets.window_invalid", "until must come after since."));
-
-        if (limit is < 1)
-            throw McpFailure.From(Error.Validation("change_sets.limit_invalid", $"limit is 1 to {MaxLimit}."));
-
-        var entries = await read.QueryAsync(
-            new ChangeSetQuery(sessionId, caller, since, until, Math.Min(limit ?? 50, MaxLimit)),
-            cancellationToken).ConfigureAwait(false);
-
-        return new ChangeSetListPayload([.. entries.Select(ChangeSetPayload.From)]);
-    }
-
-    [McpServerTool(Name = ProposeRestore, Title = "Propose restoring a change set", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
-    [Description(
-        "Asks the person whether to restore one change set: \"Restore <n> changes made by <caller> (<label>)?\", "
-        + "answered Restore or Keep. It restores nothing. Restore opens Backlog's Changes view on that change set's "
-        + "confirmation panel, where the person still confirms; Keep leaves everything as it is. Answers the "
-        + "notification's id at once, as ask does: poll get_answer with it. Refused for a change set the journal "
-        + "does not hold, one already restored, or one that changed nothing. Pass sessionId - your Claude session id "
-        + "- so the question is about your session; then pass it to get_answer and close too.")]
-    public async Task<NotificationPublishedPayload> ProposeRestoreAsync(
-        [Description("The change set's id, as list_change_sets answers it.")]
-        Guid changeSetId,
-        [Description("Your Claude session id, so the question is about this session. Optional.")]
-        string? sessionId = null,
-        CancellationToken cancellationToken = default,
-        McpServer? server = null)
-    {
-        var read = Journal();
-
-        var entry = await read.FindAsync(changeSetId, cancellationToken).ConfigureAwait(false)
-            ?? throw McpFailure.From(Error.NotFound("change_set.not_found", $"The journal holds no change set {changeSetId}."));
-
-        if (entry.ChangeSet.UndoneBy is { } undoneBy)
-        {
-            throw McpFailure.From(Error.Conflict(
-                "change_set.already_restored", $"Change set {changeSetId} was already restored, by change set {undoneBy}."));
-        }
-
-        if (entry.DocumentCount == 0)
-        {
-            throw McpFailure.From(Error.Validation(
-                "change_set.nothing_to_restore", $"Change set {changeSetId} changed no document the journal keeps."));
-        }
-
-        var key = RestoreProposals.Key(changeSetId);
-        var subject = string.IsNullOrWhiteSpace(sessionId)
-            ? new NotificationSubject(NotificationTools.SourceContext, NotificationTools.AskSubjectType, key)
-            : new NotificationSubject(NotificationTools.SessionsContext, NotificationTools.SessionSubjectType, sessionId.Trim());
-
-        var draft = new NotificationDraft(
-            new NotificationSource(NotificationTools.SourceContext, key),
-            subject,
-            NotificationKind.Question,
-            NotificationSeverity.Info,
-            RestoreProposals.Title(entry),
-            RestoreProposals.Summary,
-            RestoreProposals.Body(entry),
-            new AnswerSpec([
-                new AnswerChoice(RestoreProposals.RestoreAnswer, RestoreProposals.RestoreAnswer),
-                new AnswerChoice(RestoreProposals.KeepAnswer, RestoreProposals.KeepAnswer),
-            ]),
-            Origin: NotificationTools.CallerOrigin(call?.Caller, server?.ClientInfo));
-
-        var id = (await notifications.PublishAsync(draft, cancellationToken).ConfigureAwait(false)).ValueOrThrow();
-
-        return new NotificationPublishedPayload(id);
-    }
-
-    private IChangeJournal Journal() =>
+    internal static IChangeJournal Journal(IChangeJournal? journal) =>
         journal ?? throw McpFailure.From(Error.Unexpected(
             "change_journal.not_available", "This Backlog records no change journal."));
 }

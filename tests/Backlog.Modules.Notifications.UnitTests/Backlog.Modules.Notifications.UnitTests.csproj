@@ -5,7 +5,7 @@
     <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications.Contracts\Backlog.Modules.Notifications.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <!-- The centre's screens, rendered with bUnit: the list grouped by subject, the pane
-         that answers through INotificationCentre, and the shell's waiting count. -->
+         that answers through NotificationScreen, and the shell's waiting count. -->
     <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications.UI\Backlog.Modules.Notifications.UI.csproj" />
     <ProjectReference Include="..\..\src\Core\Backlog.UI.Components\Backlog.UI.Components.csproj" />
     <!-- The proof kit (local ADR 0079 §4): each Notifications rule's [ProofFact] runs with the
@@ -42,6 +42,7 @@
   <ItemGroup>
     <Compile Include="..\Shared\BunitWaitTimeout.cs" Link="Shared\BunitWaitTimeout.cs" />
     <!-- This machine's identity, fixed per test. -->
+    <Compile Include="..\Shared\TestDoubles\NotificationExchangeDoubles.cs" Link="Shared\TestDoubles\NotificationExchangeDoubles.cs" />
     <Compile Include="..\Shared\TestDoubles\StubDeviceIdentity.cs" Link="Shared\TestDoubles\StubDeviceIdentity.cs" />
   </ItemGroup>
 

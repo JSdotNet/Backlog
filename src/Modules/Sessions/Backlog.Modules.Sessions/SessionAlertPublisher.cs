@@ -47,22 +47,22 @@ public sealed partial class SessionAlertPublisher(
     IScheduleRegister? schedules,
     ILoopRegister? loops,
     IAgentSessionSource? sessions,
-    Func<INotifications?> notifications,
-    Func<INotificationCentre?> centre,
+    Func<NotificationPublishing?> notifications,
+    Func<NotificationScreen?> centre,
     Func<bool> enabled,
     ISessionRequestStore? requests = null,
     IWaitingQuestionStore? questions = null,
     TimeProvider? clock = null,
     ILogger<SessionAlertPublisher>? logger = null,
-    Func<INotificationSnapshots?>? store = null) : IDisposable
+    Func<NotificationSnapshotReads?>? store = null) : IDisposable
 {
     /// <summary>How often the causes are read: well under the shortest grace, Stalled's 10 minutes.</summary>
     public static readonly TimeSpan Interval = TimeSpan.FromMinutes(1);
 
-    private readonly Func<INotifications?> _notifications = notifications ?? throw new ArgumentNullException(nameof(notifications));
-    private readonly Func<INotificationCentre?> _centre = centre ?? throw new ArgumentNullException(nameof(centre));
+    private readonly Func<NotificationPublishing?> _notifications = notifications ?? throw new ArgumentNullException(nameof(notifications));
+    private readonly Func<NotificationScreen?> _centre = centre ?? throw new ArgumentNullException(nameof(centre));
     private readonly Func<bool> _enabled = enabled ?? throw new ArgumentNullException(nameof(enabled));
-    private readonly Func<INotificationSnapshots?> _store = store ?? (() => null);
+    private readonly Func<NotificationSnapshotReads?> _store = store ?? (() => null);
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly ILogger _logger = (ILogger?)logger ?? NullLogger.Instance;
     private readonly Lock _gate = new();
@@ -207,7 +207,7 @@ public sealed partial class SessionAlertPublisher(
         var holding = alerts.Select(alert => alert.Key).ToHashSet(StringComparer.Ordinal);
 
         var closed = 0;
-        var listed = await owner.ListAsync(cancellationToken).ConfigureAwait(false);
+        var listed = await owner.List.Handle(new ListNotifications.Query(), cancellationToken).ConfigureAwait(false);
         var open = listed
             .Where(notification => notification.IsOpen && IsAlert(notification.Subject))
             .ToList();
@@ -218,7 +218,7 @@ public sealed partial class SessionAlertPublisher(
             var reason = !enabled ? TurnedOffReason
                 : recoveries.TryGetValue(subject.Id, out var recovered) ? recovered
                 : SessionAlerts.ClosedReason(subject.Id);
-            var result = await port.CloseForSubjectAsync(subject, reason, cancellationToken).ConfigureAwait(false);
+            var result = await port.CloseForSubject.Handle(new CloseNotificationsForSubject.Command(subject, reason), cancellationToken).ToCountAsync().ConfigureAwait(false);
 
             closed += result switch
             {
@@ -246,7 +246,7 @@ public sealed partial class SessionAlertPublisher(
             var id = await IdToRaiseAsync(alert.Key, known, store, cancellationToken).ConfigureAwait(false);
             if (id is null) continue;
 
-            var result = await port.PublishAsync(Draft(alert, sessionIdOf) with { Id = id.Value }, cancellationToken).ConfigureAwait(false);
+            var result = await port.Publish.Handle(new PublishNotification.Command(Draft(alert, sessionIdOf) with { Id = id.Value }), cancellationToken).ToIdAsync().ConfigureAwait(false);
 
             if (result is Failure { Error: var firstError }) AlertNotRaised(_logger, alert.Key, firstError.Message);
             else published++;
@@ -376,7 +376,7 @@ public sealed partial class SessionAlertPublisher(
     private static async Task<Guid?> IdToRaiseAsync(
         string key,
         IReadOnlyDictionary<Guid, NotificationView> listed,
-        INotificationSnapshots? store,
+        NotificationSnapshotReads? store,
         CancellationToken cancellationToken)
     {
         for (var generation = 1; ; generation++)
@@ -390,7 +390,7 @@ public sealed partial class SessionAlertPublisher(
                 (state, reason) = (view.State, view.CloseReason);
             }
             else if (store is not null
-                && await store.GetAsync(id, cancellationToken).ConfigureAwait(false) is { } held)
+                && await store.Get.Handle(new GetNotificationSnapshot.Query(id), cancellationToken).ConfigureAwait(false) is { } held)
             {
                 (state, reason) = (held.State, held.CloseReason);
             }

@@ -372,7 +372,7 @@ public sealed class NotificationScreenshotTests : IDisposable
         var http = new HttpClient(service) { BaseAddress = new Uri("https://sync.test") };
         var session = new NotificationSyncSession(
             new NotificationSyncClient(http),
-            new NotificationReplication(new Replication(question), new NoReplies()),
+            ExchangeDoubles.Replication(new Replication(question), new NoReplies()),
             state,
             new InMemoryDeviceCredentialStore(Paired),
             new StubDeviceIdentity(new(Instance, "WORKSHOP-PC")),
@@ -437,24 +437,24 @@ public sealed class NotificationScreenshotTests : IDisposable
         }
     }
 
-    private sealed class Replication(NotificationSnapshot question) : INotificationSnapshots
+    private sealed class Replication(NotificationSnapshot question) : SnapshotReadsDouble
     {
-        public Task<IReadOnlyList<NotificationSnapshot>> ListOpenAsync(CancellationToken cancellationToken = default) =>
+        public override Task<IReadOnlyList<NotificationSnapshot>> ListOpenAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<NotificationSnapshot>>([question]);
 
-        public Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
+        public override Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
             Task.FromResult(notificationId == question.Id ? question : null);
     }
 
-    private sealed class NoReplies : INotificationReplies
+    private sealed class NoReplies : RepliesDouble
     {
-        public Task<Result<NotificationAnswer>> AcceptReplyAsync(NotificationReply reply, CancellationToken cancellationToken = default) =>
+        public override Task<Result<NotificationAnswer>> AcceptReplyAsync(NotificationReply reply, CancellationToken cancellationToken = default) =>
             throw new InvalidOperationException("No reply is listed here.");
 
         public Task<Result> AcknowledgeAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
             Task.FromResult(Result.Success());
 
-        public Task<Result> AcknowledgeAsync(NotificationReply acknowledgement, CancellationToken cancellationToken = default) =>
+        public override Task<Result> AcknowledgeAsync(NotificationReply acknowledgement, CancellationToken cancellationToken = default) =>
             throw new InvalidOperationException("No reply is listed here.");
     }
 

@@ -91,7 +91,7 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
     private readonly DeliveryRunReader _reader;
     private readonly ISessionsSurfaceActivator? _shell;
     private readonly IDevbookSyncVerdicts? _verdicts;
-    private readonly Func<INotifications?>? _notifications;
+    private readonly Func<NotificationPublishing?>? _notifications;
     private readonly ILogger _logger;
     private readonly ISessionRepositoryResolver? _repositories;
     private readonly Func<ISessionPullRequestStates?>? _pullRequests;
@@ -108,7 +108,7 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         IDeviceIdentitySource identity,
         ISessionsSurfaceActivator? shell = null,
         IDevbookSyncVerdicts? verdicts = null,
-        Func<INotifications?>? notifications = null,
+        Func<NotificationPublishing?>? notifications = null,
         ILogger? logger = null,
         ISessionRepositoryResolver? repositories = null,
         Func<ISessionPullRequestStates?>? pullRequests = null,
@@ -139,7 +139,7 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         string environment,
         ISessionsSurfaceActivator? shell = null,
         IDevbookSyncVerdicts? verdicts = null,
-        Func<INotifications?>? notifications = null,
+        Func<NotificationPublishing?>? notifications = null,
         ILogger? logger = null,
         ISessionRepositoryResolver? repositories = null,
         Func<ISessionPullRequestStates?>? pullRequests = null,

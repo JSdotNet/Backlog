@@ -1,3 +1,4 @@
+using Backlog.SharedKernel.Handlers;
 using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.Extensions;
 using Backlog.SharedKernel;
@@ -9,7 +10,7 @@ using static Backlog.Modules.Notifications.UnitTests.Drafts;
 namespace Backlog.Modules.Notifications.UnitTests;
 
 /// <summary>
-/// <see cref="INotificationSnapshots"/>, what the sync exchange reads off the owner instance
+/// <see cref="NotificationSnapshotReads"/>, what the sync exchange reads off the owner instance
 /// (local ADR 0039): the open notifications and any one as it stands, whole, and only on an
 /// owner.
 /// </summary>
@@ -23,39 +24,39 @@ public sealed class NotificationReplicationTests
     public async Task The_open_notifications_are_read_whole_and_a_settled_one_is_read_as_it_stands()
     {
         await using var provider = Owner();
-        var notifications = provider.GetRequiredService<INotifications>();
-        var replication = provider.GetRequiredService<INotificationSnapshots>();
+        var notifications = provider.GetRequiredService<NotificationPublishing>();
+        var replication = provider.GetRequiredService<NotificationSnapshotReads>();
 
-        var asked = Assert.IsType<Ok<Guid>>((await notifications.PublishAsync(Question(), Cancellation)).Value).Value;
-        var told = Assert.IsType<Ok<Guid>>((await notifications.PublishAsync(Alert(), Cancellation)).Value).Value;
-        await provider.GetRequiredService<INotificationReplies>().AcknowledgeAsync(told, Cancellation);
+        var asked = Assert.IsType<Ok<Guid>>((await notifications.Publish.Handle(new PublishNotification.Command(Question()), Cancellation).ToIdAsync()).Value).Value;
+        var told = Assert.IsType<Ok<Guid>>((await notifications.Publish.Handle(new PublishNotification.Command(Alert()), Cancellation).ToIdAsync()).Value).Value;
+        await provider.GetRequiredService<ICommandHandler<AcknowledgeNotification.Command, Result>>().Handle(new AcknowledgeNotification.Command(told), Cancellation);
 
-        var open = Assert.Single(await replication.ListOpenAsync(Cancellation));
+        var open = Assert.Single(await replication.ListOpen.Handle(new ListOpenNotifications.Query(), Cancellation));
         Assert.Equal(asked, open.Id);
         Assert.Equal(Drafts.Owner, open.OwnerInstanceId);
         Assert.Equal(NotificationKind.Question, open.Kind);
         Assert.Equal(Session, open.Subject);
         Assert.Equal(["yes", "no"], open.AnswerSpec!.Choices.Select(choice => choice.Id));
 
-        var settled = await replication.GetAsync(told, Cancellation);
+        var settled = await replication.Get.Handle(new GetNotificationSnapshot.Query(told), Cancellation);
         Assert.NotNull(settled);
         Assert.Equal(NotificationState.Acknowledged, settled.State);
         Assert.NotNull(settled.SettledAt);
 
-        Assert.Null(await replication.GetAsync(Guid.NewGuid(), Cancellation));
+        Assert.Null(await replication.Get.Handle(new GetNotificationSnapshot.Query(Guid.NewGuid()), Cancellation));
     }
 
     [Fact]
     public async Task An_accepted_answer_is_part_of_the_snapshot()
     {
         await using var provider = Owner();
-        var id = Assert.IsType<Ok<Guid>>((await provider.GetRequiredService<INotifications>().PublishAsync(Question(), Cancellation)).Value).Value;
+        var id = Assert.IsType<Ok<Guid>>((await provider.GetRequiredService<NotificationPublishing>().Publish.Handle(new PublishNotification.Command(Question()), Cancellation).ToIdAsync()).Value).Value;
 
-        await provider.GetRequiredService<INotificationReplies>().AcceptReplyAsync(
-            new NotificationReply(Guid.NewGuid(), id, Drafts.Owner, Phone, ["yes"], null, Now),
+        await provider.GetRequiredService<ICommandHandler<AcceptNotificationReply.Command, Result<NotificationAnswer>>>().Handle(
+            new AcceptNotificationReply.Command(new NotificationReply(Guid.NewGuid(), id, Drafts.Owner, Phone, ["yes"], null, Now)),
             Cancellation);
 
-        var snapshot = await provider.GetRequiredService<INotificationSnapshots>().GetAsync(id, Cancellation);
+        var snapshot = await provider.GetRequiredService<NotificationSnapshotReads>().Get.Handle(new GetNotificationSnapshot.Query(id), Cancellation);
         Assert.Equal(NotificationState.Answered, snapshot!.State);
         Assert.Equal(["yes"], snapshot.Answer!.ChoiceIds);
     }
@@ -68,7 +69,7 @@ public sealed class NotificationReplicationTests
 
         using var provider = services.BuildServiceProvider();
 
-        Assert.Null(provider.GetService<INotificationSnapshots>());
+        Assert.Null(provider.GetService<NotificationSnapshotReads>());
     }
 
     private ServiceProvider Owner()

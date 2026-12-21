@@ -2137,7 +2137,7 @@ public sealed class HomeRepositoryScopeTests
         // And no delivery runs behind it, for the same reason.
         context.Services.AddSingleton<IDeliveryRunSource>(new EmptyRunSource());
         // An empty notification centre, offered only where a test turns its flag on.
-        context.Services.AddSingleton<INotificationCentre>(new EmptyNotificationCentre());
+        context.Services.AddSingleton<NotificationScreen>(new EmptyNotificationCentre().AsScreen());
         context.Services.TryAddSingleton(TimeProvider.System);
         context.Services.AddSingleton<IAppUpdateService, UnsupportedAppUpdateService>();
         context.Services.AddSingleton<IDevbookFolderSource>(devbookFolderSource);
@@ -2240,7 +2240,7 @@ public sealed class HomeRepositoryScopeTests
     }
 
     /// <summary>An owner's centre holding nothing, so the notification centre can open.</summary>
-    private sealed class EmptyNotificationCentre : INotificationCentre
+    private sealed class EmptyNotificationCentre : IScreenDouble
     {
         public DeviceIdentity ThisDevice { get; } = new(Guid.NewGuid(), "This desktop");
 

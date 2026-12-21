@@ -21,11 +21,11 @@ namespace Backlog.Desktop.UI.PullRequests;
 /// <param name="pullRequests">The contract, resolved per call; null reads nothing.</param>
 public sealed partial class PullRequestSubjects(
     Func<IPullRequests?> pullRequests,
-    Func<INotifications?> notifications,
+    Func<NotificationPublishing?> notifications,
     ILogger<PullRequestSubjects>? logger = null) : ISessionPullRequestStates
 {
     private readonly Func<IPullRequests?> _pullRequests = pullRequests ?? throw new ArgumentNullException(nameof(pullRequests));
-    private readonly Func<INotifications?> _notifications = notifications ?? throw new ArgumentNullException(nameof(notifications));
+    private readonly Func<NotificationPublishing?> _notifications = notifications ?? throw new ArgumentNullException(nameof(notifications));
     private readonly ILogger _logger = (ILogger?)logger ?? NullLogger.Instance;
     private readonly ConcurrentDictionary<string, bool> _ended = new(StringComparer.Ordinal);
 
@@ -50,7 +50,7 @@ public sealed partial class PullRequestSubjects(
                 ? SessionNotificationSubjects.PullRequestMergedReason
                 : SessionNotificationSubjects.PullRequestClosedReason;
 
-            var closed = await port.CloseForSubjectAsync(subject, reason, cancellationToken).ConfigureAwait(false);
+            var closed = await port.CloseForSubject.Handle(new CloseNotificationsForSubject.Command(subject, reason), cancellationToken).ToCountAsync().ConfigureAwait(false);
             if (closed is Failure { Error: var firstError }) LogNotificationsNotClosed(_logger, id, firstError.Message);
         }
         catch (Exception exception)

@@ -44,7 +44,7 @@ public sealed partial class McpAccessDesk : IAgentAccessRequests
     private readonly IUserConsent _consent;
     private readonly TimeProvider _clock;
     private readonly IAgentRequestWindows? _windows;
-    private readonly INotifications? _notifications;
+    private readonly NotificationPublishing? _notifications;
     private readonly IMcpAuditLog? _audit;
     private readonly ILogger _log;
     private readonly Lock _gate = new();
@@ -55,7 +55,7 @@ public sealed partial class McpAccessDesk : IAgentAccessRequests
         IUserConsent consent,
         TimeProvider clock,
         IAgentRequestWindows? windows = null,
-        INotifications? notifications = null,
+        NotificationPublishing? notifications = null,
         ILogger<McpAccessDesk>? log = null,
         IMcpAuditLog? audit = null)
     {
@@ -493,7 +493,7 @@ public sealed partial class McpAccessDesk : IAgentAccessRequests
 
         try
         {
-            var published = await _notifications.PublishAsync(draft, cancellationToken).ConfigureAwait(false);
+            var published = await _notifications.Publish.Handle(new PublishNotification.Command(draft), cancellationToken).ToIdAsync().ConfigureAwait(false);
             if (published is Failure { Error: var firstError }) LogRequestNotificationNotPublished(_log, request.Id, firstError.Code);
         }
 #pragma warning disable CA1031 // A request stands without its alert; the page and the window still show it.
@@ -510,7 +510,7 @@ public sealed partial class McpAccessDesk : IAgentAccessRequests
 
         try
         {
-            await _notifications.CloseAsync(NotificationIdFor(request.Id), reason, cancellationToken).ConfigureAwait(false);
+            await _notifications.Close.Handle(new CloseNotification.Command(NotificationIdFor(request.Id), reason), cancellationToken).ConfigureAwait(false);
         }
 #pragma warning disable CA1031 // An alert left open expires on its own; the answer stands.
         catch (Exception ex)

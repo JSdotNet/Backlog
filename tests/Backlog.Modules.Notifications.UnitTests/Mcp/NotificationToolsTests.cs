@@ -1,3 +1,5 @@
+using Backlog.Modules.Sessions.Abstractions;
+using Backlog.SharedKernel.Handlers;
 using Backlog.Modules.Notifications.Contracts;
 
 using ModelContextProtocol;
@@ -6,7 +8,7 @@ namespace Backlog.Modules.Notifications.UnitTests.Mcp;
 
 /// <summary>
 /// <c>notify</c>, <c>ask</c>, <c>get_answer</c> and <c>close</c>: each hands its arguments to
-/// Notifications' <see cref="INotifications"/> port as an <c>mcp</c> source keyed by the call,
+/// Notifications' <see cref="NotificationPublishing"/> port as an <c>mcp</c> source keyed by the call,
 /// names the calling session as the subject when it is given one, answers with the notification's
 /// id or where it stands, and turns a refusal into the failure a client sees.
 /// </summary>
@@ -23,7 +25,7 @@ public sealed class NotificationToolsTests
     {
         var port = new FakeNotifications();
 
-        var payload = await Tools(port).NotifyAsync("Migration done", "0042 applied", "**All** rows moved.", "warning", Session, Cancellation);
+        var payload = await Tools(port).Notify.NotifyAsync("Migration done", "0042 applied", "**All** rows moved.", "warning", Session, Cancellation);
 
         var draft = Assert.Single(port.Published).Draft;
         Assert.Equal(port.Published[0].Id, payload.Id);
@@ -41,7 +43,7 @@ public sealed class NotificationToolsTests
     {
         var port = new FakeNotifications();
 
-        await Tools(port).NotifyAsync("Heads up", cancellationToken: Cancellation);
+        await Tools(port).Notify.NotifyAsync("Heads up", cancellationToken: Cancellation);
 
         var draft = Assert.Single(port.Published).Draft;
         Assert.Null(draft.Subject);
@@ -55,8 +57,8 @@ public sealed class NotificationToolsTests
         var port = new FakeNotifications();
         var tools = Tools(port);
 
-        await tools.NotifyAsync("One", cancellationToken: Cancellation);
-        await tools.NotifyAsync("Two", cancellationToken: Cancellation);
+        await tools.Notify.NotifyAsync("One", cancellationToken: Cancellation);
+        await tools.Notify.NotifyAsync("Two", cancellationToken: Cancellation);
 
         Assert.NotEqual(port.Published[0].Draft.Source.Key, port.Published[1].Draft.Source.Key);
     }
@@ -68,7 +70,7 @@ public sealed class NotificationToolsTests
     {
         var port = new FakeNotifications();
 
-        var failure = await Assert.ThrowsAsync<McpException>(() => Tools(port).NotifyAsync("Heads up", severity: severity, cancellationToken: Cancellation));
+        var failure = await Assert.ThrowsAsync<McpException>(() => Tools(port).Notify.NotifyAsync("Heads up", severity: severity, cancellationToken: Cancellation));
 
         Assert.StartsWith("notification.unknown_severity", failure.Message, StringComparison.Ordinal);
         Assert.Empty(port.Published);
@@ -79,7 +81,7 @@ public sealed class NotificationToolsTests
     {
         var port = new FakeNotifications { PublishAnswer = NotificationsErrors.NotAvailable() };
 
-        var failure = await Assert.ThrowsAsync<McpException>(() => Tools(port).NotifyAsync("Heads up", cancellationToken: Cancellation));
+        var failure = await Assert.ThrowsAsync<McpException>(() => Tools(port).Notify.NotifyAsync("Heads up", cancellationToken: Cancellation));
 
         Assert.StartsWith("notifications.not_available", failure.Message, StringComparison.Ordinal);
     }
@@ -91,7 +93,7 @@ public sealed class NotificationToolsTests
     {
         var port = new FakeNotifications();
 
-        var payload = await Tools(port).AskAsync(
+        var payload = await Tools(port).Ask.AskAsync(
             "Run the migration against staging?",
             [" Yes ", "No"],
             summary: "0042_add_device_kind",
@@ -122,7 +124,7 @@ public sealed class NotificationToolsTests
     {
         var port = new FakeNotifications();
 
-        await Tools(port).AskAsync("Pick a name", ["Signals", "Pulse"], cancellationToken: Cancellation);
+        await Tools(port).Ask.AskAsync("Pick a name", ["Signals", "Pulse"], cancellationToken: Cancellation);
 
         Assert.Equal(new NotificationOrigin(NotificationTools.UnnamedClient, Via: "MCP ask"), Assert.Single(port.Published).Draft.Origin);
     }
@@ -132,7 +134,7 @@ public sealed class NotificationToolsTests
     {
         var port = new FakeNotifications();
 
-        await Tools(port).NotifyAsync("Heads up", cancellationToken: Cancellation);
+        await Tools(port).Notify.NotifyAsync("Heads up", cancellationToken: Cancellation);
 
         Assert.Equal(new NotificationOrigin(NotificationTools.UnnamedClient, Via: "MCP notify"), Assert.Single(port.Published).Draft.Origin);
     }
@@ -142,7 +144,7 @@ public sealed class NotificationToolsTests
     {
         var port = new FakeNotifications();
 
-        await Tools(port).NotifyAsync("Migration done", sessionId: Session, cancellationToken: Cancellation);
+        await Tools(port).Notify.NotifyAsync("Migration done", sessionId: Session, cancellationToken: Cancellation);
 
         Assert.Equal(new NotificationOrigin("Claude Code", Via: "MCP notify"), Assert.Single(port.Published).Draft.Origin);
     }
@@ -181,7 +183,7 @@ public sealed class NotificationToolsTests
     {
         var port = new FakeNotifications();
 
-        await Tools(port).AskAsync("Pick a name", ["Signals", "Pulse"], sessionId: Session, cancellationToken: Cancellation);
+        await Tools(port).Ask.AskAsync("Pick a name", ["Signals", "Pulse"], sessionId: Session, cancellationToken: Cancellation);
 
         Assert.Equal(new NotificationOrigin("Claude Code", Via: "MCP ask"), Assert.Single(port.Published).Draft.Origin);
     }
@@ -191,7 +193,7 @@ public sealed class NotificationToolsTests
     {
         var port = new FakeNotifications();
 
-        await Tools(port).AskAsync("Pick a name", ["Signals", "Pulse"], cancellationToken: Cancellation);
+        await Tools(port).Ask.AskAsync("Pick a name", ["Signals", "Pulse"], cancellationToken: Cancellation);
 
         var draft = Assert.Single(port.Published).Draft;
         Assert.Equal(new NotificationSubject("mcp", "ask", draft.Source.Key), draft.Subject);
@@ -202,7 +204,7 @@ public sealed class NotificationToolsTests
     {
         var port = new FakeNotifications();
 
-        await Tools(port).AskAsync("Which journeys should QA rerun?", ["Pair", "Capture", "Roadmap"], allowMultiple: true, cancellationToken: Cancellation);
+        await Tools(port).Ask.AskAsync("Which journeys should QA rerun?", ["Pair", "Capture", "Roadmap"], allowMultiple: true, cancellationToken: Cancellation);
 
         var spec = Assert.Single(port.Published).Draft.Answer!;
         Assert.True(spec.AllowMultiple);
@@ -214,7 +216,7 @@ public sealed class NotificationToolsTests
     {
         var port = new FakeNotifications();
 
-        await Tools(port).AskAsync("Pick a name for the module, or suggest one", ["Signals", "Pulse", "Alerts"], openAnswer: true, cancellationToken: Cancellation);
+        await Tools(port).Ask.AskAsync("Pick a name for the module, or suggest one", ["Signals", "Pulse", "Alerts"], openAnswer: true, cancellationToken: Cancellation);
 
         var spec = Assert.Single(port.Published).Draft.Answer!;
         Assert.Equal(3, spec.Choices.Count);
@@ -226,7 +228,7 @@ public sealed class NotificationToolsTests
     {
         var port = new FakeNotifications();
 
-        await Tools(port).AskAsync("What should the module be called?", placeholder: "Name the module", cancellationToken: Cancellation);
+        await Tools(port).Ask.AskAsync("What should the module be called?", placeholder: "Name the module", cancellationToken: Cancellation);
 
         var spec = Assert.Single(port.Published).Draft.Answer!;
         Assert.Empty(spec.Choices);
@@ -241,7 +243,7 @@ public sealed class NotificationToolsTests
             PublishAnswer = NotificationsErrors.InvalidAnswerSpec("A question offers 2 to 6 set choices.")
         };
 
-        var failure = await Assert.ThrowsAsync<McpException>(() => Tools(port).AskAsync("Go?", ["Yes"], cancellationToken: Cancellation));
+        var failure = await Assert.ThrowsAsync<McpException>(() => Tools(port).Ask.AskAsync("Go?", ["Yes"], cancellationToken: Cancellation));
 
         Assert.StartsWith("notification.invalid_answer_spec", failure.Message, StringComparison.Ordinal);
     }
@@ -253,7 +255,7 @@ public sealed class NotificationToolsTests
     {
         var port = new FakeNotifications();
 
-        var failure = await Assert.ThrowsAsync<McpException>(() => Tools(port).AskAsync("Go?", [first, second!], cancellationToken: Cancellation));
+        var failure = await Assert.ThrowsAsync<McpException>(() => Tools(port).Ask.AskAsync("Go?", [first, second!], cancellationToken: Cancellation));
 
         Assert.StartsWith("notification.invalid_answer_spec", failure.Message, StringComparison.Ordinal);
         Assert.Empty(port.Published);
@@ -264,7 +266,7 @@ public sealed class NotificationToolsTests
     {
         var port = new FakeNotifications();
 
-        var failure = await Assert.ThrowsAsync<McpException>(() => Tools(port).AskAsync("Go?", ["Yes", "yes "], cancellationToken: Cancellation));
+        var failure = await Assert.ThrowsAsync<McpException>(() => Tools(port).Ask.AskAsync("Go?", ["Yes", "yes "], cancellationToken: Cancellation));
 
         Assert.Contains("own label", failure.Message, StringComparison.Ordinal);
         Assert.Empty(port.Published);
@@ -278,7 +280,7 @@ public sealed class NotificationToolsTests
         var port = new FakeNotifications();
         var id = port.Seed(NotificationState.Open);
 
-        var payload = await Tools(port).GetAnswerAsync(id, cancellationToken: Cancellation);
+        var payload = await Tools(port).GetAnswer.GetAnswerAsync(id, cancellationToken: Cancellation);
 
         Assert.Equal((id, "pending"), (payload.Id, payload.Status));
         Assert.Empty(payload.Choices);
@@ -294,7 +296,7 @@ public sealed class NotificationToolsTests
         var at = new DateTimeOffset(2026, 10, 22, 9, 30, 0, TimeSpan.Zero);
         var id = port.Seed(NotificationState.Answered, answer: (["Signals"], "because it is short", at));
 
-        var payload = await Tools(port).GetAnswerAsync(id, cancellationToken: Cancellation);
+        var payload = await Tools(port).GetAnswer.GetAnswerAsync(id, cancellationToken: Cancellation);
 
         Assert.Equal("answered", payload.Status);
         Assert.Equal(["Signals"], payload.Choices);
@@ -309,7 +311,7 @@ public sealed class NotificationToolsTests
         var port = new FakeNotifications();
         var id = port.Seed(NotificationState.Closed, closeReason: "Session archived");
 
-        var payload = await Tools(port).GetAnswerAsync(id, cancellationToken: Cancellation);
+        var payload = await Tools(port).GetAnswer.GetAnswerAsync(id, cancellationToken: Cancellation);
 
         Assert.Equal(("closed", "Session archived"), (payload.Status, payload.Reason));
     }
@@ -320,7 +322,7 @@ public sealed class NotificationToolsTests
         var port = new FakeNotifications();
         var id = port.Seed(NotificationState.Acknowledged, kind: NotificationKind.Alert);
 
-        Assert.Equal("acknowledged", (await Tools(port).GetAnswerAsync(id, cancellationToken: Cancellation)).Status);
+        Assert.Equal("acknowledged", (await Tools(port).GetAnswer.GetAnswerAsync(id, cancellationToken: Cancellation)).Status);
     }
 
     [Fact]
@@ -329,7 +331,7 @@ public sealed class NotificationToolsTests
         var port = new FakeNotifications();
         var id = port.Seed(NotificationState.Answered, source: new NotificationSource("sync", "pair-7"));
 
-        var failure = await Assert.ThrowsAsync<McpException>(() => Tools(port).GetAnswerAsync(id, cancellationToken: Cancellation));
+        var failure = await Assert.ThrowsAsync<McpException>(() => Tools(port).GetAnswer.GetAnswerAsync(id, cancellationToken: Cancellation));
 
         Assert.StartsWith("notification.not_found", failure.Message, StringComparison.Ordinal);
     }
@@ -340,7 +342,7 @@ public sealed class NotificationToolsTests
         var port = new FakeNotifications();
         var id = port.Seed(NotificationState.Open, subject: new NotificationSubject("sessions", "session", "sess-other"));
 
-        var failure = await Assert.ThrowsAsync<McpException>(() => Tools(port).GetAnswerAsync(id, Session, cancellationToken: Cancellation));
+        var failure = await Assert.ThrowsAsync<McpException>(() => Tools(port).GetAnswer.GetAnswerAsync(id, Session, cancellationToken: Cancellation));
 
         Assert.StartsWith("notification.not_found", failure.Message, StringComparison.Ordinal);
     }
@@ -351,8 +353,8 @@ public sealed class NotificationToolsTests
         var port = new FakeNotifications();
         var id = port.Seed(NotificationState.Open, subject: new NotificationSubject("sessions", "session", Session));
 
-        await Assert.ThrowsAsync<McpException>(() => Tools(port).GetAnswerAsync(id, cancellationToken: Cancellation));
-        Assert.Equal("pending", (await Tools(port).GetAnswerAsync(id, Session, cancellationToken: Cancellation)).Status);
+        await Assert.ThrowsAsync<McpException>(() => Tools(port).GetAnswer.GetAnswerAsync(id, cancellationToken: Cancellation));
+        Assert.Equal("pending", (await Tools(port).GetAnswer.GetAnswerAsync(id, Session, cancellationToken: Cancellation)).Status);
     }
 
     [Fact]
@@ -360,16 +362,16 @@ public sealed class NotificationToolsTests
     {
         var port = new FakeNotifications();
         var tools = Tools(port);
-        var id = (await tools.AskAsync("Pick a name", ["Signals", "Pulse"], cancellationToken: Cancellation)).Id;
+        var id = (await tools.Ask.AskAsync("Pick a name", ["Signals", "Pulse"], cancellationToken: Cancellation)).Id;
 
-        Assert.Equal("pending", (await tools.GetAnswerAsync(id, cancellationToken: Cancellation)).Status);
-        Assert.Equal("pending", (await tools.GetAnswerAsync(id, Session, cancellationToken: Cancellation)).Status);
+        Assert.Equal("pending", (await tools.GetAnswer.GetAnswerAsync(id, cancellationToken: Cancellation)).Status);
+        Assert.Equal("pending", (await tools.GetAnswer.GetAnswerAsync(id, Session, cancellationToken: Cancellation)).Status);
     }
 
     [Fact]
     public async Task Get_answer_of_an_unknown_id_is_not_found()
     {
-        var failure = await Assert.ThrowsAsync<McpException>(() => Tools(new FakeNotifications()).GetAnswerAsync(Guid.NewGuid(), cancellationToken: Cancellation));
+        var failure = await Assert.ThrowsAsync<McpException>(() => Tools(new FakeNotifications()).GetAnswer.GetAnswerAsync(Guid.NewGuid(), cancellationToken: Cancellation));
 
         Assert.StartsWith("notification.not_found", failure.Message, StringComparison.Ordinal);
     }
@@ -382,7 +384,7 @@ public sealed class NotificationToolsTests
         var port = new FakeNotifications();
         var id = port.Seed(NotificationState.Open, subject: new NotificationSubject("sessions", "session", Session));
 
-        var payload = await Tools(port).CloseAsync(id, "Decided without it", Session, cancellationToken: Cancellation);
+        var payload = await Tools(port).Close.CloseAsync(id, "Decided without it", Session, cancellationToken: Cancellation);
 
         Assert.Equal((id, "Decided without it"), Assert.Single(port.Closed));
         Assert.Equal(("closed", "Decided without it"), (payload.Status, payload.Reason));
@@ -394,7 +396,7 @@ public sealed class NotificationToolsTests
         var port = new FakeNotifications();
         var id = port.Seed(NotificationState.Open, source: new NotificationSource("devbook", "remark-3"));
 
-        var failure = await Assert.ThrowsAsync<McpException>(() => Tools(port).CloseAsync(id, cancellationToken: Cancellation));
+        var failure = await Assert.ThrowsAsync<McpException>(() => Tools(port).Close.CloseAsync(id, cancellationToken: Cancellation));
 
         Assert.StartsWith("notification.not_found", failure.Message, StringComparison.Ordinal);
         Assert.Empty(port.Closed);
@@ -406,7 +408,7 @@ public sealed class NotificationToolsTests
         var port = new FakeNotifications();
         var id = port.Seed(NotificationState.Open, subject: new NotificationSubject("sessions", "session", "sess-other"));
 
-        await Assert.ThrowsAsync<McpException>(() => Tools(port).CloseAsync(id, sessionId: Session, cancellationToken: Cancellation));
+        await Assert.ThrowsAsync<McpException>(() => Tools(port).Close.CloseAsync(id, sessionId: Session, cancellationToken: Cancellation));
 
         Assert.Empty(port.Closed);
     }
@@ -416,9 +418,9 @@ public sealed class NotificationToolsTests
     {
         var port = new FakeNotifications();
         var tools = Tools(port);
-        var id = (await tools.NotifyAsync("Heads up", cancellationToken: Cancellation)).Id;
+        var id = (await tools.Notify.NotifyAsync("Heads up", cancellationToken: Cancellation)).Id;
 
-        var payload = await tools.CloseAsync(id, cancellationToken: Cancellation);
+        var payload = await tools.Close.CloseAsync(id, cancellationToken: Cancellation);
 
         Assert.Equal("closed", payload.Status);
         Assert.Null(payload.Reason);
@@ -430,7 +432,7 @@ public sealed class NotificationToolsTests
         var port = new FakeNotifications();
         var id = port.Seed(NotificationState.Answered, answer: (["Yes"], null, DateTimeOffset.UnixEpoch));
 
-        var failure = await Assert.ThrowsAsync<McpException>(() => Tools(port).CloseAsync(id, cancellationToken: Cancellation));
+        var failure = await Assert.ThrowsAsync<McpException>(() => Tools(port).Close.CloseAsync(id, cancellationToken: Cancellation));
 
         Assert.Equal("notification.already_settled: The notification is already answered.", failure.Message);
     }
@@ -446,14 +448,35 @@ public sealed class NotificationToolsTests
             Cancellation);
     }
 
-    private static NotificationTools Tools(FakeNotifications port) => new(port, port);
+    private static NotificationToolSet Tools(FakeNotifications port) => NotificationToolSet.Over(port);
 }
 
 /// <summary>Notifications' ports, recording what a tool asked of them, over an in-memory set of
 /// notifications a test seeds.</summary>
 // Differs from RecordingNotifications: also answers statuses, over notifications a test seeds.
-internal sealed class FakeNotifications : INotifications, INotificationStatuses
+internal sealed class FakeNotifications :
+    ICommandHandler<PublishNotification.Command, Result<PublishNotification.Response>>,
+    ICommandHandler<CloseNotificationsForSubject.Command, Result<CloseNotificationsForSubject.Response>>,
+    ICommandHandler<CloseNotification.Command, Result>,
+    IQueryHandler<GetNotificationStatus.Query, Result<NotificationStatus>>
 {
+    public async Task<Result<PublishNotification.Response>> Handle(PublishNotification.Command command, CancellationToken cancellationToken = default) =>
+        (await PublishAsync(command.Draft, cancellationToken).ConfigureAwait(false)) switch
+        {
+            Ok<Guid>(var id) => new PublishNotification.Response(id),
+            Failure { Error: var error } => Result.Failure<PublishNotification.Response>(error),
+            _ => throw new InvalidOperationException(),
+        };
+
+    public Task<Result<CloseNotificationsForSubject.Response>> Handle(CloseNotificationsForSubject.Command command, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public Task<Result> Handle(CloseNotification.Command command, CancellationToken cancellationToken = default) =>
+        CloseAsync(command.NotificationId, command.Reason, cancellationToken);
+
+    public Task<Result<NotificationStatus>> Handle(GetNotificationStatus.Query query, CancellationToken cancellationToken = default) =>
+        GetStatusAsync(query.NotificationId, cancellationToken);
+
     private readonly Dictionary<Guid, NotificationStatus> _statuses = [];
 
     public List<(Guid Id, NotificationDraft Draft)> Published { get; } = [];
@@ -513,9 +536,15 @@ internal sealed class FakeNotifications : INotifications, INotificationStatuses
             ? Result.Success(status)
             : Result.Failure<NotificationStatus>(NotificationsErrors.NotFound(notificationId)));
 
-    public Task<Result<int>> CloseForSubjectAsync(NotificationSubject subject, string reason, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException();
+}
 
-    public Task<Result<NotificationAnswer?>> GetAnswerAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException();
+/// <summary>The four tools of <c>notify</c>, <c>ask</c>, <c>get_answer</c> and <c>close</c>, each over its own
+/// use case's handler, over the test's ports.</summary>
+internal sealed record NotificationToolSet(NotifyPerson.Tool Notify, AskPerson.Tool Ask, GetAgentAnswer.Tool GetAnswer, CloseForAgent.Tool Close)
+{
+    public static NotificationToolSet Over(FakeNotifications port, IQuestionRelay? relay = null, IRegisteredClones? clones = null) => new(
+        new NotifyPerson.Tool(new NotifyPerson.Handler(port, clones)),
+        new AskPerson.Tool(new AskPerson.Handler(port, relay, clones)),
+        new GetAgentAnswer.Tool(new GetAgentAnswer.Handler(port, relay)),
+        new CloseForAgent.Tool(new CloseForAgent.Handler(port, port, relay)));
 }

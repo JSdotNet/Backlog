@@ -25,13 +25,13 @@ namespace Backlog.Modules.Work.Tasks.Storage;
 /// and the underlying repository is rebuilt only when it changes.</remarks>
 public sealed partial class RootedSqliteTaskRepository(
     Func<string> currentRootDirectory,
-    Func<INotifications?>? notifications = null,
+    Func<NotificationPublishing?>? notifications = null,
     ILogger? logger = null) : ITaskRepository
 {
     private readonly Func<string> _currentRootDirectory =
         currentRootDirectory ?? throw new ArgumentNullException(nameof(currentRootDirectory));
 
-    private readonly Func<INotifications?>? _notifications = notifications;
+    private readonly Func<NotificationPublishing?>? _notifications = notifications;
     private readonly ILogger _logger = logger ?? NullLogger.Instance;
 
     private string? _rootDirectory;
@@ -125,7 +125,7 @@ public sealed partial class RootedSqliteTaskRepository(
             {
                 if (_notifications?.Invoke() is not { } notifications) return;
 
-                var closed = await notifications.CloseForSubjectAsync(subject, TaskNotificationSubjects.EndedReason, cancellationToken).ConfigureAwait(false);
+                var closed = await notifications.CloseForSubject.Handle(new CloseNotificationsForSubject.Command(subject, TaskNotificationSubjects.EndedReason), cancellationToken).ToCountAsync().ConfigureAwait(false);
                 if (closed is Failure { Error: var failed }) NotificationsNotClosed(_logger, id, failed.Message);
             }
             catch (Exception exception)

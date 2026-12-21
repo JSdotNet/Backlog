@@ -23,18 +23,18 @@ public sealed class NotificationCentreScreenTests : IDisposable
 
     private readonly InMemoryNotificationRepository _inner = new();
     private readonly FakeTimeProvider _time = new(Now);
-    private readonly OwnerNotifications _owner;
-    private readonly NotificationCentre _centre;
+    private readonly ComposedNotifications _owner;
+    private readonly ComposedNotifications _centre;
     private readonly BunitContext _context = new();
 
     public NotificationCentreScreenTests()
     {
-        var store = new ObservedNotificationRepository(_inner);
-        _owner = new OwnerNotifications(store, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), new AnswerDelivery([], store, _time), _time);
-        _centre = new NotificationCentre(store, _owner, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), _time);
+        var store = _inner;
+        _owner = new ComposedNotifications(store, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), new AnswerDelivery([], store, _time), _time);
+        _centre = _owner;
 
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
-        _context.Services.AddSingleton<INotificationCentre>(_centre);
+        _context.Services.AddSingleton(_centre.Screen);
         _context.Services.AddSingleton<TimeProvider>(_time);
     }
 

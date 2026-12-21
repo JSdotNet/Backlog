@@ -88,7 +88,7 @@ public static class BacklogMcpServerRegistration
             provider.GetService<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>(),
             provider.GetService<IAgentSessionSource>(),
             provider.GetService<IDeliveryRunSource>(),
-            provider.GetService<INotificationCentre>(),
+            provider.GetService<NotificationScreen>(),
             provider.GetService<IRepositoryDirectory>(),
             provider.GetService<IHeldQuestions>()));
         services.TryAddScoped<IQuestionRepositoryReader>(provider => provider.GetRequiredService<McpRepositoryReach>());
@@ -257,7 +257,7 @@ public static class BacklogMcpServerRegistration
             if (string.Equals(name, McpManagerAccess.AnswerQuestion, StringComparison.Ordinal)
                 && !McpModAccess.Admits(request.User, name)
                 && McpManagerAccess.Admits(request.User, name)
-                && !await McpManagerAccess.MayAnswerAsync(request.Services?.GetService<INotificationCentre>(), arguments, cancellationToken).ConfigureAwait(false))
+                && !await McpManagerAccess.MayAnswerAsync(request.Services?.GetService<NotificationScreen>(), arguments, cancellationToken).ConfigureAwait(false))
             {
                 throw new McpException(
                     "The Manager grant answers only an open question a Claude session asked about itself; this one is the person's.");
@@ -271,7 +271,7 @@ public static class BacklogMcpServerRegistration
                     name,
                     arguments,
                     request.Services?.GetService<IHeldQuestions>(),
-                    request.Services?.GetService<INotificationCentre>(),
+                    request.Services?.GetService<NotificationScreen>(),
                     (request.Services?.GetService<TimeProvider>() ?? TimeProvider.System).GetUtcNow(),
                     cancellationToken).ConfigureAwait(false)
                 : null;

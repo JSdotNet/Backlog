@@ -226,16 +226,16 @@ public static partial class DesktopCompositionRegistration
         services.AddNotificationSubjectProbe<PairingSubjectProbe>();
         services.AddSingleton(sp => new PullRequestSubjects(
             () => sp.GetService<IPullRequests>(),
-            sp.GetService<INotifications>,
+            sp.GetService<NotificationPublishing>,
             sp.GetService<ILogger<PullRequestSubjects>>()));
         services.AddSingleton<ISessionPullRequestStates>(sp => sp.GetRequiredService<PullRequestSubjects>());
         // And while the app runs: an open Personal Validation question closes once its run's
         // pull request merged or closed, or every session of the run is archived, through the
         // same Sessions probe. The heads resolve it once, as they do the relay's timer.
         services.AddSingleton(sp => new RunSubjectWatch(
-            sp.GetService<INotificationSnapshots>,
+            sp.GetService<NotificationSnapshotReads>,
             sp.GetServices<INotificationSubjectProbe>().First(probe => probe is SessionSubjectProbe),
-            sp.GetService<INotifications>,
+            sp.GetService<NotificationPublishing>,
             sp.GetService<TimeProvider>(),
             sp.GetService<ILogger<RunSubjectWatch>>()));
         // The MCP ask tool's questions: the asking session polls get_answer, so its handler
@@ -595,7 +595,7 @@ public static partial class DesktopCompositionRegistration
                 sp.GetRequiredService<IWaitingQuestionStore>(),
                 sp.GetService<IPresence>(),
                 () => settings.Presence.NotifyAfter,
-                sp.GetService<INotifications>,
+                sp.GetService<NotificationPublishing>,
                 sp.GetService<TimeProvider>(),
                 sp.GetService<ILogger<QuestionRelay>>(),
                 () => sp.GetService<IAppFeatureSettings>()?.IsEnabled(NotificationsFeatures.Notifications) ?? true,
@@ -627,14 +627,14 @@ public static partial class DesktopCompositionRegistration
             sp.GetService<IScheduleRegister>(),
             sp.GetService<ILoopRegister>(),
             sp.GetService<IAgentSessionSource>(),
-            sp.GetService<INotifications>,
-            sp.GetService<INotificationCentre>,
+            sp.GetService<NotificationPublishing>,
+            sp.GetService<NotificationScreen>,
             () => sp.GetService<IAppFeatureSettings>()?.IsEnabled(SessionFeatures.Sessions) ?? true,
             sp.GetService<ISessionRequestStore>(),
             sp.GetService<IWaitingQuestionStore>(),
             sp.GetService<TimeProvider>(),
             sp.GetService<ILogger<SessionAlertPublisher>>(),
-            sp.GetService<INotificationSnapshots>));
+            sp.GetService<NotificationSnapshotReads>));
         // "Attach to goal" on the screens outside Work — the pull requests pane and the
         // shared plan shelf and work links. Work's own screens draw it in process, and
         // the plan rail reads impediments in process too (local ADR 0097 §1).
@@ -854,7 +854,7 @@ public static partial class DesktopCompositionRegistration
         services.AddSingleton<IDevbookAnnotationStore>(sp =>
             new RemarkNotificationStore(
                 sp.GetRequiredService<DevbookAnnotationStore>(),
-                sp.GetService<INotifications>,
+                sp.GetService<NotificationPublishing>,
                 sp.GetService<ILogger<RemarkNotificationStore>>()));
         // Devbook's rule for a remark another device changed (local ADR 0085 §10): the
         // annotation exchange hands each copy here, and it is written through the store above

@@ -23,8 +23,8 @@ internal sealed partial class SpecManagerQuestionSync
     private readonly SpecManagerClient _client;
     private readonly SpecManagerSignIn _signIn;
     private readonly IConnectedTargets? _targets;
-    private readonly INotifications _notifications;
-    private readonly INotificationSnapshots? _held;
+    private readonly NotificationPublishing _notifications;
+    private readonly NotificationSnapshotReads? _held;
     private readonly ISpecManagerLinkedWorkLookup _linked;
     private readonly TimeProvider _time;
     private readonly bool _defaultInstallation;
@@ -37,8 +37,8 @@ internal sealed partial class SpecManagerQuestionSync
         SpecManagerClient client,
         SpecManagerSignIn signIn,
         IConnectedTargets? targets,
-        INotifications notifications,
-        INotificationSnapshots? held,
+        NotificationPublishing notifications,
+        NotificationSnapshotReads? held,
         ISpecManagerLinkedWorkLookup linked,
         TimeProvider time,
         bool defaultInstallation,
@@ -170,7 +170,7 @@ internal sealed partial class SpecManagerQuestionSync
             : null;
 
         var draft = SpecManagerQuestionMapper.ToDraft(question, product, _client.Root, _defaultInstallation, me, linked) with { Id = id };
-        var published = await _notifications.PublishAsync(draft, cancellationToken).ConfigureAwait(false);
+        var published = await _notifications.Publish.Handle(new PublishNotification.Command(draft), cancellationToken).ToIdAsync().ConfigureAwait(false);
 
         Error? refused = published switch { Failure f => f.Error, _ => null };
         if (refused is { } error)
@@ -198,7 +198,7 @@ internal sealed partial class SpecManagerQuestionSync
 
         for (var round = 0; round < MaxRounds; round++)
         {
-            var known = await _held.GetAsync(SpecManagerQuestionIds.For(_client.Root, questionId, round), cancellationToken).ConfigureAwait(false);
+            var known = await _held.Get.Handle(new GetNotificationSnapshot.Query(SpecManagerQuestionIds.For(_client.Root, questionId, round)), cancellationToken).ConfigureAwait(false);
 
             if (known is null) return round;
 
@@ -236,7 +236,7 @@ internal sealed partial class SpecManagerQuestionSync
     /// <summary>Closes one notification; one already settled, or never published here,
     /// is left as it is.</summary>
     private async Task CloseAsync(Guid id, string reason, CancellationToken cancellationToken) =>
-        _ = await _notifications.CloseAsync(id, reason, cancellationToken).ConfigureAwait(false);
+        _ = await _notifications.Close.Handle(new CloseNotification.Command(id, reason), cancellationToken).ConfigureAwait(false);
 
     /// <summary>The questions of <paramref name="product"/> this desktop holds open, by
     /// notification id, or null when this host cannot say — and then every close is asked
@@ -248,7 +248,7 @@ internal sealed partial class SpecManagerQuestionSync
         var prefix = product + "/";
         var held = new Dictionary<Guid, string>();
 
-        foreach (var notification in await _held.ListOpenAsync(cancellationToken).ConfigureAwait(false))
+        foreach (var notification in await _held.ListOpen.Handle(new ListOpenNotifications.Query(), cancellationToken).ConfigureAwait(false))
         {
             if (notification.Kind != NotificationKind.Question) continue;
             if (!string.Equals(notification.Source.Context, SpecManagerQuestionMapper.SourceContext, StringComparison.Ordinal)) continue;

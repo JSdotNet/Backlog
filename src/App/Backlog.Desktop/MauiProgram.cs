@@ -244,7 +244,7 @@ public static partial class MauiProgram
             sp.GetRequiredService<IUserConsent>(),
             TimeProvider.System,
             sp.GetRequiredService<IAgentRequestWindows>(),
-            sp.GetService<Backlog.Modules.Notifications.Contracts.INotifications>(),
+            sp.GetService<Backlog.Modules.Notifications.Contracts.NotificationPublishing>(),
             sp.GetService<ILogger<McpAccessDesk>>(),
             sp.GetService<IMcpAuditLog>()));
         builder.Services.TryAddSingleton<IAgentAccessRequests>(sp => sp.GetRequiredService<McpAccessDesk>());

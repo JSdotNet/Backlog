@@ -1,17 +1,44 @@
 using Backlog.Modules.Notifications.Contracts;
 using Backlog.SharedKernel.Changes;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Tests;
 
 /// <summary>
-/// An <see cref="INotifications"/> that records what a boundary publishes, every
+/// The Notifications use cases a boundary sends (<see cref="NotificationPublishing"/>), recording what a boundary publishes, every
 /// notification it closes by id, and every subject it closes, with its reason, and answers
 /// each close of a subject with one notification closed. What a boundary's own tests
 /// assert on: that its question, its alert or its end reached Notifications, about the
 /// right subject, with the right content — never how Notifications stores it.
 /// </summary>
-internal sealed class RecordingNotifications : INotifications
+internal sealed class RecordingNotifications :
+    ICommandHandler<PublishNotification.Command, Result<PublishNotification.Response>>,
+    ICommandHandler<CloseNotification.Command, Result>,
+    ICommandHandler<CloseNotificationsForSubject.Command, Result<CloseNotificationsForSubject.Response>>,
+    IQueryHandler<GetNotificationAnswer.Query, Result<NotificationAnswer?>>
 {
+    /// <summary>This double as the parameter a boundary takes.</summary>
+    public NotificationPublishing Port => new(this, this, this, this);
+
+    public static implicit operator NotificationPublishing(RecordingNotifications recording) =>
+        (recording ?? throw new ArgumentNullException(nameof(recording))).Port;
+
+    public async Task<Result<PublishNotification.Response>> Handle(PublishNotification.Command command, CancellationToken cancellationToken = default) =>
+        (await PublishAsync(command.Draft, cancellationToken).ConfigureAwait(false)) is Ok<Guid>(var id)
+            ? new PublishNotification.Response(id)
+            : throw new InvalidOperationException("The recording publishes every draft.");
+
+    public Task<Result> Handle(CloseNotification.Command command, CancellationToken cancellationToken = default) =>
+        CloseAsync(command.NotificationId, command.Reason, cancellationToken);
+
+    public async Task<Result<CloseNotificationsForSubject.Response>> Handle(CloseNotificationsForSubject.Command command, CancellationToken cancellationToken = default) =>
+        (await CloseForSubjectAsync(command.Subject, command.Reason, cancellationToken).ConfigureAwait(false)) is Ok<int>(var closed)
+            ? new CloseNotificationsForSubject.Response(closed)
+            : throw new InvalidOperationException("The recording closes every subject.");
+
+    public Task<Result<NotificationAnswer?>> Handle(GetNotificationAnswer.Query query, CancellationToken cancellationToken = default) =>
+        GetAnswerAsync(query.NotificationId, cancellationToken);
+
     private readonly List<(NotificationSubject Subject, string Reason)> _closed = [];
     private readonly List<(Guid Id, NotificationDraft Draft)> _published = [];
     private readonly List<(Guid Id, string? Reason)> _closedById = [];

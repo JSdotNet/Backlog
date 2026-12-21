@@ -5,52 +5,45 @@ using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects.Notifications;
 using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 
 
 namespace Backlog.Modules.Notifications.Sync;
 
 /// <summary>
 /// The Notifications context's half of the notification exchange (local ADR 0039, local ADR
-/// 0085 §11): Sync's <see cref="INotificationReplication"/> over <see cref="INotificationSnapshots"/>
-/// and the one reply gate <see cref="INotificationReplies"/>. What is pushed and every decision on
-/// a reply are made here; the exchange keeps the transport, device check, uploads and tracking.
-/// Without <see cref="INotifications"/> nothing owned elsewhere is closed
-/// (<see cref="OwnedElsewhereOutcome.NotKept"/>); without <see cref="INotificationRepositorySource"/>
-/// every notification goes out as not known.
+/// 0085 §11): Sync's <see cref="INotificationReplication"/> over the module's own use cases - the open
+/// notifications and one notification as it stands to push, the one reply gate a reply and an
+/// acknowledgement go through, and the close of one owned elsewhere - so every change it makes is
+/// announced as any other write is. What is pushed and every decision on a reply are made here; the
+/// exchange keeps the transport, device check, uploads and tracking. Without a close nothing owned
+/// elsewhere is closed (<see cref="OwnedElsewhereOutcome.NotKept"/>); without
+/// <see cref="INotificationRepositorySource"/> every notification goes out as not known.
 /// </summary>
 public sealed class NotificationReplication : INotificationReplication
 {
     /// <summary>Why a notification the replica holds under another owner instance is closed
-    /// here: the same id published on two desktops — a question both read from the same source —
+    /// here: the same id published on two desktops - a question both read from the same source -
     /// belongs to the desktop that put it on the replica first, and this one stays a viewer of it.</summary>
     public const string OwnedElsewhereReason = "Owned by another desktop";
 
-    private readonly INotificationSnapshots _snapshots;
-    private readonly INotificationReplies _replies;
-    private readonly INotifications? _owner;
+    private readonly NotificationExchangeHandlers _handlers;
     private readonly INotificationRepositorySource? _repositories;
 
-    public NotificationReplication(
-        INotificationSnapshots snapshots,
-        INotificationReplies replies,
-        INotifications? owner = null,
-        INotificationRepositorySource? repositories = null)
+    public NotificationReplication(NotificationExchangeHandlers handlers, INotificationRepositorySource? repositories = null)
     {
-        ArgumentNullException.ThrowIfNull(snapshots);
-        ArgumentNullException.ThrowIfNull(replies);
+        ArgumentNullException.ThrowIfNull(handlers);
 
-        _snapshots = snapshots;
-        _replies = replies;
-        _owner = owner;
+        _handlers = handlers;
         _repositories = repositories;
     }
 
     public async Task<IReadOnlyList<OpenNotification>> ListOpenAsync(CancellationToken cancellationToken = default) =>
-        [.. (await _snapshots.ListOpenAsync(cancellationToken).ConfigureAwait(false))
+        [.. (await _handlers.ListOpen.Handle(new ListOpenNotifications.Query(), cancellationToken).ConfigureAwait(false))
             .Select(snapshot => new OpenNotification(snapshot.Id, snapshot.Kind == NotificationKind.Question))];
 
     public async Task<OutgoingNotification?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
-        await _snapshots.GetAsync(notificationId, cancellationToken).ConfigureAwait(false) is { } snapshot
+        await _handlers.Get.Handle(new GetNotificationSnapshot.Query(notificationId), cancellationToken).ConfigureAwait(false) is { } snapshot
             ? new SnapshotNotification(snapshot)
             : null;
 
@@ -68,7 +61,7 @@ public sealed class NotificationReplication : INotificationReplication
         var snapshots = new List<NotificationSnapshot>(notificationIds.Count);
         foreach (var id in notificationIds)
         {
-            if (await _snapshots.GetAsync(id, cancellationToken).ConfigureAwait(false) is { } snapshot) snapshots.Add(snapshot);
+            if (await _handlers.Get.Handle(new GetNotificationSnapshot.Query(id), cancellationToken).ConfigureAwait(false) is { } snapshot) snapshots.Add(snapshot);
         }
 
         if (snapshots.Count == 0) return new Dictionary<Guid, PublishedRepository>();
@@ -105,10 +98,10 @@ public sealed class NotificationReplication : INotificationReplication
         // A reply to an alert is its acknowledgement (local ADR 0039 §2): the alert's kind is
         // what makes it one, and it never reaches the answer gate. One to a notification not held
         // here goes to the answer gate, which refuses it as not found.
-        var held = await _snapshots.GetAsync(reply.NotificationId, cancellationToken).ConfigureAwait(false);
+        var held = await _handlers.Get.Handle(new GetNotificationSnapshot.Query(reply.NotificationId), cancellationToken).ConfigureAwait(false);
         if (held?.Kind == NotificationKind.Alert)
         {
-            var acknowledged = await _replies.AcknowledgeAsync(taken, cancellationToken).ConfigureAwait(false);
+            var acknowledged = await _handlers.Acknowledge.Handle(new AcknowledgeNotificationReply.Command(taken), cancellationToken).ConfigureAwait(false);
 
             // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0006).
             return acknowledged switch
@@ -118,7 +111,7 @@ public sealed class NotificationReplication : INotificationReplication
             };
         }
 
-        var outcome = await _replies.AcceptReplyAsync(taken, cancellationToken).ConfigureAwait(false);
+        var outcome = await _handlers.Accept.Handle(new AcceptNotificationReply.Command(taken), cancellationToken).ConfigureAwait(false);
 
         // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0006).
         return outcome switch
@@ -130,9 +123,9 @@ public sealed class NotificationReplication : INotificationReplication
 
     public async Task<OwnedElsewhereOutcome> CloseOwnedElsewhereAsync(Guid notificationId, CancellationToken cancellationToken = default)
     {
-        if (_owner is null) return OwnedElsewhereOutcome.NotKept;
+        if (_handlers.Close is not { } close) return OwnedElsewhereOutcome.NotKept;
 
-        var closed = await _owner.CloseAsync(notificationId, OwnedElsewhereReason, cancellationToken).ConfigureAwait(false);
+        var closed = await close.Handle(new CloseNotification.Command(notificationId, OwnedElsewhereReason), cancellationToken).ConfigureAwait(false);
         return closed is Failure ? OwnedElsewhereOutcome.NotClosed : OwnedElsewhereOutcome.Closed;
     }
 
@@ -169,3 +162,13 @@ public sealed class NotificationReplication : INotificationReplication
             NotificationPayloads.ToChange(Snapshot, rejected, updatedAt, ownerName, repository, attachments);
     }
 }
+
+/// <summary>The use cases <see cref="NotificationReplication"/> sends, in one parameter: the open
+/// notifications and one as it stands, a reply and an acknowledgement through the one gate, and the close of
+/// one owned elsewhere, or null where the head composed none.</summary>
+public sealed record NotificationExchangeHandlers(
+    IQueryHandler<ListOpenNotifications.Query, IReadOnlyList<NotificationSnapshot>> ListOpen,
+    IQueryHandler<GetNotificationSnapshot.Query, NotificationSnapshot?> Get,
+    ICommandHandler<AcceptNotificationReply.Command, Result<NotificationAnswer>> Accept,
+    ICommandHandler<AcknowledgeNotificationReply.Command, Result> Acknowledge,
+    ICommandHandler<CloseNotification.Command, Result>? Close = null);

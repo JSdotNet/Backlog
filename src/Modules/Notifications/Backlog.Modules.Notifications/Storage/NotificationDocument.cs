@@ -83,6 +83,67 @@ internal sealed record NotificationDocument(
     /// store skips the row rather than handing the module a notification without them.</summary>
     public Notification ToNotification()
     {
+        var read = Read();
+
+        return Notification.Restore(
+            read.Id,
+            read.OwnerInstanceId,
+            read.Source,
+            read.Subject,
+            read.Kind,
+            read.Severity,
+            read.Title,
+            read.Summary,
+            read.BodyMd,
+            read.Answer,
+            read.DeepLink,
+            read.IsPrivate,
+            read.CreatedAt,
+            read.State,
+            read.SettledAt,
+            read.CloseReason,
+            read.Accepted,
+            read.AnswerDeliveredAt,
+            read.Origin,
+            read.Actions,
+            read.Images,
+            read.AcknowledgedFromDeviceId);
+    }
+
+    /// <summary>The notification as a screen reads it, projected from this document as the read port
+    /// answers it, without building the aggregate; the same as the aggregate's view of the same row.</summary>
+    public NotificationView ToView()
+    {
+        var read = Read();
+        return new NotificationView(
+            read.Id, read.OwnerInstanceId, read.Source, read.Subject, read.Kind, read.Severity, read.Title, read.Summary, read.BodyMd,
+            read.Answer, read.DeepLink, read.IsPrivate, read.CreatedAt, read.State, read.SettledAt, read.CloseReason, read.Accepted,
+            read.Origin, read.Actions ?? [], read.Images is { Count: > 0 } images ? images : null, read.AcknowledgedFromDeviceId);
+    }
+
+    /// <summary>The notification whole, as the exchange reads it; see <see cref="ToView"/>.</summary>
+    public NotificationSnapshot ToSnapshot()
+    {
+        var read = Read();
+        return new NotificationSnapshot(
+            read.Id, read.OwnerInstanceId, read.Source, read.Subject, read.Kind, read.Severity, read.Title, read.Summary, read.BodyMd,
+            read.Answer, read.DeepLink, read.IsPrivate, read.CreatedAt, read.State, read.SettledAt, read.CloseReason, read.Accepted,
+            read.Origin, read.Images is { Count: > 0 } images ? images : null, read.AcknowledgedFromDeviceId);
+    }
+
+    /// <summary>Where the notification stands, as a publisher polls it; see <see cref="ToView"/>.</summary>
+    public NotificationStatus ToStatus()
+    {
+        var read = Read();
+        return new NotificationStatus(read.Id, read.Source, read.Subject, read.Kind, read.State, read.CloseReason, read.Accepted);
+    }
+
+    /// <summary>This document checked and read as the module reads every stored notification: a field
+    /// written blank reads as its empty value, a part that lost what it needs reads as none, and a task
+    /// subject under its old context reads under the new. Throws <see cref="JsonException"/> for one that
+    /// does not read as a notification.</summary>
+    private NotificationDocument Read()
+    {
         if (Version != CurrentVersion) throw new JsonException($"A notification document of version {Version} is not one this build reads.");
         if (Id == Guid.Empty || OwnerInstanceId == Guid.Empty) throw new JsonException("A notification document names its id and its owner instance.");
         if (Source is null || string.IsNullOrWhiteSpace(Source.Context) || string.IsNullOrWhiteSpace(Source.Key))
@@ -94,35 +155,21 @@ internal sealed record NotificationDocument(
         if (Accepted is not null && (Accepted.NotificationId != Id || Accepted.Source is null))
             throw new JsonException("A notification document's accepted answer names the notification and its source.");
 
-        return Restore();
+        return this with
+        {
+            Subject = CurrentSubject(Subject),
+            Summary = Summary ?? string.Empty,
+            BodyMd = BodyMd ?? string.Empty,
+            Answer = Answer is null ? null : Answer with { Choices = Answer.Choices ?? [] },
+            Accepted = Accepted is null ? null : Accepted with { ChoiceIds = Accepted.ChoiceIds ?? [] },
+            // A stored origin without its system reads as none, rather than costing the row.
+            Origin = string.IsNullOrWhiteSpace(Origin?.System) ? null : Origin,
+            // An action that lost its label or link reads as none, rather than costing the row.
+            Actions = Actions?.Where(action => action is not null && !string.IsNullOrWhiteSpace(action.Label) && !string.IsNullOrWhiteSpace(action.Link)).ToList(),
+            // A screenshot that lost its name or path reads as none, rather than costing the row.
+            Images = Images?.Where(image => image is not null && !string.IsNullOrWhiteSpace(image.Name) && !string.IsNullOrWhiteSpace(image.Path)).ToList(),
+        };
     }
-
-    private Notification Restore() => Notification.Restore(
-        Id,
-        OwnerInstanceId,
-        Source,
-        CurrentSubject(Subject),
-        Kind,
-        Severity,
-        Title,
-        Summary ?? string.Empty,
-        BodyMd ?? string.Empty,
-        Answer is null ? null : Answer with { Choices = Answer.Choices ?? [] },
-        DeepLink,
-        IsPrivate,
-        CreatedAt,
-        State,
-        SettledAt,
-        CloseReason,
-        Accepted is null ? null : Accepted with { ChoiceIds = Accepted.ChoiceIds ?? [] },
-        AnswerDeliveredAt,
-        // A stored origin without its system reads as none, rather than costing the row.
-        string.IsNullOrWhiteSpace(Origin?.System) ? null : Origin,
-        // An action that lost its label or link reads as none, rather than costing the row.
-        Actions?.Where(action => action is not null && !string.IsNullOrWhiteSpace(action.Label) && !string.IsNullOrWhiteSpace(action.Link)).ToList(),
-        // A screenshot that lost its name or path reads as none, rather than costing the row.
-        Images?.Where(image => image is not null && !string.IsNullOrWhiteSpace(image.Name) && !string.IsNullOrWhiteSpace(image.Path)).ToList(),
-        AcknowledgedFromDeviceId);
 
     /// <summary>A task subject stored under the context it carried before Tasks and Roadmap
     /// Planning merged into Work reads under the new one (local ADR 0085 §4), so closing a

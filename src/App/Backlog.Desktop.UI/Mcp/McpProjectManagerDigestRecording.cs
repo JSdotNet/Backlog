@@ -27,7 +27,7 @@ public static class McpProjectManagerDigestRecording
         string? toolName,
         IDictionary<string, JsonElement>? arguments,
         IHeldQuestions? held,
-        INotificationCentre? centre,
+        NotificationScreen? centre,
         DateTimeOffset now,
         CancellationToken cancellationToken = default)
     {
@@ -127,7 +127,7 @@ public static class McpProjectManagerDigestRecording
     private static async Task<(string? Title, IReadOnlyDictionary<string, string> Choices)> QuestionAsync(
         Guid id,
         IHeldQuestions? held,
-        INotificationCentre? centre,
+        NotificationScreen? centre,
         CancellationToken cancellationToken)
     {
         try
@@ -139,7 +139,7 @@ public static class McpProjectManagerDigestRecording
             }
 
             if (centre is not null
-                && (await centre.ListAsync(cancellationToken).ConfigureAwait(false)).FirstOrDefault(view => view.Id == id) is { } published)
+                && (await centre.List.Handle(new ListNotifications.Query(), cancellationToken).ConfigureAwait(false)).FirstOrDefault(view => view.Id == id) is { } published)
             {
                 return (published.Summary, Labels(published.AnswerSpec));
             }

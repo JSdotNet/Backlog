@@ -151,7 +151,7 @@ public static partial class MauiProgram
 		builder.Services.AddMobileShell();
 
 		// Notifications as a viewer (local ADR 0039): the phone never publishes or changes a
-		// notification, so every write through INotifications is refused here. What it shows,
+		// notification, so every write through NotificationPublishing is refused here. What it shows,
 		// and the replies it sends through the outbox, arrive with the sync exchange.
 		builder.Services.AddNotificationsModule(NotificationsRole.Viewer);
 

@@ -1,3 +1,4 @@
+using Backlog.SharedKernel.Handlers;
 using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.Services;
 using Backlog.Modules.Notifications.UI;
@@ -14,8 +15,8 @@ namespace Backlog.Modules.Notifications.UnitTests;
 
 /// <summary>
 /// Settings › Notifications: the test card over the real owner ports and an in-memory store. Send
-/// test alert and Send test question publish through <see cref="INotifications"/>; the status under
-/// the buttons follows the last test through <see cref="INotificationCentre"/> — published, pushed to
+/// test alert and Send test question publish through <see cref="NotificationPublishing"/>; the status under
+/// the buttons follows the last test through <see cref="NotificationScreen"/> — published, pushed to
 /// the phone, answered with the answer and its device, closed — and Clear test closes it.
 /// </summary>
 public sealed class NotificationsSettingsTests : IDisposable
@@ -26,21 +27,21 @@ public sealed class NotificationsSettingsTests : IDisposable
 
     private readonly InMemoryNotificationRepository _inner = new();
     private readonly FakeTimeProvider _time = new(Now);
-    private readonly OwnerNotifications _owner;
-    private readonly NotificationCentre _centre;
+    private readonly ComposedNotifications _owner;
+    private readonly ComposedNotifications _centre;
     private readonly BunitContext _context = new();
     private readonly FakeTimings _timings = new();
 
     public NotificationsSettingsTests()
     {
-        var store = new ObservedNotificationRepository(_inner);
-        _owner = new OwnerNotifications(
+        var store = _inner;
+        _owner = new ComposedNotifications(
             store, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), new AnswerDelivery([new TestNotificationAnswers()], store, _time), _time);
-        _centre = new NotificationCentre(store, _owner, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), _time);
+        _centre = _owner;
 
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
-        _context.Services.AddSingleton<INotifications>(_owner);
-        _context.Services.AddSingleton<INotificationCentre>(_centre);
+        _context.Services.AddSingleton(_owner.Publishing);
+        _context.Services.AddSingleton(_centre.Screen);
         _context.Services.AddSingleton<INotificationTimingSettings>(_timings);
     }
 
@@ -307,7 +308,7 @@ public sealed class NotificationsSettingsTests : IDisposable
     [Fact]
     public async Task A_publish_the_module_refuses_is_said_on_the_card()
     {
-        _context.Services.AddSingleton<INotifications>(new RefusingNotifications());
+        _context.Services.AddSingleton(RefusingNotifications.Port);
         var page = _context.Render<NotificationsSettings>();
 
         page.Find(SendAlert).Click();
@@ -405,18 +406,26 @@ public sealed class NotificationsSettingsTests : IDisposable
 
     /// <summary>A port that refuses every publish the way a desktop with notifications off does.</summary>
     // Differs from RecordingNotifications: refuses every publish, as notifications switched off do.
-    private sealed class RefusingNotifications : INotifications
+    private sealed class RefusingNotifications : ICommandHandler<PublishNotification.Command, JSdotNet.Results.Result<PublishNotification.Response>>
     {
-        public Task<JSdotNet.Results.Result<Guid>> PublishAsync(NotificationDraft draft, CancellationToken cancellationToken = default) =>
-            Task.FromResult(JSdotNet.Results.Result.Failure<Guid>(NotificationsErrors.NotAvailable()));
+        /// <summary>The refusing publish, beside handlers no test here sends.</summary>
+        public static NotificationPublishing Port { get; } = new(
+            new RefusingNotifications(),
+            new Unused<CloseNotification.Command, JSdotNet.Results.Result>(),
+            new Unused<CloseNotificationsForSubject.Command, JSdotNet.Results.Result<CloseNotificationsForSubject.Response>>(),
+            new UnusedQuery<GetNotificationAnswer.Query, JSdotNet.Results.Result<NotificationAnswer?>>());
 
-        public Task<JSdotNet.Results.Result> CloseAsync(Guid notificationId, string? reason = null, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+        public Task<JSdotNet.Results.Result<PublishNotification.Response>> Handle(PublishNotification.Command command, CancellationToken cancellationToken = default) =>
+            Task.FromResult(JSdotNet.Results.Result.Failure<PublishNotification.Response>(NotificationsErrors.NotAvailable()));
+    }
 
-        public Task<JSdotNet.Results.Result<int>> CloseForSubjectAsync(NotificationSubject subject, string reason, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+    private sealed class Unused<TCommand, TResult> : ICommandHandler<TCommand, TResult>
+    {
+        public Task<TResult> Handle(TCommand command, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+    }
 
-        public Task<JSdotNet.Results.Result<NotificationAnswer?>> GetAnswerAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
+    private sealed class UnusedQuery<TQuery, TResult> : IQueryHandler<TQuery, TResult>
+    {
+        public Task<TResult> Handle(TQuery query, CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 }

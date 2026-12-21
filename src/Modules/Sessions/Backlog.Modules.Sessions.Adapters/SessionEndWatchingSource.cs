@@ -17,7 +17,7 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// <remarks>Rule: .devbook/domain/notifications/domain.md#subject</remarks>
 internal sealed partial class SessionEndWatchingSource(
     IAgentSessionSource inner,
-    Func<INotifications?> notifications,
+    Func<NotificationPublishing?> notifications,
     ILogger? logger = null,
     Func<QuestionRelay?>? relay = null) : IAgentSessionSource
 {

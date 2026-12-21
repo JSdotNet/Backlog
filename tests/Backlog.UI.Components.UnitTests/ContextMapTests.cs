@@ -775,7 +775,9 @@ public sealed class ContextMapTests
              "MachineStatusChanged", "ComplianceUpdated",
              "The pull request contract",
              "ITaskLookup", "Backlog.Modules.Work.Contracts",
-             "INotifications", "INotificationAnswerHandler", "NotificationDraft", "Backlog.Modules.Notifications.Contracts",
+             // Read from chapter 8, which still names the module's contract by its retired names
+             // (.devbook is not edited by the refactor that renamed them).
+             "INotifications", "INotificationAnswerHandler", "NotificationDraft", "Backlog.Modules.Notifications.Abstractions",
              "ListTasks", "GetTask", "SetTaskDue", "SetPlannedHours", "TaskView", "ITaskStore", "ITaskChangeSignal", "Backlog.Modules.Work.Contracts",
              "The events read contract", "IKnowledgeEventReplication", "IEventAttachmentRequests", "Backlog.Modules.Events.Contracts", "The replica protocol"],
             map.Contracts.SelectMany(c => c.Names).Select(n => n.Name),

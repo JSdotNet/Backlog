@@ -26,7 +26,7 @@ public sealed class McpRepositoryReach(
     IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>? list = null,
     IAgentSessionSource? sessions = null,
     IDeliveryRunSource? runs = null,
-    INotificationCentre? centre = null,
+    NotificationScreen? centre = null,
     IRepositoryDirectory? directory = null,
     IHeldQuestions? held = null) : IQuestionRepositoryReader
 {
@@ -202,7 +202,7 @@ public sealed class McpRepositoryReach(
 
         try
         {
-            var held = await centre.ListAsync(cancellationToken).ConfigureAwait(false);
+            var held = await centre.List.Handle(new ListNotifications.Query(), cancellationToken).ConfigureAwait(false);
 
             return held.FirstOrDefault(view => view.Id == notificationId) is { } question
                 ? await RepositoryOfAsync(question, cancellationToken).ConfigureAwait(false)

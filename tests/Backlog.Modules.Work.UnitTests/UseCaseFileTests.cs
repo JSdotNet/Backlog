@@ -46,6 +46,10 @@ public sealed class UseCaseFileTests
 
     private static Assembly EventsModule => typeof(Backlog.Modules.Events.IKnowledgeEventReads).Assembly;
 
+    private static Assembly NotificationsModule => typeof(Backlog.Modules.Notifications.INotificationReads).Assembly;
+
+    private static Assembly NotificationsContracts => typeof(Backlog.Modules.Notifications.Contracts.PublishNotification).Assembly;
+
     private static Assembly EventsContracts => typeof(Backlog.Modules.Events.Contracts.SpotKnowledgeEvent).Assembly;
 
     private static Assembly CalendarModule => typeof(Backlog.Modules.Calendar.StartShelfPlanHandler).Assembly;
@@ -90,6 +94,10 @@ public sealed class UseCaseFileTests
         // clock's harvest filing and the agent's add_knowledge_event are the module's own.
         ["Events"] = new("Events", EventsModule, EventsContracts, "Backlog.Modules.Events", "Backlog.Modules.Events.Contracts",
             Tools: 1, CommandHandlers: 26, QueryHandlers: 7),
+        // Notifications: one area. Every write and read a caller sends is published in its Contracts; the nine
+        // MCP tools are the module's own, each answering the payload tools/list publishes.
+        ["Notifications"] = new("Notifications", NotificationsModule, NotificationsContracts, "Backlog.Modules.Notifications", "Backlog.Modules.Notifications.Contracts",
+            Tools: 9, CommandHandlers: 15, QueryHandlers: 7),
     };
 
     /// <summary>
@@ -354,6 +362,25 @@ public sealed class UseCaseFileTests
 
     /// <summary>As <see cref="TasksSharedAnswers"/>, for Events: every edit of an event answers it as the
     /// editor reads it, and the agent's add answers the wire record it always published.</summary>
+    private const string NotificationToolPayload =
+        "The tool's payload, which tools/list publishes as its output schema: an answer of its own would change the published tool list.";
+
+    private const string TheAcceptedAnswer =
+        "The accepted answer as every channel reads it back - the phone's reply, the shell's centre, a Windows notification, an agent - so each caller reads the one shape the exchange carries.";
+
+    private static readonly IReadOnlyDictionary<Type, string> NotificationsSharedAnswers = new Dictionary<Type, string>
+    {
+        [typeof(Backlog.Modules.Notifications.AcceptNotificationReplyHandler)] = TheAcceptedAnswer,
+        [typeof(Backlog.Modules.Notifications.AnswerNotificationHandler)] = TheAcceptedAnswer,
+        [typeof(Backlog.Modules.Notifications.NotifyPerson.Handler)] = NotificationToolPayload,
+        [typeof(Backlog.Modules.Notifications.AskPerson.Handler)] = NotificationToolPayload,
+        [typeof(Backlog.Modules.Notifications.GetAgentAnswer.Handler)] = NotificationToolPayload,
+        [typeof(Backlog.Modules.Notifications.CloseForAgent.Handler)] = NotificationToolPayload,
+        [typeof(Backlog.Modules.Notifications.AnswerQuestion.Handler)] = NotificationToolPayload,
+        [typeof(Backlog.Modules.Notifications.ClearNotifications.Handler)] = NotificationToolPayload,
+        [typeof(Backlog.Modules.Notifications.ProposeRestore.Handler)] = NotificationToolPayload,
+    };
+
     private static readonly IReadOnlyDictionary<Type, string> EventsSharedAnswers = new Dictionary<Type, string>
     {
         [typeof(Backlog.Modules.Events.AddKnowledgeEventHandler)] = EventsAnswerTheEvent,
@@ -403,6 +430,7 @@ public sealed class UseCaseFileTests
         "Sync" => SyncSharedAnswers,
         "Goals" => GoalsSharedAnswers,
         "Events" => EventsSharedAnswers,
+        "Notifications" => NotificationsSharedAnswers,
         _ => NoSharedAnswers,
     };
 
@@ -413,6 +441,8 @@ public sealed class UseCaseFileTests
     /// </summary>
     private static readonly IReadOnlyDictionary<Type, string> QueriesOverTheAggregate = new Dictionary<Type, string>
     {
+        [typeof(Backlog.Modules.Notifications.ListNeedsYou.Handler)] = "Reads no row of its own: it lists through ListNotifications, then places each question with the host's repository reader and the questions held for a project manager, which no notification row holds.",
+        [typeof(Backlog.Modules.Notifications.ListChangeSets.Handler)] = "Reads the change journal, a SharedKernel port the host answers, not a notification row.",
         [typeof(Backlog.Modules.Inbox.SuggestHandler)] = "The suggestions are the classifier's reading of the item - its kind, its tags, its dismissed keys - which the aggregate holds.",
         [typeof(Backlog.Modules.Inbox.SuggestManyHandler)] = "As SuggestHandler, for many items in one read.",
         [typeof(Backlog.Modules.Inbox.RelatedHandler)] = "The relation finder compares items by their words and routing, which the aggregate holds.",
@@ -645,6 +675,7 @@ public sealed class UseCaseFileTests
         typeof(Backlog.Modules.Sync.Domain.PairingCode), typeof(Backlog.Modules.Sync.Domain.EnrolmentTicket),
         typeof(Backlog.Modules.Sync.Domain.ConnectorAuthorization), typeof(Backlog.Modules.Sync.Domain.ConnectorRefreshToken),
         typeof(Backlog.Modules.Events.Domain.KnowledgeEvent), typeof(Backlog.Modules.Events.Domain.EventSeries),
+        typeof(Backlog.Modules.Notifications.Domain.Notification),
     ];
 
     private static IReadOnlyDictionary<string, string> SeveralDataArguments(Type aggregate) =>

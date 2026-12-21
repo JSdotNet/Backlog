@@ -184,7 +184,7 @@ public sealed record AnswerSpec(
     AnswerOn AnswerOn = AnswerOn.AnyInstance,
     OpenAnswer? Note = null);
 
-/// <summary>What a source hands <see cref="INotifications.PublishAsync"/>.</summary>
+/// <summary>What a source hands <see cref="PublishNotification.Command"/>.</summary>
 /// <remarks>Invariant: .devbook/domain/notifications/domain.invariants.md#invariant-no-deadline-and-no-default-answer</remarks>
 /// <param name="Source">Who asks.</param>
 /// <param name="Subject">What it is about; required for a question, optional for an alert.</param>

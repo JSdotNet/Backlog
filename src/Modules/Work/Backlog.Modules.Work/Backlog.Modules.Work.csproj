@@ -64,7 +64,7 @@
          tasks, work_plan, work_goal and work_impediment tables are the context's own
          (inherited ADR 0005) and keep their names (local ADR 0085 §4). -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
-    <!-- INotifications and INotificationSubjectProbe: the task store is where a task's end is
+    <!-- NotificationPublishing and INotificationSubjectProbe: the task store is where a task's end is
          noticed, so it closes the notifications about that task and answers the startup
          probe. The published surface only, never the module. -->
     <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Contracts\Backlog.Modules.Notifications.Contracts.csproj" />

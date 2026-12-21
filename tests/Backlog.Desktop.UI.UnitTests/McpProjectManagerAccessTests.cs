@@ -377,7 +377,7 @@ public sealed class McpProjectManagerAccessTests : IDisposable
         tasks,
         new StubSessionSource(Session(MySession, resolved: Mine), Session(TheirSession, recorded: Theirs)),
         new ListedRuns([Run("run-stated", Mine), Run("run-in-my-session", null, MySession), Run("run-theirs", Theirs), Run("run-nowhere", null)]),
-        new ListedCentre([MyQuestion, TheirQuestion, GateQuestion]),
+        new ListedCentre([MyQuestion, TheirQuestion, GateQuestion]).AsScreen(),
         new Registry(),
         held);
 
@@ -484,7 +484,7 @@ public sealed class McpProjectManagerAccessTests : IDisposable
             Task.FromResult(new DeliveryRunCatalog(runs, []));
     }
 
-    private sealed class ListedCentre(IReadOnlyList<NotificationView> views) : INotificationCentre
+    private sealed class ListedCentre(IReadOnlyList<NotificationView> views) : IScreenDouble
     {
         public DeviceIdentity ThisDevice => throw new NotSupportedException();
 

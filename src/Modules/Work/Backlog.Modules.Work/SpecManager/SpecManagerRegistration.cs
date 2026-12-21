@@ -2,6 +2,7 @@ using Backlog.Modules.Work.SpecManager.Api;
 using Backlog.Modules.Work.SpecManager.OAuth;
 using Backlog.Modules.Work.SpecManager.Questions;
 using Backlog.Modules.Notifications.Contracts;
+using Backlog.SharedKernel.Handlers;
 using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 using Backlog.Modules.Work.Tasks.Extensions;
 
@@ -97,8 +98,8 @@ public static class SpecManagerRegistration
             sp.GetRequiredService<SpecManagerClient>(),
             sp.GetRequiredService<SpecManagerSignIn>(),
             sp.GetService<IConnectedTargets>(),
-            sp.GetRequiredService<INotifications>(),
-            sp.GetService<INotificationSnapshots>(),
+            sp.GetRequiredService<NotificationPublishing>(),
+            sp.GetService<NotificationSnapshotReads>(),
             sp.GetRequiredService<ISpecManagerLinkedWorkLookup>(),
             sp.GetRequiredService<TimeProvider>(),
             IsDefaultInstallation(sp),
@@ -107,8 +108,8 @@ public static class SpecManagerRegistration
         services.TryAddSingleton(sp => new SpecManagerNotificationSync(
             sp.GetRequiredService<SpecManagerClient>(),
             sp.GetRequiredService<SpecManagerSignIn>(),
-            sp.GetRequiredService<INotifications>(),
-            sp.GetService<INotificationSnapshots>(),
+            sp.GetRequiredService<NotificationPublishing>(),
+            sp.GetService<NotificationSnapshotReads>(),
             IsDefaultInstallation(sp),
             sp.GetService<ILogger<SpecManagerNotificationSync>>()));
 
@@ -117,7 +118,7 @@ public static class SpecManagerRegistration
         services.TryAddSingleton(sp => new SpecManagerNotificationReads(
             sp.GetRequiredService<SpecManagerClient>(),
             sp.GetRequiredService<SpecManagerSignIn>(),
-            sp.GetService<INotificationCentre>(),
+            sp.GetService<NotificationScreen>(),
             sp.GetService<ILogger<SpecManagerNotificationReads>>()));
 
         services.TryAddSingleton(sp => new SpecManagerQuestionSource(
@@ -125,7 +126,7 @@ public static class SpecManagerRegistration
             new SpecManagerEventStreamConnector(sp.GetRequiredService<SpecManagerClient>()),
             sp.GetRequiredService<SpecManagerSignIn>(),
             sp.GetService<IConnectedTargets>(),
-            sp.GetService<INotificationAnswerReplay>(),
+            sp.GetService<ICommandHandler<ReplayNotificationAnswers.Command, ReplayNotificationAnswers.Response>>(),
             sp.GetRequiredService<TimeProvider>(),
             sp.GetService<ILogger<SpecManagerQuestionSource>>(),
             sp.GetRequiredService<SpecManagerNotificationSync>(),
@@ -134,8 +135,8 @@ public static class SpecManagerRegistration
         services.TryAddEnumerable(ServiceDescriptor.Singleton<INotificationAnswerHandler, SpecManagerAnswers>(sp => new SpecManagerAnswers(
             sp.GetRequiredService<SpecManagerClient>(),
             sp.GetRequiredService<SpecManagerSignIn>(),
-            sp.GetService<INotifications>,
-            sp.GetService<INotificationSnapshots>,
+            sp.GetService<NotificationPublishing>,
+            sp.GetService<NotificationSnapshotReads>,
             IsDefaultInstallation(sp),
             sp.GetService<ILogger<SpecManagerAnswers>>())));
 

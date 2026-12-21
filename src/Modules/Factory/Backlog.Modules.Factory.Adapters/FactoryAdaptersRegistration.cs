@@ -104,7 +104,7 @@ public static class FactoryAdaptersRegistration
             sp.GetService<IPullRequests>(),
             sp.GetRequiredService<GitRunWorkspace>().ReadHeadBranchAsync));
         services.TryAddSingleton<IGateNotices>(sp => new NotificationGateNotices(
-            () => sp.GetService<INotifications>(),
+            () => sp.GetService<NotificationPublishing>(),
             () => sp.GetService<IQuestionRelay>(),
             sp.GetService<IDeliverySurfaceLifecycle>()));
         services.TryAddSingleton<IRunResumer>(sp => new SessionRequestResumer(() => sp.GetService<ISessionRequestStore>(), sp.GetService<TimeProvider>()));
@@ -179,7 +179,7 @@ public static class FactoryAdaptersRegistration
             sp.GetRequiredService<IPullRequestReviewActivity>()));
         services.TryAddSingleton<IShipSessionQueue>(sp => new SessionShipQueue(sp.GetService<ISessionRequestStore>(), sp.GetService<TimeProvider>()));
         services.TryAddSingleton<IShipNotices>(sp => new ShipStopNotices(
-            () => sp.GetService<INotifications>(),
+            () => sp.GetService<NotificationPublishing>(),
             sp.GetService<ILogger<ShipStopNotices>>()));
         services.TryAddSingleton(sp => new ShipFlow(
             sp.GetRequiredService<ISequencerRunStore>(),
@@ -210,7 +210,7 @@ public static class FactoryAdaptersRegistration
             sp.GetRequiredService<IBranchChecks>(),
             sp.GetRequiredService<IPullRequestReverts>()));
         services.TryAddSingleton<IMergeQueueNotices>(sp => new MergeQueueNotices(
-            () => sp.GetService<INotifications>(),
+            () => sp.GetService<NotificationPublishing>(),
             sp.GetService<ILogger<MergeQueueNotices>>()));
         services.TryAddSingleton(sp => new MergeQueue(
             sp.GetRequiredService<ISequencerRunStore>(),

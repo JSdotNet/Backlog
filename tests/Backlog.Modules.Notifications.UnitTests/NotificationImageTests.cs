@@ -171,8 +171,8 @@ public sealed class NotificationImageTests
     {
         var time = new FakeTimeProvider(Now);
         var store = new InMemoryNotificationRepository();
-        using var owner = new OwnerNotifications(store, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), new AnswerDelivery([], store, time), time);
-        var replication = new NotificationSnapshots(store);
+        using var owner = new ComposedNotifications(store, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), new AnswerDelivery([], store, time), time);
+        var replication = owner;
 
         var id = Assert.IsType<Ok<Guid>>((await owner.PublishAsync(Question() with { Images = [Board] }, Ct)).Value).Value;
 
@@ -183,9 +183,9 @@ public sealed class NotificationImageTests
     public async Task The_owners_centre_hands_the_screenshots_to_its_screens()
     {
         var time = new FakeTimeProvider(Now);
-        var store = new ObservedNotificationRepository(new InMemoryNotificationRepository());
-        using var owner = new OwnerNotifications(store, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), new AnswerDelivery([], store, time), time);
-        using var centre = new NotificationCentre(store, owner, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), time);
+        var store = new InMemoryNotificationRepository();
+        using var owner = new ComposedNotifications(store, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), new AnswerDelivery([], store, time), time);
+        using var centre = owner;
 
         await owner.PublishAsync(Question() with { Images = [Board] }, Ct);
 

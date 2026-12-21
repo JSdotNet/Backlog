@@ -13,7 +13,7 @@ namespace Backlog.Modules.Factory.Adapters.Notifications;
 /// refusal is logged, and the queue never stops for it.
 /// </summary>
 /// <remarks>Rule: local ADR 0094 §27</remarks>
-public sealed partial class MergeQueueNotices(Func<INotifications?> notifications, ILogger<MergeQueueNotices>? logger = null) : IMergeQueueNotices
+public sealed partial class MergeQueueNotices(Func<NotificationPublishing?> notifications, ILogger<MergeQueueNotices>? logger = null) : IMergeQueueNotices
 {
     /// <summary>The source context the Factory's notifications are raised under.</summary>
     public const string Context = "factory";
@@ -70,7 +70,7 @@ public sealed partial class MergeQueueNotices(Func<INotifications?> notification
 
         try
         {
-            return await port.GetAnswerAsync(id, cancellationToken).ConfigureAwait(false) is Ok<NotificationAnswer?> { Value: { } answer }
+            return await port.GetAnswer.Handle(new GetNotificationAnswer.Query(id), cancellationToken).ConfigureAwait(false) is Ok<NotificationAnswer?> { Value: { } answer }
                 ? answer.ChoiceIds.FirstOrDefault() switch
                 {
                     LooksRight => SpotCheckAnswer.LooksRight,
@@ -93,7 +93,7 @@ public sealed partial class MergeQueueNotices(Func<INotifications?> notification
 
         try
         {
-            _ = await port.CloseAsync(id, reason, cancellationToken).ConfigureAwait(false);
+            _ = await port.Close.Handle(new CloseNotification.Command(id, reason), cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -171,7 +171,7 @@ public sealed partial class MergeQueueNotices(Func<INotifications?> notification
 
         try
         {
-            var result = await port.PublishAsync(draft, cancellationToken).ConfigureAwait(false);
+            var result = await port.Publish.Handle(new PublishNotification.Command(draft), cancellationToken).ToIdAsync().ConfigureAwait(false);
             if (result is Ok<Guid> ok) return ok.Value;
             if (result is Failure { Error: var firstError }) NoticeNotRaised(_logger, about, firstError.Message);
             return null;

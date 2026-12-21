@@ -31,8 +31,8 @@ internal sealed partial class SpecManagerAnswers :INotificationAnswerHandler
 
     private readonly SpecManagerClient _client;
     private readonly SpecManagerSignIn _signIn;
-    private readonly Func<INotifications?> _notifications;
-    private readonly Func<INotificationSnapshots?> _held;
+    private readonly Func<NotificationPublishing?> _notifications;
+    private readonly Func<NotificationSnapshotReads?> _held;
     private readonly bool _defaultInstallation;
     private readonly ILogger _log;
     private readonly Lock _alertsGate = new();
@@ -41,8 +41,8 @@ internal sealed partial class SpecManagerAnswers :INotificationAnswerHandler
     public SpecManagerAnswers(
         SpecManagerClient client,
         SpecManagerSignIn signIn,
-        Func<INotifications?> notifications,
-        Func<INotificationSnapshots?> held,
+        Func<NotificationPublishing?> notifications,
+        Func<NotificationSnapshotReads?> held,
         bool defaultInstallation,
         ILogger? log = null)
     {
@@ -242,7 +242,7 @@ internal sealed partial class SpecManagerAnswers :INotificationAnswerHandler
     {
         try
         {
-            if (_held() is { } held && await held.GetAsync(notificationId, cancellationToken).ConfigureAwait(false) is { } snapshot)
+            if (_held() is { } held && await held.Get.Handle(new GetNotificationSnapshot.Query(notificationId), cancellationToken).ConfigureAwait(false) is { } snapshot)
             {
                 return snapshot.Title;
             }
@@ -270,7 +270,7 @@ internal sealed partial class SpecManagerAnswers :INotificationAnswerHandler
 
                 try
                 {
-                    var published = await notifications.PublishAsync(alert, CancellationToken.None).ConfigureAwait(false);
+                    var published = await notifications.Publish.Handle(new PublishNotification.Command(alert), CancellationToken.None).ToIdAsync().ConfigureAwait(false);
                     if (published is Failure { Error: var failed })
                     {
                         RefusalAlertRefused(_log, failed.Code);

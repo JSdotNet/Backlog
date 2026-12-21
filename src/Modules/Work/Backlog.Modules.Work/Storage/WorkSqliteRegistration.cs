@@ -47,7 +47,7 @@ public static class WorkSqliteRegistration
                     () => rootDirectory(sp),
                     // Resolved when a task ends rather than here, so a context whose answer
                     // handler writes tasks cannot make the two singletons wait on each other.
-                    sp.GetService<INotifications>,
+                    sp.GetService<NotificationPublishing>,
                     sp.GetService<ILogger<RootedSqliteTaskRepository>>()),
                 sp.GetService<ITaskChangeSignal>()));
 

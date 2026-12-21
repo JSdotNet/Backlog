@@ -76,7 +76,7 @@ public static class McpManagerAccess
     /// question <see cref="MayAnswer"/> allows, read from <paramref name="centre"/>. No centre, no
     /// id, or a question it does not hold → false.</summary>
     public static async Task<bool> MayAnswerAsync(
-        INotificationCentre? centre,
+        NotificationScreen? centre,
         IDictionary<string, JsonElement>? arguments,
         CancellationToken cancellationToken = default)
     {
@@ -84,7 +84,7 @@ public static class McpManagerAccess
         if (!arguments.TryGetValue("notificationId", out var raw) || raw.ValueKind != JsonValueKind.String) return false;
         if (!Guid.TryParse(raw.GetString(), out var id)) return false;
 
-        var held = await centre.ListAsync(cancellationToken).ConfigureAwait(false);
+        var held = await centre.List.Handle(new ListNotifications.Query(), cancellationToken).ConfigureAwait(false);
         return MayAnswer(held.FirstOrDefault(view => view.Id == id));
     }
 }

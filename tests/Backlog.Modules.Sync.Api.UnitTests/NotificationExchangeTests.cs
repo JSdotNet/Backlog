@@ -1,3 +1,4 @@
+using Backlog.SharedKernel.Handlers;
 using System.Net.Http.Json;
 
 using Backlog.Modules.Notifications;
@@ -389,7 +390,7 @@ public sealed class NotificationExchangeTests : IDisposable
         await notifications.PublishAsync(draft, Cancellation);
         Assert.IsType<Ok<NotificationSyncSummary>>((await second.SyncAsync(Cancellation)).Value);
 
-        var status = await _secondDesktop!.GetRequiredService<INotificationSnapshots>().GetAsync(shared, Cancellation);
+        var status = await new NotificationUseCases(_secondDesktop!).GetAsync(shared, Cancellation);
         Assert.Equal(NotificationState.Closed, status!.State);
         Assert.Equal(NotificationReplication.OwnedElsewhereReason, status.CloseReason);
 
@@ -403,7 +404,7 @@ public sealed class NotificationExchangeTests : IDisposable
 
     /// <summary>The laptop as a second desktop of the same owner: its own instance, its own
     /// notifications, its own exchange.</summary>
-    private (NotificationSyncSession Session, INotifications Notifications) SecondDesktop(Owner owner)
+    private (NotificationSyncSession Session, NotificationUseCases Notifications) SecondDesktop(Owner owner)
     {
         var root = _temp.Combine("laptop");
         Directory.CreateDirectory(root);
@@ -415,13 +416,10 @@ public sealed class NotificationExchangeTests : IDisposable
         services.AddNotificationsModule();
         _secondDesktop = services.BuildServiceProvider();
 
-        var notifications = _secondDesktop.GetRequiredService<INotifications>();
+        var notifications = new NotificationUseCases(_secondDesktop);
         var session = new NotificationSyncSession(
             new NotificationSyncClient(owner.Laptop),
-            new NotificationReplication(
-                _secondDesktop.GetRequiredService<INotificationSnapshots>(),
-                _secondDesktop.GetRequiredService<INotificationReplies>(),
-                owner: notifications),
+            new NotificationReplication(Exchange(_secondDesktop, close: true)),
             new FileNotificationSyncStateStore(Path.Combine(root, "notification-sync-state.json")),
             new InMemoryDeviceCredentialStore(new DeviceCredential(_ownerId, owner.LaptopDevice, "Laptop", "unused")),
             identity,
@@ -431,6 +429,15 @@ public sealed class NotificationExchangeTests : IDisposable
     }
 
     // --- The owner and its viewers ------------------------------------------------------
+
+    /// <summary>The exchange's use cases as the host registers them, with the close of one owned elsewhere
+    /// only where the test composed it.</summary>
+    private static NotificationExchangeHandlers Exchange(IServiceProvider desktop, bool close) => new(
+        desktop.GetRequiredService<IQueryHandler<ListOpenNotifications.Query, IReadOnlyList<NotificationSnapshot>>>(),
+        desktop.GetRequiredService<IQueryHandler<GetNotificationSnapshot.Query, NotificationSnapshot?>>(),
+        desktop.GetRequiredService<ICommandHandler<AcceptNotificationReply.Command, Result<NotificationAnswer>>>(),
+        desktop.GetRequiredService<ICommandHandler<AcknowledgeNotificationReply.Command, Result>>(),
+        close ? desktop.GetRequiredService<ICommandHandler<CloseNotification.Command, Result>>() : null);
 
     private async Task<Owner> OwnerWithViewersAsync(INotificationRepositorySource? repositories = null)
     {
@@ -452,10 +459,7 @@ public sealed class NotificationExchangeTests : IDisposable
 
         var session = new NotificationSyncSession(
             new NotificationSyncClient(desktopHttp),
-            new NotificationReplication(
-                _desktop.GetRequiredService<INotificationSnapshots>(),
-                _desktop.GetRequiredService<INotificationReplies>(),
-                repositories: repositories),
+            new NotificationReplication(Exchange(_desktop, close: false), repositories),
             new FileNotificationSyncStateStore(_temp.Combine("notification-sync-state.json")),
             new InMemoryDeviceCredentialStore(new DeviceCredential(registration.OwnerId, registration.DeviceId, "Study desktop", registration.Credential!)),
             identity,
@@ -468,8 +472,8 @@ public sealed class NotificationExchangeTests : IDisposable
             laptop,
             laptopDevice,
             session,
-            _desktop.GetRequiredService<INotifications>(),
-            _desktop.GetRequiredService<INotificationReplies>());
+            new NotificationUseCases(_desktop),
+            new NotificationUseCases(_desktop));
     }
 
     private async Task<(HttpClient Client, Guid DeviceId)> PairAsync(HttpClient owner, string name)
@@ -493,8 +497,8 @@ public sealed class NotificationExchangeTests : IDisposable
         HttpClient Laptop,
         Guid LaptopDevice,
         NotificationSyncSession Session,
-        INotifications Notifications,
-        INotificationReplies Replies)
+        NotificationUseCases Notifications,
+        NotificationUseCases Replies)
     {
         public async Task<Guid> AskAsync(AnswerOn answerOn = AnswerOn.AnyInstance)
         {

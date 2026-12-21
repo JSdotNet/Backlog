@@ -98,7 +98,7 @@ public sealed class RestoreProposalAnswerTests
     /// stored, then handed to the source's handlers before the call returns.</summary>
     private static async Task AnswerAsync(IServiceProvider services, Guid notification, string choice)
     {
-        var answered = await services.GetRequiredService<INotificationCentre>().AnswerAsync(notification, [choice], null, cancellationToken: Ct);
+        var answered = await services.GetRequiredService<NotificationScreen>().Answer.Handle(new AnswerNotification.Command(notification, [choice], null), Ct);
         Assert.IsType<Ok<NotificationAnswer>>(answered.Value);
     }
 

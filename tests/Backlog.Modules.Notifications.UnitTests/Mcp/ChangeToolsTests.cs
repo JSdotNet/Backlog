@@ -1,3 +1,5 @@
+using Backlog.Infrastructure.Mcp;
+using ModelContextProtocol.Server;
 using System.Security.Claims;
 
 using Backlog.Modules.Notifications.Contracts;
@@ -38,7 +40,7 @@ public sealed class ChangeToolsTests
             new ChangeSetEntry(AgentRun, 3),
             new ChangeSetEntry(new ChangeSet(Guid.NewGuid(), ChangeActor.Person, "Edit", AgentRun.StartedAt.AddHours(-1)) { UndoneBy = restoredBy }, 1));
 
-        var payload = await new ChangeTools(new FakeNotifications(), journal).ListChangeSetsAsync(cancellationToken: Cancellation);
+        var payload = await new ChangeToolsUnderTest(new FakeNotifications(), journal).ListChangeSetsAsync(cancellationToken: Cancellation);
 
         Assert.Equal(2, payload.ChangeSets.Count);
         var agent = payload.ChangeSets[0];
@@ -56,7 +58,7 @@ public sealed class ChangeToolsTests
         var since = new DateTimeOffset(2026, 11, 25, 8, 0, 0, TimeSpan.Zero);
         var until = since.AddHours(2);
 
-        await new ChangeTools(new FakeNotifications(), journal).ListChangeSetsAsync(Session, Grant, since, until, 999, Cancellation);
+        await new ChangeToolsUnderTest(new FakeNotifications(), journal).ListChangeSetsAsync(Session, Grant, since, until, 999, Cancellation);
 
         Assert.Equal(new ChangeSetQuery(Session, Grant, since, until, ChangeTools.MaxLimit), journal.Queries.Single());
     }
@@ -66,7 +68,7 @@ public sealed class ChangeToolsTests
     {
         var journal = new FakeJournal();
 
-        await new ChangeTools(new FakeNotifications(), journal).ListChangeSetsAsync(cancellationToken: Cancellation);
+        await new ChangeToolsUnderTest(new FakeNotifications(), journal).ListChangeSetsAsync(cancellationToken: Cancellation);
 
         Assert.Equal(new ChangeSetQuery(Limit: 50), journal.Queries.Single());
     }
@@ -77,7 +79,7 @@ public sealed class ChangeToolsTests
         var since = new DateTimeOffset(2026, 11, 25, 8, 0, 0, TimeSpan.Zero);
 
         var refused = await Assert.ThrowsAsync<McpException>(() =>
-            new ChangeTools(new FakeNotifications(), new FakeJournal()).ListChangeSetsAsync(since: since, until: since, cancellationToken: Cancellation));
+            new ChangeToolsUnderTest(new FakeNotifications(), new FakeJournal()).ListChangeSetsAsync(since: since, until: since, cancellationToken: Cancellation));
 
         Assert.Contains("change_sets.window_invalid", refused.Message, StringComparison.Ordinal);
     }
@@ -85,7 +87,7 @@ public sealed class ChangeToolsTests
     [Fact]
     public async Task Both_tools_refuse_in_a_host_with_no_journal()
     {
-        var tools = new ChangeTools(new FakeNotifications());
+        var tools = new ChangeToolsUnderTest(new FakeNotifications());
 
         var listed = await Assert.ThrowsAsync<McpException>(() => tools.ListChangeSetsAsync(cancellationToken: Cancellation));
         var proposed = await Assert.ThrowsAsync<McpException>(() => tools.ProposeRestoreAsync(AgentRun.Id, cancellationToken: Cancellation));
@@ -100,7 +102,7 @@ public sealed class ChangeToolsTests
     public async Task Propose_asks_the_person_to_restore_or_keep_and_answers_the_notification_id()
     {
         var port = new FakeNotifications();
-        var tools = new ChangeTools(port, new FakeJournal(new ChangeSetEntry(AgentRun, 3)));
+        var tools = new ChangeToolsUnderTest(port, new FakeJournal(new ChangeSetEntry(AgentRun, 3)));
 
         var payload = await tools.ProposeRestoreAsync(AgentRun.Id, cancellationToken: Cancellation);
 
@@ -123,14 +125,14 @@ public sealed class ChangeToolsTests
     public async Task Propose_with_a_session_is_about_that_session_so_get_answer_reads_it_as_it_reads_ask()
     {
         var port = new FakeNotifications();
-        var tools = new ChangeTools(port, new FakeJournal(new ChangeSetEntry(AgentRun, 1)));
+        var tools = new ChangeToolsUnderTest(port, new FakeJournal(new ChangeSetEntry(AgentRun, 1)));
 
         var payload = await tools.ProposeRestoreAsync(AgentRun.Id, Session, Cancellation);
 
         Assert.Equal(new NotificationSubject("sessions", "session", Session), port.Published.Single().Draft.Subject);
         Assert.StartsWith("Restore 1 change made by", port.Published.Single().Draft.Title, StringComparison.Ordinal);
 
-        var answer = await new NotificationTools(port, port).GetAnswerAsync(payload.Id, Session, cancellationToken: Cancellation);
+        var answer = await NotificationToolSet.Over(port).GetAnswer.GetAnswerAsync(payload.Id, Session, cancellationToken: Cancellation);
         Assert.Equal("pending", answer.Status);
     }
 
@@ -143,7 +145,7 @@ public sealed class ChangeToolsTests
     public async Task Propose_from_a_client_that_sent_no_name_is_not_labelled_claude_code()
     {
         var port = new FakeNotifications();
-        var tools = new ChangeTools(port, new FakeJournal(new ChangeSetEntry(AgentRun, 1)), new McpCallContext());
+        var tools = new ChangeToolsUnderTest(port, new FakeJournal(new ChangeSetEntry(AgentRun, 1)), new McpCallContext());
 
         await tools.ProposeRestoreAsync(AgentRun.Id, Session, Cancellation);
 
@@ -156,7 +158,7 @@ public sealed class ChangeToolsTests
         var port = new FakeNotifications();
         var identity = new ClaimsIdentity([new Claim(McpGrantClaims.Caller, Grant)], authenticationType: "test");
         var call = new McpCallContext { User = new ClaimsPrincipal(identity) };
-        var tools = new ChangeTools(port, new FakeJournal(new ChangeSetEntry(AgentRun, 1)), call);
+        var tools = new ChangeToolsUnderTest(port, new FakeJournal(new ChangeSetEntry(AgentRun, 1)), call);
 
         await tools.ProposeRestoreAsync(AgentRun.Id, Session, Cancellation);
 
@@ -176,7 +178,7 @@ public sealed class ChangeToolsTests
     public async Task Two_proposals_of_one_change_set_are_two_questions()
     {
         var port = new FakeNotifications();
-        var tools = new ChangeTools(port, new FakeJournal(new ChangeSetEntry(AgentRun, 1)));
+        var tools = new ChangeToolsUnderTest(port, new FakeJournal(new ChangeSetEntry(AgentRun, 1)));
 
         await tools.ProposeRestoreAsync(AgentRun.Id, cancellationToken: Cancellation);
         await tools.ProposeRestoreAsync(AgentRun.Id, cancellationToken: Cancellation);
@@ -190,7 +192,7 @@ public sealed class ChangeToolsTests
         var port = new FakeNotifications();
 
         var refused = await Assert.ThrowsAsync<McpException>(() =>
-            new ChangeTools(port, new FakeJournal()).ProposeRestoreAsync(Guid.NewGuid(), cancellationToken: Cancellation));
+            new ChangeToolsUnderTest(port, new FakeJournal()).ProposeRestoreAsync(Guid.NewGuid(), cancellationToken: Cancellation));
 
         Assert.Contains("change_set.not_found", refused.Message, StringComparison.Ordinal);
         Assert.Empty(port.Published);
@@ -203,7 +205,7 @@ public sealed class ChangeToolsTests
         var journal = new FakeJournal(new ChangeSetEntry(AgentRun with { UndoneBy = Guid.NewGuid() }, 2));
 
         var refused = await Assert.ThrowsAsync<McpException>(() =>
-            new ChangeTools(port, journal).ProposeRestoreAsync(AgentRun.Id, cancellationToken: Cancellation));
+            new ChangeToolsUnderTest(port, journal).ProposeRestoreAsync(AgentRun.Id, cancellationToken: Cancellation));
 
         Assert.Contains("change_set.already_restored", refused.Message, StringComparison.Ordinal);
         Assert.Empty(port.Published);
@@ -215,7 +217,7 @@ public sealed class ChangeToolsTests
         var port = new FakeNotifications();
 
         var refused = await Assert.ThrowsAsync<McpException>(() =>
-            new ChangeTools(port, new FakeJournal(new ChangeSetEntry(AgentRun, 0))).ProposeRestoreAsync(AgentRun.Id, cancellationToken: Cancellation));
+            new ChangeToolsUnderTest(port, new FakeJournal(new ChangeSetEntry(AgentRun, 0))).ProposeRestoreAsync(AgentRun.Id, cancellationToken: Cancellation));
 
         Assert.Contains("change_set.nothing_to_restore", refused.Message, StringComparison.Ordinal);
         Assert.Empty(port.Published);
@@ -280,5 +282,28 @@ public sealed class ChangeToolsTests
 
         public Task<IReadOnlyList<ChangedDocument>> ReadAsync(Guid changeSetId, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<ChangedDocument>>([]);
+    }
+
+    /// <summary>The two tools over their handlers, as the tests drove the class that held both.</summary>
+    private sealed class ChangeToolsUnderTest(FakeNotifications port, IChangeJournal? journal = null, McpCallContext? call = null)
+    {
+        private readonly ListChangeSets.Tool _list = new(new ListChangeSets.Handler(journal));
+        private readonly ProposeRestore.Tool _propose = new(new ProposeRestore.Handler(port, journal, call));
+
+        public Task<ChangeSetListPayload> ListChangeSetsAsync(
+            string? sessionId = null,
+            string? caller = null,
+            DateTimeOffset? since = null,
+            DateTimeOffset? until = null,
+            int? limit = null,
+            CancellationToken cancellationToken = default) =>
+            _list.ListChangeSetsAsync(sessionId, caller, since, until, limit, cancellationToken);
+
+        public Task<NotificationPublishedPayload> ProposeRestoreAsync(
+            Guid changeSetId,
+            string? sessionId = null,
+            CancellationToken cancellationToken = default,
+            McpServer? server = null) =>
+            _propose.ProposeRestoreAsync(changeSetId, sessionId, cancellationToken, server);
     }
 }

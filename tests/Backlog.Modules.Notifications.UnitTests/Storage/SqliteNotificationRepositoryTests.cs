@@ -414,6 +414,44 @@ public sealed class SqliteNotificationRepositoryTests : IDisposable
         }
     }
 
+    /// <summary>The read port projects the stored columns, and answers what the aggregate the same row
+    /// rebuilds would read: open, answered and awaiting delivery, delivered, acknowledged and closed alike.</summary>
+    [Fact]
+    public async Task The_read_port_answers_what_the_aggregate_it_stores_would_read()
+    {
+        var open = Question();
+        var answered = Question();
+        Assert.IsType<Ok<NotificationAnswer>>(answered.Accept(Reply(answered, "yes"), Owner, Now).Value);
+        var delivered = Question();
+        Assert.IsType<Ok<NotificationAnswer>>(delivered.Accept(Reply(delivered, "no"), Owner, Now).Value);
+        Assert.IsType<Ok>(delivered.MarkAnswerDelivered(Now).Value);
+        var acknowledged = Alert();
+        Assert.IsType<Ok>(acknowledged.Acknowledge(Owner, Now).Value);
+        var closed = Alert();
+        Assert.IsType<Ok>(closed.Close(Owner, "Done", Now).Value);
+        Notification[] all = [open, answered, delivered, acknowledged, closed];
+        foreach (var notification in all) await _repository.SaveAsync(notification, Cancellation);
+
+        foreach (var notification in all)
+        {
+            var stored = Assert.IsType<Notification>(await _repository.GetAsync(notification.Id, Cancellation));
+            Assert.Equal(Json(Services.NotificationProjections.Status(stored)), Json(await _repository.GetStatusAsync(notification.Id, Cancellation)));
+            Assert.Equal(Json(Services.NotificationProjections.Snapshot(stored)), Json(await _repository.GetSnapshotAsync(notification.Id, Cancellation)));
+        }
+
+        var aggregates = (await Task.WhenAll(all.Select(n => _repository.GetAsync(n.Id, Cancellation)))).Select(n => n!).ToList();
+        Assert.Equal(
+            Json(aggregates.Where(n => n.State == NotificationState.Open).Select(Services.NotificationProjections.Snapshot).OrderBy(n => n.Id)),
+            Json((await _repository.ListOpenSnapshotsAsync(Cancellation)).OrderBy(n => n.Id)));
+        Assert.Equal(
+            Json(aggregates.Select(Services.NotificationProjections.View).OrderBy(n => n.Id)),
+            Json((await _repository.ListViewsAsync(Now.AddDays(-7), Cancellation)).OrderBy(n => n.Id)));
+        Assert.Null(await _repository.GetStatusAsync(Guid.NewGuid(), Cancellation));
+        Assert.Null(await _repository.GetSnapshotAsync(Guid.NewGuid(), Cancellation));
+    }
+
+    private static string Json<T>(T value) => System.Text.Json.JsonSerializer.Serialize(value);
+
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();

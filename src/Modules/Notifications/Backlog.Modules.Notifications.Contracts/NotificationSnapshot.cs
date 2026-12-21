@@ -1,25 +1,5 @@
 namespace Backlog.Modules.Notifications.Contracts;
 
-/// <summary>
-/// What the owner's adapters read off the owner instance to carry its notifications to the
-/// other devices (local ADR 0039, <c>.devbook/domain/notifications/context.md</c>): the open
-/// notifications, and any one notification as it stands. Read-only — a reply goes back in
-/// through <see cref="INotificationReplies"/>, so the owner's gate stays the one every change
-/// passes through. The adapters answer the sync exchange's own port over it (local ADR 0085 §11).
-/// <para>
-/// Registered on an owner instance only. A viewer owns nothing to carry.
-/// </para>
-/// </summary>
-public interface INotificationSnapshots
-{
-    /// <summary>Every Open notification this instance owns, oldest first.</summary>
-    Task<IReadOnlyList<NotificationSnapshot>> ListOpenAsync(CancellationToken cancellationToken = default);
-
-    /// <summary>One notification as it stands, or null when this instance holds none with
-    /// that id.</summary>
-    Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default);
-}
-
 /// <summary>One notification as the owner holds it, whole: what a viewer shows, answers and reads the state of.</summary>
 /// <param name="Id">The notification's id.</param>
 /// <param name="OwnerInstanceId">The installation that published it.</param>
