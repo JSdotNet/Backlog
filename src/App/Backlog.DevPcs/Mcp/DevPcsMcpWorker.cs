@@ -203,8 +203,8 @@ public sealed partial class DevPcsMcpWorker : IDevPcsMcpServer, IDisposable
     private async Task GuardAsync(HttpContext context, RequestDelegate next)
     {
         var verdict = DevPcsMcpGuard.Check(
-            [.. context.Request.Headers.Origin],
-            [.. context.Request.Headers.Authorization],
+            context.Request.Headers.Origin.ToArray(),
+            context.Request.Headers.Authorization.ToArray(),
             _token);
 
         switch (verdict)
