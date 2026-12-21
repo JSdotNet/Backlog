@@ -173,7 +173,7 @@ public sealed class ConnectorAuthorizationTests
         await _connector.Secret();
         var ticket = await _connector.ConsentTicket(EnrolmentPkce.CreateVerifier());
 
-        var prompt = Assert.IsType<Ok<ConnectorConsentPrompt>>((await _connector.DescribeConsent.Handle(new DescribeConnectorConsent.Query(ticket), Cancellation)).Value).Value;
+        var prompt = Assert.IsType<Ok<DescribeConnectorConsent.Response>>((await _connector.DescribeConsent.Handle(new DescribeConnectorConsent.Query(ticket), Cancellation)).Value).Value;
 
         Assert.Equal("Claude", prompt.ClientName);
         Assert.Equal("Add items to your Backlog Inbox.", Assert.Single(prompt.Scopes).Description);

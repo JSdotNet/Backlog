@@ -5,11 +5,22 @@ using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Sync;
 
-/// <summary>The <c>DescribeConnectorConsent</c> use case: its query, and its handler, the module's own (local ADR 0085 §6).</summary>
+/// <summary>The <c>DescribeConnectorConsent</c> use case: its query, its response, and its handler, the module's own (local ADR 0085 §6).</summary>
 public static class DescribeConnectorConsent
 {
     /// <summary>The consent page asks what it is showing, by its ticket.</summary>
     public sealed record Query(string? Ticket);
+
+    /// <summary>One scope on the consent page: its name and what it lets the client do.</summary>
+    public sealed record ConsentScope(string Scope, string Description);
+
+    /// <summary>What the consent page shows: the client, each scope, how long the connection
+    /// lasts, and the ticket the page posts back.</summary>
+    public sealed record Response(
+        string Ticket,
+        string ClientName,
+        IReadOnlyList<ConsentScope> Scopes,
+        TimeSpan RefreshTokenLifetime);
 
     /// <summary>
     /// Reads a consent ticket for the page without spending it: the page may be reloaded, and
@@ -20,9 +31,9 @@ public static class DescribeConnectorConsent
         ConnectorSettings settings,
         ICredentialHasher hasher,
         TimeProvider clock)
-        : IQueryHandler<Query, Result<ConnectorConsentPrompt>>
+        : IQueryHandler<Query, Result<Response>>
     {
-        public async Task<Result<ConnectorConsentPrompt>> Handle(Query query, CancellationToken cancellationToken = default)
+        public async Task<Result<Response>> Handle(Query query, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(query);
 
@@ -35,21 +46,10 @@ public static class DescribeConnectorConsent
             }
 
             var scopes = consent.Scope.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-                .Select(scope => new ConnectorScopeDescription(scope, ConnectorScopes.Describe(scope)))
+                .Select(scope => new ConsentScope(scope, ConnectorScopes.Describe(scope)))
                 .ToList();
 
-            return new ConnectorConsentPrompt(query.Ticket!, ConnectorSettings.ClientName, scopes, settings.RefreshTokenLifetime);
+            return new Response(query.Ticket!, ConnectorSettings.ClientName, scopes, settings.RefreshTokenLifetime);
         }
     }
 }
-
-/// <summary>One scope on the consent page: its name and what it lets the client do.</summary>
-public sealed record ConnectorScopeDescription(string Scope, string Description);
-
-/// <summary>What the consent page shows: the client, each scope, how long the connection
-/// lasts, and the ticket the page posts back.</summary>
-public sealed record ConnectorConsentPrompt(
-    string Ticket,
-    string ClientName,
-    IReadOnlyList<ConnectorScopeDescription> Scopes,
-    TimeSpan RefreshTokenLifetime);

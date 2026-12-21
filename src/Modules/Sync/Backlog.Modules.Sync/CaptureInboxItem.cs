@@ -35,7 +35,7 @@ public static class CaptureInboxItem
     public sealed record Response(InboxItem Item, bool Created);
 
     /// <summary>
-    /// Writes the capture as a task-shaped document of the <see cref="CaptureType"/> kind, so the
+    /// Writes the capture as a task-shaped document of the <see cref="CaptureDocuments.Type"/> kind, so the
     /// desktop pulls it through the task feed. A client id this owner already stored as a capture is
     /// answered as it stands; one stored as anything else is a conflict. Every attachment named must
     /// already be stored, or the whole capture is refused naming the ids. <c>CapturedAt</c> becomes
@@ -46,12 +46,6 @@ public static class CaptureInboxItem
     public sealed class Handler(ITaskReplica replica, IAttachmentStore attachments, TimeProvider clock)
         : ICommandHandler<Command, Result<Response>>
     {
-        /// <summary>The document kind of a capture. Not a task type: the desktop's
-        /// Tasks vocabulary has no member for it, on purpose (see the class remarks).
-        /// The same literal is read in <c>InMemoryTaskReplica</c>, in
-        /// <c>CosmosTaskReplica</c>, in <c>TaskChangePrecedence</c>, and in the
-        /// desktop's <c>TaskFeedMerge</c>.</summary>
-        internal const string CaptureType = "capture";
 
         /// <summary>Unreviewed. The desktop is what promotes it once a person has
         /// looked at it.</summary>
@@ -96,7 +90,7 @@ public static class CaptureInboxItem
             if (command.Id is { } requested
                 && await replica.Find(command.Scope.OwnerId, requested, cancellationToken) is { } stored)
             {
-                if (!string.Equals(stored.Change.Task.Type, CaptureType, StringComparison.Ordinal))
+                if (!string.Equals(stored.Change.Task.Type, CaptureDocuments.Type, StringComparison.Ordinal))
                 {
                     return Result.Failure<Response>(Error.Conflict(
                         SyncErrorCodes.CaptureIdTaken,
@@ -106,7 +100,7 @@ public static class CaptureInboxItem
                 var answered = ResentCaptureIsTheSameCapture.Apply(
                     (Response?)null,
                     stored.Change,
-                    static (_, change) => new Response(ListInbox.Handler.Project(change), Created: false));
+                    static (_, change) => new Response(CaptureDocuments.Project(change), Created: false));
 
                 if (answered is { } same) return same;
             }
@@ -134,7 +128,7 @@ public static class CaptureInboxItem
                 new TaskPayload(
                     command.Title,
                     ContentMd: command.BodyMd ?? string.Empty,
-                    CaptureType,
+                    CaptureDocuments.Type,
                     DraftStatus,
                     MediumPriority,
                     Order: 0,
@@ -163,7 +157,7 @@ public static class CaptureInboxItem
 
             await replica.Upsert(command.Scope, [change], cancellationToken);
 
-            return new Response(ListInbox.Handler.Project(change), Created: true);
+            return new Response(CaptureDocuments.Project(change), Created: true);
         }
 
         /// <summary>The ids of the named attachments this owner has not stored as

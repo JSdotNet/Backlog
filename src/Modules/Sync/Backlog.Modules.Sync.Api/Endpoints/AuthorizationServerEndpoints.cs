@@ -104,14 +104,14 @@ internal static class AuthorizationServerEndpoints
         HttpContext context,
         string? ticket,
         ConnectorSettings settings,
-        IQueryHandler<DescribeConnectorConsent.Query, Result<ConnectorConsentPrompt>> handler,
+        IQueryHandler<DescribeConnectorConsent.Query, Result<DescribeConnectorConsent.Response>> handler,
         CancellationToken cancellationToken)
     {
         var result = await handler.Handle(new DescribeConnectorConsent.Query(ticket), cancellationToken);
 
         return result switch
         {
-            Ok<ConnectorConsentPrompt>(var prompt) => ConnectorPages.Consent(context, settings, prompt),
+            Ok<DescribeConnectorConsent.Response>(var prompt) => ConnectorPages.Consent(context, settings, prompt),
             Failure { Error: var error } => ConnectorPages.Refusal(context, settings, error.Message),
         };
     }
@@ -290,7 +290,7 @@ internal static class AuthorizationServerEndpoints
 /// </summary>
 internal static class ConnectorPages
 {
-    internal static IResult Consent(HttpContext context, ConnectorSettings settings, ConnectorConsentPrompt prompt)
+    internal static IResult Consent(HttpContext context, ConnectorSettings settings, DescribeConnectorConsent.Response prompt)
     {
         var html = HtmlEncoder.Default;
         var scopes = string.Concat(prompt.Scopes.Select(s =>

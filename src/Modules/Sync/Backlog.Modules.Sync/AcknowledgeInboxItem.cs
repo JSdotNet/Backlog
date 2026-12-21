@@ -39,7 +39,7 @@ public static class AcknowledgeInboxItem
 
             if (found is null
                 || found.Change.DeletedAt is not null
-                || !string.Equals(found.Change.Task.Type, CaptureInboxItem.Handler.CaptureType, StringComparison.Ordinal))
+                || !string.Equals(found.Change.Task.Type, CaptureDocuments.Type, StringComparison.Ordinal))
             {
                 return Result.Failure(Error.NotFound(
                     SyncErrorCodes.InboxItemNotFound,

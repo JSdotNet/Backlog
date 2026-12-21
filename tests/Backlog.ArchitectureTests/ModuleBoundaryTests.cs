@@ -87,8 +87,8 @@ public class ModuleBoundaryTests
     /// through Sync's contracts, the cloud host on Cosmos DB — so it never folds and references no
     /// <c>Backlog.Infrastructure.*</c> project, nor compiles in one of their files: the client half's
     /// technology stays in <c>Sync.Adapters</c> and the cloud's in <c>Sync.Api.Adapters</c> (local ADR
-    /// 0085 §11). The general rule above skips a folded module; this one holds Sync by name whatever
-    /// <see cref="Repository.FoldedModules"/> says.
+    /// 0085 §11). The general rule above skips a folded module; this one names Sync and fails if
+    /// <see cref="Repository.FoldedModules"/> ever lists it.
     /// </summary>
     [Fact]
     public void The_sync_module_references_no_infrastructure_project()

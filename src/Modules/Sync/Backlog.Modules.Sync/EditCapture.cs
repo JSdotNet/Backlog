@@ -39,7 +39,7 @@ public static class EditCapture
         public static readonly Guard<TaskChange> EditChangesOnlyAWaitingCapture = Rule.Guard<TaskChange>(
             "capture.capture.edit-changes-only-a-waiting-capture",
             held => held.DeletedAt is null
-                && string.Equals(held.Task.Type, CaptureInboxItem.Handler.CaptureType, StringComparison.Ordinal),
+                && string.Equals(held.Task.Type, CaptureDocuments.Type, StringComparison.Ordinal),
             held => $"{held.Id:D} is not a capture waiting for the desktop.");
 
         public async Task<Result<InboxItem>> Handle(
@@ -74,7 +74,7 @@ public static class EditCapture
                 return NotWaiting();
             }
 
-            return ListInbox.Handler.Project(edited);
+            return CaptureDocuments.Project(edited);
         }
 
         private static Result<InboxItem> NotWaiting(string code = SyncErrorCodes.InboxItemNotFound) =>

@@ -36,38 +36,11 @@ public static class ListInbox
 
             IReadOnlyList<InboxItem> items =
             [
-                .. captures.Select(record => Project(record.Change)),
+                .. captures.Select(record => CaptureDocuments.Project(record.Change)),
             ];
 
             return Result.Success(items);
         }
 
-        /// <summary>A capture document as the inbox contract reads it. Shared with
-        /// the capture handler, which answers a retried id with the stored capture
-        /// and must answer it in the same shape the list does.</summary>
-        internal static InboxItem Project(TaskChange change)
-        {
-            var task = change.Task;
-            var tags = new List<string>();
-            string? person = null;
-
-            foreach (var tag in task.Tags)
-            {
-                // The first @name is the person; the endpoint refuses a tag that
-                // reads as one, so there is only ever the one the handler wrote.
-                if (person is null && tag.StartsWith('@') && tag.Length > 1) person = tag[1..];
-                else tags.Add(tag);
-            }
-
-            return new InboxItem(
-                change.Id,
-                task.Title,
-                task.SourceInboxId ?? string.Empty,
-                task.CreatedAt,
-                string.IsNullOrEmpty(task.ContentMd) ? null : task.ContentMd,
-                tags,
-                person,
-                task.Attachments);
-        }
     }
 }

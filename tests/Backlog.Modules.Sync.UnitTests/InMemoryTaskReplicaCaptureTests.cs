@@ -1,6 +1,7 @@
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Domain;
+using Backlog.Modules.Sync.Services;
 
 namespace Backlog.Modules.Sync.UnitTests;
 
@@ -28,7 +29,7 @@ public class InMemoryTaskReplicaCaptureTests
 
         await replica.Upsert(Phone,
         [
-            new TaskChange(capture, Noon, DeletedAt: null, Payload("Still waiting", CaptureInboxItem.Handler.CaptureType, sourceInboxId: "phone")),
+            new TaskChange(capture, Noon, DeletedAt: null, Payload("Still waiting", CaptureDocuments.Type, sourceInboxId: "phone")),
             // A task the desktop made from an inbox item: the source is set, and
             // that must not make it a capture.
             new TaskChange(routed, Noon, DeletedAt: null, Payload("Routed from the inbox", "task", sourceInboxId: Guid.CreateVersion7().ToString("D"))),
@@ -47,11 +48,11 @@ public class InMemoryTaskReplicaCaptureTests
 
         await replica.Upsert(Phone,
         [
-            new TaskChange(capture, Noon, DeletedAt: null, Payload("Dealt with", CaptureInboxItem.Handler.CaptureType, sourceInboxId: "phone")),
+            new TaskChange(capture, Noon, DeletedAt: null, Payload("Dealt with", CaptureDocuments.Type, sourceInboxId: "phone")),
         ], Cancellation);
         await replica.Upsert(Phone,
         [
-            new TaskChange(capture, Noon.AddMinutes(1), DeletedAt: Noon.AddMinutes(1), Payload("Dealt with", CaptureInboxItem.Handler.CaptureType, sourceInboxId: "phone")),
+            new TaskChange(capture, Noon.AddMinutes(1), DeletedAt: Noon.AddMinutes(1), Payload("Dealt with", CaptureDocuments.Type, sourceInboxId: "phone")),
         ], Cancellation);
 
         Assert.Empty(await replica.ListCaptures(Mine, Cancellation));

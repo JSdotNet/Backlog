@@ -1,3 +1,4 @@
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Events.Abstractions;
@@ -7,7 +8,6 @@ using Backlog.Modules.Repositories.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Work.Contracts.Goals;
-using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.SharedKernel;
 
 // The namespace deliberately does not match the folder, for the reason

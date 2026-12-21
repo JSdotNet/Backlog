@@ -62,7 +62,7 @@ public static class SyncModuleRegistration
             // The remote connector's authorization server (local ADR 0093 §19).
             handlers.AddScoped<ICommandHandler<StartConnectorAuthorization.Command, Result<Uri>>, StartConnectorAuthorization.Handler>();
             handlers.AddScoped<ICommandHandler<CompleteConnectorSignIn.Command, Result<CompleteConnectorSignIn.Response>>, CompleteConnectorSignIn.Handler>();
-            handlers.AddScoped<IQueryHandler<DescribeConnectorConsent.Query, Result<ConnectorConsentPrompt>>, DescribeConnectorConsent.Handler>();
+            handlers.AddScoped<IQueryHandler<DescribeConnectorConsent.Query, Result<DescribeConnectorConsent.Response>>, DescribeConnectorConsent.Handler>();
             handlers.AddScoped<ICommandHandler<DecideConnectorConsent.Command, Result<Uri>>, DecideConnectorConsent.Handler>();
             handlers.AddScoped<ICommandHandler<ExchangeAuthorizationCode.Command, Result<ConnectorTokenResponse>>, ExchangeAuthorizationCode.Handler>();
             handlers.AddScoped<ICommandHandler<RefreshConnectorToken.Command, Result<ConnectorTokenResponse>>, RefreshConnectorToken.Handler>();

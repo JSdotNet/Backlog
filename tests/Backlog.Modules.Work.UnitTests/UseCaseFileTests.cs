@@ -12,7 +12,7 @@ namespace Backlog.Modules.Work.UnitTests;
 
 /// <summary>
 /// The shape of a use case (local ADR 0085 §6), in each of Work's three areas — Tasks, Plans and
-/// Goals — and in the Inbox, one area in its module's own namespace: one <c>public static class</c>
+/// Goals — and in the Inbox and Sync, each one area in its module's own namespace: one <c>public static class</c>
 /// in its area holding its request, its answer, at most
 /// one handler and, when an agent reaches it, the MCP <c>Tool</c> that only maps its arguments to
 /// the request — so a tool calls exactly one handler — and an aggregate behaviour that takes its
@@ -37,7 +37,7 @@ public sealed class UseCaseFileTests
     private static Assembly SyncContracts => typeof(Backlog.Modules.Sync.Contracts.SyncRoutes).Assembly;
 
     /// <summary>One area of a module that follows the shape — Work's Tasks, Plans and Goals, and the
-    /// Inbox, one area in its module's own namespace — and the least of each kind the rules must find
+    /// Inbox and Sync, each one area in its module's own namespace — and the least of each kind the rules must find
     /// in it, so a rule that finds nothing fails rather than passes.</summary>
     private sealed record Area(
         string Name, Assembly Module, Assembly Contracts, string Namespace, string ContractsNamespace,
@@ -63,12 +63,12 @@ public sealed class UseCaseFileTests
     /// Why Sync's area has no published use case and no tool, its written exception to the
     /// published-use-case and tool rules (local ADR 0085 §13). Its one caller is its own cloud host,
     /// <c>Backlog.Modules.Sync.Api</c>, which maps the HTTP routes to the handlers; every request takes
-    /// the <c>OwnerScope</c> a verified token names, a domain type <c>.Contracts</c> cannot carry; and
+    /// a domain type such as the <c>OwnerScope</c> a verified token names, which <c>.Contracts</c> cannot carry; and
     /// the remote connector's <c>capture_to_inbox</c> is that host's tool, read off the access token,
     /// not an agent tool of the desktop's surface.
     /// </summary>
     private const string SyncPublishesNoUseCase =
-        "Sync's handlers are sent by its own cloud host only, each with the OwnerScope a verified token names; the remote capture tool is that host's.";
+        "Sync's handlers are sent by its own cloud host only, which maps its HTTP routes to them; the remote capture tool is that host's.";
 
     public static TheoryData<string> AreaNames => [.. Areas.Keys];
 
@@ -329,12 +329,21 @@ public sealed class UseCaseFileTests
         [typeof(Backlog.Modules.Inbox.SuggestManyHandler)] = "As SuggestHandler, for many items in one read.",
         [typeof(Backlog.Modules.Inbox.RelatedHandler)] = "The relation finder compares items by their words and routing, which the aggregate holds.",
         [typeof(Backlog.Modules.Inbox.ProposeBatchHandler)] = "The dependency proposal reads the items' routing rules and order, which the aggregate holds.",
+    };
 
+    /// <summary>
+    /// The Sync query handlers that read their own store rather than an <c>I…Reads</c> port, each with
+    /// its written reason (local ADR 0085 §13). They are still held to the rest of the rule: no write
+    /// repository and no other use case's handler.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<Type, string> SyncQueriesWithoutAReadPort = new Dictionary<Type, string>
+    {
         // Sync's stores are the exchange's document stores, answered by in-memory adapters here and by
         // Cosmos DB, Blob Storage and Web PubSub in the cloud host (local ADR 0085 §11). A replica's
         // document is the wire record itself, so a pull or a list builds no aggregate to project from,
-        // and a separate read port would split each store across both hosts' adapters for no column it
-        // leaves out. The device and connector reads load the few small records an owner has.
+        // and a separate read port would be a second interface on each store, implemented again in both
+        // hosts' adapters, for no column it leaves out. The device and connector reads load the few
+        // small records an owner has.
         [typeof(Backlog.Modules.Sync.PullTasks.Handler)] = SyncReadsItsStore,
         [typeof(Backlog.Modules.Sync.PullSessions.Handler)] = SyncReadsItsStore,
         [typeof(Backlog.Modules.Sync.PullAnnotations.Handler)] = SyncReadsItsStore,
@@ -356,7 +365,7 @@ public sealed class UseCaseFileTests
         "Reads a replica whose documents are the wire records the answer carries; no aggregate is built, and the store is the cloud's Cosmos container.";
 
     private const string SyncReadsItsRegistry =
-        "Reads the owner's few device or connector records from the registry both the in-memory and the Cosmos adapters answer; a read port would split that one store across both hosts.";
+        "Reads the owner's few device or connector records and maps them field by field; no read port is declared yet beside the registry the in-memory and Cosmos adapters answer, so this stays an exception until one is.";
 
     /// <summary>
     /// A command handler's result type is its own (local ADR 0085 §6): nested in its use-case
@@ -386,7 +395,7 @@ public sealed class UseCaseFileTests
             var useCase = command.DeclaringType;
 
             var own = useCase is not null && answer.DeclaringType == useCase;
-            var sync = answer.Namespace?.StartsWith("Backlog.Modules.Sync.", StringComparison.Ordinal) == true;
+            var sync = answer.Namespace?.StartsWith("Backlog.Modules.Sync.Contracts", StringComparison.Ordinal) == true;
 
             if (!own && !sync && !shared.ContainsKey(handler))
                 offenders.Add($"{handler.Name} answers {answer.FullName}, not a type of {useCase?.FullName}");
@@ -441,7 +450,7 @@ public sealed class UseCaseFileTests
                 && (type.GetGenericTypeDefinition() == typeof(IQueryHandler<,>) || type.GetGenericTypeDefinition() == typeof(ICommandHandler<,>))))
                 offenders.Add($"{handler.FullName} reads through another use case's handler, {parameter.GenericTypeArguments[0].FullName}");
 
-            if (!parameters.Any(parameter => IsReadPortOf(area, parameter)))
+            if (!SyncQueriesWithoutAReadPort.ContainsKey(handler) && !parameters.Any(parameter => IsReadPortOf(area, parameter)))
                 offenders.Add($"{handler.FullName} does not read through a read port of {name} (an I…Reads in {area.Namespace})");
         }
 
@@ -521,8 +530,8 @@ public sealed class UseCaseFileTests
         [nameof(Backlog.Modules.Inbox.Domain.InboxItem.ApplyCaptureEdit)] = "As ApplyNote, for a capture edited on the phone.",
     };
 
-    /// <summary>Sync's aggregates with a behaviour; <c>Device</c> and <c>ConnectorClient</c> have none
-    /// but their records' own members and a factory.</summary>
+    /// <summary>Every module's aggregates that have a public behaviour. Sync's <c>Device</c> and
+    /// <c>ConnectorClient</c> have none but their records' own members and a factory, so they are left out.</summary>
     public static TheoryData<Type> Aggregates =>
     [
         typeof(TaskItem), typeof(RoadmapPlan), typeof(Goal), typeof(Impediment), typeof(Backlog.Modules.Inbox.Domain.InboxItem),

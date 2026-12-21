@@ -39,7 +39,7 @@ public static partial class PushTasks
         : ICommandHandler<Command, Result<PushTasksResponse>>
     {
         /// <summary>The kind token a note document carries. A literal, for the reason
-        /// <see cref="CaptureInboxItem.Handler.CaptureType"/> is one: the service
+        /// <see cref="CaptureDocuments.Type"/> is one: the service
         /// may not reference the Inbox that names it.</summary>
         internal const string NoteType = "note";
 
@@ -170,7 +170,7 @@ public static partial class PushTasks
 
                 if (await replica.Find(command.Scope.OwnerId, change.Id, cancellationToken) is
                     {
-                        Change: { DeletedAt: null, Task: { Type: CaptureInboxItem.Handler.CaptureType or NoteType, Attachments.Count: > 0 } } held,
+                        Change: { DeletedAt: null, Task: { Type: CaptureDocuments.Type or NoteType, Attachments.Count: > 0 } } held,
                     })
                 {
                     captures.Add(held);

@@ -13,7 +13,7 @@ public static class RedeemPairingCode
 {
     /// <summary>
     /// The second device in. It has no credential and no token yet — the code it
-    /// was handed out of band is the whole of its claim, which is why this slice
+    /// was handed out of band is the whole of its claim, which is why this use case
     /// runs anonymously and why every failure it can produce says as little as
     /// possible. A device that sends its <paramref name="PublicKey"/> is bound to that
     /// key and gets no credential (local ADR 0093 §16).
