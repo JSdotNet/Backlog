@@ -36,13 +36,21 @@ internal static class ToolSupport
     internal static async Task<TaskView> RequireAsync(
         this IQueryHandler<GetTask.Query, TaskView?> get,
         Guid id,
-        CancellationToken cancellationToken)
-    {
-        return await get.Handle(new GetTask.Query(id), cancellationToken).ConfigureAwait(false)
-            ?? throw McpFailure.From(Error.NotFound(
-                "item.not_found",
-                $"No backlog entry has the id '{id}'."));
-    }
+        CancellationToken cancellationToken) =>
+        await get.Handle(new GetTask.Query(id), cancellationToken).ConfigureAwait(false) ?? throw NotFound(id);
+
+    /// <summary>As the handler's <see cref="RequireAsync(IQueryHandler{GetTask.Query, TaskView?}, Guid, CancellationToken)"/>,
+    /// for a query handler, which reads through the read port rather than another use case.</summary>
+    internal static async Task<TaskView> RequireAsync(
+        this ITaskReads reads,
+        Guid id,
+        CancellationToken cancellationToken) =>
+        await reads.GetAsync(id, cancellationToken).ConfigureAwait(false) ?? throw NotFound(id);
+
+    private static ModelContextProtocol.McpException NotFound(Guid id) =>
+        McpFailure.From(Error.NotFound(
+            "item.not_found",
+            $"No backlog entry has the id '{id}'."));
 
     /// <summary>
     /// The entry a write is about to rebuild, and the version that write is pinned to: the caller's

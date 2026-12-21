@@ -54,6 +54,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         var services = new ServiceCollection();
         services.AddSingleton(store);
         services.AddSingleton<ITaskRepository>(_ => new RootedSqliteTaskRepository(() => store.RootDirectory));
+        services.AddSingleton<ITaskReads>(_ => new SqliteTaskReads(() => store.RootDirectory));
         services.AddSingleton<IRoadmapPlanRepository>(_ => new RootedSqliteRoadmapPlanRepository(() => store.RootDirectory));
         services.AddSingleton(new GitHubSettingsStore(_temp.Combine("github", "github.json")));
         services.AddSingleton(new PlanningVelocitySettingsStore(_temp.Combine("velocity", "planning-velocity.json")));

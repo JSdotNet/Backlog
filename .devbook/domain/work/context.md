@@ -426,8 +426,11 @@ A use case other code sends is split at the assembly line: its `Command` or `Que
 `Response` in `Work.Contracts`, its `XHandler` in the module's file of the same name. No
 façade stands in front of a handler, and no use case answers another's DTO: the read record
 several contexts share is `TaskView` in `Work.Contracts`, which a command's `Response` carries
-as its `Entry`. This is the shape every later module takes. Plans and Goals still keep their
-use cases in `Features/` folders and their tools in `Mcp/`.
+as its `Entry`. A Tasks query projects into its response: its handler takes the read port
+`ITaskReads`, which sits beside `ITaskRepository`, and `SqliteTaskReads` in `Tasks/Storage/`
+selects the columns that query answers, so no query loads a task. This is the shape every later
+module takes. Plans and Goals still keep their use cases in `Features/` folders and their tools
+in `Mcp/`, and their queries still load the aggregate.
 
 ```text
 Backlog.Modules.Work/
@@ -438,7 +441,8 @@ Backlog.Modules.Work/
 │   ├── Features/            Plans and Goals: the use cases, a folder each
 │   ├── Services/            what the use cases share
 │   ├── Extensions/          the area's registration
-│   ├── Storage/             the area's SQLite repository and documents
+│   ├── ITaskRepository.cs   Tasks: the write port, and ITaskReads.cs beside it the read port
+│   ├── Storage/             the area's SQLite repository and documents; Tasks: SqliteTaskReads
 │   └── Mcp/                 Tasks: the wire records its tools share; Plans and Goals: their
 │                            MCP tools (Goals/ also has FileSystem/)
 ├── Storage/                 WorkSqliteRegistration: the four tables

@@ -11,6 +11,8 @@ using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Work.Plans.Storage;
 using Backlog.Modules.Work.Storage;
 
+using static Backlog.Modules.Work.Tasks.Storage.TaskColumnValues;
+
 namespace Backlog.Modules.Work.Tasks.Storage;
 
 /// <summary>
@@ -362,6 +364,12 @@ public sealed class SqliteTaskRepository : ITaskRepository
     /// the journal and its triggers set up — what the change journal's reader opens,
     /// so a database no task was ever written to still answers it.</summary>
     internal static Task<SqliteConnection> OpenForJournalAsync(string databasePath, CancellationToken cancellationToken) =>
+        OpenAsync(databasePath, cancellationToken);
+
+    /// <summary>A connection to <paramref name="databasePath"/> set up as every read here opens it —
+    /// what <see cref="SqliteTaskReads"/> opens, so the read port and the repository read one table
+    /// on the same terms, on a database no task was ever written to as well.</summary>
+    internal static Task<SqliteConnection> OpenForReadsAsync(string databasePath, CancellationToken cancellationToken) =>
         OpenAsync(databasePath, cancellationToken);
 
     /// <summary>Every column, the before-image's keys, in SELECT-list order.</summary>
@@ -751,16 +759,6 @@ public sealed class SqliteTaskRepository : ITaskRepository
 
     // --- Values -------------------------------------------------------------
 
-    private static string? Text(IDataRecord row, int ordinal) =>
-        row.IsDBNull(ordinal) ? null : row.GetString(ordinal);
-
-    /// <summary>Reads a nullable integer column. Null in the database is null here,
-    /// which for the effort column is "not estimated" — a different value from a
-    /// stored zero, so the read has to keep the two apart rather than fold a
-    /// missing value into a default.</summary>
-    private static int? Int(IDataRecord row, int ordinal) =>
-        row.IsDBNull(ordinal) ? null : row.GetInt32(ordinal);
-
     private static object Nullable(string? value) =>
         string.IsNullOrWhiteSpace(value) ? DBNull.Value : value;
 
@@ -772,45 +770,4 @@ public sealed class SqliteTaskRepository : ITaskRepository
     /// offset here would pin it to whichever zone it was written in.</summary>
     private static string? WriteWallClock(DateTime? value) =>
         value?.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture);
-
-    /// <summary>Reads a stored calendar date. Invariant, because the database may
-    /// have been written on another machine and a date is not the place to find
-    /// out what culture that machine was set to.</summary>
-    private static DateOnly? ParseDate(string? value) =>
-        string.IsNullOrWhiteSpace(value)
-            ? null
-            : DateOnly.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date) ? date : null;
-
-    /// <summary>Reads a stored wall-clock date and time. <c>RoundtripKind</c> keeps
-    /// the value <see cref="DateTimeKind.Unspecified"/> rather than assuming the
-    /// local zone, which is what makes a reminder mean the same clock reading on
-    /// the next device to open the database.</summary>
-    private static DateTime? ParseWallClock(string? value) =>
-        string.IsNullOrWhiteSpace(value)
-            ? null
-            : DateTime.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var moment)
-                ? moment
-                : null;
-
-    /// <summary>Reads a stored instant — the sync stamps, written with the same
-    /// round-trippable format as <c>created_at</c>. <c>RoundtripKind</c> keeps the
-    /// offset that was written instead of reinterpreting it in the reader's zone,
-    /// which is what lets two machines compare the same value and agree.
-    /// <para>
-    /// Null for an absent or unreadable value rather than throwing. Absent is
-    /// ordinary here: <c>deleted_at</c> is null for every live task, and
-    /// <c>updated_at</c> is null on any row written before the column existed.
-    /// </para></summary>
-    private static DateTimeOffset? ParseInstant(string? value) =>
-        string.IsNullOrWhiteSpace(value)
-            ? null
-            : DateTimeOffset.TryParse(
-                value,
-                CultureInfo.InvariantCulture,
-                DateTimeStyles.RoundtripKind,
-                out var instant)
-                ? instant
-                : null;
-
-    private static Guid? ParseGuid(string? value) => Guid.TryParse(value, out var id) ? id : null;
 }

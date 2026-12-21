@@ -46,11 +46,11 @@ internal sealed class TrackerToolCalls(
         string? repository = null,
         string? tag = null,
         CancellationToken cancellationToken = default) =>
-        new Work.Tasks.FindItem.Tool(new Work.Tasks.FindItem.Handler(entries, repositories))
+        new Work.Tasks.FindItem.Tool(new Work.Tasks.FindItem.Handler(new HandlerTaskReads(entries), repositories))
             .FindItemAsync(id, repoId, externalId, title, status, repository, tag, cancellationToken);
 
     public Task<Work.Tasks.ReadItem.Response> ReadItemAsync(Guid id, CancellationToken cancellationToken = default) =>
-        new Work.Tasks.ReadItem.Tool(new Work.Tasks.ReadItem.Handler(entries, entries)).ReadItemAsync(id, cancellationToken);
+        new Work.Tasks.ReadItem.Tool(new Work.Tasks.ReadItem.Handler(new HandlerTaskReads(entries))).ReadItemAsync(id, cancellationToken);
 
     public Task<TransitionItem.Response> TransitionAsync(
         Guid id,
@@ -120,7 +120,7 @@ internal sealed class TrackerToolCalls(
         Guid id,
         string repository,
         CancellationToken cancellationToken = default) =>
-        new ListItemDevbookReferences.Tool(new ListItemDevbookReferences.Handler(entries, repositories, devbookReferences))
+        new ListItemDevbookReferences.Tool(new ListItemDevbookReferences.Handler(new HandlerTaskReads(entries), repositories, devbookReferences))
             .ListDevbookReferencesAsync(id, repository, cancellationToken);
 }
 
@@ -131,10 +131,10 @@ internal sealed class WorkToolCalls(TaskHandlersDouble entries, IRepositoryDirec
     public const string GetPlanItems = Work.Tasks.GetPlanItems.Tool.Name;
 
     public Task<Work.Tasks.ListEntries.Response> ListEntriesAsync(string repository, CancellationToken cancellationToken = default) =>
-        new Work.Tasks.ListEntries.Tool(new Work.Tasks.ListEntries.Handler(entries, repositories)).ListEntriesAsync(repository, cancellationToken);
+        new Work.Tasks.ListEntries.Tool(new Work.Tasks.ListEntries.Handler(new HandlerTaskReads(entries), repositories)).ListEntriesAsync(repository, cancellationToken);
 
     public Task<Work.Tasks.GetPlanItems.Response> GetPlanItemsAsync(string planId, CancellationToken cancellationToken = default) =>
-        new Work.Tasks.GetPlanItems.Tool(new Work.Tasks.GetPlanItems.Handler(entries)).GetPlanItemsAsync(planId, cancellationToken);
+        new Work.Tasks.GetPlanItems.Tool(new Work.Tasks.GetPlanItems.Handler(new HandlerTaskReads(entries))).GetPlanItemsAsync(planId, cancellationToken);
 }
 
 /// <summary><c>start_session</c> over its ports, its real Tool over its real Handler.</summary>
@@ -154,4 +154,25 @@ internal sealed class EntrySessionToolCalls(
         CancellationToken cancellationToken = default) =>
         new StartEntrySession.Tool(new StartEntrySession.Handler(entries, repositories, requests, roadmap, clones))
             .StartSessionAsync(id, repository, sessionId, cancellationToken);
+}
+
+/// <summary>
+/// The read port over the handlers double a tool test fakes the backlog with, so a query tool reads
+/// the entries and versions its command tools read. The linked-source reads are no tool's.
+/// </summary>
+internal sealed class HandlerTaskReads(TaskHandlersDouble entries) : ITaskReads
+{
+    public Task<IReadOnlyList<TaskView>> ListAsync(CancellationToken cancellationToken = default) => entries.ListAsync(cancellationToken);
+
+    public Task<TaskView?> GetAsync(Guid id, CancellationToken cancellationToken = default) => entries.GetAsync(id, cancellationToken);
+
+    public Task<DateTimeOffset?> GetVersionAsync(Guid id, CancellationToken cancellationToken = default) => entries.GetUpdatedAtAsync(id, cancellationToken);
+
+    public Task<int> CountAsync(CancellationToken cancellationToken = default) => entries.CountAsync(cancellationToken);
+
+    public Task<IReadOnlyList<ListDisconnectedSources.Row>> ListLinkedAsync(CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("No tool lists linked sources.");
+
+    public Task<IReadOnlyList<ListDeletedLinkedSources.Row>> ListDeletedLinkedAsync(CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException("No tool lists deleted linked sources.");
 }

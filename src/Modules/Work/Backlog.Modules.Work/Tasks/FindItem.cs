@@ -34,9 +34,9 @@ public static class FindItem
         string? Repository = null,
         string? Tag = null);
 
-    /// <param name="list">The backlog in rank order, read once.</param>
+    /// <param name="reads">The backlog in rank order, projected once.</param>
     /// <param name="repositories">Resolves an <c>owner/name</c> to a known repository; never registers one (local ADR 0093 §4).</param>
-    public sealed class Handler(IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>> list, IRepositoryDirectory repositories) : IQueryHandler<Query, EntryRefPayload>
+    public sealed class Handler(ITaskReads reads, IRepositoryDirectory repositories) : IQueryHandler<Query, EntryRefPayload>
     {
         public async Task<EntryRefPayload> Handle(Query query, CancellationToken cancellationToken = default)
         {
@@ -52,7 +52,7 @@ public static class FindItem
                 ? null
                 : RepositoryScope.Resolve(repositories, query.Repository).ValueOrThrow();
 
-            var all = await list.Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false);
+            var all = await reads.ListAsync(cancellationToken).ConfigureAwait(false);
 
             var matched = all
                 .Where(selector)

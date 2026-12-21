@@ -54,12 +54,34 @@ internal static class TasksTestHost
     /// </summary>
     /// <param name="repositories">The repository registry the use cases ask; one
     /// that forgets every registration when none is given.</param>
-    public static ModuleTasks EntriesFor(ITaskRepository repository, IRepositoryDirectory? repositories = null) =>
+    /// <param name="reads">The read port the queries project through; by default the SQLite one over
+    /// the database <paramref name="repository"/> writes, which is what a host composes.</param>
+    public static ModuleTasks EntriesFor(ITaskRepository repository, IRepositoryDirectory? repositories = null, ITaskReads? reads = null) =>
         new(new ServiceCollection()
             .AddSingleton(repository)
+            .AddSingleton(reads ?? ReadsOver(repository))
             .AddSingleton(repositories ?? new NoRepositoryDirectory())
             .AddTasksModule()
             .BuildServiceProvider());
+
+    /// <summary>The read port over the workspace's database, as every head composes it beside the repository.</summary>
+    public static ITaskReads ReadsFor(WorkspaceSettingsStore store) =>
+        new SqliteTaskReads(() => store.RootDirectory);
+
+    /// <summary>
+    /// The SQLite read port over the database a SQLite repository writes, following its root as it
+    /// moves. A repository of another kind has no database to read, so a test that composes one
+    /// passes its own <see cref="ITaskReads"/>.
+    /// </summary>
+    public static ITaskReads ReadsOver(ITaskRepository repository) =>
+        (repository is SignalledTaskRepository signalled ? signalled.Store : repository) switch
+        {
+            RootedSqliteTaskRepository rooted => new SqliteTaskReads(() => Path.GetDirectoryName(rooted.DatabasePath)!),
+            SqliteTaskRepository sqlite => new SqliteTaskReads(() => Path.GetDirectoryName(sqlite.DatabasePath)!),
+            var other => throw new ArgumentException(
+                $"A {other.GetType().Name} has no database for the queries to read; pass the ITaskReads the test reads through.",
+                nameof(repository)),
+        };
 
     /// <summary>
     /// Tasks' store port over a workspace settings file. The two are

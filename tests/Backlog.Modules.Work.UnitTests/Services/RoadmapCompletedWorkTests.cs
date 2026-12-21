@@ -126,7 +126,8 @@ public class RoadmapCompletedWorkTests
     {
         // Given: site finished work last month.
         using var temp = new TemporaryDirectory("pace-after-archiving");
-        var entries = TasksTestHost.EntriesFor(new InMemoryTaskRepository(), new FixedDirectory(Configured));
+        var store = new InMemoryTaskRepository();
+        var entries = TasksTestHost.EntriesFor(store, new FixedDirectory(Configured), new Backlog.Modules.Work.UnitTests.Tasks.AggregateTaskReads(store));
         var written = await entries.ImportPlanAsync(
             "# Count the ledger\n`task` `repo:JSdotNet/Site` `effort:3` `!done` `completed:2026-09-14`\n" +
             "# Close the year\n`task` `repo:JSdotNet/Site` `effort:5` `!done` `completed:2026-09-21`\n",

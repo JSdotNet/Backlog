@@ -110,6 +110,7 @@ public sealed class StaleWriteRefusalTests
         var services = new ServiceCollection();
         services.AddTasksModule();
         services.AddSingleton<ITaskRepository>(new RefusingStore(store, refusals));
+        services.AddSingleton<ITaskReads>(new AggregateTaskReads(store));
         services.AddSingleton<IRepositoryDirectory>(new FakeRepositoryDirectory("JSdotNet/Backlog"));
 
         var provider = services.BuildServiceProvider();

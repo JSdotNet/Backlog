@@ -221,6 +221,58 @@ public sealed class UseCaseFileTests
         Assert.True(stale.Count == 0, "These exceptions no longer apply; remove them:\n" + string.Join('\n', stale));
     }
 
+    /// <summary>
+    /// A query projects into its response (local ADR 0085 §6): every Tasks query handler reads
+    /// through <see cref="ITaskReads"/>, and none takes a write repository — an interface named
+    /// <c>…Repository</c>, such as <see cref="ITaskRepository"/> — or another query's handler, so
+    /// none can load a <see cref="TaskItem"/>.
+    /// </summary>
+    [Fact]
+    public void No_query_handler_depends_on_a_write_repository()
+    {
+        var queryHandlers = Handlers()
+            .Where(handler => HandlerInterfaces(handler).Any(contract => contract.GetGenericTypeDefinition() == typeof(IQueryHandler<,>)))
+            .ToList();
+
+        Assert.Contains(typeof(ListTasksHandler), queryHandlers);
+        Assert.Contains(typeof(ListDisconnectedSources.Handler), queryHandlers);
+        Assert.True(queryHandlers.Count >= 11, $"Only {queryHandlers.Count} Tasks query handlers found.");
+
+        var offenders = new List<string>();
+        foreach (var handler in queryHandlers)
+        {
+            var parameters = handler.GetConstructors().SelectMany(constructor => constructor.GetParameters()).Select(parameter => parameter.ParameterType).ToList();
+
+            foreach (var parameter in parameters.Where(IsWriteRepository))
+                offenders.Add($"{handler.FullName} takes the write repository {parameter.Name}");
+
+            foreach (var parameter in parameters.Where(type => type.IsGenericType
+                && (type.GetGenericTypeDefinition() == typeof(IQueryHandler<,>) || type.GetGenericTypeDefinition() == typeof(ICommandHandler<,>))))
+                offenders.Add($"{handler.FullName} reads through another use case's handler, {parameter.GenericTypeArguments[0].FullName}");
+
+            if (!parameters.Contains(typeof(ITaskReads)))
+                offenders.Add($"{handler.FullName} does not read through ITaskReads");
+        }
+
+        Assert.True(
+            offenders.Count == 0,
+            "A Tasks query reads the columns it answers through ITaskReads and loads no task:\n" + string.Join('\n', offenders));
+    }
+
+    [Theory]
+    [InlineData(typeof(ITaskRepository), true)]
+    [InlineData(typeof(Backlog.Modules.Work.Tasks.Storage.SqliteTaskRepository), true)]
+    [InlineData(typeof(Backlog.Modules.Work.Tasks.Storage.RootedSqliteTaskRepository), true)]
+    [InlineData(typeof(Backlog.Modules.Work.Plans.IRoadmapPlanRepository), true)]
+    [InlineData(typeof(ITaskReads), false)]
+    [InlineData(typeof(Backlog.Modules.Work.Contracts.Tasks.Services.IRepositoryDirectory), false)]
+    public void A_write_repository_is_an_interface_named_for_one(Type type, bool repository) =>
+        Assert.Equal(repository, IsWriteRepository(type));
+
+    private static bool IsWriteRepository(Type type) =>
+        typeof(ITaskRepository).IsAssignableFrom(type)
+        || (type.IsInterface && type.Name.EndsWith("Repository", StringComparison.Ordinal));
+
     /// <summary>What a handler answers, unwrapped from <c>Result&lt;T&gt;</c>.</summary>
     private static Type Answer(Type result) =>
         result.IsGenericType && result.GetGenericTypeDefinition() == typeof(Result<>) ? result.GenericTypeArguments[0] : result;

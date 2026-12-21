@@ -16,7 +16,12 @@ public static class ListDeletedLinkedSources
     /// </summary>
     public sealed record Query;
 
-    public sealed class Handler(ITaskRepository tasks)
+    /// <summary>One tombstone that names a source, projected by the read port.</summary>
+    /// <param name="SourceRef">The source the deleted task followed.</param>
+    /// <param name="UpdatedAt">When it last changed, which picks a source's spelling.</param>
+    public sealed record Row(SourceRef SourceRef, DateTimeOffset UpdatedAt);
+
+    public sealed class Handler(ITaskReads reads)
         : IQueryHandler<Query, IReadOnlyList<DeletedLinkedSource>>
     {
         public async Task<IReadOnlyList<DeletedLinkedSource>> Handle(
@@ -25,17 +30,16 @@ public static class ListDeletedLinkedSources
         {
             ArgumentNullException.ThrowIfNull(query);
 
-            var deleted = await tasks.ListDeletedAsync(cancellationToken).ConfigureAwait(false);
+            var deleted = await reads.ListDeletedLinkedAsync(cancellationToken).ConfigureAwait(false);
 
             var sources = deleted
-                .Where(task => task.SourceRef is not null)
-                .GroupBy(task => (task.SourceRef!.ConnectorId, task.SourceRef.Target), PairComparer.Instance)
+                .GroupBy(task => (task.SourceRef.ConnectorId, task.SourceRef.Target), PairComparer.Instance)
                 .Select(group => new DeletedLinkedSource(
                     group.Key.ConnectorId,
                     group
                         .OrderByDescending(task => task.UpdatedAt)
-                        .ThenBy(task => task.SourceRef!.Target, StringComparer.Ordinal)
-                        .First().SourceRef!.Target,
+                        .ThenBy(task => task.SourceRef.Target, StringComparer.Ordinal)
+                        .First().SourceRef.Target,
                     group.Count()))
                 .OrderBy(source => source.ConnectorId, StringComparer.Ordinal)
                 .ThenBy(source => source.Target, StringComparer.OrdinalIgnoreCase);

@@ -12,7 +12,7 @@ namespace Backlog.Modules.Work.Tasks;
 
 /// <summary>
 /// <c>list_entries</c>: the backlog entries filed against one repository, in rank order. Every
-/// narrowing happens in memory: <c>ListTasks</c> is the one read, in rank order.
+/// narrowing happens in memory: the read port's list is the one read, in rank order.
 /// </summary>
 public static class ListEntries
 {
@@ -22,9 +22,9 @@ public static class ListEntries
     /// <summary>The entries filed against one repository, in rank order.</summary>
     public sealed record Response(string Repository, string RepositoryAlias, int Count, IReadOnlyList<EntryPayload> Entries);
 
-    /// <param name="list">The backlog in rank order.</param>
+    /// <param name="reads">The backlog in rank order.</param>
     /// <param name="repositories">Resolves an <c>owner/name</c> to a known repository; never registers one (local ADR 0093 §4).</param>
-    public sealed class Handler(IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>> list, IRepositoryDirectory repositories) : IQueryHandler<Query, Response>
+    public sealed class Handler(ITaskReads reads, IRepositoryDirectory repositories) : IQueryHandler<Query, Response>
     {
         public async Task<Response> Handle(Query query, CancellationToken cancellationToken = default)
         {
@@ -32,7 +32,7 @@ public static class ListEntries
 
             var scope = RepositoryScope.Resolve(repositories, query.Repository).ValueOrThrow();
 
-            var all = await list.Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false);
+            var all = await reads.ListAsync(cancellationToken).ConfigureAwait(false);
 
             // RepoIds hold `owner/name` ids and not aliases — the value an entry has
             // stored since the alias became a renameable label — so this matches the

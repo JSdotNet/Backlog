@@ -19,7 +19,15 @@ public static class ListDisconnectedSources
     /// </summary>
     public sealed record Query;
 
-    public sealed class Handler(ITaskRepository tasks, IConnectedTargets targets)
+    /// <summary>One live task as the grouping reads it, projected by the read port.</summary>
+    /// <param name="Id">The task.</param>
+    /// <param name="Status">Its status: a Done or Archived task waits on nothing.</param>
+    /// <param name="SourceRef">The source it follows, or null for local work.</param>
+    /// <param name="UpdatedAt">When it last changed, which picks a source's spelling.</param>
+    /// <param name="DependsOn">The ids it waits on, as the task keeps them.</param>
+    public sealed record Row(Guid Id, EntryStatus Status, SourceRef? SourceRef, DateTimeOffset UpdatedAt, IReadOnlyList<string> DependsOn);
+
+    public sealed class Handler(ITaskReads reads, IConnectedTargets targets)
         : IQueryHandler<Query, IReadOnlyList<DisconnectedSource>>
     {
         public async Task<IReadOnlyList<DisconnectedSource>> Handle(
@@ -30,7 +38,7 @@ public static class ListDisconnectedSources
 
             // Every status, archived and done included: the list read hides only
             // tombstones, and a deleted task is not one the person still has.
-            var live = await tasks.ListAsync(cancellationToken).ConfigureAwait(false);
+            var live = await reads.ListLinkedAsync(cancellationToken).ConfigureAwait(false);
 
             var sources = live
                 .Where(task => task.SourceRef is not null)

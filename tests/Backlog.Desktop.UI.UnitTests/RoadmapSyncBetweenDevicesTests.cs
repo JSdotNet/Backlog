@@ -682,6 +682,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
             var services = new ServiceCollection();
             services.AddSingleton(workspace);
             services.AddSingleton<ITaskRepository>(_ => new RootedSqliteTaskRepository(() => workspace.RootDirectory));
+            services.AddSingleton<ITaskReads>(_ => new SqliteTaskReads(() => workspace.RootDirectory));
             services.AddSingleton(_ => new RootedSqliteRoadmapPlanRepository(() => workspace.RootDirectory));
             services.AddSingleton<IRoadmapPlanRepository>(sp => sp.GetRequiredService<RootedSqliteRoadmapPlanRepository>());
             services.AddSingleton<IRoadmapReplicaStore>(sp => sp.GetRequiredService<RootedSqliteRoadmapPlanRepository>());

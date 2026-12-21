@@ -31,6 +31,7 @@ public sealed class InboxUndoRouteTests : IDisposable
     {
         _provider = new ServiceCollection()
             .AddSingleton<ITaskRepository>(new RootedSqliteTaskRepository(() => _root))
+            .AddSingleton<ITaskReads>(new SqliteTaskReads(() => _root))
             .AddSingleton<IRepositoryDirectory, NoRepositories>()
             .AddTasksModule()
             .BuildServiceProvider();

@@ -113,7 +113,7 @@ public sealed class RestoreDeletedLinkedTasksTests
     // --- Helpers ----------------------------------------------------------------
 
     private async Task<IReadOnlyList<DeletedLinkedSource>> ListAsync() =>
-        await new ListDeletedLinkedSources.Handler(_tasks)
+        await new ListDeletedLinkedSources.Handler(new AggregateTaskReads(_tasks))
             .Handle(new ListDeletedLinkedSources.Query(), TestContext.Current.CancellationToken);
 
     private async Task<Result<RestoreDeletedLinkedTasks.Response>> RestoreAsync(string connectorId, string target) =>
