@@ -1,5 +1,6 @@
 using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Goals.Domain;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Work.Goals.Services;
 
@@ -18,7 +19,7 @@ public abstract class DocumentSaved
 {
     public event Action? Changed;
 
-    public void Raise() => Changed?.Invoke();
+    public void Raise() => UnitOfWork.AfterCommit(() => Changed?.Invoke());
 }
 
 /// <summary>From the aggregate to what a caller receives, and back for an item.</summary>

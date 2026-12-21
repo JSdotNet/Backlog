@@ -25,8 +25,28 @@ public static class SqliteSchema
     /// the connection back — disposing it if any of that fails. The setup runs only
     /// when the file's stamp for this owner is not this build's fingerprint.</summary>
     /// <remarks>The stamp lives in the file, not the process, so a file moved, deleted
-    /// or replaced under a running app has no stamp and is set up again.</remarks>
+    /// or replaced under a running app has no stamp and is set up again. While a
+    /// <see cref="SqliteUnitOfWork"/> over the same file is current, its one connection
+    /// is handed back instead, and disposing it closes nothing (local ADR 0086 §5).</remarks>
     public static async Task<SqliteConnection> OpenAsync(
+        string databasePath,
+        SqliteSchemaDefinition schema,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(schema);
+
+        if (SqliteUnitOfWork.Holding(databasePath) is { } work)
+        {
+            return await work.ConnectionAsync(schema, cancellationToken).ConfigureAwait(false);
+        }
+
+        return await OpenOwnAsync(databasePath, schema, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>As <see cref="OpenAsync"/>, but always a connection of the caller's own, even
+    /// while a unit of work holds the file: for work that cannot run inside a transaction,
+    /// such as a <c>VACUUM</c>, or that runs before any command, such as the bootstrap.</summary>
+    public static async Task<SqliteConnection> OpenOwnAsync(
         string databasePath,
         SqliteSchemaDefinition schema,
         CancellationToken cancellationToken)

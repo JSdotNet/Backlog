@@ -178,6 +178,64 @@ internal sealed class ErrorsDecorator<TCommand> : HandlerStep<TCommand>
         Next(command, cancellationToken);
 }
 
+/// <summary>
+/// Runs an outermost command in one <see cref="UnitOfWork"/>: committed when the handler answers
+/// anything but a <see cref="Failure"/>, rolled back on a failure or an exception. A command sent
+/// inside another's joins that one, and its failure is the outer handler's to answer: its writes commit
+/// with the outer command's unless that one fails too. One marked <see cref="OutsideUnitOfWorkAttribute"/>,
+/// or handled in a host with no <see cref="IUnitOfWorkFactory"/>, begins none.
+/// </summary>
+/// <remarks>Decision: local ADR 0086 §5</remarks>
+internal sealed class UnitOfWorkDecorator<TRequest, TResult>(object inner, IServiceProvider services)
+    : HandlerStep<TRequest, TResult>(inner)
+{
+    private readonly IUnitOfWorkFactory? _factory = services.GetService<IUnitOfWorkFactory>();
+
+    public override async Task<TResult> Handle(TRequest request, CancellationToken cancellationToken = default)
+    {
+        if (!HandlerUnitOfWork.Begins<TRequest>(_factory)) return await Next(request, cancellationToken).ConfigureAwait(false);
+
+        await using var work = _factory!.Begin();
+        var result = await Next(request, cancellationToken).ConfigureAwait(false);
+        if (ResultShape<TResult>.FailureOf(result) is null) await work.CommitAsync(cancellationToken).ConfigureAwait(false);
+
+        return result;
+    }
+}
+
+/// <inheritdoc cref="UnitOfWorkDecorator{TRequest, TResult}"/>
+internal sealed class UnitOfWorkDecorator<TCommand>(object inner, IServiceProvider services)
+    : HandlerStep<TCommand>(inner)
+{
+    private readonly IUnitOfWorkFactory? _factory = services.GetService<IUnitOfWorkFactory>();
+
+    public override async Task Handle(TCommand command, CancellationToken cancellationToken = default)
+    {
+        if (!HandlerUnitOfWork.Begins<TCommand>(_factory))
+        {
+            await Next(command, cancellationToken).ConfigureAwait(false);
+            return;
+        }
+
+        await using var work = _factory!.Begin();
+        await Next(command, cancellationToken).ConfigureAwait(false);
+        await work.CommitAsync(cancellationToken).ConfigureAwait(false);
+    }
+}
+
+/// <summary>The unit-of-work step's one question, shared by both kinds.</summary>
+internal static class HandlerUnitOfWork
+{
+    /// <summary>Whether a <typeparamref name="TRequest"/> handled now begins a unit of work of its own.</summary>
+    public static bool Begins<TRequest>(IUnitOfWorkFactory? factory) =>
+        factory is not null && UnitOfWork.Current is null && !Outside<TRequest>.Is;
+
+    private static class Outside<TRequest>
+    {
+        public static readonly bool Is = typeof(TRequest).IsDefined(typeof(OutsideUnitOfWorkAttribute), inherit: false);
+    }
+}
+
 /// <summary>The validation step's one question, shared by both kinds.</summary>
 internal static class HandlerValidation
 {

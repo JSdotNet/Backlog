@@ -15,6 +15,7 @@ namespace Backlog.Modules.Inbox.Features.ReceiveCapture;
 /// <summary>A capture that arrived with an id of its own — pulled from the
 /// replica, live or tombstoned, or read off a feed by a source monitor —
 /// offered to the inbox.</summary>
+[OutsideUnitOfWork("A capture's attachments are downloaded to disk between its writes.")]
 public sealed record ReceiveCaptureCommand(InboxCaptureDto Capture);
 
 /// <summary>

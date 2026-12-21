@@ -202,11 +202,14 @@ public sealed class SqliteChangeRestore : IChangeRestore
     private async Task MarkUndoneAsync(Guid changeSetId, Guid restoreId, CancellationToken cancellationToken)
     {
         await using var connection = await SqliteJournal.OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
+        await using var joined = await ChangeSetTransaction.BeginUnjournalledAsync(connection, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
+        command.Transaction = joined.Transaction;
         command.CommandText = "UPDATE change_sets SET undone_by = $restore WHERE id = $id;";
         command.Parameters.AddWithValue("$restore", restoreId.ToString());
         command.Parameters.AddWithValue("$id", changeSetId.ToString());
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     // --- Reading ------------------------------------------------------------

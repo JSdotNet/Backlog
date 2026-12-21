@@ -42,7 +42,8 @@ public sealed class SqliteScheduleRegister : IScheduleRegister
         ArgumentNullException.ThrowIfNull(report);
 
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
-        await using var transaction = connection.BeginTransaction(deferred: false);
+        await using var joined = await ChangeSetTransaction.BeginUnjournalledAsync(connection, cancellationToken).ConfigureAwait(false);
+        var transaction = joined.Transaction!;
 
         var held = (await ReadRunsAsync(connection, transaction, null, report.SessionId, cancellationToken).ConfigureAwait(false)).FirstOrDefault();
 
@@ -59,7 +60,7 @@ public sealed class SqliteScheduleRegister : IScheduleRegister
 
         var all = await ReadRunsAsync(connection, transaction, schedule.Id, null, cancellationToken).ConfigureAwait(false);
 
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
 
         return new ScheduleRecord(schedule, all);
     }

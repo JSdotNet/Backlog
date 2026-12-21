@@ -74,7 +74,9 @@ public sealed class SqliteEventSeriesRepository : IEventSeriesRepository, IEvent
 
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
         var now = Stamp(await NextStampAsync(connection, series.Id, cancellationToken).ConfigureAwait(false));
+        await using var joined = await ChangeSetTransaction.BeginUnjournalledAsync(connection, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
+        command.Transaction = joined.Transaction;
 
         // created_at is left out of the update, so the first save's stamp is the one kept.
         command.CommandText =
@@ -91,6 +93,7 @@ public sealed class SqliteEventSeriesRepository : IEventSeriesRepository, IEvent
         command.Parameters.AddWithValue("$document", document);
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<IReadOnlyList<StoredEventSeries>> ListChangedSinceAsync(
@@ -127,7 +130,9 @@ public sealed class SqliteEventSeriesRepository : IEventSeriesRepository, IEvent
         var document = JsonSerializer.Serialize(EventSeriesDocument.From(series), EventSeriesDocument.JsonOptions);
 
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
+        await using var joined = await ChangeSetTransaction.BeginUnjournalledAsync(connection, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
+        command.Transaction = joined.Transaction;
 
         // The latest-write-wins rule in the statement that writes, as for knowledge events.
         command.CommandText =
@@ -145,7 +150,9 @@ public sealed class SqliteEventSeriesRepository : IEventSeriesRepository, IEvent
         command.Parameters.AddWithValue("$stamp", Stamp(updatedAt));
         command.Parameters.AddWithValue("$document", document);
 
-        return await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) > 0;
+        var written = await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
+        return written > 0;
     }
 
     /// <summary>Now, but never at or before the stamp the row already holds, for the reason

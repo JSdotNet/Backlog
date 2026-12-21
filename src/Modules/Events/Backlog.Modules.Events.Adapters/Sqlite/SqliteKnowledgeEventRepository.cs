@@ -4,6 +4,7 @@ using System.Text.Json;
 using Backlog.Infrastructure.Sqlite.Changes;
 using Backlog.Modules.Events;
 using Backlog.Modules.Events.Domain;
+using Backlog.SharedKernel.Handlers;
 
 using Microsoft.Data.Sqlite;
 
@@ -113,6 +114,7 @@ public sealed class SqliteKnowledgeEventRepository : IKnowledgeEventRepository, 
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         await journal.CommitAsync(cancellationToken).ConfigureAwait(false);
+        UnitOfWork.Track("knowledge-event", Key(knowledgeEvent.Id));
     }
 
     /// <summary>

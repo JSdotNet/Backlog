@@ -46,7 +46,7 @@ public sealed class HandlerPipelineTests
     }
 
     [Fact]
-    public void A_command_handler_resolves_inside_tracing_validation_and_errors_in_that_order()
+    public void A_command_handler_resolves_inside_tracing_validation_errors_and_unit_of_work_in_that_order()
     {
         using var services = Compose(handlers => handlers.AddScoped<ICommandHandler<Ping, Result<string>>>(_ => new Answers(ping => ping.Text)));
         using var scope = services.CreateScope();
@@ -130,12 +130,16 @@ public sealed class HandlerPipelineTests
     [Fact]
     public async Task Tracing_names_the_span_after_the_use_case_and_tags_a_failure_with_its_error_ids()
     {
+        // Locked: the listener hears every test's handlers, and the other pipeline tests run beside this one.
         var stopped = new List<Activity>();
         using var listener = new ActivityListener
         {
             ShouldListenTo = source => source.Name == HandlerTelemetry.Name,
             Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
-            ActivityStopped = stopped.Add,
+            ActivityStopped = activity =>
+            {
+                lock (stopped) stopped.Add(activity);
+            },
         };
         ActivitySource.AddActivityListener(listener);
         using var services = Compose(handlers => handlers.AddSingleton<ICommandHandler<Ping, Result<string>>>(new Answers(_ => Refused)));
@@ -143,7 +147,9 @@ public sealed class HandlerPipelineTests
         var result = await services.GetRequiredService<ICommandHandler<Ping, Result<string>>>().Handle(new Ping("secret"), TestContext.Current.CancellationToken);
 
         Assert.NotNull(ResultShape<Result<string>>.FailureOf(result));
-        var span = Assert.Single(stopped, activity => activity.OperationName == nameof(HandlerPipelineTests));
+        Activity[] heard;
+        lock (stopped) heard = [.. stopped];
+        var span = Assert.Single(heard, activity => activity.OperationName == nameof(HandlerPipelineTests));
         Assert.Equal("test.refused", span.GetTagItem(HandlerTelemetry.ErrorIdsTag));
         Assert.Equal(typeof(Ping).Namespace, span.GetTagItem(HandlerTelemetry.ModuleTag));
         Assert.DoesNotContain(span.TagObjects, tag => tag.Value is string text && text.Contains("secret", StringComparison.Ordinal));

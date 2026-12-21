@@ -73,7 +73,8 @@ public sealed class SqliteClaudeApiRequestStore : IClaudeApiRequestStore
 
         // One transaction per batch: an export request is one delivery, and either all
         // of its rows are in or the exporter is told to send it again.
-        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await using var joined = await ChangeSetTransaction.BeginUnjournalledAsync(connection, cancellationToken).ConfigureAwait(false);
+        var transaction = joined.Transaction!;
         await using var command = connection.CreateCommand();
         command.Transaction = transaction;
 
@@ -115,7 +116,7 @@ public sealed class SqliteClaudeApiRequestStore : IClaudeApiRequestStore
             added += await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
 
         return added;
     }

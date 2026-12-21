@@ -10,6 +10,7 @@ namespace Backlog.Modules.Inbox.Features.RetryAttachment;
 
 /// <summary>Fetches one of an item's files again — Retry on a row whose
 /// download failed.</summary>
+[OutsideUnitOfWork("The download runs before the save, and the save keeps a failed download's reason although the command answers the failure.")]
 public sealed record RetryAttachmentCommand(Guid Id, Guid AttachmentId);
 
 /// <summary>

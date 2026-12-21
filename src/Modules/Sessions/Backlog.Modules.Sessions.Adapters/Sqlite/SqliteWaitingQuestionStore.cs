@@ -47,7 +47,8 @@ public sealed class SqliteWaitingQuestionStore : IWaitingQuestionStore
         ArgumentNullException.ThrowIfNull(candidate);
 
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
-        await using var transaction = await BeginAsync(connection, cancellationToken).ConfigureAwait(false);
+        await using var joined = await BeginAsync(connection, cancellationToken).ConfigureAwait(false);
+        var transaction = joined.Transaction!;
 
         if (candidate.ToolUseId is not null)
         {
@@ -60,14 +61,14 @@ public sealed class SqliteWaitingQuestionStore : IWaitingQuestionStore
 
             if (WaitingQuestions.DuplicateOf(candidate, held) is { } registered)
             {
-                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+                await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
 
                 return registered;
             }
         }
 
         await WriteAsync(connection, transaction, candidate, cancellationToken).ConfigureAwait(false);
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
 
         return candidate;
     }
@@ -114,7 +115,8 @@ public sealed class SqliteWaitingQuestionStore : IWaitingQuestionStore
         ArgumentNullException.ThrowIfNull(transition);
 
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
-        await using var transaction = await BeginAsync(connection, cancellationToken).ConfigureAwait(false);
+        await using var joined = await BeginAsync(connection, cancellationToken).ConfigureAwait(false);
+        var transaction = joined.Transaction!;
 
         var held = await ReadAsync(connection, transaction, "WHERE id = $id",
             command => command.Parameters.AddWithValue("$id", id.ToString("D")), cancellationToken).ConfigureAwait(false);
@@ -131,19 +133,15 @@ public sealed class SqliteWaitingQuestionStore : IWaitingQuestionStore
             await WriteAsync(connection, transaction, changed, cancellationToken).ConfigureAwait(false);
         }
 
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
 
         return outcome;
     }
 
-    private static Task<SqliteTransaction> BeginAsync(SqliteConnection connection, CancellationToken cancellationToken)
-    {
-        cancellationToken.ThrowIfCancellationRequested();
-
+    private static Task<ChangeSetTransaction> BeginAsync(SqliteConnection connection, CancellationToken cancellationToken) =>
         // Not deferred: BEGIN IMMEDIATE takes the write lock before the read, so the read a
         // transition decides on cannot be overtaken by another writer.
-        return Task.FromResult(connection.BeginTransaction(deferred: false));
-    }
+        ChangeSetTransaction.BeginUnjournalledAsync(connection, cancellationToken);
 
     private static async Task<IReadOnlyList<WaitingQuestion>> ReadAsync(
         SqliteConnection connection,

@@ -21,13 +21,13 @@ Accepted, 2026-12-20, in plan `backlog-solution-refactor`. A **local** decision:
 inherited ADR 0005 to a client app and keeps the differences it names. Every bare ADR number
 below means the local one.
 
-Built: the store (§1 to §4), the journal (§7 to §13) and the backup (§14). Not built yet:
+Built: the store (§1 to §4), the unit of work (§5 and §8), the journal (§7 to §13) and the backup
+(§14). Not built yet:
 
 | Section | Today | Plan step |
 | --- | --- | --- |
-| §5 | Each repository opens its own connection, and some their own transaction | `r26-unit-of-work` |
+| §5 | A sync pull is no unit of work: each document it applies commits alone, with change signals suppressed, because a pulled capture downloads its attachments inside the page. Seven commands that call out or write files between their writes, or keep a write their failure answers, are marked `[OutsideUnitOfWork]` and commit each write alone | No step yet |
 | §6 | No aggregate raises a domain event, and no outbox exists; change signals, raised by each module after its save (ADR 0085 §8), announce a write | `r11-domain-events` |
-| §8 | `ChangeSetTransaction` covers one write of one repository | `r26-unit-of-work` |
 | §11 | Deleting an inbox item removes its attachment files at once | No step yet |
 
 ## Proposed
@@ -204,6 +204,22 @@ commits it ([ADR 0085 §12](0085-solution-structure-modules-use-case-files-and-c
 - **No remote call and no file write runs inside it.**
 - **A query opens none.** It projects columns into its response through a read port.
 
+**How it is built.** `SqliteUnitOfWork` in `Backlog.Infrastructure.Sqlite` holds one connection to
+`backlog.db` and one transaction. The first store that opens the file while it is current opens the
+connection, and the first write begins the transaction, so the reads and any call before it take no
+write lock. Every store that opens the file through `SqliteSchema.OpenAsync` is handed that
+connection: the stores of Work, Inbox, Events, Notifications and Sessions, the change restore and
+the document journal. A store left on a connection of its own would wait on the unit of work's write
+lock. `TrackedAggregates` records the tasks, inbox items, knowledge events and notifications a
+command wrote.
+
+- **After the commit.** A change signal is queued with `UnitOfWork.AfterCommit` and runs once
+  the commit lands. A write that cannot join, such as a Brain note or `devbook.db`, goes through
+  `UnitOfWork.AfterCommitAsync`, which runs it in order after the commit and tries it three times;
+  no command makes such a write after a database write today. A rollback drops the queue.
+- **Outside, by name.** A command whose handler calls out or writes a file between its writes
+  carries `[OutsideUnitOfWork(reason)]`, and each of its writes commits alone.
+
 ### 6. Domain events
 
 ```meta
@@ -263,8 +279,9 @@ moves a document backwards, so rewinding a stream would never reach another devi
 ```
 
 **One command is one commit, under one change set.** The unit of work of §5 names the current change set
-in `journal_context` inside its transaction and empties it before the commit. A command that runs
-inside an open change set joins it, so a gesture or an agent's run of several commands stays one
+in `journal_context` inside its transaction and empties it before the commit. `ChangeSetTransaction`
+on the unit of work's connection joins that transaction and leaves the commit to it, so a rolled-back
+command leaves no change set. A command that runs inside an open change set joins it, so a gesture or an agent's run of several commands stays one
 change set over several commits.
 
 **The actor and the change set of an MCP write:**
@@ -449,6 +466,7 @@ repository's history holds the earlier ones.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | §5 and §8 built: `SqliteUnitOfWork` holds one connection and one transaction per command, every store opening `backlog.db` joins it, and `ChangeSetTransaction` is its transaction. Change signals run after the commit. The sync pull stays outside, recorded in the Status table. | Plan `backlog-solution-refactor`, entry `r26-unit-of-work` (proposal R26). |
 | 2026-12-21 | Status: §6's change signals are raised by their modules after the save, no longer by a storage adapter, so only `r11-domain-events` is left for §6. | Plan `backlog-solution-refactor`, entry `r6-signals-in-module`. |
 | 2026-12-20 | One record for local persistence, merging ADRs 0003, 0006, 0010, 0064 and 0071. New: one unit of work per command, domain events handled inside it, an outbox only for `[Durable]` handlers, and the change set as the unit of work's transaction. The events and their outbox narrow 0064 §4. | Plan `backlog-solution-refactor`, after the inherited ADRs were imported again on 2026-12-20. |
 | 2026-12-10 | Proposed: the backup copy also leaves out `claude_api_requests`. | The request log was about 80 of the copy's 83.1 MiB. |

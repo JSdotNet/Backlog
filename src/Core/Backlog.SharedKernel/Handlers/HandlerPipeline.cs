@@ -18,15 +18,14 @@ namespace Backlog.SharedKernel.Handlers;
 public static class HandlerPipeline
 {
     /// <summary>
-    /// The command pipeline, outer to inner. The unit-of-work and events steps join after
-    /// <c>Errors</c>, in that order.
+    /// The command pipeline, outer to inner. The events step joins after <c>UnitOfWork</c>.
     /// </summary>
     public static IReadOnlyList<Type> Commands { get; } =
-        [typeof(TracingDecorator<,>), typeof(ValidationDecorator<,>), typeof(ErrorsDecorator<,>)];
+        [typeof(TracingDecorator<,>), typeof(ValidationDecorator<,>), typeof(ErrorsDecorator<,>), typeof(UnitOfWorkDecorator<,>)];
 
     /// <summary>The pipeline of a command that answers nothing, outer to inner; the same steps as <see cref="Commands"/>.</summary>
     public static IReadOnlyList<Type> CommandsWithoutResult { get; } =
-        [typeof(TracingDecorator<>), typeof(ValidationDecorator<>), typeof(ErrorsDecorator<>)];
+        [typeof(TracingDecorator<>), typeof(ValidationDecorator<>), typeof(ErrorsDecorator<>), typeof(UnitOfWorkDecorator<>)];
 
     /// <summary>The query pipeline, outer to inner. A query takes no unit of work and raises no events.</summary>
     public static IReadOnlyList<Type> Queries { get; } =

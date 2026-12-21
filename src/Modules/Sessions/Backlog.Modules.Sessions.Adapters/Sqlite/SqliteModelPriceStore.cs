@@ -59,7 +59,8 @@ public sealed class SqliteModelPriceStore : IModelPriceStore
         ArgumentNullException.ThrowIfNull(table);
 
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
-        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await using var joined = await ChangeSetTransaction.BeginUnjournalledAsync(connection, cancellationToken).ConfigureAwait(false);
+        var transaction = joined.Transaction!;
 
         await using (var clear = connection.CreateCommand())
         {
@@ -94,7 +95,7 @@ public sealed class SqliteModelPriceStore : IModelPriceStore
             await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
 
-        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     private static object Text(decimal? rate) => rate is { } value ? value.ToString(CultureInfo.InvariantCulture) : DBNull.Value;

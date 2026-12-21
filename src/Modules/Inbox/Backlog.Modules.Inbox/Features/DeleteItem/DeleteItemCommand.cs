@@ -6,6 +6,7 @@ namespace Backlog.Modules.Inbox.Features.DeleteItem;
 
 /// <summary>Deletes an item for good — the triage outcome that, unlike
 /// archiving, keeps nothing. The app confirms before it gets here.</summary>
+[OutsideUnitOfWork("The item's attachment folder is removed from disk after its row is deleted.")]
 public sealed record DeleteItemCommand(Guid Id);
 
 /// <summary>

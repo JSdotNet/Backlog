@@ -6,6 +6,7 @@ using Backlog.Modules.Inbox;
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Infrastructure.Sqlite.Changes;
 using Backlog.Modules.Inbox.Domain;
+using Backlog.SharedKernel.Handlers;
 
 using Microsoft.Data.Sqlite;
 
@@ -185,6 +186,7 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
         }
 
         await journal.CommitAsync(cancellationToken).ConfigureAwait(false);
+        UnitOfWork.Track("inbox-item", item.Id.ToString());
         return true;
     }
 
@@ -441,7 +443,9 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
         ArgumentNullException.ThrowIfNull(capture);
 
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
+        await using var joined = await ChangeSetTransaction.BeginUnjournalledAsync(connection, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
+        command.Transaction = joined.Transaction;
         command.CommandText = """
             INSERT INTO inbox_deleted_captures (id, title, captured_at, deleted_at, kind)
             VALUES ($id, $title, $captured_at, $deleted_at, $kind)
@@ -454,16 +458,20 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
         command.Parameters.AddWithValue("$kind", Nullable(capture.Kind));
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task ForgetDeletedCaptureAsync(Guid id, CancellationToken cancellationToken = default)
     {
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
+        await using var joined = await ChangeSetTransaction.BeginUnjournalledAsync(connection, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
+        command.Transaction = joined.Transaction;
         command.CommandText = "DELETE FROM inbox_deleted_captures WHERE id = $id;";
         command.Parameters.AddWithValue("$id", id.ToString());
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<bool> WasDismissedAsync(Guid id, CancellationToken cancellationToken = default)
@@ -564,7 +572,9 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
         ArgumentNullException.ThrowIfNull(list);
 
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
+        await using var joined = await ChangeSetTransaction.BeginUnjournalledAsync(connection, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
+        command.Transaction = joined.Transaction;
         command.CommandText = $"""
             INSERT INTO inbox_lists ({ListColumns})
             VALUES ($id, $name, $group_id, $sort_order, $created_at, $updated_at)
@@ -584,16 +594,20 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
         command.Parameters.AddWithValue("$updated_at", WriteInstant(list.UpdatedAt));
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task DeleteListAsync(Guid id, CancellationToken cancellationToken = default)
     {
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
+        await using var joined = await ChangeSetTransaction.BeginUnjournalledAsync(connection, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
+        command.Transaction = joined.Transaction;
         command.CommandText = "DELETE FROM inbox_lists WHERE id = $id;";
         command.Parameters.AddWithValue("$id", id.ToString());
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task SaveGroupAsync(InboxGroup group, CancellationToken cancellationToken = default)
@@ -601,7 +615,9 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
         ArgumentNullException.ThrowIfNull(group);
 
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
+        await using var joined = await ChangeSetTransaction.BeginUnjournalledAsync(connection, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
+        command.Transaction = joined.Transaction;
         command.CommandText = $"""
             INSERT INTO inbox_groups ({GroupColumns})
             VALUES ($id, $name, $sort_order, $created_at, $updated_at)
@@ -619,16 +635,20 @@ public sealed class SqliteInboxRepository : IInboxItemRepository, IInboxOrganize
         command.Parameters.AddWithValue("$updated_at", WriteInstant(group.UpdatedAt));
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task DeleteGroupAsync(Guid id, CancellationToken cancellationToken = default)
     {
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
+        await using var joined = await ChangeSetTransaction.BeginUnjournalledAsync(connection, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
+        command.Transaction = joined.Transaction;
         command.CommandText = "DELETE FROM inbox_groups WHERE id = $id;";
         command.Parameters.AddWithValue("$id", id.ToString());
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     // --- Schema -------------------------------------------------------------

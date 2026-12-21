@@ -77,14 +77,14 @@ Inherited from the organization's app-defaults ADR 0005 (as of 2026-12-20,
 
 | Today | The decision | Plan step |
 |---|---|---|
-| Each repository opens its own connection, and some their own transaction | One connection and transaction per command | `r26-unit-of-work` |
-| `ChangeSetTransaction` covers one write of one repository | One command, one change set, one commit | `r26-unit-of-work` |
 | No aggregate raises a domain event; change signals such as `GoalSaved`, raised by each module after its save (local ADR 0085 §8), announce a write | Events handled inside the transaction | `r11-domain-events` |
 | No outbox exists for a local reaction that must not be lost | An outbox where a handler is `[Durable]` | `r11-domain-events` |
 | Queries load aggregates and map them | Queries project through a read port | `pilot-tasks-queries-project`, then each `wave3-*` step |
 
 **Gaps no step names:**
 
+- A sync pull is no unit of work, and seven commands marked `[OutsideUnitOfWork]` commit each
+  write alone (local ADR 0086 §5).
 - A caller may leave out the version it read: `expectedUpdatedAt` is optional on the MCP tools.
 - The Inbox, Events and Notifications aggregates have no concurrency token in the local store, and
   the session replica checks no ETag.

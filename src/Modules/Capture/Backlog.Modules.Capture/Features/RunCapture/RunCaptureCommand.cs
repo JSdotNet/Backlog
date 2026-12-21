@@ -13,6 +13,7 @@ namespace Backlog.Modules.Capture.Features.RunCapture;
 /// (local ADR 0100). Null for the Capture button's run, where which sources and
 /// what they point at is the settings port's answer at the moment the run
 /// starts.</param>
+[OutsideUnitOfWork("A run reads each source between the captures it files.")]
 public sealed record RunCaptureCommand(MonitoredSource? Only = null);
 
 /// <summary>

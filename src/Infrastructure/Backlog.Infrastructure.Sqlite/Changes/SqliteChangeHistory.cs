@@ -136,8 +136,9 @@ public static class SqliteChangeHistory
         string? cutoff,
         CancellationToken cancellationToken)
     {
+        // Its own connection even inside a unit of work: VACUUM refuses to run in a transaction.
         await using var connection = await SqliteSchema
-            .OpenAsync(databasePath, SqliteChangeSets.Schema, cancellationToken).ConfigureAwait(false);
+            .OpenOwnAsync(databasePath, SqliteChangeSets.Schema, cancellationToken).ConfigureAwait(false);
         await SqliteJournal.EnsureAsync(connection, cancellationToken).ConfigureAwait(false);
 
         await using var transaction = (SqliteTransaction)await connection

@@ -9,6 +9,7 @@ using Microsoft.Data.Sqlite;
 
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Infrastructure.Sqlite.Changes;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Notifications.Adapters.Sqlite;
 
@@ -78,7 +79,11 @@ public sealed class SqliteNotificationRepository : INotificationRepository
         var document = JsonSerializer.Serialize(NotificationDocument.From(notification), NotificationDocument.JsonOptions);
 
         await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
+
+        // A transaction, so inside a unit of work the save joins the command's (local ADR 0086 §5).
+        await using var transaction = await ChangeSetTransaction.BeginUnjournalledAsync(connection, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
+        command.Transaction = transaction.Transaction;
         command.CommandText =
             """
             INSERT INTO notifications (id, state, awaits_delivery, created_at, updated_at, document)
@@ -98,6 +103,9 @@ public sealed class SqliteNotificationRepository : INotificationRepository
         command.Parameters.AddWithValue("$document", document);
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+
+        UnitOfWork.Track("notification", Key(notification.Id));
     }
 
     private async Task<IReadOnlyList<Notification>> ListAsync(string where, CancellationToken cancellationToken)
