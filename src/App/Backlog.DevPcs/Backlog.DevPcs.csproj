@@ -25,6 +25,9 @@
     <!-- No lock file, as the other heads: the restore graph changes with the runtime
          identifier and the MSIX properties a build passes. -->
     <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+    <!-- Platforms\Windows\Program.cs is the entry point: it hands a second launch, a devpcs://
+         link included, to the instance already running before the XAML framework starts. -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
   </PropertyGroup>
 
   <!-- Release + Windows builds the signed MSIX, identity JSdotNet.DevPcs (local ADR 0103 §8);
