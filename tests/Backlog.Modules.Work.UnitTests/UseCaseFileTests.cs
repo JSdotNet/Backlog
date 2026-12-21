@@ -240,6 +240,14 @@ public sealed class UseCaseFileTests
     /// <summary>As <see cref="TasksSharedAnswers"/>, for Goals.</summary>
     private static readonly IReadOnlyDictionary<Type, string> GoalsSharedAnswers = new Dictionary<Type, string>
     {
+        [typeof(Backlog.Modules.Work.Goals.CreateGoalForAgent.Handler)] = "create_goal answers the GoalPayload every goal tool answers: one wire shape for a goal across the tool surface.",
+        [typeof(Backlog.Modules.Work.Goals.UpdateGoal.Handler)] = "update_goal answers the GoalPayload, as create_goal does.",
+        [typeof(Backlog.Modules.Work.Goals.AttachToGoalForAgent.Handler)] = "attach_to_goal answers the GoalPayload, as create_goal does.",
+        [typeof(Backlog.Modules.Work.Goals.DetachFromGoalForAgent.Handler)] = "detach_from_goal answers the GoalPayload, as create_goal does.",
+        [typeof(Backlog.Modules.Work.Goals.RaiseImpedimentForAgent.Handler)] = "raise_impediment answers the ImpedimentPayload every impediment tool answers: one wire shape for an impediment across the tool surface.",
+        [typeof(Backlog.Modules.Work.Goals.SetImpedimentState.Handler)] = "set_impediment_state answers the ImpedimentPayload, as raise_impediment does.",
+        [typeof(Backlog.Modules.Work.Goals.LinkToImpediment.Handler)] = "link_to_impediment answers the ImpedimentPayload, as raise_impediment does.",
+        [typeof(Backlog.Modules.Work.Goals.UnlinkFromImpediment.Handler)] = "unlink_from_impediment answers the ImpedimentPayload, as raise_impediment does.",
     };
 
     private static IReadOnlyDictionary<Type, string> SharedAnswers(string name) => name switch
@@ -349,6 +357,7 @@ public sealed class UseCaseFileTests
     [InlineData(typeof(Backlog.Modules.Work.Goals.IGoalRepository), true)]
     [InlineData(typeof(Backlog.Modules.Work.Goals.Storage.SqliteGoalRepository), true)]
     [InlineData(typeof(Backlog.Modules.Work.Goals.IImpedimentRepository), true)]
+    [InlineData(typeof(Backlog.Modules.Work.Goals.IGoalReads), false)]
     [InlineData(typeof(ITaskReads), false)]
     [InlineData(typeof(Backlog.Modules.Work.Contracts.Tasks.Services.IRepositoryDirectory), false)]
     public void A_write_repository_is_an_interface_named_for_one(Type type, bool repository) =>

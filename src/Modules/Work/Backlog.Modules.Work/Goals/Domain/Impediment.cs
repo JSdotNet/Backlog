@@ -147,15 +147,18 @@ public sealed class Impediment : AggregateRoot<Guid>
     }
 
     /// <summary>
-    /// Moves to <paramref name="state"/> on <paramref name="on"/>, with
-    /// <paramref name="with"/> as who it is with at that step. Reported and Escalated
-    /// record <paramref name="with"/> as who it was reported to, Being handled as who
-    /// handles it. Refused for a resolved impediment (<c>work.impediment.resolved-stays-resolved</c>),
+    /// Moves to <paramref name="move"/>'s state on <paramref name="today"/>, with its
+    /// <see cref="IMoveImpedimentSpec.With"/> as who it is with at that step. Reported and
+    /// Escalated record that as who it was reported to, Being handled as who handles it.
+    /// Refused for a resolved impediment (<c>work.impediment.resolved-stays-resolved</c>),
     /// for a move the state order does not allow (<c>work.impediment.moves-forward</c>),
     /// and for a day before the last step (<c>work.impediment.every-move-is-recorded</c>).
     /// </summary>
-    public Result MoveTo(ImpedimentState state, DateOnly on, string? with = null)
+    public Result MoveTo(IMoveImpedimentSpec move, DateOnly today)
     {
+        ArgumentNullException.ThrowIfNull(move);
+
+        var (state, on, with) = (move.State, today, move.With);
         if (!ImpedimentRules.ResolvedStaysResolved.Check(State)) return Result.Failure(GoalsErrors.ImpedimentResolved());
 
         var resolving = ImpedimentRules.AnyOpenMayBeResolved.Apply(false, state, static (_, target) => target == ImpedimentState.Resolved);

@@ -1,3 +1,4 @@
+using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.Goals.Domain;
 using Backlog.SharedKernel.Handlers;
 
@@ -6,11 +7,11 @@ namespace Backlog.Modules.Work.Goals.Services;
 /// <summary>
 /// The notice every goal screen re-reads on, raised after the commit: by <see cref="AnnounceGoalChange"/>
 /// for a goal a command changed, and by <see cref="GoalReplication"/> for a copy pulled from another
-/// device. <see cref="Contracts.Goals.Services.IGoals.Changed"/> is held on it. It names no goal and
-/// carries nothing; nothing that must happen hangs on it. A singleton, because the commands run in
-/// scopes of their own.
+/// device. The screens hear it as <see cref="IGoalChangeNotice"/>. It names no goal and carries
+/// nothing; nothing that must happen hangs on it. A singleton, because the commands run in scopes of
+/// their own.
 /// </summary>
-public sealed class GoalChangeNotice
+public sealed class GoalChangeNotice : IGoalChangeNotice
 {
     public event Action? Changed;
 

@@ -1,6 +1,9 @@
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.UI.Goals;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -28,7 +31,9 @@ public static class TasksSurfaceRegistration
         ArgumentNullException.ThrowIfNull(services);
 
         // Scoped, so the container lets go of its Changed subscription with the window.
-        services.TryAddScoped(provider => new PlanImpedimentReader(provider.GetService<IImpediments>()));
+        services.TryAddScoped(provider => new PlanImpedimentReader(
+            provider.GetService<IQueryHandler<ListImpediments.Query, IReadOnlyList<ImpedimentDto>>>(),
+            provider.GetService<IImpedimentChangeNotice>()));
 
         if (services.Any(descriptor => descriptor.ServiceType == typeof(ShellSurface)
                 && descriptor.ImplementationInstance is ShellSurface { Id: TasksSurfaceQuery.SurfaceId }))

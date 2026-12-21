@@ -1,6 +1,7 @@
 using Backlog.Modules.Work.Contracts.Goals;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Goals.Services;
+using Backlog.SharedKernel.Handlers;
 using Backlog.Modules.Work.UI.Roadmap;
 using Backlog.UI.Components.Roadmap;
 
@@ -35,9 +36,10 @@ public class RoadmapBandGoalsTests : RoadmapBandHarness
     private BunitContext GoalsContext()
     {
         var context = Context();
-        context.Services.AddSingleton<IStandUp>(StandUp);
-        context.Services.AddSingleton<IGoals>(Goals);
-        context.Services.AddSingleton<IImpediments>(Impediments);
+        context.Services.AddSingleton<IQueryHandler<ReadStandUp.Query, StandUpDto>>(StandUp);
+        context.Services.AddSingleton<IQueryHandler<ListGoals.Query, IReadOnlyList<ListGoals.Summary>>>(Goals);
+        context.Services.AddSingleton<IGoalChangeNotice>(Goals);
+        context.Services.AddSingleton<IQueryHandler<ListImpediments.Query, IReadOnlyList<ImpedimentDto>>>(Impediments);
         return context;
     }
 
@@ -365,7 +367,7 @@ public class RoadmapBandGoalsTests : RoadmapBandHarness
         context.Services.AddSingleton<ILogger<RoadmapBand>>(log);
         var band = Drawn(context);
 
-        var pending = Assert.IsType<Task<Result<StandUpDto>>>(StandUp.LastRead, exactMatch: false);
+        var pending = Assert.IsType<Task<StandUpDto>>(StandUp.LastRead, exactMatch: false);
 
         // Disposed as the renderer disposes it, then the read is let go.
         var disposing = Record.Exception(band.Instance.Dispose);
@@ -421,29 +423,26 @@ public class RoadmapBandGoalsTests : RoadmapBandHarness
                 : [new(ImpedimentState.New, Day(11, 24), null)],
             holds);
 
-    internal sealed class FakeStandUp : IStandUp
+    internal sealed class FakeStandUp : IQueryHandler<ReadStandUp.Query, StandUpDto>
     {
         public IReadOnlyList<StandUpGoalDto> Goals { get; set; } = [];
 
         /// <summary>Holds every read until set, as a slow stand-up would.</summary>
         public TaskCompletionSource? Hold { get; set; }
 
-        public Task<Result<StandUpDto>> ReadAsync(DateOnly today, IterationLength length, CancellationToken cancellationToken = default) =>
-            ReadAsync(cancellationToken);
-
         /// <summary>Runs once a held read is let go, before it answers.</summary>
         public Action<CancellationToken>? AfterHold { get; set; }
 
         /// <summary>The last read asked for, as the band awaits it.</summary>
-        public Task<Result<StandUpDto>>? LastRead { get; private set; }
+        public Task<StandUpDto>? LastRead { get; private set; }
 
         /// <summary>Whether the last held read was cancelled by the time it was let go.</summary>
         public bool CancelledBeforeRead { get; private set; }
 
-        public Task<Result<StandUpDto>> ReadAsync(CancellationToken cancellationToken = default) =>
+        public Task<StandUpDto> Handle(ReadStandUp.Query query, CancellationToken cancellationToken = default) =>
             LastRead = ReadHeldAsync(cancellationToken);
 
-        private async Task<Result<StandUpDto>> ReadHeldAsync(CancellationToken cancellationToken)
+        private async Task<StandUpDto> ReadHeldAsync(CancellationToken cancellationToken)
         {
             if (Hold is not { } hold) return Read();
 
@@ -453,14 +452,15 @@ public class RoadmapBandGoalsTests : RoadmapBandHarness
             return Read();
         }
 
-        private Result<StandUpDto> Read() =>
-            Result.Success(new StandUpDto(
+        private StandUpDto Read() =>
+            new(
                 new IterationWindowDto(IterationLength.Week, Day(11, 23), Day(11, 27)),
                 new IterationWindowDto(IterationLength.Week, Day(11, 30), Day(12, 4)),
-                Goals, [], [], 0, null, [], 0));
+                Goals, [], [], 0, null, [], 0);
     }
 
-    internal sealed class FakeGoals : IGoals
+    /// <summary>The goals list and the goal notice, as the band reads and hears them.</summary>
+    internal sealed class FakeGoals : IQueryHandler<ListGoals.Query, IReadOnlyList<ListGoals.Summary>>, IGoalChangeNotice
     {
         public event Action? Changed;
 
@@ -468,49 +468,15 @@ public class RoadmapBandGoalsTests : RoadmapBandHarness
 
         public void RaiseChanged() => Changed?.Invoke();
 
-        public Task<Result<IReadOnlyList<GoalSummaryDto>>> ListAsync(DateOnly? windowStart = null, DateOnly? windowEnd = null, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Result.Success<IReadOnlyList<GoalSummaryDto>>([.. Stored.Select(goal => new GoalSummaryDto(goal, Progress(0, 0)))]));
-
-        public Task<Result<GoalDto>> GetAsync(Guid goalId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<GoalDto?>> FindGoalOfAsync(GoalItemDto item, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<GoalDto>> CreateAsync(SetGoalRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<GoalDto>> EditAsync(Guid goalId, SetGoalRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result> DeleteAsync(Guid goalId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result> MoveAsync(Guid goalId, int toIndex, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<GoalDto>> AttachAsync(Guid goalId, GoalItemDto item, bool moveFromOtherGoal = false, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<GoalDto>> DetachAsync(Guid goalId, GoalItemDto item, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ListGoals.Summary>> Handle(ListGoals.Query query, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<ListGoals.Summary>>([.. Stored.Select(goal => new ListGoals.Summary(goal, Progress(0, 0)))]);
     }
 
-    internal sealed class FakeImpediments : IImpediments
+    internal sealed class FakeImpediments : IQueryHandler<ListImpediments.Query, IReadOnlyList<ImpedimentDto>>
     {
-#pragma warning disable CS0067 // Raised by the real port only; the band's subscription is what is under test elsewhere.
-        public event Action? Changed;
-#pragma warning restore CS0067
-
         public IReadOnlyList<ImpedimentDto> Listed { get; set; } = [];
 
-        public Task<Result<IReadOnlyList<ImpedimentDto>>> ListAsync(DateOnly? resolvedFrom = null, DateOnly? resolvedTo = null, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Result.Success(Listed));
-
-        public Task<Result<ImpedimentDto>> GetAsync(Guid impedimentId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<ImpedimentDto>> RaiseAsync(RaiseImpedimentRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<ImpedimentDto>> MoveAsync(Guid impedimentId, ImpedimentState state, string? with = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<ImpedimentDto>> SetCheckAgainAsync(Guid impedimentId, DateOnly? checkAgain, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<ImpedimentDto>> EditNoteAsync(Guid impedimentId, string? note, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<ImpedimentDto>> HoldBackAsync(Guid impedimentId, HeldBackItemDto item, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<ImpedimentDto>> ReleaseAsync(Guid impedimentId, HeldBackItemDto item, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ImpedimentDto>> Handle(ListImpediments.Query query, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Listed);
     }
 }

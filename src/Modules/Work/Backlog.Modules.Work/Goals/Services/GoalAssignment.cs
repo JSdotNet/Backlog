@@ -1,4 +1,5 @@
 using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Goals.Domain;
 using JSdotNet.Domain.Rules;
 
@@ -28,6 +29,25 @@ public static class GoalAssignment
         ArgumentNullException.ThrowIfNull(item);
 
         return all.FirstOrDefault(goal => goal.Holds(item));
+    }
+
+    /// <summary>The goal among <paramref name="all"/>, as a reader receives them, that holds
+    /// <paramref name="item"/>, or null — by kind and identity, as <see cref="Goal.Holds"/> tells
+    /// it, so a query answers it without loading a goal.</summary>
+    public static GoalDto? HolderOf(IEnumerable<GoalDto> all, GoalAttachment item)
+    {
+        ArgumentNullException.ThrowIfNull(all);
+        ArgumentNullException.ThrowIfNull(item);
+
+        return all.FirstOrDefault(goal => goal.Attachments.Any(attachment => AttachmentOf(attachment.Item, attachment.AttachedOn) is Ok<GoalAttachment>(var held) && held.Equals(item)));
+    }
+
+    /// <summary>The attachment a caller's item names, attached on <paramref name="attachedOn"/>,
+    /// or why it names none.</summary>
+    public static Result<GoalAttachment> AttachmentOf(GoalItemDto? item, DateOnly attachedOn)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return GoalAttachment.Of(item.Kind, item.PlanTag, item.TaskId, item.Repository, item.Number, attachedOn);
     }
 
     /// <summary>

@@ -24,6 +24,8 @@ using Backlog.Modules.Work.Plans.Storage;
 using Backlog.Modules.Work.Storage;
 using Backlog.Modules.Work.Tasks.Storage;
 
+using Backlog.Tests;
+
 namespace Backlog.Modules.Sync.Api.UnitTests;
 
 /// <summary>
@@ -100,9 +102,9 @@ public sealed class PhoneGoalsEndToEndTests : IDisposable
     public async Task The_phone_reads_goals_impediments_pull_request_status_and_the_stand_up_without_github()
     {
         await using var devices = await PairedAsync();
-        var goal = await devices.Desktop.Goals(goals => goals.CreateAsync(new SetGoalRequest("Merge without opening GitHub", null, Due), Cancellation));
+        var goal = await devices.Desktop.Goals(goals => goals.CreateAsync(new GoalFields("Merge without opening GitHub", null, Due), Cancellation));
         await devices.Desktop.Goals(goals => goals.AttachAsync(goal.Id, GoalItemDto.ForPullRequest("JSdotNet/Backlog", 1364), cancellationToken: Cancellation));
-        var impediment = await devices.Desktop.Impediments(impediments => impediments.RaiseAsync(new RaiseImpedimentRequest("Bank sample files missing"), Cancellation));
+        var impediment = await devices.Desktop.Impediments(impediments => impediments.RaiseAsync(new ImpedimentFields("Bank sample files missing"), Cancellation));
         Assert.IsType<Ok<TaskSyncSummary>>((await devices.Desktop.SyncAsync()).Value);
 
         await devices.Phone.PullAsync(Cancellation);
@@ -131,7 +133,7 @@ public sealed class PhoneGoalsEndToEndTests : IDisposable
     public async Task An_impediment_edited_on_the_phone_changes_on_the_desktop_and_comes_back_to_the_phone()
     {
         await using var devices = await PairedAsync();
-        var impediment = await devices.Desktop.Impediments(impediments => impediments.RaiseAsync(new RaiseImpedimentRequest("Bank sample files missing"), Cancellation));
+        var impediment = await devices.Desktop.Impediments(impediments => impediments.RaiseAsync(new ImpedimentFields("Bank sample files missing"), Cancellation));
         Assert.IsType<Ok<TaskSyncSummary>>((await devices.Desktop.SyncAsync()).Value);
         await devices.Phone.PullAsync(Cancellation);
         await Task.Delay(20, Cancellation);
@@ -223,7 +225,7 @@ public sealed class PhoneGoalsEndToEndTests : IDisposable
     public async Task An_impediment_edit_an_older_phone_wrote_is_applied_on_the_desktop_and_retired()
     {
         await using var devices = await PairedAsync();
-        var impediment = await devices.Desktop.Impediments(impediments => impediments.RaiseAsync(new RaiseImpedimentRequest("Bank sample files missing"), Cancellation));
+        var impediment = await devices.Desktop.Impediments(impediments => impediments.RaiseAsync(new ImpedimentFields("Bank sample files missing"), Cancellation));
         Assert.IsType<Ok<TaskSyncSummary>>((await devices.Desktop.SyncAsync()).Value);
         await Task.Delay(20, Cancellation);
 
@@ -252,7 +254,7 @@ public sealed class PhoneGoalsEndToEndTests : IDisposable
     public async Task Two_moves_with_a_phone_restart_between_them_are_both_applied_on_the_desktop()
     {
         await using var devices = await PairedAsync();
-        var impediment = await devices.Desktop.Impediments(impediments => impediments.RaiseAsync(new RaiseImpedimentRequest("Bank sample files missing"), Cancellation));
+        var impediment = await devices.Desktop.Impediments(impediments => impediments.RaiseAsync(new ImpedimentFields("Bank sample files missing"), Cancellation));
         Assert.IsType<Ok<TaskSyncSummary>>((await devices.Desktop.SyncAsync()).Value);
         await devices.Phone.PullAsync(Cancellation);
         await Task.Delay(20, Cancellation);
@@ -359,16 +361,16 @@ public sealed class PhoneGoalsEndToEndTests : IDisposable
 
         private TaskSyncSession Session { get; }
 
-        public async Task<T> Goals<T>(Func<IGoals, Task<Result<T>>> use)
+        public async Task<T> Goals<T>(Func<GoalCalls, Task<Result<T>>> use)
         {
             using var scope = _provider.CreateScope();
-            return Assert.IsType<Ok<T>>((await use(scope.ServiceProvider.GetRequiredService<IGoals>())).Value).Value;
+            return Assert.IsType<Ok<T>>((await use(new GoalCalls(scope.ServiceProvider))).Value).Value;
         }
 
-        public async Task<T> Impediments<T>(Func<IImpediments, Task<Result<T>>> use)
+        public async Task<T> Impediments<T>(Func<ImpedimentCalls, Task<Result<T>>> use)
         {
             using var scope = _provider.CreateScope();
-            return Assert.IsType<Ok<T>>((await use(scope.ServiceProvider.GetRequiredService<IImpediments>())).Value).Value;
+            return Assert.IsType<Ok<T>>((await use(new ImpedimentCalls(scope.ServiceProvider))).Value).Value;
         }
 
         public Task<Result<TaskSyncSummary>> SyncAsync() => Session.SyncAsync(Cancellation);

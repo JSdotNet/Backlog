@@ -15,7 +15,8 @@ public static class GoalsSqliteRegistration
     /// <summary>
     /// Registers the goals and the impediments, each a singleton rooted at
     /// <paramref name="rootDirectory"/> whose one instance answers both the module's port
-    /// and the replica port — the row is also the document that travels — their tables'
+    /// and the replica port — the row is also the document that travels — beside it the read
+    /// port the queries project through, over the same root (local ADR 0085 §6), their tables'
     /// bootstrap, and the journalled kinds the change journal restores them through.
     /// <para>
     /// The retired progress_series table stays in the file unread: local ADR 0086 §4 adds and
@@ -36,11 +37,13 @@ public static class GoalsSqliteRegistration
             new RootedSqliteGoalRepository(() => rootDirectory(sp), sp.GetService<TimeProvider>()));
         services.AddSingleton<IGoalRepository>(sp => sp.GetRequiredService<RootedSqliteGoalRepository>());
         services.AddSingleton<IGoalReplicaStore>(sp => sp.GetRequiredService<RootedSqliteGoalRepository>());
+        services.AddSingleton<IGoalReads>(sp => new SqliteGoalReads(() => rootDirectory(sp)));
 
         services.AddSingleton(sp =>
             new RootedSqliteImpedimentRepository(() => rootDirectory(sp), sp.GetService<TimeProvider>()));
         services.AddSingleton<IImpedimentRepository>(sp => sp.GetRequiredService<RootedSqliteImpedimentRepository>());
         services.AddSingleton<IImpedimentReplicaStore>(sp => sp.GetRequiredService<RootedSqliteImpedimentRepository>());
+        services.AddSingleton<IImpedimentReads>(sp => new SqliteImpedimentReads(() => rootDirectory(sp)));
 
         services.AddSingleton(GoalJournalledKind);
         services.AddSingleton(ImpedimentJournalledKind);

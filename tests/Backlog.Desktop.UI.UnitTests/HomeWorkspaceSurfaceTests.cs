@@ -2685,9 +2685,9 @@ public sealed class HomeWorkspaceSurfaceTests
             seed: InProgressEntryText,
             configureServices: services =>
             {
-                services.AddSingleton<Backlog.Modules.Work.Contracts.Goals.Services.IStandUp>(new GoalsHostTests.FakeStandUp());
-                services.AddSingleton<Backlog.Modules.Work.Contracts.Goals.Services.IGoals>(new GoalsHostTests.FakeGoals());
-                services.AddSingleton<Backlog.Modules.Work.Contracts.Goals.Services.IImpediments>(new GoalsHostTests.FakeImpediments());
+                services.AddSingleton<Backlog.SharedKernel.Handlers.IQueryHandler<Backlog.Modules.Work.Contracts.Goals.ReadStandUp.Query, Backlog.Modules.Work.Contracts.Goals.DataTransferObjects.StandUpDto>>(new GoalsHostTests.FakeStandUp());
+                new GoalsHostTests.FakeGoals().AddTo(services);
+                new GoalsHostTests.FakeImpediments().AddTo(services);
                 services.AddSingleton<Backlog.Modules.Work.Contracts.Goals.Services.IIterationSettings>(new GoalsHostTests.FakeIterationSettings());
                 services.AddSingleton<Backlog.Modules.Work.Contracts.Goals.Services.IGoalPullRequestReader>(new GoalsHostTests.FakePullRequests());
             });

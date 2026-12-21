@@ -36,7 +36,9 @@ public sealed class PhoneGoalsTests : IDisposable
         var services = new ServiceCollection();
         services.AddSingleton<TimeProvider>(_time);
         services.AddSingleton<IGoalRepository>(_goals);
+        services.AddSingleton<IGoalReads>(sp => new AggregateGoalReads(sp.GetRequiredService<IGoalRepository>()));
         services.AddSingleton<IImpedimentRepository>(_impediments);
+        services.AddSingleton<IImpedimentReads>(sp => new AggregateImpedimentReads(sp.GetRequiredService<IImpedimentRepository>()));
         services.AddSingleton<GoalTasks>(_tasks);
         services.AddSingleton<IGoalPullRequestReader>(_pulls);
         services.AddGoalsModule();
@@ -120,7 +122,7 @@ public sealed class PhoneGoalsTests : IDisposable
         open.HoldBack(Assert.IsType<Ok<HeldBackItem>>(HeldBackItem.ForPullRequest("acme/legacy-billing", 77).Value).Value);
         var resolved = MakeImpediment.Raised("Old blocker");
         resolved.HoldBack(Assert.IsType<Ok<HeldBackItem>>(HeldBackItem.ForPullRequest("acme/invoicing", 9).Value).Value);
-        Assert.IsType<Ok>(resolved.MoveTo(ImpedimentState.Resolved, MakeImpediment.Thu15).Value);
+        Assert.IsType<Ok>(resolved.MoveTo(Moves.To(ImpedimentState.Resolved), MakeImpediment.Thu15).Value);
         await _impediments.SaveAsync(open, Cancellation);
         await _impediments.SaveAsync(resolved, Cancellation);
         _pulls.Known.Add(new GoalPullRequestDto("acme/invoicing", "1344", LinkedPullRequestState.Closed, null, null, new GoalPullRequestApprovalsDto(0, null)));

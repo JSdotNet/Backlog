@@ -13,69 +13,73 @@ namespace Backlog.Modules.Work.Goals.Mcp;
 public static class GoalsMcpTools
 {
     /// <summary>The notice a goal write raises.</summary>
-    public const string GoalChanges = "IGoals.Changed, held on GoalChangeNotice, raised for GoalChanged: the Goals view and goal attachments";
+    public const string GoalChanges = "IGoalChangeNotice, held on GoalChangeNotice, raised for GoalChanged: the Goals view and goal attachments";
 
     /// <summary>The notice an impediment write raises.</summary>
-    public const string ImpedimentChanges = "IImpediments.Changed, held on ImpedimentSaved: the Goals view and the stand-up's impediments";
+    public const string ImpedimentChanges = "IImpedimentChangeNotice, held on ImpedimentSaved: the Goals view and the stand-up's impediments";
 
     /// <summary>
     /// The impediment tools beside <c>set_blocked</c> — raise, move, and link and unlink what
-    /// an impediment holds back: Work's, beside its tasks, so their own group (local ADR 0097 §5, ADR 0097 §12).
+    /// an impediment holds back: Work's, beside its tasks, so their own groups, one per use case
+    /// (local ADR 0097 §5, ADR 0097 §12, local ADR 0085 §8).
     /// </summary>
-    public static McpToolGroup Impediments { get; } = new(
-        FeatureKey: null,
-        typeof(ImpedimentTools),
-        [ImpedimentTools.RaiseImpediment, ImpedimentTools.SetImpedimentState, ImpedimentTools.LinkToImpediment, ImpedimentTools.UnlinkFromImpediment]);
+    public static IReadOnlyList<McpToolGroup> Impediments { get; } =
+    [
+        Group(typeof(RaiseImpedimentForAgent.Tool), RaiseImpedimentForAgent.Tool.Name),
+        Group(typeof(SetImpedimentState.Tool), SetImpedimentState.Tool.Name),
+        Group(typeof(LinkToImpediment.Tool), LinkToImpediment.Tool.Name),
+        Group(typeof(UnlinkFromImpediment.Tool), UnlinkFromImpediment.Tool.Name),
+    ];
 
     /// <summary>
     /// The goal tools: read the goals and the iterations they are read over, set, edit and
     /// delete one, attach and detach its work. Beside <see cref="Impediments"/> rather than in
-    /// it: a goal and an impediment are two things a model is told about.
+    /// them: a goal and an impediment are two things a model is told about.
     /// </summary>
-    public static McpToolGroup Goals { get; } = new(
-        FeatureKey: null,
-        typeof(GoalTools),
-        [
-            GoalTools.ListGoals,
-            GoalTools.ReadIterations,
-            GoalTools.CreateGoal,
-            GoalTools.UpdateGoal,
-            GoalTools.AttachToGoal,
-            GoalTools.DetachFromGoal,
-            GoalTools.DeleteGoal
-        ]);
+    public static IReadOnlyList<McpToolGroup> Goals { get; } =
+    [
+        Group(typeof(ListGoalsForAgent.Tool), ListGoalsForAgent.Tool.Name),
+        Group(typeof(ReadIterations.Tool), ReadIterations.Tool.Name),
+        Group(typeof(CreateGoalForAgent.Tool), CreateGoalForAgent.Tool.Name),
+        Group(typeof(UpdateGoal.Tool), UpdateGoal.Tool.Name),
+        Group(typeof(AttachToGoalForAgent.Tool), AttachToGoalForAgent.Tool.Name),
+        Group(typeof(DetachFromGoalForAgent.Tool), DetachFromGoalForAgent.Tool.Name),
+        Group(typeof(DeleteGoalForAgent.Tool), DeleteGoalForAgent.Tool.Name),
+    ];
 
     /// <summary>The goal groups, scopes and notices.</summary>
     public static McpToolSet Tools { get; } = new(
-        [Impediments, Goals],
+        [.. Impediments, .. Goals],
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            [GoalTools.ListGoals] = McpScopes.WorkRead,
-            [GoalTools.ReadIterations] = McpScopes.WorkRead,
+            [ListGoalsForAgent.Tool.Name] = McpScopes.WorkRead,
+            [ReadIterations.Tool.Name] = McpScopes.WorkRead,
 
-            [GoalTools.CreateGoal] = McpScopes.WorkWrite,
-            [GoalTools.UpdateGoal] = McpScopes.WorkWrite,
-            [GoalTools.AttachToGoal] = McpScopes.WorkWrite,
-            [GoalTools.DetachFromGoal] = McpScopes.WorkWrite,
-            [ImpedimentTools.RaiseImpediment] = McpScopes.WorkWrite,
-            [ImpedimentTools.SetImpedimentState] = McpScopes.WorkWrite,
-            [ImpedimentTools.LinkToImpediment] = McpScopes.WorkWrite,
-            [ImpedimentTools.UnlinkFromImpediment] = McpScopes.WorkWrite,
+            [CreateGoalForAgent.Tool.Name] = McpScopes.WorkWrite,
+            [UpdateGoal.Tool.Name] = McpScopes.WorkWrite,
+            [AttachToGoalForAgent.Tool.Name] = McpScopes.WorkWrite,
+            [DetachFromGoalForAgent.Tool.Name] = McpScopes.WorkWrite,
+            [RaiseImpedimentForAgent.Tool.Name] = McpScopes.WorkWrite,
+            [SetImpedimentState.Tool.Name] = McpScopes.WorkWrite,
+            [LinkToImpediment.Tool.Name] = McpScopes.WorkWrite,
+            [UnlinkFromImpediment.Tool.Name] = McpScopes.WorkWrite,
 
             // Deleting a goal is hard to undo: Windows Hello asks the person (local ADR 0093 §17).
-            [GoalTools.DeleteGoal] = McpScopes.WorkAdmin,
+            [DeleteGoalForAgent.Tool.Name] = McpScopes.WorkAdmin,
         },
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            [GoalTools.CreateGoal] = GoalChanges,
-            [GoalTools.UpdateGoal] = GoalChanges,
-            [GoalTools.AttachToGoal] = GoalChanges,
-            [GoalTools.DetachFromGoal] = GoalChanges,
-            [GoalTools.DeleteGoal] = GoalChanges,
+            [CreateGoalForAgent.Tool.Name] = GoalChanges,
+            [UpdateGoal.Tool.Name] = GoalChanges,
+            [AttachToGoalForAgent.Tool.Name] = GoalChanges,
+            [DetachFromGoalForAgent.Tool.Name] = GoalChanges,
+            [DeleteGoalForAgent.Tool.Name] = GoalChanges,
 
-            [ImpedimentTools.RaiseImpediment] = ImpedimentChanges,
-            [ImpedimentTools.SetImpedimentState] = ImpedimentChanges,
-            [ImpedimentTools.LinkToImpediment] = ImpedimentChanges,
-            [ImpedimentTools.UnlinkFromImpediment] = ImpedimentChanges,
+            [RaiseImpedimentForAgent.Tool.Name] = ImpedimentChanges,
+            [SetImpedimentState.Tool.Name] = ImpedimentChanges,
+            [LinkToImpediment.Tool.Name] = ImpedimentChanges,
+            [UnlinkFromImpediment.Tool.Name] = ImpedimentChanges,
         });
+
+    private static McpToolGroup Group(Type tool, string name) => new(FeatureKey: null, tool, [name]);
 }

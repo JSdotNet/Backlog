@@ -35,6 +35,7 @@
 @implements IDisposable
 @using global::Backlog.SharedKernel
 @using global::Backlog.SharedKernel.Changes
+@using global::Backlog.SharedKernel.Handlers
 @using Microsoft.Extensions.Logging
 @inject IRoadmapPlanning Planning
 @inject IRoadmapItemRollup Rollups
@@ -469,12 +470,14 @@
         // The Goals band (local ADR 0097 §11), read in process from Work's own goals,
         // stand-up and impediments. Each resolved optionally: a host that composes none
         // draws no band and marks no bar.
-        _standUp = Services.GetService(typeof(IStandUp)) as IStandUp;
-        _goals = Services.GetService(typeof(IGoals)) as IGoals;
-        _impediments = Services.GetService(typeof(IImpediments)) as IImpediments;
+        _standUp = Services.GetService(typeof(IQueryHandler<ReadStandUp.Query, StandUpDto>)) as IQueryHandler<ReadStandUp.Query, StandUpDto>;
+        _goals = Services.GetService(typeof(IQueryHandler<ListGoals.Query, IReadOnlyList<ListGoals.Summary>>)) as IQueryHandler<ListGoals.Query, IReadOnlyList<ListGoals.Summary>>;
+        _impediments = Services.GetService(typeof(IQueryHandler<ListImpediments.Query, IReadOnlyList<ImpedimentDto>>)) as IQueryHandler<ListImpediments.Query, IReadOnlyList<ImpedimentDto>>;
         _iterations = Services.GetService(typeof(IIterationSettings)) as IIterationSettings;
-        if (_goals is not null) _goals.Changed += OnGoalsChanged;
-        if (_impediments is not null) _impediments.Changed += OnGoalsChanged;
+        _goalsChanged = _goals is null ? null : Services.GetService(typeof(IGoalChangeNotice)) as IGoalChangeNotice;
+        _impedimentsChanged = _impediments is null ? null : Services.GetService(typeof(IImpedimentChangeNotice)) as IImpedimentChangeNotice;
+        if (_goalsChanged is not null) _goalsChanged.Changed += OnGoalsChanged;
+        if (_impedimentsChanged is not null) _impedimentsChanged.Changed += OnGoalsChanged;
         if (_iterations is not null) _iterations.Changed += OnGoalsChanged;
 
         // Opening the roadmap is one of the two moments the keep-up projection stores
@@ -631,9 +634,11 @@
 
     // --- The Goals band (local ADR 0097 §11) ---------------------------------
 
-    private IStandUp? _standUp;
-    private IGoals? _goals;
-    private IImpediments? _impediments;
+    private IQueryHandler<ReadStandUp.Query, StandUpDto>? _standUp;
+    private IQueryHandler<ListGoals.Query, IReadOnlyList<ListGoals.Summary>>? _goals;
+    private IQueryHandler<ListImpediments.Query, IReadOnlyList<ImpedimentDto>>? _impediments;
+    private IGoalChangeNotice? _goalsChanged;
+    private IImpedimentChangeNotice? _impedimentsChanged;
     private IIterationSettings? _iterations;
 
     /// <summary>What the Goals band was last drawn from; empty until read, and for good
@@ -668,20 +673,14 @@
 
         try
         {
-            if (await _standUp.ReadAsync(lifetime) is not Ok<StandUpDto>(var standUp)) return;
+            var standUp = await _standUp.Handle(new ReadStandUp.Query(), lifetime);
 
-            // A refused list keeps what the last reading held, so a goal never redraws as
-            // holding nothing because one read failed.
             IReadOnlyList<GoalDto> goals = _goals is null
                 ? []
-                : await _goals.ListAsync(cancellationToken: lifetime) is Ok<IReadOnlyList<GoalSummaryDto>>(var listed)
-                    ? [.. listed.Select(summary => summary.Goal)]
-                    : _goalsReading.Attachments;
+                : [.. (await _goals.Handle(new ListGoals.Query(), lifetime)).Select(summary => summary.Goal)];
             IReadOnlyList<ImpedimentDto> impediments = _impediments is null
                 ? []
-                : await _impediments.ListAsync(cancellationToken: lifetime) is Ok<IReadOnlyList<ImpedimentDto>>(var open)
-                    ? open
-                    : _goalsReading.Impediments;
+                : await _impediments.Handle(new ListImpediments.Query(), lifetime);
 
             if (reading != _goalsReadings || lifetime.IsCancellationRequested) return;
             _goalsReading = new RoadmapGoalsReading(standUp.Goals, goals, impediments);
@@ -719,8 +718,8 @@
         if (_showArchived is not null) _showArchived.Changed -= OnShowArchivedChanged;
         _planSessions.Changed -= OnPlanSessionsChanged;
         _planSessions.Dispose();
-        if (_goals is not null) _goals.Changed -= OnGoalsChanged;
-        if (_impediments is not null) _impediments.Changed -= OnGoalsChanged;
+        if (_goalsChanged is not null) _goalsChanged.Changed -= OnGoalsChanged;
+        if (_impedimentsChanged is not null) _impedimentsChanged.Changed -= OnGoalsChanged;
         if (_iterations is not null) _iterations.Changed -= OnGoalsChanged;
         _goalsLifetime.Cancel();
     }

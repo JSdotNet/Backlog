@@ -4,19 +4,20 @@ using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
-using Backlog.SharedKernel.Handlers;
+using Backlog.Modules.Work.Tasks;
 
 namespace Backlog.Modules.Work.Goals.Services;
 
 /// <summary>
-/// The tasks goals and the stand-up name, read in process from Work's own task port, with
-/// the aliases their repository ids are known by. Reads and never writes (local ADR 0097 §1).
+/// The tasks goals and the stand-up name, read in process through Tasks' read port
+/// <see cref="ITaskReads"/>, the one <c>ListTasks</c> answers through, with the aliases their
+/// repository ids are known by. Reads and never writes (local ADR 0097 §1, local ADR 0085 §6).
 /// </summary>
 /// <remarks>
-/// Both ports are resolved per call because they are scoped; a host that composes no task
-/// port reads no tasks. <see cref="ReadAsync"/> is virtual so tests can hand in fixed tasks.
+/// Both ports are resolved per call, so a host that composes no task store reads no tasks.
+/// <see cref="ReadAsync"/> is virtual so tests can hand in fixed tasks.
 /// </remarks>
-public class GoalTasks(Func<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>?> tasks, Func<IRepositoryDirectory?> repositories)
+public class GoalTasks(Func<ITaskReads?> tasks, Func<IRepositoryDirectory?> repositories)
 {
     /// <summary>A read with no task port behind it, for a test double to override.</summary>
     protected GoalTasks() : this(() => null, () => null)
@@ -30,9 +31,9 @@ public class GoalTasks(Func<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskVie
 
         // A cancelled read resolves nothing: its caller may be gone, and the scope with it.
         cancellationToken.ThrowIfCancellationRequested();
-        if (tasks() is not { } items) return [];
+        if (tasks() is not { } reads) return [];
 
-        var backlog = await items.Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false);
+        var backlog = await reads.ListAsync(cancellationToken).ConfigureAwait(false);
         return Select(backlog, query, repositories()?.Repositories ?? []);
     }
 

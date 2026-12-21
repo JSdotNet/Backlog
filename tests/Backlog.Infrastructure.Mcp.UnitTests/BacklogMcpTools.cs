@@ -57,9 +57,9 @@ internal static class BacklogMcpTools
 
     public static McpToolGroup Digest => SessionsMcpTools.Digest;
 
-    public static McpToolGroup Impediments => GoalsMcpTools.Impediments;
+    public static IReadOnlyList<McpToolGroup> Impediments => GoalsMcpTools.Impediments;
 
-    public static McpToolGroup Goals => GoalsMcpTools.Goals;
+    public static IReadOnlyList<McpToolGroup> Goals => GoalsMcpTools.Goals;
 
     public static McpToolGroup Notifications => NotificationsMcpTools.Notifications;
 

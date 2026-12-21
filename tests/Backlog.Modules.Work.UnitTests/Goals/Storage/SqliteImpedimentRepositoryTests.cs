@@ -41,8 +41,8 @@ public sealed class SqliteImpedimentRepositoryTests : IDisposable
     private static Impediment Escalated(string title = "Bank sample files missing", DateTimeOffset? createdAt = null)
     {
         var impediment = Assert.IsType<Ok<Impediment>>(Impediment.Raise(Guid.NewGuid(), title, Wed14, createdAt).Value).Value;
-        Assert.IsType<Ok>(impediment.MoveTo(ImpedimentState.Reported, Wed14.AddDays(1), "bank support").Value);
-        Assert.IsType<Ok>(impediment.MoveTo(ImpedimentState.Escalated, Wed14.AddDays(2), "account manager").Value);
+        Assert.IsType<Ok>(impediment.MoveTo(Moves.To(ImpedimentState.Reported, "bank support"), Wed14.AddDays(1)).Value);
+        Assert.IsType<Ok>(impediment.MoveTo(Moves.To(ImpedimentState.Escalated, "account manager"), Wed14.AddDays(2)).Value);
         impediment.SetCheckAgain(new DateOnly(2026, 10, 20));
         impediment.EditNote("Asked for the sample twice.\nNo answer yet.");
         impediment.HoldBack(Assert.IsType<Ok<HeldBackItem>>(HeldBackItem.ForTask(Guid.NewGuid()).Value).Value);
@@ -115,7 +115,7 @@ public sealed class SqliteImpedimentRepositoryTests : IDisposable
     public async Task A_resolved_impediment_reads_back_resolved_on_its_day()
     {
         var impediment = Assert.IsType<Ok<Impediment>>(Impediment.Raise(Guid.NewGuid(), "Credit note numbering unclear", Wed14).Value).Value;
-        Assert.IsType<Ok>(impediment.MoveTo(ImpedimentState.Resolved, Wed14.AddDays(1)).Value);
+        Assert.IsType<Ok>(impediment.MoveTo(Moves.To(ImpedimentState.Resolved), Wed14.AddDays(1)).Value);
 
         await _repository.SaveAsync(impediment, Cancellation);
 
@@ -144,7 +144,7 @@ public sealed class SqliteImpedimentRepositoryTests : IDisposable
         await _repository.SaveAsync(impediment, Cancellation);
         var first = (await _repository.ReadAsync(impediment.Id, Cancellation))!.UpdatedAt;
 
-        Assert.IsType<Ok>(impediment.MoveTo(ImpedimentState.BeingHandled, Wed14.AddDays(3), "bank").Value);
+        Assert.IsType<Ok>(impediment.MoveTo(Moves.To(ImpedimentState.BeingHandled, "bank"), Wed14.AddDays(3)).Value);
         await _repository.SaveAsync(impediment, Cancellation);
 
         Assert.Equal(1, await CountRowsAsync());

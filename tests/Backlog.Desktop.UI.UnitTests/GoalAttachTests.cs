@@ -3,6 +3,7 @@ using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.UI.Goals;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 using Backlog.UI.Components.Goals;
 using Backlog.UI.Components.Roadmap;
 using Bunit;
@@ -16,7 +17,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// "Attach to goal" with the goal port behind it
 /// (<c>.devbook/domain/work/features.goals.md#attaching-work-to-a-goal</c>):
 /// <see cref="GoalAttach"/> reads which goal holds the work and which goals are open, and
-/// writes every attach through <see cref="IGoals"/> — moving work another goal holds
+/// writes every attach through the <see cref="AttachToGoal"/> handler — moving work another goal holds
 /// rather than refusing it, and only after the picker said so. With goals off it draws
 /// nothing. <see cref="GoalControlRegistration.AddGoalControls"/> cascades it to the screens
 /// outside Work; the roadmap item editor, Work's own, draws it in process for its stored plan.
@@ -250,7 +251,7 @@ public sealed class GoalAttachTests : IDisposable
     [Fact]
     public void The_cascaded_control_is_drawn_in_every_place_that_wraps_it()
     {
-        _context.Services.AddSingleton<IGoals>(new FakeGoals(Goal("Launch")));
+        new FakeGoals(Goal("Launch")).AddTo(_context.Services);
         _context.Services.AddGoalControls();
 
         var shelf = _context.Render<RoadmapPlanShelf>(parameters => parameters
@@ -324,7 +325,7 @@ public sealed class GoalAttachTests : IDisposable
 
     private FakeGoals Compose(FakeGoals goals)
     {
-        _context.Services.AddSingleton<IGoals>(goals);
+        goals.AddTo(_context.Services);
         return goals;
     }
 
@@ -343,11 +344,11 @@ public sealed class GoalAttachTests : IDisposable
     private static async Task ChooseAsync(IRenderedComponent<GoalAttach> control, Guid goalId) =>
         await control.Find($"[data-testid=goal-picker-option][data-goal-id='{goalId}']").ClickAsync(new MouseEventArgs());
 
-    internal static GoalSummaryDto Goal(string title, GoalItemDto? holds = null) =>
+    internal static ListGoals.Summary Goal(string title, GoalItemDto? holds = null) =>
         new(new GoalDto(Guid.NewGuid(), title, null, Today.AddDays(14), holds is null ? [] : [new GoalAttachmentDto(holds, Today)]),
             new GoalProgressDto(0, holds is null ? 0 : 1, 0, 0, holds is null ? 0 : 1, 0));
 
-    private static GoalSummaryDto Summary(string title, DateOnly? due, int done, int total) =>
+    private static ListGoals.Summary Summary(string title, DateOnly? due, int done, int total) =>
         new(new GoalDto(Guid.NewGuid(), title, null, due, []), new GoalProgressDto(done, total, 0, 0, total - done, 0));
 
     private static RoadmapItemDto Item(string tag) =>
@@ -361,11 +362,18 @@ public sealed class GoalAttachTests : IDisposable
     /// module applies it — work another goal holds is refused unless the attach asks for
     /// the move, and then leaves that goal in the same change.
     /// </summary>
-    internal sealed class FakeGoals(params GoalSummaryDto[] goals) : IGoals
+    internal sealed class FakeGoals(params ListGoals.Summary[] goals) :
+        IQueryHandler<ReadStandUp.Query, StandUpDto>,
+        IQueryHandler<ListGoals.Query, IReadOnlyList<ListGoals.Summary>>,
+        IQueryHandler<FindGoalOf.Query, Result<GoalDto?>>,
+        ICommandHandler<CreateGoal.Command, Result<CreateGoal.Response>>,
+        ICommandHandler<EditGoal.Command, Result<EditGoal.Response>>,
+        ICommandHandler<DeleteGoal.Command, Result>,
+        ICommandHandler<MoveGoal.Command, Result>,
+        ICommandHandler<AttachToGoal.Command, Result<AttachToGoal.Response>>,
+        ICommandHandler<DetachFromGoal.Command, Result<DetachFromGoal.Response>>
     {
-        public event Action? Changed { add { } remove { } }
-
-        public List<GoalSummaryDto> Goals { get; } = [.. goals];
+        public List<ListGoals.Summary> Goals { get; } = [.. goals];
 
         public List<string> Writes { get; } = [];
 
@@ -378,57 +386,72 @@ public sealed class GoalAttachTests : IDisposable
         /// <summary>Each attach is answered after a yield, as the module's file write is.</summary>
         public bool AnswersLater { get; set; }
 
-        public async Task<Result<IReadOnlyList<GoalSummaryDto>>> ListAsync(DateOnly? windowStart = null, DateOnly? windowEnd = null, CancellationToken cancellationToken = default)
+        public Task<StandUpDto> Handle(ReadStandUp.Query query, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+
+        public async Task<IReadOnlyList<ListGoals.Summary>> Handle(ListGoals.Query query, CancellationToken cancellationToken = default)
         {
             if (ListGate is { } gate) await gate;
-            return Result.Success<IReadOnlyList<GoalSummaryDto>>([.. Goals]);
+            return [.. Goals];
         }
 
-        public Task<Result<GoalDto>> GetAsync(Guid goalId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Result.Success(Goals.Single(goal => goal.Goal.Id == goalId).Goal));
+        public Task<Result<GoalDto?>> Handle(FindGoalOf.Query query, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Result.Success(Holder(query.Item)?.Goal));
 
-        public Task<Result<GoalDto?>> FindGoalOfAsync(GoalItemDto item, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Result.Success(Holder(item)?.Goal));
-
-        public Task<Result<GoalDto>> CreateAsync(SetGoalRequest request, CancellationToken cancellationToken = default)
+        public Task<Result<CreateGoal.Response>> Handle(CreateGoal.Command command, CancellationToken cancellationToken = default)
         {
-            Writes.Add($"Create {request.Title} {request.DueDate:yyyy-MM-dd}");
-            var goal = new GoalDto(Guid.NewGuid(), request.Title, request.Outcome, request.DueDate, []);
-            Goals.Add(new GoalSummaryDto(goal, new GoalProgressDto(0, 0, 0, 0, 0, 0)));
-            return Task.FromResult(Result.Success(goal));
+            Writes.Add($"Create {command.Title} {command.DueDate:yyyy-MM-dd}");
+            var goal = new GoalDto(Guid.NewGuid(), command.Title, command.Outcome, command.DueDate, []);
+            Goals.Add(new ListGoals.Summary(goal, new GoalProgressDto(0, 0, 0, 0, 0, 0)));
+            return Task.FromResult<Result<CreateGoal.Response>>(new CreateGoal.Response(goal));
         }
 
-        public Task<Result<GoalDto>> EditAsync(Guid goalId, SetGoalRequest request, CancellationToken cancellationToken = default) =>
+        public Task<Result<EditGoal.Response>> Handle(EditGoal.Command command, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result> DeleteAsync(Guid goalId, CancellationToken cancellationToken = default) =>
+        public Task<Result> Handle(DeleteGoal.Command command, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result> MoveAsync(Guid goalId, int toIndex, CancellationToken cancellationToken = default) =>
+        public Task<Result> Handle(MoveGoal.Command command, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public async Task<Result<GoalDto>> AttachAsync(Guid goalId, GoalItemDto item, bool moveFromOtherGoal = false, CancellationToken cancellationToken = default)
+        public async Task<Result<AttachToGoal.Response>> Handle(AttachToGoal.Command command, CancellationToken cancellationToken = default)
         {
+            var (goalId, item, moveFromOtherGoal) = (command.GoalId, command.Item, command.MoveFromOtherGoal);
             Writes.Add($"Attach {goalId} {item.Kind}:{item.TaskId?.ToString() ?? item.PlanTag ?? $"{item.Repository}#{item.Number}"} move:{moveFromOtherGoal}");
             if (AnswersLater) await Task.Yield();
-            if (Refuse is { } refusal) return Result.Failure<GoalDto>(Error.Validation("work.task_required", refusal));
+            if (Refuse is { } refusal) return Result.Failure<AttachToGoal.Response>(Error.Validation("work.task_required", refusal));
 
             if (Holder(item) is { } holder && holder.Goal.Id != goalId)
             {
-                if (!moveFromOtherGoal) return Result.Failure<GoalDto>(GoalsErrors.ItemInOtherGoal(holder.Goal.Title));
+                if (!moveFromOtherGoal) return Result.Failure<AttachToGoal.Response>(GoalsErrors.ItemInOtherGoal(holder.Goal.Title));
                 Replace(holder.Goal with { Attachments = [.. holder.Goal.Attachments.Where(attachment => attachment.Item != item)] });
             }
 
             var target = Goals.Single(goal => goal.Goal.Id == goalId).Goal;
             var attached = target with { Attachments = [.. target.Attachments, new GoalAttachmentDto(item, Today)] };
             Replace(attached);
-            return Result.Success(attached);
+            return new AttachToGoal.Response(attached);
         }
 
-        public Task<Result<GoalDto>> DetachAsync(Guid goalId, GoalItemDto item, CancellationToken cancellationToken = default) =>
+        public Task<Result<DetachFromGoal.Response>> Handle(DetachFromGoal.Command command, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        private GoalSummaryDto? Holder(GoalItemDto item) =>
+        /// <summary>Registers this double under every goal handler interface a screen asks for.</summary>
+        public void AddTo(IServiceCollection services)
+        {
+            services.AddSingleton<IQueryHandler<ReadStandUp.Query, StandUpDto>>(this);
+            services.AddSingleton<IQueryHandler<ListGoals.Query, IReadOnlyList<ListGoals.Summary>>>(this);
+            services.AddSingleton<IQueryHandler<FindGoalOf.Query, Result<GoalDto?>>>(this);
+            services.AddSingleton<ICommandHandler<CreateGoal.Command, Result<CreateGoal.Response>>>(this);
+            services.AddSingleton<ICommandHandler<EditGoal.Command, Result<EditGoal.Response>>>(this);
+            services.AddSingleton<ICommandHandler<DeleteGoal.Command, Result>>(this);
+            services.AddSingleton<ICommandHandler<MoveGoal.Command, Result>>(this);
+            services.AddSingleton<ICommandHandler<AttachToGoal.Command, Result<AttachToGoal.Response>>>(this);
+            services.AddSingleton<ICommandHandler<DetachFromGoal.Command, Result<DetachFromGoal.Response>>>(this);
+        }
+
+        private ListGoals.Summary? Holder(GoalItemDto item) =>
             Goals.FirstOrDefault(goal => goal.Goal.Attachments.Any(attachment => attachment.Item == item));
 
         private void Replace(GoalDto goal)

@@ -24,8 +24,8 @@ public sealed class TaskPanelGoalTests
     {
         using var host = await TasksPaneHost.CreateAsync();
         var row = await host.WriteEntryAsync(Entry);
-        host.Context.Services.AddSingleton<IGoals>(new GoalAttachTests.FakeGoals(
-            GoalAttachTests.Goal("Launch the desktop app", holds: GoalItemDto.ForTask(row.Id!.Value))));
+        new GoalAttachTests.FakeGoals(
+            GoalAttachTests.Goal("Launch the desktop app", holds: GoalItemDto.ForTask(row.Id!.Value))).AddTo(host.Context.Services);
         var hooked = 0;
         var slot = new GoalControlSlot(_ => builder => { hooked++; builder.AddContent(0, "goal"); });
 

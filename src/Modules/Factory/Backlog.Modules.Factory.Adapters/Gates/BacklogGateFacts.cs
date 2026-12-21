@@ -2,7 +2,7 @@ using Backlog.Modules.Factory.Sequencing;
 using Backlog.Modules.Repositories.Abstractions;
 using Backlog.Modules.Repositories.Abstractions.Services;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Contracts.Goals.Services;
+using Backlog.Modules.Work.Contracts.Goals;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
@@ -100,12 +100,12 @@ public sealed class BacklogGateFacts(
 
     private static async Task<FactReading> ImpedimentsAsync(IServiceProvider services, TaskView entry, CancellationToken cancellationToken)
     {
-        if (services.GetService<IImpediments>() is not { } impediments) return FactReading.Holds("This host composed no impediments.");
-
-        if (await impediments.ListAsync(cancellationToken: cancellationToken).ConfigureAwait(false) is not Ok<IReadOnlyList<ImpedimentDto>> { Value: var open })
+        if (services.GetService<IQueryHandler<ListImpediments.Query, IReadOnlyList<ImpedimentDto>>>() is not { } impediments)
         {
-            return FactReading.Holds("The open impediments could not be read.");
+            return FactReading.Holds("This host composed no impediments.");
         }
+
+        var open = await impediments.Handle(new ListImpediments.Query(), cancellationToken).ConfigureAwait(false);
 
         return OpenImpediments(entry, open);
     }
@@ -129,7 +129,8 @@ public sealed class BacklogGateFacts(
 
     private static async Task<FactReading> IterationAsync(IServiceProvider services, TaskView entry, CancellationToken cancellationToken)
     {
-        if (services.GetService<IGoals>() is not { } goals || services.GetService<IStandUp>() is not { } standUp)
+        if (services.GetService<IQueryHandler<FindGoalOf.Query, Result<GoalDto?>>>() is not { } goals
+            || services.GetService<IQueryHandler<ReadStandUp.Query, StandUpDto>>() is not { } standUp)
         {
             return FactReading.Holds("This host composed no goals.");
         }
@@ -137,7 +138,7 @@ public sealed class BacklogGateFacts(
         GoalDto? goal = null;
         foreach (var item in new[] { GoalItemDto.ForTask(entry.Id) }.Concat(Plans(entry).Select(GoalItemDto.ForPlan)))
         {
-            if (await goals.FindGoalOfAsync(item, cancellationToken).ConfigureAwait(false) is Ok<GoalDto?> { Value: { } found })
+            if (await goals.Handle(new FindGoalOf.Query(item), cancellationToken).ConfigureAwait(false) is Ok<GoalDto?> { Value: { } found })
             {
                 goal = found;
                 break;
@@ -146,10 +147,7 @@ public sealed class BacklogGateFacts(
 
         if (goal is null) return FactReading.Clear("No goal holds the entry, so no iteration holds it back.");
 
-        if (await standUp.ReadAsync(cancellationToken).ConfigureAwait(false) is not Ok<StandUpDto> { Value: var reading })
-        {
-            return FactReading.Holds("The current iteration could not be read.");
-        }
+        var reading = await standUp.Handle(new ReadStandUp.Query(), cancellationToken).ConfigureAwait(false);
 
         var due = reading.Goals.FirstOrDefault(candidate => candidate.Id == goal.Id)?.DueDate ?? goal.DueDate;
         return InIteration(goal.Title, due, reading.Next.Last);

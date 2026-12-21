@@ -58,7 +58,7 @@ public sealed record IterationsPayload(
 public sealed record IterationWindowPayload(string Length, DateOnly First, DateOnly Last)
 {
     internal static IterationWindowPayload From(IterationWindowDto window) =>
-        new(GoalTools.ToWire(window.Length), window.First, window.Last);
+        new(GoalWire.ToWire(window.Length), window.First, window.Last);
 }
 
 /// <summary>One goal read over the windows.</summary>
@@ -126,7 +126,7 @@ public sealed record IterationItemPayload(
     DateOnly? DoneOn)
 {
     internal static IterationItemPayload From(StandUpItemDto item) =>
-        new(GoalTools.ToWire(item.Kind), item.TaskId, item.Title, item.Repository, item.Number, item.Effort, item.DueOn, item.DoneOn);
+        new(GoalWire.ToWire(item.Kind), item.TaskId, item.Title, item.Repository, item.Number, item.Effort, item.DueOn, item.DoneOn);
 }
 
 /// <summary>One open impediment.</summary>
@@ -157,7 +157,7 @@ public sealed record IterationImpedimentPayload(
         new(
             impediment.Id,
             impediment.Title,
-            ImpedimentTools.ToWire(impediment.State),
+            GoalWire.ToWire(impediment.State),
             impediment.With,
             impediment.DaysOpen,
             impediment.CheckAgain,

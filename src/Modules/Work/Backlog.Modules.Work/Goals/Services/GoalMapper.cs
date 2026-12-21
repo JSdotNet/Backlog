@@ -24,11 +24,4 @@ public static class GoalMapper
 
         return new GoalItemDto(attachment.Kind, attachment.Plan, attachment.TaskId, attachment.Repository, attachment.Number);
     }
-
-    public static GoalProgressDto ToDto(this GoalProgress progress)
-    {
-        ArgumentNullException.ThrowIfNull(progress);
-
-        return new GoalProgressDto(progress.Done, progress.Total, progress.Doing, progress.Blocked, progress.ToDo, progress.DoneInWindow);
-    }
 }

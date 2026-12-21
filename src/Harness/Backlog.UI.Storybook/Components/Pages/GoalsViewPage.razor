@@ -614,7 +614,7 @@ With a host listening on OnAttach and at least one goal, each row leads with a g
     private string? _orderSaid;
 
     /// <summary>The host's part, stubbed: store the order and read it back as a new model,
-    /// as the reading after IGoals.MoveAsync would.</summary>
+    /// as the reading after MoveGoal would.</summary>
     private void MoveSample(GoalMoveRequest request)
     {
         var goals = _orderBoard.Goals.ToList();

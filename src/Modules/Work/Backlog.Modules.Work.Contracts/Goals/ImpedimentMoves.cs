@@ -4,7 +4,7 @@ namespace Backlog.Modules.Work.Contracts.Goals;
 /// The state order of an impediment (<c>.devbook/domain/work/domain.impediment.md#impediment-state</c>):
 /// forward along New, Reported, Escalated, Being handled, Escalated the one state a move may
 /// skip, and any open state to Resolved; nothing leaves Resolved. Published so a state picker
-/// offers only the moves <see cref="Services.IImpediments.MoveAsync"/> accepts; the aggregate
+/// offers only the moves <see cref="MoveImpediment"/> accepts; the aggregate
 /// enforces the same rule through this helper.
 /// </summary>
 public static class ImpedimentMoves

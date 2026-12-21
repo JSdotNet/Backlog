@@ -201,8 +201,8 @@ public class BacklogMcpToolsTests
         Assert.Equal(SessionFeatures.Sessions, BacklogMcpTools.Schedules.FeatureKey);
         Assert.Equal(SessionFeatures.Sessions, BacklogMcpTools.Loops.FeatureKey);
         // Goals has no switch: its impediment and goal tools are always listed.
-        Assert.Null(BacklogMcpTools.Impediments.FeatureKey);
-        Assert.Null(BacklogMcpTools.Goals.FeatureKey);
+        Assert.All(BacklogMcpTools.Impediments, group => Assert.Null(group.FeatureKey));
+        Assert.All(BacklogMcpTools.Goals, group => Assert.Null(group.FeatureKey));
         // The dispatcher tools have the queue's own key, off by default (local ADR 0094 §5).
         Assert.Equal(SessionFeatures.SessionRequests, BacklogMcpTools.SessionRequests.FeatureKey);
         // The herdr mods' queue pause and Start session ride the queue's key; their questions
@@ -254,8 +254,8 @@ public class BacklogMcpToolsTests
                 DecisionTools.Group,
                 SyncDirectionTools.Group,
                 BacklogMcpTools.Brain,
-                BacklogMcpTools.Impediments,
-                BacklogMcpTools.Goals,
+                .. BacklogMcpTools.Impediments,
+                .. BacklogMcpTools.Goals,
                 BacklogMcpTools.Inbox,
                 BacklogMcpTools.Repositories,
                 BacklogMcpTools.Windows,
@@ -394,15 +394,15 @@ public class BacklogMcpToolsTests
             SurfaceTools.SetRunContext,
             SurfaceTools.UpdateStage,
             SurfaceTools.FinishRun,
-            ImpedimentTools.RaiseImpediment,
-            ImpedimentTools.SetImpedimentState,
-            ImpedimentTools.LinkToImpediment,
-            ImpedimentTools.UnlinkFromImpediment,
-            GoalTools.CreateGoal,
-            GoalTools.UpdateGoal,
-            GoalTools.AttachToGoal,
-            GoalTools.DetachFromGoal,
-            GoalTools.DeleteGoal,
+            RaiseImpedimentForAgent.Tool.Name,
+            SetImpedimentState.Tool.Name,
+            LinkToImpediment.Tool.Name,
+            UnlinkFromImpediment.Tool.Name,
+            CreateGoalForAgent.Tool.Name,
+            UpdateGoal.Tool.Name,
+            AttachToGoalForAgent.Tool.Name,
+            DetachFromGoalForAgent.Tool.Name,
+            DeleteGoalForAgent.Tool.Name,
             SessionRequestTools.ClaimSessionRequest,
             SessionRequestTools.MarkSessionRequest,
             SessionRequestTools.ClaimDelivery,
@@ -430,7 +430,7 @@ public class BacklogMcpToolsTests
 
         string[] destructive =
         [
-            GoalTools.DeleteGoal,
+            DeleteGoalForAgent.Tool.Name,
             GrantTools.RevokeAgent,
             ClearTools.ClearNotifications,
             DecisionTools.RemoveResolvedNotes
@@ -462,11 +462,11 @@ public class BacklogMcpToolsTests
             SurfaceTools.StartRun,
             SurfaceTools.SetRunContext,
             SurfaceTools.FinishRun,
-            GoalTools.UpdateGoal,
-            GoalTools.AttachToGoal,
-            GoalTools.DetachFromGoal,
-            ImpedimentTools.LinkToImpediment,
-            ImpedimentTools.UnlinkFromImpediment,
+            UpdateGoal.Tool.Name,
+            AttachToGoalForAgent.Tool.Name,
+            DetachFromGoalForAgent.Tool.Name,
+            LinkToImpediment.Tool.Name,
+            UnlinkFromImpediment.Tool.Name,
             NotificationTools.GetAnswer,
             LoopTools.CheckIn,
             // Pausing a paused queue, or resuming a running one, changes nothing.
@@ -552,8 +552,8 @@ public class BacklogMcpToolsTests
             DevbookTools.ReadChapter,
             SetItemDevbookReferences.Tool.Name,
             ListItemDevbookReferences.Tool.Name,
-            GoalTools.ListGoals,
-            GoalTools.ReadIterations
+            ListGoalsForAgent.Tool.Name,
+            ReadIterations.Tool.Name
         ];
 
         foreach (var group in BacklogMcpTools.Groups)
@@ -752,7 +752,7 @@ public class BacklogMcpToolsTests
     /// <para>
     /// One delete is named, and it is not an entry's: <c>delete_goal</c> removes a goal
     /// and leaves every task, plan and pull request it held as it was (local ADR 0097 §2).
-    /// It is excepted by name, on <see cref="GoalTools"/> alone, so a second delete
+    /// It is excepted by name, on <see cref="DeleteGoalForAgent"/> alone, so a second delete
     /// anywhere still fails here and has to be argued for in this list.
     /// <c>archive_inbox_item</c> is the other name excepted: it archives an Inbox capture, which stays
     /// restorable, and is never a backlog entry's archive.
@@ -766,7 +766,7 @@ public class BacklogMcpToolsTests
     {
         Assert.DoesNotContain(
             BacklogMcpTools.ToolNames.Where(name =>
-                name != GoalTools.DeleteGoal && name != InboxTools.ArchiveInboxItem && name != DecisionTools.RemoveResolvedNotes),
+                name != DeleteGoalForAgent.Tool.Name && name != InboxTools.ArchiveInboxItem && name != DecisionTools.RemoveResolvedNotes),
             name => name.Contains("delete", StringComparison.OrdinalIgnoreCase)
                 || name.Contains("remove", StringComparison.OrdinalIgnoreCase)
                 || name.Contains("archive", StringComparison.OrdinalIgnoreCase));
@@ -777,7 +777,7 @@ public class BacklogMcpToolsTests
             .Select(group => group.ToolType)
             .Distinct()
             .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance))
-            .Where(method => !(method.DeclaringType == typeof(GoalTools) && method.Name == nameof(GoalTools.DeleteAsync)))
+            .Where(method => !(method.DeclaringType == typeof(DeleteGoalForAgent.Tool) && method.Name == nameof(DeleteGoalForAgent.Tool.DeleteAsync)))
             .Select(method => method.Name);
 
         Assert.DoesNotContain(sources, name => name.Contains("Delete", StringComparison.Ordinal));
