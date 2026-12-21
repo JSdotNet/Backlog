@@ -1,6 +1,6 @@
-param(
-  [switch]$Restart
-)
+# A setup step of the Dev PCs app: asks nothing, can run again without harm, and ends with
+# exit 0 (done), 3010 (restart needed) or 1 (failed). It never restarts the PC itself; the app
+# restarts it, or the person does.
 
 $ErrorActionPreference = 'Stop'
 
@@ -62,16 +62,19 @@ foreach ($feature in $features) {
 
     Write-Host "Enabling feature: $feature"
     $result = Invoke-Dism -Arguments @('/Online', '/Enable-Feature', "/FeatureName:$feature", '/All', '/NoRestart')
+    # 3010 is DISM's "done, restart needed"; the feature reads Enable Pending until the restart.
+    if ($result.ExitCode -eq 3010) {
+      Write-Host "Enabled feature, restart needed: $feature"
+      $restartRequired = $true
+      continue
+    }
+
     if ($result.ExitCode -ne 0) {
       throw "dism /Enable-Feature failed for '$feature'. Output: $($result.Output.Trim())"
     }
 
-    if (-not (Test-FeatureEnabled -FeatureName $feature)) {
-      throw "Feature '$feature' still appears disabled after DISM enable operation."
-    }
-
     Write-Host "Enabled feature: $feature"
-    if ($result.Output -match 'restart' -or $result.Output -match 'reboot') {
+    if ($result.Output -match 'restart' -or $result.Output -match 'reboot' -or -not (Test-FeatureEnabled -FeatureName $feature)) {
       $restartRequired = $true
     }
   } catch {
@@ -102,13 +105,12 @@ try {
   Write-Warning 'wsl --install --no-distribution reported an error. Continue with validation after reboot.'
 }
 
-Write-Host ''
-Write-Host 'Next steps:'
-Write-Host '1. Reboot Windows.'
-Write-Host '2. If WSL still reports virtualization disabled, enable VT-x/SVM in BIOS/UEFI and reboot again.'
-Write-Host '3. Run wsl --status and wsl -l -v to validate WSL.'
-
-if ($Restart -or $restartRequired) {
-  Write-Host 'Restarting now...'
-  Restart-Computer -Force
+if ($restartRequired) {
+  Write-Host ''
+  Write-Host 'Done. Windows has to restart before WSL 2 can run.'
+  Write-Host 'If WSL still reports virtualization disabled after the restart, turn on VT-x/SVM in the BIOS/UEFI.'
+  exit 3010
 }
+
+Write-Host 'Done. The WSL 2 features were already on.'
+exit 0

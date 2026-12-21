@@ -275,6 +275,34 @@ public sealed class DevPcsMcpToolsTests : IDisposable
         Assert.Equal(edited, File.ReadAllText(ListPath));
     }
 
+    /// <summary>As the screens do: .devbook/domain/dev-pc-management/features.md#script-steps.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task A_plugin_entry_is_read_only_while_the_ai_tools_step_is_on(bool stepOn)
+    {
+        var step = $$"""{ "id": "ai-tools", "name": "AI tools", "provider": "manual", "enabled": {{(stepOn ? "true" : "false")}}, "script": "{{DevToolSetupStep.AiToolsScript}}" }""";
+        var list = List.Replace("\"applications\": [", $"\"applications\": [ {step},", StringComparison.Ordinal);
+        var (tools, _) = await ToolsAsync(ToolListOrigin.Checkout, canEdit: true, list);
+        var stamp = (await tools.ListAsync(cancellationToken: Ct)).Stamp;
+        var renamed = Entry("""{ "name": "devbook-two", "hosts": ["claude"], "enabled": true }""");
+
+        if (!stepOn)
+        {
+            Assert.Equal("plugin:devbook-two", (await tools.ChangeAsync("plugin:devbook", renamed, stamp, Ct)).Key);
+            return;
+        }
+
+        var change = await Assert.ThrowsAsync<McpException>(() => tools.ChangeAsync("plugin:devbook", renamed, stamp, Ct));
+        var remove = await Assert.ThrowsAsync<McpException>(() => tools.RemoveAsync("plugin:devbook", stamp, Ct));
+
+        Assert.All([change, remove], refusal => Assert.Equal(DevPcsToolService.PluginsByScriptMessage, refusal.Message));
+        Assert.Equal(list, File.ReadAllText(ListPath));
+
+        await tools.RemoveAsync("cli:gh-dash", stamp, Ct);
+        Assert.Null(DevToolConfiguration.EntryOf(ReadList(), "cli:gh-dash"));
+    }
+
     [Fact]
     public async Task An_entry_with_no_id_another_entrys_id_or_an_unknown_key_is_refused()
     {
@@ -297,10 +325,10 @@ public sealed class DevPcsMcpToolsTests : IDisposable
         Assert.Equal(List, File.ReadAllText(ListPath));
     }
 
-    private async Task<(DevPcsMcpTools Tools, DevPcsToolService Service)> ToolsAsync(ToolListOrigin origin, bool canEdit)
+    private async Task<(DevPcsMcpTools Tools, DevPcsToolService Service)> ToolsAsync(ToolListOrigin origin, bool canEdit, string list = List)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(ListPath)!);
-        File.WriteAllText(ListPath, List);
+        File.WriteAllText(ListPath, list);
 
         var service = new DevPcsToolService(
             new DevPcsSettingsStore(Folders.SettingsPath),

@@ -1640,14 +1640,14 @@
                                has the same one, and the column says it. *@
                             <Toggle Checked="@tool.ConfiguredEnabled"
                                     CheckedChanged="enabled => ApplyToolActionAsync(tool, enabled ? DevToolAction.Enable : DevToolAction.Disable)"
-                                    Disabled="@(_toolsLoading || ToolActionBusy)"
+                                    Disabled="@(_toolsLoading || ToolActionBusy || tool.ManagedByScript is not null)"
                                     Label="Enabled on this machine"
                                     LabelCssClass="sr-only"
                                     CssClass="tools-inventory__switch"
                                     TestId="tools-row-enabled" />
                         </span>
                     }
-                    @if (CanEdit)
+                    @if (CanEdit && tool.ManagedByScript is null)
                     {
                         <span class="tools-inventory__remove">
                             @* The row's test id is shared by every row, so a driver
@@ -1937,6 +1937,7 @@
     /// </summary>
     private static string ActionNote(DevToolInfo tool) => tool switch
     {
+        { ManagedByScript: { } script } => $"Set by {script}",
         { ConfiguredEnabled: false } => "Disabled",
         { ConfirmedByHand: true } => tool.Acknowledged ? "Confirmed by hand" : "Not confirmed yet",
         _ when ReportsDetection(tool) => tool.Installed ? "Detected" : "Not detected",

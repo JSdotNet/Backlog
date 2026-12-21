@@ -15,6 +15,7 @@ public sealed class SetupRunCoordinator : ISetupRun
     private readonly ISetupStepRunner _runner;
     private readonly ISetupRestart _restart;
     private readonly IWingetCheck _winget;
+    private readonly ISetupScripts _scripts;
     private readonly TimeProvider _time;
     private readonly Lock _gate = new();
     private Task _loop = Task.CompletedTask;
@@ -27,6 +28,7 @@ public sealed class SetupRunCoordinator : ISetupRun
         ISetupStepRunner runner,
         ISetupRestart restart,
         IWingetCheck winget,
+        ISetupScripts scripts,
         TimeProvider time)
     {
         _tools = tools ?? throw new ArgumentNullException(nameof(tools));
@@ -34,6 +36,7 @@ public sealed class SetupRunCoordinator : ISetupRun
         _runner = runner ?? throw new ArgumentNullException(nameof(runner));
         _restart = restart ?? throw new ArgumentNullException(nameof(restart));
         _winget = winget ?? throw new ArgumentNullException(nameof(winget));
+        _scripts = scripts ?? throw new ArgumentNullException(nameof(scripts));
         _time = time ?? throw new ArgumentNullException(nameof(time));
     }
 
@@ -79,7 +82,64 @@ public sealed class SetupRunCoordinator : ISetupRun
         var winget = await _winget.IsAvailableAsync(ct).ConfigureAwait(false);
         var catalog = await _tools.ListAsync(ct).ConfigureAwait(false);
 
-        return SetupPlan.Review(catalog.Tools, winget, catalog.Message);
+        var toRead = new Dictionary<string, SetupScript>(StringComparer.OrdinalIgnoreCase);
+        var checkedDone = await CheckAsync(catalog.Tools, toRead, ct).ConfigureAwait(false);
+        var review = SetupPlan.Review(catalog.Tools, winget, catalog.Message, checkedDone);
+
+        foreach (var name in review.Steps.Select(step => step.Script).OfType<string>())
+        {
+            Unread(name, toRead);
+        }
+
+        return review with
+        {
+            ScriptsToRead = [.. toRead.Values.Select(script => new SetupScriptToRead(script, _scripts.LastRead(script.Name) is not null))]
+        };
+    }
+
+    /// <summary>
+    /// Runs the check command of every row the listing did not find done, and answers the keys of those
+    /// it found done. A check that uses a script the person has not read is not run: the script joins
+    /// <paramref name="toRead"/>, and the row counts as not done until the next check.
+    /// </summary>
+    private async Task<IReadOnlySet<string>> CheckAsync(IReadOnlyList<DevToolInfo> tools, Dictionary<string, SetupScript> toRead, CancellationToken ct)
+    {
+        var done = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var row in tools)
+        {
+            if (row is not { Kind: DevToolKind.Application, ConfiguredEnabled: true, Setup.Check: { } check }
+                || DevToolStates.Of(row) is DevToolState.Current or DevToolState.Confirmed)
+            {
+                continue;
+            }
+
+            var unread = DevToolSetupStep.ScriptsOf(check).Count(name => Unread(name, toRead));
+            if (unread == 0 && await _runner.CheckAsync(check, ct).ConfigureAwait(false) is SetupCheckResult.Done)
+            {
+                done.Add(row.Key);
+            }
+        }
+
+        return done;
+    }
+
+    /// <summary>Whether the script <paramref name="name"/> cannot be run as it is: missing, or not read in its
+    /// present content, in which case it joins <paramref name="toRead"/>.</summary>
+    private bool Unread(string name, Dictionary<string, SetupScript> toRead)
+    {
+        if (_scripts.Read(name) is not { } script)
+        {
+            return true;
+        }
+
+        if (string.Equals(_scripts.LastRead(name), script.Hash, StringComparison.OrdinalIgnoreCase))
+        {
+            return false;
+        }
+
+        toRead.TryAdd(script.Name, script);
+        return true;
     }
 
     public Task StartAsync(SetupReview review, IReadOnlyCollection<string> leftOut, CancellationToken ct = default)
@@ -96,6 +156,9 @@ public sealed class SetupRunCoordinator : ISetupRun
 
             Keep(SetupRunEngine.Start(review, leftOut, _time.GetUtcNow()));
         }
+
+        // Start waits on the Review until the person ticks that they read these.
+        _scripts.MarkRead([.. review.ScriptsToReadFor(leftOut).Select(read => read.Script)]);
 
         RunInBackground();
 
@@ -269,12 +332,17 @@ public sealed class SetupRunCoordinator : ISetupRun
     {
         try
         {
+            if (await AlreadyDoneAsync(step).ConfigureAwait(false) is { } done)
+            {
+                return done;
+            }
+
             if (step.NeedsRestart)
             {
                 await _restart.StartAfterSignInAsync().ConfigureAwait(false);
             }
 
-            var outcome = await _runner.RunAsync(step, CancellationToken.None).ConfigureAwait(false);
+            var outcome = ScriptRefusal(step) ?? await _runner.RunAsync(step, CancellationToken.None).ConfigureAwait(false);
 
             if (outcome.Result is SetupStepResult.RestartNeeded)
             {
@@ -291,6 +359,41 @@ public sealed class SetupRunCoordinator : ISetupRun
         {
             return new SetupStepOutcome(SetupStepResult.Failed, exception.Message);
         }
+    }
+
+    /// <summary>Done without running, when the step's check runs and answers done: a step finished before a
+    /// restart, or found done once the scripts its check runs were read. Null otherwise.</summary>
+    private async Task<SetupStepOutcome?> AlreadyDoneAsync(SetupStepRecord step)
+    {
+        if (step.Check is not { } check
+            || DevToolSetupStep.ScriptsOf(check).Any(name => _scripts.Read(name) is not { } script
+                || !string.Equals(_scripts.LastRead(name), script.Hash, StringComparison.OrdinalIgnoreCase)))
+        {
+            return null;
+        }
+
+        return await _runner.CheckAsync(check).ConfigureAwait(false) is SetupCheckResult.Done
+            ? new SetupStepOutcome(SetupStepResult.Done, "Done already: its check passed") { AlreadyDone = true }
+            : null;
+    }
+
+    /// <summary>Why <paramref name="step"/>'s script may not run: it is gone, or its content is not the one
+    /// the person read. Null when it may, or the step runs no script.</summary>
+    private SetupStepOutcome? ScriptRefusal(SetupStepRecord step)
+    {
+        if (step.Script is not { } name)
+        {
+            return null;
+        }
+
+        if (_scripts.Read(name) is not { } script)
+        {
+            return new SetupStepOutcome(SetupStepResult.Failed, $"Its script {name} is not in the list's scripts folder");
+        }
+
+        return string.Equals(_scripts.LastRead(name), script.Hash, StringComparison.OrdinalIgnoreCase)
+            ? null
+            : new SetupStepOutcome(SetupStepResult.Failed, $"Its script {name} changed since you read it, so it did not run. Check the PC again to read it");
     }
 
     /// <summary>Applies <paramref name="change"/> to the run as it stands now, saves it and tells the screens.</summary>

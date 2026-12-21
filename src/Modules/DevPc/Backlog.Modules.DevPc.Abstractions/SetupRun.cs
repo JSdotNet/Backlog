@@ -54,7 +54,11 @@ public enum SetupStepResult
 /// <param name="Result">How it ended.</param>
 /// <param name="Message">One sentence on how it ended, for the run's table.</param>
 /// <param name="Output">What it printed; for an administrator step, the file it wrote, read back.</param>
-public sealed record SetupStepOutcome(SetupStepResult Result, string Message, string Output = "");
+public sealed record SetupStepOutcome(SetupStepResult Result, string Message, string Output = "")
+{
+    /// <summary>Whether the step's check found it done, so nothing ran and no restart follows.</summary>
+    public bool AlreadyDone { get; init; }
+}
 
 /// <summary>One step of a setup run, kept in the saved run so a restart resumes it.</summary>
 /// <param name="Key">The list row's key, <c>app:&lt;id&gt;</c>.</param>
@@ -92,6 +96,14 @@ public sealed record SetupStepRecord(
 
     /// <summary>Whether the list says the PC restarts after this step.</summary>
     public bool NeedsRestart { get; init; }
+
+    /// <summary>The row's check command, which says whether the step is already done: run on the Review,
+    /// and again just before the step, so a run continued after a restart skips what is done.</summary>
+    public DevToolCommandSpec? Check { get; init; }
+
+    /// <summary>Whether the row has a check command. A script step without one runs only when the person
+    /// ticks it.</summary>
+    public bool HasCheck => Check is not null;
 
     /// <summary>The heading in the setup guide the row names; null when it names none.</summary>
     /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#setup-guide-in-the-app</remarks>
@@ -172,6 +184,75 @@ public sealed record SetupReview(
 {
     /// <summary>Where App Installer, which brings winget, is installed from.</summary>
     public const string WingetDownload = "https://apps.microsoft.com/detail/9nblggh4nns1";
+
+    /// <summary>The scripts the run would use that the person has not read in their present content:
+    /// new ones, and ones changed since they were read. Starting the run marks them read.</summary>
+    public IReadOnlyList<SetupScriptToRead> ScriptsToRead { get; init; } = [];
+
+    /// <summary>The scripts to read before a run that leaves out <paramref name="leftOut"/>: none when no step
+    /// runs, else every script to read except one only a left-out step runs.</summary>
+    public IReadOnlyList<SetupScriptToRead> ScriptsToReadFor(IReadOnlyCollection<string> leftOut)
+    {
+        ArgumentNullException.ThrowIfNull(leftOut);
+
+        var included = Steps.Where(step => !leftOut.Contains(step.Key, StringComparer.OrdinalIgnoreCase)).ToList();
+        if (included.Count == 0)
+        {
+            return [];
+        }
+
+        var leftOutOnly = Steps
+            .Where(step => step.Script is not null && leftOut.Contains(step.Key, StringComparer.OrdinalIgnoreCase))
+            .Select(step => step.Script!)
+            .Where(script => !included.Any(step => string.Equals(step.Script, script, StringComparison.OrdinalIgnoreCase)
+                || DevToolSetupStep.ScriptsOf(step.Check).Contains(script, StringComparer.OrdinalIgnoreCase)))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        return [.. ScriptsToRead.Where(read => !leftOutOnly.Contains(read.Script.Name))];
+    }
+}
+
+/// <summary>One script of the list's scripts folder as it is on disk now.</summary>
+/// <param name="Name">The script as the list names it, relative to the scripts folder.</param>
+/// <param name="Content">Its text.</param>
+/// <param name="Hash">The SHA-256 of its bytes, in hexadecimal: what "read" is recorded against.</param>
+/// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#script-steps</remarks>
+public sealed record SetupScript(string Name, string Content, string Hash);
+
+/// <summary>A script the Review shows before the run uses it.</summary>
+/// <param name="Script">The script as it is now.</param>
+/// <param name="Changed">True when the person read an earlier content of it; false when it is new to them.</param>
+public sealed record SetupScriptToRead(SetupScript Script, bool Changed);
+
+/// <summary>What a row's check command answered.</summary>
+public enum SetupCheckResult
+{
+    /// <summary>The step is already done: the check exited 0 and printed what it expects, if anything.</summary>
+    Done,
+
+    /// <summary>The step still has to run.</summary>
+    NotDone,
+
+    /// <summary>The check could not run: it did not start, or it uses a script the person has not read.</summary>
+    NotRun
+}
+
+/// <summary>
+/// The list's scripts folder, read for the setup run, and which content of each script the person has
+/// read on this PC. The app runs a script only in a content the person read.
+/// </summary>
+/// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#script-steps</remarks>
+public interface ISetupScripts
+{
+    /// <summary>The script the list names <paramref name="name"/>, read from the scripts folder of the list
+    /// open now; null when it is not there or would leave that folder.</summary>
+    SetupScript? Read(string name);
+
+    /// <summary>The hash of the content of <paramref name="name"/> the person last read; null when never.</summary>
+    string? LastRead(string name);
+
+    /// <summary>Records that the person read <paramref name="scripts"/> in their present content.</summary>
+    void MarkRead(IReadOnlyCollection<SetupScript> scripts);
 }
 
 /// <summary>
@@ -240,6 +321,10 @@ public interface ISetupStepRunner
 {
     /// <summary>Runs <paramref name="step"/> and reports how it ended; never throws for a step that fails.</summary>
     Task<SetupStepOutcome> RunAsync(SetupStepRecord step, CancellationToken ct = default);
+
+    /// <summary>Runs a row's check command, with any script of the list's scripts folder it names resolved
+    /// there; never throws for a check that fails or cannot start.</summary>
+    Task<SetupCheckResult> CheckAsync(DevToolCommandSpec check, CancellationToken ct = default);
 }
 
 /// <summary>What the setup run asks of Windows about restarting.</summary>

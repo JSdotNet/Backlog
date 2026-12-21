@@ -142,7 +142,7 @@ Keep one maintained tool list for every machine, older catalogs readable. A row
 is [on for the hosts it names](requirements.md#requirement-a-row-is-on-for-the-hosts-its-list-names),
 herdr among them, and carries the fields a [setup run](#setup-run) needs: command-line
 tools, Claude's rules, a marketplace's earlier names, and per row what it needs first,
-its script and its check. The pane shows them; running them is later work.
+its script and its check. The setup run runs them.
 
 ### System tools pane
 
@@ -281,10 +281,10 @@ type: sub-feature
 depends-on: [.devbook/domain/dev-pc-management/features.md#setup-run]
 ```
 
-Let a step run a PowerShell script from the list's scripts folder that the list names. The
-person sees a script before its first run and again after it changed. A script asks nothing,
-can run again without harm, and ends done, failed or restart needed. A step's check command
-says whether it is already done. Not built.
+Run a script from the list's scripts folder as a step, read before its first run and after
+it changes. A script asks nothing, can run again, and ends done, failed or restart needed.
+A check says whether a step is done; without one, the person ticks it. Plugin rows stay
+read-only while the AI tools script is a step.
 
 ### Setup guide in the app
 

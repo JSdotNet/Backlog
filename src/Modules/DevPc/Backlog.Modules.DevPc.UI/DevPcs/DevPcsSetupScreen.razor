@@ -68,6 +68,8 @@
     private SetupReview? _review;
     private readonly HashSet<string> _leftOut = new(StringComparer.OrdinalIgnoreCase);
     private readonly HashSet<string> _outputOpen = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _scriptOpen = new(StringComparer.OrdinalIgnoreCase);
+    private bool _scriptsRead;
     private readonly HashSet<string> _howOpen = new(StringComparer.OrdinalIgnoreCase);
     private SetupGuide? _guide;
     private bool _checking;
@@ -118,6 +120,14 @@
         {
             _review = await Run.ReviewAsync();
             _leftOut.Clear();
+            _scriptOpen.Clear();
+            _scriptsRead = false;
+
+            // A script step without a check may be done already; it runs only when the person ticks it.
+            foreach (var step in _review.Steps.Where(Unchecked))
+            {
+                _leftOut.Add(step.Key);
+            }
         }
         finally
         {
@@ -135,6 +145,21 @@
 
     /// <summary>How many steps the run would take; none leaves only the checklist by hand.</summary>
     private int Included(SetupReview review) => review.Steps.Count - _leftOut.Count;
+
+    /// <summary>Whether Start waits: for winget, or for the person to say they read the scripts shown.</summary>
+    private bool StartBlocked(SetupReview review) =>
+        Included(review) > 0 && (!review.WingetAvailable || (review.ScriptsToReadFor(_leftOut).Count > 0 && !_scriptsRead));
+
+    /// <summary>A script step whose row has no check: the app cannot tell whether it is done.</summary>
+    private static bool Unchecked(SetupStepRecord step) => step.Script is not null && !step.HasCheck;
+
+    private void ToggleScript(string name)
+    {
+        if (!_scriptOpen.Remove(name))
+        {
+            _scriptOpen.Add(name);
+        }
+    }
 
     private void Choose(string key, bool included)
     {
@@ -196,7 +221,7 @@
                 <div class="devpcs-actions">
                     <AppButton Variant="ButtonVariant.Secondary" Busy="_checking" BusyLabel="Checking" OnClick="CheckAsync" TestId="devpcs-setup-check">Check again</AppButton>
                     <AppButton Variant="ButtonVariant.Primary"
-                               Disabled="@(!review.WingetAvailable && Included(review) > 0)"
+                               Disabled="@StartBlocked(review)"
                                OnClick="StartAsync"
                                TestId="devpcs-setup-start">@(Included(review) > 0 ? "Start setup" : "Go to the checklist")</AppButton>
                 </div>
@@ -216,6 +241,11 @@
                 <Callout Tone="warning" Heading="@($"{hand.Name} before you start")" TestId="@($"devpcs-setup-first-{hand.Key}")">
                     You do this yourself. @string.Join(", ", WaitingOn(review, hand.Key)) @(WaitingOn(review, hand.Key).Count == 1 ? "waits" : "wait") until it is done. The other steps do not.
                 </Callout>
+            }
+
+            @if (review.ScriptsToReadFor(_leftOut) is { Count: > 0 } toRead)
+            {
+                @ScriptsView(toRead)
             }
 
             <div class="devpcs-setup__groups">
@@ -254,6 +284,36 @@
         }
     </text>;
 
+    /// <summary>The scripts the run would use that the person has not read as they are now: each one's text a
+    /// click away, and the tick Start waits for.</summary>
+    private RenderFragment ScriptsView(IReadOnlyList<SetupScriptToRead> toRead) => @<section class="devpcs-card devpcs-setup__scripts" aria-labelledby="devpcs-setup-scripts" data-testid="devpcs-setup-scripts">
+        <h2 id="devpcs-setup-scripts" class="devpcs-card__title">Read @(toRead.Count == 1 ? "this script" : $"these {toRead.Count} scripts") before they run</h2>
+        <p class="devpcs-quiet">Dev PCs runs only scripts from your list's scripts folder. It shows each one before its first run, and again after it changed.</p>
+        <ul class="devpcs-setup__script-list">
+            @foreach (var read in toRead)
+            {
+                <li data-testid="@($"devpcs-setup-script-{read.Script.Name}")">
+                    <div class="devpcs-setup__script-head">
+                        <code>@read.Script.Name</code>
+                        <span class="devpcs-quiet">@(read.Changed ? "Changed since you read it" : "New")</span>
+                        <AppButton Variant="ButtonVariant.Ghost"
+                                   OnClick="() => ToggleScript(read.Script.Name)"
+                                   aria-expanded="@(_scriptOpen.Contains(read.Script.Name) ? "true" : "false")"
+                                   TestId="@($"devpcs-setup-script-show-{read.Script.Name}")">@(_scriptOpen.Contains(read.Script.Name) ? "Hide script" : "Show script")</AppButton>
+                    </div>
+                    @if (_scriptOpen.Contains(read.Script.Name))
+                    {
+                        <CodeView Source="@read.Script.Content" Language="powershell" TestId="@($"devpcs-setup-script-text-{read.Script.Name}")" />
+                    }
+                </li>
+            }
+        </ul>
+        <Checkbox Label="I have read these scripts"
+                  Checked="_scriptsRead"
+                  CheckedChanged="read => _scriptsRead = read"
+                  TestId="devpcs-setup-scripts-read" />
+    </section>;
+
     private RenderFragment<(SetupReview Review, SetupStepRecord Step)> StepChoice => item => @<Checkbox Label="@item.Step.Name"
         Checked="@(!_leftOut.Contains(item.Step.Key))"
         CheckedChanged="included => Choose(item.Step.Key, included)"
@@ -281,6 +341,11 @@
         if (step.NeedsRestart)
         {
             parts.Add("Restarts this PC once");
+        }
+
+        if (Unchecked(step))
+        {
+            parts.Add("It has no check, so Dev PCs cannot tell whether it is done. Tick it to run it");
         }
 
         if (step.Status is SetupStepStatus.HeldBack)

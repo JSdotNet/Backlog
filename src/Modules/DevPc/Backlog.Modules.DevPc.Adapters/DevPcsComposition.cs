@@ -1,5 +1,6 @@
 using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.DevPc.Adapters.FileSystem;
+using Backlog.Modules.DevPc.Adapters.Setup;
 using Backlog.Modules.DevPc.Adapters.ToolList;
 using Backlog.Modules.DevPc.Setup;
 
@@ -26,11 +27,19 @@ public sealed record DevPcsComposition(
     /// since the app keeps its choices beside its settings rather than in a per-PC folder.</summary>
     public static PcFolder ThisPc { get; } = new("this-pc", Environment.MachineName);
 
-    /// <summary>The setup run over this composition's list, saved in its folder; each host says what runs
-    /// a step and restarts the PC: Windows in the app, a simulation in the harness.</summary>
+    /// <summary>The setup run over this composition's list, saved in its folder, with the scripts beside the
+    /// list and which of them the person read; each host says what runs a step and restarts the PC:
+    /// Windows in the app, a simulation in the harness.</summary>
     /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#setup-run</remarks>
     public SetupRunCoordinator SetupRun(ISetupStepRunner runner, ISetupRestart restart, IWingetCheck winget, TimeProvider time) =>
-        new(ToolService, new SetupRunStore(Folders.SetupRunPath), runner, restart, winget, time);
+        new(
+            ToolService,
+            new SetupRunStore(Folders.SetupRunPath),
+            runner,
+            restart,
+            winget,
+            new SetupScripts(() => ToolService.Current?.CatalogPath, Folders.ScriptsReadPath),
+            time);
 
     /// <summary>The setup guide beside the list <see cref="ToolService"/> has open.</summary>
     /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#setup-guide-in-the-app</remarks>

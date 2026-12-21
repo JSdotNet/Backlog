@@ -47,6 +47,42 @@ public sealed class RepositoryToolListTests
     }
 
     [Fact]
+    public void Every_script_a_check_runs_is_in_the_scripts_folder()
+    {
+        var scripts = Rows(ReadList())
+            .Select(DevToolConfiguration.ReadSetupStep)
+            .SelectMany(step => DevToolSetupStep.ScriptsOf(step?.Check))
+            .Distinct()
+            .ToArray();
+
+        Assert.Contains("test-developerlaptopsetup.ps1", scripts);
+        Assert.All(scripts, script => Assert.True(
+            File.Exists(Path.Combine(ToolsFolder, DevToolConfiguration.ScriptsFolderName, script)),
+            $"A check runs the script {script}, which is not in .tools/scripts."));
+    }
+
+    /// <summary>herdr installs its mods from a Backlog checkout, which a step of its own makes; npm's
+    /// cache is set once Node.js is there.</summary>
+    [Theory]
+    [InlineData("herdr", "backlog-checkout")]
+    [InlineData("package-caches-on-dev-drive", "OpenJS.NodeJS.LTS")]
+    public void A_script_step_needs_the_row_its_script_relies_on(string id, string need)
+    {
+        var row = Rows(ReadList()).Single(row => (string?)row["id"] == id);
+
+        Assert.Contains(need, DevToolConfiguration.ReadSetupStep(row)!.Needs);
+    }
+
+    [Fact]
+    public void The_backlog_checkout_is_a_step_that_runs_its_script()
+    {
+        var step = DevToolConfiguration.ReadSetupStep(Rows(ReadList()).Single(row => (string?)row["id"] == "backlog-checkout"))!;
+
+        Assert.Equal("new-backlogcheckout.ps1", step.Script);
+        Assert.NotNull(step.Check);
+    }
+
+    [Fact]
     public void Every_guide_heading_a_row_names_is_a_heading_of_the_guide()
     {
         var headings = File.ReadAllLines(RepositoryRoot.File(".tools", "developer-pc-guide.md"))

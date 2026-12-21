@@ -6,14 +6,13 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-Write-Host 'Installing Docker Desktop for Windows...'
-Write-Host 'This script downloads and installs Docker Desktop with WSL 2 backend enabled.'
-Write-Host ''
+# A setup step of the Dev PCs app, run as administrator: asks nothing, can run again without
+# harm, and ends with exit 0 (done), 3010 (restart needed) or 1 (failed). Run again, it skips
+# the install when Docker Desktop is there and leaves a .wslconfig that already holds these
+# limits alone; any other .wslconfig is backed up before it is replaced.
 
-function Test-CommandAvailable {
-  param([string]$CommandName)
-  return [bool](Get-Command $CommandName -ErrorAction SilentlyContinue)
-}
+Write-Host 'Installing Docker Desktop for Windows with the WSL 2 backend...'
+Write-Host ''
 
 function Test-IsAdministrator {
   $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
@@ -26,134 +25,59 @@ if (-not (Test-IsAdministrator)) {
   exit 1
 }
 
-Write-Host 'Admin check passed.' -ForegroundColor Green
-Write-Host ''
+$restartRequired = $false
+$dockerDesktopExe = Join-Path $InstallPath 'Docker\Docker Desktop.exe'
 
-# Check if Docker Desktop is already installed
-if (Test-CommandAvailable -CommandName 'docker') {
-  Write-Host 'Docker is already installed. Checking version...'
+# Step 1: install, unless Docker Desktop is already there
+if (Test-Path -Path $dockerDesktopExe) {
+  Write-Host "Step 1: Docker Desktop is already installed at $dockerDesktopExe; skipping the installer."
+} else {
+  Write-Host 'Step 1: Downloading the Docker Desktop installer...'
+
+  $dockerUrl = 'https://desktop.docker.com/win/main/amd64/Docker%20Desktop%20Installer.exe'
+  $installerPath = Join-Path $env:TEMP 'Docker Desktop Installer.exe'
+
   try {
-    $version = & docker --version 2>&1
-    Write-Host "Detected: $version"
-    Write-Host ''
-    Write-Host 'If this is Docker Desktop, you can skip installation.'
-    Write-Host 'If this is Docker Engine in WSL, you may want to upgrade to Docker Desktop.'
-    Write-Host ''
-  } catch {
-    Write-Warning 'Could not determine Docker version.'
-  }
-}
-
-# Step 1: Download Docker Desktop installer
-Write-Host 'Step 1: Downloading Docker Desktop installer...'
-Write-Host ''
-
-$dockerUrl = 'https://desktop.docker.com/win/main/amd64/Docker%20Desktop%20Installer.exe'
-$tempDir = $env:TEMP
-$installerPath = Join-Path $tempDir 'Docker Desktop Installer.exe'
-
-try {
-  if (Test-Path $installerPath) {
-    Write-Host "Installer already exists at: $installerPath"
-  } else {
-    Write-Host "Downloading from: $dockerUrl"
-    Write-Host "Saving to: $installerPath"
-    
     $progressPreference = 'SilentlyContinue'
     Invoke-WebRequest -Uri $dockerUrl -OutFile $installerPath
     $progressPreference = 'Continue'
-    
-    if (-not (Test-Path $installerPath)) {
-      Write-Error 'Failed to download Docker Desktop installer.'
+  } catch {
+    Write-Error "Download failed: $_"
+    exit 1
+  }
+
+  Write-Host 'Running the installer quietly...'
+  try {
+    $process = Start-Process -FilePath $installerPath -ArgumentList @('install', '--quiet', '--accept-license', '--backend=wsl-2') -Wait -PassThru
+  } catch {
+    Write-Error "The installer could not start: $_"
+    exit 1
+  }
+
+  switch ($process.ExitCode) {
+    0 { Write-Host 'The installer finished.' }
+    { $_ -in 3010, 1641 } {
+      Write-Host 'The installer finished; Windows has to restart to complete it.'
+      $restartRequired = $true
+    }
+    default {
+      Write-Error "The Docker Desktop installer failed with exit code $($process.ExitCode)."
       exit 1
     }
-    
-    Write-Host 'Download complete.'
   }
-} catch {
-  Write-Error "Download failed: $_"
-  exit 1
-}
 
-Write-Host ''
-
-# Step 2: Run the installer
-Write-Host 'Step 2: Running Docker Desktop installer...'
-Write-Host 'The installer will launch. Follow the prompts to complete installation.'
-Write-Host 'You may be asked to enable WSL 2 and authorize the installation.'
-Write-Host ''
-
-try {
-  & $installerPath install --quiet --accept-license
-  
-  if ($LASTEXITCODE -ne 0) {
-    Write-Warning "Installer exited with code $LASTEXITCODE. Check for any error dialogs."
+  if (-not (Test-Path -Path $dockerDesktopExe)) {
+    Write-Error "The installer reported success, but $dockerDesktopExe is not there."
+    exit 1
   }
-} catch {
-  Write-Error "Failed to run installer: $_"
-  exit 1
-}
-
-Write-Host 'Docker Desktop installation initiated.'
-Write-Host ''
-
-# Step 3: Wait for Docker daemon to be ready
-Write-Host 'Step 3: Waiting for Docker daemon to start...'
-Write-Host 'This may take 30-60 seconds...'
-Write-Host ''
-
-$maxRetries = 30
-$retryCount = 0
-$dockerReady = $false
-
-while ($retryCount -lt $maxRetries) {
-  try {
-    $null = & docker ps 2>&1
-    if ($LASTEXITCODE -eq 0) {
-      $dockerReady = $true
-      break
-    }
-  } catch {
-    # Daemon not ready yet
-  }
-  
-  Start-Sleep -Seconds 2
-  $retryCount++
-  Write-Host "Waiting... ($retryCount/$maxRetries)"
-}
-
-if (-not $dockerReady) {
-  Write-Warning 'Docker daemon did not start within the timeout. It may still be initializing.'
-  Write-Host 'You can manually check with: docker ps'
 }
 
 Write-Host ''
 
-# Step 4: Verify WSL 2 backend is enabled
-Write-Host 'Step 4: Verifying WSL 2 backend configuration...'
-
-$dockerSettings = @{
-  'wslEngineEnabled'    = 'true'
-  'useWindowsContainers' = 'false'
-  'useCredentialHelpers' = 'true'
-}
-
-Write-Host 'Docker Desktop should be configured with:'
-Write-Host '  - WSL 2 backend enabled'
-Write-Host '  - Windows containers disabled'
-Write-Host ''
-Write-Host 'To verify or adjust:'
-Write-Host '  1. Open Docker Desktop (it may still be initializing)'
-Write-Host '  2. Go to Settings > General'
-Write-Host '  3. Ensure "Use WSL 2 based engine" is checked'
-Write-Host '  4. Go to Resources > Advanced'
-Write-Host ''
-
-# Step 5: Optional resource configuration
+# Step 2: WSL resource limits, backing up any other .wslconfig first
 if (-not $SkipResourceConfig) {
-  Write-Host 'Step 5: Configuring WSL resource limits...'
-  Write-Host ''
-  
+  Write-Host 'Step 2: Configuring WSL resource limits...'
+
   $wslConfigPath = "$env:USERPROFILE\.wslconfig"
   $wslConfig = @"
 [wsl2]
@@ -162,54 +86,45 @@ processors=8
 swap=4GB
 "@
 
-  Write-Host "Writing WSL configuration to: $wslConfigPath"
-  
-  if (Test-Path $wslConfigPath) {
-    Write-Host "Backing up existing .wslconfig..."
-    Copy-Item $wslConfigPath "$wslConfigPath.backup" -Force
+  $current = if (Test-Path -Path $wslConfigPath) { (Get-Content -Path $wslConfigPath -Raw) } else { $null }
+
+  if ($null -ne $current -and $current.Trim() -eq $wslConfig.Trim()) {
+    Write-Host "$wslConfigPath already holds these limits; left as it is."
+  } else {
+    if ($null -ne $current) {
+      $backupPath = "$wslConfigPath.backup-$(Get-Date -Format 'yyyyMMdd-HHmmss')"
+      Write-Host "Backing up the existing .wslconfig to $backupPath"
+      Copy-Item -Path $wslConfigPath -Destination $backupPath -Force
+    }
+
+    Set-Content -Path $wslConfigPath -Value $wslConfig
+    Write-Host "Wrote $wslConfigPath. It takes effect after wsl --shutdown."
   }
-  
-  Set-Content $wslConfigPath $wslConfig
-  Write-Host 'WSL resource configuration written.'
-  Write-Host ''
-  Write-Host 'These settings will take effect after restarting WSL:'
-  Write-Host '  wsl --shutdown'
+
   Write-Host ''
 }
 
-# Step 6: Optional disk image location
-Write-Host 'Step 6: Configuring Docker Desktop disk image location...'
-Write-Host ''
-Write-Host "Recommended location: $DevDrive\.docker"
-Write-Host 'To configure:'
-Write-Host '  1. Open Docker Desktop'
-Write-Host '  2. Go to Settings > Resources > Advanced'
-Write-Host "  3. Change Disk image location to: $DevDrive\.docker"
-Write-Host '  4. Click Apply & Restart'
-Write-Host ''
-
-# Create the directory ahead of time
+# Step 3: the folder for the disk image; moving the image there stays a step by hand
 $dockerStoragePath = "$DevDrive\.docker"
-if (-not (Test-Path $dockerStoragePath)) {
-  Write-Host "Creating Docker storage directory: $dockerStoragePath"
-  New-Item -ItemType Directory -Path $dockerStoragePath -Force | Out-Null
+if (Test-Path -Path "$DevDrive\") {
+  if (-not (Test-Path -Path $dockerStoragePath)) {
+    Write-Host "Step 3: Creating the folder for Docker's disk image: $dockerStoragePath"
+    New-Item -ItemType Directory -Path $dockerStoragePath -Force | Out-Null
+  } else {
+    Write-Host "Step 3: The folder for Docker's disk image exists: $dockerStoragePath"
+  }
+
+  Write-Host "Move the disk image there by hand: Docker Desktop > Settings > Resources > Advanced > Disk image location."
+} else {
+  Write-Host "Step 3: $DevDrive does not exist, so no folder for Docker's disk image was made."
 }
 
 Write-Host ''
-Write-Host '=== Docker Desktop installation complete ==='
-Write-Host ''
-Write-Host 'Next steps:'
-Write-Host '1. Docker Desktop is installing in the background.'
-Write-Host '2. Look for the Docker Desktop icon in the system tray (bottom right).'
-Write-Host '3. Wait for it to show "Docker Desktop is running".'
-Write-Host '4. Verify installation:'
-Write-Host '   docker --version'
-Write-Host '   docker run --rm hello-world'
-Write-Host ''
-Write-Host 'If Docker Desktop does not start automatically:'
-Write-Host '  - Reboot your machine.'
-Write-Host '  - Open Docker Desktop from Start menu.'
-Write-Host ''
-Write-Host 'For Aspire projects, Docker Desktop is now ready to use:'
-Write-Host '  aspire run'
-Write-Host ''
+
+if ($restartRequired) {
+  Write-Host 'Done. Restart Windows to finish installing Docker Desktop.'
+  exit 3010
+}
+
+Write-Host 'Done. Docker Desktop starts when you sign in; check it with docker run --rm hello-world.'
+exit 0

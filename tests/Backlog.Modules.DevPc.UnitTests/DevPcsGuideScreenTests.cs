@@ -112,5 +112,8 @@ public sealed class DevPcsGuideScreenTests
 
         public Task<ToolListReading> ReloadAsync(CancellationToken ct = default) =>
             Task.FromResult(new ToolListReading(null, ToolListOrigin.None, CanEdit: false, null, 0, "No list."));
+
+        public Task<DevToolCatalog> PeekAsync(CancellationToken ct = default) =>
+            Task.FromResult(new DevToolCatalog([], "No list.", CatalogExists: false));
     }
 }

@@ -66,6 +66,60 @@ public sealed class WindowsSetupStepRunner : ISetupStepRunner
     }
 
     /// <summary>
+    /// Runs <paramref name="check"/> with each script argument resolved inside the list's scripts folder:
+    /// done when it exits 0 and prints its <see cref="DevToolCommandSpec.Expect"/>, when it has one.
+    /// A script outside that folder, a command that cannot start, or one still running after
+    /// <see cref="CheckTimeout"/> leaves the check not run.
+    /// </summary>
+    public async Task<SetupCheckResult> CheckAsync(DevToolCommandSpec check, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(check);
+
+        var arguments = new List<string>(check.LaunchArguments.Count);
+        foreach (var argument in check.LaunchArguments)
+        {
+            if (!DevToolSetupStep.IsScriptArgument(argument))
+            {
+                arguments.Add(argument);
+            }
+            else if (_catalogPath() is { } catalog
+                && DevToolConfiguration.ResolveScript(new DevToolConfigurationPaths(catalog, catalog), argument) is { } path)
+            {
+                arguments.Add(path);
+            }
+            else
+            {
+                return SetupCheckResult.NotRun;
+            }
+        }
+
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(CheckTimeout);
+
+        try
+        {
+            var result = await _processes.RunAsync(new DevToolProcessLaunch(check.FileName, arguments, check.OutputEncoding, null), timeout.Token).ConfigureAwait(false);
+
+            return result.ExitCode == 0
+                && (string.IsNullOrEmpty(check.Expect) || result.Output.Contains(check.Expect, StringComparison.OrdinalIgnoreCase))
+                    ? SetupCheckResult.Done
+                    : SetupCheckResult.NotDone;
+        }
+        catch (Win32Exception)
+        {
+            return SetupCheckResult.NotRun;
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            // A check that hangs must not hold up the Review; the step counts as not checked.
+            return SetupCheckResult.NotRun;
+        }
+    }
+
+    /// <summary>How long a check may run before it counts as not run.</summary>
+    public static TimeSpan CheckTimeout { get; } = TimeSpan.FromMinutes(1);
+
+    /// <summary>
     /// What the step starts itself, or null when the tools service installs it: its script, resolved
     /// inside the list's scripts folder and run by PowerShell; else, for an administrator step, its
     /// winget package. A script outside that folder resolves to nothing.

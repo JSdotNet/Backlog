@@ -545,11 +545,17 @@
       "needsRestart": true,
       "script": "enable-wsl2prerequisites.ps1",
       "check": {
-        "command": "wsl",
+        "command": "powershell",
         "args": [
-          "--status"
-        ],
-        "encoding": "utf-16le"
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "test-developerlaptopsetup.ps1",
+          "-Step",
+          "wsl2-prerequisites"
+        ]
       },
       "guideHeading": "Turn on the Windows features for WSL 2",
       "detect": {
@@ -574,8 +580,13 @@
         "command": "powershell",
         "args": [
           "-NoProfile",
-          "-Command",
-          "if (-not (Test-Path 'D:\\worktrees\\claude')) { exit 1 }"
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "test-developerlaptopsetup.ps1",
+          "-Step",
+          "worktree-folders"
         ]
       },
       "guideHeading": "Create the worktree folders",
@@ -1007,9 +1018,17 @@
       "needsAdmin": true,
       "script": "install-dockerdesktop.ps1",
       "check": {
-        "command": "docker",
+        "command": "powershell",
         "args": [
-          "--version"
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "test-developerlaptopsetup.ps1",
+          "-Step",
+          "Docker.DockerDesktop",
+          "-SkipDockerHelloWorld"
         ]
       },
       "guideHeading": "Install Docker Desktop",
@@ -1049,8 +1068,13 @@
         "command": "powershell",
         "args": [
           "-NoProfile",
-          "-Command",
-          "if (-not ([Environment]::GetEnvironmentVariable('NUGET_PACKAGES', 'User') -like 'D:\\*')) { exit 1 }"
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "test-developerlaptopsetup.ps1",
+          "-Step",
+          "package-caches-on-dev-drive"
         ]
       },
       "guideHeading": "Put the package caches on the Dev Drive",
@@ -1203,7 +1227,8 @@
           "plugin",
           "marketplace",
           "list"
-        ]
+        ],
+        "expect": "jsdotnet-backlog"
       },
       "guideHeading": "Install the plugins and MCP servers",
       "detect": {
@@ -1221,14 +1246,37 @@
     {
       "id": "backlog-checkout",
       "name": "Backlog checkout on the Dev Drive",
-      "provider": "manual",
+      "provider": "command",
       "group": "AI tools",
       "needs": [
         "Git.Git",
-        "gh-authenticated",
         "dev-drive"
       ],
+      "script": "new-backlogcheckout.ps1",
+      "check": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "test-developerlaptopsetup.ps1",
+          "-Step",
+          "backlog-checkout"
+        ]
+      },
       "guideHeading": "Clone the Backlog repository",
+      "detect": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-Command",
+          "Test-Path 'D:\\Repos\\Backlog\\plugins\\backlog-herdr'"
+        ],
+        "expect": "True"
+      },
+      "note": "install-herdr.ps1 installs herdr's mods from this checkout, since the app reads the scripts from a copy of the list. The repository is public, so cloning needs no sign-in; an existing checkout is left as it is.",
       "enabled": true
     },
     {
@@ -1243,9 +1291,16 @@
       ],
       "script": "install-herdr.ps1",
       "check": {
-        "command": "hc",
+        "command": "powershell",
         "args": [
-          "ls"
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "test-developerlaptopsetup.ps1",
+          "-Step",
+          "herdr"
         ]
       },
       "guideHeading": "Install herdr",
@@ -1410,6 +1465,18 @@
         "Docker.DockerDesktop"
       ],
       "script": "test-developerlaptopsetup.ps1",
+      "check": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "test-developerlaptopsetup.ps1",
+          "-SkipDockerHelloWorld"
+        ]
+      },
       "guideHeading": "Check the finished PC",
       "enabled": true
     }
