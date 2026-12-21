@@ -3,6 +3,7 @@ using System.Reflection;
 using Backlog.Modules.Inbox.Abstractions;
 using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
 using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Services;
 
 using ModelContextProtocol;
 
@@ -143,7 +144,7 @@ public class InboxToolsTests
         var item = Item("filed", Day);
         var inbox = FakeInbox.Over(item);
 
-        var answer = await new InboxTools(inbox).ArchiveAsync(item.Id, cancellationToken: Cancel);
+        var answer = await Over(inbox).ArchiveAsync(item.Id, cancellationToken: Cancel);
 
         Assert.Equal("archived", answer.Status);
         var fake = (FakeInbox)(object)inbox;
@@ -165,7 +166,7 @@ public class InboxToolsTests
     {
         var inbox = FakeInbox.Over();
 
-        var answer = await new InboxTools(inbox).CaptureAsync(
+        var answer = await Over(inbox).CaptureAsync(
             "Call Anna about the invoice", "Before Friday.", "https://example.test/invoice/42", cancellationToken: Cancel);
 
         var fake = (FakeInbox)(object)inbox;
@@ -185,7 +186,7 @@ public class InboxToolsTests
     {
         var inbox = FakeInbox.Over();
 
-        await new InboxTools(inbox).CaptureAsync("Book the dentist", cancellationToken: Cancel);
+        await Over(inbox).CaptureAsync("Book the dentist", cancellationToken: Cancel);
 
         var call = Assert.Single(((FakeInbox)(object)inbox).Captures);
         Assert.Equal(("Book the dentist", (string?)null, "manual", (string?)null), call);
@@ -196,20 +197,21 @@ public class InboxToolsTests
     {
         var inbox = FakeInbox.Over();
 
-        var refused = await Assert.ThrowsAsync<McpException>(() => new InboxTools(inbox).CaptureAsync("   ", cancellationToken: Cancel));
+        var refused = await Assert.ThrowsAsync<McpException>(() => Over(inbox).CaptureAsync("   ", cancellationToken: Cancel));
 
         Assert.Contains(InboxErrors.ItemNeedsTitle.Code, refused.Message, StringComparison.Ordinal);
         Assert.Empty(((FakeInbox)(object)inbox).Items);
     }
 
-    /// <summary>A capture and an archive that landed are announced, so an open Inbox
-    /// reloads; a refused one changed nothing and says nothing; a read says nothing.</summary>
+    /// <summary>A capture and an archive that landed are announced — by the module's
+    /// <see cref="InboxOutsideWrites"/>, not the tool — so an open Inbox reloads; a refused
+    /// one changed nothing and says nothing; a read says nothing.</summary>
     [Fact]
     public async Task Each_write_that_lands_is_announced_and_nothing_else_is()
     {
         var item = Item("filed", Day);
         var signal = new CountingSignal();
-        var tools = new InboxTools(FakeInbox.Over(item), signal);
+        var tools = Over(FakeInbox.Over(item), signal);
 
         await tools.ListAsync(cancellationToken: Cancel);
         await tools.ReadAsync(item.Id, Cancel);
@@ -251,7 +253,12 @@ public class InboxToolsTests
         Assert.Contains("capture_note", description, StringComparison.Ordinal);
     }
 
-    private static InboxTools Tools(params InboxItemDto[] items) => new(FakeInbox.Over(items));
+    private static InboxTools Tools(params InboxItemDto[] items) => Over(FakeInbox.Over(items));
+
+    /// <summary>The tools as the host composes them: reads through the Inbox, writes through the module's
+    /// <see cref="InboxOutsideWrites"/>, which raises the signal.</summary>
+    private static InboxTools Over(IInboxItems inbox, IInboxChangeSignal? signal = null) =>
+        new(inbox, new InboxOutsideWrites(inbox, signal ?? new CountingSignal()));
 
     private static InboxItemDto Item(string title, DateTimeOffset at, string channel = "mobile", string kind = "note", string body = "text") =>
         new(Guid.NewGuid(), title, body, null, at, at, InboxStatus.Unprocessed, ContentKind.Note, kind, channel, null, [], [], null, null, null);

@@ -1,6 +1,5 @@
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
-using Backlog.Modules.Work.Tasks.Services;
 using Backlog.Modules.Work.Adapters.Sqlite;
 
 namespace Backlog.Modules.Work.Adapters.UnitTests.Sqlite;
@@ -36,71 +35,10 @@ public sealed class RootedSqliteTaskRepositoryTests : IDisposable
         Assert.False(File.Exists(Path.Combine(_second, "backlog.db")));
     }
 
-    /// <summary>A save is announced after it has landed, so a listener that reads
-    /// the store on the signal finds the row. This is the one repository every
-    /// head registers, which is what makes it the one place to raise it.</summary>
+    /// <summary>The adapter only stores: the module's <c>SignalledTaskRepository</c> over it raises the change signal
+    /// (local ADR 0085 §8), so a save here is just a save.</summary>
     [Fact]
-    public async Task A_save_raises_the_change_signal_once_the_row_is_there()
-    {
-        var signal = new TaskChangeSignal();
-        var repository = new RootedSqliteTaskRepository(() => _root, signal);
-        var task = new TaskItem("Announced", string.Empty, EntryType.Task);
-
-        TaskItem? seenOnSignal = null;
-        signal.Changed += () => seenOnSignal = repository.GetAsync(task.Id, TestContext.Current.CancellationToken).GetAwaiter().GetResult();
-
-        await repository.SaveAsync(task, TestContext.Current.CancellationToken);
-
-        Assert.NotNull(seenOnSignal);
-        Assert.Equal("Announced", seenOnSignal.Title);
-    }
-
-    /// <summary>Several tasks saved together are one write and one signal, so a
-    /// drag that re-ranks a dozen rows reloads the list once, not a dozen times —
-    /// and the signal still comes after every row has landed.</summary>
-    [Fact]
-    public async Task Saving_several_raises_the_change_signal_once_after_all_of_them()
-    {
-        var signal = new TaskChangeSignal();
-        var repository = new RootedSqliteTaskRepository(() => _root, signal);
-        var tasks = new[]
-        {
-            new TaskItem("One", string.Empty, EntryType.Task),
-            new TaskItem("Two", string.Empty, EntryType.Task),
-            new TaskItem("Three", string.Empty, EntryType.Task),
-        };
-
-        var raised = 0;
-        var seenOnSignal = 0;
-        signal.Changed += () =>
-        {
-            raised++;
-            seenOnSignal = repository.ListAsync(TestContext.Current.CancellationToken).GetAwaiter().GetResult().Count;
-        };
-
-        await repository.SaveManyAsync(tasks, TestContext.Current.CancellationToken);
-
-        Assert.Equal(1, raised);
-        Assert.Equal(3, seenOnSignal);
-    }
-
-    [Fact]
-    public async Task Saving_none_raises_nothing()
-    {
-        var signal = new TaskChangeSignal();
-        var repository = new RootedSqliteTaskRepository(() => _root, signal);
-        var raised = 0;
-        signal.Changed += () => raised++;
-
-        await repository.SaveManyAsync([], TestContext.Current.CancellationToken);
-
-        Assert.Equal(0, raised);
-    }
-
-    /// <summary>And without a signal - a head or a test that composed none - a
-    /// save is just a save.</summary>
-    [Fact]
-    public async Task A_repository_without_a_signal_saves_as_before()
+    public async Task A_save_is_just_a_save()
     {
         var repository = new RootedSqliteTaskRepository(() => _root);
 

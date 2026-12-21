@@ -257,6 +257,12 @@ SQLite, MCP, HTTP or file-system namespace.
   `McpToolSet`. `BacklogMcpTools` in `Backlog.Desktop.UI` lists every set once, so the desktop
   listener and the web harness cannot list different tools. The module's registration adds no
   tool, and `Backlog.Infrastructure.Mcp` keeps the host, the transport and the scope checks.
+- **A change signal is raised by its module after the save,** as Work's `GoalChanges` does, never
+  by a storage adapter, a tool or another context's adapter. Work's `SignalledTaskRepository`
+  raises `ITaskChangeSignal` over the store every head composes, the Inbox's
+  `IInboxOutsideWrites` raises `IInboxChangeSignal` for a write from outside its pane, and the
+  Sessions module's `DeliveryRunWrites` raises `IDeliveryRunChangeSignal` for each run write. The
+  pull keeps `ITaskChangeSignal.Suppress()`, so a merged replica is not heard as a local edit.
 
 Every module follows this but Sync.
 
@@ -394,6 +400,7 @@ architecture tests reference no project.
 | §8, until a module is folded: no technology in the module | `A_module_references_neither_its_adapters_nor_a_technology`, `A_module_never_references_infrastructure`, `An_adapters_project_references_only_its_module_and_published_surfaces` | Each fold step narrows them |
 | §8: no technology namespace under `Domain/` | — | `pilot-fold-work-adapters` |
 | §5: no folder is named `DomainModels` | `No_folder_under_src_is_named_DomainModels` | — |
+| §8: no `.Adapters` type raises a module's change signal | `No_adapters_type_raises_a_module_signal`, `The_modules_still_raise_their_signals` | — |
 | §5: every `dotnet` `tests` id in a chapter names a real test, by its namespace now | `tools/devbook/check-metadata.mjs` | `r2-test-namespaces` |
 | §6: a use-case class holds at most one handler, its result type is its own, and a tool calls one handler | — | `pilot-tasks-use-case-files` |
 | §6: no query handler depends on a write repository | — | `pilot-tasks-queries-project` |
@@ -465,6 +472,7 @@ covered with no change. An exception carries a written reason.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | §8: a change signal is raised by its module after the save, never by an adapter. `RootedSqliteTaskRepository`, `InboxTools`, the Brain's journal and Talk notes and `LocalDeliverySurfaceLifecycle` raise nothing now; Work's `SignalledTaskRepository`, the Inbox's `InboxOutsideWrites` and the Sessions module's `DeliveryRunWrites` do. §13 gains the test that holds it. | Plan `backlog-solution-refactor`, entry `r6-signals-in-module` (proposal R6). |
 | 2026-12-20 | §7 piloted: `IChangeTaskStatusSpec` in Work's `.Abstractions`, implemented by `ChangeTaskStatusCommand` of the new `Tasks/Features/ChangeStatus` slice, whose handler calls `task.ChangeStatus(command, today)`. `ITaskItems.ChangeStatusAsync` reaches it, and the MCP `transition` tool uses it (ADR 0093 §5). `TaskItem.SetStatus` is renamed `OverrideStatus`, the person's free edit. | Plan step `r5-status-through-aggregate`. |
 | 2026-12-20 | §6 carried out for registration: Goals registers every handler under each interface it implements and its façades take the interfaces; Plans' alias move, which the plan's alias store built itself, is registered too. `ModuleHandlerRegistrationTests` resolves every handler from its module's `Add*Module()` (§13), with Repositories' pull-request handlers as its exception. | Plan step `r3-handler-registration`. |
 | 2026-12-20 | §5: a test's namespace is its project's name, then its folder. Work's Tasks and Plans tests moved to `Backlog.Modules.Work.UnitTests.Tasks` and `….Plans`, and `check-metadata.mjs` resolves every `tests` id (§13). | Plan step `r2-test-namespaces`; Goals already read so. |

@@ -14,11 +14,12 @@ namespace Backlog.Modules.Inbox.Adapters.Mcp;
 /// The Inbox's captures for an agent that files them elsewhere: list them, read one with its files, archive it once
 /// filed, and capture an action the assistant heard so it reaches clarify (local ADR 0100;
 /// .devbook/domain/inbox/features.md#work-the-queue-over-mcp). Through <see cref="IInboxItems"/>, never the database, so
-/// each write meets the pane's rules, save and replica outbox; nothing here deletes. Each write is announced on the
-/// optional <see cref="IInboxChangeSignal"/>. Its own group, which no flag gates.
+/// each write meets the pane's rules, save and replica outbox; nothing here deletes. Each write goes through
+/// <see cref="IInboxOutsideWrites"/>, which the module announces on <see cref="IInboxChangeSignal"/> once it lands.
+/// Its own group, which no flag gates.
 /// </summary>
 [McpServerToolType]
-public sealed class InboxTools(IInboxItems inbox, IInboxChangeSignal? changes = null)
+public sealed class InboxTools(IInboxItems inbox, IInboxOutsideWrites writes)
 {
     internal const string ListInboxItems = "list_inbox_items";
     internal const string ReadInboxItem = "read_inbox_item";
@@ -97,10 +98,8 @@ public sealed class InboxTools(IInboxItems inbox, IInboxChangeSignal? changes = 
         string? sessionId = null,
         CancellationToken cancellationToken = default)
     {
-        var archived = await inbox.ArchiveAsync(id, cancellationToken).ConfigureAwait(false);
+        var archived = await writes.ArchiveAsync(id, cancellationToken).ConfigureAwait(false);
         if (archived is Failure { Error: var firstError }) throw McpFailure.From(firstError);
-
-        changes?.Raise();
 
         return InboxItemSummaryPayload.From(await FindAsync(id, cancellationToken).ConfigureAwait(false));
     }
@@ -132,22 +131,15 @@ public sealed class InboxTools(IInboxItems inbox, IInboxChangeSignal? changes = 
         // assistant asked to remember something is, rather than a capture arriving from a
         // device or a feed. The title is the module's to trim and collapse, so the guard is
         // the one the capture field meets.
-        var captured = await inbox
+        // An open Inbox hears it through the module's signal and reloads.
+        var captured = await writes
             .CaptureAsync(title, body, InboxEnumMap.ManualChannel, sourceUrl, cancellationToken)
             .ConfigureAwait(false);
         return captured switch
         {
-            Ok<InboxItemDto>(var item) => Captured(item),
+            Ok<InboxItemDto>(var item) => InboxItemSummaryPayload.From(item),
             Failure { Error: var error } => throw McpFailure.From(error),
         };
-
-        InboxItemSummaryPayload Captured(InboxItemDto item)
-        {
-            // Heard by an open Inbox, which reloads; the pane learns of no other way.
-            changes?.Raise();
-
-            return InboxItemSummaryPayload.From(item);
-        }
     }
 
     private async Task<InboxItemDto> FindAsync(Guid id, CancellationToken cancellationToken)

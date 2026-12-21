@@ -139,7 +139,8 @@ public sealed class EventsTalkNotesOverSqliteTests : IDisposable
 
     private EventsTalkNotes Over(IServiceScope scope) => new(
         scope.ServiceProvider.GetRequiredService<IInboxItems>(),
-        new BrainNoteWriter(new BrainFolderSource(() => _brainSetting)));
+        new BrainNoteWriter(new BrainFolderSource(() => _brainSetting)),
+        scope.ServiceProvider.GetRequiredService<IInboxOutsideWrites>());
 
     private static async Task<InboxItemDto> ItemAsync(IServiceScope scope, Guid id) =>
         (await scope.ServiceProvider.GetRequiredService<IInboxItems>().GetSnapshotAsync(Cancellation)).Items.Single(item => item.Id == id);

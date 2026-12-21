@@ -26,7 +26,7 @@ Built: the store (§1 to §4), the journal (§7 to §13) and the backup (§14). 
 | Section | Today | Plan step |
 | --- | --- | --- |
 | §5 | Each repository opens its own connection, and some their own transaction | `r26-unit-of-work` |
-| §6 | No aggregate raises a domain event, and no outbox exists | `r6-signals-in-module`, then `r11-domain-events` |
+| §6 | No aggregate raises a domain event, and no outbox exists; change signals, raised by each module after its save (ADR 0085 §8), announce a write | `r11-domain-events` |
 | §8 | `ChangeSetTransaction` covers one write of one repository | `r26-unit-of-work` |
 | §11 | Deleting an inbox item removes its attachment files at once | No step yet |
 
@@ -449,6 +449,7 @@ repository's history holds the earlier ones.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | Status: §6's change signals are raised by their modules after the save, no longer by a storage adapter, so only `r11-domain-events` is left for §6. | Plan `backlog-solution-refactor`, entry `r6-signals-in-module`. |
 | 2026-12-20 | One record for local persistence, merging ADRs 0003, 0006, 0010, 0064 and 0071. New: one unit of work per command, domain events handled inside it, an outbox only for `[Durable]` handlers, and the change set as the unit of work's transaction. The events and their outbox narrow 0064 §4. | Plan `backlog-solution-refactor`, after the inherited ADRs were imported again on 2026-12-20. |
 | 2026-12-10 | Proposed: the backup copy also leaves out `claude_api_requests`. | The request log was about 80 of the copy's 83.1 MiB. |
 | 2026-12-02 | Data access moved from the infrastructure projects to adapters per module. | Infrastructure is organised by technology. |

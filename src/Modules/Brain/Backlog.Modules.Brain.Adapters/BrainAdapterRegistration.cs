@@ -143,14 +143,11 @@ public static class BrainAdapterRegistration
             return new BrainJournalStore(sp.GetRequiredService<BrainFolderSource>(), async (title, notes, cancellationToken) =>
             {
                 using var scope = scopes.CreateScope();
-                if (scope.ServiceProvider.GetService<IInboxItems>() is not { } inbox) return BrainJournalStore.NoInbox;
+                // A write outside the Inbox's pane: the module announces it, so an open Inbox reloads.
+                if (scope.ServiceProvider.GetService<IInboxOutsideWrites>() is not { } inbox) return BrainJournalStore.NoInbox;
 
                 var captured = await inbox.CaptureAsync(title, notes, BrainJournalStore.InboxChannel, cancellationToken: cancellationToken).ConfigureAwait(false);
-                if (captured is JSdotNet.Results.Failure { Error: var failed }) return failed.Message;
-
-                // An open Inbox reloads, as for any write outside its pane.
-                scope.ServiceProvider.GetService<IInboxChangeSignal>()?.Raise();
-                return null;
+                return captured is JSdotNet.Results.Failure { Error: var failed } ? failed.Message : null;
             });
         });
         // The phone's journal lines (local ADR 0092 §15): the Inbox hands each journal
@@ -205,7 +202,7 @@ public static class BrainAdapterRegistration
         services.Replace(ServiceDescriptor.Scoped<IEventTalkNotes>(sp => new EventsTalkNotes(
             sp.GetService<IInboxItems>(),
             sp.GetRequiredService<IBrainNoteWriter>(),
-            sp.GetService<IInboxChangeSignal>())));
+            sp.GetService<IInboxOutsideWrites>())));
 
         return services;
     }

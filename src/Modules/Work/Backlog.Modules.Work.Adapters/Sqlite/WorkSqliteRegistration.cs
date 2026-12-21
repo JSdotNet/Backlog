@@ -4,6 +4,7 @@ using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Tasks;
+using Backlog.Modules.Work.Tasks.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -36,14 +37,17 @@ public static class WorkSqliteRegistration
             BootstrapOrder,
             [SqliteTaskRepository.Schema, SqliteTaskRepository.JournalSchema, SqliteRoadmapPlanRepository.Schema, SqliteRoadmapPlanRepository.JournalSchema]));
 
+        // The store behind the module's SignalledTaskRepository, which raises the change
+        // signal after each write (local ADR 0085 §8): the adapter only stores.
         services.AddSingleton<ITaskRepository>(sp =>
-            new RootedSqliteTaskRepository(
-                () => rootDirectory(sp),
-                sp.GetService<ITaskChangeSignal>(),
-                // Resolved when a task ends rather than here, so a context whose answer
-                // handler writes tasks cannot make the two singletons wait on each other.
-                sp.GetService<INotifications>,
-                sp.GetService<ILogger<RootedSqliteTaskRepository>>()));
+            new SignalledTaskRepository(
+                new RootedSqliteTaskRepository(
+                    () => rootDirectory(sp),
+                    // Resolved when a task ends rather than here, so a context whose answer
+                    // handler writes tasks cannot make the two singletons wait on each other.
+                    sp.GetService<INotifications>,
+                    sp.GetService<ILogger<RootedSqliteTaskRepository>>()),
+                sp.GetService<ITaskChangeSignal>()));
 
         services.AddSingleton(sp =>
             new RootedSqliteRoadmapPlanRepository(() => rootDirectory(sp), sp.GetService<TimeProvider>()));

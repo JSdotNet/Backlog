@@ -16,7 +16,7 @@ namespace Backlog.Modules.Sessions.Adapters;
 /// </para>
 /// </summary>
 // Not on JsonFileStore<T>: one run file per worktree and run, read as a document and written through a temporary file.
-internal sealed class DeliveryRunStore
+internal sealed class DeliveryRunStore : IDeliveryRunFiles
 {
     private static readonly JsonSerializerOptions Layout = new() { WriteIndented = true };
 
@@ -170,6 +170,10 @@ internal sealed class DeliveryRunStore
             }
         }
     }
+
+    /// <summary>The module's port: the same write.</summary>
+    Task IDeliveryRunFiles.WriteAsync(string worktree, string runId, JsonObject run, CancellationToken cancellationToken) =>
+        WriteAsync(worktree, runId, run, cancellationToken);
 
     /// <summary>
     /// Move the temp file over the run file, waiting out a reader that holds it open.

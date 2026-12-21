@@ -2,8 +2,9 @@ namespace Backlog.Modules.Sessions.Abstractions;
 
 /// <summary>
 /// Says that a delivery run was written on this machine, so an open Sessions pane re-reads
-/// the runs through <see cref="IDeliveryRunSource"/>. One per process, and
-/// <see cref="IDeliverySurfaceLifecycle"/> is its only raiser. It is raised on a request
+/// the runs through <see cref="IDeliveryRunSource"/>. One per process, and the Sessions
+/// module raises it after each run write that <see cref="IDeliverySurfaceLifecycle"/> makes,
+/// never a storage adapter (local ADR 0085 §8). It is raised on a request
 /// thread, possibly under the run's write gate, so a listener marshals onto its own thread
 /// and returns at once.
 /// </summary>

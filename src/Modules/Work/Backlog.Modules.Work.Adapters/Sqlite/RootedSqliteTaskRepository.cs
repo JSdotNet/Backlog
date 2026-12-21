@@ -1,6 +1,5 @@
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
 using Microsoft.Extensions.Logging;
@@ -14,23 +13,22 @@ namespace Backlog.Modules.Work.Adapters.Sqlite;
 /// <summary>
 /// An <see cref="ITaskRepository"/> that follows a workspace root somebody can move while the app
 /// runs. Every head registers it, so every write on the machine, the sync merge's included, passes
-/// through <see cref="SaveAsync"/>: it raises <see cref="ITaskChangeSignal"/> after the write, and
-/// closes every notification about a task whose write steps it into Done or Archived, or deletes
-/// it, with <see cref="TaskNotificationSubjects.EndedReason"/>; that close never fails the write.
+/// through <see cref="SaveAsync"/>: it closes every notification about a task whose write steps it
+/// into Done or Archived, or deletes it, with <see cref="TaskNotificationSubjects.EndedReason"/>;
+/// that close never fails the write. It raises no change signal: the module's
+/// <c>SignalledTaskRepository</c>, which every head registers over it, does (local ADR 0085 §8).
 /// </summary>
 /// <remarks>Rule: .devbook/domain/notifications/domain.md#subject
 /// The container cannot re-resolve a singleton on a settings change, so the root is read per call
 /// and the underlying repository is rebuilt only when it changes.</remarks>
 public sealed partial class RootedSqliteTaskRepository(
     Func<string> currentRootDirectory,
-    ITaskChangeSignal? changes = null,
     Func<INotifications?>? notifications = null,
     ILogger? logger = null) : ITaskRepository
 {
     private readonly Func<string> _currentRootDirectory =
         currentRootDirectory ?? throw new ArgumentNullException(nameof(currentRootDirectory));
 
-    private readonly ITaskChangeSignal? _changes = changes;
     private readonly Func<INotifications?>? _notifications = notifications;
     private readonly ILogger _logger = logger ?? NullLogger.Instance;
 
@@ -65,13 +63,10 @@ public sealed partial class RootedSqliteTaskRepository(
 
         await Current.SaveAsync(task, cancellationToken).ConfigureAwait(false);
 
-        _changes?.Raise();
-
         await CloseAsync(ending, cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>One write, so one signal: a listener reloading on it reloads once
-    /// for a drag rather than once per row it moved.</summary>
+    /// <summary>Several tasks as one write.</summary>
     public async Task SaveManyAsync(IReadOnlyCollection<TaskItem> tasks, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(tasks);
@@ -80,8 +75,6 @@ public sealed partial class RootedSqliteTaskRepository(
         var ending = await EndingAsync(tasks, cancellationToken).ConfigureAwait(false);
 
         await Current.SaveManyAsync(tasks, cancellationToken).ConfigureAwait(false);
-
-        _changes?.Raise();
 
         await CloseAsync(ending, cancellationToken).ConfigureAwait(false);
     }
