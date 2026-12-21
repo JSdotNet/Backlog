@@ -286,6 +286,19 @@ it changes. A script asks nothing, can run again, and ends done, failed or resta
 A check says whether a step is done; without one, the person ticks it. Plugin rows stay
 read-only while the AI tools script is a step.
 
+### Claude steps
+
+```meta
+type: sub-feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#script-steps]
+related: [.devbook/domain/dev-pc-management/requirements.md#claude-steps]
+```
+
+Do for Claude and the herdr accounts what a plugin row does not, each a script step: close the
+programs that lock plugin files, follow a renamed marketplace, install herdr's plugins, add the
+list's allow and deny rules, and remove a plugin a project installs a second time. Claude's own
+and Copilot's plugins are installed from their rows.
+
 ### Setup guide in the app
 
 ```meta

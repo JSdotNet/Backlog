@@ -92,6 +92,23 @@ public sealed class RepositoryToolListTests
         Assert.NotNull(step.Check);
     }
 
+    /// <summary>The list runs small scripts for what a plugin row does not do. The AI tools script would
+    /// make the plugin rows read-only. Closing programs has no check, so it runs only when ticked.</summary>
+    [Fact]
+    public void Each_part_of_the_ai_tools_is_a_step_of_its_own_and_the_ai_tools_script_is_none()
+    {
+        var steps = Rows(ReadList())
+            .Select(DevToolConfiguration.ReadSetupStep)
+            .Where(step => step?.Script is not null)
+            .ToDictionary(step => step!.Script!, step => step!.Check is not null);
+
+        Assert.DoesNotContain(DevToolSetupStep.AiToolsScript, steps.Keys);
+        Assert.False(steps["stop-pluginprocesses.ps1"]);
+        Assert.All(
+            (string[])["update-renamedmarketplaces.ps1", "update-herdrplugins.ps1", "merge-claudepermissions.ps1", "remove-duplicateprojectplugins.ps1"],
+            script => Assert.True(steps[script], $"{script} has no check."));
+    }
+
     [Fact]
     public void Every_guide_heading_a_row_names_is_a_heading_of_the_guide()
     {

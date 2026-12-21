@@ -95,7 +95,10 @@ public static class MauiProgram
             var runner = new WindowsSetupStepRunner(
                 composition.ToolService,
                 () => composition.ToolService.Current?.CatalogPath,
-                new ElevatedStepRunner(composition.Folders.ElevatedFolder));
+                new ElevatedStepRunner(composition.Folders.ElevatedFolder))
+            {
+                ThisPcPath = composition.Folders.PcConfigPath
+            };
 
             return composition.SetupRun(runner, new WindowsSetupRestart(LaunchCommand(), time), new WingetCheck(), time);
         });
