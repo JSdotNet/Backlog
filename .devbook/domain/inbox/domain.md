@@ -217,7 +217,7 @@ immutable once set, and equality is by value.
 ```meta
 type: value-object
 related: [.devbook/domain/capture/domain.md#event-facts, .devbook/domain/inbox/features.md#route-to-event]
-tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests.An_event_page_capture_keeps_its_facts_on_the_item, unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests.A_capture_from_any_other_source_has_no_facts, unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.Sqlite.SqliteInboxRepositoryTests.An_items_event_facts_and_its_event_come_back_whole, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.InboxCaptureDeliveryTests.An_event_page_captures_facts_travel_to_the_intake]
+tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests.An_event_page_capture_keeps_its_facts_on_the_item, unit:dotnet:Backlog.Modules.Inbox.UnitTests.RouteToEventTests.A_capture_from_any_other_source_has_no_facts, unit:dotnet:Backlog.Modules.Inbox.UnitTests.Storage.SqliteInboxRepositoryTests.An_items_event_facts_and_its_event_come_back_whole, unit:dotnet:Backlog.Modules.Capture.Adapters.UnitTests.InboxCaptureDeliveryTests.An_event_page_captures_facts_travel_to_the_intake]
 ```
 
 The dates, place and watched page an event page capture found, mirrored from
@@ -569,7 +569,7 @@ shape is stable although the destination-specific fields differ.
 - Devbook, which writes a `Knowledge Note` into the Brain's inbox area for the
   `devbook` route, through an in-process port, not an event.
 - Events, which makes a Spotted `Knowledge Event` for the `events` route,
-  through an in-process port in `Backlog.Modules.Inbox.Abstractions` answered by
+  through an in-process port in `Backlog.Modules.Inbox.Contracts` answered by
   an adapter over Events' intake, not an event.
 
 ### Published language rules
@@ -699,7 +699,7 @@ Each plan is therefore new, and importing one never clears another's entries.
 
 ```meta
 type: term
-aliases: [InboxBatchRouteRequestDto, InboxBatchRoutedDto, RouteBatchToBacklogCommand]
+aliases: [InboxBatchRouteRequestDto, RouteBatchToBacklog.Response, RouteBatchToBacklog.Command]
 related: [.devbook/domain/inbox/features.md#route-a-batch-to-tasks, .devbook/domain/inbox/domain.md#plan-tag]
 ```
 

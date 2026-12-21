@@ -412,7 +412,7 @@ Every group that takes a `repository` argument resolves it through Work's `IRepo
 
 Work's contract project is the first named `.Contracts`, the name every module takes
 ([local ADR 0085 §7](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#7-contracts-hold-what-callers-send));
-the other modules still publish `.Abstractions` until their own step renames it.
+the Inbox's followed; the other modules still publish `.Abstractions` until their own step renames it.
 
 Work's adapters sit in the module, in folders
 ([local ADR 0085 §8](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#8-storage-and-adapters-sit-in-their-module)):
