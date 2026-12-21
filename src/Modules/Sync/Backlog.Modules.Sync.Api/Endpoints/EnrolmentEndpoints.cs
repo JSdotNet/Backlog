@@ -1,8 +1,7 @@
+using Backlog.Modules.Sync.Api.Security;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
-using Backlog.Modules.Sync.Api.Security;
-using Backlog.Modules.Sync.Features.Connector;
-using Backlog.Modules.Sync.Features.Enrolment;
+using Backlog.Modules.Sync.Services;
 using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
@@ -41,11 +40,11 @@ internal static class EnrolmentEndpoints
     private static async Task<IResult> StartEnrolment(
         HttpContext context,
         StartEnrolmentRequest request,
-        ICommandHandler<StartEnrolmentCommand, Result<EnrolmentStartResponse>> handler,
+        ICommandHandler<StartEnrolment.Command, Result<EnrolmentStartResponse>> handler,
         CancellationToken cancellationToken)
     {
         var result = await handler.Handle(
-            new StartEnrolmentCommand(request.RedirectUri, request.CodeChallenge, request.CodeChallengeMethod, request.State),
+            new StartEnrolment.Command(request.RedirectUri, request.CodeChallenge, request.CodeChallengeMethod, request.State),
             cancellationToken);
 
         return SyncResults.From(context, result, Results.Ok);
@@ -61,19 +60,19 @@ internal static class EnrolmentEndpoints
         string? code,
         string? state,
         ConnectorSettings connectorSettings,
-        ICommandHandler<CompleteConnectorSignInCommand, Result<ConnectorSignInOutcome>> connector,
-        ICommandHandler<CompleteOwnerSignInCommand, Result<Uri>> handler,
+        ICommandHandler<CompleteConnectorSignIn.Command, Result<CompleteConnectorSignIn.Response>> connector,
+        ICommandHandler<CompleteOwnerSignIn.Command, Result<Uri>> handler,
         CancellationToken cancellationToken)
     {
-        var connectorResult = await connector.Handle(new CompleteConnectorSignInCommand(state, code), cancellationToken);
+        var connectorResult = await connector.Handle(new CompleteConnectorSignIn.Command(state, code), cancellationToken);
 
         return connectorResult switch
         {
-            Ok<ConnectorSignInOutcome>(var outcome) => Signed(outcome),
+            Ok<CompleteConnectorSignIn.Response>(var outcome) => Signed(outcome),
             Failure { Error: var connectorError } => await NotTheConnectorsAsync(connectorError),
         };
 
-        static IResult Signed(ConnectorSignInOutcome outcome) => outcome switch
+        static IResult Signed(CompleteConnectorSignIn.Response outcome) => outcome switch
         {
             { ConsentTicket: { } ticket } => Results.Redirect($"{SyncRoutes.ConnectorConsent}?ticket={Uri.EscapeDataString(ticket)}"),
             { Redirect: { } back } => Results.Redirect(back.AbsoluteUri),
@@ -87,7 +86,7 @@ internal static class EnrolmentEndpoints
                 return ConnectorPages.Refusal(context, connectorSettings, connectorError.Message);
             }
 
-            var result = await handler.Handle(new CompleteOwnerSignInCommand(state, code), cancellationToken);
+            var result = await handler.Handle(new CompleteOwnerSignIn.Command(state, code), cancellationToken);
 
             return SyncResults.From(context, result, loopback => Results.Redirect(loopback.AbsoluteUri));
         }

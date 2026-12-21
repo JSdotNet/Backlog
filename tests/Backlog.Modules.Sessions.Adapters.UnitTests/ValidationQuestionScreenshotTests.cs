@@ -1,10 +1,10 @@
 using System.Text;
 using System.Text.Json.Nodes;
-using Backlog.Modules.Notifications.Adapters.FileSystem;
-using Backlog.Modules.Sync.Contracts.DataTransferObjects.Notifications;
-using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Adapters.FileSystem;
 using Backlog.Modules.Notifications.Domain;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.Notifications;
 using Backlog.SharedKernel.Storage;
 using Backlog.Tests;
 using Microsoft.Extensions.Logging.Abstractions;

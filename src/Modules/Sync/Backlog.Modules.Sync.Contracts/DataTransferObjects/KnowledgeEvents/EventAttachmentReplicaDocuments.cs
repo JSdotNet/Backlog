@@ -1,6 +1,5 @@
 using System.Text.Json;
 
-using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskFeed;
 
 namespace Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents;

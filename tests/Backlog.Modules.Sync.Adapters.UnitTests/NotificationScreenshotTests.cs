@@ -4,9 +4,9 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
+using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Notifications.Adapters.Sync;
 using Backlog.Modules.Sync.Adapters.Notifications;
-using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects.Notifications;

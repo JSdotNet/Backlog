@@ -1,6 +1,6 @@
+using Backlog.Modules.Sync.Adapters.FactoryConfigurations;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Contracts.Services;
-using Backlog.Modules.Sync.Adapters.FactoryConfigurations;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 

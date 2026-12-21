@@ -1,14 +1,14 @@
-using Backlog.Modules.Work.Sync;
 using System.Globalization;
+using Backlog.Modules.Work.Sync;
 
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 
+using Backlog.Modules.Work.FileSystem;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
-using Backlog.Modules.Work.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

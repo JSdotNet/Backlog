@@ -1,7 +1,5 @@
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Domain;
-using Backlog.Modules.Sync.Features.PullFactoryConfigurations;
-using Backlog.Modules.Sync.Features.PushFactoryConfigurations;
 using Backlog.Modules.Sync.Ports;
 using Backlog.Modules.Sync.Services;
 
@@ -26,8 +24,8 @@ public class FactoryConfigurationKindTests
         var replica = new RecordingReplica();
         var autonomy = Change(FactoryRecordKinds.Autonomy);
 
-        var result = await new PushFactoryConfigurationsCommandHandler(replica).Handle(
-            new PushFactoryConfigurationsCommand(Desktop, [Change(FactoryRecordKinds.Configuration), autonomy]), Cancellation);
+        var result = await new PushFactoryConfigurations.Handler(replica).Handle(
+            new PushFactoryConfigurations.Command(Desktop, [Change(FactoryRecordKinds.Configuration), autonomy]), Cancellation);
 
         var response = Assert.IsType<Ok<PushFactoryConfigurationsResponse>>(result.Value).Value;
         Assert.Equal(1, response.Accepted);
@@ -39,8 +37,8 @@ public class FactoryConfigurationKindTests
     {
         var replica = new RecordingReplica();
 
-        var result = await new PushFactoryConfigurationsCommandHandler(replica).Handle(
-            new PushFactoryConfigurationsCommand(Desktop, [Change(FactoryRecordKinds.Configuration)]), Cancellation);
+        var result = await new PushFactoryConfigurations.Handler(replica).Handle(
+            new PushFactoryConfigurations.Command(Desktop, [Change(FactoryRecordKinds.Configuration)]), Cancellation);
 
         Assert.Equal(0, Assert.IsType<Ok<PushFactoryConfigurationsResponse>>(result.Value).Value.Accepted);
         Assert.Empty(replica.Written);
@@ -60,8 +58,8 @@ public class FactoryConfigurationKindTests
             ],
         };
 
-        var result = await new PullFactoryConfigurationsQueryHandler(replica, new PlainCursors()).Handle(
-            new PullFactoryConfigurationsQuery(Desktop, Since: null, MaxItems: 10), Cancellation);
+        var result = await new PullFactoryConfigurations.Handler(replica, new PlainCursors()).Handle(
+            new PullFactoryConfigurations.Query(Desktop, Since: null, MaxItems: 10), Cancellation);
 
         var page = Assert.IsType<Ok<PullFactoryConfigurationsResponse>>(result.Value).Value;
         Assert.Equal(autonomy, Assert.Single(page.Configurations).Change);

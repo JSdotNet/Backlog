@@ -1,16 +1,16 @@
-using Backlog.Modules.Work.Sync;
 using System.Net.Http.Json;
-using Backlog.Modules.Sessions.Adapters.Sqlite;
 using Backlog.Modules.Events.Adapters.Sqlite;
-using Backlog.Modules.Notifications.Adapters.Sqlite;
 using Backlog.Modules.Inbox.Storage;
+using Backlog.Modules.Notifications.Adapters.Sqlite;
+using Backlog.Modules.Sessions.Adapters.Sqlite;
 using Backlog.Modules.Work.Goals.Storage;
+using Backlog.Modules.Work.Sync;
 
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Sync.Adapters;
-using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Goals;
+using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Services;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Goals;
@@ -19,10 +19,10 @@ using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.SharedKernel;
 
-using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Work.Plans.Storage;
 using Backlog.Modules.Work.Storage;
 using Backlog.Modules.Work.Tasks.Storage;
+using Microsoft.Extensions.DependencyInjection;
 
 using Backlog.Tests;
 

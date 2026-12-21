@@ -1,11 +1,11 @@
 using System.Net;
 
+using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Sync.Adapters.Annotations;
 using Backlog.Modules.Sync.Adapters.DevbookSubjects;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Modules.Sync.Adapters.Sessions;
-using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.SharedKernel.Changes;

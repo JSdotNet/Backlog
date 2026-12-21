@@ -1,8 +1,8 @@
-using Backlog.Modules.Work.Sync;
 using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Inbox.Sync;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Sync;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 

@@ -1,13 +1,7 @@
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
-using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Domain;
-using Backlog.Modules.Sync.Features.DescribeOwner;
-using Backlog.Modules.Sync.Features.Enrolment;
-using Backlog.Modules.Sync.Features.IssueDeviceToken;
-using Backlog.Modules.Sync.Features.IssuePairingCode;
-using Backlog.Modules.Sync.Features.RedeemPairingCode;
-using Backlog.Modules.Sync.Features.RegisterFirstDevice;
 using Backlog.Modules.Sync.Services;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
@@ -31,9 +25,9 @@ internal sealed class SyncModuleFixture
         Tokens = new RecordingDeviceTokenIssuer(Clock);
 
         Tickets = new InMemoryEnrolmentTicketStore(Clock);
-        StartEnrolment = new StartEnrolmentCommandHandler(
+        StartEnrolment = new StartEnrolment.Handler(
             Tickets, new NoGitHubOwnerSignIn(), OwnerEnrolment.Open, Hasher, Clock);
-        Register = new RegisterFirstDeviceCommandHandler(
+        Register = new RegisterFirstDevice.Handler(
             Devices,
             Tickets,
             OwnerEnrolment.Open,
@@ -41,20 +35,20 @@ internal sealed class SyncModuleFixture
             new RandomRegistrationCredentialGenerator(),
             new NoNotificationPushChannel(),
             Clock,
-            NullLogger<RegisterFirstDeviceCommandHandler>.Instance);
-        IssueCode = new IssuePairingCodeCommandHandler(
+            NullLogger<RegisterFirstDevice.Handler>.Instance);
+        IssueCode = new IssuePairingCode.Handler(
             Codes, new RandomPairingCodeGenerator(), Hasher, Clock);
-        Redeem = new RedeemPairingCodeCommandHandler(
+        Redeem = new RedeemPairingCode.Handler(
             Codes, Devices, Hasher, new RandomRegistrationCredentialGenerator(), Clock);
         Replays = new InMemoryAssertionReplayCache(Clock);
-        IssueToken = new IssueDeviceTokenCommandHandler(
+        IssueToken = new IssueDeviceToken.Handler(
             Devices,
             Hasher,
             Tokens,
             new EcdsaDeviceAssertionVerifier(Clock),
             Replays,
-            NullLogger<IssueDeviceTokenCommandHandler>.Instance);
-        Describe = new DescribeOwnerQueryHandler(Devices);
+            NullLogger<IssueDeviceToken.Handler>.Instance);
+        Describe = new DescribeOwner.Handler(Devices);
     }
 
     internal FakeTimeProvider Clock { get; }
@@ -71,33 +65,33 @@ internal sealed class SyncModuleFixture
 
     internal InMemoryAssertionReplayCache Replays { get; }
 
-    internal StartEnrolmentCommandHandler StartEnrolment { get; }
+    internal StartEnrolment.Handler StartEnrolment { get; }
 
-    internal RegisterFirstDeviceCommandHandler Register { get; }
+    internal RegisterFirstDevice.Handler Register { get; }
 
     /// <summary>A registration carrying a one-time code from an enrolment that, with no
     /// owner configured, signs nobody in (local ADR 0093 §15).</summary>
-    internal async Task<RegisterFirstDeviceCommand> Enrolled(string name)
+    internal async Task<RegisterFirstDevice.Command> Enrolled(string name)
     {
         var verifier = EnrolmentPkce.CreateVerifier();
         var started = Assert.IsType<Ok<EnrolmentStartResponse>>((await StartEnrolment.Handle(
-            new StartEnrolmentCommand(new Uri("http://127.0.0.1:49152/"), EnrolmentPkce.Challenge(verifier), EnrolmentPkce.Method, "state"),
+            new StartEnrolment.Command(new Uri("http://127.0.0.1:49152/"), EnrolmentPkce.Challenge(verifier), EnrolmentPkce.Method, "state"),
             TestContext.Current.CancellationToken)).Value).Value;
 
         var code = started.SignInAddress.Query.TrimStart('?').Split('&')
             .Select(pair => pair.Split('=', 2))
             .Single(pair => pair[0] == "code")[1];
 
-        return new RegisterFirstDeviceCommand(name, Uri.UnescapeDataString(code), verifier);
+        return new RegisterFirstDevice.Command(name, Uri.UnescapeDataString(code), verifier);
     }
 
-    internal IssuePairingCodeCommandHandler IssueCode { get; }
+    internal IssuePairingCode.Handler IssueCode { get; }
 
-    internal RedeemPairingCodeCommandHandler Redeem { get; }
+    internal RedeemPairingCode.Handler Redeem { get; }
 
-    internal IssueDeviceTokenCommandHandler IssueToken { get; }
+    internal IssueDeviceToken.Handler IssueToken { get; }
 
-    internal DescribeOwnerQueryHandler Describe { get; }
+    internal DescribeOwner.Handler Describe { get; }
 
     /// <summary>Registers a first device and hands back the owner scope its
     /// token would carry.</summary>

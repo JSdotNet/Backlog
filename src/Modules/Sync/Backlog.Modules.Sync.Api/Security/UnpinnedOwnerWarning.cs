@@ -1,4 +1,4 @@
-using Backlog.Modules.Sync.Features.Enrolment;
+using Backlog.Modules.Sync.Services;
 
 namespace Backlog.Modules.Sync.Api.Security;
 

@@ -1,12 +1,12 @@
-using Backlog.Modules.Work.Sync;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks;
-using Backlog.Tests;
 using Backlog.Modules.Work.Plans.Storage;
 using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Sync;
 using Backlog.Modules.Work.Tasks.Storage;
+using Backlog.Tests;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 

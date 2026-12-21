@@ -3,10 +3,10 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 
-using Backlog.Modules.Notifications.Adapters.Sync;
-using Backlog.Modules.Sync.Contracts.DataTransferObjects.Notifications;
 using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Adapters.Sync;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.Notifications;
 
 namespace Backlog.Mobile.UI.UnitTests;
 

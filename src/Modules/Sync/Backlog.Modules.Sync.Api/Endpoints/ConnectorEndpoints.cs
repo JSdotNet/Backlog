@@ -1,7 +1,6 @@
+using Backlog.Modules.Sync.Api.Security;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
-using Backlog.Modules.Sync.Api.Security;
-using Backlog.Modules.Sync.Features.Connector;
 using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
@@ -35,20 +34,20 @@ internal static class ConnectorEndpoints
 
     private static async Task<IResult> Describe(
         HttpContext context,
-        IQueryHandler<DescribeConnectorQuery, Result<ConnectorStatusResponse>> handler,
+        IQueryHandler<DescribeConnector.Query, Result<ConnectorStatusResponse>> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.Handle(new DescribeConnectorQuery(context.GetOwnerScope()), cancellationToken);
+        var result = await handler.Handle(new DescribeConnector.Query(context.GetOwnerScope()), cancellationToken);
 
         return SyncResults.From(context, result, Results.Ok);
     }
 
     private static async Task<IResult> CreateSecret(
         HttpContext context,
-        ICommandHandler<CreateConnectorSecretCommand, Result<ConnectorSecretResponse>> handler,
+        ICommandHandler<CreateConnectorSecret.Command, Result<ConnectorSecretResponse>> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.Handle(new CreateConnectorSecretCommand(context.GetOwnerScope()), cancellationToken);
+        var result = await handler.Handle(new CreateConnectorSecret.Command(context.GetOwnerScope()), cancellationToken);
 
         AuthorizationServerEndpoints.NoStore(context.Response);
         return SyncResults.From(context, result, Results.Ok);
@@ -56,10 +55,10 @@ internal static class ConnectorEndpoints
 
     private static async Task<IResult> RevokeSecret(
         HttpContext context,
-        ICommandHandler<RevokeConnectorSecretCommand, Result> handler,
+        ICommandHandler<RevokeConnectorSecret.Command, Result> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.Handle(new RevokeConnectorSecretCommand(context.GetOwnerScope()), cancellationToken);
+        var result = await handler.Handle(new RevokeConnectorSecret.Command(context.GetOwnerScope()), cancellationToken);
 
         return SyncResults.From(context, result, Results.NoContent);
     }

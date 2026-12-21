@@ -1,11 +1,11 @@
 using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Json;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Api.Adapters.WebPubSub;
 using Backlog.Modules.Sync.Api.Adapters.WebPubSub.Extensions;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
-using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Ports;
 using Microsoft.Extensions.DependencyInjection;

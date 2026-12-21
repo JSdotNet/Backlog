@@ -4,7 +4,6 @@ using System.Text;
 using System.Text.Json;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Domain;
-using Backlog.Modules.Sync.Features;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sync.Services;

@@ -12,7 +12,7 @@ namespace Backlog.Modules.Sync.Domain;
 public static class TaskChangePrecedence
 {
     /// <summary>The capture document kind — the literal
-    /// <c>CaptureInboxItemCommandHandler.CaptureType</c> writes, repeated here
+    /// <c>CaptureInboxItem.Handler.CaptureType</c> writes, repeated here
     /// rather than referenced so this rule does not reach into a feature slice.</summary>
     private const string CaptureType = "capture";
 

@@ -1,17 +1,17 @@
-using Backlog.Modules.Work.Sync;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Repositories.Adapters.Sync;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Contracts.Services;
+using Backlog.Modules.Work.Sync;
 using Backlog.Modules.Work.Tasks;
 
-using Microsoft.Data.Sqlite;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Time.Testing;
 using Backlog.Modules.Work.Plans.Storage;
 using Backlog.Modules.Work.Storage;
 using Backlog.Modules.Work.Tasks.Storage;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

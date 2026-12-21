@@ -1,8 +1,6 @@
+using Backlog.Modules.Sync.Api.Security;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
-using Backlog.Modules.Sync.Api.Security;
-using Backlog.Modules.Sync.Features.PullFactoryConfigurations;
-using Backlog.Modules.Sync.Features.PushFactoryConfigurations;
 using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
@@ -45,7 +43,7 @@ internal static class FactoryConfigurationSyncEndpoints
     private static async Task<IResult> PushFactoryConfigurations(
         HttpContext context,
         PushFactoryConfigurationsRequest request,
-        ICommandHandler<PushFactoryConfigurationsCommand, Result<PushFactoryConfigurationsResponse>> handler,
+        ICommandHandler<PushFactoryConfigurations.Command, Result<PushFactoryConfigurationsResponse>> handler,
         CancellationToken cancellationToken)
     {
         var changes = request.Configurations ?? [];
@@ -68,7 +66,7 @@ internal static class FactoryConfigurationSyncEndpoints
         }
 
         var result = await handler.Handle(
-            new PushFactoryConfigurationsCommand(context.GetOwnerScope(), changes), cancellationToken);
+            new PushFactoryConfigurations.Command(context.GetOwnerScope(), changes), cancellationToken);
 
         return SyncResults.From(context, result, Results.Ok);
     }
@@ -77,13 +75,13 @@ internal static class FactoryConfigurationSyncEndpoints
         HttpContext context,
         string? since,
         int? maxItems,
-        IQueryHandler<PullFactoryConfigurationsQuery, Result<PullFactoryConfigurationsResponse>> handler,
+        IQueryHandler<PullFactoryConfigurations.Query, Result<PullFactoryConfigurationsResponse>> handler,
         CancellationToken cancellationToken)
     {
         var page = Math.Clamp(maxItems ?? DefaultMaxItems, 1, MaximumMaxItems);
 
         var result = await handler.Handle(
-            new PullFactoryConfigurationsQuery(context.GetOwnerScope(), since, page), cancellationToken);
+            new PullFactoryConfigurations.Query(context.GetOwnerScope(), since, page), cancellationToken);
 
         return SyncResults.From(context, result, Results.Ok, SyncPublishedCodes.CursorField);
     }

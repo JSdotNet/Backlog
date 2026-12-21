@@ -1,12 +1,12 @@
 extern alias DesktopHarness;
 extern alias MobileHarness;
 
+using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Events.Adapters.Sqlite;
+using Backlog.Modules.Work.FileSystem;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Events.Adapters.Sqlite;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Work.FileSystem;
 
 namespace Backlog.HostComposition.UnitTests;
 

@@ -1,13 +1,13 @@
-using Backlog.Modules.Work.Sync;
 using System.Globalization;
 using System.Text.Json.Nodes;
+using Backlog.Modules.Work.Sync;
 
-using Backlog.Modules.Sync.Contracts.DataTransferObjects;
-using Backlog.Modules.Work.Goals.FileSystem;
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Contracts.Services;
+using Backlog.Modules.Work.Contracts.Goals;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Goals.FileSystem;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;

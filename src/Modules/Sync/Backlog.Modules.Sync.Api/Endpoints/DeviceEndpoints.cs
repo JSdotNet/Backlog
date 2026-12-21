@@ -1,12 +1,7 @@
+using Backlog.Modules.Sync.Api.Security;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
-using Backlog.Modules.Sync.Api.Security;
-using Backlog.Modules.Sync.Features.DescribeOwner;
-using Backlog.Modules.Sync.Features.Devices;
-using Backlog.Modules.Sync.Features.IssueDeviceToken;
-using Backlog.Modules.Sync.Features.IssuePairingCode;
-using Backlog.Modules.Sync.Features.RedeemPairingCode;
-using Backlog.Modules.Sync.Features.RegisterFirstDevice;
+using Backlog.Modules.Sync.Services;
 using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
@@ -68,10 +63,10 @@ internal static class DeviceEndpoints
     private static async Task<IResult> RegisterDevice(
         HttpContext context,
         RegisterDeviceRequest request,
-        ICommandHandler<RegisterFirstDeviceCommand, Result<DeviceRegistrationResponse>> handler,
+        ICommandHandler<RegisterFirstDevice.Command, Result<DeviceRegistrationResponse>> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.Handle(new RegisterFirstDeviceCommand(request.DeviceName, request.EnrolmentCode, request.CodeVerifier, request.PublicKey), cancellationToken);
+        var result = await handler.Handle(new RegisterFirstDevice.Command(request.DeviceName, request.EnrolmentCode, request.CodeVerifier, request.PublicKey), cancellationToken);
 
         return SyncResults.From(
             context,
@@ -82,11 +77,11 @@ internal static class DeviceEndpoints
     private static async Task<IResult> RedeemPairingCode(
         HttpContext context,
         RedeemPairingCodeRequest request,
-        ICommandHandler<RedeemPairingCodeCommand, Result<DeviceRegistrationResponse>> handler,
+        ICommandHandler<RedeemPairingCode.Command, Result<DeviceRegistrationResponse>> handler,
         CancellationToken cancellationToken)
     {
         var result = await handler.Handle(
-            new RedeemPairingCodeCommand(request.Code, request.DeviceName, request.PublicKey), cancellationToken);
+            new RedeemPairingCode.Command(request.Code, request.DeviceName, request.PublicKey), cancellationToken);
 
         return SyncResults.From(
             context,
@@ -97,11 +92,11 @@ internal static class DeviceEndpoints
     private static async Task<IResult> IssueDeviceToken(
         HttpContext context,
         DeviceTokenRequest request,
-        ICommandHandler<IssueDeviceTokenCommand, Result<DeviceTokenResponse>> handler,
+        ICommandHandler<IssueDeviceToken.Command, Result<DeviceTokenResponse>> handler,
         CancellationToken cancellationToken)
     {
         var result = await handler.Handle(
-            new IssueDeviceTokenCommand(
+            new IssueDeviceToken.Command(
                 request.DeviceId,
                 request.Credential,
                 request.ClientAssertionType,
@@ -114,10 +109,10 @@ internal static class DeviceEndpoints
 
     private static async Task<IResult> IssuePairingCode(
         HttpContext context,
-        ICommandHandler<IssuePairingCodeCommand, Result<PairingCodeResponse>> handler,
+        ICommandHandler<IssuePairingCode.Command, Result<PairingCodeResponse>> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.Handle(new IssuePairingCodeCommand(context.GetOwnerScope()), cancellationToken);
+        var result = await handler.Handle(new IssuePairingCode.Command(context.GetOwnerScope()), cancellationToken);
 
         return SyncResults.From(
             context,
@@ -127,20 +122,20 @@ internal static class DeviceEndpoints
 
     private static async Task<IResult> DescribeOwner(
         HttpContext context,
-        IQueryHandler<DescribeOwnerQuery, Result<DeviceStatusResponse>> handler,
+        IQueryHandler<DescribeOwner.Query, Result<DeviceStatusResponse>> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.Handle(new DescribeOwnerQuery(context.GetOwnerScope()), cancellationToken);
+        var result = await handler.Handle(new DescribeOwner.Query(context.GetOwnerScope()), cancellationToken);
 
         return SyncResults.From(context, result, Results.Ok);
     }
 
     private static async Task<IResult> ListDevices(
         HttpContext context,
-        IQueryHandler<ListDevicesQuery, Result<DeviceListResponse>> handler,
+        IQueryHandler<ListDevices.Query, Result<DeviceListResponse>> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.Handle(new ListDevicesQuery(context.GetOwnerScope()), cancellationToken);
+        var result = await handler.Handle(new ListDevices.Query(context.GetOwnerScope()), cancellationToken);
 
         return SyncResults.From(context, result, Results.Ok);
     }
@@ -148,10 +143,10 @@ internal static class DeviceEndpoints
     private static async Task<IResult> RevokeDevice(
         HttpContext context,
         Guid id,
-        ICommandHandler<RevokeDeviceCommand, Result> handler,
+        ICommandHandler<RevokeDevice.Command, Result> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.Handle(new RevokeDeviceCommand(context.GetOwnerScope(), id), cancellationToken);
+        var result = await handler.Handle(new RevokeDevice.Command(context.GetOwnerScope(), id), cancellationToken);
 
         return SyncResults.From(context, result, Results.NoContent);
     }

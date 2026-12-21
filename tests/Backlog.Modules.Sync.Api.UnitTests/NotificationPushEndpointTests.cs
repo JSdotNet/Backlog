@@ -1,11 +1,11 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Api.Adapters.NotificationHubs;
 using Backlog.Modules.Sync.Api.Adapters.NotificationHubs.Extensions;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
-using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Ports;
 using Microsoft.Azure.NotificationHubs;

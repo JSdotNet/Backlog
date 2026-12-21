@@ -10,8 +10,8 @@ using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Plans.Storage;
 using Backlog.Modules.Work.Storage;
-using Backlog.Modules.Work.Tasks.Storage;
 using Backlog.Modules.Work.Sync;
+using Backlog.Modules.Work.Tasks.Storage;
 using Backlog.SharedKernel.Replication;
 
 using Microsoft.Extensions.DependencyInjection;

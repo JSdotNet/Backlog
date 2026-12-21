@@ -1,13 +1,12 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Factory.Adapters.FileSystem;
 using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Adapters.FileSystem;
 using Backlog.Modules.Factory.Adapters.Gates;
 using Backlog.Modules.Factory.Adapters.Git;
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Repositories.Abstractions.Services;
-using Microsoft.Extensions.Logging;
 using Backlog.Modules.Factory.Adapters.GitHub;
 using Backlog.Modules.Factory.Adapters.Mcp;
+using Backlog.Modules.Factory.Adapters.Notifications;
+using Backlog.Modules.Factory.Adapters.Repositories;
 using Backlog.Modules.Factory.Adapters.Sessions;
 using Backlog.Modules.Factory.Adapters.Sync;
 using Backlog.Modules.Factory.Adapters.Work;
@@ -15,13 +14,14 @@ using Backlog.Modules.Factory.Autonomy;
 using Backlog.Modules.Factory.Extensions;
 using Backlog.Modules.Factory.Sequencing;
 using Backlog.Modules.Factory.Shipping;
-using Backlog.Modules.Factory.Adapters.Notifications;
-using Backlog.Modules.Factory.Adapters.Repositories;
+using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Repositories.Abstractions.Services;
 using Backlog.Modules.Sessions.Abstractions;
-using Backlog.SharedKernel;
 using Backlog.Modules.Sync.Contracts.Services;
+using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Logging;
 
 namespace Backlog.Modules.Factory.Adapters;
 

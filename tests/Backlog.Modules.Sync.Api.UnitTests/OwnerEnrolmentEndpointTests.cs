@@ -3,7 +3,6 @@ using System.Net.Http.Json;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Domain;
-using Backlog.Modules.Sync.Features.Enrolment;
 using Backlog.Modules.Sync.Ports;
 using Backlog.Modules.Sync.Services;
 using Microsoft.AspNetCore.Mvc.Testing;

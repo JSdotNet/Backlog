@@ -1,8 +1,8 @@
 using System.Net;
 using System.Text.Json;
 
-using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Events.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 

@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
-using Backlog.Modules.Sync.Features.PushNotifications;
+using Backlog.Modules.Sync.Services;
 
 namespace Backlog.Modules.Sync.UnitTests;
 

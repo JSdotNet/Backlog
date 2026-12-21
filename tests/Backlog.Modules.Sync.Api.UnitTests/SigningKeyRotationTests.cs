@@ -1,6 +1,6 @@
 using System.Net;
-using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Api.Security;
+using Backlog.Modules.Sync.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Time.Testing;

@@ -1,8 +1,6 @@
+using Backlog.Modules.Sync.Api.Security;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
-using Backlog.Modules.Sync.Api.Security;
-using Backlog.Modules.Sync.Features.PullSessions;
-using Backlog.Modules.Sync.Features.PushSessions;
 using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
@@ -55,7 +53,7 @@ internal static class SessionSyncEndpoints
     private static async Task<IResult> PushSessions(
         HttpContext context,
         PushSessionsRequest request,
-        ICommandHandler<PushSessionsCommand, Result<PushSessionsResponse>> handler,
+        ICommandHandler<PushSessions.Command, Result<PushSessionsResponse>> handler,
         CancellationToken cancellationToken)
     {
         var records = request.Sessions ?? [];
@@ -79,7 +77,7 @@ internal static class SessionSyncEndpoints
         }
 
         var result = await handler.Handle(
-            new PushSessionsCommand(context.GetOwnerScope(), records), cancellationToken);
+            new PushSessions.Command(context.GetOwnerScope(), records), cancellationToken);
 
         // 200 rather than 201: nothing was created at a URL a client could go and
         // read, and the batch addresses records the machine already names.
@@ -95,13 +93,13 @@ internal static class SessionSyncEndpoints
         HttpContext context,
         string? since,
         int? maxItems,
-        IQueryHandler<PullSessionsQuery, Result<PullSessionsResponse>> handler,
+        IQueryHandler<PullSessions.Query, Result<PullSessionsResponse>> handler,
         CancellationToken cancellationToken)
     {
         var page = Math.Clamp(maxItems ?? DefaultMaxItems, 1, MaximumMaxItems);
 
         var result = await handler.Handle(
-            new PullSessionsQuery(context.GetOwnerScope(), since, page), cancellationToken);
+            new PullSessions.Query(context.GetOwnerScope(), since, page), cancellationToken);
 
         return SyncResults.From(context, result, Results.Ok, SyncPublishedCodes.CursorField);
     }

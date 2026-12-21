@@ -2,8 +2,8 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 
-using Backlog.Modules.Sync.Adapters;
 using Backlog.Mobile.UI.Notifications;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 using Microsoft.Extensions.Time.Testing;

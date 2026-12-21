@@ -1,10 +1,10 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Api.Endpoints;
 using Backlog.Modules.Sync.Api.Options;
 using Backlog.Modules.Sync.Api.Security;
+using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Domain;
 using JSdotNet.Domain.Testing;
 

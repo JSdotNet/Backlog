@@ -78,7 +78,7 @@ internal sealed partial class CosmosTaskReplica :ITaskReplica
         // two-hundred-task push four hundred Gateway round trips end to end.
         // ReplicaWrites keeps each task's versions in the order they were sent.
         // A failed batch may have written documents after the one that failed,
-        // which is why PushTasksCommandHandler releases capture files on the
+        // which is why PushTasks.Handler releases capture files on the
         // way out of a failure too.
         return await ReplicaWrites.WriteAllAsync(
             changes,
@@ -289,7 +289,7 @@ internal sealed partial class CosmosTaskReplica :ITaskReplica
 
         // Nulls are not written, so "not tombstoned" is a question about whether
         // the property is there at all. "A capture" is the document's kind token,
-        // the literal the service writes in CaptureInboxItemCommandHandler and
+        // the literal the service writes in CaptureInboxItem.Handler and
         // the desktop reads in TaskFeedMerge — duplicated as a literal here
         // for the reason that handler gives.
         var query = new QueryDefinition(

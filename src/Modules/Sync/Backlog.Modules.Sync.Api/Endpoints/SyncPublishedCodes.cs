@@ -1,5 +1,5 @@
 using Backlog.Modules.Sync.Contracts;
-using Backlog.Modules.Sync.Features.Connector;
+using Backlog.Modules.Sync.Services;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
 

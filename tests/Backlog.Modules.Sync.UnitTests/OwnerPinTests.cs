@@ -1,9 +1,7 @@
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
-using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Domain;
-using Backlog.Modules.Sync.Features.Enrolment;
-using Backlog.Modules.Sync.Features.RegisterFirstDevice;
 using Backlog.Modules.Sync.Services;
 using Microsoft.Extensions.Logging;
 
@@ -65,7 +63,7 @@ public class OwnerPinTests
         var fixture = new SyncModuleFixture();
         var legacy = DeviceOf(Pinned, "Study desktop");
         await fixture.Devices.Add(legacy, Cancellation);
-        var log = new RecordingLogger<RegisterFirstDeviceCommandHandler>();
+        var log = new RecordingLogger<RegisterFirstDevice.Handler>();
         var unpinned = new OwnerEnrolment(GitHubUser, GuardsUnpinnedOwner: true);
 
         var result = await Register(fixture, unpinned, log).Handle(await fixture.Enrolled("New laptop"), Cancellation);
@@ -142,10 +140,10 @@ public class OwnerPinTests
     private static Device DeviceOf(OwnerId owner, string name) =>
         new(DeviceId.New(), owner, name, CredentialHash: "hash", new DateTimeOffset(2026, 9, 1, 8, 0, 0, TimeSpan.Zero));
 
-    private static RegisterFirstDeviceCommandHandler Register(
+    private static RegisterFirstDevice.Handler Register(
         SyncModuleFixture fixture,
         OwnerEnrolment owner,
-        ILogger<RegisterFirstDeviceCommandHandler>? log = null) =>
+        ILogger<RegisterFirstDevice.Handler>? log = null) =>
         new(
             fixture.Devices,
             fixture.Tickets,
@@ -154,5 +152,5 @@ public class OwnerPinTests
             new RandomRegistrationCredentialGenerator(),
             new NoNotificationPushChannel(),
             fixture.Clock,
-            log ?? new RecordingLogger<RegisterFirstDeviceCommandHandler>());
+            log ?? new RecordingLogger<RegisterFirstDevice.Handler>());
 }

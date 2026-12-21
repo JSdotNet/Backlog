@@ -1,10 +1,6 @@
+using Backlog.Modules.Sync.Api.Security;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
-using Backlog.Modules.Sync.Api.Security;
-using Backlog.Modules.Sync.Features.AcknowledgeInboxItem;
-using Backlog.Modules.Sync.Features.CaptureInboxItem;
-using Backlog.Modules.Sync.Features.EditCapture;
-using Backlog.Modules.Sync.Features.ListInbox;
 using Backlog.SharedKernel.Handlers;
 using JSdotNet.Domain.Rules;
 
@@ -56,10 +52,10 @@ internal static class InboxEndpoints
 
     private static async Task<IResult> ListInbox(
         HttpContext context,
-        IQueryHandler<ListInboxQuery, Result<IReadOnlyList<InboxItem>>> handler,
+        IQueryHandler<ListInbox.Query, Result<IReadOnlyList<InboxItem>>> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.Handle(new ListInboxQuery(context.GetOwnerScope()), cancellationToken);
+        var result = await handler.Handle(new ListInbox.Query(context.GetOwnerScope()), cancellationToken);
 
         return SyncResults.From(context, result, Results.Ok);
     }
@@ -74,7 +70,7 @@ internal static class InboxEndpoints
     private static async Task<IResult> CaptureInboxItem(
         HttpContext context,
         CaptureRequest request,
-        ICommandHandler<CaptureInboxItemCommand, Result<CaptureOutcome>> handler,
+        ICommandHandler<CaptureInboxItem.Command, Result<CaptureInboxItem.Response>> handler,
         TimeProvider clock,
         CancellationToken cancellationToken)
     {
@@ -84,7 +80,7 @@ internal static class InboxEndpoints
         }
 
         var result = await handler.Handle(
-            new CaptureInboxItemCommand(
+            new CaptureInboxItem.Command(
                 context.GetOwnerScope(),
                 request.Title,
                 request.Source,
@@ -130,7 +126,7 @@ internal static class InboxEndpoints
         HttpContext context,
         Guid id,
         CaptureEditRequest request,
-        ICommandHandler<EditCaptureCommand, Result<InboxItem>> handler,
+        ICommandHandler<EditCapture.Command, Result<InboxItem>> handler,
         CancellationToken cancellationToken)
     {
         if ((TitleOutOfBounds(request.Title) ?? BodyOutOfBounds(request.BodyMd)) is { } refusal)
@@ -139,7 +135,7 @@ internal static class InboxEndpoints
         }
 
         var result = await handler.Handle(
-            new EditCaptureCommand(context.GetOwnerScope(), id, request.Title, request.BodyMd),
+            new EditCapture.Command(context.GetOwnerScope(), id, request.Title, request.BodyMd),
             cancellationToken);
 
         return SyncResults.From(context, result, Results.Ok);
@@ -259,11 +255,11 @@ internal static class InboxEndpoints
     private static async Task<IResult> AcknowledgeInboxItem(
         HttpContext context,
         Guid id,
-        ICommandHandler<AcknowledgeInboxItemCommand, Result> handler,
+        ICommandHandler<AcknowledgeInboxItem.Command, Result> handler,
         CancellationToken cancellationToken)
     {
         var result = await handler.Handle(
-            new AcknowledgeInboxItemCommand(context.GetOwnerScope(), id), cancellationToken);
+            new AcknowledgeInboxItem.Command(context.GetOwnerScope(), id), cancellationToken);
 
         return SyncResults.From(context, result, Results.NoContent);
     }

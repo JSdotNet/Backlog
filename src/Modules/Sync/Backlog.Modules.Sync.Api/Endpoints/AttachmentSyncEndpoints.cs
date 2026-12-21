@@ -1,13 +1,12 @@
-using Backlog.Modules.Sync.Contracts;
-using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Api.Options;
 using Backlog.Modules.Sync.Api.Security;
-using Backlog.Modules.Sync.Features.ReadAttachment;
-using Backlog.Modules.Sync.Features.StoreAttachment;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Ports;
 using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.Options;
 using Microsoft.Net.Http.Headers;
+using StoreAttachmentUseCase = Backlog.Modules.Sync.StoreAttachment;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
 
@@ -53,7 +52,7 @@ internal static class AttachmentSyncEndpoints
         HttpContext context,
         Guid id,
         IOptions<SyncAttachmentOptions> options,
-        ICommandHandler<StoreAttachmentCommand, Result<StoreAttachmentOutcome>> handler,
+        ICommandHandler<StoreAttachmentUseCase.Command, Result<StoreAttachmentUseCase.Response>> handler,
         CancellationToken cancellationToken)
     {
         var limits = options.Value;
@@ -64,11 +63,11 @@ internal static class AttachmentSyncEndpoints
             return SyncResults.From(context, Result.Failure<StoredAttachment>(refusal), Results.Ok);
         }
 
-        Result<StoreAttachmentOutcome> result;
+        Result<StoreAttachmentUseCase.Response> result;
         try
         {
             result = await handler.Handle(
-                new StoreAttachmentCommand(
+                new StoreAttachmentUseCase.Command(
                     context.GetOwnerScope(),
                     id,
                     request.ContentType!.Trim(),
@@ -82,7 +81,7 @@ internal static class AttachmentSyncEndpoints
             // Kestrel enforcing the request-body limit above, mid-stream. The
             // same refusal the counting stream gives, so a client sees one answer
             // for one mistake whichever layer noticed.
-            result = Result.Failure<StoreAttachmentOutcome>(StoreAttachmentCommandHandler.TooLarge(limits.MaxBytes));
+            result = Result.Failure<StoreAttachmentUseCase.Response>(StoreAttachmentUseCase.Handler.TooLarge(limits.MaxBytes));
         }
 
         return SyncResults.From(
@@ -125,7 +124,7 @@ internal static class AttachmentSyncEndpoints
 
         if (request.ContentLength > limits.MaxBytes)
         {
-            return StoreAttachmentCommandHandler.TooLarge(limits.MaxBytes);
+            return StoreAttachmentUseCase.Handler.TooLarge(limits.MaxBytes);
         }
 
         var digest = request.Headers[SyncRoutes.AttachmentSha256Header].ToString().Trim();
@@ -147,10 +146,10 @@ internal static class AttachmentSyncEndpoints
     private static async Task<IResult> ReadAttachment(
         HttpContext context,
         Guid id,
-        IQueryHandler<ReadAttachmentQuery, Result<AttachmentContent>> handler,
+        IQueryHandler<ReadAttachment.Query, Result<AttachmentContent>> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.Handle(new ReadAttachmentQuery(context.GetOwnerScope(), id), cancellationToken);
+        var result = await handler.Handle(new ReadAttachment.Query(context.GetOwnerScope(), id), cancellationToken);
 
         return SyncResults.From(context, result, content =>
         {

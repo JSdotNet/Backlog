@@ -1,8 +1,8 @@
 using System.Net.Http.Json;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
-using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Work.Sync;
 
 using Backlog.Tests;

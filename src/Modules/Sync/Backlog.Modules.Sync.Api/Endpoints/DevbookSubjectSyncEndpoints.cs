@@ -1,8 +1,6 @@
+using Backlog.Modules.Sync.Api.Security;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
-using Backlog.Modules.Sync.Api.Security;
-using Backlog.Modules.Sync.Features.PullDevbookSubjects;
-using Backlog.Modules.Sync.Features.PushDevbookSubjects;
 using Backlog.SharedKernel.Handlers;
 using JSdotNet.Domain.Rules;
 
@@ -47,7 +45,7 @@ internal static class DevbookSubjectSyncEndpoints
     private static async Task<IResult> PushDevbookSubjects(
         HttpContext context,
         PushDevbookSubjectsRequest request,
-        ICommandHandler<PushDevbookSubjectsCommand, Result<PushDevbookSubjectsResponse>> handler,
+        ICommandHandler<PushDevbookSubjects.Command, Result<PushDevbookSubjectsResponse>> handler,
         CancellationToken cancellationToken)
     {
         var changes = request.Subjects ?? [];
@@ -70,7 +68,7 @@ internal static class DevbookSubjectSyncEndpoints
         }
 
         var result = await handler.Handle(
-            new PushDevbookSubjectsCommand(context.GetOwnerScope(), changes), cancellationToken);
+            new PushDevbookSubjects.Command(context.GetOwnerScope(), changes), cancellationToken);
 
         return SyncResults.From(context, result, Results.Ok);
     }
@@ -79,13 +77,13 @@ internal static class DevbookSubjectSyncEndpoints
         HttpContext context,
         string? since,
         int? maxItems,
-        IQueryHandler<PullDevbookSubjectsQuery, Result<PullDevbookSubjectsResponse>> handler,
+        IQueryHandler<PullDevbookSubjects.Query, Result<PullDevbookSubjectsResponse>> handler,
         CancellationToken cancellationToken)
     {
         var page = Math.Clamp(maxItems ?? DefaultMaxItems, 1, MaximumMaxItems);
 
         var result = await handler.Handle(
-            new PullDevbookSubjectsQuery(context.GetOwnerScope(), since, page), cancellationToken);
+            new PullDevbookSubjects.Query(context.GetOwnerScope(), since, page), cancellationToken);
 
         return SyncResults.From(context, result, Results.Ok, SyncPublishedCodes.CursorField);
     }

@@ -1,15 +1,8 @@
 using System.Security.Cryptography;
+using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
-using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Domain;
-using Backlog.Modules.Sync.Features;
-using Backlog.Modules.Sync.Features.CaptureInboxItem;
-using Backlog.Modules.Sync.Features.Connector;
-using Backlog.Modules.Sync.Features.Enrolment;
-using Backlog.Modules.Sync.Features.IssueDeviceToken;
-using Backlog.Modules.Sync.Features.IssuePairingCode;
-using Backlog.Modules.Sync.Features.RedeemPairingCode;
 using Backlog.Modules.Sync.Services;
 using JSdotNet.Domain.Testing;
 using Microsoft.Extensions.Time.Testing;
@@ -58,14 +51,14 @@ public sealed class SyncRuleProofs : IDisposable
         var (scope, credential) = await _sync.RegisterFirstDevice();
 
         var result = await _sync.IssueToken.Handle(
-            new IssueDeviceTokenCommand(
+            new IssueDeviceToken.Command(
                 scope.DeviceId.Value,
                 credential,
                 SyncAssertion.ClientAssertionType,
                 _key.Assertion(scope.DeviceId.Value, _sync.Clock.GetUtcNow())),
             Cancellation);
 
-        Assert.Equal(IssueDeviceTokenCommandHandler.KeyOrCredentialNeverBoth.Id, Assert.IsType<Failure>(result.Value).Error.Code);
+        Assert.Equal(IssueDeviceToken.Handler.KeyOrCredentialNeverBoth.Id, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(_sync.Tokens.Issued);
     }
 
@@ -102,7 +95,7 @@ public sealed class SyncRuleProofs : IDisposable
         Assert.IsType<Ok<DeviceTokenResponse>>((await _sync.IssueToken.Handle(Signed(device, assertion), Cancellation)).Value);
         var replay = await _sync.IssueToken.Handle(Signed(device, assertion), Cancellation);
 
-        Assert.Equal(IssueDeviceTokenCommandHandler.AssertionTakenOnce.Id, Assert.IsType<Failure>(replay.Value).Error.Code);
+        Assert.Equal(IssueDeviceToken.Handler.AssertionTakenOnce.Id, Assert.IsType<Failure>(replay.Value).Error.Code);
         Assert.Single(_sync.Tokens.Issued);
     }
 
@@ -111,13 +104,13 @@ public sealed class SyncRuleProofs : IDisposable
     {
         var (scope, _) = await _sync.RegisterFirstDevice();
         var issued = Assert.IsType<Ok<PairingCodeResponse>>(
-            (await _sync.IssueCode.Handle(new IssuePairingCodeCommand(scope), Cancellation)).Value).Value;
+            (await _sync.IssueCode.Handle(new IssuePairingCode.Command(scope), Cancellation)).Value).Value;
         Assert.IsType<Ok<DeviceRegistrationResponse>>(
-            (await _sync.Redeem.Handle(new RedeemPairingCodeCommand(issued.Code, "Phone"), Cancellation)).Value);
+            (await _sync.Redeem.Handle(new RedeemPairingCode.Command(issued.Code, "Phone"), Cancellation)).Value);
 
-        var second = await _sync.Redeem.Handle(new RedeemPairingCodeCommand(issued.Code, "Tablet"), Cancellation);
+        var second = await _sync.Redeem.Handle(new RedeemPairingCode.Command(issued.Code, "Tablet"), Cancellation);
 
-        Assert.Equal(RedeemPairingCodeCommandHandler.CodeBurnedBeforeDeviceAdded.Id, Assert.IsType<Failure>(second.Value).Error.Code);
+        Assert.Equal(RedeemPairingCode.Handler.CodeBurnedBeforeDeviceAdded.Id, Assert.IsType<Failure>(second.Value).Error.Code);
         Assert.Equal(2, await _sync.Devices.CountByOwner(scope.OwnerId, Cancellation));
     }
 
@@ -130,7 +123,7 @@ public sealed class SyncRuleProofs : IDisposable
         var fresh = await _connector.Secret();
 
         var result = await _connector.Exchange.Handle(
-            new ExchangeAuthorizationCodeCommand(ConnectorFixture.Credentials(fresh), code, ConnectorSettings.DefaultRedirectUri, verifier),
+            new ExchangeAuthorizationCode.Command(ConnectorFixture.Credentials(fresh), code, ConnectorSettings.DefaultRedirectUri, verifier),
             Cancellation);
 
         Assert.Equal(ConnectorClient.GenerationOutlivesNothingEarlier.Id, Assert.IsType<Failure>(result.Value).Error.Code);
@@ -143,13 +136,13 @@ public sealed class SyncRuleProofs : IDisposable
         var secret = await _connector.Secret();
         var verifier = EnrolmentPkce.CreateVerifier();
         var code = await _connector.AuthorizationCode(verifier);
-        var exchange = new ExchangeAuthorizationCodeCommand(
+        var exchange = new ExchangeAuthorizationCode.Command(
             ConnectorFixture.Credentials(secret), code, ConnectorSettings.DefaultRedirectUri, verifier);
         Assert.IsType<Ok<ConnectorTokenResponse>>((await _connector.Exchange.Handle(exchange, Cancellation)).Value);
 
         var reuse = await _connector.Exchange.Handle(exchange, Cancellation);
 
-        Assert.Equal(ExchangeAuthorizationCodeCommandHandler.CodeWorksOnce.Id, Assert.IsType<Failure>(reuse.Value).Error.Code);
+        Assert.Equal(ExchangeAuthorizationCode.Handler.CodeWorksOnce.Id, Assert.IsType<Failure>(reuse.Value).Error.Code);
         Assert.Single(_connector.Tokens.Issued);
     }
 
@@ -159,12 +152,12 @@ public sealed class SyncRuleProofs : IDisposable
         var secret = await _connector.Secret();
         var first = Assert.IsType<Ok<ConnectorTokenResponse>>((await _connector.Exchanged(secret)).Value).Value;
         var rotated = Assert.IsType<Ok<ConnectorTokenResponse>>((await _connector.Refresh.Handle(
-            new RefreshConnectorTokenCommand(ConnectorFixture.Credentials(secret), first.RefreshToken, null), Cancellation)).Value).Value;
+            new RefreshConnectorToken.Command(ConnectorFixture.Credentials(secret), first.RefreshToken, null), Cancellation)).Value).Value;
 
         var replay = await _connector.Refresh.Handle(
-            new RefreshConnectorTokenCommand(ConnectorFixture.Credentials(secret), first.RefreshToken, null), Cancellation);
+            new RefreshConnectorToken.Command(ConnectorFixture.Credentials(secret), first.RefreshToken, null), Cancellation);
         var replacement = await _connector.Refresh.Handle(
-            new RefreshConnectorTokenCommand(ConnectorFixture.Credentials(secret), rotated.RefreshToken, null), Cancellation);
+            new RefreshConnectorToken.Command(ConnectorFixture.Credentials(secret), rotated.RefreshToken, null), Cancellation);
 
         Assert.Equal(ConnectorRefreshToken.SpentTokenRevokesFamily.Id, Assert.IsType<Failure>(replay.Value).Error.Code);
         Assert.Equal(ConnectorRefreshToken.SpentTokenRevokesFamily.Id, Assert.IsType<Failure>(replacement.Value).Error.Code);
@@ -175,8 +168,8 @@ public sealed class SyncRuleProofs : IDisposable
     {
         var replica = new InMemoryTaskReplica();
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero));
-        var captured = Assert.IsType<Ok<CaptureOutcome>>((await new CaptureInboxItemCommandHandler(replica, new InMemoryAttachmentStore(), clock)
-            .Handle(new CaptureInboxItemCommand(Phone, "Call the dentist", "phone"), Cancellation)).Value).Value;
+        var captured = Assert.IsType<Ok<CaptureInboxItem.Response>>((await new CaptureInboxItem.Handler(replica, new InMemoryAttachmentStore(), clock)
+            .Handle(new CaptureInboxItem.Command(Phone, "Call the dentist", "phone"), Cancellation)).Value).Value;
         var held = (await replica.Find(Phone.OwnerId, captured.Item.Id, Cancellation))!.Change;
         var echo = held with { UpdatedAt = held.UpdatedAt.AddHours(-1), Task = held.Task with { Title = "Call the doctor" } };
 
@@ -208,7 +201,7 @@ public sealed class SyncRuleProofs : IDisposable
         return new DeviceId(result.DeviceId);
     }
 
-    private static IssueDeviceTokenCommand Signed(DeviceId device, string assertion) =>
+    private static IssueDeviceToken.Command Signed(DeviceId device, string assertion) =>
         new(device.Value, ClientAssertionType: SyncAssertion.ClientAssertionType, ClientAssertion: assertion);
 
     private static DevbookSubjectChange Debt(Guid id, DateTimeOffset updatedAt, string state) =>

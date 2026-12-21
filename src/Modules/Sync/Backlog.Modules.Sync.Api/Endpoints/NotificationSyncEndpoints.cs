@@ -1,13 +1,6 @@
+using Backlog.Modules.Sync.Api.Security;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
-using Backlog.Modules.Sync.Api.Security;
-using Backlog.Modules.Sync.Features.DeleteNotificationReply;
-using Backlog.Modules.Sync.Features.ListNotificationReplies;
-using Backlog.Modules.Sync.Features.NegotiateNotificationNudge;
-using Backlog.Modules.Sync.Features.PostNotificationReply;
-using Backlog.Modules.Sync.Features.PullNotifications;
-using Backlog.Modules.Sync.Features.PushNotifications;
-using Backlog.Modules.Sync.Features.RegisterPushInstallation;
 using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
@@ -69,7 +62,7 @@ internal static class NotificationSyncEndpoints
     private static async Task<IResult> PushNotifications(
         HttpContext context,
         PushNotificationsRequest request,
-        ICommandHandler<PushNotificationsCommand, Result<PushNotificationsResponse>> handler,
+        ICommandHandler<PushNotifications.Command, Result<PushNotificationsResponse>> handler,
         CancellationToken cancellationToken)
     {
         var changes = request.Notifications ?? [];
@@ -97,7 +90,7 @@ internal static class NotificationSyncEndpoints
             }
         }
 
-        var result = await handler.Handle(new PushNotificationsCommand(context.GetOwnerScope(), changes), cancellationToken);
+        var result = await handler.Handle(new PushNotifications.Command(context.GetOwnerScope(), changes), cancellationToken);
 
         return SyncResults.From(context, result, Results.Ok);
     }
@@ -106,12 +99,12 @@ internal static class NotificationSyncEndpoints
         HttpContext context,
         string? since,
         int? maxItems,
-        IQueryHandler<PullNotificationsQuery, Result<PullNotificationsResponse>> handler,
+        IQueryHandler<PullNotifications.Query, Result<PullNotificationsResponse>> handler,
         CancellationToken cancellationToken)
     {
         var page = Math.Clamp(maxItems ?? DefaultMaxItems, 1, MaximumMaxItems);
 
-        var result = await handler.Handle(new PullNotificationsQuery(context.GetOwnerScope(), since, page), cancellationToken);
+        var result = await handler.Handle(new PullNotifications.Query(context.GetOwnerScope(), since, page), cancellationToken);
 
         return SyncResults.From(context, result, Results.Ok, SyncPublishedCodes.CursorField);
     }
@@ -119,7 +112,7 @@ internal static class NotificationSyncEndpoints
     private static async Task<IResult> PostReply(
         HttpContext context,
         NotificationReplyPost reply,
-        ICommandHandler<PostNotificationReplyCommand, Result<PostNotificationReplyResponse>> handler,
+        ICommandHandler<PostNotificationReply.Command, Result<PostNotificationReplyResponse>> handler,
         CancellationToken cancellationToken)
     {
         if (NotificationRecordLimits.WhyRefused(reply) is { } reason)
@@ -130,7 +123,7 @@ internal static class NotificationSyncEndpoints
                 Results.Ok);
         }
 
-        var result = await handler.Handle(new PostNotificationReplyCommand(context.GetOwnerScope(), reply), cancellationToken);
+        var result = await handler.Handle(new PostNotificationReply.Command(context.GetOwnerScope(), reply), cancellationToken);
 
         return SyncResults.From(context, result, Results.Ok);
     }
@@ -142,22 +135,22 @@ internal static class NotificationSyncEndpoints
         HttpContext context,
         Guid instance,
         int? maxItems,
-        IQueryHandler<ListNotificationRepliesQuery, Result<PullNotificationRepliesResponse>> handler,
+        IQueryHandler<ListNotificationReplies.Query, Result<PullNotificationRepliesResponse>> handler,
         CancellationToken cancellationToken)
     {
         var page = Math.Clamp(maxItems ?? DefaultMaxReplies, 1, MaximumMaxReplies);
 
-        var result = await handler.Handle(new ListNotificationRepliesQuery(context.GetOwnerScope(), instance, page), cancellationToken);
+        var result = await handler.Handle(new ListNotificationReplies.Query(context.GetOwnerScope(), instance, page), cancellationToken);
 
         return SyncResults.From(context, result, Results.Ok);
     }
 
     private static async Task<IResult> NegotiateNudge(
         HttpContext context,
-        IQueryHandler<NegotiateNotificationNudgeQuery, Result<NotificationNudgeNegotiateResponse>> handler,
+        IQueryHandler<NegotiateNotificationNudge.Query, Result<NotificationNudgeNegotiateResponse>> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.Handle(new NegotiateNotificationNudgeQuery(context.GetOwnerScope()), cancellationToken);
+        var result = await handler.Handle(new NegotiateNotificationNudge.Query(context.GetOwnerScope()), cancellationToken);
 
         return SyncResults.From(context, result, Results.Ok);
     }
@@ -165,7 +158,7 @@ internal static class NotificationSyncEndpoints
     private static async Task<IResult> RegisterPush(
         HttpContext context,
         RegisterPushInstallationRequest? request,
-        ICommandHandler<RegisterPushInstallationCommand, Result<RegisterPushInstallationResponse>> handler,
+        ICommandHandler<RegisterPushInstallation.Command, Result<RegisterPushInstallationResponse>> handler,
         CancellationToken cancellationToken)
     {
         if (NotificationPushLimits.WhyRefused(request) is { } reason)
@@ -176,7 +169,7 @@ internal static class NotificationSyncEndpoints
                 Results.Ok);
         }
 
-        var result = await handler.Handle(new RegisterPushInstallationCommand(context.GetOwnerScope(), request!.FcmToken!), cancellationToken);
+        var result = await handler.Handle(new RegisterPushInstallation.Command(context.GetOwnerScope(), request!.FcmToken!), cancellationToken);
 
         return SyncResults.From(context, result, Results.Ok);
     }
@@ -184,10 +177,10 @@ internal static class NotificationSyncEndpoints
     private static async Task<IResult> DeleteReply(
         HttpContext context,
         Guid id,
-        ICommandHandler<DeleteNotificationReplyCommand, Result> handler,
+        ICommandHandler<DeleteNotificationReply.Command, Result> handler,
         CancellationToken cancellationToken)
     {
-        var result = await handler.Handle(new DeleteNotificationReplyCommand(context.GetOwnerScope(), id), cancellationToken);
+        var result = await handler.Handle(new DeleteNotificationReply.Command(context.GetOwnerScope(), id), cancellationToken);
 
         return SyncResults.From(context, result, Results.NoContent);
     }

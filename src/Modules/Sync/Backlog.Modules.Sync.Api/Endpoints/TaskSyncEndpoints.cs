@@ -1,8 +1,6 @@
+using Backlog.Modules.Sync.Api.Security;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
-using Backlog.Modules.Sync.Api.Security;
-using Backlog.Modules.Sync.Features.PullTasks;
-using Backlog.Modules.Sync.Features.PushTasks;
 using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Sync.Api.Endpoints;
@@ -55,7 +53,7 @@ internal static class TaskSyncEndpoints
     private static async Task<IResult> PushTasks(
         HttpContext context,
         PushTasksRequest request,
-        ICommandHandler<PushTasksCommand, Result<PushTasksResponse>> handler,
+        ICommandHandler<PushTasks.Command, Result<PushTasksResponse>> handler,
         CancellationToken cancellationToken)
     {
         var changes = request.Tasks ?? [];
@@ -74,7 +72,7 @@ internal static class TaskSyncEndpoints
         }
 
         var result = await handler.Handle(
-            new PushTasksCommand(context.GetOwnerScope(), changes), cancellationToken);
+            new PushTasks.Command(context.GetOwnerScope(), changes), cancellationToken);
 
         // 200 rather than 201: nothing was created at a URL a client could go
         // and read, and the batch is an upsert of documents the client already
@@ -91,13 +89,13 @@ internal static class TaskSyncEndpoints
         HttpContext context,
         string? since,
         int? maxItems,
-        IQueryHandler<PullTasksQuery, Result<PullTasksResponse>> handler,
+        IQueryHandler<PullTasks.Query, Result<PullTasksResponse>> handler,
         CancellationToken cancellationToken)
     {
         var page = Math.Clamp(maxItems ?? DefaultMaxItems, 1, MaximumMaxItems);
 
         var result = await handler.Handle(
-            new PullTasksQuery(context.GetOwnerScope(), since, page), cancellationToken);
+            new PullTasks.Query(context.GetOwnerScope(), since, page), cancellationToken);
 
         return SyncResults.From(context, result, Results.Ok, SyncPublishedCodes.CursorField);
     }
