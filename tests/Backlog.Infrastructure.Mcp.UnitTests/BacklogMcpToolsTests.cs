@@ -1,3 +1,4 @@
+using Backlog.Modules.Events;
 using System.ComponentModel;
 using System.Reflection;
 
@@ -376,7 +377,7 @@ public class BacklogMcpToolsTests
             BrainTools.CaptureNote,
             ArchiveInboxItem.Tool.Name,
             CaptureToInbox.Tool.Name,
-            EventTools.AddKnowledgeEvent,
+            AddKnowledgeEventForAgent.Tool.Name,
             DecisionTools.SetState,
             DecisionTools.PostNote,
             DecisionTools.ResolveNote,
@@ -628,17 +629,17 @@ public class BacklogMcpToolsTests
 
         features.SetEnabled(EventsFeatures.Events, enabled: false);
 
-        Assert.False(BacklogMcpTools.IsExposed(EventTools.AddKnowledgeEvent, features));
-        Assert.False(BacklogMcpTools.IsCallable(EventTools.AddKnowledgeEvent, features));
+        Assert.False(BacklogMcpTools.IsExposed(AddKnowledgeEventForAgent.Tool.Name, features));
+        Assert.False(BacklogMcpTools.IsCallable(AddKnowledgeEventForAgent.Tool.Name, features));
         Assert.False(BacklogMcpTools.IsCallable("ADD_KNOWLEDGE_EVENT", features));
         Assert.All(
-            BacklogMcpTools.ToolNames.Where(name => name != EventTools.AddKnowledgeEvent),
+            BacklogMcpTools.ToolNames.Where(name => name != AddKnowledgeEventForAgent.Tool.Name),
             name => Assert.True(BacklogMcpTools.IsExposed(name, features)));
 
         features.SetEnabled(EventsFeatures.Events, enabled: true);
 
-        Assert.True(BacklogMcpTools.IsExposed(EventTools.AddKnowledgeEvent, features));
-        Assert.True(BacklogMcpTools.IsCallable(EventTools.AddKnowledgeEvent, features));
+        Assert.True(BacklogMcpTools.IsExposed(AddKnowledgeEventForAgent.Tool.Name, features));
+        Assert.True(BacklogMcpTools.IsCallable(AddKnowledgeEventForAgent.Tool.Name, features));
     }
 
     /// <summary>
@@ -675,7 +676,7 @@ public class BacklogMcpToolsTests
         Assert.All(
             [SurfaceTools.StartRun, SurfaceTools.RecordPrompt, SurfaceTools.SetRunContext, SurfaceTools.UpdateStage, SurfaceTools.FinishRun],
             name => Assert.Equal(McpRefreshMap.SessionsNotRefreshedYet, McpRefreshMap.Notices[name]));
-        Assert.Equal(McpRefreshMap.EventsPaneChanged, McpRefreshMap.Notices[EventTools.AddKnowledgeEvent]);
+        Assert.Equal(McpRefreshMap.EventsPaneChanged, McpRefreshMap.Notices[AddKnowledgeEventForAgent.Tool.Name]);
     }
 
     /// <summary>A name this library does not publish is left alone: a host may

@@ -10,7 +10,8 @@
 
     It references the shared control library rather than growing its own controls,
     which is the rule every module UI project follows, and the module's published
-    surface only — never a knowledge event, its repository or the registration.
+    surface only — never a knowledge event, its repository or the registration: each
+    window's EventsDesktopState sends the published use cases through EventsDesktopHandlers.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Events.UI</RootNamespace>
@@ -23,6 +24,11 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.UI.Components\Backlog.UI.Components.csproj" />
     <ProjectReference Include="..\Backlog.Modules.Events.Contracts\Backlog.Modules.Events.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- EventsDesktopState.LookUpsSettledAsync: the tests wait for the lookup a save queued. -->
+    <InternalsVisibleTo Include="Backlog.Modules.Events.UnitTests" />
   </ItemGroup>
 
 </Project>

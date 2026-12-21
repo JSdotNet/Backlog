@@ -1,4 +1,5 @@
 using Backlog.Modules.Events.Contracts;
+using Backlog.SharedKernel.Handlers;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -7,10 +8,10 @@ using ModelContextProtocol;
 namespace Backlog.Modules.Events.UnitTests.Mcp;
 
 /// <summary>
-/// <c>add_knowledge_event</c>: what the tool reads out of the text a model sends and hands the
-/// Events pane's port as one request, and what it answers. The rules themselves are the
-/// module's, proved in <c>Backlog.Modules.Events.UnitTests/EventsPaneAddTests</c>; here a fake
-/// port stands at the boundary, so a refusal is the port's and only its code is carried.
+/// <c>add_knowledge_event</c>: what the tool reads out of the text a model sends and sends the
+/// pane's own <see cref="AddDetailedKnowledgeEvent"/> as one request, and what it answers. The rules
+/// themselves are the module's, proved in <c>Backlog.Modules.Events.UnitTests/EventsPaneAddTests</c>;
+/// here a fake handler stands at the boundary, so a refusal is the handler's and only its code is carried.
 /// </summary>
 public class EventToolsTests
 {
@@ -18,13 +19,13 @@ public class EventToolsTests
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-    private readonly FakeEventsPane _pane = new();
+    private readonly FakeAddKnowledgeEvent _pane = new();
 
-    private EventTools Tools()
+    private AddKnowledgeEventForAgent.Tool Tools()
     {
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 11, 18, 9, 0, 0, TimeSpan.FromHours(1)));
         clock.SetLocalTimeZone(Amsterdam);
-        return new EventTools(_pane, clock);
+        return new AddKnowledgeEventForAgent.Tool(new AddKnowledgeEventForAgent.Handler(_pane, clock));
     }
 
     [Fact]
@@ -173,9 +174,9 @@ public class EventToolsTests
         Assert.Contains("events.knowledge-event.end-not-before-start", refused.Message, StringComparison.Ordinal);
     }
 
-    /// <summary>The Events pane's port at the boundary: it records each add and answers the
-    /// event as the module would read it, or the refusal it is set to.</summary>
-    internal sealed class FakeEventsPane : IEventsPane
+    /// <summary>The pane's add at the boundary: it records each request and answers the event as the
+    /// module would read it, or the refusal it is set to.</summary>
+    internal sealed class FakeAddKnowledgeEvent : ICommandHandler<AddDetailedKnowledgeEvent.Command, Result<KnowledgeEventDto>>
     {
         public List<NewKnowledgeEventDto> Added { get; } = [];
 
@@ -183,8 +184,9 @@ public class EventToolsTests
 
         public KnowledgeEventDto? Answered { get; private set; }
 
-        public Task<Result<KnowledgeEventDto>> AddAsync(NewKnowledgeEventDto request, CancellationToken cancellationToken = default)
+        public Task<Result<KnowledgeEventDto>> Handle(AddDetailedKnowledgeEvent.Command command, CancellationToken cancellationToken = default)
         {
+            var request = command.Event;
             Added.Add(request);
             if (RefuseWith is { } error) return Task.FromResult(Result.Failure<KnowledgeEventDto>(error));
 
@@ -210,63 +212,5 @@ public class EventToolsTests
                 RemoveOffered: true);
             return Task.FromResult(Result.Success(Answered));
         }
-
-        public string? BrainUnavailableReason => null;
-
-        public event Action? Changed { add { } remove { } }
-
-        public Task<IReadOnlyList<KnowledgeEventSectionDto>> ListAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<KnowledgeEventDto>> GetAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<KnowledgeEventDto>> AddAsync(string title, Guid? seriesId = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<KnowledgeEventDto>> RenameAsync(Guid id, string title, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<KnowledgeEventDto>> MoveToAsync(Guid id, KnowledgeEventState target, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<KnowledgeEventDto>> SkipAsync(Guid id, string reason, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result> RemoveAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<KnowledgeEventDto>> SetDatesAsync(Guid id, EventDateDto? start, EventDateDto? end, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<KnowledgeEventDto>> SetPlaceAsync(Guid id, PlaceDto? place, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<AddressLookUpDto>> LookUpAddressAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<AddressLookupPassDto> LookUpPendingAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public bool IsLookingUp(Guid id) => false;
-
-        public Task<Result<KnowledgeEventDto>> SetLinkAsync(Guid id, string? link, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<KnowledgeEventDto>> SetWhatToLearnAsync(Guid id, string? whatToLearn, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<KnowledgeEventDto>> SetKeyDatesAsync(Guid id, IReadOnlyList<KeyDateDto> keyDates, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<KnowledgeEventDto>> SetTicketAsync(Guid id, TicketState? ticket, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<KnowledgeEventDto>> SetCostAsync(Guid id, CostDto? cost, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<KnowledgeEventDto>> SetVerdictAsync(Guid id, string? verdict, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<IReadOnlyList<EventSeriesDto>> ListSeriesAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<EventSeriesDto>> StartSeriesAsync(string name, string? organiser = null, string? link = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<KnowledgeEventDto>> SetSeriesAsync(Guid id, Guid? seriesId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<KnowledgeEventDto>> LinkBrainNoteAsync(Guid id, string path, string? title = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<KnowledgeEventDto>> RelinkBrainNoteAsync(Guid id, string oldPath, string newPath, string? title = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<KnowledgeEventDto>> UnlinkNoteAsync(Guid id, NoteLinkKind kind, string reference, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<KnowledgeEventDto>> AddPrepTaskAsync(Guid id, string title, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<KnowledgeEventDto>> LinkExistingTaskAsync(Guid id, string taskId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<IReadOnlyList<EventBrainNoteDto>> BrainNoteCandidatesAsync(CancellationToken cancellationToken = default) => throw new NotSupportedException();
     }
 }

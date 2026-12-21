@@ -209,7 +209,7 @@ internal static class EventPorts
 {
     public static IEventReplication Over(
         IKnowledgeEventReplication? events = null,
-        IEventAttachmentRequests? attachments = null,
+        Backlog.SharedKernel.Handlers.ICommandHandler<Backlog.Modules.Events.ApplyAttachmentRequest.Command, Backlog.Modules.Events.ApplyAttachmentRequest.Response>? attachments = null,
         IAppFeatureSettings? features = null) =>
         new EventReplication(events, attachments, features);
 }

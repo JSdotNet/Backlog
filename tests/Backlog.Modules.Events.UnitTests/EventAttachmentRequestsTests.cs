@@ -3,13 +3,14 @@ using Backlog.Modules.Events.Contracts.DataTransferObjects;
 using Backlog.Modules.Events.Contracts.Services;
 using Backlog.Modules.Events.Domain;
 using Backlog.Modules.Events.Extensions;
+using Backlog.SharedKernel.Handlers;
 
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Events.UnitTests;
 
 /// <summary>
-/// The published port a desktop applies the phone's attachment requests through
+/// The use case a desktop applies the phone's attachment requests through
 /// (<c>.devbook/domain/events/domain.md#attachment-request</c>,
 /// <c>.devbook/domain/events/features.md#attach-a-talk-note</c>): the event gains a Talk Note
 /// Link with the note's title, a request applied twice leaves one link, an incomplete request is
@@ -22,7 +23,7 @@ public sealed class EventAttachmentRequestsTests : IDisposable
 
     private readonly InMemoryKnowledgeEvents _events = new();
     private readonly ServiceProvider _provider;
-    private readonly IEventAttachmentRequests _requests;
+    private readonly Requests _requests;
 
     public EventAttachmentRequestsTests()
     {
@@ -31,7 +32,7 @@ public sealed class EventAttachmentRequestsTests : IDisposable
         services.AddSingleton<IEventSeriesRepository>(new InMemoryEventSeries());
 
         _provider = services.AddEventsModule().BuildServiceProvider();
-        _requests = _provider.GetRequiredService<IEventAttachmentRequests>();
+        _requests = new Requests(_provider.GetRequiredService<ICommandHandler<ApplyAttachmentRequest.Command, ApplyAttachmentRequest.Response>>());
     }
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
@@ -126,4 +127,11 @@ public sealed class EventAttachmentRequestsTests : IDisposable
     }
 
     public void Dispose() => _provider.Dispose();
+
+    /// <summary>Sends <see cref="ApplyAttachmentRequest"/> as the sync loop does, answering its outcome.</summary>
+    private sealed class Requests(ICommandHandler<ApplyAttachmentRequest.Command, ApplyAttachmentRequest.Response> handler)
+    {
+        public async Task<EventAttachmentOutcome> ApplyAsync(EventAttachmentRequestDto request, CancellationToken cancellationToken) =>
+            (await handler.Handle(new ApplyAttachmentRequest.Command(request), cancellationToken)).Outcome;
+    }
 }

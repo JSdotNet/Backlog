@@ -1,5 +1,5 @@
 using Backlog.Modules.Calendar.Contracts.Services;
-using Backlog.Modules.Events.Contracts.Services;
+using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Work.Contracts.Plans;
 using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Plans.Services;
@@ -53,14 +53,14 @@ public static class CalendarAdaptersRegistration
         services.TryAddSingleton<ICalendarCapacity>(sp =>
             new RoadmapCalendarCapacity(sp.GetRequiredService<IPlanningVelocitySettings>()));
 
-        // The Events layer's read port, read through Events' published contract and never
-        // written. A singleton over singletons — the reader and the feature switches — for
+        // The Events layer's read port, read through Events' published use case and never
+        // written. A singleton over singletons — the transient handler and the feature switches — for
         // the reason the working week is one: it captures no scoped service. Whether the
         // events are shown is the Calendar's view choice, kept by the host. A host that
-        // composed no Events module has no reader to ask: its Calendar is answered Off, as
+        // composed no Events module has no handler to ask: its Calendar is answered Off, as
         // with the area switched off, rather than failing on arrival.
         services.TryAddSingleton<ICalendarEventReads>(sp =>
-            sp.GetService<IKnowledgeEventReader>() is { } reader
+            sp.GetService<IQueryHandler<ListDecidedEvents.Query, ListDecidedEvents.Response>>() is { } reader
                 ? new EventsCalendarEvents(reader, sp.GetService<IAppFeatureSettings>())
                 : new NoCalendarEvents());
 

@@ -1,3 +1,4 @@
+using Backlog.Modules.Events;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Text.Json;
@@ -152,7 +153,7 @@ public class McpToolCreationTests
 
         Assert.Equal(
             [
-                EventTools.AddKnowledgeEvent,
+                AddKnowledgeEventForAgent.Tool.Name,
                 NeedsYouTools.AnswerQuestion,
                 ArchiveInboxItem.Tool.Name,
                 NotificationTools.Ask,

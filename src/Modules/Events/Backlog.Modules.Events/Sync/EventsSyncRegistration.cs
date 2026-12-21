@@ -1,6 +1,7 @@
 using Backlog.Modules.Events.Contracts.Services;
 using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -24,7 +25,7 @@ public static class EventsSyncRegistration
 
         services.TryAddTransient<IEventReplication>(sp => new EventReplication(
             sp.GetService<IKnowledgeEventReplication>(),
-            sp.GetService<IEventAttachmentRequests>(),
+            sp.GetService<ICommandHandler<ApplyAttachmentRequest.Command, ApplyAttachmentRequest.Response>>(),
             sp.GetService<IAppFeatureSettings>()));
 
         return services;

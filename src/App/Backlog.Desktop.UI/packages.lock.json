@@ -567,6 +567,16 @@
           "JSdotNet.Results": "[1.0.23, )"
         }
       },
+      "backlog.modules.events.ui": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Modules.Events.Contracts": "[1.0.0, )",
+          "Backlog.UI.Components": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
+          "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
+        }
+      },
       "backlog.modules.factory": {
         "type": "Project",
         "dependencies": {

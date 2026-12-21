@@ -3,8 +3,8 @@ using Backlog.Modules.Calendar.FileSystem;
 using Backlog.Modules.Calendar.Contracts.DataTransferObjects;
 using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Events.Contracts.DataTransferObjects;
-using Backlog.Modules.Events.Contracts.Services;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Calendar.UnitTests.FileSystem;
@@ -138,7 +138,7 @@ public sealed class EventsCalendarEventsTests
     public void AddCalendarAdapters_answers_the_calendars_events_over_the_events_reader_as_one_singleton()
     {
         using var provider = new ServiceCollection()
-            .AddSingleton<IKnowledgeEventReader>(new ListedReader([]))
+            .AddSingleton<IQueryHandler<ListDecidedEvents.Query, ListDecidedEvents.Response>>(new ListedReader([]))
             .AddCalendarAdapters()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 
@@ -197,16 +197,16 @@ public sealed class EventsCalendarEventsTests
         string? address = null) =>
         new(Guid.NewGuid(), title, state, start, end, venue, online, keyDates ?? [], address);
 
-    private sealed class ListedReader(IReadOnlyList<DecidedEventDto> events) : IKnowledgeEventReader
+    private sealed class ListedReader(IReadOnlyList<DecidedEventDto> events) : IQueryHandler<ListDecidedEvents.Query, ListDecidedEvents.Response>
     {
-        public Task<IReadOnlyList<DecidedEventDto>> ListDecidedAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(events);
+        public Task<ListDecidedEvents.Response> Handle(ListDecidedEvents.Query query, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new ListDecidedEvents.Response(events));
     }
 
     /// <summary>A reader the area's switch must keep the Calendar from: off, nothing is read.</summary>
-    private sealed class UnreadableReader : IKnowledgeEventReader
+    private sealed class UnreadableReader : IQueryHandler<ListDecidedEvents.Query, ListDecidedEvents.Response>
     {
-        public Task<IReadOnlyList<DecidedEventDto>> ListDecidedAsync(CancellationToken cancellationToken = default) =>
+        public Task<ListDecidedEvents.Response> Handle(ListDecidedEvents.Query query, CancellationToken cancellationToken = default) =>
             throw new InvalidOperationException("The events were read while the area is off.");
     }
 

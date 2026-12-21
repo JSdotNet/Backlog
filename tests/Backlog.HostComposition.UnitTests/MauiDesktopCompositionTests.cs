@@ -529,11 +529,11 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
         var ct = TestContext.Current.CancellationToken;
         using var provider = BuildMauiShaped(validateScopes: false);
-        var spotted = await provider.GetRequiredService<Backlog.Modules.Events.Contracts.IKnowledgeEvents>()
-            .SpotAsync(new Backlog.Modules.Events.Contracts.SpotKnowledgeEventDto("Techorama 2026", null, null, null, null, null, null), ct);
+        var spotted = await provider.GetRequiredService<Backlog.SharedKernel.Handlers.ICommandHandler<Backlog.Modules.Events.Contracts.SpotKnowledgeEvent.Command, JSdotNet.Results.Result<Backlog.Modules.Events.Contracts.SpotKnowledgeEvent.Response>>>()
+            .Handle(new Backlog.Modules.Events.Contracts.SpotKnowledgeEvent.Command("Techorama 2026", null, null, null, null, null, null), ct);
         var noteId = Guid.NewGuid();
         var change = Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents.EventAttachmentReplicaDocuments.ToChange(
-            new Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents.EventAttachmentRequestDto(Guid.NewGuid(), Assert.IsType<JSdotNet.Results.Ok<Backlog.Modules.Events.Contracts.SpottedKnowledgeEventDto>>(spotted.Value).Value.EventId, noteId, "Keynote"),
+            new Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents.EventAttachmentRequestDto(Guid.NewGuid(), Assert.IsType<JSdotNet.Results.Ok<Backlog.Modules.Events.Contracts.SpotKnowledgeEvent.Response>>(spotted.Value).Value.EventId, noteId, "Keynote"),
             new DateTimeOffset(2026, 10, 27, 9, 40, 0, TimeSpan.Zero));
         var record = new Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1);
 
@@ -561,8 +561,8 @@ public sealed class MauiDesktopCompositionTests : IDisposable
     }
 
     /// <summary>
-    /// <c>add_knowledge_event</c> in this head: <c>EventTools</c> is built out of a scope the way
-    /// the MCP listener's forwarding builds it, from <c>IEventsPane</c> and the clock, and the
+    /// <c>add_knowledge_event</c> in this head: its tool is built out of a scope the way
+    /// the MCP listener's forwarding builds it, from its own use case's handler, and the
     /// event it adds reaches an Events pane open in another scope, a window's, on that pane's
     /// <c>Changed</c> — the one notice an MCP write has to reach an open page by.
     /// </summary>
@@ -579,11 +579,11 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         using var provider = BuildMauiShaped(validateScopes: true);
         using var window = provider.CreateScope();
         using var request = provider.CreateScope();
-        var pane = window.ServiceProvider.GetRequiredService<Backlog.Modules.Events.Contracts.IEventsPane>();
+        var pane = window.ServiceProvider.GetRequiredService<Backlog.Modules.Events.UI.EventsDesktopState>();
         var heard = 0;
         pane.Changed += () => Interlocked.Increment(ref heard);
 
-        var tools = ActivatorUtilities.CreateInstance<Backlog.Modules.Events.Mcp.EventTools>(request.ServiceProvider);
+        var tools = ActivatorUtilities.CreateInstance<Backlog.Modules.Events.AddKnowledgeEventForAgent.Tool>(request.ServiceProvider);
         var added = await tools.AddAsync("Techorama Belgium 2027", series: "Techorama", start: "2027-05-18", cancellationToken: ct);
 
         Assert.Equal(1, Volatile.Read(ref heard));

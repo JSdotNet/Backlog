@@ -1,5 +1,6 @@
 using Backlog.Modules.Events.Contracts;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -8,12 +9,12 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Backlog.Modules.Events.Services;
 
 /// <summary>
-/// The Desktop clock: runs the <see cref="HarvestTaskPolicy"/>'s filing shortly after the app starts
-/// and each time the local day turns; files nothing while the <c>events</c> flag is off or unknown.
+/// The Desktop clock: sends the <see cref="HarvestTaskPolicy"/>'s filing, <see cref="FileDueHarvestTasks"/>,
+/// shortly after the app starts and each time the local day turns; files nothing while the <c>events</c> flag is off or unknown.
 /// </summary>
 /// <remarks>
 /// A plain object, not an <c>IHostedService</c>: the MAUI head has no generic host. A one-shot timer
-/// re-armed per check, since the day turns at a time of day; the policy comes from a fresh scope each check.
+/// re-armed per check, since the day turns at a time of day; the use case's handler comes from a fresh scope each check.
 /// Term: .devbook/domain/events/context.md#desktop-clock
 /// </remarks>
 public sealed partial class HarvestTaskWorker : IDisposable
@@ -102,9 +103,10 @@ public sealed partial class HarvestTaskWorker : IDisposable
             var scope = _scopes.CreateAsyncScope();
             await using (scope.ConfigureAwait(false))
             {
-                var filed = await scope.ServiceProvider.GetRequiredService<HarvestTaskPolicy>()
-                    .FileDueAsync(today, _stopping)
-                    .ConfigureAwait(false);
+                var filed = (await scope.ServiceProvider
+                    .GetRequiredService<ICommandHandler<FileDueHarvestTasks.Command, FileDueHarvestTasks.Response>>()
+                    .Handle(new FileDueHarvestTasks.Command(today), _stopping)
+                    .ConfigureAwait(false)).Filed;
 
                 if (filed > 0) LogFiled(_log, filed, today);
             }

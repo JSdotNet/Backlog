@@ -22,12 +22,12 @@ internal sealed class KnowledgeEventReplication : IKnowledgeEventReplication
     /// <param name="events">Where this host keeps its events, or null on a head that keeps
     /// none — then there is nothing to send, and every copy reads as unreadable.</param>
     /// <param name="series">Where this host keeps its series, or null, on the same terms.</param>
-    /// <param name="saved">The notice every local save raises, forwarded as
+    /// <param name="saved">The notice every committed local save raises, forwarded as
     /// <see cref="Changed"/>; null where nothing announces one.</param>
     public KnowledgeEventReplication(
         IKnowledgeEventReplicaStore? events = null,
         IEventSeriesReplicaStore? series = null,
-        KnowledgeEventSaved? saved = null)
+        IKnowledgeEventChangeNotice? saved = null)
     {
         _events = events;
         _series = series;

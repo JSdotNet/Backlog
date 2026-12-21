@@ -1,3 +1,4 @@
+using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Events.Domain.Rules;
 using JSdotNet.Domain.Entities;
 
@@ -30,15 +31,19 @@ public sealed class EventSeries : AggregateRoot<Guid>
     /// <summary>The series' page, or null.</summary>
     public string? Link { get; }
 
-    /// <summary>A new series, its texts trimmed and a blank organiser or link read as none.
-    /// Refused for a blank name (<see cref="EventSeriesRules.HasAName"/>).</summary>
-    public static Result<EventSeries> Create(Guid id, string name, string? organiser, string? link)
+    /// <summary>A new series as <paramref name="series"/> asks, its texts trimmed and a blank organiser
+    /// or link read as none. Refused for a blank name (<see cref="EventSeriesRules.HasAName"/>).</summary>
+    public static Result<EventSeries> Create(Guid id, IStartEventSeriesSpec series)
     {
-        var trimmed = name?.Trim() ?? string.Empty;
+        ArgumentNullException.ThrowIfNull(series);
+
+        var trimmed = series.Name?.Trim() ?? string.Empty;
         var refusedVerdict = EventSeriesRules.HasAName.Enforce(trimmed);
         if (refusedVerdict is Failure refusedFailure) return refusedFailure;
 
-        return new EventSeries(id, trimmed, Blank(organiser), Blank(link));
+        var started = new EventSeries(id, trimmed, Blank(series.Organiser), Blank(series.Link));
+        started.Changed();
+        return started;
     }
 
     /// <summary>Rehydration from storage. Trusted, as every stored aggregate is: the rules held
@@ -55,8 +60,15 @@ public sealed class EventSeries : AggregateRoot<Guid>
         if (refusedVerdict is Failure refusedFailure) return refusedFailure;
 
         Name = trimmed;
+        Changed();
         return Result.Success();
     }
 
     private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    // One EventSeriesChanged until the events are dequeued.
+    private void Changed()
+    {
+        if (!DomainEvents.OfType<EventSeriesChanged>().Any()) Raise(new EventSeriesChanged());
+    }
 }

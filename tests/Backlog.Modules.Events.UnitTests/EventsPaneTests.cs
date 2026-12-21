@@ -44,7 +44,7 @@ public sealed class EventsPaneTests : EventsPaneFixture
     // --- Saves made elsewhere -----------------------------------------------------------
 
     /// <summary>Another window, the MCP server, the To Event route: each saves through a pane
-    /// or a service of its own, and an open pane hears it on <see cref="IEventsPane.Changed"/>.</summary>
+    /// or a service of its own, and an open pane hears it on <see cref="Backlog.Modules.Events.UI.EventsDesktopState.Changed"/>.</summary>
     [Fact]
     public async Task A_save_made_through_another_pane_reaches_this_one_until_it_unsubscribes()
     {

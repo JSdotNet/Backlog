@@ -9,6 +9,7 @@ using Backlog.Modules.Events.UnitTests;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -245,14 +246,15 @@ public sealed class EventReplicationTests
         }
     }
 
-    private sealed class AnsweringAttachments(EventAttachmentOutcome answer) : IEventAttachmentRequests
+    private sealed class AnsweringAttachments(EventAttachmentOutcome answer)
+        : ICommandHandler<ApplyAttachmentRequest.Command, ApplyAttachmentRequest.Response>
     {
         public List<Own.EventAttachmentRequestDto> Offered { get; } = [];
 
-        public Task<EventAttachmentOutcome> ApplyAsync(Own.EventAttachmentRequestDto request, CancellationToken cancellationToken = default)
+        public Task<ApplyAttachmentRequest.Response> Handle(ApplyAttachmentRequest.Command command, CancellationToken cancellationToken = default)
         {
-            Offered.Add(request);
-            return Task.FromResult(answer);
+            Offered.Add(command.Request);
+            return Task.FromResult(new ApplyAttachmentRequest.Response(answer));
         }
     }
 

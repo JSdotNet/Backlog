@@ -885,10 +885,12 @@ public class ModuleBoundaryTests
                 && entry.Type.EndsWith(port, StringComparison.Ordinal));
         }
 
-        // The events adapter reads Events through its published reader.
+        // The events adapter reads Events through its published use case's handler, which answers
+        // the published read record. (A signature names a nested request by its namespace and its
+        // own name alone, so the record is what the scan can tell apart.)
         Assert.Contains(reached, entry =>
             entry.Assembly.Equals(EventsAbstractions, StringComparison.OrdinalIgnoreCase)
-            && entry.Type.EndsWith(".IKnowledgeEventReader", StringComparison.Ordinal));
+            && entry.Type.EndsWith(".DecidedEventDto", StringComparison.Ordinal));
 
         // The tasks adapter reads Tasks through the published use cases' handlers, which answer
         // the published read record. (A signature names a nested request by its namespace and

@@ -84,7 +84,9 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
         var refusedVerdict = KnowledgeEventRules.HasATitle.Enforce(trimmed);
         if (refusedVerdict is Failure refusedFailure) return refusedFailure;
 
-        return new KnowledgeEvent(id, trimmed, [], [], []);
+        var created = new KnowledgeEvent(id, trimmed, [], [], []);
+        created.Changed();
+        return created;
     }
 
     /// <summary>
@@ -140,6 +142,7 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
     public Result SetSeries(Guid? series)
     {
         Series = series;
+        Changed();
         return Result.Success();
     }
 
@@ -153,7 +156,11 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
     {
         var current = Place;
         Place = place;
-        if (place?.Address is not { } address) return Result.Success();
+        if (place?.Address is not { } address)
+        {
+            Changed();
+            return Result.Success();
+        }
 
         if (current is { Address: { } held, Lookup: { } lookup } && held == address)
         {
@@ -165,6 +172,7 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
                 knowledgeEvent.Place = changed.WithLookup(AddressLookup.NotLookedUpYet, point: null));
         }
 
+        Changed();
         return Result.Success();
     }
 
@@ -192,6 +200,7 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
             Place = place.WithLookup(lookup, point);
         }
 
+        Changed();
         return Result.Success();
     }
 
@@ -199,6 +208,7 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
     public Result SetLink(string? link)
     {
         Link = Blank(link);
+        Changed();
         return Result.Success();
     }
 
@@ -206,6 +216,7 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
     public Result SetWhatToLearn(string? whatToLearn)
     {
         WhatToLearn = Blank(whatToLearn);
+        Changed();
         return Result.Success();
     }
 
@@ -220,6 +231,7 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
 
         _keyDates.Clear();
         _keyDates.AddRange(replacement);
+        Changed();
         return Result.Success();
     }
 
@@ -230,6 +242,7 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
             throw new ArgumentOutOfRangeException(nameof(ticket), ticket, "A ticket is not bought, bought, or not needed.");
 
         Ticket = ticket;
+        Changed();
         return Result.Success();
     }
 
@@ -238,6 +251,7 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
     public Result SetCost(Cost? cost)
     {
         Cost = cost;
+        Changed();
         return Result.Success();
     }
 
@@ -250,21 +264,38 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
         if (refusedVerdict is Failure refusedFailure) return refusedFailure;
 
         Title = trimmed;
+        Changed();
         return Result.Success();
     }
 
     /// <summary>
-    /// Sets the start, the end and where they came from, or clears all three. Refused, in this
-    /// order, for an end with no start or an end on an earlier calendar day than the start
-    /// (<see cref="KnowledgeEventRules.EndNotBeforeStart"/>) — times on the same day are not
+    /// Sets the start, the end and where they came from, as <paramref name="dates"/> asks, or clears all
+    /// three. Refused, in this order, for a start and then an end that is no date
+    /// (<see cref="EventDate.Create"/>), for an end with no start or an end on an earlier calendar day than
+    /// the start (<see cref="KnowledgeEventRules.EndNotBeforeStart"/>) — times on the same day are not
     /// compared — and for a start with no source or a source with no dates
     /// (<see cref="KnowledgeEventRules.DatesNameTheirSource"/>).
     /// </summary>
-    public Result SetDates(EventDate? start, EventDate? end, DateSource? source)
+    public Result SetDates(IEventDatesSpec dates)
     {
-        if (source is { } named && !Enum.IsDefined(named))
-            throw new ArgumentOutOfRangeException(nameof(source), source, "Dates are typed or read from the event page.");
+        ArgumentNullException.ThrowIfNull(dates);
 
+        if (dates.Source is { } named && !Enum.IsDefined(named))
+            throw new ArgumentOutOfRangeException(nameof(dates), dates.Source, "Dates are typed or read from the event page.");
+
+        return DateOf(dates.Start) switch
+        {
+            Ok<EventDate?>(var start) => DateOf(dates.End) switch
+            {
+                Ok<EventDate?>(var end) => SetDates(start, end, dates.Source),
+                Failure endFailure => endFailure,
+            },
+            Failure startFailure => startFailure,
+        };
+    }
+
+    private Result SetDates(EventDate? start, EventDate? end, DateSource? source)
+    {
         var outOfOrderVerdict = KnowledgeEventRules.EndNotBeforeStart.Enforce((start, end));
         if (outOfOrderVerdict is Failure outOfOrderFailure) return outOfOrderFailure;
 
@@ -274,7 +305,20 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
         Start = start;
         End = end;
         DateSource = source;
+        Changed();
         return Result.Success();
+    }
+
+    /// <summary>A date as a source wrote it, as the event holds one; none for none.</summary>
+    private static Result<EventDate?> DateOf(EventDateDto? date)
+    {
+        if (date is null) return Result.Success<EventDate?>(null);
+
+        return EventDate.Create(date.Date, date.Time, date.UtcOffset) switch
+        {
+            Ok<EventDate>(var made) => Result.Success<EventDate?>(made),
+            Failure failure => failure,
+        };
     }
 
     /// <summary>
@@ -296,6 +340,7 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
         if (backwardVerdict is Failure backwardFailure) return backwardFailure;
 
         State = target;
+        Changed();
         return Result.Success();
     }
 
@@ -321,6 +366,7 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
 
         State = KnowledgeEventState.Skipped;
         SkipReason = new SkipReason(trimmed);
+        Changed();
         return Result.Success();
     }
 
@@ -336,6 +382,7 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
         if (keptVerdict is Failure keptFailure) return keptFailure;
 
         IsRemoved = true;
+        Changed();
         return Result.Success();
     }
 
@@ -350,6 +397,7 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
         if (tooEarlyVerdict is Failure tooEarlyFailure) return tooEarlyFailure;
 
         Verdict = string.IsNullOrWhiteSpace(verdict) ? null : new Verdict(verdict.Trim());
+        Changed();
         return Result.Success();
     }
 
@@ -371,13 +419,18 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
 
         var held = _tasks.FindIndex(task => task.Equals(link));
         var becomesHarvest = held >= 0 && link.Purpose == TaskPurpose.Harvest && _tasks[held].Purpose != TaskPurpose.Harvest;
-        if (!KnowledgeEventRules.NoteOrTaskLinkedOnce.Check(held >= 0 && !becomesHarvest)) return Result.Success();
+        if (!KnowledgeEventRules.NoteOrTaskLinkedOnce.Check(held >= 0 && !becomesHarvest))
+        {
+            Changed();
+            return Result.Success();
+        }
 
         var secondVerdict = KnowledgeEventRules.AtMostOneHarvestTask.Enforce((HoldsHarvestTask, link.Purpose));
         if (secondVerdict is Failure secondFailure) return secondFailure;
 
         if (held >= 0) _tasks[held] = link;
         else _tasks.Add(link);
+        Changed();
         return Result.Success();
     }
 
@@ -389,6 +442,7 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
         ArgumentNullException.ThrowIfNull(link);
 
         if (KnowledgeEventRules.NoteOrTaskLinkedOnce.Check(_notes.Contains(link))) _notes.Add(link);
+        Changed();
         return Result.Success();
     }
 
@@ -412,6 +466,7 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
         if (KnowledgeEventRules.NoteOrTaskLinkedOnce.Check(held >= 0 && held != at)) _notes[at] = replacement;
         else _notes.RemoveAt(at);
 
+        Changed();
         return Result.Success();
     }
 
@@ -422,8 +477,15 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
         ArgumentNullException.ThrowIfNull(link);
 
         _notes.Remove(link);
+        Changed();
         return Result.Success();
     }
 
     private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    // One KnowledgeEventChanged until the events are dequeued, however many behaviours the command ran.
+    private void Changed()
+    {
+        if (!DomainEvents.OfType<KnowledgeEventChanged>().Any()) Raise(new KnowledgeEventChanged());
+    }
 }

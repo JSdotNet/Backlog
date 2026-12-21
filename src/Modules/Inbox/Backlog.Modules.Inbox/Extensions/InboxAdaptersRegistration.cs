@@ -4,6 +4,7 @@ using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Inbox.FileSystem;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -32,10 +33,11 @@ public static class InboxAdaptersRegistration
         // this with the target over the Brain's note writer (local ADR 0092 §7).
         services.TryAddScoped<IInboxBrainTarget, NoBrainTarget>();
 
-        // To Event, over Events' published contract and its flag. Both optional:
+        // To Event, over Events' published use case and its flag. Both optional:
         // a host that composed neither leaves the route withdrawn.
-        services.TryAddScoped<IInboxEventTarget>(sp =>
-            new InboxEventTarget(sp.GetService<IKnowledgeEvents>(), sp.GetService<IAppFeatureSettings>()));
+        services.TryAddScoped<IInboxEventTarget>(sp => new InboxEventTarget(
+            sp.GetService<ICommandHandler<SpotKnowledgeEvent.Command, Result<SpotKnowledgeEvent.Response>>>(),
+            sp.GetService<IAppFeatureSettings>()));
 
         // Where an item's files are kept: under the workspace's inbox folder,
         // read per call so a moved workspace takes them along. A singleton,

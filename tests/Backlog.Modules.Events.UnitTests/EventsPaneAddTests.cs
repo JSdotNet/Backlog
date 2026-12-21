@@ -4,7 +4,7 @@ using Backlog.Modules.Events.Domain;
 namespace Backlog.Modules.Events.UnitTests;
 
 /// <summary>
-/// <see cref="IEventsPane.AddAsync(NewKnowledgeEventDto, CancellationToken)"/>: the pane's Add
+/// <see cref="Backlog.Modules.Events.UI.EventsDesktopState.AddAsync(NewKnowledgeEventDto, CancellationToken)"/>: the pane's Add
 /// with every field at once, the act <c>add_knowledge_event</c> repeats over MCP. The event is
 /// built whole on the aggregate and saved once, so a rule that refuses one field writes nothing
 /// at all, not a half-filled Spotted event and not the series its name would have started.

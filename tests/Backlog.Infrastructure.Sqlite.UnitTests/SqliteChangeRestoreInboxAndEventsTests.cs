@@ -310,9 +310,11 @@ public sealed class SqliteChangeRestoreInboxAndEventsTests : IDisposable
         services.AddSingleton<IEventBrainNotes, NoBrainNotes>();
         services.AddSingleton<IAddressGeocoder, PlacingGeocoder>();
         services.AddEventsModule();
+        services.AddScoped(Backlog.Modules.Events.UI.EventsDesktopHandlers.From);
+        services.AddScoped<Backlog.Modules.Events.UI.EventsDesktopState>();
         await using var provider = services.BuildServiceProvider();
         await using var scope = provider.CreateAsyncScope();
-        var pane = scope.ServiceProvider.GetRequiredService<IEventsPane>();
+        var pane = scope.ServiceProvider.GetRequiredService<Backlog.Modules.Events.UI.EventsDesktopState>();
 
         var address = new AddressDto("Groenendaallaan 394", "2030", "Antwerpen", "Belgium");
         Guid id = default;

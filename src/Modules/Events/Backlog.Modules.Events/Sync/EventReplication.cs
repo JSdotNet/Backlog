@@ -4,6 +4,7 @@ using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents;
 using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Events.Sync;
 
@@ -11,21 +12,21 @@ namespace Backlog.Modules.Events.Sync;
 /// Events' answer to <see cref="IEventReplication"/> (local ADR 0085 §11): a knowledge event or
 /// series document mapped to Events' own replica shapes and handed to
 /// <see cref="IKnowledgeEventReplication"/>, whose rule decides whether a copy beats the local
-/// one, and an attachment request handed to <see cref="IEventAttachmentRequests"/> while the
+/// one, and an attachment request sent as <see cref="ApplyAttachmentRequest"/> while the
 /// <c>events</c> area is on.
 /// Each dependency is optional: without replication every copy is <see cref="EventReplicaOutcome.Unreadable"/>;
-/// without the attachment port a request is <see cref="AttachmentRequestOutcome.NotKept"/>; without
+/// without the attachment handler a request is <see cref="AttachmentRequestOutcome.NotKept"/>; without
 /// feature settings it is <see cref="AttachmentRequestOutcome.AreaOff"/>.
 /// </summary>
 public sealed class EventReplication : IEventReplication
 {
     private readonly IKnowledgeEventReplication? _events;
-    private readonly IEventAttachmentRequests? _attachments;
+    private readonly ICommandHandler<ApplyAttachmentRequest.Command, ApplyAttachmentRequest.Response>? _attachments;
     private readonly IAppFeatureSettings? _features;
 
     public EventReplication(
         IKnowledgeEventReplication? events = null,
-        IEventAttachmentRequests? attachments = null,
+        ICommandHandler<ApplyAttachmentRequest.Command, ApplyAttachmentRequest.Response>? attachments = null,
         IAppFeatureSettings? features = null)
     {
         _events = events;
@@ -97,9 +98,9 @@ public sealed class EventReplication : IEventReplication
 
         if (EventAttachmentReplicaDocuments.ToRequest(change) is not { } request) return new(AttachmentRequestOutcome.Unreadable);
 
-        var outcome = await _attachments.ApplyAsync(KnowledgeEventWireMap.ToEvents(request), cancellationToken).ConfigureAwait(false);
+        var applied = await _attachments.Handle(new ApplyAttachmentRequest.Command(KnowledgeEventWireMap.ToEvents(request)), cancellationToken).ConfigureAwait(false);
 
-        return new(Of(outcome), request);
+        return new(Of(applied.Outcome), request);
     }
 
     private static EventReplicaOutcome Of(KnowledgeEventReplicaOutcome outcome) => outcome switch

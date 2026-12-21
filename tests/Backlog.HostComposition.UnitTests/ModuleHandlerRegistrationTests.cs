@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using Backlog.Modules.Calendar.Extensions;
 using Backlog.Modules.Capture.Extensions;
+using Backlog.Modules.Events.Extensions;
 using Backlog.Modules.Inbox.Extensions;
 using Backlog.Modules.Repositories.Extensions;
 using Backlog.Modules.Sync.Extensions;
@@ -35,6 +36,7 @@ public sealed partial class ModuleHandlerRegistrationTests
         {
             ["Backlog.Modules.Calendar"] = (typeof(CalendarModuleRegistration).Assembly, services => services.AddCalendarModule()),
             ["Backlog.Modules.Capture"] = (typeof(CaptureModuleRegistration).Assembly, services => services.AddCaptureModule()),
+            ["Backlog.Modules.Events"] = (typeof(Backlog.Modules.Events.Extensions.EventsModuleRegistration).Assembly, services => services.AddEventsModule()),
             ["Backlog.Modules.Inbox"] = (typeof(InboxModuleRegistration).Assembly, services => services.AddInboxModule()),
             ["Backlog.Modules.Repositories"] = (typeof(RepositoriesModuleRegistration).Assembly, services => services.AddRepositoriesModule()),
             ["Backlog.Modules.Sync"] = (typeof(SyncModuleRegistration).Assembly, services => services.AddSyncModule()),

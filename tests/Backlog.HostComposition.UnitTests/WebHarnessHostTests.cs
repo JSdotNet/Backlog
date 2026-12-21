@@ -530,15 +530,17 @@ public class WebHarnessHostTests
             .IsEnabled(Backlog.Modules.Events.Contracts.EventsFeatures.Events));
 
         Assert.Equal(module, harness.Services
-            .GetRequiredService<Backlog.Modules.Events.Contracts.Services.IKnowledgeEventReader>()
+            .GetRequiredService<Backlog.Modules.Events.IKnowledgeEventReads>()
             .GetType().Assembly.GetName().Name);
+        Assert.NotNull(harness.Services.GetRequiredService<Backlog.SharedKernel.Handlers.IQueryHandler<
+            Backlog.Modules.Events.Contracts.ListDecidedEvents.Query, Backlog.Modules.Events.Contracts.ListDecidedEvents.Response>>());
         var calendarEvents = harness.Services.GetRequiredService<Backlog.Modules.Calendar.ICalendarEventReads>();
         Assert.IsType<Backlog.Modules.Calendar.FileSystem.EventsCalendarEvents>(calendarEvents);
         Assert.False((await calendarEvents.ReadAsync(TestContext.Current.CancellationToken)).Available);
     }
 
     /// <summary>
-    /// The Events pane's port resolves in a window's scope over the two cross-context
+    /// The Events pane's state resolves in a window's scope over the two cross-context
     /// adapters: the task target over Tasks' published port, and the Brain's own note
     /// reader, which replaced the every-note-missing stand-in because the desktop composes
     /// the Brain; and the Brain's Talk-note filer, which replaced the keep-every-note stand-in
@@ -550,7 +552,7 @@ public class WebHarnessHostTests
         using var harness = new Harness<DesktopHarness::Program>();
         using var scope = harness.Services.CreateScope();
 
-        Assert.NotNull(scope.ServiceProvider.GetRequiredService<Backlog.Modules.Events.Contracts.IEventsPane>());
+        Assert.NotNull(scope.ServiceProvider.GetRequiredService<Backlog.Modules.Events.UI.EventsDesktopState>());
         Assert.Equal(
             "EventsTaskTarget",
             scope.ServiceProvider.GetRequiredService<Backlog.Modules.Events.Contracts.IEventTaskTarget>().GetType().Name);

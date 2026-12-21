@@ -22,7 +22,7 @@ public sealed record AddressDto(string? Street, string? Postcode, string? Town, 
 public sealed record MapPointDto(double Latitude, double Longitude);
 
 /// <summary>
-/// What Look up now (<see cref="IEventsPane.LookUpAddressAsync"/>) did: the event as it reads
+/// What Look up now (the Events pane state's <c>LookUpAddressAsync</c>, over <see cref="GeocodeEventAddress"/> and <see cref="RecordAddressLookup"/>) did: the event as it reads
 /// afterwards, and the geocoder's <paramref name="Answer"/>. Placed or NotFound is what it
 /// answered; NotLookedUpYet means no answer came back (offline, no map key, the call failed), so
 /// nothing was decided about the address, whatever lookup the event still holds; null means
@@ -32,7 +32,7 @@ public sealed record MapPointDto(double Latitude, double Longitude);
 /// </summary>
 public sealed record AddressLookUpDto(KnowledgeEventDto Event, AddressLookup? Answer);
 
-/// <summary>What <see cref="IEventsPane.LookUpPendingAsync"/> got back for the addresses it
+/// <summary>What the pass (the Events pane state's <c>LookUpPendingAsync</c>) got back for the addresses it
 /// sent: how many were placed, how many were not found, and how many got no answer and stay Not
 /// looked up yet.</summary>
 public sealed record AddressLookupPassDto(int Placed, int NotFound, int NotLookedUpYet);
@@ -45,7 +45,7 @@ public sealed record CostDto(decimal Amount, string Currency);
 
 /// <summary>
 /// A new event with every field the pane's editor sets, added in one save: what
-/// <see cref="IEventsPane.AddAsync(NewKnowledgeEventDto, CancellationToken)"/> takes. Only the
+/// <see cref="AddDetailedKnowledgeEvent"/> takes. Only the
 /// title is required. <paramref name="SeriesName"/> names a series by its name: one there is,
 /// matched trimmed and without regard to case, is joined; an unknown one is started.
 /// <paramref name="Start"/> and <paramref name="End"/> are the dates the person typed, so their

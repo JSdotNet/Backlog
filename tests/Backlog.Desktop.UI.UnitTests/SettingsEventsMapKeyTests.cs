@@ -3,7 +3,10 @@ using System.Reflection;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Modules.Events.AzureMaps;
 using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Events.Contracts.Services;
+using Backlog.Modules.Events.UI;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 
 using Bunit;
 
@@ -283,8 +286,7 @@ public sealed class SettingsEventsMapKeyTests
         var store = sharedStore ?? new AzureMapsSettingsStore(path);
         if (storedKey is not null) _ = store.SetApiKey(storedKey);
 
-        var pane = DispatchProxy.Create<IEventsPane, PendingPassPane>();
-        var pass = (PendingPassPane)(object)pane;
+        var pass = new PendingPassPane();
 
         var settings = SettingsSectionRenderingTests.RenderSettings(services =>
         {
@@ -294,7 +296,7 @@ public sealed class SettingsEventsMapKeyTests
             _ = features.SetEnabled(EventsFeatures.Events, eventsOn);
 
             if (withStore) services.AddSingleton(store);
-            services.AddScoped(_ => pane);
+            pass.Register(services);
         });
 
         return new Page(temp, settings, store, pass);
@@ -346,14 +348,22 @@ public sealed class SettingsEventsMapKeyTests
     }
 
     /// <summary>
-    /// The Events pane as the page reaches it: only <see cref="IEventsPane.LookUpPendingAsync"/>
-    /// answers, counting its calls; any other member throws. A proxy rather than a class, so a
-    /// member the pane gains does not make every settings test change.
+    /// The Events pane as the page reaches it: a window's real <see cref="EventsDesktopState"/> over handlers
+    /// that answer only the pass — the pending addresses, each one's geocoder answer and its record — counting
+    /// the passes; any other handler throws. Proxies rather than classes for the rest, so a use case the pane
+    /// gains does not make every settings test change.
     /// </summary>
-    public class PendingPassPane : DispatchProxy
+    public sealed class PendingPassPane
+        : IQueryHandler<ListPendingAddressLookups.Query, ListPendingAddressLookups.Response>,
+          IQueryHandler<GeocodeEventAddress.Query, GeocodeEventAddress.Response>,
+          ICommandHandler<RecordAddressLookup.Command, Result>
     {
+        private static readonly AddressDto Somewhere = new(null, null, "Nieuwegein", null);
+
         private readonly TaskCompletionSource<AddressLookupPassDto> _answer = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly TaskCompletionSource _started = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        private readonly Dictionary<Guid, AddressLookup> _answers = [];
+        private readonly Lock _lock = new();
         private bool _held;
         private int _passes;
 
@@ -371,22 +381,67 @@ public sealed class SettingsEventsMapKeyTests
         /// <summary>Holds every pass until <see cref="Answer"/>.</summary>
         public void Hold() => _held = true;
 
+        /// <summary>The pass finds as many addresses as <paramref name="pass"/> counts, and the geocoder
+        /// answers each as counted.</summary>
         public void Answer(AddressLookupPassDto pass) => _answer.TrySetResult(pass);
 
         /// <summary>Every pass throws, as a store that cannot be read would.</summary>
         public void Fail() => _answer.TrySetException(new IOException("The events store could not be read."));
 
-        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
+        /// <summary>Registers the window's state over these handlers, and a throwing proxy for every other one.</summary>
+        public void Register(IServiceCollection services)
         {
-            if (targetMethod?.Name != nameof(IEventsPane.LookUpPendingAsync))
+            foreach (var handler in typeof(EventsDesktopHandlers).GetProperties().Select(property => property.PropertyType))
             {
-                throw new InvalidOperationException($"The Events settings page should not reach {targetMethod?.Name}.");
+                if (handler == typeof(IKnowledgeEventChangeNotice)) continue;
+                services.AddSingleton(handler, handler.IsInstanceOfType(this) ? this : DispatchProxy.Create(handler, typeof(Unreached)));
             }
 
+            services.AddScoped(EventsDesktopHandlers.From);
+            services.AddScoped<EventsDesktopState>();
+        }
+
+        public async Task<ListPendingAddressLookups.Response> Handle(ListPendingAddressLookups.Query query, CancellationToken cancellationToken = default)
+        {
             Interlocked.Increment(ref _passes);
             _started.TrySetResult();
             if (!_held && !_answer.Task.IsCompleted) _answer.TrySetResult(new AddressLookupPassDto(0, 0, 0));
-            return _answer.Task;
+
+            var pass = await _answer.Task;
+            var lookups = Enumerable.Repeat(AddressLookup.Placed, pass.Placed)
+                .Concat(Enumerable.Repeat(AddressLookup.NotFound, pass.NotFound))
+                .Concat(Enumerable.Repeat(AddressLookup.NotLookedUpYet, pass.NotLookedUpYet));
+            List<Guid> ids = [];
+            lock (_lock)
+            {
+                foreach (var lookup in lookups)
+                {
+                    var id = Guid.NewGuid();
+                    _answers[id] = lookup;
+                    ids.Add(id);
+                }
+            }
+
+            return new ListPendingAddressLookups.Response(ids);
         }
+
+        public Task<GeocodeEventAddress.Response> Handle(GeocodeEventAddress.Query query, CancellationToken cancellationToken = default)
+        {
+            AddressLookup lookup;
+            lock (_lock) lookup = _answers[query.Id];
+
+            var point = lookup == AddressLookup.Placed ? new MapPointDto(52.03, 5.08) : null;
+            return Task.FromResult(new GeocodeEventAddress.Response(Somewhere, lookup, point));
+        }
+
+        public Task<Result> Handle(RecordAddressLookup.Command command, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Result.Success());
+    }
+
+    /// <summary>Any handler the Events settings page should not reach.</summary>
+    public class Unreached : DispatchProxy
+    {
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
+            throw new InvalidOperationException($"The Events settings page should not reach {targetMethod?.DeclaringType?.Name}.{targetMethod?.Name}.");
     }
 }

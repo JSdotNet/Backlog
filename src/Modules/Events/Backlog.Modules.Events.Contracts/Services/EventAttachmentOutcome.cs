@@ -1,8 +1,9 @@
-using Backlog.Modules.Events.Contracts.DataTransferObjects;
-
 namespace Backlog.Modules.Events.Contracts.Services;
 
-/// <summary>What <see cref="IEventAttachmentRequests.ApplyAsync"/> did with one request.</summary>
+/// <summary>What applying one <c>event-attachment-request</c> the phone wrote did: one Talk note to attach
+/// to one knowledge event (<c>.devbook/domain/events/features.md#attach-a-talk-note</c>, local ADR 0101 §3).
+/// Events' answer to the sync exchange, its <c>Sync/</c>, sends the module's <c>ApplyAttachmentRequest</c>
+/// and maps this to the exchange's outcome.</summary>
 public enum EventAttachmentOutcome
 {
     /// <summary>The event gained the Talk Note Link and was saved.</summary>
@@ -24,17 +25,4 @@ public enum EventAttachmentOutcome
     /// <summary>This device holds the event removed. Nothing was written, and asking again will
     /// not change that, so the request is retired unapplied.</summary>
     RemovedEvent,
-}
-
-/// <summary>
-/// Where Events' answer to the sync exchange (its adapters' Sync/) hands an <c>event-attachment-request</c> the phone wrote: one
-/// Talk note to attach to one knowledge event (<c>.devbook/domain/events/features.md#attach-a-talk-note</c>,
-/// local ADR 0101 §3). The note is named by its Inbox id and keeps the title the phone showed;
-/// the Inbox holds nothing of the event.
-/// </summary>
-public interface IEventAttachmentRequests
-{
-    /// <summary>Applies <paramref name="request"/>. Answers every request, never throws for one
-    /// it cannot apply.</summary>
-    Task<EventAttachmentOutcome> ApplyAsync(EventAttachmentRequestDto request, CancellationToken cancellationToken = default);
 }

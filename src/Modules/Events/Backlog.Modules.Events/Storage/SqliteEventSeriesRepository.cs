@@ -8,6 +8,7 @@ using Microsoft.Data.Sqlite;
 
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Infrastructure.Sqlite.Changes;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Events.Storage;
 
@@ -94,7 +95,11 @@ public sealed class SqliteEventSeriesRepository : IEventSeriesRepository, IEvent
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
+        UnitOfWork.Track(series, EventSeriesKind, Key(series.Id));
     }
+
+    /// <summary>The series' kind, as the command's tracked aggregates name it.</summary>
+    internal const string EventSeriesKind = "event-series";
 
     public async Task<IReadOnlyList<StoredEventSeries>> ListChangedSinceAsync(
         DateTimeOffset since,

@@ -100,9 +100,11 @@
     <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.Contracts\Backlog.Modules.Sync.Contracts.csproj" />
     <!-- Notifications' published surface, for its feature key in the settings catalog. -->
     <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
-    <!-- Events' published surface, for the same reason: its feature key. There is no
-         Events pane yet, so nothing references Backlog.Modules.Events.UI. -->
+    <!-- Events' published surface, for the same reason: its feature key. -->
     <ProjectReference Include="..\..\Modules\Events\Backlog.Modules.Events.Contracts\Backlog.Modules.Events.Contracts.csproj" />
+    <!-- Events' UI, for the window's EventsDesktopState: the map key's Settings page
+         starts the address pass through it, as the Events pane does. -->
+    <ProjectReference Include="..\..\Modules\Events\Backlog.Modules.Events.UI\Backlog.Modules.Events.UI.csproj" />
     <!-- The Calendar's UI (local ADR 0099): the shell names its view id, and answers its
          view choices over the shell's navigation file. -->
     <ProjectReference Include="..\..\Modules\Calendar\Backlog.Modules.Calendar.UI\Backlog.Modules.Calendar.UI.csproj" />

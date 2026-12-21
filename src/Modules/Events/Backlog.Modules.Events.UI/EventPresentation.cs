@@ -6,7 +6,7 @@ using global::Backlog.UI.Components.Selects;
 namespace Backlog.Modules.Events.UI;
 
 /// <summary>
-/// How the Events pane words and draws what <see cref="IEventsPane"/> answers: state names, the
+/// How the Events pane words and draws what <see cref="EventsDesktopState"/> answers: state names, the
 /// badge tone a state wears, dates as the list reads them, and the field text a date round-trips
 /// through. No IO and no state.
 /// </summary>

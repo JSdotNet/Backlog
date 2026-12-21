@@ -16,7 +16,8 @@ public static class EventsSqliteRegistration
 
     /// <summary>Registers the knowledge events and the event series, one row per document
     /// in events_knowledge_events and events_series, each its own table under its own
-    /// stamp. The same instance answers the replication port beside each repository, so
+    /// stamp. The same instance answers the replication port beside each repository, and the
+    /// events' read port beside theirs, so
     /// the knowledge event exchange reads and writes the rows the module does. Also their
     /// tables' bootstrap, and the journalled kind the change journal restores a knowledge
     /// event through.</summary>
@@ -33,6 +34,7 @@ public static class EventsSqliteRegistration
         services.AddSingleton(sp => new RootedSqliteKnowledgeEventRepository(() => rootDirectory(sp)));
         services.AddSingleton<IKnowledgeEventRepository>(sp => sp.GetRequiredService<RootedSqliteKnowledgeEventRepository>());
         services.AddSingleton<IKnowledgeEventReplicaStore>(sp => sp.GetRequiredService<RootedSqliteKnowledgeEventRepository>());
+        services.AddSingleton<IKnowledgeEventReads>(sp => sp.GetRequiredService<RootedSqliteKnowledgeEventRepository>());
         services.AddSingleton(sp => new RootedSqliteEventSeriesRepository(() => rootDirectory(sp)));
         services.AddSingleton<IEventSeriesRepository>(sp => sp.GetRequiredService<RootedSqliteEventSeriesRepository>());
         services.AddSingleton<IEventSeriesReplicaStore>(sp => sp.GetRequiredService<RootedSqliteEventSeriesRepository>());

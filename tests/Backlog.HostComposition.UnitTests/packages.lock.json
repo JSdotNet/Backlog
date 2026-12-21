@@ -762,6 +762,7 @@
           "Backlog.Modules.Devbook.UI": "[1.0.0, )",
           "Backlog.Modules.Events": "[1.0.0, )",
           "Backlog.Modules.Events.Contracts": "[1.0.0, )",
+          "Backlog.Modules.Events.UI": "[1.0.0, )",
           "Backlog.Modules.Factory.Adapters": "[1.0.0, )",
           "Backlog.Modules.Factory.UI": "[1.0.0, )",
           "Backlog.Modules.Inbox": "[1.0.0, )",

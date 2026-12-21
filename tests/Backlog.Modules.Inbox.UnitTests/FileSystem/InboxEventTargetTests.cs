@@ -3,13 +3,14 @@ using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Inbox.UnitTests.FileSystem;
 
 /// <summary>
 /// The join behind To Event (<c>.devbook/domain/inbox/features.md#route-to-event</c>):
 /// offered while Events' flag is on, and an item's title, link and found facts handed
-/// to Events' published contract part for part.
+/// to Events' published use case part for part.
 /// </summary>
 public sealed class InboxEventTargetTests
 {
@@ -49,7 +50,7 @@ public sealed class InboxEventTargetTests
 
         Assert.Equal(events.EventId, Assert.IsType<Ok<Guid>>(spotted.Value).Value);
         var asked = Assert.Single(events.Requests);
-        Assert.Equal(new SpotKnowledgeEventDto(
+        Assert.Equal(new SpotKnowledgeEvent.Command(
             "dotNET Friday Q4",
             "https://dotnetfriday.nl/q4",
             new EventDateDto(new DateOnly(2026, 11, 27), new TimeOnly(16, 30), offset),
@@ -67,7 +68,7 @@ public sealed class InboxEventTargetTests
         await new InboxEventTarget(events, new Flags(on: true))
             .SpotEventAsync(new InboxEventRequestDto(Guid.CreateVersion7(), "Some meetup", null, null), Cancellation);
 
-        Assert.Equal(new SpotKnowledgeEventDto("Some meetup", null, null, null, null, null, null), Assert.Single(events.Requests));
+        Assert.Equal(new SpotKnowledgeEvent.Command("Some meetup", null, null, null, null, null, null), Assert.Single(events.Requests));
     }
 
     [Fact]
@@ -113,23 +114,23 @@ public sealed class InboxEventTargetTests
         Assert.Empty(events.Requests);
     }
 
-    private sealed class RecordingEvents : IKnowledgeEvents
+    private sealed class RecordingEvents : ICommandHandler<SpotKnowledgeEvent.Command, Result<SpotKnowledgeEvent.Response>>
     {
         public Guid EventId { get; } = Guid.CreateVersion7();
 
-        public List<SpotKnowledgeEventDto> Requests { get; } = [];
+        public List<SpotKnowledgeEvent.Command> Requests { get; } = [];
 
         public Error? RefuseWith { get; init; }
 
         public Exception? Throw { get; init; }
 
-        public Task<Result<SpottedKnowledgeEventDto>> SpotAsync(SpotKnowledgeEventDto request, CancellationToken cancellationToken = default)
+        public Task<Result<SpotKnowledgeEvent.Response>> Handle(SpotKnowledgeEvent.Command request, CancellationToken cancellationToken = default)
         {
             Requests.Add(request);
             if (Throw is { } failure) throw failure;
             return Task.FromResult(RefuseWith is { } refusal
-                ? Result.Failure<SpottedKnowledgeEventDto>(refusal)
-                : Result.Success(new SpottedKnowledgeEventDto(EventId, null, false)));
+                ? Result.Failure<SpotKnowledgeEvent.Response>(refusal)
+                : Result.Success(new SpotKnowledgeEvent.Response(EventId, null, false)));
         }
     }
 

@@ -258,7 +258,7 @@ public static partial class DesktopCompositionRegistration
 
         // Events (local ADR 0101): the module's one registration point. Its two stores are
         // the events_knowledge_events and events_series tables AddSqlite registered above.
-        // It publishes IKnowledgeEvents, which the Inbox's To Event route reaches through
+        // It publishes SpotKnowledgeEvent, which the Inbox's To Event route reaches through
         // the adapter AddInboxAdapters registers, offered while the `events`
         // feature is on. Its pane is the Events takeover AddEventsSurface registers below,
         // behind the same feature; it has no settings section yet.

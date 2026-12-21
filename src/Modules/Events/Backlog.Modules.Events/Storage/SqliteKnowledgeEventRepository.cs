@@ -3,6 +3,8 @@ using System.Text.Json;
 
 using Backlog.Infrastructure.Sqlite.Changes;
 using Backlog.Modules.Events;
+using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Events.Contracts.DataTransferObjects;
 using Backlog.Modules.Events.Domain;
 using Backlog.SharedKernel.Handlers;
 
@@ -19,9 +21,10 @@ namespace Backlog.Modules.Events.Storage;
 /// Creates only its own table, under its own schema stamp (local ADR 0086 §4); a document that will not
 /// parse is skipped, never rewritten. Also answers <see cref="IKnowledgeEventReplicaStore"/>, comparing
 /// stamps as their stored <c>"O"</c> UTC strings. A removed event keeps its row, left out by
-/// <see cref="GetAsync"/> and <see cref="ListAsync"/> but carried by replication.
+/// <see cref="GetAsync"/> and <see cref="ListAsync"/> but carried by replication. Answers
+/// <see cref="IKnowledgeEventReads"/> too, from the rows' state and documents, with no event loaded.
 /// </summary>
-public sealed class SqliteKnowledgeEventRepository : IKnowledgeEventRepository, IKnowledgeEventReplicaStore
+public sealed class SqliteKnowledgeEventRepository : IKnowledgeEventRepository, IKnowledgeEventReplicaStore, IKnowledgeEventReads
 {
     private readonly string _databasePath;
     private readonly TimeProvider _clock;
@@ -81,6 +84,72 @@ public sealed class SqliteKnowledgeEventRepository : IKnowledgeEventRepository, 
         return all;
     }
 
+    public async Task<IReadOnlyList<DecidedEventDto>> ListDecidedAsync(CancellationToken cancellationToken = default)
+    {
+        await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+
+        // The state column is the document's state, written beside it on every save.
+        command.CommandText =
+            """
+            SELECT document FROM events_knowledge_events
+            WHERE state IN ('Considering', 'Going', 'Attended', 'Harvested')
+            ORDER BY created_at, id;
+            """;
+
+        var decided = new List<DecidedEventDto>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            if (DecidedOf(reader.GetString(0)) is { } read) decided.Add(read);
+        }
+
+        return decided;
+    }
+
+    /// <summary>A decided event as the read contract answers it, straight from its document; null for a
+    /// removed one, one not decided, or a document that will not parse, which <see cref="ListAsync"/> skips too.</summary>
+    private static DecidedEventDto? DecidedOf(string document)
+    {
+        if (string.IsNullOrWhiteSpace(document)) return null;
+
+        KnowledgeEventDocument? read;
+        try
+        {
+            read = JsonSerializer.Deserialize<KnowledgeEventDocument>(document, KnowledgeEventDocument.JsonOptions);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+
+        if (read is not { Removed: false, Version: KnowledgeEventDocument.CurrentVersion } || read.Id == Guid.Empty || string.IsNullOrWhiteSpace(read.Title))
+            return null;
+        if (read.State is not (KnowledgeEventState.Considering or KnowledgeEventState.Going or KnowledgeEventState.Attended or KnowledgeEventState.Harvested))
+            return null;
+
+        return new DecidedEventDto(
+            read.Id,
+            read.Title.Trim(),
+            read.State,
+            read.Start?.Date,
+            read.End?.Date,
+            Blank(read.Place?.Venue),
+            read.Place?.Online ?? false,
+            [.. (read.KeyDates ?? []).OfType<KeyDateDocument>().Select(keyDate => new KeyDateDto(keyDate.Date, keyDate.Label?.Trim() ?? string.Empty))],
+            read.Place?.Address is { } address ? OneLine(address) : null);
+    }
+
+    /// <summary>An address on one line: street, then postcode and town, then country, each part
+    /// that is there.</summary>
+    private static string OneLine(AddressDocument address) =>
+        string.Join(", ", new[] { Blank(address.Street), Joined(Blank(address.Postcode), Blank(address.Town)), Blank(address.Country) }.OfType<string>());
+
+    private static string? Joined(string? postcode, string? town) =>
+        postcode is null ? town : town is null ? postcode : $"{postcode} {town}";
+
+    private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
     public async Task SaveAsync(KnowledgeEvent knowledgeEvent, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(knowledgeEvent);
@@ -114,7 +183,7 @@ public sealed class SqliteKnowledgeEventRepository : IKnowledgeEventRepository, 
 
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         await journal.CommitAsync(cancellationToken).ConfigureAwait(false);
-        UnitOfWork.Track("knowledge-event", Key(knowledgeEvent.Id));
+        UnitOfWork.Track(knowledgeEvent, KnowledgeEventKind, Key(knowledgeEvent.Id));
     }
 
     /// <summary>

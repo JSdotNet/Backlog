@@ -1,14 +1,14 @@
 using Backlog.Modules.Calendar.Contracts.DataTransferObjects;
 using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Events.Contracts.DataTransferObjects;
-using Backlog.Modules.Events.Contracts.Services;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Calendar.FileSystem;
 
 /// <summary>
 /// ADAPTER — answers <see cref="ICalendarEventReads"/> (local ADR 0099 §2) from
-/// <see cref="IKnowledgeEventReader"/>, putting the decided events in the Calendar's words; an
+/// Events' published <see cref="ListDecidedEvents"/>, putting the decided events in the Calendar's words; an
 /// event with no start keeps its key dates but draws no bar.
 /// </summary>
 /// <remarks>
@@ -19,10 +19,10 @@ public sealed class EventsCalendarEvents : ICalendarEventReads
 {
     private const string Online = "Online";
 
-    private readonly IKnowledgeEventReader _reader;
+    private readonly IQueryHandler<ListDecidedEvents.Query, ListDecidedEvents.Response> _reader;
     private readonly IAppFeatureSettings? _features;
 
-    public EventsCalendarEvents(IKnowledgeEventReader reader, IAppFeatureSettings? features = null)
+    public EventsCalendarEvents(IQueryHandler<ListDecidedEvents.Query, ListDecidedEvents.Response> reader, IAppFeatureSettings? features = null)
     {
         ArgumentNullException.ThrowIfNull(reader);
 
@@ -34,7 +34,7 @@ public sealed class EventsCalendarEvents : ICalendarEventReads
     {
         if (!EventsOn) return CalendarEventsDto.Off;
 
-        var decided = await _reader.ListDecidedAsync(cancellationToken).ConfigureAwait(false);
+        var decided = (await _reader.Handle(new ListDecidedEvents.Query(), cancellationToken).ConfigureAwait(false)).Events;
 
         return new CalendarEventsDto(
             [

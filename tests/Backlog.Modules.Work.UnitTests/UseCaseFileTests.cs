@@ -12,7 +12,7 @@ namespace Backlog.Modules.Work.UnitTests;
 
 /// <summary>
 /// The shape of a use case (local ADR 0085 §6), in each of Work's three areas — Tasks, Plans and
-/// Goals — and in the Inbox, Sync, Repositories, Capture and Calendar, each one area in its module's own namespace: one <c>public static class</c>
+/// Goals — and in the Inbox, Sync, Repositories, Capture, Calendar and Events, each one area in its module's own namespace: one <c>public static class</c>
 /// in its area holding its request, its answer, at most
 /// one handler and, when an agent reaches it, the MCP <c>Tool</c> that only maps its arguments to
 /// the request — so a tool calls exactly one handler — and an aggregate behaviour that takes its
@@ -43,6 +43,10 @@ public sealed class UseCaseFileTests
     private static Assembly Capture => typeof(Backlog.Modules.Capture.RunCaptureHandler).Assembly;
 
     private static Assembly CaptureContracts => typeof(Backlog.Modules.Capture.Contracts.RunCapture).Assembly;
+
+    private static Assembly EventsModule => typeof(Backlog.Modules.Events.IKnowledgeEventReads).Assembly;
+
+    private static Assembly EventsContracts => typeof(Backlog.Modules.Events.Contracts.SpotKnowledgeEvent).Assembly;
 
     private static Assembly CalendarModule => typeof(Backlog.Modules.Calendar.StartShelfPlanHandler).Assembly;
 
@@ -81,6 +85,11 @@ public sealed class UseCaseFileTests
         // reads project through its read ports, answered by the joins in FileSystem/.
         ["Calendar"] = new("Calendar", CalendarModule, CalendarContracts, "Backlog.Modules.Calendar", "Backlog.Modules.Calendar.Contracts",
             Tools: 0, CommandHandlers: 3, QueryHandlers: 3),
+        // Events: one area. The pane's reads and writes, the To Event route's spot and the Calendar's
+        // decided events are published in its Contracts; the phone's attachment request, the Desktop
+        // clock's harvest filing and the agent's add_knowledge_event are the module's own.
+        ["Events"] = new("Events", EventsModule, EventsContracts, "Backlog.Modules.Events", "Backlog.Modules.Events.Contracts",
+            Tools: 1, CommandHandlers: 26, QueryHandlers: 7),
     };
 
     /// <summary>
@@ -343,6 +352,36 @@ public sealed class UseCaseFileTests
         [typeof(Backlog.Modules.Inbox.CaptureToInbox.Handler)] = "capture_to_inbox answers the InboxItemSummaryPayload, as archive_inbox_item does.",
     };
 
+    /// <summary>As <see cref="TasksSharedAnswers"/>, for Events: every edit of an event answers it as the
+    /// editor reads it, and the agent's add answers the wire record it always published.</summary>
+    private static readonly IReadOnlyDictionary<Type, string> EventsSharedAnswers = new Dictionary<Type, string>
+    {
+        [typeof(Backlog.Modules.Events.AddKnowledgeEventHandler)] = EventsAnswerTheEvent,
+        [typeof(Backlog.Modules.Events.AddDetailedKnowledgeEventHandler)] = EventsAnswerTheEvent,
+        [typeof(Backlog.Modules.Events.RenameKnowledgeEventHandler)] = EventsAnswerTheEvent,
+        [typeof(Backlog.Modules.Events.MoveKnowledgeEventHandler)] = EventsAnswerTheEvent,
+        [typeof(Backlog.Modules.Events.SkipKnowledgeEventHandler)] = EventsAnswerTheEvent,
+        [typeof(Backlog.Modules.Events.SetEventDatesHandler)] = EventsAnswerTheEvent,
+        [typeof(Backlog.Modules.Events.SetEventPlaceHandler)] = EventsAnswerTheEvent,
+        [typeof(Backlog.Modules.Events.SetEventLinkHandler)] = EventsAnswerTheEvent,
+        [typeof(Backlog.Modules.Events.SetEventWhatToLearnHandler)] = EventsAnswerTheEvent,
+        [typeof(Backlog.Modules.Events.SetEventKeyDatesHandler)] = EventsAnswerTheEvent,
+        [typeof(Backlog.Modules.Events.SetEventTicketHandler)] = EventsAnswerTheEvent,
+        [typeof(Backlog.Modules.Events.SetEventCostHandler)] = EventsAnswerTheEvent,
+        [typeof(Backlog.Modules.Events.SetEventVerdictHandler)] = EventsAnswerTheEvent,
+        [typeof(Backlog.Modules.Events.SetEventSeriesHandler)] = EventsAnswerTheEvent,
+        [typeof(Backlog.Modules.Events.LinkBrainNoteHandler)] = EventsAnswerTheEvent,
+        [typeof(Backlog.Modules.Events.RelinkBrainNoteHandler)] = EventsAnswerTheEvent,
+        [typeof(Backlog.Modules.Events.UnlinkEventNoteHandler)] = EventsAnswerTheEvent,
+        [typeof(Backlog.Modules.Events.AddPrepTaskHandler)] = EventsAnswerTheEvent,
+        [typeof(Backlog.Modules.Events.LinkExistingTaskHandler)] = EventsAnswerTheEvent,
+        [typeof(Backlog.Modules.Events.StartEventSeriesHandler)] = "A new series answers the EventSeriesDto the series list and an event's series both read.",
+        [typeof(Backlog.Modules.Events.AddKnowledgeEventForAgent.Handler)] = "add_knowledge_event answers the KnowledgeEventPayload wire record it has always published; changing it would change tools/list.",
+    };
+
+    private const string EventsAnswerTheEvent =
+        "An edit answers the KnowledgeEventDto the editor reads, as Get does, so the pane shows the event as saved in one shape whichever field changed.";
+
     /// <summary>As <see cref="TasksSharedAnswers"/>, for Sync: the three steps of a browser sign-in
     /// that answer the address the browser is sent on to, which the host answers as a redirect.</summary>
     private static readonly IReadOnlyDictionary<Type, string> SyncSharedAnswers = new Dictionary<Type, string>
@@ -363,6 +402,7 @@ public sealed class UseCaseFileTests
         "Inbox" => InboxSharedAnswers,
         "Sync" => SyncSharedAnswers,
         "Goals" => GoalsSharedAnswers,
+        "Events" => EventsSharedAnswers,
         _ => NoSharedAnswers,
     };
 
@@ -376,6 +416,15 @@ public sealed class UseCaseFileTests
         [typeof(Backlog.Modules.Inbox.SuggestHandler)] = "The suggestions are the classifier's reading of the item - its kind, its tags, its dismissed keys - which the aggregate holds.",
         [typeof(Backlog.Modules.Inbox.SuggestManyHandler)] = "As SuggestHandler, for many items in one read.",
         [typeof(Backlog.Modules.Inbox.RelatedHandler)] = "The relation finder compares items by their words and routing, which the aggregate holds.",
+        // Events' pane reads, carried over from the façade they replaced: each loads the aggregates and maps
+        // them as the editor reads them, the list's sections and map numbers worked out from the events'
+        // own dates. A read port per answer is follow-up work; the decided events already read through one.
+        [typeof(Backlog.Modules.Events.ListKnowledgeEventsHandler)] = EventsPaneReadsTheAggregate,
+        [typeof(Backlog.Modules.Events.GetKnowledgeEventHandler)] = EventsPaneReadsTheAggregate,
+        [typeof(Backlog.Modules.Events.ListEventSeriesHandler)] = EventsPaneReadsTheAggregate,
+        [typeof(Backlog.Modules.Events.ListPendingAddressLookupsHandler)] = "The addresses Not looked up yet are the aggregate's own lookup state, read as the pass is about to change it.",
+        [typeof(Backlog.Modules.Events.GeocodeEventAddressHandler)] = "Reads the one event's address to send it, and asks the aggregate whether a lookup is still due; it writes nothing, so the geocoder runs outside any transaction.",
+        [typeof(Backlog.Modules.Events.ListBrainNoteCandidatesHandler)] = "The note picker's candidates are the Brain's, read through Events' IEventBrainNotes port; Events stores none.",
         [typeof(Backlog.Modules.Inbox.ProposeBatchHandler)] = "The dependency proposal reads the items' routing rules and order, which the aggregate holds.",
     };
 
@@ -566,6 +615,16 @@ public sealed class UseCaseFileTests
     {
     };
 
+    private const string EventsPaneReadsTheAggregate =
+        "The Events pane's read, mapped from the aggregates the editor's rules read too (RemoveOffered, the lookup state); a read port for it is follow-up work.";
+
+    /// <summary>As <see cref="TaskItemSeveralDataArguments"/>, for the knowledge event.</summary>
+    private static readonly IReadOnlyDictionary<string, string> KnowledgeEventSeveralDataArguments = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [nameof(Backlog.Modules.Events.Domain.KnowledgeEvent.RecordLookup)] = "The address sent, the geocoder's answer and its point: the geocoder's one answer read back onto the event.",
+        [nameof(Backlog.Modules.Events.Domain.KnowledgeEvent.ReplaceNoteLink)] = "The link held and its replacement, one relink: a missing note linked again in one save.",
+    };
+
     /// <summary>As <see cref="TaskItemSeveralDataArguments"/>, for the Inbox item.</summary>
     private static readonly IReadOnlyDictionary<string, string> InboxItemSeveralDataArguments = new Dictionary<string, string>(StringComparer.Ordinal)
     {
@@ -585,6 +644,7 @@ public sealed class UseCaseFileTests
         typeof(TaskItem), typeof(RoadmapPlan), typeof(Goal), typeof(Impediment), typeof(Backlog.Modules.Inbox.Domain.InboxItem),
         typeof(Backlog.Modules.Sync.Domain.PairingCode), typeof(Backlog.Modules.Sync.Domain.EnrolmentTicket),
         typeof(Backlog.Modules.Sync.Domain.ConnectorAuthorization), typeof(Backlog.Modules.Sync.Domain.ConnectorRefreshToken),
+        typeof(Backlog.Modules.Events.Domain.KnowledgeEvent), typeof(Backlog.Modules.Events.Domain.EventSeries),
     ];
 
     private static IReadOnlyDictionary<string, string> SeveralDataArguments(Type aggregate) =>
@@ -593,6 +653,7 @@ public sealed class UseCaseFileTests
         : aggregate == typeof(Goal) ? GoalSeveralDataArguments
         : aggregate == typeof(Backlog.Modules.Inbox.Domain.InboxItem) ? InboxItemSeveralDataArguments
         : aggregate == typeof(Impediment) ? ImpedimentSeveralDataArguments
+        : aggregate == typeof(Backlog.Modules.Events.Domain.KnowledgeEvent) ? KnowledgeEventSeveralDataArguments
         : NoSeveralDataArguments;
 
     /// <summary>The exceptions of an aggregate whose every behaviour takes one data argument or none.</summary>

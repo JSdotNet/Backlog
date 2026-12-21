@@ -1,4 +1,5 @@
 using Backlog.Modules.Events;
+using Backlog.Modules.Events.Contracts.DataTransferObjects;
 using Backlog.Modules.Events.Domain;
 
 using Backlog.Infrastructure.Sqlite;
@@ -12,7 +13,7 @@ namespace Backlog.Modules.Events.Storage;
 /// while the app is open and the database follows the folder.
 /// </summary>
 public sealed class RootedSqliteKnowledgeEventRepository(Func<string> currentRootDirectory, TimeProvider? clock = null)
-    : IKnowledgeEventRepository, IKnowledgeEventReplicaStore
+    : IKnowledgeEventRepository, IKnowledgeEventReplicaStore, IKnowledgeEventReads
 {
     private readonly Func<string> _currentRootDirectory =
         currentRootDirectory ?? throw new ArgumentNullException(nameof(currentRootDirectory));
@@ -50,6 +51,9 @@ public sealed class RootedSqliteKnowledgeEventRepository(Func<string> currentRoo
 
     public Task<IReadOnlyList<KnowledgeEvent>> ListAsync(CancellationToken cancellationToken = default) =>
         Current.ListAsync(cancellationToken);
+
+    public Task<IReadOnlyList<DecidedEventDto>> ListDecidedAsync(CancellationToken cancellationToken = default) =>
+        Current.ListDecidedAsync(cancellationToken);
 
     public Task SaveAsync(KnowledgeEvent knowledgeEvent, CancellationToken cancellationToken = default) =>
         Current.SaveAsync(knowledgeEvent, cancellationToken);

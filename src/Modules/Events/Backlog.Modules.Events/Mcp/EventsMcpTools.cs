@@ -12,7 +12,7 @@ public static class EventsMcpTools
 {
     /// <summary>The notice an event write raises.</summary>
     public const string EventsPaneChanged =
-        "IEventsPane.Changed, held on KnowledgeEventSaved: the Events pane, in the main window and popped out";
+        "EventsDesktopState.Changed, held on IKnowledgeEventChangeNotice: the Events pane, in the main window and popped out";
 
     /// <summary>
     /// <c>add_knowledge_event</c>, behind <c>events</c> — the one key Events owns, which
@@ -22,18 +22,18 @@ public static class EventsMcpTools
     /// </summary>
     public static McpToolGroup Events { get; } = new(
         EventsFeatures.Events,
-        typeof(EventTools),
-        [EventTools.AddKnowledgeEvent]);
+        typeof(AddKnowledgeEventForAgent.Tool),
+        [AddKnowledgeEventForAgent.Tool.Name]);
 
     /// <summary>Events' group, scope and notice.</summary>
     public static McpToolSet Tools { get; } = new(
         [Events],
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            [EventTools.AddKnowledgeEvent] = McpScopes.WorkWrite,
+            [AddKnowledgeEventForAgent.Tool.Name] = McpScopes.WorkWrite,
         },
         new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            [EventTools.AddKnowledgeEvent] = EventsPaneChanged,
+            [AddKnowledgeEventForAgent.Tool.Name] = EventsPaneChanged,
         });
 }

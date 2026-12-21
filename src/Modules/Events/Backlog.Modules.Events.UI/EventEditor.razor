@@ -1,7 +1,7 @@
 @using Microsoft.JSInterop
 @using Microsoft.Extensions.DependencyInjection
 @implements IAsyncDisposable
-@inject IEventsPane Pane
+@inject EventsDesktopState Pane
 @inject IServiceProvider Services
 @inject IJSRuntime Js
 
@@ -1058,7 +1058,7 @@
     }
 
     /// <summary>Completes once the pane has stopped looking the event's address up: at once
-    /// when it is not, else on the <see cref="IEventsPane.Changed"/> the pane raises when the
+    /// when it is not, else on the <see cref="EventsDesktopState.Changed"/> the pane raises when the
     /// lookup is over, or after half a minute at the most.</summary>
     private async Task LookUpOverAsync(Guid id)
     {

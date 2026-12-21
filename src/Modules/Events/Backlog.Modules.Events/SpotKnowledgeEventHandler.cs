@@ -1,11 +1,11 @@
 using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Events.Domain;
+using Backlog.SharedKernel.Handlers;
 
-namespace Backlog.Modules.Events.Services;
+namespace Backlog.Modules.Events;
 
 /// <summary>
-/// Answers <see cref="IKnowledgeEvents"/> over the two repositories: the To Event route's
-/// Spotted event, in the series of its watched page or a new one
+/// The To Event route's Spotted event, in the series of its watched page or a new one
 /// (<c>.devbook/domain/inbox/features.md#route-to-event</c>).
 /// <para>
 /// The series is saved before the event, so an event never names a series that was not
@@ -13,39 +13,37 @@ namespace Backlog.Modules.Events.Services;
 /// person can still see, which costs less than an event pointing nowhere.
 /// </para>
 /// </summary>
-internal sealed class KnowledgeEvents(
-    IKnowledgeEventRepository events,
-    IEventSeriesRepository series,
-    KnowledgeEventSaved? saved = null) : IKnowledgeEvents
+/// <remarks>Transient: a host may send it from any scope, and it holds only the two repositories.</remarks>
+public sealed class SpotKnowledgeEventHandler(IKnowledgeEventRepository events, IEventSeriesRepository series)
+    : ICommandHandler<SpotKnowledgeEvent.Command, Result<SpotKnowledgeEvent.Response>>
 {
-    public async Task<Result<SpottedKnowledgeEventDto>> SpotAsync(SpotKnowledgeEventDto request, CancellationToken cancellationToken = default)
+    public async Task<Result<SpotKnowledgeEvent.Response>> Handle(SpotKnowledgeEvent.Command command, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(request);
+        ArgumentNullException.ThrowIfNull(command);
 
-        var created = KnowledgeEvent.Create(Guid.CreateVersion7(), request.Title);
+        var created = KnowledgeEvent.Create(Guid.CreateVersion7(), command.Title);
         return created switch
         {
             Ok<KnowledgeEvent>(var knowledgeEvent) => await SpottedAsync(knowledgeEvent).ConfigureAwait(false),
             Failure failure => failure,
         };
 
-        async Task<Result<SpottedKnowledgeEventDto>> SpottedAsync(KnowledgeEvent knowledgeEvent)
+        async Task<Result<SpotKnowledgeEvent.Response>> SpottedAsync(KnowledgeEvent knowledgeEvent)
         {
-            var linkRefusedVerdict = knowledgeEvent.SetLink(request.Link);
+            var linkRefusedVerdict = knowledgeEvent.SetLink(command.Link);
             if (linkRefusedVerdict is Failure linkRefusedFailure) return linkRefusedFailure;
-            var datesRefusedVerdict = SetFoundDates(knowledgeEvent, request.Start, request.End);
+            var datesRefusedVerdict = SetFoundDates(knowledgeEvent, command.Start, command.End);
             if (datesRefusedVerdict is Failure datesRefusedFailure) return datesRefusedFailure;
-            var placeRefusedVerdict = knowledgeEvent.SetPlace(PlaceOf(request.Place));
+            var placeRefusedVerdict = knowledgeEvent.SetPlace(PlaceOf(command.Place));
             if (placeRefusedVerdict is Failure placeRefusedFailure) return placeRefusedFailure;
 
-            var (seriesId, started) = await SeriesForAsync(request, cancellationToken).ConfigureAwait(false);
+            var (seriesId, started) = await SeriesForAsync(command, cancellationToken).ConfigureAwait(false);
             var seriesRefusedVerdict = knowledgeEvent.SetSeries(seriesId);
             if (seriesRefusedVerdict is Failure seriesRefusedFailure) return seriesRefusedFailure;
 
             await events.SaveAsync(knowledgeEvent, cancellationToken).ConfigureAwait(false);
-            saved?.Raise();
 
-            return new SpottedKnowledgeEventDto(knowledgeEvent.Id, seriesId, started);
+            return new SpotKnowledgeEvent.Response(knowledgeEvent.Id, seriesId, started);
         }
     }
 
@@ -57,33 +55,30 @@ internal sealed class KnowledgeEvents(
     {
         if (DateOf(start) is not { } from) return Result.Success();
 
-        return knowledgeEvent.SetDates(from, DateOf(end), DateSource.EventPage) switch
+        return knowledgeEvent.SetDates(new FoundDates(from, DateOf(end))) switch
         {
             Ok ok => ok,
-            Failure => knowledgeEvent.SetDates(from, null, DateSource.EventPage),
+            Failure => knowledgeEvent.SetDates(new FoundDates(from, End: null)),
         };
     }
 
-    private static EventDate? DateOf(EventDateDto? date)
+    /// <summary>Dates read from the event page.</summary>
+    private sealed record FoundDates(EventDateDto? Start, EventDateDto? End) : IEventDatesSpec
+    {
+        public DateSource? Source => DateSource.EventPage;
+    }
+
+    /// <summary>The date as found, or its day alone when its time breaks a rule; none for none.</summary>
+    private static EventDateDto? DateOf(EventDateDto? date)
     {
         if (date is null) return null;
 
-        var exact = EventDate.Create(date.Date, date.Time, date.UtcOffset);
-        return exact switch
+        return EventDate.Create(date.Date, date.Time, date.UtcOffset) switch
         {
-            Ok<EventDate>(var value) => value,
-            Failure => DayOf(date.Date),
+            Ok<EventDate> => date,
+            Failure => new EventDateDto(date.Date),
         };
     }
-
-    // A date with no time is never refused, so the Failure arm is the no-date answer the
-    // caller already handles rather than a throw (app-defaults ADR 0006).
-    private static EventDate? DayOf(DateOnly day) =>
-        EventDate.Create(day, null, null) switch
-        {
-            Ok<EventDate>(var value) => value,
-            Failure => null,
-        };
 
     // A non-blank venue with no address is never refused, so the Failure arm is the no-place
     // answer the caller already handles rather than a throw (app-defaults ADR 0006).
@@ -101,19 +96,19 @@ internal sealed class KnowledgeEvents(
 
     /// <summary>The series whose page is the watched page, or a new one named after it; none
     /// without a page.</summary>
-    private async Task<(Guid? Id, bool Started)> SeriesForAsync(SpotKnowledgeEventDto request, CancellationToken cancellationToken)
+    private async Task<(Guid? Id, bool Started)> SeriesForAsync(SpotKnowledgeEvent.Command command, CancellationToken cancellationToken)
     {
-        if (string.IsNullOrWhiteSpace(request.SeriesPage)) return (null, false);
+        if (string.IsNullOrWhiteSpace(command.SeriesPage)) return (null, false);
 
-        var page = request.SeriesPage.Trim();
+        var page = command.SeriesPage.Trim();
         var known = await series.ListAsync(cancellationToken).ConfigureAwait(false);
         if (known.FirstOrDefault(each => SamePage(each.Link, page)) is { } match) return (match.Id, false);
 
-        var name = string.IsNullOrWhiteSpace(request.SeriesPageTitle) ? HostOf(page) : request.SeriesPageTitle;
+        var name = string.IsNullOrWhiteSpace(command.SeriesPageTitle) ? HostOf(page) : command.SeriesPageTitle;
 
         // The name is the page's title or its host, never blank, so the Failure arm is the
         // no-series answer above rather than a throw (app-defaults ADR 0006).
-        return EventSeries.Create(Guid.CreateVersion7(), name, organiser: null, link: page) switch
+        return EventSeries.Create(Guid.CreateVersion7(), new StartEventSeries.Command(name, Organiser: null, Link: page)) switch
         {
             Ok<EventSeries>(var started) => await SavedAsync(started).ConfigureAwait(false),
             Failure => (null, false),

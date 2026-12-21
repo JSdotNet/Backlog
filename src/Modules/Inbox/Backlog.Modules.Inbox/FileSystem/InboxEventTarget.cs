@@ -3,16 +3,19 @@ using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Inbox.FileSystem;
 
 /// <summary>
-/// Answers the Inbox's <see cref="IInboxEventTarget"/> port over Events' published <see cref="IKnowledgeEvents"/>: an
+/// Answers the Inbox's <see cref="IInboxEventTarget"/> port over Events' published <see cref="SpotKnowledgeEvent"/>: an
 /// item routed To Event becomes a Spotted knowledge event (<c>.devbook/domain/inbox/features.md#route-to-event</c>).
 /// Offered while <see cref="EventsFeatures.Events"/> is on, a key the Inbox cannot name; with no Events or no feature
 /// settings, not offered. The item's link is the event's link; which series it joins is Events' to decide.
 /// </summary>
-internal sealed class InboxEventTarget(IKnowledgeEvents? events = null, IAppFeatureSettings? features = null) : IInboxEventTarget
+internal sealed class InboxEventTarget(
+    ICommandHandler<SpotKnowledgeEvent.Command, Result<SpotKnowledgeEvent.Response>>? events = null,
+    IAppFeatureSettings? features = null) : IInboxEventTarget
 {
     public bool IsOffered => events is not null && features is not null && features.IsEnabled(EventsFeatures.Events);
 
@@ -22,11 +25,11 @@ internal sealed class InboxEventTarget(IKnowledgeEvents? events = null, IAppFeat
         if (!IsOffered) return Result.Failure<Guid>(InboxErrors.EventsUnavailable);
 
         var facts = request.Facts;
-        Result<SpottedKnowledgeEventDto> spotted;
+        Result<SpotKnowledgeEvent.Response> spotted;
         try
         {
-            spotted = await events!.SpotAsync(
-                new SpotKnowledgeEventDto(
+            spotted = await events!.Handle(
+                new SpotKnowledgeEvent.Command(
                     request.Title,
                     request.SourceUrl,
                     DateOf(facts?.Start),
@@ -45,7 +48,7 @@ internal sealed class InboxEventTarget(IKnowledgeEvents? events = null, IAppFeat
 
         return spotted switch
         {
-            Ok<SpottedKnowledgeEventDto>(var spot) => spot.EventId,
+            Ok<SpotKnowledgeEvent.Response>(var spot) => spot.EventId,
             Failure { Error: var error } => InboxErrors.EventNotMade(error.Message),
         };
     }
