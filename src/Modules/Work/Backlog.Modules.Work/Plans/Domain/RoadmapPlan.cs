@@ -12,7 +12,8 @@ namespace Backlog.Modules.Work.Plans.Domain;
 /// </summary>
 /// <remarks>
 /// Every refusal is a <see cref="Result"/>, never a throw, coded by its rule in
-/// <see cref="RoadmapPlanRules"/> (local ADR 0079).
+/// <see cref="RoadmapPlanRules"/> (local ADR 0079). Every change raises <see cref="PlanChanged"/>,
+/// once until the events are dequeued, for the command's events step (local ADR 0086 §6).
 /// Term: .devbook/domain/work/domain.plan.md#plan
 /// </remarks>
 public sealed class RoadmapPlan : AggregateRoot<string>
@@ -115,7 +116,31 @@ public sealed class RoadmapPlan : AggregateRoot<string>
         return [.. _items.Where(item => item.Tag == tag)];
     }
 
-    public Result<RoadmapItem> AddItem(
+    /// <summary>
+    /// Puts a piece of planned work on the plan, as a form holds it. Refused when the dates make
+    /// no window, then when it has no title. A blank tag means "derive one from the title".
+    /// </summary>
+    public Result<RoadmapItem> AddItem(IRoadmapItemSpec spec)
+    {
+        ArgumentNullException.ThrowIfNull(spec);
+
+        return PlannedWindow.Create(spec.Start, spec.End) switch
+        {
+            Ok<PlannedWindow>(var window) => AddNewItem(
+                spec.Title,
+                window,
+                spec.Priority,
+                RepositoryScope.Of(spec.RepositoryAliases),
+                PlanningLane.Of(spec.Lane),
+                spec.TaskId,
+                spec.Notes,
+                TagOf(spec.Tag),
+                KnowledgeReferences.Of(spec.KnowledgeRefs)),
+            Failure failure => failure,
+        };
+    }
+
+    private Result<RoadmapItem> AddNewItem(
         string title,
         PlannedWindow window,
         PlanningPriority priority = PlanningPriority.Medium,
@@ -146,22 +171,33 @@ public sealed class RoadmapPlan : AggregateRoot<string>
             knowledgeRefs ?? KnowledgeReferences.Empty);
 
         _items.Add(item);
+        Changed();
         return Result.Success(item);
     }
 
-    /// <summary>Moves an item in time, and to another lane when one is given.
-    /// Dependencies are deliberately left alone: the plan is allowed to contradict
-    /// itself, and dragging the dependent work along would hide the fact worth
-    /// seeing.</summary>
-    public Result<RoadmapItem> Reschedule(Guid itemId, PlannedWindow window, PlanningLane? lane = null)
+    /// <summary>Moves an item in time, and to another lane when one is given; refused when
+    /// the dates make no window, then for an unknown item. Dependencies are deliberately left
+    /// alone: the plan is allowed to contradict itself, and dragging the dependent work along
+    /// would hide the fact worth seeing.</summary>
+    public Result<RoadmapItem> Reschedule(Guid itemId, IRescheduleItemSpec spec)
     {
-        ArgumentNullException.ThrowIfNull(window);
+        ArgumentNullException.ThrowIfNull(spec);
 
-        var item = FindItem(itemId);
-        if (item is null) return Result.Failure<RoadmapItem>(RoadmapErrors.ItemNotFound(itemId));
+        return PlannedWindow.Create(spec.Start, spec.End) switch
+        {
+            Ok<PlannedWindow>(var window) => MoveItem(window),
+            Failure failure => failure,
+        };
 
-        item.MoveTo(window, lane);
-        return Result.Success(item);
+        Result<RoadmapItem> MoveItem(PlannedWindow window)
+        {
+            var item = FindItem(itemId);
+            if (item is null) return Result.Failure<RoadmapItem>(RoadmapErrors.ItemNotFound(itemId));
+
+            item.MoveTo(window, spec.Lane is null ? null : PlanningLane.Of(spec.Lane));
+            Changed();
+            return Result.Success(item);
+        }
     }
 
     /// <summary>Fixes where an item ends, keeping its start. This is how a person
@@ -180,9 +216,10 @@ public sealed class RoadmapPlan : AggregateRoot<string>
             Failure failure => failure,
         };
 
-        static Result<RoadmapItem> Pinned(RoadmapItem item, PlannedWindow pinned)
+        Result<RoadmapItem> Pinned(RoadmapItem item, PlannedWindow pinned)
         {
             item.PinEnd(pinned);
+            Changed();
             return Result.Success(item);
         }
     }
@@ -194,6 +231,7 @@ public sealed class RoadmapPlan : AggregateRoot<string>
         if (item is null) return Result.Failure<RoadmapItem>(RoadmapErrors.ItemNotFound(itemId));
 
         item.UnpinEnd();
+        Changed();
         return Result.Success(item);
     }
 
@@ -206,6 +244,7 @@ public sealed class RoadmapPlan : AggregateRoot<string>
         if (item is null) return Result.Failure<RoadmapItem>(RoadmapErrors.ItemNotFound(itemId));
 
         item.Complete(on);
+        Changed();
         return Result.Success(item);
     }
 
@@ -218,16 +257,18 @@ public sealed class RoadmapPlan : AggregateRoot<string>
     /// <remarks>Rules: .devbook/domain/work/domain.invariants.md#invariant-every-item-carrying-the-tag-takes-the-date,
     /// .devbook/domain/work/requirements.task.md#requirement-a-plan-tag-with-no-roadmap-item-gets-one-on-my-day</remarks>
     /// <returns>The items now carrying the date, empty when a tag no item carries was
-    /// taken off.</returns>
-    public Result<IReadOnlyList<RoadmapItem>> PutPlanOnMyDay(PlanningTag tag, DateOnly? on)
+    /// taken off. <see cref="PlanChanged"/> is raised only when a date moved.</returns>
+    public Result<IReadOnlyList<RoadmapItem>> PutPlanOnMyDay(IPutPlanOnMyDaySpec spec)
     {
-        ArgumentNullException.ThrowIfNull(tag);
+        ArgumentNullException.ThrowIfNull(spec);
 
+        var tag = TagOfPlan(spec.Tag);
+        var on = spec.On;
         var tagged = ItemsTagged(tag);
         if (tagged.Count > 0) return PutOn(tagged);
         if (on is not { } day) return Result.Success<IReadOnlyList<RoadmapItem>>([]);
 
-        var added = AddItem(tag.Value, PlannedWindow.Of(day, day), tag: tag);
+        var added = AddNewItem(tag.Value, PlannedWindow.Of(day, day), tag: tag);
         return added switch
         {
             Ok<RoadmapItem>(var created) => PutOn([created]),
@@ -238,12 +279,17 @@ public sealed class RoadmapPlan : AggregateRoot<string>
         {
             foreach (var item in items)
             {
+                var before = item.MyDayOn;
                 RoadmapPlanRules.EveryItemCarryingTheTagTakesTheDate.Apply(item, on, static (tagged, day) => tagged.PutOnMyDay(day));
+                if (item.MyDayOn != before) Changed();
             }
 
             return Result.Success(items);
         }
     }
+
+    /// <summary>The plan a My Day choice names: its tag, the <c>+</c> the entries wear taken off.</summary>
+    private static PlanningTag TagOfPlan(string tag) => PlanningTag.Of((tag ?? string.Empty).TrimStart('+'));
 
     /// <summary>Opens a completed item again. An open item stays open.</summary>
     public Result<RoadmapItem> ReopenItem(Guid itemId)
@@ -252,6 +298,7 @@ public sealed class RoadmapPlan : AggregateRoot<string>
         if (item is null) return Result.Failure<RoadmapItem>(RoadmapErrors.ItemNotFound(itemId));
 
         item.Reopen();
+        Changed();
         return Result.Success(item);
     }
 
@@ -261,6 +308,7 @@ public sealed class RoadmapPlan : AggregateRoot<string>
         if (item is null) return Result.Failure<RoadmapItem>(RoadmapErrors.ItemNotFound(itemId));
 
         item.Prioritise(priority);
+        Changed();
         return Result.Success(item);
     }
 
@@ -273,38 +321,40 @@ public sealed class RoadmapPlan : AggregateRoot<string>
     /// (.devbook/domain/work/features.plan.md#refusing-an-edit-rather-than-half-applying-it). Dependencies
     /// keep their own operations: they can be refused for reasons beyond the item's own contents.
     /// </remarks>
-    public Result<RoadmapItem> UpdateItem(
-        Guid itemId,
-        string title,
-        PlannedWindow window,
-        PlanningPriority priority,
-        RepositoryScope? scope = null,
-        PlanningLane? lane = null,
-        Guid? taskId = null,
-        string? notes = null,
-        PlanningTag? tag = null,
-        KnowledgeReferences? knowledgeRefs = null)
+    /// <para>Refused when the dates make no window, then for a blank title, then for an unknown item.</para>
+    public Result<RoadmapItem> UpdateItem(Guid itemId, IRoadmapItemSpec spec)
     {
-        ArgumentNullException.ThrowIfNull(window);
+        ArgumentNullException.ThrowIfNull(spec);
 
-        if (string.IsNullOrWhiteSpace(title)) return Result.Failure<RoadmapItem>(RoadmapErrors.TitleRequired());
+        return PlannedWindow.Create(spec.Start, spec.End) switch
+        {
+            Ok<PlannedWindow>(var window) => Edit(window),
+            Failure failure => failure,
+        };
 
-        var item = FindItem(itemId);
-        if (item is null) return Result.Failure<RoadmapItem>(RoadmapErrors.ItemNotFound(itemId));
+        Result<RoadmapItem> Edit(PlannedWindow window)
+        {
+            var title = spec.Title;
+            if (string.IsNullOrWhiteSpace(title)) return Result.Failure<RoadmapItem>(RoadmapErrors.TitleRequired());
 
-        item.Rename(title.Trim());
-        item.MoveTo(window, lane ?? PlanningLane.Default);
-        item.Prioritise(priority);
-        item.FileUnder(scope ?? RepositoryScope.Unfiled);
-        item.LinkTo(taskId);
-        item.Annotate(notes);
-        // The tag is set from what was submitted rather than recomputed from the new
-        // title: an edit is where a tag moves, and a rename is not. A submission with
-        // no tag means "derive one from the title" — the field was cleared on purpose.
-        item.Retag(tag ?? PlanningTag.From(title.Trim()));
-        item.ReferenceKnowledge(knowledgeRefs ?? KnowledgeReferences.Empty);
+            var item = FindItem(itemId);
+            if (item is null) return Result.Failure<RoadmapItem>(RoadmapErrors.ItemNotFound(itemId));
 
-        return Result.Success(item);
+            item.Rename(title.Trim());
+            item.MoveTo(window, PlanningLane.Of(spec.Lane));
+            item.Prioritise(spec.Priority);
+            item.FileUnder(RepositoryScope.Of(spec.RepositoryAliases));
+            item.LinkTo(spec.TaskId);
+            item.Annotate(spec.Notes);
+            // The tag is set from what was submitted rather than recomputed from the new
+            // title: an edit is where a tag moves, and a rename is not. A submission with
+            // no tag means "derive one from the title" — the field was cleared on purpose.
+            item.Retag(TagOf(spec.Tag) ?? PlanningTag.From(title.Trim()));
+            item.ReferenceKnowledge(KnowledgeReferences.Of(spec.KnowledgeRefs));
+
+            Changed();
+            return Result.Success(item);
+        }
     }
 
     /// <summary>
@@ -326,7 +376,7 @@ public sealed class RoadmapPlan : AggregateRoot<string>
     {
         ArgumentNullException.ThrowIfNull(tag);
 
-        var added = AddItem(title, window, priority, scope, notes: notes, tag: tag, knowledgeRefs: knowledgeRefs);
+        var added = AddNewItem(title, window, priority, scope, notes: notes, tag: tag, knowledgeRefs: knowledgeRefs);
         if (added is Ok<RoadmapItem>(var item)) item.PlaceByImport(window, placement);
         return added;
     }
@@ -353,6 +403,7 @@ public sealed class RoadmapPlan : AggregateRoot<string>
         item.Prioritise(priority);
         item.FileUnder(scope ?? RepositoryScope.Unfiled);
         item.Annotate(notes);
+        Changed();
         return Result.Success(item);
     }
 
@@ -377,6 +428,7 @@ public sealed class RoadmapPlan : AggregateRoot<string>
         }
 
         item.PlaceByImport(window, placement);
+        Changed();
         return Result.Success(item);
     }
 
@@ -391,6 +443,7 @@ public sealed class RoadmapPlan : AggregateRoot<string>
         if (item is null) return Result.Failure<RoadmapItem>(RoadmapErrors.ItemNotFound(itemId));
 
         item.KeepAsPlaced();
+        Changed();
         return Result.Success(item);
     }
 
@@ -402,6 +455,7 @@ public sealed class RoadmapPlan : AggregateRoot<string>
         if (dependencies is null) return Result.Failure(RoadmapErrors.NodeNotFound(nodeId));
 
         foreach (var dependsOn in dependencies.All.ToList()) dependencies.Remove(dependsOn);
+        Changed();
         return Result.Success();
     }
 
@@ -413,6 +467,7 @@ public sealed class RoadmapPlan : AggregateRoot<string>
         if (item is null) return Result.Failure<RoadmapItem>(RoadmapErrors.ItemNotFound(itemId));
 
         item.Rename(title.Trim());
+        Changed();
         return Result.Success(item);
     }
 
@@ -426,30 +481,29 @@ public sealed class RoadmapPlan : AggregateRoot<string>
 
         _items.Remove(item);
         ForgetDependenciesOn(itemId);
+        Changed();
         return Result.Success();
     }
 
-    public Result<Milestone> AddMilestone(
-        string title,
-        DateOnly on,
-        MilestoneKind kind = MilestoneKind.Release,
-        RepositoryScope? scope = null,
-        PlanningLane? lane = null,
-        bool isPlanWide = false)
+    /// <summary>Puts a fixed point on the plan, as a form holds it. Refused when it has no title.</summary>
+    public Result<Milestone> AddMilestone(IMilestoneSpec spec)
     {
-        if (string.IsNullOrWhiteSpace(title)) return Result.Failure<Milestone>(RoadmapErrors.TitleRequired());
+        ArgumentNullException.ThrowIfNull(spec);
+
+        if (string.IsNullOrWhiteSpace(spec.Title)) return Result.Failure<Milestone>(RoadmapErrors.TitleRequired());
 
         var milestone = new Milestone(
             Guid.NewGuid(),
-            title.Trim(),
-            on,
-            kind,
-            scope ?? RepositoryScope.Unfiled,
-            lane ?? PlanningLane.Default,
+            spec.Title.Trim(),
+            spec.On,
+            spec.Kind,
+            RepositoryScope.Of(spec.RepositoryAliases),
+            PlanningLane.Of(spec.Lane),
             Dependencies.None(),
-            isPlanWide);
+            spec.IsPlanWide);
 
         _milestones.Add(milestone);
+        Changed();
         return Result.Success(milestone);
     }
 
@@ -458,27 +512,23 @@ public sealed class RoadmapPlan : AggregateRoot<string>
     /// <see cref="UpdateItem"/> does: a form is one decision, and a field left out of a
     /// partial update cannot say whether it was meant to be left alone or emptied.
     /// </summary>
-    public Result<Milestone> UpdateMilestone(
-        Guid milestoneId,
-        string title,
-        DateOnly on,
-        MilestoneKind kind,
-        RepositoryScope? scope = null,
-        PlanningLane? lane = null,
-        bool isPlanWide = false)
+    public Result<Milestone> UpdateMilestone(Guid milestoneId, IMilestoneSpec spec)
     {
-        if (string.IsNullOrWhiteSpace(title)) return Result.Failure<Milestone>(RoadmapErrors.TitleRequired());
+        ArgumentNullException.ThrowIfNull(spec);
+
+        if (string.IsNullOrWhiteSpace(spec.Title)) return Result.Failure<Milestone>(RoadmapErrors.TitleRequired());
 
         var milestone = FindMilestone(milestoneId);
         if (milestone is null) return Result.Failure<Milestone>(RoadmapErrors.NodeNotFound(milestoneId));
 
-        milestone.Rename(title.Trim());
-        milestone.MoveTo(on);
-        milestone.Reclassify(kind);
-        milestone.FileUnder(scope ?? RepositoryScope.Unfiled);
-        milestone.MoveToLane(lane ?? PlanningLane.Default);
-        milestone.ReadAgainstThePlan(isPlanWide);
+        milestone.Rename(spec.Title.Trim());
+        milestone.MoveTo(spec.On);
+        milestone.Reclassify(spec.Kind);
+        milestone.FileUnder(RepositoryScope.Of(spec.RepositoryAliases));
+        milestone.MoveToLane(PlanningLane.Of(spec.Lane));
+        milestone.ReadAgainstThePlan(spec.IsPlanWide);
 
+        Changed();
         return Result.Success(milestone);
     }
 
@@ -489,6 +539,7 @@ public sealed class RoadmapPlan : AggregateRoot<string>
 
         _milestones.Remove(milestone);
         ForgetDependenciesOn(milestoneId);
+        Changed();
         return Result.Success();
     }
 
@@ -519,7 +570,13 @@ public sealed class RoadmapPlan : AggregateRoot<string>
 
         var waitsForItself = RoadmapPlanRules.NothingWaitsForItself.Enforce((nodeId, dependsOnId));
         if (waitsForItself is Failure failure) return failure;
-        if (!RoadmapPlanRules.ADependencyDeclaredTwiceIsOne.Check((dependencies, dependsOnId))) return Result.Success();
+        if (!RoadmapPlanRules.ADependencyDeclaredTwiceIsOne.Check((dependencies, dependsOnId)))
+        {
+            // Already recorded: the command still saves the plan, so it still raises the event
+            // a save is heard by.
+            Changed();
+            return Result.Success();
+        }
 
         // A cycle is a conflict with the plan's current state rather than bad input: the
         // same edge would have been fine before the others were added.
@@ -532,6 +589,7 @@ public sealed class RoadmapPlan : AggregateRoot<string>
         }
 
         dependencies.Add(dependsOnId);
+        Changed();
         return Result.Success();
     }
 
@@ -542,7 +600,9 @@ public sealed class RoadmapPlan : AggregateRoot<string>
         var dependencies = DependenciesOf(nodeId);
         if (dependencies is null) return Result.Failure(RoadmapErrors.NodeNotFound(nodeId));
 
+        // Raised whether or not the edge was there: the command saves the plan either way.
         dependencies.Remove(dependsOnId);
+        Changed();
         return Result.Success();
     }
 
@@ -589,6 +649,7 @@ public sealed class RoadmapPlan : AggregateRoot<string>
             }
         }
 
+        if (changed) Changed();
         return changed;
     }
 
@@ -610,6 +671,15 @@ public sealed class RoadmapPlan : AggregateRoot<string>
     }
 
     private RoadmapItem? FindItem(Guid itemId) => _items.Find(item => item.Id == itemId);
+
+    /// <summary>A submitted tag, or null for a blank one, which means "derive one from the title".</summary>
+    private static PlanningTag? TagOf(string? tag) => string.IsNullOrWhiteSpace(tag) ? null : PlanningTag.Of(tag);
+
+    // One PlanChanged until the events are dequeued, however many behaviours the command ran.
+    private void Changed()
+    {
+        if (!DomainEvents.OfType<PlanChanged>().Any()) Raise(new PlanChanged());
+    }
 
     private Milestone? FindMilestone(Guid milestoneId) => _milestones.Find(milestone => milestone.Id == milestoneId);
 

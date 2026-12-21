@@ -32,5 +32,9 @@
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The plan's behaviours called with its value objects, as SqliteChangeRestoreTests arranges a plan. -->
+    <Compile Include="..\Shared\Plans\RoadmapPlanTestCalls.cs" Link="Shared\Plans\RoadmapPlanTestCalls.cs" />
+  </ItemGroup>
 
 </Project>

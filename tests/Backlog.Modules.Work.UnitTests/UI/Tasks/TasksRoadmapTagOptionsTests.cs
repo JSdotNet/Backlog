@@ -133,7 +133,7 @@ public sealed class RoadmapPlanTagSourceTests : IDisposable
     public RoadmapPlanTagSourceTests()
     {
         _settings = new WorkspaceSettingsStore(_temp.Path, _temp.Combine("settings.json"));
-        _source = new RoadmapPlanTagSource(TasksTestHost.PlanningFor(_settings));
+        _source = TasksTestHost.PlanningFor(_settings).Create<RoadmapPlanTagSource>();
     }
 
     [Fact]
@@ -146,7 +146,7 @@ public sealed class RoadmapPlanTagSourceTests : IDisposable
     public async Task Each_tag_is_offered_once_in_first_appearance_order_wearing_the_plan_sigil()
     {
         var planning = TasksTestHost.PlanningFor(_settings);
-        var source = new RoadmapPlanTagSource(planning);
+        var source = planning.Create<RoadmapPlanTagSource>();
 
         await planning.AddItemAsync("Sync", new DateOnly(2026, 1, 1), new DateOnly(2026, 1, 5), tag: "sync", cancellationToken: TestContext.Current.CancellationToken);
         await planning.AddItemAsync("Desktop", new DateOnly(2026, 1, 6), new DateOnly(2026, 1, 9), tag: "desktop", cancellationToken: TestContext.Current.CancellationToken);

@@ -2,6 +2,8 @@ using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Repositories.Abstractions;
 using Backlog.Modules.Repositories.Abstractions.Services;
 using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
@@ -22,7 +24,7 @@ namespace Backlog.Modules.Work.Extensions;
 /// <see cref="ILinkedSessionStates"/> and <see cref="IEntrySessionRequests"/>.
 /// <para>
 /// One place both hosts call, so lifetimes cannot drift. The rollup is <c>Scoped</c>
-/// because it captures the scoped <see cref="IRoadmapPlanning"/> and the <c>ListTasks</c> handler.
+/// because it captures the <c>ListTasks</c> handler, and the project note archive the plan's handlers.
 /// </para>
 /// </summary>
 public static class WorkAdaptersRegistration
@@ -64,7 +66,8 @@ public static class WorkAdaptersRegistration
         // a host that composed no Brain has none, so nothing is ever finished there.
         services.AddScoped<IRoadmapProjectNoteArchive>(sp =>
             new RoadmapProjectNoteArchive(
-                sp.GetRequiredService<IRoadmapPlanning>(),
+                sp.GetRequiredService<IQueryHandler<GetPlan.Query, RoadmapPlanDto>>(),
+                sp.GetRequiredService<ICommandHandler<UpdateItem.Command, Result<UpdateItem.Response>>>(),
                 sp.GetRequiredService<IRoadmapItemRollup>(),
                 sp.GetService<IRoadmapProjectNotes>(),
                 sp.GetService<ShellNavigationStore>()));

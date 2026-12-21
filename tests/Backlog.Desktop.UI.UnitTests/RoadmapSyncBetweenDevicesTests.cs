@@ -686,6 +686,7 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
             services.AddSingleton(_ => new RootedSqliteRoadmapPlanRepository(() => workspace.RootDirectory));
             services.AddSingleton<IRoadmapPlanRepository>(sp => sp.GetRequiredService<RootedSqliteRoadmapPlanRepository>());
             services.AddSingleton<IRoadmapReplicaStore>(sp => sp.GetRequiredService<RootedSqliteRoadmapPlanRepository>());
+            services.AddSingleton<IPlanReads>(_ => new SqlitePlanReads(() => workspace.RootDirectory));
             // Both devices configure the one repository the shared plan is filed under:
             // each draws it in that repository's band rather than under no repository.
             var repositories = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
@@ -737,10 +738,10 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
 
         public T Service<T>() where T : notnull => _provider.GetRequiredService<T>();
 
-        public async Task<T> Planning<T>(Func<IRoadmapPlanning, Task<T>> use)
+        public async Task<T> Planning<T>(Func<PlanCalls, Task<T>> use)
         {
             using var scope = _provider.CreateScope();
-            return await use(scope.ServiceProvider.GetRequiredService<IRoadmapPlanning>());
+            return await use(new PlanCalls(scope.ServiceProvider));
         }
 
         public async Task<T> Velocity<T>(Func<IPlanningVelocity, Task<T>> use)
@@ -760,6 +761,10 @@ public sealed class RoadmapSyncBetweenDevicesTests : IDisposable
             var ui = new BunitContext();
             ui.JSInterop.Mode = JSRuntimeMode.Loose;
             ui.Services.AddFallbackServiceProvider(scope.ServiceProvider);
+            // The band gathers the plan's handlers from the IServiceProvider it is handed, which
+            // in a test context is the context's own container and not its fallback: so they are
+            // handed over from the device's scope, as the device's host would resolve them.
+            new PlanCalls(scope.ServiceProvider).AddTo(ui.Services);
             _open.Add(ui);
             _open.Add(scope);
 

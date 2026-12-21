@@ -244,7 +244,7 @@ public sealed class SqliteRoadmapPlanRepository : IRoadmapPlanRepository, IRoadm
     /// Creates only its own table: the module that owns the data owns its persistence (
     /// .devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md). A new table is covered by local ADR 0086 §4's idempotent <c>IF NOT EXISTS</c> DDL.
     /// </remarks>
-    private static Task<SqliteConnection> OpenAsync(string databasePath, CancellationToken cancellationToken) =>
+    internal static Task<SqliteConnection> OpenAsync(string databasePath, CancellationToken cancellationToken) =>
         SqliteJournal.OpenJournalledAsync(databasePath, Schema, JournalSchema, cancellationToken);
 
     /// <summary>The kind the change journal records a plan revision under. It was

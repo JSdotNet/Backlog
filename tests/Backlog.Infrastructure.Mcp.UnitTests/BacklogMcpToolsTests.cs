@@ -191,7 +191,7 @@ public class BacklogMcpToolsTests
     {
         Assert.All(BacklogMcpTools.Work, group => Assert.Null(group.FeatureKey));
         Assert.All(BacklogMcpTools.Tracker, group => Assert.Null(group.FeatureKey));
-        Assert.Null(BacklogMcpTools.Roadmap.FeatureKey);
+        Assert.All(BacklogMcpTools.Roadmap, group => Assert.Null(group.FeatureKey));
         Assert.Null(BacklogMcpTools.Devbook.FeatureKey);
         Assert.Null(DecisionTools.Group.FeatureKey);
         Assert.Null(SyncDirectionTools.Group.FeatureKey);
@@ -248,7 +248,7 @@ public class BacklogMcpToolsTests
             [
                 .. BacklogMcpTools.Work,
                 .. BacklogMcpTools.Tracker,
-                BacklogMcpTools.Roadmap,
+                .. BacklogMcpTools.Roadmap,
                 ChangeTools.Group,
                 BacklogMcpTools.Devbook,
                 DecisionTools.Group,
@@ -607,7 +607,7 @@ public class BacklogMcpToolsTests
         Assert.All(
             BacklogMcpTools.WorkToolNames
                 .Concat(BacklogMcpTools.TrackerToolNames)
-                .Concat(BacklogMcpTools.Roadmap.ToolNames)
+                .Concat(BacklogMcpTools.Roadmap.SelectMany(group => group.ToolNames))
                 .Concat(BacklogMcpTools.Devbook.ToolNames)
                 .Concat(BacklogMcpTools.Inbox.ToolNames),
             name => Assert.True(BacklogMcpTools.IsExposed(name, features)));

@@ -383,7 +383,7 @@ public sealed class InboxAddPersistsAnItemTests
         context.Services.AddSingleton<IAgentSessionSource>(new StubSessionSource());
         context.Services.AddSingleton<IAppUpdateService, UnsupportedAppUpdateService>();
         context.Services.AddSingleton<IDevbookFolderSource>(new DevbookFolderSource(gitHubSettings, store));
-        context.Services.AddSingleton<IRoadmapPlanning>(sp =>
+        PlanCalls.AddTo(context.Services, sp =>
             TasksTestHost.PlanningFor(sp.GetRequiredService<WorkspaceSettingsStore>()));
         context.Services.AddSingleton<IRoadmapItemRollup>(sp =>
             new Backlog.Modules.Work.FileSystem.RoadmapItemRollupService(

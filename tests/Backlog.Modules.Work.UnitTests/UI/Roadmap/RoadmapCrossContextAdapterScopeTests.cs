@@ -1,3 +1,4 @@
+using Backlog.Modules.Work.Contracts.Plans;
 using Backlog.Modules.Work.Extensions;
 using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Modules.Work.FileSystem;
@@ -13,7 +14,6 @@ using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Plans.Extensions;
-using Backlog.Modules.Work.Plans.Features.ImportPlanItems;
 using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -23,7 +23,7 @@ namespace Backlog.Modules.Work.UI.UnitTests;
 /// Both hosts compose the roadmap/backlog use cases and the adapters that answer
 /// what Roadmap asks of the world outside it. The two cross-context ones capture
 /// services the modules register as
-/// <c>Scoped</c> (<see cref="IRoadmapPlanning"/> and the Tasks handlers), so a
+/// <c>Scoped</c> (the plan's and the Tasks handlers), so a
 /// captive dependency — a singleton over a scoped service — makes the whole app
 /// return HTTP 500 on the first render, even though every use-case unit test still
 /// passes.
@@ -65,6 +65,7 @@ public sealed class RoadmapCrossContextAdapterScopeTests : IDisposable
         services.AddSingleton<ITaskRepository>(_ => new RootedSqliteTaskRepository(() => store.RootDirectory));
         services.AddSingleton<ITaskReads>(_ => new SqliteTaskReads(() => store.RootDirectory));
         services.AddSingleton<IRoadmapPlanRepository>(_ => new RootedSqliteRoadmapPlanRepository(() => store.RootDirectory));
+        services.AddSingleton<IPlanReads>(_ => new SqlitePlanReads(() => store.RootDirectory));
         // Both hosts register the GitHub settings store and then the Backlog
         // adapter over it, so Import can resolve a plan's `repo:` names. It is
         // here for the same reason everything else is: a graph missing it is not
@@ -134,7 +135,7 @@ public sealed class RoadmapCrossContextAdapterScopeTests : IDisposable
         var announced = 0;
         tagSource.Changed += () => Interlocked.Increment(ref announced);
 
-        var added = await bandScope.ServiceProvider.GetRequiredService<IRoadmapPlanning>().AddItemAsync(
+        var added = await new PlanCalls(bandScope.ServiceProvider).AddItemAsync(
             "QA472 stale",
             new DateOnly(2026, 10, 19),
             new DateOnly(2026, 10, 23),
@@ -155,7 +156,7 @@ public sealed class RoadmapCrossContextAdapterScopeTests : IDisposable
         using var provider = BuildHostLikeProvider();
         using var scope = provider.CreateScope();
 
-        var added = Assert.IsType<Ok<RoadmapItemDto>>((await scope.ServiceProvider.GetRequiredService<IRoadmapPlanning>().AddItemAsync(
+        var added = Assert.IsType<Ok<RoadmapItemDto>>((await new PlanCalls(scope.ServiceProvider).AddItemAsync(
             "Plan session",
             new DateOnly(2026, 10, 19),
             new DateOnly(2026, 10, 23),
@@ -202,10 +203,10 @@ public sealed class RoadmapCrossContextAdapterScopeTests : IDisposable
         using var scope = provider.CreateScope();
 
         object import = scope.ServiceProvider.GetRequiredService<
-            ICommandHandler<ImportPlanItemsCommand, Result<PlanImportResultDto>>>();
+            ICommandHandler<ImportPlanItems.Command, Result<ImportPlanItems.Response>>>();
         while (import is IHandlerDecorator step) import = step.Inner; // the handler pipeline, local ADR 0085 §12
 
-        Assert.IsType<ImportPlanItemsCommandHandler>(import);
+        Assert.IsType<ImportPlanItemsHandler>(import);
     }
 
     /// <summary>
@@ -257,7 +258,7 @@ public sealed class RoadmapCrossContextAdapterScopeTests : IDisposable
         using var provider = BuildHostLikeProvider();
         using var scope = provider.CreateScope();
         var tags = scope.ServiceProvider.GetRequiredService<IRoadmapTagSource>();
-        var planning = scope.ServiceProvider.GetRequiredService<IRoadmapPlanning>();
+        var planning = new PlanCalls(scope.ServiceProvider);
         var cancellation = TestContext.Current.CancellationToken;
         var day = new DateOnly(2026, 11, 25);
 

@@ -22,7 +22,7 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 /// </summary>
 /// <remarks>Rule: .devbook/domain/sessions/features.md#what-every-run-spent-for-a-report</remarks>
 /// <param name="clock">Where "now" comes from — for a window counted back in days, and for
-/// the end of a run still under way. Optional, as on <see cref="RoadmapTools"/>.</param>
+/// the end of a run still under way. Optional, as on the planned-work tools' handlers.</param>
 [McpServerToolType]
 public sealed class UsageTools(
     IDeliveryRunSource runs,

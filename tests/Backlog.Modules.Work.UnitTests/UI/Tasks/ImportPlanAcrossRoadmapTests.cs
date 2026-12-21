@@ -56,6 +56,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         services.AddSingleton<ITaskRepository>(_ => new RootedSqliteTaskRepository(() => store.RootDirectory));
         services.AddSingleton<ITaskReads>(_ => new SqliteTaskReads(() => store.RootDirectory));
         services.AddSingleton<IRoadmapPlanRepository>(_ => new RootedSqliteRoadmapPlanRepository(() => store.RootDirectory));
+        services.AddSingleton<IPlanReads>(_ => new SqlitePlanReads(() => store.RootDirectory));
         services.AddSingleton(new GitHubSettingsStore(_temp.Combine("github", "github.json")));
         services.AddSingleton(new PlanningVelocitySettingsStore(_temp.Combine("velocity", "planning-velocity.json")));
         services.AddTasksAdapters();
@@ -350,7 +351,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
     private async Task<string> RoadmapPictureAsync(DateOnly today)
     {
         using var scope = _provider.CreateScope();
-        var plan = await scope.ServiceProvider.GetRequiredService<IRoadmapPlanning>().GetPlanAsync(TestContext.Current.CancellationToken);
+        var plan = await new PlanCalls(scope.ServiceProvider).GetPlanAsync(TestContext.Current.CancellationToken);
         var gathered = await scope.ServiceProvider.GetRequiredService<IRoadmapItemRollup>().GatherPlanAsync(plan, TestContext.Current.CancellationToken);
         var velocity = scope.ServiceProvider.GetRequiredService<IPlanningVelocity>();
         var paces = new
@@ -407,7 +408,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         // The band lives in the screen's scope and Import resolves its own; the
         // change has to cross from one to the other, or the band draws a stale plan.
         using var screen = _provider.CreateScope();
-        var planning = screen.ServiceProvider.GetRequiredService<IRoadmapPlanning>();
+        var planning = new PlanCalls(screen.ServiceProvider);
         var heard = 0;
         void Heard() => heard++;
         planning.Changed += Heard;
@@ -436,7 +437,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
     private async Task<RoadmapPlanDto> PlanAsync()
     {
         using var scope = _provider.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<IRoadmapPlanning>().GetPlanAsync(TestContext.Current.CancellationToken);
+        return await new PlanCalls(scope.ServiceProvider).GetPlanAsync(TestContext.Current.CancellationToken);
     }
 
     private async Task<RoadmapItemDto> SingleItemAsync() => Assert.Single((await PlanAsync()).Items);

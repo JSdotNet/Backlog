@@ -393,6 +393,9 @@ public sealed class UseCaseFileTests
     /// <summary>As <see cref="TaskItemSeveralDataArguments"/>, for the plan.</summary>
     private static readonly IReadOnlyDictionary<string, string> RoadmapPlanSeveralDataArguments = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        [nameof(RoadmapPlan.AddImportedItem)] = "An import entry laid out as an item: its title, tag, window and placement worked out by the importer from one document entry, never a person's request; folds into a spec with the import entry.",
+        [nameof(RoadmapPlan.ReviseFromImport)] = "The fields a re-import refreshes on an item it found by tag, read from one document entry; folds into a spec with AddImportedItem's.",
+        [nameof(RoadmapPlan.PlaceByImport)] = "The window the importer or the keep-up projection worked out and the placement it is held under, one decision of the placing rule.",
     };
 
     /// <summary>As <see cref="TaskItemSeveralDataArguments"/>, for the goal.</summary>

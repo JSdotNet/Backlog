@@ -18,11 +18,11 @@
     protected override async Task OnInitializedAsync()
     {
         var archive = Services.GetService<IRoadmapProjectNoteArchive>();
-        var planning = Services.GetService<IRoadmapPlanning>();
+        var planChanges = Services.GetService<IPlanChangeNotice>();
         var toasts = Services.GetService<IToastChannel>();
-        if (archive is null || planning is null || toasts is null) return;
+        if (archive is null || planChanges is null || toasts is null) return;
 
-        _offers = new ProjectNoteArchiveOffers(archive, planning, toasts, Services.GetService<IRoadmapWorkChanges>());
+        _offers = new ProjectNoteArchiveOffers(archive, planChanges, toasts, Services.GetService<IRoadmapWorkChanges>());
 
         try
         {

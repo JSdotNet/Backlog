@@ -1,6 +1,8 @@
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Plans.Domain;
-using Backlog.Modules.Work.Plans.Features.MoveRepositoryAliases;
+using Backlog.Modules.Work.Plans.Extensions;
 using Backlog.Modules.Work.Plans.Services;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Handlers;
@@ -149,7 +151,7 @@ public class RoadmapPlanAliasMoveTests
         MilestoneUnder(plans.Plan, "milestone-repo", "shared");
         plans.Plan.AddItem("Unfiled", PlannedWindow.Of(Day(2), Day(3)));
 
-        IRepositoryAliasKeyedStore store = Store(plans, new RoadmapPlanChanges());
+        IRepositoryAliasKeyedStore store = Composed(plans).Store;
 
         Assert.Equal(AliasKeyedStoreKind.Replicated, store.Kind);
         Assert.Equal(
@@ -162,12 +164,11 @@ public class RoadmapPlanAliasMoveTests
     {
         var plans = new InMemoryPlans(PlanColoured(("project-guidelines-mcp", 3)));
         ItemUnder(plans.Plan, "project-guidelines-mcp");
-        var changes = new RoadmapPlanChanges();
-        var replication = new RoadmapReplication([], changes);
+        var composed = Composed(plans);
         var heard = 0;
-        replication.Changed += () => heard++;
+        composed.Replication.Changed += () => heard++;
 
-        IRepositoryAliasKeyedStore store = Store(plans, changes);
+        var store = composed.Store;
         var changed = await store.MoveAliasesAsync(
             Map(("project-guidelines-mcp", "app-defaults")),
             TestContext.Current.CancellationToken);
@@ -183,11 +184,11 @@ public class RoadmapPlanAliasMoveTests
     public async Task A_mapping_that_names_no_held_alias_neither_saves_nor_announces()
     {
         var plans = new InMemoryPlans(PlanColoured(("backlog", 3)));
-        var changes = new RoadmapPlanChanges();
+        var composed = Composed(plans);
         var heard = 0;
-        changes.Changed += () => heard++;
+        composed.Notice.Changed += () => heard++;
 
-        IRepositoryAliasKeyedStore store = Store(plans, changes);
+        var store = composed.Store;
         var changed = await store.MoveAliasesAsync(Map(("other", "elsewhere")), TestContext.Current.CancellationToken);
 
         Assert.False(changed);
@@ -199,7 +200,7 @@ public class RoadmapPlanAliasMoveTests
     public async Task A_second_call_with_the_same_mapping_changes_nothing()
     {
         var plans = new InMemoryPlans(PlanColoured(("backlog", 3)));
-        IRepositoryAliasKeyedStore store = Store(plans, new RoadmapPlanChanges());
+        IRepositoryAliasKeyedStore store = Composed(plans).Store;
         var mapping = Map(("backlog", "bl"));
 
         await store.MoveAliasesAsync(mapping, TestContext.Current.CancellationToken);
@@ -213,7 +214,7 @@ public class RoadmapPlanAliasMoveTests
     public async Task An_edit_saves_the_moved_plan_as_a_new_version()
     {
         var plans = new InMemoryPlans(PlanColoured(("backlog", 3)));
-        IRepositoryAliasKeyedStore store = Store(plans, new RoadmapPlanChanges());
+        IRepositoryAliasKeyedStore store = Composed(plans).Store;
 
         var changed = await store.MoveAliasesAsync(
             Map(("backlog", "bl")),
@@ -232,10 +233,10 @@ public class RoadmapPlanAliasMoveTests
         // outrank the editing device's re-keyed plan and lose its edits (ADR 0088 §4, LWW).
         var plans = new InMemoryPlans(PlanColoured(("backlog", 3)));
         ItemUnder(plans.Plan, "backlog");
-        var changes = new RoadmapPlanChanges();
+        var composed = Composed(plans);
         var heard = 0;
-        changes.Changed += () => heard++;
-        IRepositoryAliasKeyedStore store = Store(plans, changes);
+        composed.Notice.Changed += () => heard++;
+        var store = composed.Store;
 
         var changed = await store.MoveAliasesAsync(
             Map(("backlog", "bl")),
@@ -262,17 +263,20 @@ public class RoadmapPlanAliasMoveTests
         Assert.Equal(1, plan.BandColours.Count);
     }
 
-    /// <summary>The store over the move handler as <c>AddRoadmapModule</c> registers it:
-    /// under its interface, asked for in a scope per move.</summary>
-    private static RoadmapAliasKeyedStore Store(InMemoryPlans plans, RoadmapPlanChanges changes)
+    /// <summary>The store, the plan's notice and its replication as <c>AddRoadmapModule</c> composes
+    /// them: the move handler under its interface, asked for in a scope per move, and the
+    /// <see cref="PlanChanged"/> it raises handed to the notice and the replica.</summary>
+    private static (IRepositoryAliasKeyedStore Store, IPlanChangeNotice Notice, IRoadmapReplication Replication) Composed(InMemoryPlans plans)
     {
         var provider = new ServiceCollection()
             .AddSingleton<IRoadmapPlanRepository>(plans)
-            .AddSingleton<RoadmapPlanGate>()
-            .AddScoped<ICommandHandler<MoveRepositoryAliasesCommand, bool>, MoveRepositoryAliasesCommandHandler>()
-            .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
+            .AddRoadmapModule()
+            .BuildServiceProvider();
 
-        return new(plans, provider.GetRequiredService<IServiceScopeFactory>(), changes);
+        return (
+            provider.GetRequiredService<IRepositoryAliasKeyedStore>(),
+            provider.GetRequiredService<IPlanChangeNotice>(),
+            provider.GetRequiredService<IRoadmapReplication>());
     }
 
     private sealed class InMemoryPlans(RoadmapPlan plan) : IRoadmapPlanRepository

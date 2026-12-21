@@ -4,19 +4,21 @@ using Backlog.Modules.Work.Contracts.Plans;
 using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Calendar.Adapters.FileSystem;
 
 /// <summary>
 /// ADAPTER — answers <see cref="ICalendarPlans"/> (local ADR 0099 §2) from Work's plan
-/// abstractions. A window started on a day goes through
-/// <see cref="IRoadmapPlanning.ImportPlanItemsAsync"/>, the shelf's own door, so the roadmap
-/// places it. <see cref="Changed"/> follows the plan, its gathered work and the pace.
+/// handlers and abstractions. A window started on a day goes through
+/// <see cref="ImportPlanItems"/>, the shelf's own door, so the roadmap places it. <see cref="Changed"/> follows the plan, its gathered work and the pace.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/calendar/requirements.md#requirement-a-shelf-plan-starts-where-it-is-dropped</remarks>
 public sealed class RoadmapCalendarPlans : ICalendarPlans, IDisposable
 {
-    private readonly IRoadmapPlanning _planning;
+    private readonly IQueryHandler<GetPlan.Query, RoadmapPlanDto> _getPlan;
+    private readonly ICommandHandler<ImportPlanItems.Command, Result<ImportPlanItems.Response>> _import;
+    private readonly IPlanChangeNotice _planChanges;
     private readonly IRoadmapItemRollup _rollups;
     private readonly IPlanningVelocity _velocity;
     private readonly IImportedPlanSource _imported;
@@ -24,25 +26,31 @@ public sealed class RoadmapCalendarPlans : ICalendarPlans, IDisposable
     private readonly IPlanningPace? _pace;
 
     public RoadmapCalendarPlans(
-        IRoadmapPlanning planning,
+        IQueryHandler<GetPlan.Query, RoadmapPlanDto> getPlan,
+        ICommandHandler<ImportPlanItems.Command, Result<ImportPlanItems.Response>> import,
+        IPlanChangeNotice planChanges,
         IRoadmapItemRollup rollups,
         IPlanningVelocity velocity,
         IImportedPlanSource imported,
         IRoadmapWorkChanges? work = null,
         IPlanningPace? pace = null)
     {
-        ArgumentNullException.ThrowIfNull(planning);
+        ArgumentNullException.ThrowIfNull(getPlan);
+        ArgumentNullException.ThrowIfNull(import);
+        ArgumentNullException.ThrowIfNull(planChanges);
         ArgumentNullException.ThrowIfNull(rollups);
         ArgumentNullException.ThrowIfNull(velocity);
         ArgumentNullException.ThrowIfNull(imported);
 
-        _planning = planning;
+        _getPlan = getPlan;
+        _import = import;
+        _planChanges = planChanges;
         _rollups = rollups;
         _velocity = velocity;
         _imported = imported;
         _work = work;
         _pace = pace;
-        _planning.Changed += OnPlanChanged;
+        _planChanges.Changed += OnPlanChanged;
         if (_work is not null) _work.Changed += OnPlanChanged;
         if (_pace is not null) _pace.Changed += OnPlanChanged;
     }
@@ -51,7 +59,7 @@ public sealed class RoadmapCalendarPlans : ICalendarPlans, IDisposable
 
     public async Task<CalendarPlansDto> ReadAsync(DateOnly today, CancellationToken cancellationToken = default)
     {
-        var plan = await _planning.GetPlanAsync(cancellationToken).ConfigureAwait(false);
+        var plan = await _getPlan.Handle(new GetPlan.Query(), cancellationToken).ConfigureAwait(false);
         var gathered = plan.Items.Count == 0
             ? new Dictionary<Guid, RoadmapItemRollupDto>()
             : await _rollups.GatherPlanAsync(plan, cancellationToken).ConfigureAwait(false);
@@ -96,7 +104,7 @@ public sealed class RoadmapCalendarPlans : ICalendarPlans, IDisposable
 
         // Only a plan still on the shelf: one an item already carries is planned, and a
         // drop must never re-place that item's window.
-        var plan = await _planning.GetPlanAsync(cancellationToken).ConfigureAwait(false);
+        var plan = await _getPlan.Handle(new GetPlan.Query(), cancellationToken).ConfigureAwait(false);
         var shelf = RoadmapShelf.Unplanned(await _imported.ListAsync(cancellationToken).ConfigureAwait(false), plan);
         var imported = shelf.FirstOrDefault(candidate => RoadmapShelf.SameTag(candidate.Tag, bare));
         if (imported is null) return $"+{bare} is no longer waiting on the shelf.";
@@ -109,7 +117,7 @@ public sealed class RoadmapCalendarPlans : ICalendarPlans, IDisposable
             RepositoryAliases: imported.RepositoryAliases,
             Start: start);
 
-        var result = await _planning.ImportPlanItemsAsync([entry], [imported.Effort], cancellationToken: cancellationToken)
+        var result = await _import.Handle(new ImportPlanItems.Command([entry], [imported.Effort]), cancellationToken)
             .ConfigureAwait(false);
 
         return result switch { Failure { Error: var error } => error.Message, _ => null };
@@ -119,7 +127,7 @@ public sealed class RoadmapCalendarPlans : ICalendarPlans, IDisposable
 
     public void Dispose()
     {
-        _planning.Changed -= OnPlanChanged;
+        _planChanges.Changed -= OnPlanChanged;
         if (_work is not null) _work.Changed -= OnPlanChanged;
         if (_pace is not null) _pace.Changed -= OnPlanChanged;
     }
