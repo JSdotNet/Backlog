@@ -25,7 +25,7 @@ classDiagram
         +String name
     }
     class FleetRecord {
-        <<not built>>
+        <<entity>>
         +MachineId machine_id
         +String os
         +String os_version
@@ -95,7 +95,7 @@ classDiagram
 
 ## Relationship notes
 
-- `FleetRecord` is no term of this context. It stands for what the
+- `FleetRecord` is no term of this context and is not built. It stands for what the
   [Machine Registry](domain.md#machine-registry) would keep for one Machine. The Machine
   itself is [Sessions'](../sessions/domain.md#machine), referred to by its `MachineId`.
 - Queued and executed updates are deliberately split
