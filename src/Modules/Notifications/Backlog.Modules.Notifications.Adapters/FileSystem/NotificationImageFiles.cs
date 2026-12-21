@@ -1,5 +1,5 @@
 using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.SharedKernel.Storage;
 
 namespace Backlog.Modules.Notifications.Adapters.FileSystem;

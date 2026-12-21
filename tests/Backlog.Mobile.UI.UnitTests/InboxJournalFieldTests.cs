@@ -1,7 +1,7 @@
 using Backlog.Mobile.UI.Components;
 using Backlog.Mobile.UI.Notes;
 using Backlog.Mobile.UI.Services;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Time.Testing;

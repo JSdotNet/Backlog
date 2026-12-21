@@ -1,6 +1,6 @@
 using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 

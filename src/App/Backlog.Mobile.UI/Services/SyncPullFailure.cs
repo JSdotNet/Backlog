@@ -1,5 +1,5 @@
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 
 namespace Backlog.Mobile.UI.Services;
 

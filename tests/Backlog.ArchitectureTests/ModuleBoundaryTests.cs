@@ -1295,7 +1295,7 @@ public class ModuleBoundaryTests
     [InlineData("System.IO.Path", false)]
     [InlineData("System.IOExtensions", false)]
     [InlineData("Backlog.Modules.Work.Tasks.Domain.TaskItem", false)]
-    [InlineData("Backlog.Modules.Sync.Abstractions.Services.ITaskReplication", false)]
+    [InlineData("Backlog.Modules.Sync.Contracts.Services.ITaskReplication", false)]
     [InlineData("JSdotNet.Results.Result", false)]
     public void A_type_is_a_technology_by_its_namespace(string type, bool technology) =>
         Assert.Equal(technology, TechnologyViolation(type, "Backlog.Modules.Work", Repository.FoldedModules["Work"]) is not null);

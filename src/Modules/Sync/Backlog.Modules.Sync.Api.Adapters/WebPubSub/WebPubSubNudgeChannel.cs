@@ -3,8 +3,8 @@ using System.Text.Json;
 using Azure.Core;
 using Azure.Messaging.WebPubSub;
 
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Ports;
 

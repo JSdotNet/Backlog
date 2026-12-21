@@ -1,4 +1,4 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.Time.Testing;
 

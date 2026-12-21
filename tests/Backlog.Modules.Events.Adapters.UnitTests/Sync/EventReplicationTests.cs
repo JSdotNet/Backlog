@@ -6,14 +6,14 @@ using Backlog.Modules.Events.Abstractions.Services;
 using Backlog.Modules.Events.Adapters.Sync;
 using Backlog.Modules.Events.Extensions;
 using Backlog.Modules.Events.UnitTests;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.SharedKernel;
 
 using Microsoft.Extensions.DependencyInjection;
 
 using Own = Backlog.Modules.Events.Abstractions.DataTransferObjects;
-using Wire = Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
+using Wire = Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents;
 
 namespace Backlog.Modules.Events.Adapters.UnitTests.Sync;
 

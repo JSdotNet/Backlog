@@ -1,4 +1,4 @@
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Api.Options;
 
 namespace Backlog.Modules.Sync.Api.UnitTests;

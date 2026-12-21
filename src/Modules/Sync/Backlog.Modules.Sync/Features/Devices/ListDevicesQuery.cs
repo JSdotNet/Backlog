@@ -1,4 +1,4 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Ports;
 using Backlog.SharedKernel.Handlers;

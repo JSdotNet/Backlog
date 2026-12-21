@@ -1,4 +1,4 @@
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts.Services;
 
 namespace Backlog.Modules.Sync.Adapters.Sessions;
 

@@ -42,7 +42,7 @@
     InfrastructureKnowsNoContextTests.Sync_client_adapters_reference_no_module_but_sync
     with no exception):
       Backlog.SharedKernel          the results, errors and time every project shares
-      Backlog.Modules.Sync.Abstractions
+      Backlog.Modules.Sync.Contracts
                                     of the Sync module, only its published surface:
                                     the wire records, the routes, the pairing-code
                                     format, and the participant ports (Services/)
@@ -82,7 +82,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <!-- Sync's published surface and the participant ports the owners answer (above). -->
-    <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Contracts\Backlog.Modules.Sync.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

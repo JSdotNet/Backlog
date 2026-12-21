@@ -3,7 +3,7 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Repositories.Adapters.Sync;
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.Modules.Work.Tasks;
 
 using Microsoft.Data.Sqlite;

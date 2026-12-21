@@ -1,5 +1,5 @@
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Api.Security;
 using Backlog.Modules.Sync.Features.DescribeOwner;
 using Backlog.Modules.Sync.Features.Devices;

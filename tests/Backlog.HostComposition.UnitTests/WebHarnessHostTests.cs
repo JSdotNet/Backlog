@@ -159,7 +159,7 @@ public class WebHarnessHostTests
     {
         using var harness = new Harness<MobileHarness::Program>();
 
-        Assert.Null(harness.Services.GetService<Backlog.Modules.Sync.Abstractions.Services.IGitHubSettingsReplication>());
+        Assert.Null(harness.Services.GetService<Backlog.Modules.Sync.Contracts.Services.IGitHubSettingsReplication>());
     }
 
     /// <summary>
@@ -748,7 +748,7 @@ public class WebHarnessHostTests
         var sections = scope.ServiceProvider.GetServices<Backlog.SharedKernel.SettingsSection>();
         Assert.Single(sections, section => section.Id == "devices"
             && section.Title == "Devices"
-            && section.FeatureKey == Backlog.Modules.Sync.Abstractions.SyncFeatures.Sync);
+            && section.FeatureKey == Backlog.Modules.Sync.Contracts.SyncFeatures.Sync);
     }
 
     /// <summary>

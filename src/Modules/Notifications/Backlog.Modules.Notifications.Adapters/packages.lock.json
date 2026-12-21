@@ -114,7 +114,7 @@
           "JSdotNet.Results": "[1.0.23, )"
         }
       },
-      "backlog.modules.sync.abstractions": {
+      "backlog.modules.sync.contracts": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",

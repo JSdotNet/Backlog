@@ -1,4 +1,4 @@
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Features.CaptureInboxItem;

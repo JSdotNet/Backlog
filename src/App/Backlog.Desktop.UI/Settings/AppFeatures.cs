@@ -6,7 +6,7 @@ using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Repositories.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Work.Contracts.Goals;
 using Backlog.SharedKernel;
 

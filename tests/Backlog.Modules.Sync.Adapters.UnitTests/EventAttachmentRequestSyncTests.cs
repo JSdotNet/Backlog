@@ -6,12 +6,12 @@ using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Events.Abstractions.DataTransferObjects;
 using Backlog.Modules.Events.Abstractions.Services;
 using Backlog.Modules.Events.Adapters.Sync;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 using Microsoft.Extensions.Time.Testing;
 
-using WireRequest = Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents.EventAttachmentRequestDto;
-using EventAttachmentReplicaDocuments = Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents.EventAttachmentReplicaDocuments;
+using WireRequest = Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents.EventAttachmentRequestDto;
+using EventAttachmentReplicaDocuments = Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents.EventAttachmentReplicaDocuments;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 

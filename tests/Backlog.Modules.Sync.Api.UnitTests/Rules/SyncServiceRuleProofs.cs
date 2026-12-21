@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Api.Endpoints;
 using Backlog.Modules.Sync.Api.Options;
 using Backlog.Modules.Sync.Api.Security;

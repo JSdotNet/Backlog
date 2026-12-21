@@ -1,6 +1,6 @@
 using System.Globalization;
 
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Work.Tasks.Domain;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;

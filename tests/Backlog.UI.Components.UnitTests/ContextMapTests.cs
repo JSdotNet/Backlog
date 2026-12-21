@@ -380,7 +380,7 @@ public sealed class ContextMapTests
         | Tasks | `.devbook/domain/tasks/domain.md#statuschanged`, `.devbook/domain/tasks/domain.md#taskprojected` | Monitoring & Dashboard |
         | Roadmap Planning | `.devbook/domain/roadmap/domain.md#roadmap-item` | Tasks |
         | Technology Stack | `Technology Baseline` / `BaselineProvided` contract in `.devbook/domain/technology-stack/domain.md#deprecation-management` | Dev PC Management |
-        | Sync | The replica protocol: the routes and DTOs in `Backlog.Modules.Sync.Abstractions` (`SyncRoutes`), under `.devbook/domain/sync/domain.md#change-precedence` | Tasks, Inbox |
+        | Sync | The replica protocol: the routes and DTOs in `Backlog.Modules.Sync.Contracts` (`SyncRoutes`), under `.devbook/domain/sync/domain.md#change-precedence` | Tasks, Inbox |
 
         ## Strategic rules
 

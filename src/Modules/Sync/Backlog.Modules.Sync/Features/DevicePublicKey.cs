@@ -1,6 +1,6 @@
 using System.Buffers.Text;
 using System.Security.Cryptography;
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Sync.Features;

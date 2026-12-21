@@ -29,7 +29,7 @@
     <!-- Sync/: Events' answer to the exchanges' IEventReplication, mapping Events' replica shapes
          to the wire copies Sync publishes (local ADR 0085 §11). Sync's published surface only; Sync's
          adapters never see this project. -->
-    <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Abstractions\Backlog.Modules.Sync.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Contracts\Backlog.Modules.Sync.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

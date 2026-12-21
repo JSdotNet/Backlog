@@ -1,4 +1,4 @@
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.Modules.Work.Contracts.Plans.Services;
 
 namespace Backlog.Modules.Work.Sync;

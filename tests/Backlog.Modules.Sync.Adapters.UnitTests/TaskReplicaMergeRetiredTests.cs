@@ -1,4 +1,4 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskFeed;
 using Backlog.Modules.Work.Sync;
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
@@ -16,7 +16,7 @@ public sealed class TaskReplicaMergeRetiredTests
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    private static Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChange Series() =>
+    private static Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskChange Series() =>
         WholeDocumentChange.Of(Guid.NewGuid(), "Platform", RetiredReplicaDocuments.SprintSeriesType, SeriesJson, Morning);
 
     [Fact]

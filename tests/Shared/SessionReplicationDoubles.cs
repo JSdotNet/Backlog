@@ -1,7 +1,7 @@
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sessions.Adapters.Sync;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.Services;
 
 namespace Backlog.Tests;
 

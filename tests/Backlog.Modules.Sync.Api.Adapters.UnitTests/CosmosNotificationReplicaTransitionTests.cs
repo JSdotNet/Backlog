@@ -4,7 +4,7 @@
 
 using System.Text.Json;
 using Backlog.Modules.Sync.Api.Adapters.Cosmos.Notifications;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Domain;
 
 namespace Backlog.Modules.Sync.Api.Adapters.UnitTests;

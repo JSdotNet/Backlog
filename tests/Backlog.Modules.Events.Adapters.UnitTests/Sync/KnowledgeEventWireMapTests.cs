@@ -1,8 +1,8 @@
 using Backlog.Modules.Events.Adapters.Sync;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Tests;
 
-using Wire = Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
+using Wire = Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents;
 
 namespace Backlog.Modules.Events.Adapters.UnitTests.Sync;
 

@@ -1,5 +1,5 @@
 using Backlog.Modules.Notifications.Adapters.Sync;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.Notifications;
 using Backlog.Mobile.UI.Notifications;
 using Backlog.Modules.Notifications.Abstractions;
 

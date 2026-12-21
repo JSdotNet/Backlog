@@ -347,16 +347,16 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
         await provider.GetRequiredService<DevicePairingClient>().PairAsync("K7MN9PQR", "Workshop PC", cancellation);
 
-        var redeem = Assert.Single(wire.Bodies(Backlog.Modules.Sync.Abstractions.SyncRoutes.RedeemPairingCode));
+        var redeem = Assert.Single(wire.Bodies(Backlog.Modules.Sync.Contracts.SyncRoutes.RedeemPairingCode));
         Assert.Equal(keys.GetOrCreate().PublicKey, redeem.GetProperty("publicKey").GetString());
 
         await provider.GetRequiredService<IDeviceCredentialStore>().SaveAsync(
             new DeviceCredential(Guid.NewGuid(), Guid.NewGuid(), "Workshop PC", Credential: null), cancellation);
         await provider.GetRequiredService<SyncTokenProvider>().GetAccessTokenAsync(cancellation);
 
-        var token = Assert.Single(wire.Bodies(Backlog.Modules.Sync.Abstractions.SyncRoutes.DeviceToken));
+        var token = Assert.Single(wire.Bodies(Backlog.Modules.Sync.Contracts.SyncRoutes.DeviceToken));
         Assert.Equal(
-            Backlog.Modules.Sync.Abstractions.SyncAssertion.ClientAssertionType,
+            Backlog.Modules.Sync.Contracts.SyncAssertion.ClientAssertionType,
             token.GetProperty("clientAssertionType").GetString());
         Assert.False(string.IsNullOrEmpty(token.GetProperty("clientAssertion").GetString()));
     }
@@ -371,7 +371,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
         public IEnumerable<System.Text.Json.JsonElement> Bodies(string route) =>
             _requests
-                .Where(request => request.Path == Backlog.Modules.Sync.Abstractions.SyncRoutes.Absolute(route) && request.Body.Length > 0)
+                .Where(request => request.Path == Backlog.Modules.Sync.Contracts.SyncRoutes.Absolute(route) && request.Body.Length > 0)
                 .Select(request => System.Text.Json.JsonElement.Parse(request.Body).Clone())
                 .ToList();
 
@@ -400,18 +400,18 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         using var provider = BuildMauiShaped(validateScopes: false);
         var id = Guid.NewGuid();
         var document = $$"""{"version":1,"id":"{{id:D}}","name":"Platform","repositories":["backlog"]}""";
-        var change = new Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChange(
+        var change = new Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskChange(
             id,
             new DateTimeOffset(2026, 10, 14, 9, 0, 0, TimeSpan.Zero),
             DeletedAt: null,
-            new Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskPayload(
+            new Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskPayload(
                 "Platform", document, "sprint-series", "draft", "medium", 0, null,
                 new DateTimeOffset(2026, 10, 14, 9, 0, 0, TimeSpan.Zero),
                 null, null, null, null, null, null, null, null, null, null, null,
                 [], [], [], [], [], []));
 
         var merged = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync(
-            [new Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1)],
+            [new Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1)],
             TestContext.Current.CancellationToken);
 
         Assert.Equal(0, merged.Applied);
@@ -446,7 +446,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
                 """{"updatedAt":"2026-10-15T08:00:00Z","clearsOvernight":false}""", stamp));
 
         var merged = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync(
-            [new Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1)],
+            [new Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1)],
             TestContext.Current.CancellationToken);
 
         Assert.Equal(1, merged.Applied);
@@ -504,7 +504,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
                 """{"updatedAt":"2026-10-20T08:00:00Z","length":"two-weeks","twoWeekStart":"2026-10-19"}""", stamp));
 
         var merged = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync(
-            [new Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1)],
+            [new Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1)],
             TestContext.Current.CancellationToken);
 
         Assert.Equal(1, merged.Applied);
@@ -532,10 +532,10 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         var spotted = await provider.GetRequiredService<Backlog.Modules.Events.Abstractions.IKnowledgeEvents>()
             .SpotAsync(new Backlog.Modules.Events.Abstractions.SpotKnowledgeEventDto("Techorama 2026", null, null, null, null, null, null), ct);
         var noteId = Guid.NewGuid();
-        var change = Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents.EventAttachmentReplicaDocuments.ToChange(
-            new Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents.EventAttachmentRequestDto(Guid.NewGuid(), Assert.IsType<JSdotNet.Results.Ok<Backlog.Modules.Events.Abstractions.SpottedKnowledgeEventDto>>(spotted.Value).Value.EventId, noteId, "Keynote"),
+        var change = Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents.EventAttachmentReplicaDocuments.ToChange(
+            new Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents.EventAttachmentRequestDto(Guid.NewGuid(), Assert.IsType<JSdotNet.Results.Ok<Backlog.Modules.Events.Abstractions.SpottedKnowledgeEventDto>>(spotted.Value).Value.EventId, noteId, "Keynote"),
             new DateTimeOffset(2026, 10, 27, 9, 40, 0, TimeSpan.Zero));
-        var record = new Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1);
+        var record = new Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1);
 
         var features = provider.GetRequiredService<Backlog.SharedKernel.IAppFeatureSettings>();
         Assert.Null(features.SetEnabled(Backlog.Modules.Events.Abstractions.EventsFeatures.Events, false));

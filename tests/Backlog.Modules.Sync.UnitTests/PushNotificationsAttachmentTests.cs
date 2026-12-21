@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Features.PushNotifications;

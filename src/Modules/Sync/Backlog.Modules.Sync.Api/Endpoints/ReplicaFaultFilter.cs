@@ -1,4 +1,4 @@
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Observability;
 using Backlog.Modules.Sync.Ports;
 

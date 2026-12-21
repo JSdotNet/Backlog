@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.Cosmos;
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Domain;
 
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.ConnectorCredentials;

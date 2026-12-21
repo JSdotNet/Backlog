@@ -1,5 +1,5 @@
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Features.Connector;
@@ -146,7 +146,7 @@ internal sealed class ConnectorFixture
     }
 
     /// <summary>A code exchanged for tokens under <paramref name="secret"/>.</summary>
-    internal async Task<Result<Backlog.Modules.Sync.Abstractions.DataTransferObjects.ConnectorTokenResponse>> Exchanged(string? secret)
+    internal async Task<Result<Backlog.Modules.Sync.Contracts.DataTransferObjects.ConnectorTokenResponse>> Exchanged(string? secret)
     {
         var verifier = EnrolmentPkce.CreateVerifier();
         var code = await AuthorizationCode(verifier);

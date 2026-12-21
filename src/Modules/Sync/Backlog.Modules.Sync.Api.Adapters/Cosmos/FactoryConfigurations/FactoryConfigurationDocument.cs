@@ -1,5 +1,5 @@
 using System.Text.Json.Serialization;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.FactoryConfigurations;
 

@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 using Backlog.Infrastructure.Cosmos;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 namespace Backlog.Modules.Sync.Api.Adapters.Cosmos.Sessions;
 

@@ -72,7 +72,7 @@
       "src\\Modules\\Sessions\\Backlog.Modules.Sessions.Adapters\\Backlog.Modules.Sessions.Adapters.csproj",
       "src\\Modules\\Sessions\\Backlog.Modules.Sessions.UI\\Backlog.Modules.Sessions.UI.csproj",
       "src\\Modules\\Sessions\\Backlog.Modules.Sessions\\Backlog.Modules.Sessions.csproj",
-      "src\\Modules\\Sync\\Backlog.Modules.Sync.Abstractions\\Backlog.Modules.Sync.Abstractions.csproj",
+      "src\\Modules\\Sync\\Backlog.Modules.Sync.Contracts\\Backlog.Modules.Sync.Contracts.csproj",
       "src\\Modules\\Sync\\Backlog.Modules.Sync.Api.Adapters\\Backlog.Modules.Sync.Api.Adapters.csproj",
       "src\\Modules\\Sync\\Backlog.Modules.Sync.Api\\Backlog.Modules.Sync.Api.csproj",
       "src\\Modules\\Sync\\Backlog.Modules.Sync\\Backlog.Modules.Sync.csproj",
