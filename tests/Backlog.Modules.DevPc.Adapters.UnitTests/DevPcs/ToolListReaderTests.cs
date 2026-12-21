@@ -56,6 +56,34 @@ public sealed class ToolListReaderTests : IDisposable
         Assert.All(github.Requests, request => Assert.Null(request.Headers.Authorization));
     }
 
+    /// <summary>The disk-space feature runs only the worktree script the list names, so the kept copy holds it
+    /// (local ADR 0103 §3).</summary>
+    [Fact]
+    public async Task The_worktree_script_the_list_names_is_kept_with_the_list()
+    {
+        var list = List.Replace("\"format\": 2,", "\"format\": 2, \"diskSpace\": { \"worktreeScript\": \"clear-gitworktrees.ps1\" },", StringComparison.Ordinal);
+        var github = new FakeGitHub
+        {
+            ["ai-tools.json"] = list,
+            ["scripts/clear-gitworktrees.ps1"] = "Write-Host worktrees"
+        };
+
+        await Reader(github).ReadAsync(new DevPcsSettings(), Ct);
+
+        Assert.Equal("Write-Host worktrees", File.ReadAllText(Path.Combine(Folders.ListCopyFolder, "scripts", "clear-gitworktrees.ps1")));
+    }
+
+    [Theory]
+    [InlineData("clear-gitworktrees.ps1", true)]
+    [InlineData("../clear-gitworktrees.ps1", false)]
+    [InlineData(@"C:\scripts\clear-gitworktrees.ps1", false)]
+    public void A_worktree_script_outside_the_scripts_folder_is_skipped(string script, bool taken)
+    {
+        var root = System.Text.Json.Nodes.JsonNode.Parse($$"""{ "format": 2, "diskSpace": { "worktreeScript": {{System.Text.Json.JsonSerializer.Serialize(script)}} } }""");
+
+        Assert.Equal(taken, ToolListReader.ScriptsNamedBy(root).Contains(script));
+    }
+
     /// <summary>The list is what the app cannot open without; a guide or script main lacks is left out.</summary>
     [Fact]
     public async Task A_script_github_does_not_hold_leaves_the_read_whole()

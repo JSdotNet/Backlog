@@ -311,6 +311,14 @@ public sealed class ToolListReader : IToolListReader
             Path.Combine(Path.GetTempPath(), "devpcs-probe", DevToolConfigurationPaths.CatalogFileName),
             Path.Combine(Path.GetTempPath(), "devpcs-probe", "this-pc.json"));
 
+        void Take(string? script)
+        {
+            if (script?.Trim() is { Length: > 0 } trimmed && DevToolConfiguration.ResolveScript(probe, trimmed) is not null)
+            {
+                scripts.Add(trimmed.Replace('\\', '/'));
+            }
+        }
+
         foreach (var name in EntryArrays)
         {
             if (root?[name] is not JsonArray rows) continue;
@@ -319,15 +327,13 @@ public sealed class ToolListReader : IToolListReader
             {
                 foreach (var field in new[] { DevToolSetupStep.ScriptName, "installScript" })
                 {
-                    if (row[field] is JsonValue value && value.TryGetValue<string>(out var script)
-                        && script.Trim() is { Length: > 0 } trimmed
-                        && DevToolConfiguration.ResolveScript(probe, trimmed) is not null)
-                    {
-                        scripts.Add(trimmed.Replace('\\', '/'));
-                    }
+                    if (row[field] is JsonValue value && value.TryGetValue<string>(out var script)) Take(script);
                 }
             }
         }
+
+        // The disk-space feature's script (.devbook/domain/dev-pc-management/features.md#disk-space).
+        Take(DevToolConfiguration.ReadWorktreeScript(root));
 
         return [.. scripts];
     }

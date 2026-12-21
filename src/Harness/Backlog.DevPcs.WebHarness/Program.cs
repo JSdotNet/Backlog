@@ -1,6 +1,7 @@
 using Backlog.DevPcs.WebHarness.Components;
 using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.DevPc.Adapters;
+using Backlog.Modules.DevPc.Adapters.Disk;
 using Backlog.Modules.DevPc.Adapters.Setup;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -52,7 +53,23 @@ builder.Services.AddSingleton<ISetupRun>(sp =>
     return sp.GetRequiredService<DevPcsComposition>().SetupRun(simulated, simulated, simulated, time);
 });
 
+// Disk space simulated (local ADR 0103 §1): the design's PC, with D: below its limit, worktrees that can
+// go and stay, and one whose first removal fails. No script starts and nothing on this PC is deleted;
+// a removal only changes the simulation. Harness:Disk:DelayMilliseconds is how long a listing or a
+// removal takes. The limits are the harness's own Settings, so raising C:'s there shows two low drives.
+builder.Services.AddSingleton<IDiskSpace>(sp =>
+{
+    var time = sp.GetRequiredService<TimeProvider>();
+    var simulated = SimulatedDisk.Sample(
+        time,
+        TimeSpan.FromMilliseconds(builder.Configuration.GetValue("Harness:Disk:DelayMilliseconds", 1200)));
+
+    return sp.GetRequiredService<DevPcsComposition>().DiskSpace(simulated, simulated, simulated, time);
+});
+
 var app = builder.Build();
+
+app.Services.GetRequiredService<IDiskSpace>().Start();
 
 if (!app.Environment.IsDevelopment())
 {

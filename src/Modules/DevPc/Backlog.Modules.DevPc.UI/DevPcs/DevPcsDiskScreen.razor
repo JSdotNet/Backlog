@@ -1,0 +1,415 @@
+@namespace Backlog.Modules.DevPc.UI.DevPcs
+@inject IDiskSpace Disk
+@implements IDisposable
+
+@*
+    The Disk space screen (the design's Disk, DiskConfirm and DiskDone artboards): the watched drives,
+    the worktrees that can go and those that stay, the confirmation, and what came free. Nothing is
+    removed but what the person confirms (.devbook/domain/dev-pc-management/features.md#disk-space,
+    local ADR 0103 §7); the worktrees in use are the service's to hold back (#worktrees-in-use).
+*@
+@switch (_state)
+{
+    case State.Confirm:
+        <main class="devpcs-page devpcs-page--narrow" data-testid="devpcs-disk-confirm">
+            <div class="devpcs-page__title">
+                <h1 class="devpcs-heading" tabindex="-1" @ref="_heading" data-testid="devpcs-disk-confirm-heading">@(_confirming.Count == 1 ? "Remove this worktree?" : $"Remove these {_confirming.Count} worktrees?")</h1>
+                <p class="devpcs-lead" data-testid="devpcs-disk-confirm-lead">This frees @FreesLine(_confirming) and cannot be undone.</p>
+            </div>
+            <section class="devpcs-card devpcs-items" aria-label="Worktrees to remove" data-testid="devpcs-disk-confirm-list">
+                @foreach (var worktree in _confirming)
+                {
+                    <div class="devpcs-item">
+                        <span class="devpcs-mono">@worktree.Path</span>
+                        <span>@DiskText.Size(worktree.SizeBytes)</span>
+                    </div>
+                }
+            </section>
+            <ul class="devpcs-disk__notes" data-testid="devpcs-disk-confirm-notes">
+                <li>The branches and their commits stay in the repository.</li>
+                <li>Files that git ignores, such as build output and local settings, are deleted with the folder.</li>
+                <li>Each worktree is checked again first. One that changed in the meantime stays.</li>
+            </ul>
+            <div class="devpcs-actions">
+                <AppButton Variant="ButtonVariant.Primary" Busy="_removing" BusyLabel="Removing" OnClick="RemoveAsync" TestId="devpcs-disk-confirm-remove">Remove @DiskText.Worktrees(_confirming.Count)</AppButton>
+                <AppButton Variant="ButtonVariant.Secondary" Disabled="_removing" OnClick="KeepThem" TestId="devpcs-disk-keep">Keep them</AppButton>
+            </div>
+        </main>
+        break;
+
+    case State.Done when _cleanup is { } cleanup:
+        <main class="devpcs-page devpcs-page--narrow" data-testid="devpcs-disk-done">
+            <div class="devpcs-page__title">
+                <h1 class="devpcs-heading" tabindex="-1" @ref="_heading" data-testid="devpcs-disk-done-heading">@(cleanup.Removed.Count == 0 ? "Nothing was removed" : $"{DiskText.Size(cleanup.FreedBytes)} is free again")</h1>
+                <p class="devpcs-lead" data-testid="devpcs-disk-done-lead">@DoneLine(cleanup)</p>
+            </div>
+            @Problem
+            @foreach (var (after, before) in Touched(cleanup))
+            {
+                var limit = LimitOf(after.Name);
+                <DiskDriveMeter Space="after"
+                                Caption="@($"{DiskText.Percent(after, limit)}, was {DiskText.Percent(before, limit)}")"
+                                Tone="@(after.FreePercent < limit ? DiskDriveMeter.DriveTone.Low : DiskDriveMeter.DriveTone.Freed)" />
+            }
+            @foreach (var (left, index) in cleanup.NotRemoved.Select((left, index) => (left, index)))
+            {
+                var headingId = $"devpcs-disk-left-{index}";
+                <section class="devpcs-card devpcs-disk__left" aria-labelledby="@headingId" data-testid="@($"devpcs-disk-left-{left.Name}")">
+                    <div class="devpcs-row__text">
+                        <h2 id="@headingId" class="devpcs-disk__left-title"><span class="devpcs-mono">@left.Name</span> was not removed</h2>
+                        <p class="devpcs-quiet">@left.Reason</p>
+                    </div>
+                    <AppButton Variant="ButtonVariant.Secondary"
+                               Busy="@(_retrying == left.Path)"
+                               BusyLabel="Removing"
+                               Disabled="@(_retrying is not null && _retrying != left.Path)"
+                               OnClick="() => TryAgainAsync(left.Path)"
+                               aria-label="@($"Try again to remove {left.Name}")"
+                               TestId="@($"devpcs-disk-retry-{left.Name}")">Try again</AppButton>
+                </section>
+            }
+            @if (cleanup.Removed.Count > 0)
+            {
+                <section aria-labelledby="devpcs-disk-removed" data-testid="devpcs-disk-removed">
+                    <h2 id="devpcs-disk-removed" class="devpcs-disk__subtitle">Removed</h2>
+                    @foreach (var removed in cleanup.Removed)
+                    {
+                        <div class="devpcs-item">
+                            <span class="devpcs-mono">@removed.Name</span>
+                            <span>@DiskText.Size(removed.SizeBytes)</span>
+                        </div>
+                    }
+                </section>
+            }
+            <div class="devpcs-actions">
+                <AppButton Variant="ButtonVariant.Primary" OnClick="BackToOverviewAsync" TestId="devpcs-disk-back">Back to the overview</AppButton>
+            </div>
+        </main>
+        break;
+
+    default:
+        <main class="devpcs-page devpcs-page--wide" data-testid="devpcs-disk">
+            <div class="devpcs-page__title">
+                <h1 class="devpcs-heading" tabindex="-1" @ref="_heading" data-testid="devpcs-disk-heading">@(_reading.LowDrives.Count > 0 ? DiskText.LowHeading(_reading.LowDrives) : "Every drive has room")</h1>
+                <p class="devpcs-lead devpcs-lead--small" data-testid="devpcs-disk-lead">@ListLead</p>
+            </div>
+
+            @Problem
+
+            <section class="devpcs-disk__drives" aria-label="Drives" data-testid="devpcs-disk-drives">
+                @foreach (var drive in _reading.Drives)
+                {
+                    <DiskDriveMeter Space="drive.Space"
+                                    Caption="@(drive.IsLow ? $"{DiskText.Percent(drive.Space, drive.LimitPercent)}, below your limit of {drive.LimitPercent}%" : DiskText.Percent(drive.Space, drive.LimitPercent))"
+                                    Tone="@(drive.IsLow ? DiskDriveMeter.DriveTone.Low : DiskDriveMeter.DriveTone.Calm)" />
+                }
+            </section>
+
+            @if (_reading.Worktrees is not null)
+            {
+                <section class="devpcs-card" aria-labelledby="devpcs-disk-go" data-testid="devpcs-disk-removable">
+                    <div class="devpcs-page__head">
+                        <h2 id="devpcs-disk-go" class="devpcs-card__title">Can be removed: @_reading.Removable.Count</h2>
+                        <AppButton Variant="ButtonVariant.Primary"
+                                   Disabled="@(Chosen.Count == 0)"
+                                   OnClick="Confirm"
+                                   TestId="devpcs-disk-remove">Remove @DiskText.Worktrees(Chosen.Count)</AppButton>
+                    </div>
+                    @if (_reading.Removable.Count == 0)
+                    {
+                        <p class="devpcs-quiet">No worktree can go now.</p>
+                    }
+                    else
+                    {
+                        <div class="devpcs-table-scroll">
+                            <table class="devpcs-table devpcs-disk__table">
+                                <thead>
+                                    <tr><th scope="col">Worktree</th><th scope="col">Repository</th><th scope="col">Why it can go</th><th scope="col">Size</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var worktree in _reading.Removable)
+                                    {
+                                        <tr>
+                                            <th scope="row">
+                                                <Checkbox Label="@worktree.Name"
+                                                          Checked="@(!_unticked.Contains(worktree.Path))"
+                                                          CheckedChanged="chosen => Choose(worktree.Path, chosen)"
+                                                          CssClass="devpcs-disk__pick"
+                                                          TestId="@($"devpcs-disk-pick-{worktree.Name}")" />
+                                            </th>
+                                            <td>@worktree.RepositoryName</td>
+                                            <td>@worktree.Reason</td>
+                                            <td>@DiskText.Size(worktree.SizeBytes)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </section>
+
+                <section class="devpcs-list" aria-labelledby="devpcs-disk-stay" data-testid="devpcs-disk-kept">
+                    <h2 id="devpcs-disk-stay" class="devpcs-card__title">Stays on this PC: @_reading.Kept.Count</h2>
+                    @if (_reading.Kept.Count > 0)
+                    {
+                        <div class="devpcs-table-scroll">
+                            <table class="devpcs-table devpcs-disk__table">
+                                <thead>
+                                    <tr><th scope="col">Worktree</th><th scope="col">Repository</th><th scope="col">Why it stays</th><th scope="col">Size</th></tr>
+                                </thead>
+                                <tbody>
+                                    @foreach (var worktree in _reading.Kept)
+                                    {
+                                        <tr data-testid="@($"devpcs-disk-kept-{worktree.Name}")">
+                                            <th scope="row"><span class="devpcs-mono">@worktree.Name</span></th>
+                                            <td>@worktree.RepositoryName</td>
+                                            <td>@worktree.Reason</td>
+                                            <td>@DiskText.Size(worktree.SizeBytes)</td>
+                                        </tr>
+                                    }
+                                </tbody>
+                            </table>
+                        </div>
+                    }
+                </section>
+            }
+        </main>
+        break;
+}
+
+@code {
+    /// <summary>Raised by "Back to the overview".</summary>
+    [Parameter]
+    public EventCallback OpenOverview { get; set; }
+
+    private enum State
+    {
+        List,
+        Confirm,
+        Done
+    }
+
+    private State _state;
+    private ElementReference _heading;
+    private bool _focusHeading;
+    private string? _removalProblem;
+    private string? _listingProblem;
+    private List<WorktreeCandidate> _confirming = [];
+    private DiskSpaceReading _reading = DiskSpaceReading.None;
+    private DateTimeOffset? _seenListing;
+    private readonly HashSet<string> _unticked = new(StringComparer.OrdinalIgnoreCase);
+    private DiskCleanup? _cleanup;
+    private bool _removing;
+    private string? _retrying;
+
+    /// <summary>The problem of the last removal or else the last listing, in the alert the list and the
+    /// done screen show.</summary>
+    private RenderFragment Problem => __builder =>
+    {
+        if ((_removalProblem ?? _listingProblem ?? _reading.ListProblem) is { Length: > 0 } problem)
+        {
+            <Alert BaseClass="devpcs-source__status" CssClass="devpcs-source__status--problem" Role="status" Message="@problem" TestId="devpcs-disk-problem" />
+        }
+    };
+
+    /// <summary>The removable worktrees ticked, in the list's order.</summary>
+    private List<WorktreeCandidate> Chosen => [.. _reading.Removable.Where(worktree => !_unticked.Contains(worktree.Path))];
+
+    private string ListLead
+    {
+        get
+        {
+            if (_reading.Worktrees is null || _reading.IsListing) return "Looking for worktrees that can go.";
+
+            var freeable = _reading.Drives.Where(drive => drive.FreeableBytes > 0).ToList();
+            if (freeable.Count == 0) return "No worktree can go now.";
+
+            // Space on another drive does not help the one the heading names.
+            var low = _reading.LowDrives;
+            var counted = low.Count == 0 ? freeable : [.. freeable.Where(drive => drive.IsLow)];
+            return counted.Count > 0
+                ? $"You can free {DiskText.Size(counted.Sum(drive => drive.FreeableBytes ?? 0))} by removing worktrees you no longer need."
+                : $"No worktree on {DiskText.Joined(low.Select(drive => drive.Name))} can go now. You can free {DiskText.Joined(freeable.Select(drive => $"{DiskText.Size(drive.FreeableBytes ?? 0)} on {drive.Name}"))}.";
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        Disk.Changed += OnChanged;
+        Take(Disk.Current);
+
+        try
+        {
+            Take(await Disk.ListAsync());
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _listingProblem = $"The worktrees could not be listed: {exception.Message}";
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusHeading)
+        {
+            _focusHeading = false;
+            await _heading.FocusAsync();
+        }
+    }
+
+    /// <summary>Takes a reading; a newer listing clears the problem of the one before. Every worktree offered
+    /// is ticked, as the design starts, unless the person unticked it; the confirmation keeps its own snapshot.</summary>
+    private void Take(DiskSpaceReading reading)
+    {
+        _reading = reading;
+
+        if (!reading.IsListing && reading.ListedAt != _seenListing)
+        {
+            _seenListing = reading.ListedAt;
+            _listingProblem = null;
+        }
+    }
+
+    /// <summary>Moves to <paramref name="state"/>, with focus on its heading once it renders.</summary>
+    private void Show(State state)
+    {
+        _state = state;
+        _focusHeading = true;
+    }
+
+    private void Choose(string path, bool chosen)
+    {
+        if (chosen) _unticked.Remove(path);
+        else _unticked.Add(path);
+    }
+
+    private void Confirm()
+    {
+        var chosen = Chosen;
+        if (chosen.Count == 0) return;
+
+        _confirming = chosen;
+        Show(State.Confirm);
+    }
+
+    private void KeepThem()
+    {
+        _confirming = [];
+        Show(State.List);
+    }
+
+    /// <summary>The confirm press: the only place, with "Try again", that anything is removed. It passes
+    /// exactly what the confirmation showed, and nothing when that is empty.</summary>
+    private async Task RemoveAsync()
+    {
+        if (_confirming.Count == 0) return;
+
+        _removing = true;
+        _removalProblem = null;
+        try
+        {
+            _cleanup = await Disk.RemoveAsync([.. _confirming.Select(worktree => worktree.Path)]);
+            _confirming = [];
+            Show(State.Done);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _removalProblem = $"The worktrees could not be removed: {exception.Message}";
+            _confirming = [];
+            Show(State.List);
+        }
+        finally
+        {
+            _removing = false;
+        }
+    }
+
+    /// <summary>Removes one worktree left over again; its outcome replaces the old one, and the drives
+    /// after it are the ones the done screen shows against the first "before".</summary>
+    private async Task TryAgainAsync(string path)
+    {
+        if (_cleanup is not { } cleanup) return;
+
+        _retrying = path;
+        _removalProblem = null;
+        try
+        {
+            var again = await Disk.RemoveAsync([path]);
+            var outcome = again.Worktrees.Single();
+
+            _cleanup = new DiskCleanup(
+                [.. cleanup.Worktrees.Select(worktree => string.Equals(worktree.Path, path, StringComparison.OrdinalIgnoreCase) ? outcome with { SizeBytes = Math.Max(outcome.SizeBytes, worktree.SizeBytes) } : worktree)],
+                cleanup.Before,
+                again.After);
+
+            // The section holding the focused "Try again" is gone once it worked.
+            if (outcome.Action is WorktreeRemovalAction.Removed) _focusHeading = true;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _removalProblem = $"The worktree could not be removed: {exception.Message}";
+        }
+        finally
+        {
+            _retrying = null;
+        }
+    }
+
+    private async Task BackToOverviewAsync()
+    {
+        _state = State.List;
+        _cleanup = null;
+        _removalProblem = null;
+        _listingProblem = null;
+        await OpenOverview.InvokeAsync();
+    }
+
+    private int LimitOf(string drive) =>
+        _reading.Drives.FirstOrDefault(reading => string.Equals(reading.Name, drive, StringComparison.OrdinalIgnoreCase))?.LimitPercent
+        ?? DiskLimits.Default;
+
+    /// <summary>"38.4 GB on D:", per drive the chosen worktrees are on.</summary>
+    private static string FreesLine(IReadOnlyList<WorktreeCandidate> chosen) =>
+        DiskText.Joined(chosen
+            .GroupBy(worktree => worktree.Drive, StringComparer.OrdinalIgnoreCase)
+            .Select(drive => $"{DiskText.Size(drive.Sum(worktree => worktree.SizeBytes))} on {drive.Key}"));
+
+    /// <summary>"3 of 4 worktrees are removed. D: is above your limit."</summary>
+    private string DoneLine(DiskCleanup cleanup)
+    {
+        var line = cleanup.Worktrees.Count == 1
+            ? cleanup.Removed.Count == 1 ? "The worktree is removed." : "The worktree is not removed."
+            : $"{cleanup.Removed.Count} of {cleanup.Worktrees.Count} worktrees are removed.";
+
+        foreach (var (after, _) in Touched(cleanup))
+        {
+            line += after.FreePercent < LimitOf(after.Name)
+                ? $" {after.Name} is still below your limit."
+                : $" {after.Name} is above your limit.";
+        }
+
+        return line;
+    }
+
+    /// <summary>The drives a chosen worktree was on, after and before.</summary>
+    private static IEnumerable<(DriveSpace After, DriveSpace Before)> Touched(DiskCleanup cleanup)
+    {
+        var drives = cleanup.Worktrees.Select(worktree => DiskLimits.DriveOf(worktree.Path)).ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var after in cleanup.After.Where(after => drives.Contains(after.Name)))
+        {
+            if (cleanup.Before.FirstOrDefault(before => string.Equals(before.Name, after.Name, StringComparison.OrdinalIgnoreCase)) is { } before)
+            {
+                yield return (after, before);
+            }
+        }
+    }
+
+    private void OnChanged() => _ = InvokeAsync(() =>
+    {
+        Take(Disk.Current);
+        StateHasChanged();
+    });
+
+    public void Dispose() => Disk.Changed -= OnChanged;
+}

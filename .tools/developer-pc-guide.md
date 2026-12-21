@@ -386,13 +386,20 @@ Check by hand:
 
 ### Remove stale worktrees
 
+Dev PCs watches the free space on C: and D: and offers the worktrees that can go once a drive runs
+low. By hand, list them first; this removes nothing:
+
 ```powershell
-.\scripts\clear-gitworktrees.ps1 -Root D:\ -Fetch -WhatIf
+.\scripts\clear-gitworktrees.ps1 -Root D:\ -Fetch
 ```
 
-It removes worktrees that are clean and whose branch is merged or gone from the remote, and keeps
-those with open changes, locked ones, unmerged ones and the records of worktrees on another PC.
-Run it with `-WhatIf` first.
+A worktree can go when it is clean and its branch is merged or gone from the remote. Those with
+open changes, locked ones, unmerged ones and the records of worktrees on another PC stay. Then
+remove the ones you choose, with `-WhatIf` first; each is checked again before it goes:
+
+```powershell
+.\scripts\clear-gitworktrees.ps1 -Root D:\ -Worktree D:\worktrees\claude\old-one -WhatIf
+```
 
 ## Problems
 

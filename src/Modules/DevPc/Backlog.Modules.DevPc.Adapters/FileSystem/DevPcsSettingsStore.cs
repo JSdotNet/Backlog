@@ -6,7 +6,7 @@ namespace Backlog.Modules.DevPc.Adapters.FileSystem;
 
 /// <summary>
 /// Answers <see cref="IDevPcsSettingsStore"/> from the Dev PCs app's settings file:
-/// <c>{ "list": { "source", "checkoutPath" }, "firstStartDone", "importOffered", "pane": … }</c>.
+/// <c>{ "list": { "source", "checkoutPath" }, "firstStartDone", "importOffered", "disk": { "limits": { "C:": 15 } }, "pane": … }</c>.
 /// It owns every key but <c>pane</c>, which <see cref="ToolsViewPreferences"/> keeps in the same file.
 /// </summary>
 /// <remarks>Decision: local ADR 0103 §5.</remarks>
@@ -17,6 +17,8 @@ public sealed class DevPcsSettingsStore : IDevPcsSettingsStore
     private const string CheckoutPathName = "checkoutPath";
     private const string FirstStartDoneName = "firstStartDone";
     private const string ImportOfferedName = "importOffered";
+    private const string DiskName = "disk";
+    private const string LimitsName = "limits";
 
     private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
 
@@ -46,7 +48,8 @@ public sealed class DevPcsSettingsStore : IDevPcsSettingsStore
                 : ToolListSource.GitHub,
             CheckoutPath = StringOf(list?[CheckoutPathName]) is { Length: > 0 } checkout ? checkout : null,
             FirstStartDone = BoolOf(root[FirstStartDoneName]),
-            ImportOffered = BoolOf(root[ImportOfferedName])
+            ImportOffered = BoolOf(root[ImportOfferedName]),
+            DiskLimits = LimitsOf((root[DiskName] as JsonObject)?[LimitsName])
         };
     }
 
@@ -56,6 +59,8 @@ public sealed class DevPcsSettingsStore : IDevPcsSettingsStore
     public bool Save(DevPcsSettings settings)
     {
         ArgumentNullException.ThrowIfNull(settings);
+
+        if (!settings.DiskLimits.Set.Values.All(DiskLimits.IsInRange)) return false;
 
         JsonObject root;
         if (Read() is { } read)
@@ -77,6 +82,17 @@ public sealed class DevPcsSettingsStore : IDevPcsSettingsStore
         root[ListName] = list;
         root[FirstStartDoneName] = settings.FirstStartDone;
         root[ImportOfferedName] = settings.ImportOffered;
+
+        // Only the limits are this store's; any other key under "disk" a later version adds stays.
+        var disk = root[DiskName] as JsonObject ?? [];
+        var limits = new JsonObject();
+        foreach (var drive in DiskLimits.WatchedDrives.Concat(settings.DiskLimits.Set.Keys).Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            limits[drive] = settings.DiskLimits.For(drive);
+        }
+
+        disk[LimitsName] = limits;
+        root[DiskName] = disk;
 
         try
         {
@@ -125,6 +141,23 @@ public sealed class DevPcsSettingsStore : IDevPcsSettingsStore
 
     private static string? StringOf(JsonNode? node) =>
         node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+
+    /// <summary>The limits a <c>limits</c> object holds; a drive whose value is no whole number from 1 to 99 keeps the default.</summary>
+    private static DiskLimits LimitsOf(JsonNode? node)
+    {
+        var limits = DiskLimits.Defaults;
+        if (node is not JsonObject set) return limits;
+
+        foreach (var (drive, value) in set)
+        {
+            if (drive.Length > 0 && value is JsonValue number && number.TryGetValue<int>(out var percent) && DiskLimits.IsInRange(percent))
+            {
+                limits = limits.With(drive, percent);
+            }
+        }
+
+        return limits;
+    }
 
     private static bool BoolOf(JsonNode? node) =>
         node is JsonValue value && value.TryGetValue<bool>(out var flag) && flag;

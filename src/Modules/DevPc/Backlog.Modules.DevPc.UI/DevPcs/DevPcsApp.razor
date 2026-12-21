@@ -6,7 +6,7 @@
 
 @*
     The Dev PCs app (local ADR 0103 §1): the first start until a list is chosen, then the setup run,
-    the overview, the tools pane and Settings under one header. A setup run left unfinished, by a
+    the overview, disk space (§7), the tools pane and Settings under one header. A setup run left unfinished, by a
     restart or by the app closing, opens again where it stood. The app head and its harness both render this as
     their root, so the two show the same screens. Adding or editing an entry, a step's output, the
     list per kind and the host filter are the tools pane's, unchanged.
@@ -49,7 +49,10 @@
                 <DevPcsSetupScreen OpenOverview="() => Show(View.Overview)" />
                 break;
             case View.Overview:
-                <DevPcsOverviewScreen OpenTools="_ => Show(View.Tools)" />
+                <DevPcsOverviewScreen OpenTools="_ => Show(View.Tools)" OpenDisk="() => Show(View.Disk)" />
+                break;
+            case View.Disk:
+                <DevPcsDiskScreen OpenOverview="() => Show(View.Overview)" />
                 break;
             case View.Tools:
                 <div class="devpcs-tools"><ToolsPane /></div>
@@ -66,6 +69,7 @@
     {
         Setup,
         Overview,
+        Disk,
         Tools,
         Settings
     }
@@ -73,6 +77,7 @@
     private static readonly (View View, string Label)[] Views =
     [
         (View.Overview, "Overview"),
+        (View.Disk, "Disk space"),
         (View.Setup, "Set up this PC"),
         (View.Tools, "Tool list"),
         (View.Settings, "Settings")

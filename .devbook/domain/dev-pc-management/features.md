@@ -297,8 +297,10 @@ related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
 Notice a drive running full and free space without losing work. The app checks each drive on
 start and every hour while open, and warns under Needs you below a limit per drive: 15% free
 at first, a guess the person can change in settings. The warning opens the worktrees that can
-go, each with its size; the person chooses and confirms, and the app shows the space freed.
-It deletes nothing by itself. Built after the setup run works; not built yet.
+go, each with its size, beside those that stay and why. The person chooses and confirms; the
+app shows the space freed and what it could not remove, to try again. It deletes nothing by
+itself, and the branches stay. A worktree can go when it has no open changes and its branch
+is merged or gone on the remote.
 
 ### Worktrees in use
 
@@ -308,8 +310,9 @@ depends-on: [.devbook/domain/dev-pc-management/features.md#disk-space]
 ```
 
 Leave a worktree somebody is working in off the list: one where a file, or a Claude or
-Copilot session log for that folder, changed in the last 24 hours. Caches and Docker data
-come later. Not built.
+Copilot session log for that folder, changed in the last 24 hours. It shows under what stays,
+as used in the last 24 hours, and is asked again just before a removal. Caches and Docker data
+come later.
 
 ## Security
 

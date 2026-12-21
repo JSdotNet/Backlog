@@ -1,5 +1,8 @@
 {
   "format": 2,
+  "diskSpace": {
+    "worktreeScript": "clear-gitworktrees.ps1"
+  },
   "claude": {
     "marketplaces": [
       {

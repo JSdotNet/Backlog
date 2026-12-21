@@ -1,6 +1,8 @@
 using Backlog.Modules.DevPc.Abstractions;
+using Backlog.Modules.DevPc.Adapters.Disk;
 using Backlog.Modules.DevPc.Adapters.FileSystem;
 using Backlog.Modules.DevPc.Adapters.ToolList;
+using Backlog.Modules.DevPc.Disk;
 using Backlog.Modules.DevPc.Setup;
 
 namespace Backlog.Modules.DevPc.Adapters;
@@ -31,6 +33,17 @@ public sealed record DevPcsComposition(
     /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#setup-run</remarks>
     public SetupRunCoordinator SetupRun(ISetupStepRunner runner, ISetupRestart restart, IWingetCheck winget, TimeProvider time) =>
         new(ToolService, new SetupRunStore(Folders.SetupRunPath), runner, restart, winget, time);
+
+    /// <summary>Disk space over this composition's settings; each host says what reads the drives, runs the
+    /// worktree script and finds the session logs: Windows, <see cref="WorktreeScript"/> and the user's homes
+    /// in the app, a <see cref="SimulatedDisk"/> in the harness. The host calls <see cref="IDiskSpace.Start"/>.</summary>
+    /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#disk-space</remarks>
+    public DiskSpaceCoordinator DiskSpace(IDriveSpaceReader drives, IWorktreeScript script, ISessionLogTimes sessionLogs, TimeProvider time) =>
+        new(Settings, drives, script, sessionLogs, time);
+
+    /// <summary>The worktree script the list open now names, in its scripts folder (local ADR 0103 §3).</summary>
+    public PowerShellWorktreeScript WorktreeScript() =>
+        new(() => PowerShellWorktreeScript.NamedBy(ToolService.Current?.CatalogPath));
 
     /// <param name="folders">The app's folder on this PC.</param>
     /// <param name="http">What reads GitHub, with no credential on it.</param>

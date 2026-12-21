@@ -1,5 +1,6 @@
 using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.DevPc.Adapters;
+using Backlog.Modules.DevPc.Adapters.Disk;
 using Backlog.Modules.DevPc.Adapters.Setup;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -30,7 +31,13 @@ public static class MauiProgram
         builder.Services.AddDevPcs(DevPcsFolders.ForCurrentUser(debug: IsDebug));
         builder.Services.AddSingleton<IDevPcsFolderPicker, WindowsFolderPicker>();
 
-        return builder.Build();
+        var app = builder.Build();
+
+        // Started here, not by a screen, so the checks run whichever screen is shown
+        // (.devbook/domain/dev-pc-management/features.md#disk-space).
+        app.Services.GetRequiredService<IDiskSpace>().Start();
+
+        return app;
     }
 
     /// <summary>
@@ -75,6 +82,14 @@ public static class MauiProgram
 
             return composition.SetupRun(runner, new WindowsSetupRestart(LaunchCommand(), time), new WingetCheck(), time);
         });
+
+        // Disk space on this PC (local ADR 0103 §7): Windows' own drive readings, the worktree script the
+        // list names, and the user's Claude and Copilot session logs for the in-use rule.
+        services.AddSingleton<IDiskSpace>(sp => sp.GetRequiredService<DevPcsComposition>().DiskSpace(
+            DriveSpaceReader.Instance,
+            sp.GetRequiredService<DevPcsComposition>().WorktreeScript(),
+            SessionLogTimes.ForCurrentUser(),
+            sp.GetRequiredService<TimeProvider>()));
 
         return services;
     }
