@@ -1,5 +1,5 @@
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Inbox.Domain;
 using Backlog.Modules.Inbox.Features.ReadAttachment;
 using Backlog.SharedKernel.Handlers;

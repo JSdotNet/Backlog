@@ -6,7 +6,7 @@
     item on the right. Upstream of Tasks and Devbook
     (.devbook/domain/context-map.md), so it sees its own module's published surface and
     the shared control library and nothing of the two contexts it routes to:
-    the join to the backlog is a port in Inbox.Abstractions that an adapter
+    the join to the backlog is a port in Inbox.Contracts that an adapter
     under src/Infrastructure answers, never a reference from here.
 
     The pane's own rules ship here too, in wwwroot/inbox.css, served at
@@ -31,7 +31,7 @@
     <!-- The module's published surface only: DTOs, the enums and their tokens,
          and the IInboxItems port. The aggregate, its repositories and the
          handlers stay behind that line — the host wires them, the pane asks. -->
-    <ProjectReference Include="..\Backlog.Modules.Inbox.Abstractions\Backlog.Modules.Inbox.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Inbox.Contracts\Backlog.Modules.Inbox.Contracts.csproj" />
     <!-- For the repository picker: which repositories exist is the settings
          store's answer, the same store the Tasks pane and the Repositories
          screen read, so a repository chosen here is one the backlog can route

@@ -1,5 +1,5 @@
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Inbox.Domain;
 using Backlog.Modules.Inbox.Features.RouteToBacklog;
 
@@ -460,7 +460,7 @@ public sealed class RouteToBacklogTests
         Assert.Null(Assert.Single(target.Requests).WaitingFor);
     }
 
-    private static Task<Result<Abstractions.DataTransferObjects.InboxRoutedDto>> WaitingFor(
+    private static Task<Result<Contracts.DataTransferObjects.InboxRoutedDto>> WaitingFor(
         InMemoryInboxStore store,
         FakeBacklogTarget target,
         Guid id,
@@ -469,11 +469,11 @@ public sealed class RouteToBacklogTests
         new RouteToBacklogCommandHandler(store, target, new FakeTimeProvider(Decision))
             .Handle(new RouteToBacklogCommand(id, Schedule: schedule, WaitingFor: waitingFor), TestContext.Current.CancellationToken);
 
-    private static Task<Result<Abstractions.DataTransferObjects.InboxRoutedDto>> DoneNow(InMemoryInboxStore store, FakeBacklogTarget target, Guid id) =>
+    private static Task<Result<Contracts.DataTransferObjects.InboxRoutedDto>> DoneNow(InMemoryInboxStore store, FakeBacklogTarget target, Guid id) =>
         new RouteToBacklogCommandHandler(store, target, new FakeTimeProvider(Decision))
             .Handle(new RouteToBacklogCommand(id, DoneNow: true), TestContext.Current.CancellationToken);
 
-    private static Task<Result<Abstractions.DataTransferObjects.InboxRoutedDto>> Route(
+    private static Task<Result<Contracts.DataTransferObjects.InboxRoutedDto>> Route(
         InMemoryInboxStore store,
         FakeBacklogTarget target,
         Guid id,

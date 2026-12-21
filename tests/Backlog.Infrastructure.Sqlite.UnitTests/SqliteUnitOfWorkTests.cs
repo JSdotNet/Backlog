@@ -1,10 +1,10 @@
 using Backlog.Modules.Events.Adapters.Sqlite;
 using Backlog.Modules.Events.Domain;
 using Backlog.Modules.Inbox;
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
-using Backlog.Modules.Inbox.Adapters.Sqlite;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
+using Backlog.Modules.Inbox.Storage;
 using Backlog.Modules.Inbox.Domain;
 using Backlog.Modules.Inbox.Features.RouteToBacklog;
 using Backlog.Modules.Notifications.Abstractions;

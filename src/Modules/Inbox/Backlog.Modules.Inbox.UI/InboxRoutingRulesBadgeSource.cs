@@ -1,6 +1,6 @@
 using System.Globalization;
 
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Inbox.UI;

@@ -1,4 +1,4 @@
-using Backlog.Modules.Inbox.Abstractions;
+using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Domain;
 using Backlog.Modules.Inbox.Features.DeferItem;
 using Backlog.Modules.Inbox.Features.DeleteItem;

@@ -1,7 +1,7 @@
 using Backlog.Modules.Capture.Abstractions;
 using Backlog.Modules.Capture.Ports;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
 
 namespace Backlog.Modules.Capture.Adapters.Inbox;
 

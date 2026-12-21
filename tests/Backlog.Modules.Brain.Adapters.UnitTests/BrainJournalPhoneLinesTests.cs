@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Brain.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Contracts.Services;
 
 namespace Backlog.Modules.Brain.Adapters.UnitTests;
 

@@ -41,7 +41,7 @@
          answers, and the folder setting it reports. -->
     <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
     <!-- The Inbox's port, which the registration answers with the module's routing. -->
-    <ProjectReference Include="..\..\Inbox\Backlog.Modules.Inbox.Abstractions\Backlog.Modules.Inbox.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Inbox\Backlog.Modules.Inbox.Contracts\Backlog.Modules.Inbox.Contracts.csproj" />
     <!-- Events' IEventBrainNotes port, answered over the Brain's folder and
          database: which notes an event links are there, and their titles. -->
     <ProjectReference Include="..\..\Events\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />

@@ -88,6 +88,7 @@ internal static class Repository
         new Dictionary<string, string[]>(StringComparer.Ordinal)
         {
             ["Work"] = ["Storage", "Mcp", "Sync", "FileSystem", "GitHub", "SpecManager"],
+            ["Inbox"] = ["Storage", "Mcp", "Sync", "FileSystem"],
         };
 
     /// <summary>The implementation project of a module in <see cref="FoldedModules"/>:
@@ -129,7 +130,7 @@ internal static class Repository
     /// <c>.Abstractions</c> suffix goes from <see cref="ContractSuffixes"/>.</para>
     /// </summary>
     public static IReadOnlySet<string> ContractsModules { get; } =
-        new HashSet<string>(StringComparer.Ordinal) { "Work" };
+        new HashSet<string>(StringComparer.Ordinal) { "Work", "Inbox" };
 
     /// <summary>The suffixes a module's one contract project ends in: <c>.Contracts</c>, the name
     /// of local ADR 0085 §7, and <c>.Abstractions</c>, which the modules not in
@@ -212,7 +213,7 @@ internal static class Repository
         {
             ("Work", "Work", "Backlog.Modules.Work", "Storage"),
             ("Goals", "Work", "Backlog.Modules.Work", Path.Combine("Goals", "Storage")),
-            ("Inbox", "Inbox", "Backlog.Modules.Inbox.Adapters", "Sqlite"),
+            ("Inbox", "Inbox", "Backlog.Modules.Inbox", "Storage"),
             ("Notifications", "Notifications", "Backlog.Modules.Notifications.Adapters", "Sqlite"),
             ("Events", "Events", "Backlog.Modules.Events.Adapters", "Sqlite"),
             ("Sessions", "Sessions", "Backlog.Modules.Sessions.Adapters", "Sqlite"),

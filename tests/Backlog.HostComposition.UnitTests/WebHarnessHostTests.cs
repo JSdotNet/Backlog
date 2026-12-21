@@ -97,8 +97,8 @@ public class WebHarnessHostTests
         using var harness = new Harness<DesktopHarness::Program>();
 
         Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.TaskSyncSession>());
-        Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Inbox.Abstractions.Services.IInboxIntake>());
-        Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Inbox.Abstractions.Services.IInboxCaptureOutbox>());
+        Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Inbox.Contracts.Services.IInboxIntake>());
+        Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Inbox.Contracts.Services.IInboxCaptureOutbox>());
     }
 
     /// <summary>

@@ -10,7 +10,7 @@ using Microsoft.AspNetCore.Components.Rendering;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Capture.Adapters.FileSystem;
 using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Inbox.Adapters.FileSystem;
+using Backlog.Modules.Inbox.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -294,7 +294,7 @@ public sealed class SettingsSectionRenderingTests
             {
                 rules = new(temp.Combine("inbox-routing-rules.json"));
                 Assert.Null(rules.SetRules("#bug => JSdotNet/Bugs"));
-                services.AddSingleton<Backlog.Modules.Inbox.Abstractions.Services.IInboxRoutingRules>(rules);
+                services.AddSingleton<Backlog.Modules.Inbox.Contracts.Services.IInboxRoutingRules>(rules);
                 services.AddInboxSettings();
             });
 

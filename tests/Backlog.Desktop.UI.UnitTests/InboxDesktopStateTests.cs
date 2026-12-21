@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Inbox.UI;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -193,7 +193,7 @@ public sealed class InboxDesktopStateTests : IDisposable
     {
         var inbox = new FakeInboxItems();
         var picked = inbox.Seed("Picked in the queue");
-        inbox.Seed("Put aside", status: Backlog.Modules.Inbox.Abstractions.InboxStatus.Deferred);
+        inbox.Seed("Put aside", status: Backlog.Modules.Inbox.Contracts.InboxStatus.Deferred);
         var state = new InboxDesktopState(inbox, new GitHubSettingsStore(_temp.Combine("github.json")));
         await state.ReloadAsync();
 
@@ -214,8 +214,8 @@ public sealed class InboxDesktopStateTests : IDisposable
     {
         var inbox = new FakeInboxItems();
         var talks = inbox.SeedList("Talks");
-        var filed = inbox.Seed("Keynote: Aspire in production", kind: Backlog.Modules.Inbox.Abstractions.ContentKind.Note, listId: talks.Id);
-        var deferred = inbox.Seed("Put aside", status: Backlog.Modules.Inbox.Abstractions.InboxStatus.Deferred);
+        var filed = inbox.Seed("Keynote: Aspire in production", kind: Backlog.Modules.Inbox.Contracts.ContentKind.Note, listId: talks.Id);
+        var deferred = inbox.Seed("Put aside", status: Backlog.Modules.Inbox.Contracts.InboxStatus.Deferred);
         var unfiled = inbox.Seed("In the inbox");
         var state = new InboxDesktopState(inbox, new GitHubSettingsStore(_temp.Combine("github.json")));
         await state.ReloadAsync();

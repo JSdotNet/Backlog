@@ -4,10 +4,10 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Capture.Abstractions.Services;
 using Backlog.Modules.Capture.Extensions;
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Inbox.Services;
 using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Sync.Abstractions;
@@ -21,7 +21,7 @@ using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Capture.Adapters.FileSystem;
 using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Inbox.Adapters.Mcp;
+using Backlog.Modules.Inbox.Mcp;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

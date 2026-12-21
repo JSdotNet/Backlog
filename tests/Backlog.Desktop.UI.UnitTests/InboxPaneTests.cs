@@ -1,7 +1,7 @@
 using AngleSharp.Dom;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Inbox.UI;
 using Backlog.UI.Components.Feedback;
 using Bunit;

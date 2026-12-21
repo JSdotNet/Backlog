@@ -1,4 +1,4 @@
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Inbox.Services;

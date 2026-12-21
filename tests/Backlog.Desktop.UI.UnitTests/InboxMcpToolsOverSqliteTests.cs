@@ -1,12 +1,12 @@
 using Backlog.Infrastructure.Mcp;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Inbox;
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
-using Backlog.Modules.Inbox.Adapters.FileSystem;
-using Backlog.Modules.Inbox.Adapters.Mcp;
-using Backlog.Modules.Inbox.Adapters.Sqlite;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
+using Backlog.Modules.Inbox.FileSystem;
+using Backlog.Modules.Inbox.Mcp;
+using Backlog.Modules.Inbox.Storage;
 using Backlog.Modules.Inbox.Extensions;
 
 using Microsoft.Data.Sqlite;

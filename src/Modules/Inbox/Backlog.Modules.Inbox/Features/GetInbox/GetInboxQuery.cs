@@ -1,4 +1,4 @@
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Inbox.Services;
 using Backlog.SharedKernel.Handlers;
 

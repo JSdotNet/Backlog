@@ -480,7 +480,7 @@
           "Backlog.Infrastructure.Web": "[1.0.0, )",
           "Backlog.Modules.Capture": "[1.0.0, )",
           "Backlog.Modules.Events.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Inbox.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Inbox.Contracts": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.Extensions.Http": "[11.0.1, )",
@@ -495,7 +495,7 @@
           "JSdotNet.Results": "[1.0.23, )"
         }
       },
-      "backlog.modules.inbox.abstractions": {
+      "backlog.modules.inbox.contracts": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
@@ -508,8 +508,7 @@
         "dependencies": {
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )",
-          "JSdotNet.Validation": "[1.0.23, )",
-          "Microsoft.Extensions.Validation": "[11.0.1, )"
+          "JSdotNet.Validation": "[1.0.23, )"
         }
       },
       "JSdotNet.Validation": {

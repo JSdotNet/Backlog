@@ -2,7 +2,7 @@ using System.Net;
 
 using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sessions.UI;
@@ -15,7 +15,7 @@ using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 
 using static Backlog.Desktop.UI.UnitTests.LinkedTaskPaneTests;
-using Backlog.Modules.Inbox.Adapters.FileSystem;
+using Backlog.Modules.Inbox.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

@@ -1,0 +1,303 @@
+using System.Text;
+using System.Text.RegularExpressions;
+
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
+using Backlog.Modules.Inbox.Services;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.SharedKernel.Handlers;
+
+namespace Backlog.Modules.Inbox.FileSystem;
+
+/// <summary>
+/// Answers the Inbox's <see cref="IInboxBacklogTarget"/> port over Work's published task handlers
+/// (local ADR 0085 §8): saves, imports and undoes what a routed item becomes. The entry text is <see cref="InboxEntryText"/>'s
+/// (local ADR 0085 §10); the <c>repo:</c> token is resolved by the ordinary save path without registering.
+/// </summary>
+internal sealed partial class InboxBacklogTarget(
+    IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>> list,
+    ICommandHandler<SaveTaskFromText.Command, Result<SaveTaskFromText.Response>> save,
+    ICommandHandler<ImportPlan.Command, Result<ImportPlan.Response>> importPlan,
+    ICommandHandler<DeleteTask.Command, Result> delete,
+    IRepositoryDirectory repositories) : IInboxBacklogTarget
+{
+    public async Task<Result<IReadOnlyList<Guid>>> CreateTasksAsync(
+        InboxRouteRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        // Appended after everything the person has ranked, the way a fresh row
+        // typed at the bottom of the pane is.
+        var order = (await list.Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false)).Count;
+
+        IReadOnlyList<string?> targets = request.RepoIds.Count == 0 ? [null] : [.. request.RepoIds];
+        var created = new List<Guid>(targets.Count);
+
+        foreach (var repo in targets)
+        {
+            var saved = await save
+                .Handle(new SaveTaskFromText.Command(null, InboxEntryText.Compose(request, repo), order++, request.InboxItemId.ToString("D")), cancellationToken)
+                .ConfigureAwait(false);
+
+            Error? failure = saved switch
+            {
+                Ok<SaveTaskFromText.Response>(var savedTask) => Created(savedTask.Entry.Id),
+                Failure { Error: var refused } => Named(refused),
+            };
+            if (failure is { } failed) return Result.Failure<IReadOnlyList<Guid>>(failed);
+        }
+
+        return created;
+
+        // Null once the entry is counted, so the loop goes on.
+        Error? Created(Guid id)
+        {
+            created.Add(id);
+            return null;
+        }
+
+        // Not compensated: the entries already made are real work in the
+        // backlog and deleting them would be a second surprise. Named
+        // instead, so the person can see what is there. Theoretical in
+        // practice — the only validation failure on this path needs an
+        // empty title, and an inbox item always has one.
+        Error Named(Error refused) => created.Count == 0
+            ? refused
+            : refused with
+            {
+                Message = $"{refused.Message} {created.Count} of {targets.Count} entries were created first: "
+                    + string.Join(", ", created.Select(id => id.ToString("D"))) + ".",
+            };
+    }
+
+    /// <summary>
+    /// The batch as one import document: each item's entries as <see cref="CreateTasksAsync"/> would write them, plus the
+    /// plan tag and an <c>id:</c> naming the item — <c>{item}/{repo}</c> for several repositories — by which the answer
+    /// and the source map are matched. Each item is decided first and left out by name when its notes would not stay
+    /// one entry or its repository is unknown, since the import would register it
+    /// (.devbook/domain/inbox/requirements.md#route-a-batch-to-tasks). Confirmed dependencies become <c>after:</c> tokens:
+    /// on a batch item, every <c>id:</c> it went in under; on an item left out, dropped, as it would block for good;
+    /// on a task, written as given (local ADR 0096).
+    /// </summary>
+    public async Task<InboxBatchTargetResultDto> CreateBatchTasksAsync(
+        InboxBatchRouteRequestDto request,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+
+        var sendable = new List<(InboxRouteRequestDto Item, IReadOnlyList<(string? Repo, string ImportItemId)> Entries)>(request.Items.Count);
+        var refused = new List<(int Position, InboxBatchFailureDto Failure)>();
+
+        for (var position = 0; position < request.Items.Count; position++)
+        {
+            var item = request.Items[position];
+
+            if (Unsendable(item, request.PlanTag) is { } reason)
+            {
+                refused.Add((position, new InboxBatchFailureDto(item.InboxItemId, reason)));
+                continue;
+            }
+
+            var itemId = item.InboxItemId.ToString("D");
+            IReadOnlyList<string?> targets = item.RepoIds.Count == 0 ? [null] : [.. item.RepoIds];
+            sendable.Add((item, [.. targets.Select(repo => (repo, ImportItemId(itemId, repo, targets.Count)))]));
+        }
+
+        if (sendable.Count == 0) return new InboxBatchTargetResultDto([], Ordered(refused));
+
+        var importItemIdsOf = sendable.ToDictionary(
+            entry => entry.Item.InboxItemId,
+            entry => entry.Entries.Select(written => written.ImportItemId).ToList());
+
+        var document = new StringBuilder();
+        var sources = new Dictionary<string, string>(StringComparer.Ordinal);
+        var sent = new List<(Guid Item, IReadOnlyList<string> ImportItemIds)>(sendable.Count);
+
+        foreach (var (item, entries) in sendable)
+        {
+            var itemId = item.InboxItemId.ToString("D");
+            var after = After(item, importItemIdsOf);
+
+            foreach (var (repo, importItemId) in entries)
+            {
+                if (document.Length > 0) document.Append('\n');
+                document.Append(InboxEntryText.Compose(item, repo, request.PlanTag, importItemId, after));
+                sources[importItemId] = itemId;
+            }
+
+            sent.Add((item.InboxItemId, importItemIdsOf[item.InboxItemId]));
+        }
+
+        var imported = await importPlan
+            .Handle(new ImportPlan.Command(document.ToString(), SourceInboxIds: sources), cancellationToken)
+            .ConfigureAwait(false);
+
+        return RoutedOrRefused(imported, sent, refused, request);
+    }
+
+    /// <summary>The batch's answer once the import has run: each item routed with the entries
+    /// made for it, or the whole import's refusal. Its own method because, inline at the end of
+    /// <see cref="CreateBatchTasksAsync"/>, the compiler's flow analysis holds the import's result
+    /// as maybe null and the exhaustive switch over its two cases as incomplete.</summary>
+    private static InboxBatchTargetResultDto RoutedOrRefused(
+        Result<ImportPlan.Response> imported,
+        List<(Guid Item, IReadOnlyList<string> ImportItemIds)> sent,
+        List<(int Position, InboxBatchFailureDto Failure)> refused,
+        InboxBatchRouteRequestDto request)
+    {
+        return imported switch
+        {
+            Ok<ImportPlan.Response>(var plan) => Routed(plan),
+            Failure { Error: var error } => new InboxBatchTargetResultDto([], Ordered(refused), error),
+        };
+
+        InboxBatchTargetResultDto Routed(ImportPlan.Response plan)
+        {
+            var byImportItemId = plan.Entries
+                .Where(entry => entry.ImportItemId is not null)
+                .GroupBy(entry => entry.ImportItemId!, StringComparer.Ordinal)
+                .ToDictionary(group => group.Key, group => group.First().Id, StringComparer.Ordinal);
+
+            var routed = new List<InboxRoutedDto>(sent.Count);
+            var positions = request.Items.Select((item, index) => (item.InboxItemId, index)).ToDictionary(pair => pair.InboxItemId, pair => pair.index);
+
+            foreach (var (item, importItemIds) in sent)
+            {
+                var made = importItemIds
+                    .Where(byImportItemId.ContainsKey)
+                    .Select(importItemId => byImportItemId[importItemId])
+                    .ToList();
+
+                // Written already, so not a refusal of the batch: the other items
+                // are routed, and whatever was made for this one is named.
+                if (made.Count == importItemIds.Count) routed.Add(new InboxRoutedDto(item, made));
+                else refused.Add((positions[item], new InboxBatchFailureDto(item, InboxErrors.BatchItemMissing(made))));
+            }
+
+            return new InboxBatchTargetResultDto(routed, Ordered(refused));
+        }
+    }
+
+    /// <summary>Why an item cannot go into a batch's document, or null when it
+    /// can: a repository the workspace does not know, or notes that would not
+    /// stay one entry inside the document.</summary>
+    private Error? Unsendable(InboxRouteRequestDto item, string planTag)
+    {
+        if (item.RepoIds.FirstOrDefault(repo => repositories.Resolve(repo.Trim()) is null) is { } unknown)
+        {
+            return InboxErrors.BatchUnknownRepository(unknown.Trim());
+        }
+
+        var itemId = item.InboxItemId.ToString("D");
+        IReadOnlyList<string?> targets = item.RepoIds.Count == 0 ? [null] : [.. item.RepoIds];
+
+        return targets.All(repo => StandsAlone(InboxEntryText.Compose(item, repo, planTag, ImportItemId(itemId, repo, targets.Count))))
+            ? null
+            : InboxErrors.BatchItemNotSeparable;
+    }
+
+    private static string ImportItemId(string itemId, string? repo, int targets) =>
+        targets > 1 ? $"{itemId}/{repo!.Trim()}" : itemId;
+
+    /// <summary>The <c>after:</c> values one item's entries carry: every
+    /// <c>id:</c> of each batch item it waits on that is in the document, then
+    /// each task value as given — each once, in that order.</summary>
+    private static List<string> After(InboxRouteRequestDto item, Dictionary<Guid, List<string>> importItemIdsOf)
+    {
+        var after = new List<string>();
+
+        foreach (var target in item.AfterItems ?? [])
+        {
+            if (target == item.InboxItemId || !importItemIdsOf.TryGetValue(target, out var ids)) continue;
+            after.AddRange(ids);
+        }
+
+        after.AddRange((item.AfterTasks ?? [])
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Select(value => value.Trim()));
+
+        return [.. after.Distinct(StringComparer.Ordinal)];
+    }
+
+    private static List<InboxBatchFailureDto> Ordered(List<(int Position, InboxBatchFailureDto Failure)> refused) =>
+        [.. refused.OrderBy(entry => entry.Position).Select(entry => entry.Failure)];
+
+    /// <summary>Whether one composed entry stays one entry inside a document:
+    /// it splits into no second segment, and it leaves no fence open to hide the
+    /// next entry's heading. Asked of the parser the import splits with, and of
+    /// fences the way it counts them.</summary>
+    private static bool StandsAlone(string entry) =>
+        EntryTextParser.SplitSegments(entry).Count == 1
+        && entry.Split('\n').Count(line => line.TrimStart().StartsWith("```", StringComparison.Ordinal)) % 2 == 0;
+
+    /// <summary>
+    /// Undoing a route: every entry it made, deleted through Work's own delete after all have been checked, so a
+    /// started entry — past <see cref="EntryStatus.Draft"/> or <see cref="EntryStatus.Ready"/> — leaves every one in place
+    /// (.devbook/domain/inbox/requirements.md#requirement-undoing-a-move-to-the-backlog-deletes-only-unstarted-tasks).
+    /// A delete refused as stale midway stops the undo; a retry finishes it, as an id the backlog does not list counts as deleted.
+    /// </summary>
+    public Task<Result> DeleteRoutedTasksAsync(IReadOnlyList<Guid> taskIds, CancellationToken cancellationToken = default) =>
+        DeleteRoutedTasksAsync(taskIds, madeDone: false, cancellationToken);
+
+    /// <summary>
+    /// The undo's delete, as above. With <paramref name="madeDone"/> — undoing
+    /// Done now, whose entry was born Done — Done is the state the route left it
+    /// in, so it is deleted too; archived is still the backlog having moved on.
+    /// </summary>
+    public async Task<Result> DeleteRoutedTasksAsync(IReadOnlyList<Guid> taskIds, bool madeDone, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(taskIds);
+        if (taskIds.Count == 0) return Result.Success();
+
+        var present = await DeletableTasksAsync(taskIds, madeDone, cancellationToken).ConfigureAwait(false);
+        return present switch
+        {
+            Ok<List<TaskView>>(var deletable) => await DeletedAsync(deletable).ConfigureAwait(false),
+            Failure failure => failure,
+        };
+
+        async Task<Result> DeletedAsync(List<TaskView> deletable) =>
+            await DeleteAsync(deletable, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The entries an undo may delete — those the backlog still lists —
+    /// or the refusal naming the first that has started.</summary>
+    private async Task<Result<List<TaskView>>> DeletableTasksAsync(IReadOnlyList<Guid> taskIds, bool madeDone, CancellationToken cancellationToken)
+    {
+        if (taskIds.Count == 0) return new List<TaskView>();
+
+        var byId = (await list.Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false)).ToDictionary(task => task.Id);
+        var present = taskIds.Distinct().Where(byId.ContainsKey).Select(id => byId[id]).ToList();
+
+        if (present.FirstOrDefault(task => !(task.Status is EntryStatus.Draft or EntryStatus.Ready || (madeDone && task.Status is EntryStatus.Done))) is { } started)
+        {
+            return Result.Failure<List<TaskView>>(InboxErrors.UndoTaskStarted(WhitespaceRun().Replace(started.Title.Trim(), " ")));
+        }
+
+        return present;
+    }
+
+    /// <summary>Deletes each entry in turn and stops at the first the backlog
+    /// refuses — <c>tasks.stale_write</c> when somebody saved it since the check —
+    /// so the undo says it did not finish instead of reporting every entry gone.</summary>
+    private async Task<Result> DeleteAsync(List<TaskView> present, CancellationToken cancellationToken)
+    {
+        foreach (var task in present)
+        {
+            var deleted = await delete.Handle(new DeleteTask.Command(task.Id), cancellationToken).ConfigureAwait(false);
+            if (deleted is Failure) return deleted;
+        }
+
+        return Result.Success();
+    }
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex WhitespaceRun();
+}

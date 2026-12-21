@@ -43,7 +43,7 @@
     <ProjectReference Include="..\Backlog.Modules.Capture\Backlog.Modules.Capture.csproj" />
     <!-- IInboxIntake and the capture DTO the delivery hands it. The published
          surface only. -->
-    <ProjectReference Include="..\..\Inbox\Backlog.Modules.Inbox.Abstractions\Backlog.Modules.Inbox.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Inbox\Backlog.Modules.Inbox.Contracts\Backlog.Modules.Inbox.Contracts.csproj" />
     <!-- The events key, and nothing else of Events: the event page source is
          offered only while that area is on. The published surface only. -->
     <ProjectReference Include="..\..\Events\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
