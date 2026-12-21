@@ -1,5 +1,6 @@
 using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.DevPc.Adapters;
+using Backlog.Modules.DevPc.Adapters.Setup;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -61,7 +62,41 @@ public static class MauiProgram
         services.AddSingleton(sp => sp.GetRequiredService<DevPcsComposition>().Import);
         services.AddSingleton(sp => sp.GetRequiredService<DevPcsComposition>().Preferences);
 
+        // The setup run on this PC: an administrator step in an elevated process of its own, its
+        // output in a file under the app's folder, and a restart that opens the app after sign-in.
+        services.AddSingleton<ISetupRun>(sp =>
+        {
+            var composition = sp.GetRequiredService<DevPcsComposition>();
+            var time = sp.GetRequiredService<TimeProvider>();
+            var runner = new WindowsSetupStepRunner(
+                composition.ToolService,
+                () => composition.ToolService.Current?.CatalogPath,
+                new ElevatedStepRunner(composition.Folders.ElevatedFolder));
+
+            return composition.SetupRun(runner, new WindowsSetupRestart(LaunchCommand(), time), new WingetCheck(), time);
+        });
+
         return services;
+    }
+
+    /// <summary>
+    /// How Windows opens this app at sign-in: through its package's app id when installed from the
+    /// package, which has no path a person may start, else the executable itself.
+    /// </summary>
+    private static string LaunchCommand()
+    {
+#if WINDOWS
+        try
+        {
+            var family = Windows.ApplicationModel.Package.Current.Id.FamilyName;
+            return $"explorer.exe shell:AppsFolder\\{family}!App";
+        }
+        catch (InvalidOperationException)
+        {
+            // Not running from a package: a debug run started from its output folder.
+        }
+#endif
+        return $"\"{Environment.ProcessPath}\"";
     }
 
 #if DEBUG

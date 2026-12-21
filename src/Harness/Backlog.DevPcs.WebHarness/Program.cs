@@ -1,6 +1,7 @@
 using Backlog.DevPcs.WebHarness.Components;
 using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.DevPc.Adapters;
+using Backlog.Modules.DevPc.Adapters.Setup;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -35,6 +36,21 @@ builder.Services.AddSingleton<IDevToolService>(sp => sp.GetRequiredService<DevPc
 builder.Services.AddSingleton<IDevPcsToolList>(sp => sp.GetRequiredService<DevPcsComposition>().ToolService);
 builder.Services.AddSingleton(sp => sp.GetRequiredService<DevPcsComposition>().Import);
 builder.Services.AddSingleton(sp => sp.GetRequiredService<DevPcsComposition>().Preferences);
+
+// The setup run with its steps simulated: nothing is installed and nothing restarts. A row that
+// needs a restart asks for one once; Harness:SetupRun:Fail names rows whose step fails, and
+// Harness:SetupRun:WingetMissing shows the check without winget.
+builder.Services.AddSingleton<ISetupRun>(sp =>
+{
+    var time = sp.GetRequiredService<TimeProvider>();
+    var simulated = new SimulatedSetupSteps(
+        time,
+        TimeSpan.FromMilliseconds(builder.Configuration.GetValue("Harness:SetupRun:StepMilliseconds", 800)),
+        (builder.Configuration["Harness:SetupRun:Fail"] ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+        wingetAvailable: !builder.Configuration.GetValue("Harness:SetupRun:WingetMissing", false));
+
+    return sp.GetRequiredService<DevPcsComposition>().SetupRun(simulated, simulated, simulated, time);
+});
 
 var app = builder.Build();
 

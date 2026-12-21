@@ -158,6 +158,12 @@ public sealed record DevPcsFolders(string Root)
     /// <summary>The kept copy of the list, its scripts and the guide, laid out as <c>.tools/</c> is.</summary>
     public string ListCopyFolder => Path.Combine(Root, "list");
 
+    /// <summary>The saved setup run, so a restart or a closed app continues it.</summary>
+    public string SetupRunPath => Path.Combine(Root, "setup-run.json");
+
+    /// <summary>Where an administrator step's script and the output file it writes are kept.</summary>
+    public string ElevatedFolder => Path.Combine(Root, "elevated");
+
     /// <summary>The kept copy's list file.</summary>
     public string ListCopyPath => Path.Combine(ListCopyFolder, DevToolConfigurationPaths.CatalogFileName);
 

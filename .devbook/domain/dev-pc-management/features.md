@@ -271,7 +271,8 @@ flowchart LR
 Set up a new PC from start to finish with the app alone. Each row of the list names the rows
 it needs, and the run follows that order; a failed step holds back only the steps that need
 it. Windows asks once per administrator step while the app itself runs without those rights.
-When a step needs a restart, the run continues after sign-in. Not built.
+When a step needs a restart, the run continues after sign-in. The person can restart later;
+only the steps that need the restart wait for it.
 
 ### Script steps
 

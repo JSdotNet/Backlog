@@ -1,11 +1,13 @@
 @namespace Backlog.Modules.DevPc.UI.DevPcs
 @inject IDevPcsSettingsStore SettingsStore
 @inject IDevPcsToolList ToolList
+@inject ISetupRun SetupRun
 @implements IDisposable
 
 @*
-    The Dev PCs app (local ADR 0103 §1): the first start until a list is chosen, then the overview,
-    the tools pane and Settings under one header. The app head and its harness both render this as
+    The Dev PCs app (local ADR 0103 §1): the first start until a list is chosen, then the setup run,
+    the overview, the tools pane and Settings under one header. A setup run left unfinished, by a
+    restart or by the app closing, opens again where it stood. The app head and its harness both render this as
     their root, so the two show the same screens. Adding or editing an entry, a step's output, the
     list per kind and the host filter are the tools pane's, unchanged.
 *@
@@ -43,6 +45,9 @@
     {
         @switch (_view)
         {
+            case View.Setup:
+                <DevPcsSetupScreen OpenOverview="() => Show(View.Overview)" />
+                break;
             case View.Overview:
                 <DevPcsOverviewScreen OpenTools="_ => Show(View.Tools)" />
                 break;
@@ -59,6 +64,7 @@
 @code {
     private enum View
     {
+        Setup,
         Overview,
         Tools,
         Settings
@@ -67,6 +73,7 @@
     private static readonly (View View, string Label)[] Views =
     [
         (View.Overview, "Overview"),
+        (View.Setup, "Set up this PC"),
         (View.Tools, "Tool list"),
         (View.Settings, "Settings")
     ];
@@ -74,16 +81,22 @@
     private bool _started;
     private View _view = View.Overview;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
     {
         _started = SettingsStore.Load().FirstStartDone;
         ToolList.Reloaded += OnReloaded;
+
+        if (_started && await SetupRun.ResumeAsync())
+        {
+            _view = View.Setup;
+        }
     }
 
+    /// <summary>The first start ends on the check of this PC: the setup run's Review.</summary>
     private void OnStarted()
     {
         _started = true;
-        _view = View.Overview;
+        _view = View.Setup;
     }
 
     private void Show(View view) => _view = view;

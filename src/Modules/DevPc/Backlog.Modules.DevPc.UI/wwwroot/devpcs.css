@@ -403,3 +403,132 @@
     min-height: 0;
     padding: var(--spacing-md);
 }
+
+/* The setup run: a step behind the one shown. */
+.devpcs-start__step--done::before {
+    border-color: var(--color-success-text);
+    background: var(--color-success-text);
+}
+
+/* The setup run's Review: the steps by who does them. */
+.devpcs-setup__groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xl);
+    align-items: flex-start;
+}
+
+.devpcs-setup__groups > .devpcs-setup__group {
+    flex: 1 1 400px;
+    min-width: 0;
+}
+
+.devpcs-setup__side {
+    display: flex;
+    flex: 1 1 320px;
+    flex-direction: column;
+    gap: var(--spacing-xl);
+    min-width: 0;
+}
+
+.devpcs-setup__pick {
+    min-height: 44px;
+}
+
+.devpcs-setup__note {
+    display: block;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.devpcs-setup__hand,
+.devpcs-setup__list ul,
+.devpcs-setup__next {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding-left: 20px;
+}
+
+.devpcs-setup__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    max-width: 760px;
+}
+
+/* The run: one segment per step. */
+.devpcs-setup__progress {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    max-width: 760px;
+}
+
+.devpcs-setup__bar {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 4px;
+}
+
+.devpcs-setup__seg {
+    height: 12px;
+    border-radius: 4px;
+    background: var(--color-border);
+}
+
+.devpcs-setup__seg--done {
+    background: var(--color-success-text);
+}
+
+.devpcs-setup__seg--running {
+    background: var(--color-primary);
+}
+
+.devpcs-setup__seg--failed {
+    box-sizing: border-box;
+    border: 2px solid var(--color-error-text);
+    background: transparent;
+}
+
+.devpcs-setup__seg--held {
+    box-sizing: border-box;
+    border: 2px dashed var(--color-border-strong);
+    background: transparent;
+}
+
+.devpcs-setup__under {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px var(--spacing-lg);
+    font-size: var(--font-size-sm);
+}
+
+.devpcs-setup__now {
+    font-weight: 600;
+}
+
+.devpcs-setup__word--done {
+    color: var(--color-success-text);
+}
+
+.devpcs-setup__word--failed {
+    color: var(--color-error-text);
+}
+
+.devpcs-setup__word--running {
+    color: var(--color-primary);
+    font-weight: 600;
+}
+
+.devpcs-setup__word--waiting,
+.devpcs-setup__word--held {
+    color: var(--color-text-secondary);
+}
+
+.devpcs-setup__why {
+    margin: 0 0 var(--spacing-sm);
+}

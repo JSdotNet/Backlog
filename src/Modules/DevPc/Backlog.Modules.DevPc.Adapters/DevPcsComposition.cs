@@ -1,6 +1,7 @@
 using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.DevPc.Adapters.FileSystem;
 using Backlog.Modules.DevPc.Adapters.ToolList;
+using Backlog.Modules.DevPc.Setup;
 
 namespace Backlog.Modules.DevPc.Adapters;
 
@@ -24,6 +25,12 @@ public sealed record DevPcsComposition(
     /// <summary>What every host's tools service is built over: this PC, named without an identity,
     /// since the app keeps its choices beside its settings rather than in a per-PC folder.</summary>
     public static PcFolder ThisPc { get; } = new("this-pc", Environment.MachineName);
+
+    /// <summary>The setup run over this composition's list, saved in its folder; each host says what runs
+    /// a step and restarts the PC: Windows in the app, a simulation in the harness.</summary>
+    /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#setup-run</remarks>
+    public SetupRunCoordinator SetupRun(ISetupStepRunner runner, ISetupRestart restart, IWingetCheck winget, TimeProvider time) =>
+        new(ToolService, new SetupRunStore(Folders.SetupRunPath), runner, restart, winget, time);
 
     /// <param name="folders">The app's folder on this PC.</param>
     /// <param name="http">What reads GitHub, with no credential on it.</param>
