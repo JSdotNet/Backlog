@@ -22,27 +22,46 @@ public sealed class GoalChangedTests
     [Fact]
     public void A_goal_raises_one_change_per_save_however_many_behaviours_ran_and_none_when_restored()
     {
-        var goal = MakeGoal.Named();
-        Assert.Equal([new GoalChanged(goal.Id)], ((JSdotNet.Domain.Entities.IVersionedAggregateRoot)goal).DequeueEvents().Events);
+        var (created, goal) = MakeGoal.Named().DequeueEvents();
+        Assert.Equal([new GoalChanged(goal.Id.Value)], created);
 
-        Assert.IsType<Ok>(goal.Rename("Paid in a day").Value);
-        Assert.IsType<Ok>(goal.ChangeOutcome("Every invoice paid within a day").Value);
-        Assert.IsType<Ok>(goal.ChangeDueDate(null).Value);
-        Assert.Equal([new GoalChanged(goal.Id)], ((JSdotNet.Domain.Entities.IVersionedAggregateRoot)goal).DequeueEvents().Events);
+        goal = Assert.IsType<Ok<Goal>>(goal.Rename("Paid in a day").Value).Value;
+        goal = Assert.IsType<Ok<Goal>>(goal.ChangeOutcome("Every invoice paid within a day").Value).Value;
+        goal = Assert.IsType<Ok<Goal>>(goal.ChangeDueDate(null).Value).Value;
+        Assert.Equal([new GoalChanged(goal.Id.Value)], goal.DequeueEvents().Events);
 
         var restored = Goal.Restore(goal.Id, goal.Title, goal.Outcome, goal.DueDate, goal.Attachments);
-        Assert.Empty(restored.DomainEvents);
+        Assert.Empty(restored.PendingEvents);
     }
 
     [Fact]
-    public void A_refused_change_raises_nothing()
+    public void A_refused_change_raises_nothing_and_a_change_leaves_the_goal_it_was_made_on_as_it_was()
     {
-        var goal = MakeGoal.Named();
-        _ = ((JSdotNet.Domain.Entities.IVersionedAggregateRoot)goal).DequeueEvents();
+        var (_, goal) = MakeGoal.Named().DequeueEvents();
 
         Assert.IsType<Failure>(goal.Rename(" ").Value);
+        var renamed = Assert.IsType<Ok<Goal>>(goal.Rename("Paid in a day").Value).Value;
 
-        Assert.Empty(goal.DomainEvents);
+        Assert.Empty(goal.PendingEvents);
+        Assert.Equal("Customers get paid faster", goal.Title);
+        Assert.Equal("Paid in a day", renamed.Title);
+        Assert.Equal(goal, renamed);
+        Assert.Equal(goal.Version, renamed.Version);
+    }
+
+    [Fact]
+    public async Task A_save_over_a_version_another_write_moved_on_is_refused_and_writes_nothing()
+    {
+        var repository = new InMemoryGoalRepository();
+        var created = MakeGoal.Named();
+        Assert.True(await repository.SaveAsync(created, expectedVersion: 0, Cancellation));
+        var loaded = Assert.IsType<Goal>(await repository.GetAsync(created.Id, Cancellation));
+        Assert.True(await repository.SaveAsync(Assert.IsType<Ok<Goal>>(loaded.Rename("Elsewhere").Value).Value, loaded.Version, Cancellation));
+
+        var stale = Assert.IsType<Ok<Goal>>(loaded.Rename("Here").Value).Value;
+
+        Assert.False(await repository.SaveAsync(stale, loaded.Version, Cancellation));
+        Assert.Equal("Elsewhere", (await repository.GetAsync(created.Id, Cancellation))!.Title);
     }
 
     [Fact]

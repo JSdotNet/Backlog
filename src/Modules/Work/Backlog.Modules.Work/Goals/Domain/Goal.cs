@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 using Backlog.Modules.Work.Abstractions.Goals;
 using Backlog.Modules.Work.Goals.Domain.Rules;
 using JSdotNet.Domain.Entities;
@@ -7,40 +9,57 @@ namespace Backlog.Modules.Work.Goals.Domain;
 
 /// <summary>
 /// Something a person is working towards, with an optional date it should be reached by; the
-/// consistency boundary for its own attachments. <see cref="Attach"/> is internal because an
-/// item belongs to at most one goal, which <see cref="Services.GoalAssignment"/> decides.
+/// consistency boundary for its own attachments. Immutable: every behaviour returns the next
+/// version of the goal and leaves this one as it was, and the use case swaps the reference and
+/// saves the new version with the <see cref="ImmutableAggregateRoot{TSelf, TId}.Version"/> it
+/// loaded. <see cref="Attach"/> and <see cref="PlaceAt"/> are internal because an item belongs to
+/// at most one goal, which <see cref="Services.GoalAssignment"/> decides, and a place in the order
+/// is counted among the other goals, which <see cref="Services.GoalOrdering"/> sees.
 /// How far it has come is never stored (<see cref="Services.GoalCounting"/>). Every behaviour that
-/// changes it, and <see cref="Create"/>, raises <see cref="GoalChanged"/>; <see cref="Restore"/> does not.
+/// changes it, and <see cref="Create"/>, raises <see cref="GoalChanged"/>, once per version however
+/// many behaviours built it; <see cref="Restore"/> raises none.
 /// </summary>
-/// <remarks>Term: .devbook/domain/work/domain.goal.md#goal
-/// Rule: .devbook/domain/work/domain.goal.invariants.md#goal</remarks>
-public sealed class Goal : AggregateRoot<Guid>
+/// <remarks>Equal by <see cref="Id"/> alone: two versions of one goal are the same goal, so a reader
+/// that must tell them apart compares <see cref="ImmutableAggregateRoot{TSelf, TId}.Version"/>.
+/// Term: .devbook/domain/work/domain.goal.md#goal
+/// Rule: .devbook/domain/work/domain.goal.invariants.md#goal
+/// Decision: local ADR 0079 §10</remarks>
+public sealed record Goal : ImmutableAggregateRoot<Goal, GoalId>
 {
-    private readonly List<GoalAttachment> _attachments;
-
-    private Goal(Guid id, string title, string? outcome, DateOnly? dueDate, List<GoalAttachment> attachments, DateTimeOffset? createdAt, long? rank = null)
-        : base(id)
+    private Goal(
+        GoalId id,
+        string title,
+        string? outcome,
+        DateOnly? dueDate,
+        ImmutableArray<GoalAttachment> attachments,
+        DateTimeOffset? createdAt,
+        long? rank,
+        uint version)
     {
+        Id = id;
         Title = title;
         Outcome = outcome;
         DueDate = dueDate;
-        _attachments = attachments;
+        Attachments = attachments;
         CreatedAt = createdAt;
         Rank = rank;
+        Version = version;
     }
 
-    public string Title { get; private set; }
+    public override GoalId Id { get; }
+
+    public string Title { get; private init; }
 
     /// <summary>One line saying what is true once the goal is reached, or null.</summary>
-    public string? Outcome { get; private set; }
+    public string? Outcome { get; private init; }
 
     /// <summary>The day the goal should be reached by, or null for none; the forecast then reads
     /// the end of next (<see cref="GoalForecasting.DueOn"/>).</summary>
-    public DateOnly? DueDate { get; private set; }
+    public DateOnly? DueDate { get; private init; }
 
     /// <summary>The plans, tasks and pull requests whose work reaches the goal, in the
     /// order they were attached.</summary>
-    public IReadOnlyList<GoalAttachment> Attachments => _attachments;
+    public ImmutableArray<GoalAttachment> Attachments { get; private init; }
 
     /// <summary>When the goal was set, on the desktop that set it; it orders the goals
     /// alike on every device. Null for a goal restored without one.</summary>
@@ -49,16 +68,16 @@ public sealed class Goal : AggregateRoot<Guid>
     /// <summary>Where the person placed the goal in their order, or null for a goal never
     /// placed by hand — listed by when it was set. Set only by
     /// <see cref="Services.GoalOrdering"/>, which sees the other goals.</summary>
-    public long? Rank { get; private set; }
+    public long? Rank { get; private init; }
 
     /// <summary>The goal's place in the person's order (<see cref="GoalOrder.Key"/>).</summary>
     public long OrderKey => GoalOrder.Key(Rank, CreatedAt);
 
-    /// <summary>A new goal holding nothing, with or without a due date. Refused without a
-    /// title (<c>work.goal.has-a-title</c>), or with an outcome that is not one line
+    /// <summary>A new goal holding nothing, with or without a due date, at version 0. Refused
+    /// without a title (<c>work.goal.has-a-title</c>), or with an outcome that is not one line
     /// (<c>work.goal.outcome-is-one-line</c>).</summary>
     public static Result<Goal> Create(
-        Guid id,
+        GoalId id,
         string? title,
         string? outcome,
         DateOnly? dueDate,
@@ -76,124 +95,109 @@ public sealed class Goal : AggregateRoot<Guid>
             var cleanOutcome = CleanOutcome(outcome);
             return cleanOutcome switch
             {
-                Ok<string?>(var goalOutcome) => Created(new Goal(id, goalTitle, goalOutcome, dueDate, [], createdAt)),
+                Ok<string?>(var goalOutcome) => new Goal(id, goalTitle, goalOutcome, dueDate, [], createdAt, rank: null, version: 0).Changed(),
                 Failure failure => failure,
             };
         }
     }
 
-    private static Goal Created(Goal goal)
-    {
-        goal.RaiseChanged();
-        return goal;
-    }
-
-    /// <summary>Rehydration from storage. Trusted, as every stored aggregate is: the rules
-    /// held when it was written. A repeated attachment is kept once.</summary>
+    /// <summary>Rehydration from storage, at the <paramref name="version"/> the store holds it at.
+    /// Trusted, as every stored aggregate is: the rules held when it was written. A repeated
+    /// attachment is kept once.</summary>
     public static Goal Restore(
-        Guid id,
+        GoalId id,
         string title,
         string? outcome,
         DateOnly? dueDate,
         IEnumerable<GoalAttachment> attachments,
         DateTimeOffset? createdAt = null,
-        long? rank = null) =>
-        new(id, title, string.IsNullOrWhiteSpace(outcome) ? null : outcome, dueDate, [.. attachments.Distinct()], createdAt, rank);
-
-    public Result Rename(string? title)
+        long? rank = null,
+        uint version = 0)
     {
-        var cleaned = CleanTitle(title);
-        return cleaned switch
+        ArgumentNullException.ThrowIfNull(attachments);
+        return new(id, title, string.IsNullOrWhiteSpace(outcome) ? null : outcome, dueDate, [.. attachments.Distinct()], createdAt, rank, version);
+    }
+
+    /// <summary>The goal under a new title. Refused for a blank one (<c>work.goal.has-a-title</c>).</summary>
+    public Result<Goal> Rename(string? title) =>
+        CleanTitle(title) switch
         {
-            Ok<string>(var clean) => Renamed(clean),
+            Ok<string>(var clean) => (this with { Title = clean }).Changed(),
             Failure failure => failure,
         };
 
-        Result Renamed(string clean)
+    /// <summary>The goal with its outcome line set, or cleared with null or blank text. Refused for
+    /// an outcome that is not one line (<c>work.goal.outcome-is-one-line</c>).</summary>
+    public Result<Goal> ChangeOutcome(string? outcome) =>
+        CleanOutcome(outcome) switch
         {
-            Title = clean;
-            RaiseChanged();
-            return Result.Success();
-        }
-    }
-
-    /// <summary>Sets the outcome line, or clears it with null or blank text.</summary>
-    public Result ChangeOutcome(string? outcome)
-    {
-        var cleaned = CleanOutcome(outcome);
-        return cleaned switch
-        {
-            Ok<string?>(var clean) => Changed(clean),
+            Ok<string?>(var clean) => (this with { Outcome = clean }).Changed(),
             Failure failure => failure,
         };
 
-        Result Changed(string? clean)
-        {
-            Outcome = clean;
-            RaiseChanged();
-            return Result.Success();
-        }
-    }
+    /// <summary>The goal with its due date set, or cleared with null.</summary>
+    public Result<Goal> ChangeDueDate(DateOnly? dueDate) => (this with { DueDate = dueDate }).Changed();
 
-    /// <summary>Sets the due date, or clears it with null.</summary>
-    public Result ChangeDueDate(DateOnly? dueDate)
+    /// <summary>The goal with its title, outcome and due date all replaced, as one change. Checked
+    /// whole before anything is copied, so a refused outcome never yields a renamed goal.</summary>
+    public Result<Goal> Edit(string? title, string? outcome, DateOnly? dueDate)
     {
-        DueDate = dueDate;
-        RaiseChanged();
-        return Result.Success();
+        if (CleanTitle(title) is not Ok<string>(var cleanTitle)) return GoalsErrors.GoalWithoutTitle();
+
+        return CleanOutcome(outcome) switch
+        {
+            Ok<string?>(var cleanOutcome) => (this with { Title = cleanTitle, Outcome = cleanOutcome, DueDate = dueDate }).Changed(),
+            Failure failure => failure,
+        };
     }
 
     /// <summary>Whether the goal holds <paramref name="item"/>, by kind and identity.</summary>
-    public bool Holds(GoalAttachment item) => _attachments.Contains(item);
+    public bool Holds(GoalAttachment item) => Attachments.Contains(item);
 
-    /// <summary>Attaches <paramref name="item"/>; attaching what the goal holds already
-    /// changes nothing, and keeps the day it was first attached
+    /// <summary>The goal with <paramref name="item"/> attached; attaching what the goal holds
+    /// already adds nothing, and keeps the day it was first attached
     /// (<see cref="GoalRules.ItemAttachedOnce"/>). Whether another goal holds it is
     /// <see cref="Services.GoalAssignment"/>'s to check.</summary>
-    internal void Attach(GoalAttachment item)
+    internal Result<Goal> Attach(GoalAttachment item)
     {
         ArgumentNullException.ThrowIfNull(item);
-        if (GoalRules.ItemAttachedOnce.Check((this, item))) _attachments.Add(item);
-        RaiseChanged();
+        var attached = GoalRules.ItemAttachedOnce.Check((this, item)) ? this with { Attachments = Attachments.Add(item) } : this;
+        return attached.Changed();
     }
 
-    /// <summary>Places the goal at <paramref name="rank"/> in the person's order. Whether
-    /// that is between the goals the person meant is <see cref="Services.GoalOrdering"/>'s.</summary>
-    internal void PlaceAt(long rank)
-    {
-        Rank = rank;
-        RaiseChanged();
-    }
+    /// <summary>The goal at <paramref name="rank"/> in the person's order. Whether that is between
+    /// the goals the person meant is <see cref="Services.GoalOrdering"/>'s.</summary>
+    internal Result<Goal> PlaceAt(long rank) => (this with { Rank = rank }).Changed();
 
-    /// <summary>Deletes the goal. The store's tombstone is the deletion; this raises
-    /// <see cref="GoalChanged"/> for it, so its listeners hear a deletion as they hear a save.</summary>
-    public Result Delete()
-    {
-        RaiseChanged();
-        return Result.Success();
-    }
+    /// <summary>The goal as it is deleted. The store's tombstone is the deletion; this raises
+    /// <see cref="GoalChanged"/> for it, so its listeners hear a deletion as they hear a save.
+    /// Never refused.</summary>
+    public Result<Goal> Delete() => Changed();
 
-    /// <summary>Detaches <paramref name="item"/>; nothing on the item changes. One the goal
-    /// does not hold changes nothing and is answered as the rule's error
+    /// <summary>The goal with <paramref name="item"/> detached; nothing on the item changes. One the
+    /// goal does not hold is answered as the rule's error
     /// (<see cref="GoalRules.DetachOfNothingChangesNothing"/>,
     /// <c>work.goal.detach-of-nothing-changes-nothing</c>), so a caller writes nothing.</summary>
-    public Result Detach(GoalAttachment item)
+    public Result<Goal> Detach(GoalAttachment item)
     {
         ArgumentNullException.ThrowIfNull(item);
 
         var held = GoalRules.DetachOfNothingChangesNothing.Enforce(Holds(item));
         if (held is Failure failure) return failure;
 
-        _attachments.Remove(item);
-        RaiseChanged();
-        return Result.Success();
+        return (this with { Attachments = Attachments.Remove(item) }).Changed();
     }
 
-    // One GoalChanged per save, however many behaviours the command ran on the goal.
-    private void RaiseChanged()
-    {
-        if (!DomainEvents.OfType<GoalChanged>().Any()) Raise(new GoalChanged(Id));
-    }
+    /// <summary>Whether <paramref name="other"/> is the same goal: by <see cref="Id"/>, whatever
+    /// either version holds.</summary>
+    public bool Equals(Goal? other) => base.Equals(other);
+
+    public override int GetHashCode() => base.GetHashCode();
+
+    // One GoalChanged per version, however many behaviours built it: a version made from one
+    // that raised it already carries that event.
+    private Goal Changed() =>
+        PendingEvents.OfType<GoalChanged>().Any() ? this : Raise(new GoalChanged(Id.Value));
 
     private static Result<string> CleanTitle(string? title) =>
         GoalRules.HasATitle.Check(title) ? title!.Trim() : GoalsErrors.GoalWithoutTitle();

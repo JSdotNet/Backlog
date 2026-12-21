@@ -17,10 +17,24 @@ public sealed class GoalOrderingTests
 
     /// <summary>Goals set a minute apart, in the order given.</summary>
     private static List<Goal> Set(params string[] titles) =>
-        [.. titles.Select((title, index) => Assert.IsType<Ok<Goal>>(Goal.Create(Guid.NewGuid(), title, null, null, Monday.AddMinutes(index)).Value).Value)];
+        [.. titles.Select((title, index) => Assert.IsType<Ok<Goal>>(Goal.Create(NewId(), title, null, null, Monday.AddMinutes(index)).Value).Value)];
 
     private static List<string> Order(IEnumerable<Goal> goals) =>
-        [.. GoalOrder.Sort(goals, goal => goal.Rank, goal => goal.CreatedAt, goal => goal.Id).Select(goal => goal.Title)];
+        [.. GoalOrder.Sort(goals, goal => goal.Rank, goal => goal.CreatedAt, goal => goal.Id.Value).Select(goal => goal.Title)];
+
+    private static GoalId NewId() => new(Guid.NewGuid());
+
+    /// <summary>Moves <paramref name="goal"/> as a command does: the new versions
+    /// <see cref="GoalOrdering.MoveTo"/> answers take the place of the goals they came from.</summary>
+    private static IReadOnlyList<Goal> Move(List<Goal> goals, Goal goal, int to)
+    {
+        var written = GoalOrdering.MoveTo(goals, goal, to);
+        foreach (var version in written) goals[goals.FindIndex(held => held.Id == version.Id)] = version;
+        return written;
+    }
+
+    /// <summary>The version of <paramref name="goal"/> <paramref name="goals"/> holds now.</summary>
+    private static Goal Now(List<Goal> goals, Goal goal) => goals.Single(held => held.Id == goal.Id);
 
     [Theory]
     [InlineData("c", 0, new[] { "c", "a", "b", "d" })]
@@ -32,11 +46,12 @@ public sealed class GoalOrderingTests
         var goals = Set("a", "b", "c", "d");
         var goal = goals.Single(g => g.Title == moved);
 
-        var written = GoalOrdering.MoveTo(goals, goal, to);
+        var written = Move(goals, goal, to);
 
         Assert.Equal(expected, Order(goals));
-        Assert.Same(goal, Assert.Single(written));
-        Assert.NotNull(goal.Rank);
+        Assert.Equal(goal, Assert.Single(written));
+        Assert.NotNull(Now(goals, goal).Rank);
+        Assert.Null(goal.Rank);
     }
 
     [Fact]
@@ -44,7 +59,7 @@ public sealed class GoalOrderingTests
     {
         var goals = Set("a", "b", "c");
 
-        GoalOrdering.MoveTo(goals, goals[2], 1);
+        Move(goals, goals[2], 1);
 
         var a = goals[0].OrderKey;
         var b = goals[1].OrderKey;
@@ -56,10 +71,10 @@ public sealed class GoalOrderingTests
     {
         var goals = Set("a", "b", "c");
 
-        GoalOrdering.MoveTo(goals, goals[2], 0);
+        Move(goals, goals[2], 0);
         Assert.Equal(goals[0].OrderKey - GoalOrder.Gap, goals[2].Rank);
 
-        GoalOrdering.MoveTo(goals, goals[0], 2);
+        Move(goals, goals[0], 2);
         Assert.Equal(goals[1].OrderKey + GoalOrder.Gap, goals[0].Rank);
     }
 
@@ -70,7 +85,7 @@ public sealed class GoalOrderingTests
     {
         var goals = Set("a", "b", "c");
 
-        GoalOrdering.MoveTo(goals, goals[2], to);
+        Move(goals, goals[2], to);
 
         Assert.Equal(expected, Order(goals));
     }
@@ -80,7 +95,7 @@ public sealed class GoalOrderingTests
     {
         var goals = Set("a", "b", "c");
 
-        Assert.Empty(GoalOrdering.MoveTo(goals, goals[1], 1));
+        Assert.Empty(Move(goals, goals[1], 1));
         Assert.Null(goals[1].Rank);
     }
 
@@ -89,19 +104,19 @@ public sealed class GoalOrderingTests
     [Fact]
     public void When_the_neighbours_have_no_room_left_the_goals_around_the_move_are_ranked_again()
     {
-        var a = Goal.Restore(Guid.NewGuid(), "a", null, null, [], Monday, rank: 100);
-        var b = Goal.Restore(Guid.NewGuid(), "b", null, null, [], Monday, rank: 101);
-        var c = Goal.Restore(Guid.NewGuid(), "c", null, null, [], Monday, rank: 102);
-        var far = Goal.Restore(Guid.NewGuid(), "far", null, null, [], Monday, rank: 10_000);
+        var a = Goal.Restore(NewId(), "a", null, null, [], Monday, rank: 100);
+        var b = Goal.Restore(NewId(), "b", null, null, [], Monday, rank: 101);
+        var c = Goal.Restore(NewId(), "c", null, null, [], Monday, rank: 102);
+        var far = Goal.Restore(NewId(), "far", null, null, [], Monday, rank: 10_000);
         List<Goal> goals = [a, b, c, far];
 
-        var written = GoalOrdering.MoveTo(goals, c, 1);
+        var written = Move(goals, c, 1);
 
         Assert.Equal(["a", "c", "b", "far"], Order(goals));
         Assert.Contains(c, written);
         Assert.True(written.Count > 1);
         Assert.DoesNotContain(far, written);
-        Assert.Equal(10_000, far.Rank);
+        Assert.Equal(10_000, Now(goals, far).Rank);
     }
 
     [Fact]
@@ -114,7 +129,7 @@ public sealed class GoalOrderingTests
         {
             // The last goal goes to the second place, every time: always the gap after "a".
             var last = goals.Single(g => g.Title == Order(goals)[^1]);
-            GoalOrdering.MoveTo(goals, last, 1);
+            Move(goals, last, 1);
 
             var title = expected[^1];
             expected.RemoveAt(expected.Count - 1);
@@ -125,7 +140,7 @@ public sealed class GoalOrderingTests
 
     // --- A new goal lands last -----------------------------------------------------
 
-    private static Goal SetAt(string title, DateTimeOffset at) => Assert.IsType<Ok<Goal>>(Goal.Create(Guid.NewGuid(), title, null, null, at).Value).Value;
+    private static Goal SetAt(string title, DateTimeOffset at) => Assert.IsType<Ok<Goal>>(Goal.Create(NewId(), title, null, null, at).Value).Value;
 
     [Fact]
     public void A_new_goal_set_after_every_key_is_last_already_and_is_left_unranked()
@@ -134,7 +149,7 @@ public sealed class GoalOrderingTests
         var fresh = SetAt("fresh", Monday.AddMinutes(5));
         goals.Add(fresh);
 
-        GoalOrdering.PlaceNew(goals, fresh);
+        Assert.Same(fresh, GoalOrdering.PlaceNew(goals, fresh));
 
         Assert.Null(fresh.Rank);
         Assert.Equal(["a", "b", "fresh"], Order(goals));
@@ -146,14 +161,16 @@ public sealed class GoalOrderingTests
     public void A_new_goal_lands_last_after_a_move_to_the_bottom()
     {
         var goals = Set("a", "b", "c");
-        GoalOrdering.MoveTo(goals, goals[0], 2);
+        Move(goals, goals[0], 2);
         var fresh = SetAt("fresh", Monday.AddMinutes(3));
         goals.Add(fresh);
 
-        GoalOrdering.PlaceNew(goals, fresh);
+        var placed = GoalOrdering.PlaceNew(goals, fresh);
+        goals[^1] = placed;
 
         Assert.Equal(["b", "c", "a", "fresh"], Order(goals));
-        Assert.True(fresh.Rank > goals[0].Rank);
+        Assert.True(placed.Rank > goals[0].Rank);
+        Assert.Null(fresh.Rank);
     }
 
     /// <summary>The re-rank that spreads the goals from a key before the move to the end of the
@@ -161,19 +178,19 @@ public sealed class GoalOrderingTests
     [Fact]
     public void A_new_goal_lands_last_after_the_goals_at_the_bottom_were_ranked_again()
     {
-        var d = Goal.Restore(Guid.NewGuid(), "d", null, null, [], Monday, rank: Monday.AddHours(-1).UtcTicks);
-        var a = Goal.Restore(Guid.NewGuid(), "a", null, null, [], Monday, rank: Monday.UtcTicks);
-        var b = Goal.Restore(Guid.NewGuid(), "b", null, null, [], Monday, rank: Monday.UtcTicks + 1);
-        var c = Goal.Restore(Guid.NewGuid(), "c", null, null, [], Monday, rank: Monday.UtcTicks + 2);
+        var d = Goal.Restore(NewId(), "d", null, null, [], Monday, rank: Monday.AddHours(-1).UtcTicks);
+        var a = Goal.Restore(NewId(), "a", null, null, [], Monday, rank: Monday.UtcTicks);
+        var b = Goal.Restore(NewId(), "b", null, null, [], Monday, rank: Monday.UtcTicks + 1);
+        var c = Goal.Restore(NewId(), "c", null, null, [], Monday, rank: Monday.UtcTicks + 2);
         List<Goal> goals = [d, a, b, c];
 
-        GoalOrdering.MoveTo(goals, a, 2);
+        Move(goals, a, 2);
         Assert.Equal(["d", "b", "a", "c"], Order(goals));
-        Assert.True(c.OrderKey > Monday.AddMinutes(1).UtcTicks);
+        Assert.True(Now(goals, c).OrderKey > Monday.AddMinutes(1).UtcTicks);
 
         var fresh = SetAt("fresh", Monday.AddMinutes(1));
         goals.Add(fresh);
-        GoalOrdering.PlaceNew(goals, fresh);
+        goals[^1] = GoalOrdering.PlaceNew(goals, fresh);
 
         Assert.Equal(["d", "b", "a", "c", "fresh"], Order(goals));
     }
@@ -181,11 +198,11 @@ public sealed class GoalOrderingTests
     [Fact]
     public void A_goal_set_without_a_date_can_still_be_placed_after_it()
     {
-        var undated = Goal.Restore(Guid.NewGuid(), "undated", null, null, [], createdAt: null);
+        var undated = Goal.Restore(NewId(), "undated", null, null, [], createdAt: null);
         var goals = Set("a", "b");
         goals.Add(undated);
 
-        GoalOrdering.MoveTo(goals, goals[0], 2);
+        Move(goals, goals[0], 2);
 
         Assert.Equal(["b", "undated", "a"], Order(goals));
     }

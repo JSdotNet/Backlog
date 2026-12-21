@@ -61,7 +61,7 @@ public sealed class GoalsAreaViewTests : IDisposable
     private async Task<Goal> GoalAsync(string title, params GoalAttachment[] holds)
     {
         var goal = MakeGoal.Named(title, holds);
-        await _goals.SaveAsync(goal, Cancellation);
+        await _goals.SaveAsync(goal, goal.Version, Cancellation);
         return goal;
     }
 

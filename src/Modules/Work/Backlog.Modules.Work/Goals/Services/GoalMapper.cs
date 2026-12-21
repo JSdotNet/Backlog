@@ -11,7 +11,7 @@ public static class GoalMapper
         ArgumentNullException.ThrowIfNull(goal);
 
         return new GoalDto(
-            goal.Id,
+            goal.Id.Value,
             goal.Title,
             goal.Outcome,
             goal.DueDate,

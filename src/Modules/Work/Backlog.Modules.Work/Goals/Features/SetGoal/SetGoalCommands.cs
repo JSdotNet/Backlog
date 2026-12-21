@@ -31,7 +31,7 @@ public sealed class SetGoalCommandHandler(GoalChanges changes, TimeProvider cloc
         ArgumentNullException.ThrowIfNull(command.Request);
 
         var created = Goal.Create(
-            Guid.NewGuid(),
+            new GoalId(Guid.NewGuid()),
             command.Request.Title,
             command.Request.Outcome,
             command.Request.DueDate,
@@ -49,28 +49,13 @@ public sealed class SetGoalCommandHandler(GoalChanges changes, TimeProvider cloc
         ArgumentNullException.ThrowIfNull(command);
         ArgumentNullException.ThrowIfNull(command.Request);
 
-        // Checked whole on a copy first, so a refused outcome never leaves a renamed goal.
-        var check = Goal.Create(command.GoalId, command.Request.Title, command.Request.Outcome, command.Request.DueDate);
-        if (check is Failure failure) return Task.FromResult<Result<GoalDto>>(failure);
-
+        // One behaviour checks the edit whole, so a refused outcome never leaves a renamed goal.
         return changes.ChangeAsync(
             command.GoalId,
-            (_, goal) =>
+            (_, goal) => goal.Edit(command.Request.Title, command.Request.Outcome, command.Request.DueDate) switch
             {
-                var steps = new[]
-                {
-                    goal.Rename(command.Request.Title),
-                    goal.ChangeOutcome(command.Request.Outcome),
-                    goal.ChangeDueDate(command.Request.DueDate),
-                };
-
-                var failed = steps
-                    .Select(step => step.Value)
-                    .OfType<Failure>()
-                    .ToList();
-                return failed.Count == 0
-                    ? Result.Success<IReadOnlyList<Goal>>([])
-                    : failed[0];
+                Ok<Goal>(var edited) => Result.Success<IReadOnlyList<Goal>>([edited]),
+                Failure failure => failure,
             },
             cancellationToken);
     }

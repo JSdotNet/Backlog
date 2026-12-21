@@ -33,6 +33,7 @@ built. The module's new inside is decided and arrives step by step:
 | §7 | One spec so far, a pilot on a behaviour with one data input: `ChangeTaskStatusCommand` implements `IChangeTaskStatusSpec`, whose `TaskId` the task checks against its own, and `TaskItem.ChangeStatus` takes it | Each `wave3-*` step, as it touches a behaviour with more than one data input |
 | §8 | Storage, MCP and file-system code sit in an `.Adapters` project per module | `pilot-fold-work-adapters`, then each `wave3-*` step |
 | §12 | Tracing, validation, errors, unit of work and events wrap every registered handler but Repositories' pull-request handlers; only the goal raises events, and only `SetPlannedHoursCommand` is validatable | Each `wave3-*` step for the commands it touches |
+| §12 | Only the goal's handlers save a new version of their aggregate, over the `Version` they loaded (ADR 0079 §10); every other handler changes its aggregate in place | One step per aggregate, after the pilot `r12-immutable-goal` |
 
 Until its step lands, a module follows the *Today* column, and the tests of §13 hold it there.
 
@@ -518,6 +519,7 @@ covered with no change. An exception carries a written reason.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | Status: a §12 row for the goal's handlers, which save the new version of an immutable `Goal` over the version they loaded. | Plan `backlog-solution-refactor`, entry `r12-immutable-goal` (proposal R12). |
 | 2026-12-21 | §12: the events step is built, inside the unit of work, with `AddEventHandlers` and the outbox of ADR 0086 §6. The goal is its pilot. §13 gains `EventsStepTests` and `OutboxTests`. | Plan `backlog-solution-refactor`, entry `r11-domain-events` (proposal R11). |
 | 2026-12-21 | §12: the unit-of-work step is built. It runs each outermost command in one `SqliteUnitOfWork` and commits it unless the handler fails. Seven commands that call out or write files between their writes, or keep a write their failure answers, are marked `[OutsideUnitOfWork]`. §13 gains `UnitOfWorkStepTests`. | Plan `backlog-solution-refactor`, entry `r26-unit-of-work` (proposal R26). |
 | 2026-12-21 | §12 built: `HandlerPipeline` and its `Decorate` helper wrap every handler that Capture, Inbox, Sync and Work's three areas register in tracing, validation and errors. `SetPlannedHoursCommand` is the first validatable command, and `ModuleHandlerRegistrationTests` checks each handler's pipeline (§13). | Plan `backlog-solution-refactor`, entry `r23-handler-pipeline` (proposals R23 and R24). |

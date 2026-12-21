@@ -224,6 +224,7 @@ public sealed class TrackedAggregates : IReadOnlyCollection<TrackedAggregate>
     private readonly HashSet<TrackedAggregate> _seen = [];
     private readonly List<IVersionedAggregateRoot> _instances = [];
     private readonly HashSet<IVersionedAggregateRoot> _drained = new(ReferenceEqualityComparer.Instance);
+    private readonly HashSet<IDomainEvent> _handedOn = new(ReferenceEqualityComparer.Instance);
     private readonly HashSet<object> _reacted = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>The set the command running on this flow tracks into: its unit of work's, or, for a
@@ -272,7 +273,9 @@ public sealed class TrackedAggregates : IReadOnlyCollection<TrackedAggregate>
 
     /// <summary>Takes every event the kept aggregates raised and have not handed on, aggregate by
     /// aggregate in the order each was first kept, each one's oldest first. A second call answers
-    /// only what was raised since.</summary>
+    /// only what was raised since. Each event is answered once, however many kept instances carry
+    /// it: a later version of an immutable aggregate carries the events of the version it was
+    /// built from.</summary>
     public IReadOnlyList<IDomainEvent> DequeueEvents()
     {
         var events = new List<IDomainEvent>();
@@ -284,7 +287,7 @@ public sealed class TrackedAggregates : IReadOnlyCollection<TrackedAggregate>
                 // the original, so a second call does not answer the same events again.
                 var original = _instances[i];
                 var (raised, cleared) = original.DequeueEvents();
-                events.AddRange(raised);
+                events.AddRange(raised.Where(_handedOn.Add));
                 if (!ReferenceEquals(original, cleared)) _drained.Add(original);
                 _instances[i] = cleared;
             }

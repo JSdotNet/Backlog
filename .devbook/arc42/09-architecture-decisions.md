@@ -53,7 +53,7 @@ related: [".devbook/arc42/adr/guidelines/README.md", ".devbook/arc42/05-building
 | **[0012 — Agents in applications](adr/guidelines/0012-agents-in-applications.md)** | Nowhere yet: Backlog runs no agent (local ADR 0095 §1). |
 | **[0013 — Agent-ready repository](adr/guidelines/0013-agent-ready-repository.md)** | `AGENTS.md`, `.agents/` and `.mcp.json`. |
 | **[0014 — Generated C4 model](adr/guidelines/0014-generated-c4-model.md)** | `workspace.dsl` beside this chapter, and the generated files under `c4/`. |
-| **[0015 — Immutable domain layer](adr/guidelines/0015-immutable-domain-layer.md)** | Proposed upstream. One pilot aggregate, `Goal`, is planned. Local ADR 0079 holds the domain rules. |
+| **[0015 — Immutable domain layer](adr/guidelines/0015-immutable-domain-layer.md)** | Proposed upstream. One pilot aggregate, `Goal`, derives from the immutable base. Local ADR 0079 holds the domain rules. |
 
 ## Local system decisions
 

@@ -160,10 +160,10 @@ public sealed class McpStepUpTests
         using var client = harness.CreateClient();
         var goals = harness.Services.GetRequiredService<RootedSqliteGoalRepository>();
 
-        var goal = Assert.IsType<Ok<Goal>>(Goal.Create(Guid.NewGuid(), "Ship the journal", "Every write restorable", null).Value).Value;
-        await goals.SaveAsync(goal, TestContext.Current.CancellationToken);
+        var goal = Assert.IsType<Ok<Goal>>(Goal.Create(new GoalId(Guid.NewGuid()), "Ship the journal", "Every write restorable", null).Value).Value;
+        await goals.SaveAsync(goal, goal.Version, TestContext.Current.CancellationToken);
 
-        var body = await CallToolAsync(client, "delete_goal", [McpScopes.WorkAdmin], new { id = goal.Id });
+        var body = await CallToolAsync(client, "delete_goal", [McpScopes.WorkAdmin], new { id = goal.Id.Value });
 
         Assert.DoesNotContain("Windows Hello", body, StringComparison.Ordinal);
         Assert.DoesNotContain("goal_not_found", body, StringComparison.Ordinal);

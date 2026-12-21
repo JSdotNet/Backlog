@@ -8,10 +8,11 @@ using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Work.UnitTests.Goals;
 
-/// <summary>The goals kept in memory, as the SQLite row would keep them: saved whole and
-/// handed back as stored, in the person's order (<see cref="GoalOrder"/>). A goal saved
-/// without the moment it was set is keyed by when it was first saved, as the SQLite store
-/// keys it by its row's stamp.</summary>
+/// <summary>The goals kept in memory, as the SQLite row would keep them: saved whole over the
+/// version they were loaded at, and handed back as stored — without the events they raised, at
+/// the next version — in the person's order (<see cref="GoalOrder"/>). A goal saved without the
+/// moment it was set is keyed by when it was first saved, as the SQLite store keys it by its
+/// row's stamp.</summary>
 internal sealed class InMemoryGoalRepository : IGoalRepository
 {
     private readonly List<Goal> _all = [];
@@ -34,19 +35,24 @@ internal sealed class InMemoryGoalRepository : IGoalRepository
     /// the tests set with one.</summary>
     private static readonly DateTimeOffset FirstSaved = new(2100, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
-    public Task<Goal?> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
+    public Task<Goal?> GetAsync(GoalId id, CancellationToken cancellationToken = default) =>
         Task.FromResult(_all.FirstOrDefault(goal => goal.Id == id));
 
-    public Task SaveAsync(Goal goal, CancellationToken cancellationToken = default)
+    public Task<bool> SaveAsync(Goal goal, uint expectedVersion, CancellationToken cancellationToken = default)
     {
-        Saves++;
         var index = _all.FindIndex(existing => existing.Id == goal.Id);
-        if (index < 0) _all.Add(goal);
-        else _all[index] = goal;
-        return Task.CompletedTask;
+        var stored = index < 0 ? 0 : _all[index].Version;
+        // As the SQLite store: a goal not stored yet is written whatever version was expected.
+        if (index >= 0 && stored != expectedVersion) return Task.FromResult(false);
+
+        Saves++;
+        var kept = Goal.Restore(goal.Id, goal.Title, goal.Outcome, goal.DueDate, goal.Attachments, goal.CreatedAt, goal.Rank, index < 0 ? 0 : stored + 1);
+        if (index < 0) _all.Add(kept);
+        else _all[index] = kept;
+        return Task.FromResult(true);
     }
 
-    public Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    public Task DeleteAsync(GoalId id, CancellationToken cancellationToken = default)
     {
         Deletes++;
         _all.RemoveAll(existing => existing.Id == id);
@@ -99,8 +105,8 @@ internal static class MakeGoal
 
     public static Goal Named(string title = "Customers get paid faster", params GoalAttachment[] holds)
     {
-        var goal = Assert.IsType<Ok<Goal>>(Goal.Create(Guid.NewGuid(), title, null, Due).Value).Value;
-        foreach (var item in holds) goal.Attach(item);
+        var goal = Assert.IsType<Ok<Goal>>(Goal.Create(new GoalId(Guid.NewGuid()), title, null, Due).Value).Value;
+        foreach (var item in holds) goal = Assert.IsType<Ok<Goal>>(goal.Attach(item).Value).Value;
         return goal;
     }
 

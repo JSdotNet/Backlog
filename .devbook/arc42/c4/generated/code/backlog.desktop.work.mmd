@@ -3,19 +3,23 @@ classDiagram
     direction TB
     class Goal {
         <<aggregate root>>
+        +GoalId Id
         +string Title
         +string? Outcome
         +DateOnly? DueDate
-        +IReadOnlyList~GoalAttachment~ Attachments
+        +ImmutableArray~GoalAttachment~ Attachments
         +DateTimeOffset? CreatedAt
         +long? Rank
         +long OrderKey
-        +Rename(string? title) Result
-        +ChangeOutcome(string? outcome) Result
-        +ChangeDueDate(DateOnly? dueDate) Result
+        +Rename(string? title) Result~Goal~
+        +ChangeOutcome(string? outcome) Result~Goal~
+        +ChangeDueDate(DateOnly? dueDate) Result~Goal~
+        +Edit(string? title, string? outcome, DateOnly? dueDate) Result~Goal~
         +Holds(GoalAttachment item) bool
-        +Delete() Result
-        +Detach(GoalAttachment item) Result
+        +Delete() Result~Goal~
+        +Detach(GoalAttachment item) Result~Goal~
+        +Equals(Goal? other) bool
+        +GetHashCode() int
     }
     class Impediment {
         <<aggregate root>>
@@ -166,6 +170,12 @@ classDiagram
         +MarkPersisted() Result
         +RequireLoadedAt(DateTimeOffset? expected) Result
     }
+    class GoalId {
+        <<value object>>
+        +Guid Value
+        +CompareTo(GoalId other) int
+        +ToString() string
+    }
     class ImpedimentStateChange {
         <<value object>>
         +ImpedimentState State
@@ -289,6 +299,7 @@ classDiagram
         +string Value
         +ToString() string
     }
+    Goal "1" --> "1" GoalId : Id
     Impediment "1" --> "many" ImpedimentStateChange : History
     RoadmapPlan "1" *-- "many" RoadmapItem : Items
     RoadmapPlan "1" *-- "many" Milestone : Milestones

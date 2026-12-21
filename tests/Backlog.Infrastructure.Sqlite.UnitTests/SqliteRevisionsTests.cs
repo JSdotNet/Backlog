@@ -69,7 +69,7 @@ public sealed class SqliteRevisionsTests : IDisposable
         var impediments = new Backlog.Modules.Work.Adapters.Goals.Sqlite.SqliteImpedimentRepository(_temp.Path);
 
         var goal = Assert.IsType<Ok<Backlog.Modules.Work.Goals.Domain.Goal>>(
-            Backlog.Modules.Work.Goals.Domain.Goal.Create(Guid.NewGuid(), "Goal", null, null).Value).Value;
+            Backlog.Modules.Work.Goals.Domain.Goal.Create(new Backlog.Modules.Work.Goals.Domain.GoalId(Guid.NewGuid()), "Goal", null, null).Value).Value;
         var impediment = Assert.IsType<Ok<Backlog.Modules.Work.Goals.Domain.Impediment>>(
             Backlog.Modules.Work.Goals.Domain.Impediment.Raise(Guid.NewGuid(), "Impediment", new DateOnly(2026, 11, 25)).Value).Value;
 
@@ -77,7 +77,7 @@ public sealed class SqliteRevisionsTests : IDisposable
         using (ChangeContext.Enter(change))
         {
             await roadmap.SaveAsync(Backlog.Modules.Work.Plans.Domain.RoadmapPlan.Empty(), Token);
-            await goals.SaveAsync(goal, Token);
+            await goals.SaveAsync(goal, goal.Version, Token);
             await impediments.SaveAsync(impediment, Token);
             await goals.DeleteAsync(goal.Id, Token);
         }

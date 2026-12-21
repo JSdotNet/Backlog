@@ -42,13 +42,13 @@ public sealed class RootedSqliteGoalRepository(Func<string> currentRootDirectory
     public Task<IReadOnlyList<Goal>> ListAsync(CancellationToken cancellationToken = default) =>
         Current.ListAsync(cancellationToken);
 
-    public Task<Goal?> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
+    public Task<Goal?> GetAsync(GoalId id, CancellationToken cancellationToken = default) =>
         Current.GetAsync(id, cancellationToken);
 
-    public Task SaveAsync(Goal goal, CancellationToken cancellationToken = default) =>
-        Current.SaveAsync(goal, cancellationToken);
+    public Task<bool> SaveAsync(Goal goal, uint expectedVersion, CancellationToken cancellationToken = default) =>
+        Current.SaveAsync(goal, expectedVersion, cancellationToken);
 
-    public Task DeleteAsync(Guid id, CancellationToken cancellationToken = default) =>
+    public Task DeleteAsync(GoalId id, CancellationToken cancellationToken = default) =>
         Current.DeleteAsync(id, cancellationToken);
 
     public Task<IReadOnlyList<GoalReplicaCopyDto>> ReadAllAsync(CancellationToken cancellationToken = default) =>

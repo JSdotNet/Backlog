@@ -8,8 +8,9 @@ type: domain
 
 ```meta
 type: aggregate
-related: [.devbook/domain/work/domain.goal.invariants.md#goal, .devbook/domain/work/features.goals.md#setting-a-goal, .devbook/domain/work/features.goals.md#attaching-work-to-a-goal, .devbook/domain/work/domain.md#iteration]
+related: [.devbook/domain/work/domain.goal.invariants.md#goal, .devbook/domain/work/features.goals.md#setting-a-goal, .devbook/domain/work/features.goals.md#attaching-work-to-a-goal, .devbook/domain/work/domain.md#iteration, .devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md#10-immutable-aggregates-derive-from-immutableaggregateroottself-tid]
 aliases: [goal, goals]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalChangedTests.A_refused_change_raises_nothing_and_a_change_leaves_the_goal_it_was_made_on_as_it_was, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalChangedTests.A_save_over_a_version_another_write_moved_on_is_refused_and_writes_nothing, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Sqlite.SqliteGoalRepositoryTests.A_save_over_a_version_another_write_moved_on_is_refused_and_writes_nothing, unit:dotnet:Backlog.Modules.Work.Adapters.UnitTests.Goals.Sqlite.SqliteGoalRepositoryTests.A_goal_stored_before_rows_had_a_version_reads_at_version_0]
 ```
 
 Something a person is working towards, and when it should be reached. A goal holds:
@@ -29,6 +30,8 @@ The goal is the consistency boundary for its own attachments: [an item is attach
 [Deleting a goal](requirements.goals.md#requirement-deleting-a-goal-leaves-its-work-unchanged) removes it and its attachments, and frees the work it held.
 
 Every change a goal takes, its deletion included, raises [GoalChanged](domain.md#goalchanged).
+
+A goal never changes in place. Each change makes a new version of it and leaves the version it was made on as it was, and the change is saved over the version the goal was read at. Every write of the goal, a pulled copy and a deletion included, moves the stored version on, so a change made on a goal that another write moved on since, such as a copy pulled from another device, is refused (`work.goal.changed-since-read`) and saved nowhere. Taking an agent's change back restores the stored goal without moving its version. Two versions of one goal are the same goal; a reader that must tell them apart compares their versions (local [ADR 0079 §10](../../arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md#10-immutable-aggregates-derive-from-immutableaggregateroottself-tid)).
 
 ### Goal Attachment
 

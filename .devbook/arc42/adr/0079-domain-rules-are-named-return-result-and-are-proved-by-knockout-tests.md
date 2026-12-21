@@ -34,8 +34,10 @@ packages from nuget.org, switched in PR #2711, in place of the copy this reposit
 A **local** decision; bare ADR numbers are local. It applies inherited
 [ADR 0010](guidelines/0010-testing.md), which asks for a knockout proof of every named rule, and
 §10 ships the base type of inherited [ADR 0015](guidelines/0015-immutable-domain-layer.md).
-That one is still proposed upstream and binds only the pilot: plan step `r12-immutable-goal` makes
-`Goal` immutable, and every other class aggregate stays on `AggregateRoot<TId>`.
+That one is still proposed upstream and binds only the pilot: since plan step `r12-immutable-goal`,
+`Goal` derives from `ImmutableAggregateRoot<Goal, GoalId>`, and every other class aggregate stays on
+`AggregateRoot<TId>`. Upstream's rule that an immutable aggregate carries no persistence attribute
+has no analyzer yet: app-defaults adds it after `JSDOM008`, and `Goal` already carries none.
 
 ## Context
 
@@ -239,6 +241,12 @@ compares it field by field; `JSDOM008`, an error too, reports one that leaves ei
 any return type builds and throws away. The mutable `AggregateRoot<TId>` stays for aggregates not yet moved,
 such as `TaskItem`.
 
+`Goal` is the one immutable aggregate. Its identity is the `GoalId` record struct, its attachments
+an `ImmutableArray<GoalAttachment>`, and every behaviour returns `Result<Goal>`: the next version,
+with the `GoalChanged` it raised through `Raise`. `GoalChanges` saves that version over the
+`Version` it loaded, and the store refuses the save once another write moved the row on
+([ADR 0086 §12](0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#12-a-checkpoint-and-a-stale-save-is-refused)).
+
 ### 11. Value objects and command validation
 
 A value object carries no marker interface: it is a `record` with a `static Result<T> Create(...)`
@@ -340,6 +348,7 @@ form validates the form.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | Built: §10's first immutable aggregate, `Goal`, on `ImmutableAggregateRoot<Goal, GoalId>`; Status names the persistence-attribute rule app-defaults has still to add. No decision changes. | Plan `backlog-solution-refactor`, entry `r12-immutable-goal` (proposal R12). |
 | 2026-12-21 | §11: the handler pipeline's validation step runs the command validator, and a `RuleAdapter` on a command is proved by a `[ProofFact]` that validates the command. | Plan `backlog-solution-refactor`, entry `r23-handler-pipeline`. |
 | 2026-12-20 | Status cites inherited ADRs 0010 and 0015 and names the pilot, `Goal`. No decision changes. | Plan `backlog-solution-refactor`, entry `adr-architecture`, after the app defaults were imported again. |
 | 2026-12-19 | Amended in place: §1 and Consequences take the five packages from nuget.org by `PackageReference`, published from `JSdotNet/app-defaults`. `src/Libraries/JSdotNet.Domain/`, its `JSdotNet.Domain.slnx` and the `domain-library` CI job are gone, and `JSdotNet.*` is exempt from the 72-hour minimum publish age. | Entry `amend-adr-packages` of plan `backlog-uses-jsdotnet-packages`: the packages are published, and PR #2711 replaced the copy built here. The person decided the exemption on 2026-12-19: "Exclude my own packages from the 72 hour rule". |
