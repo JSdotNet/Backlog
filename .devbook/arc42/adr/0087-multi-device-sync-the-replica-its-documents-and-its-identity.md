@@ -408,7 +408,7 @@ of several devices behind one address.
 ```meta
 ```
 
-**The desktop and phone clients are hand-written over `Backlog.Modules.Sync.Abstractions`**, the
+**The desktop and phone clients are hand-written over `Backlog.Modules.Sync.Contracts`**, the
 assembly the service maps its routes from (`SyncRoutes`) and takes its request and response types
 from. A route or a type both sides use is declared once there and never repeated in a client.
 This is a deliberate difference from the **Clients** rule of inherited ADR 0007, which generates

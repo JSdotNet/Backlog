@@ -409,7 +409,7 @@ related: [.devbook/arc42/05-building-block-view.md]
 | Work | `ListTasks`, `GetTask`, `SetTaskDue`, `SetPlannedHours`, `TaskView`, `ITaskStore` and `ITaskChangeSignal` in `Backlog.Modules.Work.Contracts`: four use cases, their read record and the change signal (local ADR 0099 §2, local ADR 0085 §6) | The Calendar, through an adapter, for its Tasks layer |
 | Events | The events read contract: `IKnowledgeEventReader` in `Backlog.Modules.Events.Abstractions`, which answers the decided events and their key dates, under `.devbook/domain/events/domain.md#knowledge-event` (local ADR 0101) | The Calendar, through an adapter, for its Events layer |
 | Events | `IKnowledgeEventReplication` and `IEventAttachmentRequests` in `Backlog.Modules.Events.Abstractions`, under `.devbook/domain/events/domain.md#knowledge-event` and `.devbook/domain/events/domain.md#attachment-request` (local ADR 0101) | Sync, through `Backlog.Modules.Sync.Adapters` |
-| Sync | The replica protocol: the routes and DTOs in `Backlog.Modules.Sync.Abstractions` (`SyncRoutes`, `DataTransferObjects`), under `.devbook/domain/sync/domain.md#change-precedence` | Work, Sessions, Devbook, Inbox, Events |
+| Sync | The replica protocol: the routes and DTOs in `Backlog.Modules.Sync.Contracts` (`SyncRoutes`, `DataTransferObjects`), under `.devbook/domain/sync/domain.md#change-precedence` | Work, Sessions, Devbook, Inbox, Events |
 
 ## Strategic rules
 
