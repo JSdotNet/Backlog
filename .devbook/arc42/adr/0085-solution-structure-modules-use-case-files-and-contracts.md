@@ -73,9 +73,13 @@ Notification Hubs.
 | Subdomain | Contexts |
 | --- | --- |
 | Core | Capture, Inbox, Work, Brain, Devbook |
-| Supporting | Sessions, Insights, Repositories, Dev PCs, Events |
+| Supporting | Sessions, Insights, Repositories, Dev PCs, Events, Factory |
 | Generic | Sync, Notifications |
-| Not classified yet | Factory (ADR 0094 §22), which has a module and no `domain/` chapter |
+
+**Each module is named by one `context.md`.** Every folder under `src/Modules/` is named in the
+`code` of exactly one `context.md` under `.devbook/domain/` (the Calendar's is a composition's,
+§2), so each module has one chapter that documents its boundary, and the C4 component level
+draws it from that `code`.
 
 - **Work** holds tasks, plans and goals, with **Task**, **Plan**, **Goal** and **Impediment**
   as separate aggregates (ADR 0097 for the last two). A task owns its execution priority, a
@@ -390,6 +394,7 @@ architecture tests reference no project.
 
 | Rule | Held today by | Added or changed by |
 | --- | --- | --- |
+| §1: every folder under `src/Modules/` is named by exactly one context's `code` | `Every_module_folder_is_named_by_exactly_one_context` | — |
 | §5, §9: infrastructure references no module | `No_infrastructure_project_references_a_module_project` | — |
 | §9: nothing in infrastructure is named after a context | `No_infrastructure_project_folder_or_namespace_names_a_context` | — |
 | §9: the infrastructure graph has no cycle | `InfrastructureGraphTests` | — |
@@ -472,6 +477,7 @@ covered with no change. An exception carries a written reason.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | §1: Factory is a supporting context with its own `domain/` chapters, and every folder under `src/Modules/` is named by exactly one context's `code`: Brain, Calendar, Capture, Dev PCs, Insights, Repositories and Sessions gained theirs, and Devbook's names its whole module. §13 gains the test that holds it. | Plan `backlog-solution-refactor`, entry `r9-contexts-name-modules` (proposal R9). |
 | 2026-12-21 | §8: a change signal is raised by its module after the save, never by an adapter. `RootedSqliteTaskRepository`, `InboxTools`, the Brain's journal and Talk notes and `LocalDeliverySurfaceLifecycle` raise nothing now; Work's `SignalledTaskRepository`, the Inbox's `InboxOutsideWrites` and the Sessions module's `DeliveryRunWrites` do. §13 gains the test that holds it. | Plan `backlog-solution-refactor`, entry `r6-signals-in-module` (proposal R6). |
 | 2026-12-20 | §7 piloted: `IChangeTaskStatusSpec` in Work's `.Abstractions`, implemented by `ChangeTaskStatusCommand` of the new `Tasks/Features/ChangeStatus` slice, whose handler calls `task.ChangeStatus(command, today)`. `ITaskItems.ChangeStatusAsync` reaches it, and the MCP `transition` tool uses it (ADR 0093 §5). `TaskItem.SetStatus` is renamed `OverrideStatus`, the person's free edit. | Plan step `r5-status-through-aggregate`. |
 | 2026-12-20 | §6 carried out for registration: Goals registers every handler under each interface it implements and its façades take the interfaces; Plans' alias move, which the plan's alias store built itself, is registered too. `ModuleHandlerRegistrationTests` resolves every handler from its module's `Add*Module()` (§13), with Repositories' pull-request handlers as its exception. | Plan step `r3-handler-registration`. |

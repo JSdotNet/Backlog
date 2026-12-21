@@ -5,6 +5,7 @@ index: root
 type: context
 c4: [backlog.desktop.devPc]
 related: [.devbook/arc42/05-building-block-view.md#desktop-app]
+code: [src/Modules/DevPc]
 ```
 
 Dev PC Management supports multiple development PCs from a single interface:

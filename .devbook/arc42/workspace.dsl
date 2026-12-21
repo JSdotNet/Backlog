@@ -62,14 +62,6 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
 
         !element backlog.desktop {
             shell = component "Shell" "Hosts the panes and the settings screen, and decides which areas are offered." "Blazor"
-            capture = component "Capture" "Source monitors for YouTube channels, website feeds and import manifests, delivering into the inbox." "Class Library, Razor Class Library" "Core"
-            calendar = component "Calendar" "The Calendar view, which owns no data and draws the Tasks, Plans and Events layers on its days." "Class Library, Razor Class Library" "Composition"
-            brain = component "Brain" "The personal notes folder, read as a devbook beside the repositories." "Razor Class Library" "Core"
-            insights = component "Insights" "Personal insight for one person: productivity, sessions, hours worked, usage and cost, and drift, read across the other contexts." "Class Library, Razor Class Library" "Supporting"
-            devPc = component "Dev PC Management" "The tools installed on this PC and their configuration." "Razor Class Library" "Supporting"
-            sessions = component "Sessions" "The record of Claude and Copilot sessions on this PC." "Razor Class Library" "Supporting"
-            repositories = component "Repositories" "Pull-request state of the registered repositories: status, readiness verdict, stacks, merge commands and one cache." "Class Library" "Supporting"
-            factory = component "Factory" "Each repository's committed factory configuration, read and checked and edited through pull requests, its autonomy record, and the delivery sequencer's answers, gates, ship flow and merge queue (local ADR 0094 §22 to §27)." "Class Library, Razor Class Library"
             mcp = component "MCP Server" "The agents' channel, loopback only: one tool group per context's Abstractions, and the agent grants, scopes and change journal tools that are its own (local ADR 0085 §2)." "ASP.NET Core, Kestrel"
             components = component "UI Components" "The shared control library every screen renders through." "Razor Class Library"
             workers = component "Background Workers" "The sync loops, the daily backup, the devbook import and the MCP listener host." "Background services"

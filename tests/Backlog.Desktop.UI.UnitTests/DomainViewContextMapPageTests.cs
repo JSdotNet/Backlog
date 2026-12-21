@@ -241,9 +241,9 @@ public sealed class DomainViewContextMapPageTests : IDisposable
         var read = DomainViewContextMapPage.Read(view, catalog);
 
         Assert.Null(read.Problem);
-        // Five core and five supporting contexts, the two generic ones, and the Calendar
-        // composition (local ADR 0097 §12, local ADR 0085 §2).
-        Assert.Equal(13, read.Map.Contexts.Count);
+        // Five core and six supporting contexts, the two generic ones, and the Calendar
+        // composition (local ADR 0097 §12, local ADR 0085 §1 and §2).
+        Assert.Equal(14, read.Map.Contexts.Count);
         Assert.Contains(read.Map.Contexts, context => context.Slug == "brain");
         // Goals folded into Work (local ADR 0097 §12): no card is Goals'.
         Assert.DoesNotContain(read.Map.Contexts, context => context.Slug == "goals");
@@ -251,14 +251,14 @@ public sealed class DomainViewContextMapPageTests : IDisposable
         // Composition tag shows it as one, outside the parts of the product, and its
         // page states no subdomain type.
         Assert.True(read.Map.Contexts.Single(context => context.Slug == "calendar").IsComposition);
-        Assert.Equal(12, read.Map.PartCount);
+        Assert.Equal(13, read.Map.PartCount);
         var kinds = DomainViewContextPage.Kinds(view, catalog);
         Assert.False(kinds.ContainsKey("calendar"));
         Assert.True(kinds["work"].IsCore);
         // Capture, Inbox, Work, Brain and Devbook are the core contexts (local ADR 0097 §12).
         var parts = read.Map.Contexts.Where(context => !context.IsComposition).ToList();
         Assert.Equal(["brain", "capture", "devbook", "inbox", "work"], parts.Where(context => context.IsCore).Select(context => context.Slug!).Order(StringComparer.Ordinal));
-        Assert.Equal(5, parts.Count(context => context.Kind == "supporting"));
+        Assert.Equal(6, parts.Count(context => context.Kind == "supporting"));
         // Every card is a context folder: the change journal, a landscape row of the
         // retired context-map.md with no folder, is no element any context.md names.
         Assert.All(read.Map.Contexts, context => Assert.NotNull(context.Slug));

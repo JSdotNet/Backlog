@@ -14,6 +14,10 @@
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Calendar</RootNamespace>
+    <!-- The Calendar component's one-line description in the C4 workspace:
+         devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
+    <Description>The Calendar view, which owns no data and draws the Tasks, Plans and Events layers on its days.</Description>
+    <C4Tags>Composition</C4Tags>
   </PropertyGroup>
 
   <ItemGroup>

@@ -14,6 +14,10 @@
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Brain</RootNamespace>
+    <!-- The Brain component's one-line description in the C4 workspace:
+         devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
+    <Description>The personal notes folder, read as a devbook beside the repositories.</Description>
+    <C4Tags>Core</C4Tags>
   </PropertyGroup>
 
   <ItemGroup>

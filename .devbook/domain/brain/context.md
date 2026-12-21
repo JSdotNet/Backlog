@@ -5,6 +5,7 @@ index: root
 type: context
 c4: [backlog.desktop.brain]
 related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/arc42/05-building-block-view.md, .devbook/arc42/08-crosscutting-concepts.md]
+code: [src/Modules/Brain]
 ```
 
 The Brain is one person's own notes: one devbook-shaped folder per user, outside every repository (local ADR 0092 §1). It is also the scope of everything that person files against no repository (local ADR 0092 §9). Its notes are [Knowledge Notes](domain.md#knowledge-note), organized under [areas](domain.md#para-category), linked to [Work](../work/domain.task.md#task) by id and, one way, into a repository's devbook. The person and their agent own its structure, as a repository owns its devbook.

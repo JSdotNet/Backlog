@@ -20,6 +20,10 @@
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.DevPc</RootNamespace>
+    <!-- The Dev PC Management component's one-line description in the C4 workspace:
+         devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
+    <Description>The tools installed on this PC and their configuration.</Description>
+    <C4Tags>Supporting</C4Tags>
   </PropertyGroup>
 
   <ItemGroup>
