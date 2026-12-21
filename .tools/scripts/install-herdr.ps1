@@ -347,5 +347,5 @@ if (-not (Test-Path -Path $backlogLayout -PathType Leaf)) {
 Write-Host ''
 
 Write-Host 'herdr is ready.' -ForegroundColor Green
-Write-Host 'The backlog-herdr Claude plugin comes from .tools\scripts\install-or-update-my-ai-tools.ps1.'
+Write-Host 'The backlog-herdr Claude plugin comes from .tools\scripts\update-herdrplugins.ps1.'
 exit 0

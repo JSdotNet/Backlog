@@ -37,6 +37,19 @@ public sealed class ScriptStepTests : IDisposable
     }
 
     [Fact]
+    public async Task A_script_and_its_check_are_told_where_this_pcs_choices_are()
+    {
+        var processes = new RecordingProcesses(exitCode: 0, output: string.Empty);
+        var runner = Runner(processes, thisPcPath: _temp.Combine("this-pc.json"));
+
+        await runner.CheckAsync(new DevToolCommandSpec("powershell", ["-File", "update-herdrplugins.ps1", "-Check"]), Ct);
+        await runner.RunAsync(new SetupStepRecord("app:herdr-plugins", "Plugins", SetupStepGroup.Installs, [], "update-herdrplugins.ps1", "manual"), Ct);
+
+        Assert.Equal(2, processes.Launches.Count);
+        Assert.All(processes.Launches, launch => Assert.Equal(_temp.Combine("this-pc.json"), launch.Environment["DEVPCS_THIS_PC"]));
+    }
+
+    [Fact]
     public async Task A_check_whose_script_leaves_the_scripts_folder_does_not_run()
     {
         var processes = new RecordingProcesses(exitCode: 0, output: string.Empty);
@@ -142,8 +155,8 @@ public sealed class ScriptStepTests : IDisposable
         return path;
     }
 
-    private WindowsSetupStepRunner Runner(RecordingProcesses processes) =>
-        new(DevToolService.CatalogOnly(CatalogPath, new PcFolder("pc-1", "DEV-PC")), () => CatalogPath, new ElevatedStepRunner(_temp.Combine("elevated")), processes);
+    private WindowsSetupStepRunner Runner(RecordingProcesses processes, string? thisPcPath = null) =>
+        new(DevToolService.CatalogOnly(CatalogPath, new PcFolder("pc-1", "DEV-PC")), () => CatalogPath, new ElevatedStepRunner(_temp.Combine("elevated")), processes) { ThisPcPath = thisPcPath };
 
     private DevPcsToolService Service(bool aiToolsStepEnabled)
     {

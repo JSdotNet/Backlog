@@ -1210,37 +1210,128 @@
       "enabled": true
     },
     {
-      "id": "ai-tools",
-      "name": "AI plugins, MCP servers and command-line tools",
+      "id": "plugin-programs-closed",
+      "name": "Close the programs that lock plugin files",
       "provider": "command",
+      "group": "AI tools",
+      "script": "stop-pluginprocesses.ps1",
+      "guideHeading": "Close the programs that lock plugin files",
+      "detect": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-Command",
+          "-not (Get-Process | Where-Object { $_.Name -in 'claude', 'copilot' -or $_.Path -like ($env:USERPROFILE + '\\.dotnet\\tools\\*') })"
+        ],
+        "expect": "True"
+      },
+      "note": "Ends Claude Desktop, Claude Code, the Copilot CLI and running MCP servers without asking, so it has no check: a setup run includes it only when you tick it. Save your work in them first.",
+      "enabled": true
+    },
+    {
+      "id": "renamed-marketplaces",
+      "name": "Claude marketplaces under their present name",
+      "provider": "manual",
       "group": "AI tools",
       "needs": [
         "Anthropic.ClaudeCode",
-        "OpenJS.NodeJS.LTS",
-        "Microsoft.DotNet.SDK.10",
-        "GitHub.cli"
+        "Git.Git"
       ],
-      "script": "install-or-update-my-ai-tools.ps1",
+      "script": "update-renamedmarketplaces.ps1",
       "check": {
-        "command": "claude",
+        "command": "powershell",
         "args": [
-          "plugin",
-          "marketplace",
-          "list"
-        ],
-        "expect": "jsdotnet-backlog"
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "update-renamedmarketplaces.ps1",
+          "-Check"
+        ]
       },
-      "guideHeading": "Install the plugins and MCP servers",
-      "detect": {
-        "command": "claude",
+      "guideHeading": "Follow a renamed marketplace",
+      "note": "Replaces a marketplace registered under one of its previousNames, and installs its plugins again from the new name.",
+      "enabled": true
+    },
+    {
+      "id": "herdr-plugins",
+      "name": "Plugins in herdr's accounts",
+      "provider": "manual",
+      "group": "AI tools",
+      "needs": [
+        "Anthropic.ClaudeCode",
+        "Git.Git",
+        "renamed-marketplaces"
+      ],
+      "script": "update-herdrplugins.ps1",
+      "check": {
+        "command": "powershell",
         "args": [
-          "plugin",
-          "marketplace",
-          "list"
-        ],
-        "expect": "jsdotnet-backlog"
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "update-herdrplugins.ps1",
+          "-Check"
+        ]
       },
-      "note": "Runs the whole AI tools script as one step for now. herdr's folders are this PC's, so they are passed with -HerdrConfigDir and -HerdrAccounts, never written in this list.",
+      "guideHeading": "Install the plugins for herdr",
+      "note": "herdr's account folders are this PC's: name them in Dev PCs' Settings, never in this list. Without any there is nothing to do.",
+      "enabled": true
+    },
+    {
+      "id": "claude-permissions",
+      "name": "Claude's allow and deny rules",
+      "provider": "manual",
+      "group": "AI tools",
+      "needs": [
+        "Anthropic.ClaudeCode",
+        "Microsoft.PowerShell",
+        "herdr-plugins"
+      ],
+      "script": "merge-claudepermissions.ps1",
+      "check": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "merge-claudepermissions.ps1",
+          "-Check"
+        ]
+      },
+      "guideHeading": "Merge Claude's allow and deny rules",
+      "note": "Adds the claudePermissions of each installed plugin and never takes a rule out. It fails while a plugin that is on is not installed yet: a setup run does not install Claude's own plugins, so install that one from its row and try again.",
+      "enabled": true
+    },
+    {
+      "id": "project-plugin-duplicates",
+      "name": "No plugin installed a second time by a project",
+      "provider": "manual",
+      "group": "AI tools",
+      "needs": [
+        "Anthropic.ClaudeCode",
+        "herdr-plugins"
+      ],
+      "script": "remove-duplicateprojectplugins.ps1",
+      "check": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "remove-duplicateprojectplugins.ps1",
+          "-Check"
+        ]
+      },
+      "guideHeading": "Remove plugins a project installs twice",
+      "note": "Takes the plugin out of that project's .claude settings, so a project that keeps them in Git shows a change.",
       "enabled": true
     },
     {

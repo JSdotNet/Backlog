@@ -872,6 +872,88 @@ The system tools pane SHALL read herdr's account folders from this machine's own
 - **When** the reader checks the tools
 - **Then** a herdr row says this PC has no account folders set
 
+## Claude steps
+
+```meta
+type: requirements
+related: .devbook/domain/dev-pc-management/features.md#claude-steps
+```
+
+### Requirement: Claude's rules are added and none is taken out
+
+```meta
+type: requirement
+tests: integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.Setup.AiToolScriptTests.Rules_are_added_once_and_everything_else_in_the_settings_is_kept
+```
+
+The rules step SHALL add the allow and deny rules of each installed plugin that is on to Claude's settings, keeping every rule and setting already there.
+
+#### Scenario: Rules are added once and everything else in the settings is kept
+
+- **Given** settings with rules of the person's own and a plugin whose rules are partly there
+- **When** the step runs twice
+- **Then** the missing rules follow the person's own, once
+
+### Requirement: herdr's accounts hold the plugins that are on for herdr
+
+```meta
+type: requirement
+tests: integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.Setup.AiToolScriptTests.Each_herdr_account_gets_the_plugins_on_for_herdr_and_loses_those_that_are_off
+```
+
+The herdr step SHALL, in each account folder this machine names, install, update and switch on the plugins on for herdr, uninstall those that are off, and leave a plugin the list does not name.
+
+#### Scenario: Each herdr account gets the plugins on for herdr and loses those that are off
+
+- **Given** two herdr accounts, one with a plugin that is off for herdr and one of the person's own
+- **When** the step runs
+- **Then** both accounts hold the plugins on for herdr, the one that is off is gone and the person's own stays
+
+### Requirement: A renamed marketplace brings its plugins along
+
+```meta
+type: requirement
+tests: integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.Setup.AiToolScriptTests.A_run_that_failed_halfway_still_brings_the_plugins_over_the_next_time
+```
+
+The marketplace step SHALL replace a marketplace registered under one of its earlier names and install its plugins from the present name, on or off as they were, over as many runs as that takes.
+
+#### Scenario: A run that failed halfway still brings the plugins over the next time
+
+- **Given** a run that stopped after removing the earlier name
+- **When** the step runs again
+- **Then** the plugins are installed from the present name as they were, on or off
+
+### Requirement: Only a project's second install is removed
+
+```meta
+type: requirement
+tests: integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.Setup.AiToolScriptTests.A_second_install_in_a_project
+```
+
+The duplicates step SHALL uninstall a plugin from a project only when it is also installed and on for the person everywhere.
+
+#### Scenario: A second install in a project
+
+- **Given** a project with one plugin the person has everywhere and one they do not
+- **When** the step runs
+- **Then** the first is uninstalled from that project and the second stays
+
+### Requirement: Programs are closed only when the person ticks it
+
+```meta
+type: requirement
+tests: integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.Setup.AiToolScriptTests.Only_the_named_programs_and_those_of_the_tools_folder_are_closed
+```
+
+A setup run SHALL leave the step that closes programs out until the person ticks it, and the step SHALL close only Claude, Copilot and the programs in the .NET tools folder.
+
+#### Scenario: Only the named programs and those of the tools folder are closed
+
+- **Given** a named program, one in the tools folder and another program
+- **When** the step runs
+- **Then** the first two are closed and the other still runs
+
 ## Local tool enablement and updates
 
 ```meta

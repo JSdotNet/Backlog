@@ -341,27 +341,65 @@ desktop folder that sits directly under your user profile.
 
 ### Install the plugins and MCP servers
 
-```powershell
-.\scripts\install-or-update-my-ai-tools.ps1
-```
+In the Dev PCs app, open the tools and install or update each marketplace, plugin and MCP server
+the list has for Claude and Copilot. A setup run does not install these, and the app does not
+install the command-line tools under `cliTools` yet. The steps below do what those rows do not.
 
-It reads `ai-tools.json` beside the scripts folder and, for Copilot, Claude and herdr:
+`.\scripts\install-or-update-my-ai-tools.ps1` still does all of it at once, the command-line
+tools included. It is no longer a step, and stays only until the steps have been compared with it
+on a real PC.
 
-- adds the Claude marketplaces, following one that was renamed through its `previousNames`;
-- installs, updates, enables and removes the plugins, per host;
-- merges each plugin's Claude allow and deny rules into Claude's settings;
-- installs and registers the MCP servers;
-- installs the command-line tools under `cliTools`;
-- removes plugins a project installs a second time;
-- first closes the programs that lock the plugin files.
+### Close the programs that lock plugin files
 
-herdr's folders belong to this PC, so the list never names them. Pass them when you use herdr:
+A plugin cannot be renewed while a program uses its files. Save your work, then run:
 
 ```powershell
-.\scripts\install-or-update-my-ai-tools.ps1 -HerdrConfigDir <shared Claude folder> -HerdrAccounts <account folder>, <account folder>
+.\scripts\stop-pluginprocesses.ps1
 ```
 
-`-Target Claude`, `-Target Copilot` or `-Target Herdr` updates one host only.
+It ends Claude Desktop, Claude Code in every terminal, the Copilot CLI and the MCP servers that
+run as .NET tools. The terminal or session you start it from stays open.
+
+### Follow a renamed marketplace
+
+```powershell
+.\scripts\update-renamedmarketplaces.ps1
+```
+
+When Claude knows a marketplace under one of its `previousNames` in `ai-tools.json`, this replaces
+it with the present one and installs its plugins again from there.
+
+### Install the plugins for herdr
+
+First name herdr's account folders in the Dev PCs app, under `Settings`. They belong to this PC, so
+the list never names them. Then run:
+
+```powershell
+.\scripts\update-herdrplugins.ps1
+```
+
+It adds the marketplaces to each account, installs, updates and switches on the plugins that are on
+for herdr, and uninstalls those that are off. Run it again to update them later.
+
+### Merge Claude's allow and deny rules
+
+```powershell
+.\scripts\merge-claudepermissions.ps1
+```
+
+It adds the rules under `claudePermissions` to Claude's `settings.json`, for each plugin that is
+installed, and in each herdr account. It never takes a rule out. It needs PowerShell 7.
+
+When it fails, see [Claude's rules wait for a plugin](#claudes-rules-wait-for-a-plugin).
+
+### Remove plugins a project installs twice
+
+```powershell
+.\scripts\remove-duplicateprojectplugins.ps1
+```
+
+It uninstalls a plugin from a project when you already have it everywhere. That changes the
+project's `.claude/settings.json`, so check for a change to commit or undo in that project.
 
 ### Clone the Backlog repository
 
@@ -490,6 +528,11 @@ Run it with `-WhatIf` first.
 
 - Add Git for Windows' `usr\bin` folder, usually `C:\Program Files\Git\usr\bin`, to your user
   `Path`, open a new PowerShell window and run the script again.
+
+### Claude's rules wait for a plugin
+
+- The output names the plugin that is not installed. A setup run does not install Claude's own
+  plugins: install that one in the Dev PCs app's tools, then try the step again.
 
 ### Coreutils commands behave differently in PowerShell
 

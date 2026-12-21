@@ -15,7 +15,11 @@ internal sealed record DevToolProcessLaunch(
     string FileName,
     IReadOnlyList<string> Arguments,
     Encoding Encoding,
-    string? WorkingDirectory);
+    string? WorkingDirectory)
+{
+    /// <summary>What the command finds in its environment beside this process's own.</summary>
+    public IReadOnlyDictionary<string, string> Environment { get; init; } = new Dictionary<string, string>();
+}
 
 /// <summary>What one command printed and how it exited.</summary>
 internal sealed record DevToolProcessResult(int ExitCode, string Output, string Error);
@@ -64,6 +68,11 @@ internal sealed class DevToolProcessRunner : IDevToolProcessRunner
         foreach (var argument in launch.Arguments)
         {
             process.StartInfo.ArgumentList.Add(argument);
+        }
+
+        foreach (var (name, value) in launch.Environment)
+        {
+            process.StartInfo.Environment[name] = value;
         }
 
         // A CLI that is not on this machine throws Win32Exception here, and it is

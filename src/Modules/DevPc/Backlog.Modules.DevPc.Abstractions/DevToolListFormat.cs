@@ -116,7 +116,8 @@ public sealed record DevToolSetupStep(
 }
 
 /// <summary>Claude's permission rules a plugin row brings: the <c>allow</c> and <c>deny</c> lists
-/// of Claude's settings, in the list's order. Read and shown; merging them into Claude is later work.</summary>
+/// of Claude's settings, in the list's order. The app shows them; a script step adds them to Claude.</summary>
+/// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#claude-steps</remarks>
 public sealed record DevToolClaudePermissions(IReadOnlyList<string> Allow, IReadOnlyList<string> Deny)
 {
     /// <summary>The property a plugin row carries them under.</summary>

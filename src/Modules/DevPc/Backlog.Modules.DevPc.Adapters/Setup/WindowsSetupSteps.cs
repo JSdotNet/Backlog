@@ -34,6 +34,18 @@ public sealed class WindowsSetupStepRunner : ISetupStepRunner
         _processes = processes ?? throw new ArgumentNullException(nameof(processes));
     }
 
+    /// <summary>The environment variable a script reads this PC's choices file from.</summary>
+    public const string ThisPcVariable = "DEVPCS_THIS_PC";
+
+    /// <summary>This PC's choices file, which names the herdr account folders; a script and a check find it in
+    /// <see cref="ThisPcVariable"/>. Null leaves them their own default.</summary>
+    public string? ThisPcPath { get; init; }
+
+    private DevToolProcessLaunch Launch(string fileName, IReadOnlyList<string> arguments, Encoding encoding) =>
+        ThisPcPath is { } path
+            ? new DevToolProcessLaunch(fileName, arguments, encoding, null) { Environment = new Dictionary<string, string> { [ThisPcVariable] = path } }
+            : new DevToolProcessLaunch(fileName, arguments, encoding, null);
+
     public async Task<SetupStepOutcome> RunAsync(SetupStepRecord step, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(step);
@@ -54,7 +66,7 @@ public sealed class WindowsSetupStepRunner : ISetupStepRunner
 
         try
         {
-            var result = await _processes.RunAsync(new DevToolProcessLaunch(command.FileName, command.Arguments, Encoding.UTF8, null), ct).ConfigureAwait(false);
+            var result = await _processes.RunAsync(Launch(command.FileName, command.Arguments, Encoding.UTF8), ct).ConfigureAwait(false);
             var output = string.Join(Environment.NewLine, new[] { result.Output, result.Error }.Where(text => text.Length > 0)).Trim();
 
             return new SetupStepOutcome(SetupExitCodes.ToResult(result.ExitCode), SetupExitCodes.Describe(result.ExitCode), output);
@@ -98,7 +110,7 @@ public sealed class WindowsSetupStepRunner : ISetupStepRunner
 
         try
         {
-            var result = await _processes.RunAsync(new DevToolProcessLaunch(check.FileName, arguments, check.OutputEncoding, null), timeout.Token).ConfigureAwait(false);
+            var result = await _processes.RunAsync(Launch(check.FileName, arguments, check.OutputEncoding), timeout.Token).ConfigureAwait(false);
 
             return result.ExitCode == 0
                 && (string.IsNullOrEmpty(check.Expect) || result.Output.Contains(check.Expect, StringComparison.OrdinalIgnoreCase))

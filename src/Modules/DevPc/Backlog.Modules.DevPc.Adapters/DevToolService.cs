@@ -896,7 +896,7 @@ public sealed partial class DevToolService : IDevToolService
             installed,
             installedVersion,
             DevToolOutput.NoVersion,
-            enabled ? installed ? "Installed in herdr; this app does not install there yet" : "Not installed in herdr; this app does not install there yet" : "Disabled in config")
+            enabled ? installed ? "Installed in herdr" : "Not installed in herdr; a setup run installs there" : "Disabled in config")
         {
             Runnable = false
         };
