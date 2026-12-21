@@ -5,6 +5,7 @@ using System.Reflection.Metadata;
 using System.Reflection.Metadata.Ecma335;
 using System.Reflection.PortableExecutable;
 using System.Text.RegularExpressions;
+using System.Xml.Linq;
 
 namespace Backlog.ArchitectureTests;
 
@@ -79,6 +80,40 @@ public class ModuleBoundaryTests
             offenders.Count == 0,
             "Modules declare ports; infrastructure implements them, never the other way round: "
             + string.Join(", ", offenders));
+    }
+
+    /// <summary>
+    /// <c>Backlog.Modules.Sync</c> is the one domain two hosts share — the desktop and the phone
+    /// through Sync's contracts, the cloud host on Cosmos DB — so it never folds and references no
+    /// <c>Backlog.Infrastructure.*</c> project, nor compiles in one of their files: the client half's
+    /// technology stays in <c>Sync.Adapters</c> and the cloud's in <c>Sync.Api.Adapters</c> (local ADR
+    /// 0085 §11). The general rule above skips a folded module; this one holds Sync by name whatever
+    /// <see cref="Repository.FoldedModules"/> says.
+    /// </summary>
+    [Fact]
+    public void The_sync_module_references_no_infrastructure_project()
+    {
+        var sync = Repository.ProjectsUnder("src", "Modules", "Sync")
+            .Single(project => Path.GetFileNameWithoutExtension(project.Name) == "Backlog.Modules.Sync");
+
+        Assert.DoesNotContain("Sync", Repository.FoldedModules.Keys);
+
+        var references = Repository.ReferencedProjectNames(sync).ToList();
+        Assert.Contains("Backlog.SharedKernel", references);
+
+        var infrastructure = references
+            .Where(reference => reference.StartsWith("Backlog.Infrastructure.", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var linked = XDocument.Load(sync.FullName)
+            .Descendants("Compile")
+            .Select(compile => (string?)compile.Attribute("Include") ?? string.Empty)
+            .Where(include => include.Replace('/', '\\').Contains("\\Infrastructure\\", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        Assert.True(
+            infrastructure.Count == 0 && linked.Count == 0,
+            "Backlog.Modules.Sync is shared by the desktop's and the cloud's halves and sees no technology project: "
+            + string.Join(", ", infrastructure.Concat(linked)));
     }
 
     /// <summary>
