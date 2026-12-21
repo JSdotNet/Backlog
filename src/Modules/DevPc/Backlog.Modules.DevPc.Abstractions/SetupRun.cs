@@ -1,0 +1,261 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace Backlog.Modules.DevPc.Abstractions;
+
+/// <summary>Which of the Review screen's three groups a step of the setup run falls in.</summary>
+/// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#setup-run</remarks>
+public enum SetupStepGroup
+{
+    /// <summary>The app installs it without asking anyone.</summary>
+    Installs,
+
+    /// <summary>The app installs it in an elevated process of its own; Windows asks once.</summary>
+    Administrator,
+
+    /// <summary>The person does it; the app keeps it on the checklist.</summary>
+    ByHand
+}
+
+/// <summary>Where one step of a setup run stands.</summary>
+public enum SetupStepStatus
+{
+    /// <summary>Not run yet; it runs once every step it needs is done.</summary>
+    Waiting,
+
+    /// <summary>Running now.</summary>
+    Running,
+
+    /// <summary>Finished, nothing more to do.</summary>
+    Done,
+
+    /// <summary>Finished, and the PC has to restart before the steps that need it can run.</summary>
+    RestartNeeded,
+
+    /// <summary>Did not finish; only the steps that need it are held back.</summary>
+    Failed,
+
+    /// <summary>Not run, because a step it needs failed or waits for the person.</summary>
+    HeldBack
+}
+
+/// <summary>How one step ended, as the thing that ran it reports.</summary>
+public enum SetupStepResult
+{
+    Done,
+    Failed,
+    RestartNeeded
+}
+
+/// <summary>What running one step answered.</summary>
+/// <param name="Result">How it ended.</param>
+/// <param name="Message">One sentence on how it ended, for the run's table.</param>
+/// <param name="Output">What it printed; for an administrator step, the file it wrote, read back.</param>
+public sealed record SetupStepOutcome(SetupStepResult Result, string Message, string Output = "");
+
+/// <summary>One step of a setup run, kept in the saved run so a restart resumes it.</summary>
+/// <param name="Key">The list row's key, <c>app:&lt;id&gt;</c>.</param>
+/// <param name="Name">The row's name.</param>
+/// <param name="Group">Installs or Administrator; by-hand rows are on <see cref="SetupRunState.ByHand"/>.</param>
+/// <param name="Needs">The keys of the run's steps and by-hand rows this one waits for.</param>
+/// <param name="Script">The row's script, relative to the list's scripts folder; null for none.</param>
+/// <param name="Provider">The row's provider, as the list spells it.</param>
+public sealed record SetupStepRecord(
+    string Key,
+    string Name,
+    SetupStepGroup Group,
+    IReadOnlyList<string> Needs,
+    string? Script,
+    string Provider)
+{
+    /// <summary>Where the step stands.</summary>
+    public SetupStepStatus Status { get; init; } = SetupStepStatus.Waiting;
+
+    /// <summary>Why it stands there: the failure, the restart, or what holds it back; empty while waiting.</summary>
+    public string Message { get; init; } = string.Empty;
+
+    /// <summary>What the step printed, last run.</summary>
+    public string Output { get; init; } = string.Empty;
+
+    /// <summary>When it last started; null before it ran.</summary>
+    public DateTimeOffset? StartedAt { get; init; }
+
+    /// <summary>When it last finished; null while it has not.</summary>
+    public DateTimeOffset? FinishedAt { get; init; }
+
+    /// <summary>The key of the step that holds this one back: a failed or held-back step it needs, or its own
+    /// key when its needs go round in a circle; null when nothing holds it back.</summary>
+    public string? HeldBy { get; init; }
+
+    /// <summary>Whether the list says the PC restarts after this step.</summary>
+    public bool NeedsRestart { get; init; }
+
+    /// <summary>Whether it runs in an elevated process of its own.</summary>
+    public bool NeedsAdmin => Group is SetupStepGroup.Administrator;
+}
+
+/// <summary>A row the person does by hand, on the run's checklist.</summary>
+/// <param name="Key">The list row's key.</param>
+/// <param name="Name">The row's name.</param>
+/// <param name="Done">Whether the person said it is done, or the app found it done.</param>
+public sealed record SetupHandStep(string Key, string Name, bool Done);
+
+/// <summary>
+/// One setup run of this PC, saved after every step so it survives the app closing and the PC
+/// restarting. Only the latest run is kept.
+/// </summary>
+/// <param name="StartedAt">When the person started it.</param>
+/// <param name="Steps">The steps the app runs, in the order their needs give.</param>
+/// <param name="ByHand">The checklist of steps by hand the run found outstanding.</param>
+/// <param name="AlreadyDone">The names of rows the check found done before the run started.</param>
+/// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#setup-run</remarks>
+public sealed record SetupRunState(
+    DateTimeOffset StartedAt,
+    IReadOnlyList<SetupStepRecord> Steps,
+    IReadOnlyList<SetupHandStep> ByHand,
+    IReadOnlyList<string> AlreadyDone)
+{
+    /// <summary>When a step asked for a restart that has not happened yet; null when none waits.</summary>
+    public DateTimeOffset? RestartRequestedAt { get; init; }
+
+    /// <summary>Whether the person chose to go on without restarting; the steps that need the
+    /// restart still wait for it.</summary>
+    public bool RestartDeferred { get; init; }
+
+    /// <summary>Whether the person asked the run to stop after the step that is running.</summary>
+    public bool StopRequested { get; init; }
+
+    /// <summary>Whether no step is left to run: each is done, failed or held back.</summary>
+    public bool Finished { get; init; }
+
+    /// <summary>The step with <paramref name="key"/>, matched without regard to case; null when the run has none.</summary>
+    public SetupStepRecord? Find(string key) =>
+        Steps.FirstOrDefault(step => string.Equals(step.Key, key, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>Whether <paramref name="step"/> waits, however far down, for a step that asked for a restart.</summary>
+    public bool WaitsForRestart(SetupStepRecord step) => WaitsForRestart(step, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+
+    private bool WaitsForRestart(SetupStepRecord step, HashSet<string> seen)
+    {
+        if (!seen.Add(step.Key))
+        {
+            return false;
+        }
+
+        return step.Needs
+            .Select(Find)
+            .Any(other => other is { Status: SetupStepStatus.RestartNeeded }
+                || (other is { Status: SetupStepStatus.Waiting } && WaitsForRestart(other, seen)));
+    }
+}
+
+/// <summary>What the check of this PC found, before anything runs: the Review screen.</summary>
+/// <param name="WingetAvailable">Whether winget answered; without it the app installs nothing.</param>
+/// <param name="Steps">The steps the app would run, in the order their needs give.</param>
+/// <param name="ByHand">The outstanding steps by hand.</param>
+/// <param name="AlreadyDone">The names of the rows found done.</param>
+/// <param name="Message">What listing the PC said, for a list that could not be read.</param>
+public sealed record SetupReview(
+    bool WingetAvailable,
+    IReadOnlyList<SetupStepRecord> Steps,
+    IReadOnlyList<SetupHandStep> ByHand,
+    IReadOnlyList<string> AlreadyDone,
+    string Message)
+{
+    /// <summary>Where App Installer, which brings winget, is installed from.</summary>
+    public const string WingetDownload = "https://apps.microsoft.com/detail/9nblggh4nns1";
+}
+
+/// <summary>
+/// This PC's setup run, as the screens drive it: the check, the start, the run itself, the restart
+/// and what is left by hand. One run at a time; it saves its place after every step.
+/// </summary>
+/// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#setup-run</remarks>
+public interface ISetupRun
+{
+    /// <summary>The run as it stands; null before one was started.</summary>
+    SetupRunState? Current { get; }
+
+    /// <summary>Whether a step is running or about to.</summary>
+    bool IsRunning { get; }
+
+    /// <summary>Raised after every change of <see cref="Current"/> or <see cref="IsRunning"/>, on any thread.</summary>
+    event Action? Changed;
+
+    /// <summary>Checks winget, then this PC against the list, and groups what is left.</summary>
+    Task<SetupReview> ReviewAsync(CancellationToken ct = default);
+
+    /// <summary>Starts a run of <paramref name="review"/>'s steps, leaving out <paramref name="leftOut"/>, and
+    /// runs it in the background.</summary>
+    Task StartAsync(SetupReview review, IReadOnlyCollection<string> leftOut, CancellationToken ct = default);
+
+    /// <summary>Opens the saved run as <see cref="Current"/>: continues it after the restart it waited
+    /// for, or where the app closed or was stopped. True when that run is not finished.</summary>
+    Task<bool> ResumeAsync(CancellationToken ct = default);
+
+    /// <summary>Runs a failed step again, and the steps it held back.</summary>
+    Task RetryAsync(string key, CancellationToken ct = default);
+
+    /// <summary>Stops the run after the step that is running.</summary>
+    void RequestStop();
+
+    /// <summary>Arranges the start after sign-in and restarts the PC. False with nothing done when either
+    /// could not be arranged; the message says which.</summary>
+    Task<(bool Restarting, string Message)> RestartNowAsync(CancellationToken ct = default);
+
+    /// <summary>Goes on without restarting: the steps that need the restart wait for it.</summary>
+    Task RestartLaterAsync(CancellationToken ct = default);
+
+    /// <summary>Ticks or unticks a step by hand on the checklist, on the list's row too.</summary>
+    Task SetHandDoneAsync(string key, bool done, CancellationToken ct = default);
+
+    /// <summary>Forgets the saved run, so the next visit starts from the check.</summary>
+    Task DiscardAsync(CancellationToken ct = default);
+}
+
+/// <summary>Keeps this PC's setup run in the app's folder.</summary>
+public interface ISetupRunStore
+{
+    /// <summary>The saved run; null when there is none or it cannot be read.</summary>
+    SetupRunState? Load();
+
+    /// <summary>Saves <paramref name="state"/> in place of the one before it. False when the disk refused.</summary>
+    bool Save(SetupRunState state);
+
+    /// <summary>Forgets the saved run.</summary>
+    void Clear();
+}
+
+/// <summary>Runs one step of the setup run: the row's own install, or an elevated process for an
+/// administrator step.</summary>
+public interface ISetupStepRunner
+{
+    /// <summary>Runs <paramref name="step"/> and reports how it ended; never throws for a step that fails.</summary>
+    Task<SetupStepOutcome> RunAsync(SetupStepRecord step, CancellationToken ct = default);
+}
+
+/// <summary>What the setup run asks of Windows about restarting.</summary>
+public interface ISetupRestart
+{
+    /// <summary>When this PC last started, so a run saved before it knows the restart happened.</summary>
+    DateTimeOffset BootedAt { get; }
+
+    /// <summary>Has Windows start the app once at the next sign-in. False when that could not be arranged.</summary>
+    Task<bool> StartAfterSignInAsync(CancellationToken ct = default);
+
+    /// <summary>Withdraws <see cref="StartAfterSignInAsync"/>, once the run continued or was dropped.</summary>
+    Task CancelStartAfterSignInAsync(CancellationToken ct = default);
+
+    /// <summary>Restarts the PC. False when Windows refused.</summary>
+    Task<bool> RestartAsync(CancellationToken ct = default);
+}
+
+/// <summary>Whether winget is on this PC; the setup run checks it first.</summary>
+public interface IWingetCheck
+{
+    /// <summary>True when <c>winget</c> answers.</summary>
+    Task<bool> IsAvailableAsync(CancellationToken ct = default);
+}
