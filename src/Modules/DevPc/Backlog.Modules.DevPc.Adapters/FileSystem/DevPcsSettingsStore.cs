@@ -6,7 +6,7 @@ namespace Backlog.Modules.DevPc.Adapters.FileSystem;
 
 /// <summary>
 /// Answers <see cref="IDevPcsSettingsStore"/> from the Dev PCs app's settings file:
-/// <c>{ "list": { "source", "checkoutPath" }, "firstStartDone", "importOffered", "pane": … }</c>.
+/// <c>{ "list": { "source", "checkoutPath" }, "firstStartDone", "importOffered", "mcp": { "port" }, "pane": … }</c>.
 /// It owns every key but <c>pane</c>, which <see cref="ToolsViewPreferences"/> keeps in the same file.
 /// </summary>
 /// <remarks>Decision: local ADR 0103 §5.</remarks>
@@ -17,6 +17,8 @@ public sealed class DevPcsSettingsStore : IDevPcsSettingsStore
     private const string CheckoutPathName = "checkoutPath";
     private const string FirstStartDoneName = "firstStartDone";
     private const string ImportOfferedName = "importOffered";
+    private const string McpName = "mcp";
+    private const string PortName = "port";
 
     private static readonly JsonSerializerOptions WriteOptions = new() { WriteIndented = true };
 
@@ -46,7 +48,8 @@ public sealed class DevPcsSettingsStore : IDevPcsSettingsStore
                 : ToolListSource.GitHub,
             CheckoutPath = StringOf(list?[CheckoutPathName]) is { Length: > 0 } checkout ? checkout : null,
             FirstStartDone = BoolOf(root[FirstStartDoneName]),
-            ImportOffered = BoolOf(root[ImportOfferedName])
+            ImportOffered = BoolOf(root[ImportOfferedName]),
+            McpPort = PortOf((root[McpName] as JsonObject)?[PortName]) ?? DevPcsSettings.DefaultMcpPort
         };
     }
 
@@ -77,6 +80,19 @@ public sealed class DevPcsSettingsStore : IDevPcsSettingsStore
         root[ListName] = list;
         root[FirstStartDoneName] = settings.FirstStartDone;
         root[ImportOfferedName] = settings.ImportOffered;
+
+        // Left out while it is the default, so the file names a port only when someone chose one.
+        var mcp = root[McpName] as JsonObject;
+        if (settings.McpPort != DevPcsSettings.DefaultMcpPort)
+        {
+            if (mcp is null) root[McpName] = mcp = [];
+            mcp[PortName] = settings.McpPort;
+        }
+        else
+        {
+            mcp?.Remove(PortName);
+            if (mcp is { Count: 0 }) root.Remove(McpName);
+        }
 
         try
         {
@@ -125,6 +141,10 @@ public sealed class DevPcsSettingsStore : IDevPcsSettingsStore
 
     private static string? StringOf(JsonNode? node) =>
         node is JsonValue value && value.TryGetValue<string>(out var text) ? text : null;
+
+    /// <summary>A port a listener can bind, or null.</summary>
+    private static int? PortOf(JsonNode? node) =>
+        node is JsonValue value && value.TryGetValue<int>(out var port) && port is > 0 and <= 65535 ? port : null;
 
     private static bool BoolOf(JsonNode? node) =>
         node is JsonValue value && value.TryGetValue<bool>(out var flag) && flag;

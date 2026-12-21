@@ -1,6 +1,8 @@
 using Backlog.DevPcs.WebHarness.Components;
+using Backlog.DevPcs.WebHarness;
 using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.DevPc.Adapters;
+using Backlog.Modules.DevPc.Adapters.Mcp;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -36,7 +38,32 @@ builder.Services.AddSingleton<IDevPcsToolList>(sp => sp.GetRequiredService<DevPc
 builder.Services.AddSingleton(sp => sp.GetRequiredService<DevPcsComposition>().Import);
 builder.Services.AddSingleton(sp => sp.GetRequiredService<DevPcsComposition>().Preferences);
 
+// The same MCP server the app serves (local ADR 0103 §6), mapped on this harness's own port with
+// the same Origin check and no bearer token, as Backlog's harness serves its own. Settings'
+// registration writes a .claude.json of the harness's own, beside its folder, never the person's.
+builder.Services.AddDevPcsMcpServer().WithHttpTransport();
+builder.Services.AddSingleton<IDevPcsMcpServer, HarnessMcpServer>();
+builder.Services.AddSingleton<IDevPcsClaudeRegistration>(sp => new DevPcsClaudeRegistration(
+    folders,
+    Path.Combine(folders.Root, "claude", ".claude.json"),
+    () => sp.GetRequiredService<IDevPcsMcpServer>().Address ?? DevPcsMcpServerRegistration.EndpointUri(DevPcsSettings.DefaultMcpPort)));
+
 var app = builder.Build();
+
+// Before MapMcp, so no tool runs for a request from a page on another origin.
+// The endpoint alone: the screens' own requests carry the origin they were opened on.
+app.UseWhen(
+    context => context.Request.Path.StartsWithSegments(DevPcsMcpServerRegistration.EndpointPath),
+    branch => branch.Use(async (context, next) =>
+    {
+        if (DevPcsMcpGuard.Check([.. context.Request.Headers.Origin], [], token: null) is not DevPcsMcpVerdict.Allowed)
+        {
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+
+        await next(context);
+    }));
 
 if (!app.Environment.IsDevelopment())
 {
@@ -48,5 +75,7 @@ app.UseAntiforgery();
 
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
+
+app.MapMcp(DevPcsMcpServerRegistration.EndpointPath);
 
 app.Run();

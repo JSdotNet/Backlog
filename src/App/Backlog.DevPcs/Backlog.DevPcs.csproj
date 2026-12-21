@@ -53,9 +53,18 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" />
-    <!-- The mobile head's reason applies here too: this head has no ASP.NET Core framework
-         reference, so the Debug logging provider is a package. -->
-    <PackageReference Include="Microsoft.Extensions.Logging.Debug" />
+    <!-- Dev PCs' own MCP listener (local ADR 0103 §6), hosted in this process as Backlog's is
+         (local ADR 0012 §2): the SDK's ASP.NET Core half, which carries the framework reference
+         below. This head is a Windows-only WinExe nothing references, so the reference stops
+         here. The framework supplies Microsoft.Extensions.Logging.Debug, so it is no package. -->
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+    <!-- The implicit reference the framework brings, replaced as Backlog.Desktop replaces it;
+         why the version is pinned is at its PackageVersion in Directory.Packages.props. -->
+    <PackageReference Include="Microsoft.AspNetCore.App.Internal.Assets" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 
   <ItemGroup>

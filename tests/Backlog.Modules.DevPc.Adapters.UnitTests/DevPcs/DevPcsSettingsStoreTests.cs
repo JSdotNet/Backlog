@@ -55,6 +55,23 @@ public sealed class DevPcsSettingsStoreTests : IDisposable
         Assert.True(new DevPcsSettingsStore(Folders.SettingsPath).Load().FirstStartDone);
     }
 
+    /// <summary>Dev PCs' MCP server has a port of its own (local ADR 0103 §6), written only when one was chosen.</summary>
+    [Fact]
+    public void The_mcp_port_is_its_own_and_written_only_when_chosen()
+    {
+        var store = new DevPcsSettingsStore(Folders.SettingsPath);
+
+        store.Save(new DevPcsSettings { FirstStartDone = true });
+        var unchosen = JsonNode.Parse(File.ReadAllText(Folders.SettingsPath))?["mcp"]?["port"];
+
+        store.Save(new DevPcsSettings { McpPort = 6123 });
+
+        Assert.Equal(DevPcsSettings.DefaultMcpPort, new DevPcsSettings().McpPort);
+        Assert.NotEqual(5757, DevPcsSettings.DefaultMcpPort);
+        Assert.Null(unchosen);
+        Assert.Equal(6123, new DevPcsSettingsStore(Folders.SettingsPath).Load().McpPort);
+    }
+
     [Fact]
     public void A_file_that_is_not_json_is_left_as_it_is()
     {
