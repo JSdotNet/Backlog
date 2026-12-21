@@ -346,7 +346,7 @@ public sealed class HomeInboxWiringTests
         Assert.Equal(1, inbox.QueueHealth.Unprocessed);
         var focusCalls = harness.Context.JSInterop.Invocations["backlogFocus"].Count;
 
-        var tools = new InboxTools(harness.Inbox, harness.Context.Services.GetRequiredService<IInboxChangeSignal>());
+        var tools = new InboxTools(harness.Inbox, new InboxOutsideWrites(harness.Inbox, harness.Context.Services.GetRequiredService<IInboxChangeSignal>()));
 
         // Off the renderer's thread, as a request to the MCP endpoint is.
         var captured = await Task.Run(() => tools.CaptureAsync("Remind me to call the plumber"));

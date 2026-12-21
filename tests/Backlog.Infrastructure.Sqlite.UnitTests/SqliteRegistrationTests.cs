@@ -7,6 +7,7 @@ using Backlog.Modules.Inbox;
 using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Tasks;
+using Backlog.Modules.Work.Tasks.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Notifications.Adapters.Sqlite;
 
@@ -32,7 +33,9 @@ public sealed class SqliteRegistrationTests
 
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
-        Assert.IsType<RootedSqliteTaskRepository>(provider.GetRequiredService<ITaskRepository>());
+        // The module's signalled repository over the SQLite store: the adapter stores, the module announces.
+        var signalled = Assert.IsType<SignalledTaskRepository>(provider.GetRequiredService<ITaskRepository>());
+        Assert.IsType<RootedSqliteTaskRepository>(signalled.Store);
     }
 
     [Fact]

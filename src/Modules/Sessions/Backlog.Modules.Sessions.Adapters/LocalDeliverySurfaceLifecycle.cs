@@ -96,12 +96,14 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
     private readonly ISessionRepositoryResolver? _repositories;
     private readonly Func<ISessionPullRequestStates?>? _pullRequests;
     private readonly TimeProvider _clock;
-    private readonly IDeliveryRunChangeSignal? _changes;
+    private readonly DeliveryRunWrites _writes;
+    private readonly Func<IDeliveryRunSequencer?>? _sequencer;
 
     /// <summary>What a host composes: the dashboards' folders, this device's identity, and
     /// each optional collaborator — the window, the chapter verdict store, Notifications,
-    /// the clone resolver, pull request states and the Sessions pane's change signal — null
-    /// where the host composed none. The clock is the system's unless a test passes one.</summary>
+    /// the clone resolver, pull request states, the Sessions pane's change signal and the
+    /// sequencer that holds a gate for a project manager — null where the host composed none.
+    /// The clock is the system's unless a test passes one.</summary>
     internal LocalDeliverySurfaceLifecycle(
         IDeviceIdentitySource identity,
         ISessionsSurfaceActivator? shell = null,
@@ -111,7 +113,8 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         ISessionRepositoryResolver? repositories = null,
         Func<ISessionPullRequestStates?>? pullRequests = null,
         TimeProvider? clock = null,
-        IDeliveryRunChangeSignal? changes = null)
+        IDeliveryRunChangeSignal? changes = null,
+        Func<IDeliveryRunSequencer?>? sequencer = null)
         : this(
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude"),
             IdOf(identity),
@@ -123,7 +126,8 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
             repositories,
             pullRequests,
             clock,
-            changes)
+            changes,
+            sequencer)
     {
     }
 
@@ -140,7 +144,8 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         ISessionRepositoryResolver? repositories = null,
         Func<ISessionPullRequestStates?>? pullRequests = null,
         TimeProvider? clock = null,
-        IDeliveryRunChangeSignal? changes = null)
+        IDeliveryRunChangeSignal? changes = null,
+        Func<IDeliveryRunSequencer?>? sequencer = null)
     {
         _store = new DeliveryRunStore(home);
         _reader = new DeliveryRunReader(home, environmentId, environment);
@@ -151,12 +156,13 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         _repositories = repositories;
         _pullRequests = pullRequests;
         _clock = clock ?? TimeProvider.System;
-        _changes = changes;
+        _writes = new DeliveryRunWrites(_store, changes);
+        _sequencer = sequencer;
     }
 
     /// <summary>The signal this lifecycle raises, so the registration can be shown to hand
     /// it the one every window listens on.</summary>
-    internal IDeliveryRunChangeSignal? Changes => _changes;
+    internal IDeliveryRunChangeSignal? Changes => _writes.Changes;
 
     private static string IdOf(IDeviceIdentitySource identity)
     {
@@ -471,6 +477,10 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
             return unknown;
         }
 
+        // Read before the run's gate: the sequencer takes a lock of its own, and holds it while
+        // it writes a decision onto this run.
+        var heldUntil = await ProjectManagerHoldAsync(worktree, runId, stageIndex, status, cancellationToken).ConfigureAwait(false);
+
         using var held = await HoldAsync(worktree, runId, cancellationToken).ConfigureAwait(false);
         var run = await RequiredAsync(worktree, runId, cancellationToken).ConfigureAwait(false);
         var stages = run["stages"] as JsonArray ?? [];
@@ -561,18 +571,52 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
         // a different pass rather than an amendment to the first.
         if (execution is not null) stage["execution"] = execution.DeepClone();
 
-        // The gate asks the person in a notification on its first report with a handoff,
-        // or closes the question once the gate moved on at the desktop — recorded on the
-        // run in the same write. What this call passes, not what the stage holds: an
-        // earlier attempt's links and output are still on it.
+        // The gate asks the person in a notification on its first report with a handoff —
+        // unless the sequencer holds it for the project manager — or closes the question once
+        // the gate moved on at the desktop, recorded on the run in the same write. What this
+        // call passes, not what the stage holds: an earlier attempt's links and output are
+        // still on it.
         await ValidationQuestions.OnStageAsync(
-            run, Text(stage, "name") ?? string.Empty, previousStatus, status, output, links, worktree, runId, _notifications, _logger, _repositories, _pullRequests, _clock, cancellationToken).ConfigureAwait(false);
+            run, Text(stage, "name") ?? string.Empty, previousStatus, status, output, links, worktree, runId, _notifications, _logger, _repositories, _pullRequests, _clock, heldUntil, cancellationToken).ConfigureAwait(false);
 
         WritePhaseDoneCounts(run);
 
         await SaveAsync(worktree, runId, run, cancellationToken).ConfigureAwait(false);
 
         return new DeliveryStageUpdated(runId, stageIndex, status, doneCount, SessionTitle(run));
+    }
+
+    public async Task<bool> AskHeldValidationAsync(string worktree, string runId, CancellationToken cancellationToken = default)
+    {
+        using var held = await HoldAsync(worktree, runId, cancellationToken).ConfigureAwait(false);
+
+        if (await _store.ReadAsync(worktree, runId, cancellationToken).ConfigureAwait(false) is not { } run) return true;
+
+        var before = run.ToJsonString();
+        var settled = await ValidationQuestions.AskHeldAsync(run, worktree, runId, _notifications, _logger, _repositories, _pullRequests, _clock, cancellationToken).ConfigureAwait(false);
+
+        if (!string.Equals(before, run.ToJsonString(), StringComparison.Ordinal))
+        {
+            await SaveAsync(worktree, runId, run, cancellationToken).ConfigureAwait(false);
+        }
+
+        return settled;
+    }
+
+    /// <summary>
+    /// Until when the sequencer holds the gate a report moves into progress for the repository's
+    /// project manager (local ADR 0094 §17), or null: no sequencer, another stage or status, or a
+    /// hold that cannot be read — which asks the person as before.
+    /// </summary>
+    private async Task<DateTimeOffset?> ProjectManagerHoldAsync(string worktree, string runId, int stageIndex, string status, CancellationToken cancellationToken)
+    {
+        if (!string.Equals(status, DeliveryStageStatuses.InProgress, StringComparison.Ordinal) || _sequencer?.Invoke() is not { } sequencer) return null;
+
+        var run = await _store.ReadAsync(worktree, runId, cancellationToken).ConfigureAwait(false);
+        var stage = run?["stages"] is JsonArray stages && stageIndex >= 0 && stageIndex < stages.Count ? stages[stageIndex] as JsonObject : null;
+        if (stage is null || !DeliveryRunStageResolution.IsGate(Text(stage, "name"))) return null;
+
+        return await ValidationQuestions.HoldOfAsync(sequencer, worktree, runId, _logger, cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<Result> FinishRunAsync(
@@ -838,18 +882,13 @@ internal sealed class LocalDeliverySurfaceLifecycle : IDeliverySurfaceLifecycle
     }
 
     /// <summary>
-    /// The one way this class writes a run file, so every write raises the change signal
-    /// and nothing else does: a read, or a call refused before it wrote, has nothing for
-    /// an open pane to re-read. Raised once the write has landed — a listener that
-    /// re-reads at once finds the new file — and still under the run's gate where the
-    /// caller holds it, which costs nothing: a listener only queues its re-read.
+    /// The one way this class writes a run file: through the module's
+    /// <see cref="DeliveryRunWrites"/>, which raises the change signal once the write has
+    /// landed, so every write is announced and nothing else is. Still under the run's gate
+    /// where the caller holds it, which costs nothing: a listener only queues its re-read.
     /// </summary>
-    private async Task WriteAsync(string worktree, string runId, JsonObject run, CancellationToken cancellationToken)
-    {
-        await _store.WriteAsync(worktree, runId, run, cancellationToken).ConfigureAwait(false);
-
-        _changes?.Raise();
-    }
+    private Task WriteAsync(string worktree, string runId, JsonObject run, CancellationToken cancellationToken) =>
+        _writes.WriteAsync(worktree, runId, run, cancellationToken);
 
     /// <summary>A stage as the run begins: named, pending, and nothing claimed about
     /// it yet.</summary>

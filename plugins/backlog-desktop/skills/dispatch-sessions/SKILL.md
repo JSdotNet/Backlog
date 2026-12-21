@@ -38,6 +38,6 @@ You dispatch and deliver: each start is a click in the app or a bot's red pull r
    - `title`, <60 chars: the entry's `read_item` title, the plan's `+tag`, or a `ship` request's `<ship.block> <repository>#<ship.pullRequest>` (local ADR 0094 §2).
    - Failed → `released`. Started → `mark_session_request` `started` with its id (**Report id**), even past the lease; then step 6 for the next, none left → step 8.
    - Only a turn the person typed starts: on any other, claim nothing and card each request with `initiation: own_initiative`, keeping its `proposal_id`, per `resources/cards.md`.
-8. **Mend** (ADR 0094 §6): write Claude Desktop's `list_sessions` (`include_archived`, `limit: 100`) rows' `title`, `prNumber`, `isArchived` to a scratch JSON file; per `mend` folder `node assets/red-bot-prs.mjs <folder> --sessions <file>`.
+8. **Mend** (ADR 0094 §6): write Claude Desktop's `list_sessions` (`include_archived`, `limit: 100`) rows' `title`, `prNumber`, `isArchived`, `cwd` to a scratch JSON file; per `mend` folder `node assets/red-bot-prs.mjs <folder> --sessions <file>`.
    - Each line with a `brief`: step 6, then `start_session` as step 7 (or its card), `cwd` the folder, `prompt` and `title` its `brief` and `title` verbatim, `background` "Started by dispatch-sessions to mend <repo>#<number>."
 9. **Pace.** End the turn, a quiet one reported per `backlog-tools/resources/standing-session.md#report`. `/loop` is only the fallback: 300 s if a limit held the queue, else 1800 s.

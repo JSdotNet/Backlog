@@ -15,7 +15,7 @@ public static class WorkMcpTools
 {
     /// <summary>The notice every backlog write raises.</summary>
     public const string TaskChanges =
-        "ITaskChangeSignal, raised by the task repository on every write: the Tasks pane, the Roadmap band, the Goals view, and their pop-outs";
+        "ITaskChangeSignal, raised by the Work module after every task write: the Tasks pane, the Roadmap band, the Goals view, and their pop-outs";
 
     /// <summary>The backlog and import-plan tools. Always listed: the backlog is not
     /// switchable.</summary>

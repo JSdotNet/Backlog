@@ -54,7 +54,7 @@ public sealed class SessionsPaneAgentsTests
     [InlineData("repository")]
     [InlineData("purpose")]
     [InlineData("plan")]
-    public void The_agents_section_leads_under_every_grouping(string grouping)
+    public async Task The_agents_section_leads_under_every_grouping(string grouping)
     {
         using var context = new Harness(
             Session("task-1", "Fix the importer", lastActivity: Noon.AddMinutes(-1)),
@@ -63,7 +63,7 @@ public sealed class SessionsPaneAgentsTests
         var pane = context.Render();
         pane.WaitForElement("[data-testid='sessions-row']");
 
-        pane.Find("[data-testid='sessions-grouping-filter'] select").Change(grouping);
+        await pane.ChangeAsync("[data-testid='sessions-grouping-filter'] select", grouping);
 
         pane.WaitForAssertion(() =>
         {
@@ -265,7 +265,7 @@ public sealed class SessionsPaneAgentsTests
     // --- The Purpose filter ----------------------------------------------------
 
     [Fact]
-    public void The_purpose_filter_offers_Agent_with_its_tally_and_narrows_to_the_loops()
+    public async Task The_purpose_filter_offers_Agent_with_its_tally_and_narrows_to_the_loops()
     {
         using var context = new Harness(
             Session("task-1", "Fix the importer", lastActivity: Noon.AddMinutes(-1)),
@@ -285,7 +285,7 @@ public sealed class SessionsPaneAgentsTests
             Assert.Equal(["sessions-purpose-all", "sessions-purpose-agent"], options.Take(2));
         });
 
-        pane.Find("[data-testid='sessions-purpose-agent']").Click();
+        await pane.ClickAsync("[data-testid='sessions-purpose-agent']");
 
         pane.WaitForAssertion(() =>
             Assert.Equal(
@@ -583,12 +583,10 @@ public sealed class SessionsPaneAgentsTests
         pane.WaitForElement("[data-testid='sessions-loop-digest-empty']");
     }
 
-    /// <summary>Clicks the digest's <c>previous</c> or <c>next</c> day button.</summary>
-    /// <remarks>Found and clicked in one turn of the renderer's dispatcher: each redraw gives the
-    /// button a new handler id, so a background redraw between the two makes the click an
-    /// unknown one.</remarks>
+    /// <summary>Clicks the digest's <c>previous</c> or <c>next</c> day button, through
+    /// <see cref="RaceSafeTestHelpers"/>: the task ends once the step is handled and drawn.</summary>
     private static Task StepDigestAsync(IRenderedComponent<SessionsPane> pane, string direction) =>
-        pane.InvokeAsync(() => pane.Find($"[data-testid='sessions-loop-digest-{direction}']").ClickAsync(new()));
+        pane.ClickAsync($"[data-testid='sessions-loop-digest-{direction}']");
 
     /// <summary>A digest held in memory, read by instant and repository; a read waits on <see cref="Held"/>.</summary>
     private sealed class ListedDigest : IProjectManagerDigest
@@ -724,7 +722,7 @@ public sealed class SessionsPaneAgentsTests
 
         Assert.True(pane.Find("[data-testid='sessions-loop-resume']").HasAttribute("disabled"));
 
-        pane.Find("[data-testid='sessions-loop-pause']").Click();
+        await pane.ClickAsync("[data-testid='sessions-loop-pause']");
 
         pane.WaitForAssertion(() =>
         {
@@ -736,7 +734,7 @@ public sealed class SessionsPaneAgentsTests
 
         Assert.Equal(LoopCommand.Pause, (await context.Register.GetAsync(DispatcherId, TestContext.Current.CancellationToken))!.Command);
 
-        pane.Find("[data-testid='sessions-loop-resume']").Click();
+        await pane.ClickAsync("[data-testid='sessions-loop-resume']");
 
         pane.WaitForAssertion(() => Assert.Equal("Resume asked", pane.Find("[data-testid='sessions-loop-asked']").TextContent.Trim().Split(" · ")[0]));
         Assert.Equal(LoopCommand.Resume, (await context.Register.GetAsync(DispatcherId, TestContext.Current.CancellationToken))!.Command);
@@ -751,11 +749,12 @@ public sealed class SessionsPaneAgentsTests
         var pane = context.Render();
         pane.WaitForElement("[data-testid='sessions-loop-stop']");
 
-        pane.Find("[data-testid='sessions-loop-stop']").Click();
+        await pane.ClickAsync("[data-testid='sessions-loop-stop']");
 
         Assert.Equal(LoopCommand.None, (await context.Register.GetAsync(DispatcherId, TestContext.Current.CancellationToken))!.Command);
 
-        pane.WaitForElement("[data-testid='sessions-loop-stop-confirm']").Click();
+        pane.WaitForElement("[data-testid='sessions-loop-stop-confirm']");
+        await pane.ClickAsync("[data-testid='sessions-loop-stop-confirm']");
 
         pane.WaitForAssertion(() =>
         {
@@ -793,7 +792,7 @@ public sealed class SessionsPaneAgentsTests
             Assert.Null(link.Closest("[data-testid='sessions-scheduled-fold']"));
         });
 
-        pane.Find("[data-testid='sessions-scheduled-open-schedules']").Click();
+        await pane.ClickAsync("[data-testid='sessions-scheduled-open-schedules']");
 
         pane.WaitForAssertion(() =>
         {
@@ -867,8 +866,9 @@ public sealed class SessionsPaneAgentsTests
         });
 
         // When the person presses Cancel requests and confirms
-        pane.Find("[data-testid='sessions-loop-cancel-requests']").Click();
-        pane.WaitForElement("[data-testid='sessions-loop-cancel-confirm']").Click();
+        await pane.ClickAsync("[data-testid='sessions-loop-cancel-requests']");
+        pane.WaitForElement("[data-testid='sessions-loop-cancel-confirm']");
+        await pane.ClickAsync("[data-testid='sessions-loop-cancel-confirm']");
 
         // Then both requests read Cancelled
         pane.WaitForAssertion(() => Assert.Equal(
@@ -895,7 +895,7 @@ public sealed class SessionsPaneAgentsTests
         });
 
         // When the person presses Cancel requests and has not confirmed
-        pane.Find("[data-testid='sessions-loop-cancel-requests']").Click();
+        await pane.ClickAsync("[data-testid='sessions-loop-cancel-requests']");
         pane.WaitForElement("[data-testid='sessions-loop-cancel-confirm']");
 
         // Then the request still reads Requested
@@ -913,8 +913,10 @@ public sealed class SessionsPaneAgentsTests
         var pane = context.Render(view: "all");
 
         // When the person presses Cancel requests and confirms
-        pane.WaitForElement("[data-testid='sessions-loop-cancel-requests']").Click();
-        pane.WaitForElement("[data-testid='sessions-loop-cancel-confirm']").Click();
+        pane.WaitForElement("[data-testid='sessions-loop-cancel-requests']");
+        await pane.ClickAsync("[data-testid='sessions-loop-cancel-requests']");
+        pane.WaitForElement("[data-testid='sessions-loop-cancel-confirm']");
+        await pane.ClickAsync("[data-testid='sessions-loop-cancel-confirm']");
 
         // Then the waiting request reads Cancelled, the Started one is left as it was,
         // and the loop's list keeps only the Started one
@@ -935,8 +937,10 @@ public sealed class SessionsPaneAgentsTests
         var request = context.Requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon.AddMinutes(-10)));
 
         var pane = context.Render(view: "all");
-        pane.WaitForElement("[data-testid='sessions-loop-cancel-requests']").Click();
-        pane.WaitForElement("[data-testid='sessions-loop-cancel-keep']").Click();
+        pane.WaitForElement("[data-testid='sessions-loop-cancel-requests']");
+        await pane.ClickAsync("[data-testid='sessions-loop-cancel-requests']");
+        pane.WaitForElement("[data-testid='sessions-loop-cancel-keep']");
+        await pane.ClickAsync("[data-testid='sessions-loop-cancel-keep']");
 
         Assert.Equal(SessionRequestState.Requested, (await context.Requests.GetAsync(request.Id, TestContext.Current.CancellationToken))!.State);
         Assert.NotNull(pane.Find("[data-testid='sessions-loop-cancel-requests']"));
@@ -962,7 +966,7 @@ public sealed class SessionsPaneAgentsTests
     }
 
     [Fact]
-    public void An_old_dispatcher_that_was_replaced_offers_no_cancel_while_the_new_one_runs()
+    public async Task An_old_dispatcher_that_was_replaced_offers_no_cancel_while_the_new_one_runs()
     {
         using var context = new Harness(
             Session("dispatcher-old", "📡 SESSION DISPATCHER", state: AgentSessionState.Finished, lastActivity: Noon.AddHours(-2)),
@@ -972,7 +976,8 @@ public sealed class SessionsPaneAgentsTests
         context.Requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon.AddMinutes(-10)));
 
         var pane = context.Render(view: "all");
-        pane.WaitForElement("[data-testid='sessions-row'][data-row-key*='dispatcher-old']").Click();
+        pane.WaitForElement("[data-testid='sessions-row'][data-row-key*='dispatcher-old']");
+        await pane.ClickAsync("[data-testid='sessions-row'][data-row-key*='dispatcher-old']");
 
         // The requests are the live dispatcher's to claim and start.
         pane.WaitForAssertion(() => Assert.Equal("Not running", pane.Find("[data-testid='sessions-loop-state']").TextContent.Trim()));
@@ -998,7 +1003,7 @@ public sealed class SessionsPaneAgentsTests
     // --- See usage on a Holding dispatcher --------------------------------------------------
 
     [Fact]
-    public void A_holding_dispatcher_names_its_limit_and_offers_See_usage()
+    public async Task A_holding_dispatcher_names_its_limit_and_offers_See_usage()
     {
         var opened = 0;
         using var context = new Harness(Session(DispatcherId, "📡 SESSION DISPATCHER"));
@@ -1014,7 +1019,7 @@ public sealed class SessionsPaneAgentsTests
             Assert.Equal("See usage", pane.Find("[data-testid='sessions-loop-see-usage']").TextContent.Trim());
         });
 
-        pane.Find("[data-testid='sessions-loop-see-usage']").Click();
+        await pane.ClickAsync("[data-testid='sessions-loop-see-usage']");
 
         pane.WaitForAssertion(() => Assert.Equal(1, opened));
     }
@@ -1041,7 +1046,7 @@ public sealed class SessionsPaneAgentsTests
     }
 
     [Fact]
-    public void See_usage_on_the_surface_opens_Insights_on_its_Sessions_tab()
+    public async Task See_usage_on_the_surface_opens_Insights_on_its_Sessions_tab()
     {
         using var context = new Harness(Session(DispatcherId, "📡 SESSION DISPATCHER"));
         context.CheckIn(DispatcherId, LoopKind.Dispatcher, activity: LoopActivity.Holding);
@@ -1051,10 +1056,9 @@ public sealed class SessionsPaneAgentsTests
 
         var surface = context.RenderSurface(navigator, offersInsights: true);
         surface.WaitForElement("[data-testid='sessions-loop-see-usage']");
-        surface.Find("[data-testid='sessions-loop-see-usage']").Click();
+        await surface.ClickAsync("[data-testid='sessions-loop-see-usage']");
 
-        // The click's handler can land after Click returns while the pane's own reads raise.
-        surface.WaitForAssertion(() => Assert.Single(requests));
+        Assert.Single(requests);
         var request = requests[0];
         Assert.Equal("insights", request.SurfaceId);
         Assert.Equal("sessions", request.Value("tab"));
@@ -1085,7 +1089,7 @@ public sealed class SessionsPaneAgentsTests
     // --- The loop's facts ------------------------------------------------------------------
 
     [Fact]
-    public void A_dispatchers_detail_shows_its_last_check_in_how_long_it_has_run_and_what_it_dispatched_today()
+    public async Task A_dispatchers_detail_shows_its_last_check_in_how_long_it_has_run_and_what_it_dispatched_today()
     {
         using var context = new Harness(
             Session(DispatcherId, "📡 SESSION DISPATCHER"),
@@ -1099,7 +1103,7 @@ public sealed class SessionsPaneAgentsTests
 
         var pane = context.Render();
         pane.WaitForElement("[data-testid='sessions-row']");
-        pane.FindAll("[data-testid='sessions-row']").First(row => row.TextContent.Contains("DISPATCHER", StringComparison.Ordinal)).Click();
+        await pane.InvokeAsync(() => pane.FindAll("[data-testid='sessions-row']").First(row => row.TextContent.Contains("DISPATCHER", StringComparison.Ordinal)).ClickAsync(new()));
 
         pane.WaitForAssertion(() =>
         {
@@ -1441,7 +1445,8 @@ public sealed class SessionsPaneAgentsTests
 
             if (view != "live")
             {
-                pane.WaitForElement($"[data-testid='sessions-view-{view}']").Click();
+                pane.WaitForElement($"[data-testid='sessions-view-{view}']");
+                pane.ClickAsync($"[data-testid='sessions-view-{view}']").GetAwaiter().GetResult();
             }
 
             return pane;

@@ -1011,7 +1011,7 @@ public sealed class TaskReplicaMergeTests
         Assert.Equal(1, heard);
     }
 
-    /// <summary>What the host's <c>RootedSqliteTaskRepository</c> does: the store,
+    /// <summary>What the host's <c>SignalledTaskRepository</c> does over its store: the store,
     /// plus a raise after every save.</summary>
     // Differs from InMemoryTaskRepository: wraps the store and raises a change after every save.
     private sealed class AnnouncingTaskStore(InMemoryTaskStore inner, ITaskChangeSignal signal) : ITaskRepository

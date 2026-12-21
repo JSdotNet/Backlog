@@ -95,19 +95,23 @@ public static class ProjectManagers
     /// the request whose started session is one of <paramref name="sessionIds"/>, or for a plan
     /// entry's child session, a plan request <paramref name="entryPlanTags"/> names whose session
     /// <paramref name="isRunning"/> and that was queued no later than <paramref name="runStartedAt"/>.
-    /// An entry id alone ties nothing; a cancelled or ship request approves nothing.
+    /// An entry id alone ties nothing; a cancelled or ship request approves nothing. A request's
+    /// session goes by every id <see cref="AgentLimits.SessionIdsOf"/> reads from
+    /// <paramref name="known"/>, so one reported by its desktop id matches a run that names its
+    /// transcript's; with no <paramref name="known"/>, by the id reported alone.
     /// </summary>
     public static QueueApproval? QueueApprovalOf(
         IEnumerable<SessionRequest> requests,
         IEnumerable<string> sessionIds,
         IEnumerable<string>? entryPlanTags = null,
         DateTimeOffset? runStartedAt = null,
-        Func<string, bool>? isRunning = null)
+        Func<string, bool>? isRunning = null,
+        IReadOnlyList<AgentSession>? known = null)
     {
         ArgumentNullException.ThrowIfNull(requests);
         ArgumentNullException.ThrowIfNull(sessionIds);
 
-        var sessions = sessionIds.Where(id => !string.IsNullOrWhiteSpace(id)).Select(id => id.Trim()).ToHashSet(StringComparer.Ordinal);
+        var sessions = sessionIds.Where(id => !string.IsNullOrWhiteSpace(id)).Select(id => id.Trim()).ToHashSet(StringComparer.OrdinalIgnoreCase);
         var plans = (entryPlanTags ?? []).Select(Bare).Where(tag => tag.Length > 0).ToHashSet(StringComparer.OrdinalIgnoreCase);
 
         var queued = requests
@@ -118,7 +122,7 @@ public static class ProjectManagers
 
         // The request whose session runs the run itself.
         var match = queued
-            .Where(request => sessions.Contains(request.SessionId!.Trim()))
+            .Where(request => IdsOf(request).Any(sessions.Contains))
             .OrderBy(request => request.CreatedAt)
             .FirstOrDefault()
             // A plan's entry runs in a child session the plan's session started: the plan request
@@ -127,13 +131,16 @@ public static class ProjectManagers
                 .Where(request => request.Kind == SessionRequestKind.Plan
                     && request.PlanTag is { } tag && plans.Contains(Bare(tag))
                     && (runStartedAt is not { } started || request.CreatedAt <= started)
-                    && isRunning is not null && isRunning(request.SessionId!.Trim()))
+                    && isRunning is not null && IdsOf(request).Any(isRunning))
                 .OrderByDescending(request => request.CreatedAt)
                 .FirstOrDefault();
 
         return match is null
             ? null
             : new QueueApproval(match.Id, match.Kind, match.EntryId, match.PlanTag, match.CreatedAt);
+
+        IEnumerable<string> IdsOf(SessionRequest request) =>
+            known is null ? [request.SessionId!.Trim()] : AgentLimits.SessionIdsOf(request, known);
     }
 
     /// <summary>The day <paramref name="at"/> falls on in <paramref name="zone"/> — the person's

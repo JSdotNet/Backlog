@@ -11,7 +11,7 @@ namespace Backlog.Modules.Inbox.Adapters.Mcp;
 public static class InboxMcpTools
 {
     /// <summary>The notice an Inbox write raises.</summary>
-    public const string InboxChanges = "IInboxChangeSignal, raised by InboxTools once a write lands: the Inbox pane and surface";
+    public const string InboxChanges = "IInboxChangeSignal, raised by the Inbox module once a write from outside the pane lands: the Inbox pane and surface";
 
     /// <summary>The Inbox's captures, and capturing into it: no flag gates them, so they are
     /// always listed.</summary>

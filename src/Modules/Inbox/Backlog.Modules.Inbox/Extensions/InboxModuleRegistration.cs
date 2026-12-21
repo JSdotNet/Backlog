@@ -64,6 +64,10 @@ public static class InboxModuleRegistration
         // window's open Inbox (see IInboxChangeSignal).
         services.TryAddSingleton<IInboxChangeSignal, InboxChangeSignal>();
 
+        // A write from outside the pane — a tool, the Brain's journal, an event's Talk note —
+        // goes through this, which raises the signal above once it lands.
+        services.AddScoped<IInboxOutsideWrites, InboxOutsideWrites>();
+
         services.AddScoped<IQueryHandler<GetInboxQuery, InboxSnapshotDto>, GetInboxQueryHandler>();
         services.AddScoped<ICommandHandler<CaptureItemCommand, Result<InboxItemDto>>, CaptureItemCommandHandler>();
         services.AddScoped<ICommandHandler<SetTagsCommand, Result>, SetTagsCommandHandler>();

@@ -13,8 +13,8 @@ public sealed record GitOutput(int ExitCode, string Output);
 
 /// <summary>
 /// What the Factory reads from a run's worktree (local ADR 0094 §22 and §24), through git and the
-/// file system: the target branch — the checked-out branch's upstream, the branch Update Base
-/// brought the work level with — the repository's default branch, the paths the change touches,
+/// file system: the target branch — the checked-out branch's <c>gh-merge-base</c>, else its
+/// upstream, the branch Update Base brought the work level with — the repository's default branch, the paths the change touches,
 /// and the committed ceiling in <c>.devbook/config.json</c>. Every read that fails answers
 /// unknown, which makes a gate apply.
 /// </summary>
@@ -29,11 +29,16 @@ public sealed class GitRunWorkspace(Func<IReadOnlyList<string>, CancellationToke
         if (!Directory.Exists(worktree)) return RunBranches.Unknown;
 
         var branch = await _git(["-C", worktree, "symbolic-ref", "--quiet", "--short", "HEAD"], cancellationToken).ConfigureAwait(false);
-        var upstream = await _git(["-C", worktree, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"], cancellationToken).ConfigureAwait(false);
-        var head = await _git(["-C", worktree, "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"], cancellationToken).ConfigureAwait(false);
+        var current = branch.ExitCode == 0 ? Empty(branch.Output.Trim()) : null;
 
-        var current = branch.ExitCode == 0 ? branch.Output.Trim() : null;
-        var target = upstream.ExitCode == 0 ? WithoutRemote(upstream.Output.Trim()) : null;
+        var target = current is null ? null : await MergeBaseAsync(worktree, current, cancellationToken).ConfigureAwait(false);
+        if (target is null)
+        {
+            var upstream = await _git(["-C", worktree, "rev-parse", "--abbrev-ref", "--symbolic-full-name", "@{upstream}"], cancellationToken).ConfigureAwait(false);
+            target = upstream.ExitCode == 0 ? WithoutRemote(upstream.Output.Trim()) : null;
+        }
+
+        var head = await _git(["-C", worktree, "symbolic-ref", "--quiet", "--short", "refs/remotes/origin/HEAD"], cancellationToken).ConfigureAwait(false);
 
         // A branch pushed to its own name tracks itself, which says nothing about where it merges.
         if (target is not null && string.Equals(target, current, StringComparison.Ordinal)) target = null;
@@ -144,6 +149,15 @@ public sealed class GitRunWorkspace(Func<IReadOnlyList<string>, CancellationToke
 
         var branch = await _git(["-C", worktree, "symbolic-ref", "--quiet", "--short", "HEAD"], cancellationToken).ConfigureAwait(false);
         return branch.ExitCode == 0 ? Empty(branch.Output.Trim()) : null;
+    }
+
+    /// <summary>The branch <paramref name="branch"/>'s <c>gh-merge-base</c> config — the base its
+    /// starter cut it for and <c>gh pr create</c> opens its pull request against — or null where
+    /// none is set.</summary>
+    private async Task<string?> MergeBaseAsync(string worktree, string branch, CancellationToken cancellationToken)
+    {
+        var configured = await _git(["-C", worktree, "config", "--get", $"branch.{branch}.gh-merge-base"], cancellationToken).ConfigureAwait(false);
+        return configured.ExitCode == 0 ? Empty(configured.Output.Trim()) : null;
     }
 
     private static void Add(SortedSet<string> paths, string path)

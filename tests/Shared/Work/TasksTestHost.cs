@@ -3,6 +3,7 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Modules.Work.Tasks;
+using Backlog.Modules.Work.Tasks.Services;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.Modules.Work.Plans;
@@ -28,8 +29,10 @@ namespace Backlog.Tests;
 /// </summary>
 internal static class TasksTestHost
 {
+    /// <summary>The store behind the module's <see cref="SignalledTaskRepository"/>, as every head registers it,
+    /// so a write raises <paramref name="changes"/> where a test passes one.</summary>
     public static ITaskRepository RepositoryFor(WorkspaceSettingsStore store, ITaskChangeSignal? changes = null) =>
-        new RootedSqliteTaskRepository(() => store.RootDirectory, changes);
+        new SignalledTaskRepository(new RootedSqliteTaskRepository(() => store.RootDirectory), changes);
 
     public static ITaskItems EntriesFor(WorkspaceSettingsStore store) =>
         EntriesFor(RepositoryFor(store));

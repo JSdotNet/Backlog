@@ -124,7 +124,11 @@ public sealed class InboxMcpToolsOverSqliteTests : IDisposable
         Assert.Equal(captured.Id, Assert.Single(listed.Items).Id);
     }
 
-    private InboxTools Tools() => new(_provider.CreateScope().ServiceProvider.GetRequiredService<IInboxItems>());
+    private InboxTools Tools()
+    {
+        var services = _provider.CreateScope().ServiceProvider;
+        return new(services.GetRequiredService<IInboxItems>(), services.GetRequiredService<IInboxOutsideWrites>());
+    }
 
     private async Task<Guid[]> SeedAsync()
     {

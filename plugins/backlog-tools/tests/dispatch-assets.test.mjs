@@ -15,7 +15,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { checkState, fixBrief, fixTitle, isUpdater, redBotPullRequests, skipReason, updateTitle } from "../resources/dispatch/assets/mend-logic.mjs";
+import { checkState, fixBrief, fixTitle, isUpdater, redBotPullRequests, skipReason, updateTitle, withRepositories } from "../resources/dispatch/assets/mend-logic.mjs";
 import { dispatcherName } from "../resources/dispatch/assets/wait-logic.mjs";
 import { fakeBacklogApp } from "./fake-backlog-app.mjs";
 
@@ -336,6 +336,36 @@ test("a pull request a session watches, a fixer still holds, or two fixers tried
     assert.equal(skipReason("JSdotNet/Backlog", 1938, [{ title, isArchived: false }]), "fixing");
     assert.equal(skipReason("JSdotNet/Backlog", 1938, [{ title, isArchived: true }]), null);
     assert.equal(skipReason("JSdotNet/Backlog", 1938, [{ title, isArchived: true }, { title, isArchived: true }]), "gave-up");
+});
+
+test("a session watches a pull request only in its own repository; a row that names none still holds it", () => {
+    const repository = "JSdotNet/Backlog";
+    assert.equal(skipReason(repository, 1938, [{ title: "x", prNumber: 1938, isArchived: false, repository: "other/repo" }]), null, "other/repo#1938 never holds JSdotNet/Backlog#1938");
+    assert.equal(skipReason(repository, 1938, [{ name: "x", prNumber: 1938, archived: false, repository: "jsdotnet/backlog" }]), "watched", "the same repository, whatever its case");
+    assert.equal(skipReason(repository, 1938, [{ title: "x", prNumber: 1938, isArchived: false }]), "watched", "a row that names no repository still counts");
+});
+
+test("the mend reads an open bound row's repository from its cwd, once per folder, and leaves it unknown when the read fails", () => {
+    const asked = [];
+    const repositoryOf = (cwd) => {
+        asked.push(cwd);
+        if (cwd === "D:/gone") throw new Error("no such folder");
+        return cwd === "D:/a" ? "o/a" : null;
+    };
+    const rows = withRepositories([
+        { title: "1", prNumber: 1, isArchived: false, cwd: "D:/a" },
+        { title: "2", prNumber: 2, isArchived: false, cwd: "D:/a" },
+        { title: "3", prNumber: 3, isArchived: false, cwd: "D:/b", repository: "kept/one" },
+        { title: "4", prNumber: 4, isArchived: true, cwd: "D:/b" },
+        { title: "5", isArchived: false, cwd: "D:/b" },
+        { title: "6", prNumber: 6, isArchived: false, cwd: "D:/gone" },
+        { title: "7", prNumber: 7, isArchived: false, cwd: "D:/c" },
+        { title: "8", prNumber: 8, isArchived: false },
+    ], repositoryOf);
+    assert.deepEqual(rows.map((r) => r.repository ?? null), ["o/a", "o/a", "kept/one", null, null, null, null, null]);
+    assert.deepEqual(asked, ["D:/a", "D:/gone", "D:/c"]);
+    assert.equal(skipReason("o/b", 1, rows), null, "a desktop session on o/a#1 never holds o/b#1");
+    assert.equal(skipReason("o/b", 6, rows), "watched", "a folder that cannot be read still holds");
 });
 
 test("an update fixer still open holds a red pull request too, so two sessions never push to its branch", () => {

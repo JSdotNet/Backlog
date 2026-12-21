@@ -1255,14 +1255,159 @@ public sealed class ValidationQuestionTests : IDisposable
         Assert.Null((await File(two))["validationQuestion"]);
     }
 
+    /// <summary>While the sequencer holds the gate for the project manager (local ADR
+    /// 0094 §17), the report that carries the handoff asks the person nothing, and the attempt
+    /// stays armed for when the hold ends.</summary>
+    [Fact]
+    public async Task A_gate_held_for_the_project_manager_asks_the_person_nothing_while_it_holds()
+    {
+        var sequencer = new HoldingSequencer { Until = Noon + TimeSpan.FromMinutes(5) };
+        var surface = Surface(clock: new FakeTimeProvider(Noon), sequencer: sequencer);
+        var run = await Start(surface);
+
+        await surface.UpdateStageAsync(Worktree, run, Gate, "in_progress", output: "Check the toast.", links: AppLink, cancellationToken: Cancellation);
+        await surface.UpdateStageAsync(Worktree, run, Gate, "in_progress", output: "Still checking.", links: AppLink, cancellationToken: Cancellation);
+
+        Assert.Empty(_notifications.Published);
+        Assert.True((await File(run))["validationQuestion"]!["armed"]!.GetValue<bool>());
+    }
+
+    /// <summary>Only the gate's report reads the hold: every other stage reports as before.</summary>
+    [Fact]
+    public async Task Only_the_gates_report_reads_the_project_managers_hold()
+    {
+        var sequencer = new HoldingSequencer { Until = Noon + TimeSpan.FromMinutes(5) };
+        var surface = Surface(clock: new FakeTimeProvider(Noon), sequencer: sequencer);
+        var run = await Start(surface);
+
+        await surface.UpdateStageAsync(Worktree, run, 1, "in_progress", output: "Ready.", cancellationToken: Cancellation);
+
+        Assert.Empty(sequencer.Asked);
+    }
+
+    [Fact]
+    public async Task A_held_question_is_asked_once_with_its_handoff_when_the_hold_ends_undecided()
+    {
+        var sequencer = new HoldingSequencer { Until = Noon + TimeSpan.FromMinutes(5) };
+        var surface = Surface(clock: new FakeTimeProvider(Noon), sequencer: sequencer);
+        var run = await Start(surface);
+        await surface.UpdateStageAsync(Worktree, run, Gate, "in_progress", output: "Check the toast.", links: AppLink, cancellationToken: Cancellation);
+        await surface.UpdateStageAsync(Worktree, run, Gate, "in_progress", output: "Check the toast and the badge.", links: AppLink, cancellationToken: Cancellation);
+
+        sequencer.Until = null;
+        await surface.AskHeldValidationAsync(Worktree, run, Cancellation);
+        await surface.AskHeldValidationAsync(Worktree, run, Cancellation);
+
+        var (id, draft) = Assert.Single(_notifications.Published);
+        Assert.Equal("notifications:11 - Raise notifications · Approve or revise", draft.Title);
+        Assert.EndsWith("## Handoff\n\nCheck the toast and the badge.\n", draft.BodyMarkdown, StringComparison.Ordinal);
+        Assert.Equal(id.ToString("D"), (await File(run))["validationQuestion"]!["notificationId"]!.GetValue<string>());
+    }
+
+    /// <summary>A gate the project manager decided inside its hold is never put to the person.</summary>
+    [Theory]
+    [InlineData("approved")]
+    [InlineData("rejected")]
+    public async Task A_held_question_whose_approval_the_project_manager_decided_is_never_asked(string approval)
+    {
+        var sequencer = new HoldingSequencer { Until = Noon + TimeSpan.FromMinutes(5) };
+        var surface = Surface(clock: new FakeTimeProvider(Noon), sequencer: sequencer);
+        var run = await Start(surface);
+        await surface.UpdateStageAsync(Worktree, run, Gate, "in_progress", output: "Check the toast.", links: AppLink, cancellationToken: Cancellation);
+
+        await surface.SetRunContextAsync(Worktree, run, approval: approval, approvalNote: "by: project-manager — project manager, under your queue approval (entry).", cancellationToken: Cancellation);
+        sequencer.Until = null;
+        await surface.AskHeldValidationAsync(Worktree, run, Cancellation);
+
+        Assert.Empty(_notifications.Published);
+    }
+
+    [Fact]
+    public async Task A_held_question_whose_gate_moved_on_is_never_asked()
+    {
+        var sequencer = new HoldingSequencer { Until = Noon + TimeSpan.FromMinutes(5) };
+        var surface = Surface(clock: new FakeTimeProvider(Noon), sequencer: sequencer);
+        var run = await Start(surface);
+        await surface.UpdateStageAsync(Worktree, run, Gate, "in_progress", output: "Check the toast.", links: AppLink, cancellationToken: Cancellation);
+
+        await surface.UpdateStageAsync(Worktree, run, Gate, "done", cancellationToken: Cancellation);
+        sequencer.Until = null;
+        await surface.AskHeldValidationAsync(Worktree, run, Cancellation);
+
+        Assert.Empty(_notifications.Published);
+    }
+
+    /// <summary>A held question whose publish failed stays held and says so, and the next ask
+    /// publishes it.</summary>
+    [Fact]
+    public async Task A_held_question_whose_publish_failed_stays_held_and_is_asked_by_the_next_call()
+    {
+        var sequencer = new HoldingSequencer { Until = Noon + TimeSpan.FromMinutes(5) };
+        var surface = Surface(clock: new FakeTimeProvider(Noon), sequencer: sequencer);
+        var run = await Start(surface);
+        await surface.UpdateStageAsync(Worktree, run, Gate, "in_progress", output: "Check the toast.", links: AppLink, cancellationToken: Cancellation);
+        sequencer.Until = null;
+
+        _notifications.Fails = new HttpRequestException("The notification store could not be reached.");
+        var failed = await surface.AskHeldValidationAsync(Worktree, run, Cancellation);
+        _notifications.Fails = null;
+        var asked = await surface.AskHeldValidationAsync(Worktree, run, Cancellation);
+
+        Assert.Equal((false, true), (failed, asked));
+        Assert.Single(_notifications.Published);
+    }
+
+    /// <summary>Nothing held, or a gate decided, is settled: there is nothing left to ask.</summary>
+    [Fact]
+    public async Task With_nothing_held_the_ask_is_settled()
+    {
+        var surface = Surface(clock: new FakeTimeProvider(Noon));
+        var run = await Start(surface);
+
+        Assert.True(await surface.AskHeldValidationAsync(Worktree, run, Cancellation));
+    }
+
+    /// <summary>A project manager's revise sends the run back; its next visit of the gate asks
+    /// the person afresh once nothing holds it.</summary>
+    [Fact]
+    public async Task The_next_visit_after_a_held_attempt_asks_afresh()
+    {
+        var sequencer = new HoldingSequencer { Until = Noon + TimeSpan.FromMinutes(5) };
+        var surface = Surface(clock: new FakeTimeProvider(Noon), sequencer: sequencer);
+        var run = await Start(surface);
+        await surface.UpdateStageAsync(Worktree, run, Gate, "in_progress", output: "First attempt.", links: AppLink, cancellationToken: Cancellation);
+        await surface.UpdateStageAsync(Worktree, run, Gate, "done", cancellationToken: Cancellation);
+
+        sequencer.Until = null;
+        await surface.UpdateStageAsync(Worktree, run, Gate, "in_progress", output: "Second attempt.", links: AppLink, cancellationToken: Cancellation);
+
+        Assert.EndsWith("## Handoff\n\nSecond attempt.\n", Assert.Single(_notifications.Published).Draft.BodyMarkdown, StringComparison.Ordinal);
+    }
+
+    /// <summary>A hold already over when the gate reports, or none, asks at once, as before.</summary>
+    [Fact]
+    public async Task A_hold_already_over_when_the_gate_reports_asks_at_once()
+    {
+        var sequencer = new HoldingSequencer { Until = Noon - TimeSpan.FromSeconds(1) };
+        var surface = Surface(clock: new FakeTimeProvider(Noon), sequencer: sequencer);
+        var run = await Start(surface);
+
+        await surface.UpdateStageAsync(Worktree, run, Gate, "in_progress", output: "Check the toast.", links: AppLink, cancellationToken: Cancellation);
+        await surface.AskHeldValidationAsync(Worktree, run, Cancellation);
+
+        Assert.Single(_notifications.Published);
+        Assert.Equal((Worktree, run), Assert.Single(sequencer.Asked));
+    }
+
     public void Dispose() => _temp.Dispose();
 
     private LocalDeliverySurfaceLifecycle Surface(
         ISessionRepositoryResolver? repositories = null,
         ISessionPullRequestStates? pullRequests = null,
         TimeProvider? clock = null,
-        IDeliveryRunChangeSignal? changes = null) =>
-        new(_home, "machine", "Workshop PC", notifications: () => _notifications, repositories: repositories, pullRequests: () => pullRequests, clock: clock, changes: changes);
+        IDeliveryRunChangeSignal? changes = null,
+        IDeliveryRunSequencer? sequencer = null) =>
+        new(_home, "machine", "Workshop PC", notifications: () => _notifications, repositories: repositories, pullRequests: () => pullRequests, clock: clock, changes: changes, sequencer: () => sequencer);
 
     private SessionValidationAnswers Answers(LocalDeliverySurfaceLifecycle surface) =>
         new(surface, followUps: _followUps);
@@ -1345,6 +1490,24 @@ public sealed class ValidationQuestionTests : IDisposable
             Entered.Release();
 
             return call.Task;
+        }
+    }
+
+    /// <summary>The Factory's sequencer at its boundary: every run's gate is held until
+    /// <see cref="Until"/>, or by nothing; it never sequences a start here.</summary>
+    private sealed class HoldingSequencer : IDeliveryRunSequencer
+    {
+        public DateTimeOffset? Until { get; set; }
+
+        public List<(string Worktree, string RunId)> Asked { get; } = [];
+
+        public Task<DeliveryRunSequenced?> StartAsync(string worktree, string runId, string? repository, string skillId, string configuration, string? version, Guid? entryId, CancellationToken cancellationToken = default) =>
+            Task.FromResult<DeliveryRunSequenced?>(null);
+
+        public Task<DateTimeOffset?> ProjectManagerHoldAsync(string worktree, string runId, CancellationToken cancellationToken = default)
+        {
+            Asked.Add((worktree, runId));
+            return Task.FromResult(Until);
         }
     }
 

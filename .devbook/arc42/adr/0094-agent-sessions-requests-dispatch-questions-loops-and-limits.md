@@ -238,10 +238,12 @@ With the queue empty, not paused, and room left, the dispatcher starts a **fixer
 | Fixer | For | Named | Cap |
 | --- | --- | --- | --- |
 | Red checks | A bot's pull request, not a draft, whose checks settled and failed | `CI fix <owner/name>#<number>` | Two per pull request |
-| Update | An open pull request, drafts included, that GitHub reads as behind or in conflict | `Update <owner/name>#<number>` | Two per pull request for each head of the default branch |
+| Update | An open pull request, drafts included, behind the default branch's head by GitHub's compare, or that GitHub reads as in conflict | `Update <owner/name>#<number>` | Two per pull request for each head of the default branch |
 
 - **Never a fork's.** Anyone can open one, and the fixer would build its code here.
-- **Never one that a session or another fixer still works on.**
+- **Never one that a session or another fixer still works on.** A session watches a pull request only
+  in its own repository. A listed session whose repository cannot be named still counts as watching,
+  and a Claude Desktop session's repository is read from its folder.
 - **The brief is fixed,** from the repository, the number and the head commit alone. The fixer works
   on the pull request's own branch, through the repository's gate. It stops at Personal Validation,
   opens no second pull request and never merges.
@@ -249,6 +251,9 @@ With the queue empty, not paused, and room left, the dispatcher starts a **fixer
 - **At most two start in one tick.**
 - **Only the orchestrator starts update fixers,** in the project manager's merge order, else oldest
   first.
+
+GitHub's `BEHIND` merge state alone does not make a pull request behind: GitHub reports it only where
+branch protection requires branches to be up to date. The compare's count of commits behind does.
 
 ### 7. The dispatcher starts the hand-off of a plan session it started
 
@@ -443,10 +448,12 @@ It is the dispatcher of §4 and §6, and the only agent that starts a session fr
 - **A red default branch first.** It starts none of that repository's requests while its default branch
   fails, and starts the branch's fixer before anything else. That fixer's brief is fixed too: the
   repository, the branch and its head commit.
-- **Resuming.** A session stopped on a usage limit resumes once the limit resets, in its own worktree.
-  No session that ended another way is resumed.
+- **Resuming.** A session stopped on a usage limit resumes once the limit resets, in its own worktree,
+  under the account recorded at its start (§21). No session that ended another way is resumed, and no
+  plan's child: it shares its plan session's account, and the plan session's own Resume reaches it.
 - **Claiming.** It creates the session's worktree and tab, and every container the session starts
-  carries the label `backlog.worktree=<path>`.
+  carries the label `backlog.worktree=<path>`. `execute-plan` hands each child session its worktree
+  the same way.
 - **Flagging** a session idle for 30 minutes where no project manager runs.
 - **Reporting** what started, held, failed and paused, with an early warning when the day's spend rate
   would reach the budget.
@@ -473,7 +480,9 @@ nothing and starts no session. Each tick it:
 7. **Reviews** open pull requests at each new head: fit, readiness and overlap. It records a verdict
    note and a merge order, and posts nothing to GitHub.
 8. **Moves** entries whose pull request merged to Done.
-9. **Releases** what a finished session used, once its pull request merged or closed and its tab ended.
+9. **Releases** what a finished session used, the orchestrator's sessions and `execute-plan`'s child
+   sessions alike, once its pull request merged or closed and its tab ended. It only reads the
+   records the orchestrator and `execute-plan` keep, and releases a child through its own clone.
 10. **Records** each answer, steer and gate decision in a digest, with the line that settled it.
 
 **Releasing is careful.** It removes the worktree, the tab, the containers, volumes and networks with
@@ -500,7 +509,9 @@ Its grant is bound to its repository and has no `start_session` (ADR 0093 §11).
 While a project manager is checked in, Backlog holds each waiting question and each such Personal
 Validation for one of its ticks. After that tick it is the person's, and a late answer is refused. An
 `approval` gate, an `ask` gate and every gate at Manual go to the person at once. With no project
-manager, §8 applies unchanged.
+manager, §8 applies unchanged. The person's notification asking to approve or revise a held Personal
+Validation waits with the gate: Backlog sends it once when the hold ends undecided, and never when the
+project manager decided.
 
 **Queueing is the approval.** The click approves the entries, their acceptance criteria and their
 budget. Inside it the project manager approves a gate only when:
@@ -511,7 +522,8 @@ budget. Inside it the project manager approves a gate only when:
 - it touches no protected path and no decision record;
 - its spend is within the budget and the cap (§18).
 
-The approval names the request the run started from, and an older request approves no later run. It is
+The approval names the request the run started from, whether that request names the session by its
+Claude Desktop id or its transcript id, and an older request approves no later run. It is
 judged in a fresh context that never saw the build, on a provider and model the person configures. A
 failed check sends the gate to the person with the reason. **A fixer's gate, a decision record, a
 protected path and a change of scope or budget are always the person's.**
@@ -541,6 +553,9 @@ Backlog refuses the approval itself where it can know better:
 | `sequencer.decision_record` | The change touches a decision record or chapter under `.devbook/` |
 | `sequencer.limit_reached` | The day's budget or the entry's cap is spent |
 | `sequencer.unread_fact` | One of these facts cannot be read |
+
+A herdr run's target branch, which these checks read, is the merge base its starter writes on the
+branch (`gh-merge-base`), else its upstream (§22).
 
 It refuses only an approval, never a revise or a decline. Scope, evidence and the repository's own
 `protected` globs stay the project manager's to judge.
@@ -618,7 +633,9 @@ and the telemetry settings (ADR 0093 §8), so its spend counts against §18.
   checks it against devbook's schema. Without a file the tab shows the built-in order.
 - **An edit is a pull request** on a new branch. The map shows it until it merges or closes.
 - **A run pins what it started with:** the commit, the file's text, the lane, the target branch and the
-  level. Only a lower level reaches a run in flight, at its next gate.
+  level. Only a lower level reaches a run in flight, at its next gate. The target is the branch's
+  `gh-merge-base`, which herdr's starters write, else its upstream; a run that starts with neither
+  reads it once more when an approval comes, and a known target never moves.
 - **Only the autonomy record replicates,** by ADR 0089 §14's rules, as kind `autonomy` in the
   `factoryConfigurations` container. A sync service older than the kind refuses it, and it waits.
 - **A pulled level applies only when it is lower** and was set later than this desktop's. A higher one
@@ -756,11 +773,13 @@ Backlog's tool of the same name and returns the answer as it stands.
 
 | Case | Answer |
 | --- | --- |
-| The project manager's heartbeat ticked within the last 40 minutes | Backlog's answer, under the delivery grant |
-| No heartbeat that fresh, no grant, a refused grant, or Backlog not answering | `{ unavailable: true, reason }` |
+| `get_configuration` or `start_run`, and the project manager's heartbeat ticked within the last 40 minutes | Backlog's answer, under the delivery grant |
+| `next_step`, `complete_step`, `wait_gate` or `decide_gate` on a run Backlog already holds, whatever the heartbeat | Backlog's answer, under the delivery grant |
+| `get_configuration` or `start_run` with no heartbeat that fresh, no grant, a refused grant, or Backlog not answering | `{ unavailable: true, reason }` |
 | The tool itself refuses | The tool's error, never `unavailable` |
 
-On `unavailable` the runner walks the committed file and asks every gate in the session. A host
+On `unavailable` the runner walks the committed file and asks every gate in the session. A run whose
+project manager stops mid-run keeps its relay, and Backlog routes its gates to the person (§17). A host
 without the `backlog-herdr` plugin, such as Claude Desktop, finds no provider behind the binding and
 does the same. The skill
 decides nothing and adds no path beside the delivery gate.
@@ -868,6 +887,7 @@ The factory:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | Carried from ADRs 0038, 0080 and 0081 as amended on `main` (`9b1fe650e`) after this record merged them. §6: behind is read from GitHub's compare, and a session watches a pull request only in its own repository. §15: a usage-limit stop resumes under its recorded account, and no plan's child is resumed; `execute-plan` labels its children with their worktree. §16: the project manager releases `execute-plan`'s children from their own records. §17: a held Personal Validation's notification is sent once if the hold ends undecided; a request naming the Claude Desktop session id matches; a herdr run's target is its `gh-merge-base`. §22: that target is read again at approval when unknown. §28: an operation on a run Backlog holds is relayed whatever the heartbeat. | GitHub reported behind pull requests as `BLOCKED`; herdr's worktrees have no upstream; a run whose project manager went quiet answered unavailable mid-run. Plan `orchestrator-pm-roles`'s fourth final check, merged into plan `backlog-solution-refactor` entry 18. |
 | 2026-12-20 | One record for agent sessions, merging ADRs 0038, 0041, 0051, 0080 and 0081. | Plan `backlog-solution-refactor`. |
 | 2026-12-20 | §17: a pull request whose Personal Validation a project manager approved leaves draft, and this repository's auto-merge workflow may merge it into `main` without the person; every other merge stays the person's, and no agent merges. §26: a gate in `.devbook/config.json` stays the engine's. §27: the auto-merge workflow is not the merge queue. §28 names a host without the plugin. Status: this repository binds the sequencer and commits `.devbook/factory.json`. Carried from ADRs 0080 and 0081 as amended on `main`. | The person chose auto-merge for what a project manager approved, in their words "Start with auto-merge". Plan `orchestrator-pm-roles`, item `bind-backlog-sequencer`. |
 | 2026-12-20 | A project manager decides Personal Validation alone; an update fixer's cap counts per default-branch head. | The engine takes a delegated answer at that gate only. |
