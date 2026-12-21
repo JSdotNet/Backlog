@@ -109,7 +109,7 @@ foreach ($folder in @('') + @(Get-HerdrAccounts)) {
     $pending = Join-Path $claudeFolder "plugins\renamed-$($rename.Old).json"
     $plugins = @($installed | Where-Object { $_.id -like "*@$($rename.Old)" })
     foreach ($plugin in (Read-Json $pending)) { if ($plugins.id -notcontains $plugin.id) { $plugins += $plugin } }
-    if ($known -notcontains $rename.Old -and $plugins.Count -eq 0) { continue }
+    if ($known -notcontains $rename.Old -and $plugins.Count -eq 0 -and -not (Test-Path -LiteralPath $pending)) { continue }
 
     $followed++
     Write-Host "$($shown): $($rename.Old) is now $($rename.New)."
@@ -125,10 +125,8 @@ foreach ($folder in @('') + @(Get-HerdrAccounts)) {
       }
     }
 
-    if ($plugins.Count -gt 0) {
-      New-Item -ItemType Directory -Path (Split-Path -Path $pending -Parent) -Force | Out-Null
-      [System.IO.File]::WriteAllText($pending, (ConvertTo-Json @($plugins | Select-Object -Property id, enabled)))
-    }
+    New-Item -ItemType Directory -Path (Split-Path -Path $pending -Parent) -Force | Out-Null
+    [System.IO.File]::WriteAllText($pending, (ConvertTo-Json -InputObject @($plugins | Select-Object -Property id, enabled)))
 
     if ($known -contains $rename.Old -and -not (Invoke-Claude $folder @('plugin', 'marketplace', 'remove', $rename.Old))) {
       $problems += "marketplace $($rename.Old) was not removed from $shown"
@@ -148,9 +146,11 @@ foreach ($folder in @('') + @(Get-HerdrAccounts)) {
     foreach ($plugin in $plugins) {
       $id = "$(($plugin.id -split '@')[0])@$($rename.New)"
       if ($left.id -contains $plugin.id -and -not (Invoke-Claude $folder @('plugin', 'uninstall', $plugin.id, '--scope', 'user'))) { $problems += "$($plugin.id) was not uninstalled from $shown" }
+      # Claude refuses to switch off a plugin that is off, which an earlier run may have left it.
+      $isOff = @($left | Where-Object { $_.id -eq $id -and $_.enabled -eq $false }).Count -gt 0
       if ($left.id -notcontains $id -and -not (Invoke-Claude $folder @('plugin', 'install', $id, '--scope', 'user'))) {
         $problems += "$id was not installed in $shown"
-      } elseif ($plugin.enabled -eq $false -and -not (Invoke-Claude $folder @('plugin', 'disable', $id))) {
+      } elseif ($plugin.enabled -eq $false -and -not $isOff -and -not (Invoke-Claude $folder @('plugin', 'disable', $id))) {
         $problems += "$id was not switched off in $shown"
       }
     }

@@ -255,6 +255,36 @@ public sealed class AiToolScriptTests : IDisposable
     }
 
     [Fact]
+    public void A_plugin_an_earlier_run_brought_over_and_switched_off_is_done()
+    {
+        Git("init", "--quiet", Source);
+        File.WriteAllText(Path.Combine(Own, "marketplaces.json"), """[ { "name": "new-market" } ]""");
+        Plugins(Own, ("gamma@old-market", "user", false, null), ("gamma@new-market", "user", false, null));
+
+        // Claude fails a disable of a plugin that is off already.
+        Succeeds(Run("update-renamedmarketplaces.ps1", fails: "plugin disable"));
+        Assert.Equal(["plugin uninstall gamma@old-market --scope user"], Changes(Own));
+    }
+
+    [Fact]
+    public void A_marketplace_without_plugins_that_was_not_added_is_added_the_next_time()
+    {
+        Git("init", "--quiet", Source);
+        File.WriteAllText(Path.Combine(Own, "marketplaces.json"), """[ { "name": "old-market" } ]""");
+        File.WriteAllText(Claude, File.ReadAllText(Claude).Replace("exit /b 0", "if \"%~3\"==\"add\" exit /b 1\r\nexit /b 0", StringComparison.Ordinal));
+        Assert.Equal(1, Run("update-renamedmarketplaces.ps1").Exit);
+
+        File.WriteAllText(Claude, File.ReadAllText(Claude).Replace("if \"%~3\"==\"add\" exit /b 1", string.Empty, StringComparison.Ordinal));
+        File.Delete(Path.Combine(Own, "marketplaces.json"));
+        File.Delete(Log);
+
+        Assert.Equal(1, Run("update-renamedmarketplaces.ps1", check: true).Exit);
+        Succeeds(Run("update-renamedmarketplaces.ps1"));
+        Assert.Equal([$"plugin marketplace add {Source}"], Changes(Own));
+        Succeeds(Run("update-renamedmarketplaces.ps1", check: true));
+    }
+
+    [Fact]
     public void A_marketplace_whose_new_source_is_out_of_reach_is_left_as_it_is()
     {
         Directory.Delete(Source);
