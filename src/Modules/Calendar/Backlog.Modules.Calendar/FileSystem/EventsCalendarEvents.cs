@@ -1,5 +1,4 @@
 using Backlog.Modules.Calendar.Contracts.DataTransferObjects;
-using Backlog.Modules.Calendar.Contracts.Services;
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Events.Abstractions.DataTransferObjects;
 using Backlog.Modules.Events.Abstractions.Services;
@@ -8,7 +7,7 @@ using Backlog.SharedKernel;
 namespace Backlog.Modules.Calendar.FileSystem;
 
 /// <summary>
-/// ADAPTER — answers <see cref="ICalendarEvents"/> (local ADR 0099 §2) from
+/// ADAPTER — answers <see cref="ICalendarEventReads"/> (local ADR 0099 §2) from
 /// <see cref="IKnowledgeEventReader"/>, putting the decided events in the Calendar's words; an
 /// event with no start keeps its key dates but draws no bar.
 /// </summary>
@@ -16,7 +15,7 @@ namespace Backlog.Modules.Calendar.FileSystem;
 /// With the <c>events</c> area off, or no feature settings to ask, nothing is read: the flag
 /// starts off, so the fail-closed answer is the area's own default.
 /// </remarks>
-public sealed class EventsCalendarEvents : ICalendarEvents
+public sealed class EventsCalendarEvents : ICalendarEventReads
 {
     private const string Online = "Online";
 

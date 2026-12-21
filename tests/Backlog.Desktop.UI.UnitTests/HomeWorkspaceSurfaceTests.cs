@@ -1403,8 +1403,8 @@ public sealed class HomeWorkspaceSurfaceTests
             configureServices: services =>
             {
                 AddCalendarTasks(services);
-                services.AddSingleton<ICalendarPlans>(new FakeCalendarPlans(today));
-                services.AddSingleton<Backlog.Modules.Calendar.Contracts.Services.ICalendarEvents>(
+                services.AddSingleton<Backlog.Modules.Calendar.ICalendarPlanReads>(new FakeCalendarPlans(today));
+                services.AddSingleton<Backlog.Modules.Calendar.ICalendarEventReads>(
                     new FakeCalendarEvents(today));
             });
         var component = Render(harness);
@@ -3568,17 +3568,18 @@ public sealed class HomeWorkspaceSurfaceTests
         });
     }
 
-    /// <summary>The Calendar's layers and its Tasks port over the harness's own store,
-    /// composed as the hosts compose them (local ADR 0099 §2): the adapter over the module's
-    /// handlers, so a chip is a stored entry.</summary>
+    /// <summary>The Calendar's layers and its Tasks read port over the harness's own store,
+    /// composed as the hosts compose them (local ADR 0099 §2): the join over the Tasks
+    /// handlers, so a chip is a stored entry, and the Calendar's writes sent to the same handlers
+    /// unless the harness composed Work's own.</summary>
     private static void AddCalendarTasks(IServiceCollection services)
     {
         services.AddCalendarModule();
-        services.AddScoped<ICalendarTasks>(sp =>
-        {
-            var tasks = TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>());
-            return new Backlog.Modules.Calendar.FileSystem.TasksCalendarTasks(tasks, tasks, tasks, tasks, null, null);
-        });
+        services.AddScoped<Backlog.Modules.Calendar.ICalendarTaskReads>(sp =>
+            new Backlog.Modules.Calendar.FileSystem.TasksCalendarTasks(TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>())));
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddScoped<Backlog.SharedKernel.Handlers.IQueryHandler<Backlog.Modules.Work.Contracts.Tasks.GetTask.Query, Backlog.Modules.Work.Contracts.Tasks.TaskView?>>(services, sp => TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>()));
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddScoped<Backlog.SharedKernel.Handlers.ICommandHandler<Backlog.Modules.Work.Contracts.Tasks.SetTaskDue.Command, Result<Backlog.Modules.Work.Contracts.Tasks.SetTaskDue.Response>>>(services, sp => TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>()));
+        Microsoft.Extensions.DependencyInjection.Extensions.ServiceCollectionDescriptorExtensions.TryAddScoped<Backlog.SharedKernel.Handlers.ICommandHandler<Backlog.Modules.Work.Contracts.Tasks.SetPlannedHours.Command, Result<Backlog.Modules.Work.Contracts.Tasks.SetPlannedHours.Response>>>(services, sp => TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>()));
     }
 
     private static Harness CreateHarness(

@@ -1,13 +1,17 @@
+using Backlog.Modules.Calendar;
+using Backlog.Modules.Calendar.Contracts;
 using Backlog.Modules.Calendar.Contracts.DataTransferObjects;
 using Backlog.Modules.Calendar.Contracts.Services;
+using Backlog.SharedKernel.Handlers;
 using Backlog.Modules.Calendar.UI;
 using Backlog.UI.Components.Tasks;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>A roadmap with one plan through today, a milestone today, and one plan on the
-/// shelf that a start moves onto the plan — what the Calendar's Plans port answers.</summary>
-internal sealed class FakeCalendarPlans(DateOnly today) : ICalendarPlans
+/// shelf that a start moves onto the plan — what the Calendar's Plans read port answers, and
+/// the start command's handler, which <see cref="CalendarSurfaceTestHost"/> hands the layer.</summary>
+internal sealed class FakeCalendarPlans(DateOnly today) : ICalendarPlanReads, ICommandHandler<StartShelfPlan.Command, Result>
 {
     public static readonly Guid PlanId = Guid.Parse("6fc104a3-c9cb-47c7-96a8-64cf629121f7");
 
@@ -43,22 +47,22 @@ internal sealed class FakeCalendarPlans(DateOnly today) : ICalendarPlans
         return Task.FromResult(new CalendarPlansDto(windows, [new(Guid.NewGuid(), "Release", today)], shelf));
     }
 
-    public Task<string?> StartAsync(string tag, DateOnly start, CancellationToken cancellationToken = default)
+    public Task<Result> Handle(StartShelfPlan.Command command, CancellationToken cancellationToken = default)
     {
-        Started.Add((tag, start));
-        if (Refusal is not null) return Task.FromResult<string?>(Refusal);
+        Started.Add((command.Tag, command.Start));
+        if (Refusal is not null) return Task.FromResult(CalendarFakeWrites.Refused(Refusal));
 
         _started = true;
         Changed?.Invoke();
-        return Task.FromResult<string?>(null);
+        return Task.FromResult(Result.Success());
     }
 }
 
 /// <summary>A Going event across yesterday to tomorrow, a Considering one today, and an
-/// early-bird key date today. What the adapter answers: Spotted and Skipped never reach the
+/// early-bird key date today. What the join answers: Spotted and Skipped never reach the
 /// port, so the fake hands none in. Whether they are shown is the Calendar's view choice,
 /// not the port's.</summary>
-internal sealed class FakeCalendarEvents(DateOnly today) : ICalendarEvents
+internal sealed class FakeCalendarEvents(DateOnly today) : ICalendarEventReads
 {
     public bool Available { get; set; } = true;
 
@@ -87,11 +91,15 @@ internal sealed class FakeCalendarEvents(DateOnly today) : ICalendarEvents
 }
 
 /// <summary>
-/// The Calendar's Tasks port over a list kept in memory: what it reads is what the test put
-/// in, narrowed to the window as the adapter narrows it, and a write is recorded, applied
-/// and signalled — or refused when <see cref="Refusal"/> is set, which changes nothing.
+/// The Calendar's Tasks read port over a list kept in memory: what it reads is what the test put
+/// in, narrowed to the window as the join narrows it; and the two write commands' handler, which
+/// <see cref="CalendarSurfaceTestHost"/> hands the layer: a write is recorded, applied and
+/// signalled — or refused when <see cref="Refusal"/> is set, which changes nothing.
 /// </summary>
-internal sealed class FakeCalendarTasks : ICalendarTasks
+internal sealed class FakeCalendarTasks :
+    ICalendarTaskReads,
+    ICommandHandler<MoveTaskDue.Command, Result>,
+    ICommandHandler<SetDayHours.Command, Result>
 {
     public event Action? Changed;
 
@@ -128,21 +136,23 @@ internal sealed class FakeCalendarTasks : ICalendarTasks
             [.. Hours.Where(block => window.Contains(block.On))]));
     }
 
-    public Task<string?> SetDueDateAsync(Guid taskId, DateOnly dueOn, CancellationToken cancellationToken = default)
+    public Task<Result> Handle(MoveTaskDue.Command command, CancellationToken cancellationToken = default)
     {
+        var (taskId, dueOn) = (command.TaskId, command.DueOn);
         DueWrites.Add((taskId, dueOn));
-        if (Refusal is not null) return Task.FromResult<string?>(Refusal);
+        if (Refusal is not null) return Task.FromResult(CalendarFakeWrites.Refused(Refusal));
 
         var index = Tasks.FindIndex(task => task.Id == taskId);
         if (index >= 0) Tasks[index] = Tasks[index] with { DueOn = dueOn };
         Changed?.Invoke();
-        return Task.FromResult<string?>(null);
+        return Task.FromResult(Result.Success());
     }
 
-    public Task<string?> SetPlannedHoursAsync(Guid taskId, DateOnly on, decimal? hours, CancellationToken cancellationToken = default)
+    public Task<Result> Handle(SetDayHours.Command command, CancellationToken cancellationToken = default)
     {
+        var (taskId, on, hours) = (command.TaskId, command.On, command.Hours);
         HoursWrites.Add((taskId, on, hours));
-        if (Refusal is not null) return Task.FromResult<string?>(Refusal);
+        if (Refusal is not null) return Task.FromResult(CalendarFakeWrites.Refused(Refusal));
 
         var existing = Hours.FindIndex(block => block.TaskId == taskId && block.On == on);
         var title = Tasks.FirstOrDefault(task => task.Id == taskId)?.Title
@@ -152,8 +162,15 @@ internal sealed class FakeCalendarTasks : ICalendarTasks
         if (existing >= 0) Hours.RemoveAt(existing);
         if (hours is { } figure) Hours.Add(new CalendarHoursBlockDto(taskId, title, on, figure, repositories));
         Changed?.Invoke();
-        return Task.FromResult<string?>(null);
+        return Task.FromResult(Result.Success());
     }
+}
+
+/// <summary>What the fakes' write handlers share.</summary>
+internal static class CalendarFakeWrites
+{
+    /// <summary>A refusal in <paramref name="words"/>, as a write's handler answers one.</summary>
+    public static Result Refused(string words) => Result.Failure(Error.Conflict("calendar.test.refused", words));
 }
 
 /// <summary>The window's scope and colours, set by the test: every repository in scope

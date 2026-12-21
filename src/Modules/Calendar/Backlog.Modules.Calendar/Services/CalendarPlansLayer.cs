@@ -1,13 +1,15 @@
 using Backlog.Modules.Calendar.Contracts.DataTransferObjects;
 using Backlog.Modules.Calendar.Contracts.Services;
-using Backlog.SharedKernel;
+using Backlog.Modules.Calendar.Contracts;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Calendar.Services;
 
 /// <summary>
-/// The Plans layer's read policy (local ADR 0099 §4): the last read of
-/// <see cref="ICalendarPlans"/>, and when the next one is owed. Without a port nothing is
-/// offered, read or started.
+/// The Plans layer's read policy (local ADR 0099 §4): the last read, through
+/// <see cref="GetCalendarPlans"/>, of <see cref="ICalendarPlanReads"/>, and when the next one is
+/// owed; a start is sent as <see cref="StartShelfPlan"/>. Without a port nothing is offered,
+/// read or started.
 /// </summary>
 /// <remarks>
 /// A read gathers the backlog per plan, so it is taken only on arriving, after the port's
@@ -15,13 +17,30 @@ namespace Backlog.Modules.Calendar.Services;
 /// </remarks>
 internal sealed class CalendarPlansLayer : ICalendarPlansLayer, IDisposable
 {
-    private readonly ICalendarPlans? _plans;
+    private readonly ICalendarPlanReads? _plans;
+    private readonly IQueryHandler<GetCalendarPlans.Query, CalendarPlansDto>? _read;
+    private readonly ICommandHandler<StartShelfPlan.Command, Result>? _start;
     private bool _owed = true;
     private DateOnly? _readOn;
 
-    public CalendarPlansLayer(ICalendarPlans? plans)
+    /// <param name="plans">The read port, whose <c>Changed</c> owes a read; null in a host
+    /// composed without one.</param>
+    /// <param name="read">The query a read is sent as; given with <paramref name="plans"/>.</param>
+    /// <param name="start">The command a start is sent as; given with <paramref name="plans"/>.</param>
+    public CalendarPlansLayer(
+        ICalendarPlanReads? plans,
+        IQueryHandler<GetCalendarPlans.Query, CalendarPlansDto>? read,
+        ICommandHandler<StartShelfPlan.Command, Result>? start)
     {
+        if (plans is not null)
+        {
+            ArgumentNullException.ThrowIfNull(read);
+            ArgumentNullException.ThrowIfNull(start);
+        }
+
         _plans = plans;
+        _read = read;
+        _start = start;
         if (_plans is not null) _plans.Changed += OnOwed;
     }
 
@@ -40,7 +59,7 @@ internal sealed class CalendarPlansLayer : ICalendarPlansLayer, IDisposable
 
     public async Task ReadAsync(DateOnly today, CancellationToken cancellationToken = default)
     {
-        if (_plans is null) return;
+        if (_plans is null || _read is null) return;
 
         // Settled before the await, so a second caller arriving while this read is out
         // does not read again.
@@ -49,7 +68,7 @@ internal sealed class CalendarPlansLayer : ICalendarPlansLayer, IDisposable
 
         try
         {
-            Plans = await _plans.ReadAsync(today, cancellationToken);
+            Plans = await _read.Handle(new GetCalendarPlans.Query(today), cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -59,8 +78,14 @@ internal sealed class CalendarPlansLayer : ICalendarPlansLayer, IDisposable
         }
     }
 
-    public Task<string?> StartAsync(string tag, DateOnly start, CancellationToken cancellationToken = default) =>
-        _plans?.StartAsync(tag, start, cancellationToken) ?? Task.FromResult<string?>(null);
+    public async Task<string?> StartAsync(string tag, DateOnly start, CancellationToken cancellationToken = default)
+    {
+        if (_plans is null || _start is null) return null;
+        ArgumentException.ThrowIfNullOrWhiteSpace(tag);
+
+        var started = await _start.Handle(new StartShelfPlan.Command(tag, start), cancellationToken);
+        return started switch { Failure { Error: var error } => error.Message, _ => null };
+    }
 
     private void OnOwed()
     {

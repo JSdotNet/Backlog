@@ -849,7 +849,7 @@ public class ModuleBoundaryTests
     /// <summary>
     /// The Calendar's Plans layer, working week, Events layer and Tasks layer are answered in its
     /// own module, under <c>FileSystem/</c> (local ADR 0085 §8),
-    /// through the Calendar's own ports and the <em>published</em> surfaces of Roadmap, Events and
+    /// through the Calendar's own read ports and the <em>published</em> surfaces of Roadmap, Events and
     /// Tasks (local ADR 0099 §2, local ADR 0099 §2) — never their implementations. The same
     /// compiled-assembly scan as the events joins above: a reference that brought an
     /// implementation in transitively would compile without a csproj line of its own.
@@ -867,16 +867,16 @@ public class ModuleBoundaryTests
         Assert.Contains("EventsCalendarEvents", scanned);
         Assert.Contains("TasksCalendarTasks", scanned);
 
-        // The adapters do answer the Calendar: through its own ports.
-        Assert.Contains(reached, entry =>
-            entry.Assembly.Equals("Backlog.Modules.Calendar.Contracts", StringComparison.OrdinalIgnoreCase)
-            && entry.Type.EndsWith(".ICalendarPlans", StringComparison.Ordinal));
-        Assert.Contains(reached, entry =>
-            entry.Assembly.Equals("Backlog.Modules.Calendar.Contracts", StringComparison.OrdinalIgnoreCase)
-            && entry.Type.EndsWith(".ICalendarEvents", StringComparison.Ordinal));
-        Assert.Contains(reached, entry =>
-            entry.Assembly.Equals("Backlog.Modules.Calendar.Contracts", StringComparison.OrdinalIgnoreCase)
-            && entry.Type.EndsWith(".ICalendarTasks", StringComparison.Ordinal));
+        // The joins do answer the Calendar: through its own read ports, declared in the module
+        // beside the use cases that read through them (a type of the assembly being read is
+        // named with no assembly).
+        foreach (var port in new[] { ".ICalendarPlanReads", ".ICalendarEventReads", ".ICalendarTaskReads" })
+        {
+            Assert.Contains(reached, entry =>
+                entry.Member.EndsWith(".(interface)", StringComparison.Ordinal)
+                && entry.Assembly.Length == 0
+                && entry.Type.EndsWith(port, StringComparison.Ordinal));
+        }
 
         // The events adapter reads Events through its published reader.
         Assert.Contains(reached, entry =>
@@ -901,6 +901,39 @@ public class ModuleBoundaryTests
             offenders.Count == 0,
             "Backlog.Modules.Calendar.FileSystem reads Work's or Events' implementation; it reads the "
             + "Calendar's ports and the published surfaces of Work and Events only:\n"
+            + string.Join('\n', offenders));
+    }
+
+    /// <summary>
+    /// The Calendar's write handlers, in the module's own namespace, send the owning context's
+    /// <em>published</em> commands — Work's due-date, planned-hours and plan-import use cases —
+    /// and never reach Work's or Events' implementation (local ADR 0085 §7, local ADR 0099 §2).
+    /// </summary>
+    [Fact]
+    public void The_calendars_handlers_send_only_published_commands()
+    {
+        var reached = TypesNamedFrom(
+            "Backlog.Modules.Calendar",
+            "Backlog.Modules.Calendar",
+            out var scanned);
+
+        Assert.Contains("StartShelfPlanHandler", scanned);
+        Assert.Contains("MoveTaskDueHandler", scanned);
+        Assert.Contains("SetDayHoursHandler", scanned);
+        Assert.Contains(reached, entry =>
+            entry.Assembly.Equals("Backlog.Modules.Work.Contracts", StringComparison.OrdinalIgnoreCase)
+            && entry.Type.EndsWith(".Tasks.TaskView", StringComparison.Ordinal));
+
+        string[] forbidden = ["Backlog.Modules.Work", EventsImplementation];
+        var offenders = reached
+            .Where(entry => forbidden.Contains(entry.Assembly, StringComparer.OrdinalIgnoreCase))
+            .Select(entry => $"{entry.Member} names {entry.Type}")
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.True(
+            offenders.Count == 0,
+            "A Calendar use case reads Work's or Events' implementation; it sends their published use cases only:\n"
             + string.Join('\n', offenders));
     }
 

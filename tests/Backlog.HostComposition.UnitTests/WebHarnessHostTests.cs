@@ -532,7 +532,7 @@ public class WebHarnessHostTests
         Assert.Equal(module, harness.Services
             .GetRequiredService<Backlog.Modules.Events.Abstractions.Services.IKnowledgeEventReader>()
             .GetType().Assembly.GetName().Name);
-        var calendarEvents = harness.Services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarEvents>();
+        var calendarEvents = harness.Services.GetRequiredService<Backlog.Modules.Calendar.ICalendarEventReads>();
         Assert.IsType<Backlog.Modules.Calendar.FileSystem.EventsCalendarEvents>(calendarEvents);
         Assert.False((await calendarEvents.ReadAsync(TestContext.Current.CancellationToken)).Available);
     }
@@ -591,7 +591,7 @@ public class WebHarnessHostTests
             services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarWindowScope>(),
             second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarWindowScope>());
         Assert.IsType<Backlog.Modules.Calendar.FileSystem.RoadmapCalendarPlans>(
-            services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarPlans>());
+            services.GetRequiredService<Backlog.Modules.Calendar.ICalendarPlanReads>());
         Assert.Same(
             services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarCapacity>(),
             second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarCapacity>());
@@ -601,17 +601,17 @@ public class WebHarnessHostTests
         Assert.IsType<Backlog.Desktop.UI.Shell.ShellCalendarViewPreferences>(
             services.GetRequiredService<Backlog.Modules.Calendar.UI.ICalendarViewPreferences>());
         Assert.IsType<Backlog.Modules.Calendar.FileSystem.EventsCalendarEvents>(
-            services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarEvents>());
+            services.GetRequiredService<Backlog.Modules.Calendar.ICalendarEventReads>());
         Assert.Same(
-            services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarEvents>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarEvents>());
+            services.GetRequiredService<Backlog.Modules.Calendar.ICalendarEventReads>(),
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.ICalendarEventReads>());
         // The Tasks layer's port over Tasks' TaskHandlersDouble, and its layer, one of each per
         // window, as TaskHandlersDouble is (local ADR 0099 §2).
         Assert.IsType<Backlog.Modules.Calendar.FileSystem.TasksCalendarTasks>(
-            services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarTasks>());
+            services.GetRequiredService<Backlog.Modules.Calendar.ICalendarTaskReads>());
         Assert.NotSame(
-            services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarTasks>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarTasks>());
+            services.GetRequiredService<Backlog.Modules.Calendar.ICalendarTaskReads>(),
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.ICalendarTaskReads>());
         var tasksLayer = services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarTasksLayer>();
         Assert.True(tasksLayer.Offered);
         Assert.NotSame(

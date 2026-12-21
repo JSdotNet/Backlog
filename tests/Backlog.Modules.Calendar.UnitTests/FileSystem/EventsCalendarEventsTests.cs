@@ -1,7 +1,6 @@
 using Backlog.Modules.Calendar.Extensions;
 using Backlog.Modules.Calendar.FileSystem;
 using Backlog.Modules.Calendar.Contracts.DataTransferObjects;
-using Backlog.Modules.Calendar.Contracts.Services;
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Events.Abstractions.DataTransferObjects;
 using Backlog.Modules.Events.Abstractions.Services;
@@ -143,10 +142,10 @@ public sealed class EventsCalendarEventsTests
             .AddCalendarAdapters()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 
-        var port = provider.GetRequiredService<ICalendarEvents>();
+        var port = provider.GetRequiredService<ICalendarEventReads>();
 
         Assert.IsType<EventsCalendarEvents>(port);
-        Assert.Same(port, provider.GetRequiredService<ICalendarEvents>());
+        Assert.Same(port, provider.GetRequiredService<ICalendarEventReads>());
     }
 
     /// <summary>A host composed without the Events module has no reader to ask: its
@@ -159,7 +158,7 @@ public sealed class EventsCalendarEventsTests
             .AddCalendarAdapters()
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
 
-        var read = await provider.GetRequiredService<ICalendarEvents>().ReadAsync(TestContext.Current.CancellationToken);
+        var read = await provider.GetRequiredService<ICalendarEventReads>().ReadAsync(TestContext.Current.CancellationToken);
 
         Assert.False(read.Available);
     }

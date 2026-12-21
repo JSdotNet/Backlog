@@ -295,8 +295,8 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         // The Calendar's layers (local ADR 0099): the Plans port and its read policy are a
         // window's, as the roadmap ports they read are; the working week is the process's.
         Assert.NotSame(
-            first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarPlans>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarPlans>());
+            first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.ICalendarPlanReads>(),
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.ICalendarPlanReads>());
         Assert.NotSame(
             first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarPlansLayer>(),
             second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarPlansLayer>());

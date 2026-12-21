@@ -5,9 +5,14 @@
     ADR 0099). It owns no data (ADR 0099 §3): the Calendar reads layers its sources
     answer through the ports it declares, and keeps only its view choices, which the
     host stores. Its adapters sit in the module (local ADR 0085 §8):
+      (root)       one file per use case (local ADR 0085 §6): GetCalendarPlans, GetCalendarTasks
+                   and GetCalendarEvents, each reading through its I…Reads port declared here,
+                   and the handlers of the writes Contracts publishes — StartShelfPlanHandler,
+                   MoveTaskDueHandler and SetDayHoursHandler — each sending the owning context's
+                   published command
       Services/    CalendarPlansLayer, CalendarEventsLayer and CalendarTasksLayer, the
                    layers' read policies: when a read is owed, and what a failed one leaves
-      FileSystem/  the joins that answer the layers: the Plans layer and working week over
+      FileSystem/  the joins that answer the read ports: the Plans layer and working week over
                    Work's plan surface, the Tasks layer over Work's published task handlers,
                    and the Events layer over Events' read contract (local ADR 0099 §2)
       Extensions/  AddCalendarModule() and AddCalendarAdapters()

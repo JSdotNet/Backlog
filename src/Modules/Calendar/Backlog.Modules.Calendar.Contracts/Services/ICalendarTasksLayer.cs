@@ -4,7 +4,7 @@ namespace Backlog.Modules.Calendar.Contracts.Services;
 
 /// <summary>
 /// The Tasks layer as the Calendar reads it (local ADR 0099 §2, the read policy of local
-/// ADR 0099 §4): the last read of <see cref="ICalendarTasks"/>, read again only when one is
+/// ADR 0099 §4): the last read of the module's tasks read (<c>GetCalendarTasks</c>), read again only when one is
 /// owed — on arriving, after a task was written, on a new day, and when the grid shows days
 /// the last read did not cover — never on every render. One per window.
 /// </summary>
@@ -37,11 +37,11 @@ public interface ICalendarTasksLayer
     /// <summary>Reads <paramref name="window"/> now, owed or not.</summary>
     Task ReadAsync(DateOnly today, CalendarWindow window, CancellationToken cancellationToken = default);
 
-    /// <summary>Moves the task's due date through the port: the refusal in words, or null.
+    /// <summary>Moves the task's due date, sent as <see cref="MoveTaskDue"/>: the refusal in words, or null.
     /// Refused with no port.</summary>
     Task<string?> SetDueDateAsync(Guid taskId, DateOnly dueOn, CancellationToken cancellationToken = default);
 
-    /// <summary>Sets or, for null, removes a day's planned hours through the port: the
+    /// <summary>Sets or, for null, removes a day's planned hours, sent as <see cref="SetDayHours"/>: the
     /// refusal in words, or null. Refused with no port.</summary>
     Task<string?> SetPlannedHoursAsync(Guid taskId, DateOnly on, decimal? hours, CancellationToken cancellationToken = default);
 }

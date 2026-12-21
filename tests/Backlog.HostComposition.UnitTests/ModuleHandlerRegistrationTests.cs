@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Backlog.Modules.Calendar.Extensions;
 using Backlog.Modules.Capture.Extensions;
 using Backlog.Modules.Inbox.Extensions;
 using Backlog.Modules.Repositories.Extensions;
@@ -32,6 +33,7 @@ public sealed partial class ModuleHandlerRegistrationTests
     private static readonly IReadOnlyDictionary<string, (Assembly Assembly, Action<IServiceCollection> Register)> Modules =
         new Dictionary<string, (Assembly, Action<IServiceCollection>)>(StringComparer.Ordinal)
         {
+            ["Backlog.Modules.Calendar"] = (typeof(CalendarModuleRegistration).Assembly, services => services.AddCalendarModule()),
             ["Backlog.Modules.Capture"] = (typeof(CaptureModuleRegistration).Assembly, services => services.AddCaptureModule()),
             ["Backlog.Modules.Inbox"] = (typeof(InboxModuleRegistration).Assembly, services => services.AddInboxModule()),
             ["Backlog.Modules.Repositories"] = (typeof(RepositoriesModuleRegistration).Assembly, services => services.AddRepositoriesModule()),

@@ -1,8 +1,9 @@
+using Backlog.Modules.Calendar.Contracts;
 using Backlog.Modules.Calendar.Contracts.DataTransferObjects;
 using Backlog.Modules.Calendar.Contracts.Services;
 using Backlog.Modules.Calendar.Extensions;
 using Backlog.Modules.Calendar.Services;
-using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Calendar.UnitTests;
@@ -22,7 +23,7 @@ public sealed class CalendarPlansLayerTests
     [Fact]
     public async Task Without_a_port_nothing_is_offered_read_or_started()
     {
-        using var layer = new CalendarPlansLayer(null);
+        using var layer = new CalendarPlansLayer(null, null, null);
 
         Assert.False(layer.Offered);
         Assert.False(layer.Available);
@@ -35,7 +36,7 @@ public sealed class CalendarPlansLayerTests
     public async Task The_first_read_is_owed_and_the_same_day_reads_once()
     {
         var port = new FakePlans();
-        using var layer = new CalendarPlansLayer(port);
+        using var layer = Layer(port);
 
         await layer.ReadIfOwedAsync(Today, Ct);
         await layer.ReadIfOwedAsync(Today, Ct);
@@ -49,7 +50,7 @@ public sealed class CalendarPlansLayerTests
     public async Task A_new_day_reads_again()
     {
         var port = new FakePlans();
-        using var layer = new CalendarPlansLayer(port);
+        using var layer = Layer(port);
         await layer.ReadIfOwedAsync(Today, Ct);
 
         await layer.ReadIfOwedAsync(Today.AddDays(1), Ct);
@@ -61,7 +62,7 @@ public sealed class CalendarPlansLayerTests
     public async Task Arriving_reads_again_whatever_was_read_before()
     {
         var port = new FakePlans();
-        using var layer = new CalendarPlansLayer(port);
+        using var layer = Layer(port);
         await layer.ReadIfOwedAsync(Today, Ct);
 
         layer.Arrive();
@@ -74,7 +75,7 @@ public sealed class CalendarPlansLayerTests
     public async Task A_change_from_the_port_owes_a_read_and_says_so()
     {
         var port = new FakePlans();
-        using var layer = new CalendarPlansLayer(port);
+        using var layer = Layer(port);
         await layer.ReadIfOwedAsync(Today, Ct);
         var said = 0;
         layer.Changed += () => said++;
@@ -92,7 +93,7 @@ public sealed class CalendarPlansLayerTests
     public async Task A_read_that_fails_leaves_the_plans_empty_and_still_available()
     {
         var port = new FakePlans();
-        using var layer = new CalendarPlansLayer(port);
+        using var layer = Layer(port);
         await layer.ReadIfOwedAsync(Today, Ct);
 
         port.Failure = new IOException("The roadmap could not be read.");
@@ -106,7 +107,7 @@ public sealed class CalendarPlansLayerTests
     public async Task A_cancelled_read_is_not_swallowed()
     {
         var port = new FakePlans { Failure = new OperationCanceledException() };
-        using var layer = new CalendarPlansLayer(port);
+        using var layer = Layer(port);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => layer.ReadAsync(Today, Ct));
     }
@@ -114,20 +115,30 @@ public sealed class CalendarPlansLayerTests
     [Fact]
     public async Task A_start_passes_the_tag_and_day_and_answers_the_refusal()
     {
-        var port = new FakePlans { Refusal = "+alpha is no longer waiting on the shelf." };
-        using var layer = new CalendarPlansLayer(port);
+        var start = new FakeStart { Refusal = "+alpha is no longer waiting on the shelf." };
+        using var layer = Layer(new FakePlans(), start);
 
         var refusal = await layer.StartAsync("alpha", Today.AddDays(3), Ct);
 
-        Assert.Equal(("alpha", Today.AddDays(3)), port.Started);
+        Assert.Equal(new StartShelfPlan.Command("alpha", Today.AddDays(3)), start.Sent);
         Assert.Equal("+alpha is no longer waiting on the shelf.", refusal);
+    }
+
+    [Fact]
+    public async Task A_start_that_lands_answers_no_refusal()
+    {
+        var start = new FakeStart();
+        using var layer = Layer(new FakePlans(), start);
+
+        Assert.Null(await layer.StartAsync("alpha", Today, Ct));
+        Assert.NotNull(start.Sent);
     }
 
     [Fact]
     public void Disposing_stops_listening()
     {
         var port = new FakePlans();
-        var layer = new CalendarPlansLayer(port);
+        var layer = Layer(port);
 
         layer.Dispose();
 
@@ -144,7 +155,7 @@ public sealed class CalendarPlansLayerTests
         services.AddCalendarModule();
         Assert.Equal(once, services.Count);
 
-        services.AddScoped<ICalendarPlans, FakePlans>();
+        services.AddScoped<ICalendarPlanReads, FakePlans>();
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
         using var first = provider.CreateScope();
         using var second = provider.CreateScope();
@@ -166,7 +177,27 @@ public sealed class CalendarPlansLayerTests
         Assert.False(scope.ServiceProvider.GetRequiredService<ICalendarPlansLayer>().Offered);
     }
 
-    private sealed class FakePlans : ICalendarPlans
+    /// <summary>The layer over <paramref name="port"/>, reading through the module's own query
+    /// handler and starting through <paramref name="start"/>.</summary>
+    private static CalendarPlansLayer Layer(FakePlans port, FakeStart? start = null) =>
+        new(port, new GetCalendarPlans.Handler(port), start ?? new FakeStart());
+
+    private sealed class FakeStart : ICommandHandler<StartShelfPlan.Command, Result>
+    {
+        public string? Refusal { get; init; }
+
+        public StartShelfPlan.Command? Sent { get; private set; }
+
+        public Task<Result> Handle(StartShelfPlan.Command command, CancellationToken cancellationToken = default)
+        {
+            Sent = command;
+            return Task.FromResult(Refusal is { } refusal
+                ? Result.Failure(Error.Conflict("calendar.plan.not_on_shelf", refusal))
+                : Result.Success());
+        }
+    }
+
+    private sealed class FakePlans : ICalendarPlanReads
     {
         public event Action? Changed;
 
@@ -179,22 +210,12 @@ public sealed class CalendarPlansLayerTests
 
         public Exception? Failure { get; set; }
 
-        public string? Refusal { get; set; }
-
-        public (string Tag, DateOnly Start)? Started { get; private set; }
-
         public int Listeners => Changed?.GetInvocationList().Length ?? 0;
 
         public Task<CalendarPlansDto> ReadAsync(DateOnly today, CancellationToken cancellationToken = default)
         {
             Reads++;
             return Failure is { } failure ? Task.FromException<CalendarPlansDto>(failure) : Task.FromResult(Answer);
-        }
-
-        public Task<string?> StartAsync(string tag, DateOnly start, CancellationToken cancellationToken = default)
-        {
-            Started = (tag, start);
-            return Task.FromResult(Refusal);
         }
 
         public void RaiseChanged() => Changed?.Invoke();

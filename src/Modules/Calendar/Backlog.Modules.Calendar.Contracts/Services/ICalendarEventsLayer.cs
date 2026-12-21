@@ -4,7 +4,7 @@ namespace Backlog.Modules.Calendar.Contracts.Services;
 
 /// <summary>
 /// The Events layer as the Calendar reads it (local ADR 0099 §4): the last read of
-/// <see cref="ICalendarEvents"/>, read again only when one is owed — on arriving, after a
+/// the module's events read (<c>GetCalendarEvents</c>), read again only when one is owed — on arriving, after a
 /// feature switched, on a new day, and when Show events is ticked — never on every render.
 /// One per window.
 /// </summary>

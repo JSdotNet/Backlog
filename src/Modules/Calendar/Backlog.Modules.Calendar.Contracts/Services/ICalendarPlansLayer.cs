@@ -4,7 +4,7 @@ namespace Backlog.Modules.Calendar.Contracts.Services;
 
 /// <summary>
 /// The Plans layer as the Calendar reads it (local ADR 0099 §4): the last read of
-/// <see cref="ICalendarPlans"/>, read again only when one is owed — on arriving, after the
+/// the module's plans read (<c>GetCalendarPlans</c>), read again only when one is owed — on arriving, after the
 /// plan, its work or the pace changed, on a new day, and when
 /// Show plans is ticked — never on every render, because a read gathers the backlog per
 /// plan. One per window.
@@ -36,7 +36,7 @@ public interface ICalendarPlansLayer
     Task ReadAsync(DateOnly today, CancellationToken cancellationToken = default);
 
     /// <summary>Starts the shelf plan tagged <paramref name="tag"/> on
-    /// <paramref name="start"/> through the port: the refusal in words, or null. Null with
+    /// <paramref name="start"/>, sent as <see cref="StartShelfPlan"/>: the refusal in words, or null. Null with
     /// no port.</summary>
     Task<string?> StartAsync(string tag, DateOnly start, CancellationToken cancellationToken = default);
 }

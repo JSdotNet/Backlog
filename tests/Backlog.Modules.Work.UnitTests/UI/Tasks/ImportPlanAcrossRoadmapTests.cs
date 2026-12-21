@@ -8,7 +8,10 @@ using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Work.Plans.Storage;
 using Backlog.Modules.Work.Storage;
 using Backlog.Modules.Work.Tasks.Storage;
+using Backlog.Modules.Calendar;
+using Backlog.Modules.Calendar.Contracts;
 using Backlog.Modules.Calendar.Contracts.Services;
+using Backlog.SharedKernel.Handlers;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
@@ -65,6 +68,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         services.AddWorkJoins();
         services.AddWorkAdapters();
         services.AddCalendarAdapters();
+        services.AddCalendarModule();
 
         _provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
     }
@@ -213,7 +217,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         Assert.Equal(EffortWindow.EndFrom(b.Start, 3, 7m, WorkingHours.Default), b.End);
     }
 
-    /// <summary>The Calendar's shelf drop, through the Calendar's port and the real adapter:
+    /// <summary>The Calendar's shelf drop, through the Calendar's read port and its start command:
     /// the plan whose tasks arrived first is on the shelf, and dropping it on a day has the
     /// roadmap's own import open its window there, sized from its points at the pace.</summary>
     [Fact]
@@ -221,7 +225,8 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
     {
         await ImportAsync(TaskDocument);
         using var scope = _provider.CreateScope();
-        var calendar = scope.ServiceProvider.GetRequiredService<ICalendarPlans>();
+        var calendar = scope.ServiceProvider.GetRequiredService<ICalendarPlanReads>();
+        var start = scope.ServiceProvider.GetRequiredService<ICommandHandler<StartShelfPlan.Command, Result>>();
         var today = DateOnly.FromDateTime(DateTime.Now);
 
         var before = await calendar.ReadAsync(today, TestContext.Current.CancellationToken);
@@ -232,7 +237,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
 
         // A Monday two weeks out, so the window is not floored to today.
         var monday = today.AddDays(14 - (((int)today.DayOfWeek + 6) % 7));
-        Assert.Null(await calendar.StartAsync("myplan", monday, TestContext.Current.CancellationToken));
+        Assert.IsType<Ok>((await start.Handle(new StartShelfPlan.Command("myplan", monday), TestContext.Current.CancellationToken)).Value);
 
         var item = await SingleItemAsync();
         Assert.Equal(monday, item.Start);
@@ -246,7 +251,8 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
             (item.Id, monday, item.End, "myplan", 0, 8),
             (window.Id, window.Start, window.End, window.Tag, window.DonePoints, window.TotalPoints));
 
-        Assert.Equal("+nothing is no longer waiting on the shelf.", await calendar.StartAsync("nothing", monday, TestContext.Current.CancellationToken));
+        var refused = Assert.IsType<Failure>((await start.Handle(new StartShelfPlan.Command("nothing", monday), TestContext.Current.CancellationToken)).Value);
+        Assert.Equal("+nothing is no longer waiting on the shelf.", refused.Error.Message);
     }
 
     /// <summary>
@@ -284,7 +290,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
     /// <summary>
     /// <c>calendar/requirements.md#requirement-planned-hours-move-no-plan</c>, its case
     /// as the Calendar acts it: hours set on a task of a plan, through the Calendar's own
-    /// Tasks port, on a day inside the plan's window, and the window the Calendar draws
+    /// SetDayHours command, on a day inside the plan's window, and the window the Calendar draws
     /// for the plan ends where it ended. Real stores, as the class's other tests.
     /// </summary>
     [Fact]
@@ -303,12 +309,12 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
                 .First(entry => entry.Title == "First step").Id;
         }
 
-        // When six hours are set on the task, through the Calendar's Tasks port, on the window's first day
+        // When six hours are set on the task, through the Calendar's SetDayHours command, on the window's first day
         using (var scope = _provider.CreateScope())
         {
-            var refusal = await scope.ServiceProvider.GetRequiredService<ICalendarTasks>()
-                .SetPlannedHoursAsync(taskId, before.Start, 6m, TestContext.Current.CancellationToken);
-            Assert.Null(refusal);
+            var set = await scope.ServiceProvider.GetRequiredService<ICommandHandler<SetDayHours.Command, Result>>()
+                .Handle(new SetDayHours.Command(taskId, before.Start, 6m), TestContext.Current.CancellationToken);
+            Assert.IsType<Ok>(set.Value);
         }
 
         // Then the task holds the hours and the plan's window is where it was
@@ -329,7 +335,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
     private async Task<Backlog.Modules.Calendar.Contracts.DataTransferObjects.CalendarPlansDto> CalendarPlansAsync(DateOnly today)
     {
         using var scope = _provider.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<ICalendarPlans>().ReadAsync(today, TestContext.Current.CancellationToken);
+        return await scope.ServiceProvider.GetRequiredService<ICalendarPlanReads>().ReadAsync(today, TestContext.Current.CancellationToken);
     }
 
     /// <summary>The Calendar reads a day's capacity from the roadmap's working week through
@@ -359,7 +365,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
             Global = await velocity.GetStoryPointsPerWeekAsync(null, TestContext.Current.CancellationToken),
             Backlog = await velocity.GetStoryPointsPerWeekAsync("backlog", TestContext.Current.CancellationToken)
         };
-        var calendar = await scope.ServiceProvider.GetRequiredService<ICalendarPlans>().ReadAsync(today, TestContext.Current.CancellationToken);
+        var calendar = await scope.ServiceProvider.GetRequiredService<ICalendarPlanReads>().ReadAsync(today, TestContext.Current.CancellationToken);
 
         return System.Text.Json.JsonSerializer.Serialize(new
         {

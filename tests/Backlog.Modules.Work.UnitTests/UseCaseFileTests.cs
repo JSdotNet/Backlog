@@ -12,7 +12,7 @@ namespace Backlog.Modules.Work.UnitTests;
 
 /// <summary>
 /// The shape of a use case (local ADR 0085 §6), in each of Work's three areas — Tasks, Plans and
-/// Goals — and in the Inbox, Sync, Repositories and Capture, each one area in its module's own namespace: one <c>public static class</c>
+/// Goals — and in the Inbox, Sync, Repositories, Capture and Calendar, each one area in its module's own namespace: one <c>public static class</c>
 /// in its area holding its request, its answer, at most
 /// one handler and, when an agent reaches it, the MCP <c>Tool</c> that only maps its arguments to
 /// the request — so a tool calls exactly one handler — and an aggregate behaviour that takes its
@@ -44,6 +44,10 @@ public sealed class UseCaseFileTests
 
     private static Assembly CaptureContracts => typeof(Backlog.Modules.Capture.Contracts.RunCapture).Assembly;
 
+    private static Assembly CalendarModule => typeof(Backlog.Modules.Calendar.StartShelfPlanHandler).Assembly;
+
+    private static Assembly CalendarContracts => typeof(Backlog.Modules.Calendar.Contracts.StartShelfPlan).Assembly;
+
     /// <summary>One area of a module that follows the shape — Work's Tasks, Plans and Goals, and the
     /// Inbox and Sync, each one area in its module's own namespace — and the least of each kind the rules must find
     /// in it, so a rule that finds nothing fails rather than passes.</summary>
@@ -72,6 +76,11 @@ public sealed class UseCaseFileTests
         // Capture: one area, one use case, RunCapture, published in its Contracts.
         ["Capture"] = new("Capture", Capture, CaptureContracts, "Backlog.Modules.Capture", "Backlog.Modules.Capture.Contracts",
             Tools: 0, CommandHandlers: 1, QueryHandlers: 0),
+        // Calendar: one area, which owns no data (local ADR 0099 §3). Its three writes are
+        // published in its Contracts and sent as the owning context's commands; its three layer
+        // reads project through its read ports, answered by the joins in FileSystem/.
+        ["Calendar"] = new("Calendar", CalendarModule, CalendarContracts, "Backlog.Modules.Calendar", "Backlog.Modules.Calendar.Contracts",
+            Tools: 0, CommandHandlers: 3, QueryHandlers: 3),
     };
 
     /// <summary>
@@ -343,7 +352,7 @@ public sealed class UseCaseFileTests
         [typeof(Backlog.Modules.Sync.DecideConnectorConsent.Handler)] = "As CompleteOwnerSignIn: the consent decision answers the client's redirect with its code or its error.",
     };
 
-    /// <summary>As <see cref="TasksSharedAnswers"/>, for Repositories and Capture: none, since their
+    /// <summary>As <see cref="TasksSharedAnswers"/>, for Repositories, Capture and Calendar: none, since their
     /// commands answer a bare <c>Result</c> or their own <c>Response</c>.</summary>
     private static readonly IReadOnlyDictionary<Type, string> NoSharedAnswers = new Dictionary<Type, string>();
 
