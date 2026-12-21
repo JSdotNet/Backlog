@@ -52,8 +52,8 @@
     <!-- The kernel is what everything may see. -->
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <!-- The module's published surface only: DTOs, the entry text language, the
-         planning vocabulary, the task commands and queries the screens send to the
-         handlers they inject, and the IRoadmapPlanning port. The
+         planning vocabulary, and the task and plan commands and queries the screens
+         send to the handlers they inject. The
          aggregates, their repositories and the use-case handlers stay behind that
          line — the host wires them up, the UI does not see them. -->
     <ProjectReference Include="..\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />

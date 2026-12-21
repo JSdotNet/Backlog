@@ -370,9 +370,9 @@ The date two-week iterations are counted from; each window starts on it or a who
 Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). Its groups are always listed: Work has no switch.
 
 - `ListEntries` and `GetPlanItems`: `list_entries` and `get_plan_items`.
-- `RoadmapTools`: `get_planned_work`, and `get_roadmap`, its old name, kept as an alias.
+- `GetPlannedWork` and `GetRoadmap`: `get_planned_work`, and `get_roadmap`, its old name, kept as an alias, each the `Tool` of its own Plans use case.
 - The tracker: `find_item`, `read_item`, `transition`, `set_blocked`, `comment`, `link_change`, `link_session`, `create_item`, `set_devbook_references` and `list_devbook_references`, each the `Tool` of its own Tasks use case, such as `TransitionItem` for `transition`.
-- `GoalTools` and `ImpedimentTools`: one group for goals and one for impediments, which the channel names the tools of. They name tasks by id and plans by tag, as a goal does, and read neither aggregate (local [ADR 0097 §12](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md#12-stored-values-were-renamed-for-work)). `GoalTools` holds `list_goals`, `create_goal`, `update_goal`, `delete_goal`, `attach_to_goal`, `detach_from_goal` and `read_iterations`; `ImpedimentTools` holds `raise_impediment`, `link_to_impediment`, `unlink_from_impediment` and `set_impediment_state`. A pull request is named by repository and number, and no tool attaches a session (local [ADR 0097](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md)). A refusal carries its rule's code, such as `work.goal.item-belongs-to-one-goal` or `work.iteration_length_unknown`.
+- The goals and impediments: each tool the `Tool` of its own Goals use case, named for the agent operation, such as `UpdateGoal` for `update_goal`, or `CreateGoalForAgent` for `create_goal` where the screens' use case already holds the name. They name tasks by id and plans by tag, as a goal does, and read neither aggregate (local [ADR 0097 §12](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md#12-stored-values-were-renamed-for-work)). The goal tools are `list_goals`, `create_goal`, `update_goal`, `delete_goal`, `attach_to_goal`, `detach_from_goal` and `read_iterations`; the impediment tools are `raise_impediment`, `link_to_impediment`, `unlink_from_impediment` and `set_impediment_state`. A pull request is named by repository and number, and no tool attaches a session (local [ADR 0097](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md)). A refusal carries its rule's code, such as `work.goal.item-belongs-to-one-goal` or `work.iteration_length_unknown`.
 
 `LinkSession` composes two contexts: the entry is Work's, and `link_session` tells the [Sessions](../sessions/context.md#over-mcp) request queue that a session picked the entry up. `DecisionTools` and `SyncDirectionTools` compose Work with [Devbook](../devbook/context.md#over-mcp). A composing group only combines calls; each rule it reaches stays in one context.
 
@@ -386,15 +386,16 @@ Every group that takes a `repository` argument resolves it through Work's `IRepo
   `Goals` folders of `Backlog.Modules.Work.UI`, which the shell offers. The weekly review
   is the `Goals/WeeklyReview` folder; it reaches none of the modules it reads, so the
   window's shell gathers what it checks and carries out each action.
-- **The Tasks use cases:** the commands and queries in `Backlog.Modules.Work.Contracts`'
-  `Tasks` namespace, such as `ListTasks`, `SaveTaskFromText` and `ChangeTaskStatus`, each with
-  its own `Response`. Other contexts and the screens inject their handlers; the read record
-  they share is `TaskView`.
-- **The ports:** `ITaskLookup`, `ITaskFollowUps`, `IRoadmapPlanning`, `IGoals`,
-  `IImpediments`, `IStandUp` and the other interfaces in
-  `Backlog.Modules.Work.Contracts`. Other contexts and the MCP server reach Plans and
-  Goals through them. `IGoalPullRequestReader` is the goals port an adapter answers from
-  Repositories' contract.
+- **The use cases:** the commands and queries in `Backlog.Modules.Work.Contracts`' `Tasks`,
+  `Plans` and `Goals` namespaces, such as `ListTasks`, `ChangeTaskStatus`, `GetPlan`,
+  `ImportPlanItems`, `ListGoals` and `RaiseImpediment`, each with its own `Response`. Other
+  contexts and the screens inject their handlers; the read records they share are `TaskView`,
+  `RoadmapPlanDto`, `GoalDto` and `ImpedimentDto`.
+- **The notices:** `IPlanChangeNotice`, `IGoalChangeNotice` and `IImpedimentChangeNotice`, which a
+  screen re-reads on after a change commits or a copy arrives from another device.
+- **The ports:** `ITaskLookup`, `ITaskFollowUps`, `IPlanningVelocity`, `IRoadmapItemRollup` and
+  the other interfaces in `Backlog.Modules.Work.Contracts` that are not a use case.
+  `IGoalPullRequestReader` is the goals port an adapter answers from Repositories' contract.
 - **The blocked mark:** a `blocked:` token with the day it was set, on the task's
   metadata line; an agent sets or clears it with `set_blocked`.
 - **Checkpoints:** a folder `checkpoints/<UTC time>/` beside `backlog.db`, holding a
@@ -405,7 +406,7 @@ Every group that takes a `repository` argument resolves it through Work's `IRepo
 
 | Project | Holds |
 | --- | --- |
-| `Backlog.Modules.Work.Contracts` | The Tasks use cases other code sends, the ports and the specs, which reference only the shared kernel |
+| `Backlog.Modules.Work.Contracts` | The use cases other code sends, the notices, the ports and the specs, which reference only the shared kernel |
 | `Backlog.Modules.Work` | The task, plan, goal and impediment models, their use cases and services, and their adapters |
 | `Backlog.Modules.Work.UI` | The Tasks pane, the Roadmap view, the Goals view and the weekly review |
 
@@ -418,33 +419,34 @@ Work's adapters sit in the module, in folders
 what serves one area sits in that area, what serves the module sits at its root, and nothing
 under a `Domain/` folder uses SQLite, MCP, HTTP or the file system.
 
-In Tasks a use case is one file, a `public static class` named after it that holds its
+In each area a use case is one file, a `public static class` named after it that holds its
 `Command` or `Query`, its `Response`, its `Handler` and, where an agent calls it, the MCP
 `Tool` that only maps arguments to the command
 ([local ADR 0085 §6](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)).
 A use case other code sends is split at the assembly line: its `Command` or `Query` and its
 `Response` in `Work.Contracts`, its `XHandler` in the module's file of the same name. No
-façade stands in front of a handler, and no use case answers another's DTO: the read record
-several contexts share is `TaskView` in `Work.Contracts`, which a command's `Response` carries
-as its `Entry`. A Tasks query projects into its response: its handler takes the read port
-`ITaskReads`, which sits beside `ITaskRepository`, and `SqliteTaskReads` in `Tasks/Storage/`
-selects the columns that query answers, so no query loads a task. This is the shape every later
-module takes. Plans and Goals still keep their use cases in `Features/` folders and their tools
-in `Mcp/`, and their queries still load the aggregate.
+façade stands in front of a handler, and no use case answers another's DTO: the read records
+several contexts share — `TaskView`, `RoadmapPlanDto`, `GoalDto`, `ImpedimentDto` — sit in
+`Work.Contracts`, and a command's `Response` carries one. A query projects into its response:
+its handler takes its area's read port — `ITaskReads`, `IPlanReads`, `IGoalReads` or
+`IImpedimentReads` — which sits beside the area's repository port, and the SQLite reads in the
+area's `Storage/` select what that query answers, so no query loads an aggregate. The plan and
+the goal raise `PlanChanged` and `GoalChanged`; their handlers raise the notice the screens re-read
+on and hand the change to the sync loop, after the command commits. This is the shape every later
+module takes.
 
 ```text
 Backlog.Modules.Work/
 ├── Tasks/  Plans/  Goals/   one area per aggregate
-│   ├── ChangeTaskStatus.cs  Tasks: one file per use case, its tool inside it, or the
-│   │                        handler of a use case published in .Contracts
-│   ├── Domain/              the aggregate and its rules; no technology
-│   ├── Features/            Plans and Goals: the use cases, a folder each
-│   ├── Services/            what the use cases share
+│   ├── ChangeTaskStatus.cs  one file per use case, its tool inside it, or the handler of a
+│   │   AddItem.cs  …        use case published in .Contracts
+│   ├── Domain/              the aggregates, their rules and events; no technology
+│   ├── Services/            what the use cases share, such as PlanWrites and GoalChanges
 │   ├── Extensions/          the area's registration
-│   ├── ITaskRepository.cs   Tasks: the write port, and ITaskReads.cs beside it the read port
-│   ├── Storage/             the area's SQLite repository and documents; Tasks: SqliteTaskReads
-│   └── Mcp/                 Tasks: the wire records its tools share; Plans and Goals: their
-│                            MCP tools (Goals/ also has FileSystem/)
+│   ├── I…Repository.cs      the write port, and I…Reads.cs beside it the read port
+│   ├── Storage/             the area's SQLite repository, its reads and documents
+│   └── Mcp/                 the wire records the area's tools share, and their helpers
+│                            (Goals/ also has FileSystem/)
 ├── Storage/                 WorkSqliteRegistration: the four tables
 ├── Mcp/                     WorkMcpTools: the set the channel composes
 ├── Sync/                    the answer to ITaskReplication, every Work feed document
@@ -452,8 +454,8 @@ Backlog.Modules.Work/
 ├── GitHub/  SpecManager/    the task connectors
 └── Extensions/              AddWorkAdapters() and the module's registration
 Backlog.Modules.Work.Contracts/
-└── Tasks/  Plans/  Goals/   Tasks: the published use cases, TaskView, specs and rules;
-                             Plans and Goals: their ports, DTOs and published rules
+└── Tasks/  Plans/  Goals/   the published use cases, the shared read records, the specs,
+                             the notices, the ports and the published rules
 ```
 
 

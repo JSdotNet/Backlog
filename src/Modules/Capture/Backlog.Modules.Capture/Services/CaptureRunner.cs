@@ -9,8 +9,8 @@ namespace Backlog.Modules.Capture.Services;
 
 /// <summary>
 /// The published <see cref="ICaptureRunner"/> port, wired to the slice behind
-/// it. Deliberately nothing but delegation, the way <c>RoadmapPlanning</c> is:
-/// every rule lives in the handler, so there is no second place to look.
+/// it. Deliberately nothing but delegation: every rule lives in the handler, so
+/// there is no second place to look.
 /// <para>
 /// The handler always answers with a success — see <see cref="RunCaptureCommandHandler"/>
 /// for why — so unwrapping the <see cref="Result{T}"/> here loses nothing a

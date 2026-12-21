@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Goals.Domain;
 
 using Backlog.Infrastructure.Sqlite;
@@ -99,6 +100,30 @@ internal sealed record ImpedimentDocument
             Items(),
             CreatedAt,
             History[0].On);
+    }
+
+    /// <summary>The impediment this document holds as a reader receives it, read without the
+    /// aggregate (local ADR 0085 §6) and worked out as <see cref="ToImpediment"/> and the
+    /// impediment's <c>Restore</c> work it out: the state is the last step's, a blank
+    /// reported-to, handled-by or note is none, and a repeated held-back item is kept once, where
+    /// it was first linked. Throws <see cref="JsonException"/> where <see cref="ToImpediment"/> does.</summary>
+    public ImpedimentDto ToView()
+    {
+        if (string.IsNullOrWhiteSpace(Title)) throw new JsonException("An impediment document has no title.");
+        if (History is not { Count: > 0 }) throw new JsonException("An impediment document has no history.");
+
+        return new ImpedimentDto(
+            Id,
+            Title,
+            History[^1].State,
+            Clean(ReportedTo),
+            Clean(HandledBy),
+            CheckAgain,
+            Clean(Note),
+            [.. History.Select(step => new ImpedimentStateChangeDto(step.State, step.On, step.With))],
+            [.. Items().Distinct().Select(item => new HeldBackItemDto(item.Kind, item.TaskId, item.Repository, item.Number, item.PlanTag))]);
+
+        static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
     }
 
     /// <summary>

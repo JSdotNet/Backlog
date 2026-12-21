@@ -36,7 +36,9 @@ public sealed class GoalsAreaViewTests : IDisposable
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
         _context.Services.AddSingleton<TimeProvider>(_time);
         _context.Services.AddSingleton<IGoalRepository>(_goals);
+        _context.Services.AddSingleton<IGoalReads>(sp => new AggregateGoalReads(sp.GetRequiredService<IGoalRepository>()));
         _context.Services.AddSingleton<IImpedimentRepository>(_impediments);
+        _context.Services.AddSingleton<IImpedimentReads>(sp => new AggregateImpedimentReads(sp.GetRequiredService<IImpedimentRepository>()));
         _context.Services.AddSingleton<GoalTasks>(_tasks);
         _context.Services.AddSingleton<IGoalPullRequestReader>(_pulls);
         _context.Services.AddSingleton<StandUpPace>(_pace);
@@ -299,8 +301,8 @@ public sealed class GoalsAreaViewTests : IDisposable
         var mapping = Add(Make.Task("Bank import mapping", GoalsTaskStatus.InProgress));
         await GoalAsync("Customers get paid faster", MakeGoal.Task(mapping.Id));
         var bank = MakeImpediment.Raised("Bank sample files missing", Oct(14));
-        Assert.IsType<Ok>(bank.MoveTo(ImpedimentState.Reported, Oct(14), "Bank support").Value);
-        Assert.IsType<Ok>(bank.MoveTo(ImpedimentState.Escalated, Oct(15), "Account manager").Value);
+        Assert.IsType<Ok>(bank.MoveTo(Moves.To(ImpedimentState.Reported, "Bank support"), Oct(14)).Value);
+        Assert.IsType<Ok>(bank.MoveTo(Moves.To(ImpedimentState.Escalated, "Account manager"), Oct(15)).Value);
         bank.HoldBack(Assert.IsType<Ok<HeldBackItem>>(HeldBackItem.ForTask(mapping.Id).Value).Value);
         Assert.IsType<Ok>(bank.SetCheckAgain(Oct(20)).Value);
         await _impediments.SaveAsync(bank, Cancellation);

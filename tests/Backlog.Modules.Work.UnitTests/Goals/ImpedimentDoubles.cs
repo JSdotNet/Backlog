@@ -1,3 +1,4 @@
+using Backlog.Modules.Work.Contracts.Goals;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.Goals;
@@ -50,9 +51,16 @@ internal static class MakeImpediment
         foreach (var state in path)
         {
             day = day.AddDays(1);
-            Assert.IsType<Ok>(impediment.MoveTo(state, day, "someone").Value);
+            Assert.IsType<Ok>(impediment.MoveTo(Moves.To(state, "someone"), day).Value);
         }
 
         return impediment;
     }
+}
+
+/// <summary>An impediment's move as a test writes it: the <see cref="IMoveImpedimentSpec"/> the
+/// published <see cref="MoveImpediment"/> command is, for no impediment in particular.</summary>
+internal static class Moves
+{
+    public static IMoveImpedimentSpec To(ImpedimentState state, string? with = null) => new MoveImpediment.Command(Guid.Empty, state, with);
 }

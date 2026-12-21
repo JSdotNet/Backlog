@@ -84,6 +84,7 @@
     <Compile Include="..\Shared\TestDoubles\StubProbe.cs" Link="Shared\TestDoubles\StubProbe.cs" />
     <Compile Include="..\Shared\TestDoubles\RecordingLogger.cs" Link="Shared\TestDoubles\RecordingLogger.cs" />
     <Compile Include="..\Shared\RaceSafeTestHelpers.cs" Link="Shared\RaceSafeTestHelpers.cs" />
+    <Compile Include="..\Shared\Plans\RoadmapPlanTestCalls.cs" Link="Shared\Plans\RoadmapPlanTestCalls.cs" />
   </ItemGroup>
 
   <!-- The hosts the Work screens' tests render through: the pane host, the band

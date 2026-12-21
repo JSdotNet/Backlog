@@ -5,6 +5,7 @@ using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Goals.Services;
+using Backlog.Modules.Work.UnitTests.Tasks.Mcp;
 
 namespace Backlog.Modules.Work.UnitTests.Goals;
 
@@ -211,11 +212,11 @@ public class GoalTasksTests
     }
 
     [Fact]
-    public async Task It_reads_the_backlog_through_the_published_port_and_writes_nothing()
+    public async Task It_reads_the_backlog_through_the_task_read_port_and_writes_nothing()
     {
         var entry = Entry("Only", tags: ["+plan"]);
         var tasks = new ListOnlyTaskItems([entry]);
-        var source = new GoalTasks(() => tasks, () => null);
+        var source = new GoalTasks(() => new HandlerTaskReads(tasks), () => null);
 
         var read = await source.ReadAsync(new GoalsTaskQuery([], ["plan"], ["JSdotNet/Backlog"]), TestContext.Current.CancellationToken);
 

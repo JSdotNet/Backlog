@@ -1,4 +1,5 @@
 using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Goals.Domain;
 using JSdotNet.Domain.Rules;
 
@@ -7,7 +8,7 @@ namespace Backlog.Modules.Work.Goals.Services;
 /// <summary>
 /// Attaches an item to a goal, and holds the rule that spans goals: an item belongs to at
 /// most one goal. A service because no single goal can see the others; which goal counts a
-/// task held directly and through its plan is <see cref="GoalCounting"/>'s.
+/// task held directly and through its plan is <see cref="GoalSummaries"/>'s.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/work/domain.goal.invariants.md#invariant-an-item-belongs-to-at-most-one-goal</remarks>
 public static class GoalAssignment
@@ -28,6 +29,25 @@ public static class GoalAssignment
         ArgumentNullException.ThrowIfNull(item);
 
         return all.FirstOrDefault(goal => goal.Holds(item));
+    }
+
+    /// <summary>The goal among <paramref name="all"/>, as a reader receives them, that holds
+    /// <paramref name="item"/>, or null — by kind and identity, as <see cref="Goal.Holds"/> tells
+    /// it, so a query answers it without loading a goal.</summary>
+    public static GoalDto? HolderOf(IEnumerable<GoalDto> all, GoalAttachment item)
+    {
+        ArgumentNullException.ThrowIfNull(all);
+        ArgumentNullException.ThrowIfNull(item);
+
+        return all.FirstOrDefault(goal => goal.Attachments.Any(attachment => AttachmentOf(attachment.Item, attachment.AttachedOn) is Ok<GoalAttachment>(var held) && held.Equals(item)));
+    }
+
+    /// <summary>The attachment a caller's item names, attached on <paramref name="attachedOn"/>,
+    /// or why it names none.</summary>
+    public static Result<GoalAttachment> AttachmentOf(GoalItemDto? item, DateOnly attachedOn)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        return GoalAttachment.Of(item.Kind, item.PlanTag, item.TaskId, item.Repository, item.Number, attachedOn);
     }
 
     /// <summary>

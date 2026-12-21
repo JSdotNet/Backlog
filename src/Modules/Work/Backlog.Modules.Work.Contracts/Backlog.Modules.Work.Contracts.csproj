@@ -15,15 +15,24 @@
                TaskEntryErrorCodes   the error codes a host must branch on rather than
                                      merely show (guideline 0006)
       Plans/   Backlog.Modules.Work.Contracts.Plans
-               DataTransferObjects/  what a caller receives instead of the plan
-               Services/             IRoadmapPlanning, the one port a host calls, and the
-                                     ports the plan asks outward through
+               <UseCase>.cs          the commands and queries callers send, each with its
+                                     Response, as Tasks' are; I…Spec, what a plan's
+                                     behaviour takes
+               DataTransferObjects/  the plan view the screens and the other modules share,
+                                     and Sync's wire copies
+               Services/             IPlanChangeNotice, the ports Sync calls, and the ports
+                                     the plan asks outward through
                RoadmapFeatures       the feature key the shell gates the band on
       Goals/   Backlog.Modules.Work.Contracts.Goals (local ADR 0097 §1)
-               DataTransferObjects/  what a caller receives instead of a goal or an impediment
-               Services/             IGoals, IImpediments and IStandUp, the ports a host
-                                     calls, and IGoalPullRequestReader, the one port the
-                                     goals ask outward through
+               <UseCase>.cs          the commands and queries callers send, each with its
+                                     Response, as Tasks' are; I…Spec, what a goal's or an
+                                     impediment's behaviour takes
+               DataTransferObjects/  the goal and impediment records the screens, the
+                                     phone and the stand-up reading share, and Sync's wire
+                                     copies
+               Services/             the change notices, the iteration setting, the ports
+                                     Sync calls, and IGoalPullRequestReader, the one port
+                                     the goals ask outward through
     The aggregates, their repository ports, and the use-case handlers stay in the
     implementation project. Nothing here may reference it, or anything else in
     the solution beyond the shared kernel.

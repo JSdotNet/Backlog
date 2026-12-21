@@ -22,6 +22,8 @@ using Backlog.Modules.Work.Plans.Storage;
 using Backlog.Modules.Work.Storage;
 using Backlog.Modules.Work.Tasks.Storage;
 
+using Backlog.Tests;
+
 namespace Backlog.Modules.Sync.Api.UnitTests;
 
 /// <summary>
@@ -124,25 +126,25 @@ internal sealed class PairedDesktops : IDisposable
         /// <summary>What a screen holding the goals port hears.</summary>
         public event Action? GoalsChanged
         {
-            add => _screen.ServiceProvider.GetRequiredService<IGoals>().Changed += value;
-            remove => _screen.ServiceProvider.GetRequiredService<IGoals>().Changed -= value;
+            add => _screen.ServiceProvider.GetRequiredService<IGoalChangeNotice>().Changed += value;
+            remove => _screen.ServiceProvider.GetRequiredService<IGoalChangeNotice>().Changed -= value;
         }
 
         /// <summary>What a screen holding the impediments port hears.</summary>
         public event Action? ImpedimentsChanged
         {
-            add => _screen.ServiceProvider.GetRequiredService<IImpediments>().Changed += value;
-            remove => _screen.ServiceProvider.GetRequiredService<IImpediments>().Changed -= value;
+            add => _screen.ServiceProvider.GetRequiredService<IImpedimentChangeNotice>().Changed += value;
+            remove => _screen.ServiceProvider.GetRequiredService<IImpedimentChangeNotice>().Changed -= value;
         }
 
-        public Task<T> Goals<T>(Func<IGoals, Task<Result<T>>> use) => UseAsync(use);
+        public Task<T> Goals<T>(Func<GoalCalls, Task<Result<T>>> use) => UseAsync(services => use(new GoalCalls(services)));
 
-        public Task<T> Impediments<T>(Func<IImpediments, Task<Result<T>>> use) => UseAsync(use);
+        public Task<T> Impediments<T>(Func<ImpedimentCalls, Task<Result<T>>> use) => UseAsync(services => use(new ImpedimentCalls(services)));
 
         public async Task DeleteGoalAsync(Guid id)
         {
             using var scope = _provider.CreateScope();
-            var deleted = await scope.ServiceProvider.GetRequiredService<IGoals>().DeleteAsync(id, Cancellation);
+            var deleted = await new GoalCalls(scope.ServiceProvider).DeleteAsync(id, Cancellation);
             Assert.IsType<Ok>(deleted.Value);
         }
 
@@ -166,11 +168,10 @@ internal sealed class PairedDesktops : IDisposable
             _http.Dispose();
         }
 
-        private async Task<T> UseAsync<TPort, T>(Func<TPort, Task<Result<T>>> use)
-            where TPort : notnull
+        private async Task<T> UseAsync<T>(Func<IServiceProvider, Task<Result<T>>> use)
         {
             using var scope = _provider.CreateScope();
-            return Assert.IsType<Ok<T>>((await use(scope.ServiceProvider.GetRequiredService<TPort>())).Value).Value;
+            return Assert.IsType<Ok<T>>((await use(scope.ServiceProvider)).Value).Value;
         }
     }
 

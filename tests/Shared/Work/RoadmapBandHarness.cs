@@ -50,7 +50,7 @@ public abstract class RoadmapBandHarness : IDisposable
 
     protected GitHubSettingsStore RepositorySettings { get; }
 
-    protected IRoadmapPlanning Planning { get; }
+    protected PlanCalls Planning { get; }
 
     /// <summary>The device's working week, under this test's own root.</summary>
     protected WorkingHoursSettingsStore WorkingWeek { get; }
@@ -86,7 +86,7 @@ public abstract class RoadmapBandHarness : IDisposable
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddSingleton(Settings);
         context.Services.AddSingleton(RepositorySettings);
-        context.Services.AddSingleton(Planning);
+        Planning.AddTo(context.Services);
 
         // The band gathers an item's linked and tagged work through this port before it
         // opens the editor on one, so the real adapter over the same storage root is

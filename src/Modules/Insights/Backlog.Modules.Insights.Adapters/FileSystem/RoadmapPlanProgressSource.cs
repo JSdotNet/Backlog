@@ -3,6 +3,7 @@ using Backlog.Modules.Work.Contracts.Plans;
 using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Insights.Adapters.FileSystem;
 
@@ -14,7 +15,7 @@ namespace Backlog.Modules.Insights.Adapters.FileSystem;
 /// </summary>
 /// <remarks>Rule: .devbook/domain/work/requirements.plan.md#requirement-a-plan-sized-by-its-effort-keeps-up-with-its-work</remarks>
 public sealed class RoadmapPlanProgressSource(
-    IRoadmapPlanning planning,
+    IQueryHandler<GetPlan.Query, RoadmapPlanDto> getPlan,
     IRoadmapItemRollup rollups,
     IPlanningPace pace,
     IPlanningVelocity velocity,
@@ -28,7 +29,7 @@ public sealed class RoadmapPlanProgressSource(
     {
         ArgumentNullException.ThrowIfNull(repositoryAliases);
 
-        var plan = await planning.GetPlanAsync(cancellationToken).ConfigureAwait(false);
+        var plan = await getPlan.Handle(new GetPlan.Query(), cancellationToken).ConfigureAwait(false);
         var candidates = MayReach(plan.Items, from, to);
         var gathered = await rollups.GatherPlanAsync(plan with { Items = candidates }, cancellationToken).ConfigureAwait(false);
 

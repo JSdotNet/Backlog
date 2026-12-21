@@ -261,7 +261,7 @@ earlier `progress_*` file; the journal owners moved with them and old revisions 
 error codes became `work.*`. Kept, as names of a thing: the sync kinds `goal`, `impediment`,
 `stand-up-context`, `impediment-edit` and `iteration-settings`, the journal kinds, the phone's
 `goals` table, the `goals` surface id and every MCP tool name with its `work:*` scope.
-`GoalTools` and `ImpedimentTools` pass through to Work. On the C4 map Goals folded into
+The goal and impediment tools pass through to Work. On the C4 map Goals folded into
 `backlog.desktop.work`, and the strategic rule on Goals became one on Work's goals
 ([chapter 8](../08-crosscutting-concepts.md#strategic-rules)).
 

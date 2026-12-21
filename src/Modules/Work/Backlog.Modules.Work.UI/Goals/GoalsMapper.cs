@@ -9,7 +9,7 @@ namespace Backlog.Modules.Work.UI.Goals;
 /// The Goals view's reading turned into the board the library draws
 /// (<c>.devbook/domain/work/features.goals.md#the-goals-view</c>): the stand-up's goals,
 /// counts and forecasts, joined on id with each goal's attachments from
-/// <see cref="Contracts.Goals.Services.IGoals.ListAsync"/>, the pull requests' status from
+/// <see cref="ListGoals"/>, the pull requests' status from
 /// <see cref="Contracts.Goals.Services.IGoalPullRequestReader"/>, with the title of a pull
 /// request no candidate holds, and the shell's candidates
 /// for titles, plan counts, the attach search and No goal. The library takes plain values,
@@ -20,7 +20,7 @@ public static class GoalsMapper
     /// <summary>The board over one reading.</summary>
     public static GoalsBoardModel Map(
         StandUpDto standUp,
-        IReadOnlyList<GoalSummaryDto> goals,
+        IReadOnlyList<ListGoals.Summary> goals,
         IReadOnlyList<GoalPullRequestDto> pullRequests,
         GoalsCandidates candidates)
     {
@@ -238,7 +238,7 @@ public static class GoalsMapper
     /// show and needs to say where each of those tasks stands.</summary>
     public static IReadOnlyList<PullRequestRefDto> PullRequestsToRead(
         StandUpDto standUp,
-        IReadOnlyList<GoalSummaryDto> goals,
+        IReadOnlyList<ListGoals.Summary> goals,
         GoalsCandidates candidates)
     {
         ArgumentNullException.ThrowIfNull(standUp);

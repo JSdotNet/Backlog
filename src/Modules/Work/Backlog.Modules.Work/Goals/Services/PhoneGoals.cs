@@ -1,7 +1,6 @@
 using Backlog.Modules.Work.Contracts.Goals;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Goals.Services;
-using Backlog.Modules.Work.Goals.Features.TrackImpediment;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Handlers;
 
@@ -19,7 +18,7 @@ namespace Backlog.Modules.Work.Goals.Services;
 /// </summary>
 public sealed class StandUpContextSource(
     IServiceScopeFactory scopes,
-    IGoalRepository goals,
+    IGoalReads goals,
     IIterationSettings iteration,
     TimeProvider clock,
     IWorkingHoursSettings? workingHours = null)
@@ -31,7 +30,7 @@ public sealed class StandUpContextSource(
 
     public async Task<StandUpContextCopyDto?> ReadAsync(CancellationToken cancellationToken = default)
     {
-        IReadOnlyList<GoalDto> all = [.. (await goals.ListAsync(cancellationToken).ConfigureAwait(false)).Select(goal => goal.ToDto())];
+        var all = await goals.ListAsync(cancellationToken).ConfigureAwait(false);
 
         using var scope = scopes.CreateScope();
         var services = scope.ServiceProvider;
@@ -39,9 +38,8 @@ public sealed class StandUpContextSource(
         // The pull requests the open impediments hold back travel too, goals or none, so the
         // phone reads Ready to resolve by the desktop's rule. A host that keeps no
         // impediments has none to send.
-        var held = services.GetService<IImpedimentRepository>() is { } impediments
-            ? StandUpReading.PullRequestsHeldBack(
-                (await impediments.ListAsync(cancellationToken).ConfigureAwait(false)).Select(impediment => impediment.ToDto()))
+        var held = services.GetService<IImpedimentReads>() is { } impediments
+            ? StandUpReading.PullRequestsHeldBack(await impediments.ListAsync(cancellationToken).ConfigureAwait(false))
             : [];
         if (all.Count == 0 && held.Count == 0) return null;
 
@@ -85,8 +83,8 @@ public sealed class StandUpContextSource(
 }
 
 /// <summary>
-/// The published <see cref="IImpedimentEditIntake"/>: one edit the phone asked for, handed to
-/// <see cref="ImpedimentCommandHandler"/> — the impediment features a person's own changes on
+/// The published <see cref="IImpedimentEditIntake"/>: one edit the phone asked for, sent as
+/// <see cref="ApplyImpedimentEdit"/> — over the impediment behaviours a person's own changes on
 /// the desktop go through — as one compare-and-set under the progress gate. A singleton over
 /// a scope per edit, for the reason <see cref="StandUpContextSource"/> gives.
 /// </summary>
@@ -97,8 +95,9 @@ public sealed class ImpedimentEditIntake(IServiceScopeFactory scopes) : IImpedim
         ArgumentNullException.ThrowIfNull(edit);
 
         using var scope = scopes.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<ICommandHandler<ApplyImpedimentEditCommand, ImpedimentEditOutcome>>()
-            .Handle(new ApplyImpedimentEditCommand(edit), cancellationToken)
+        var applied = await scope.ServiceProvider.GetRequiredService<ICommandHandler<ApplyImpedimentEdit.Command, ApplyImpedimentEdit.Response>>()
+            .Handle(new ApplyImpedimentEdit.Command(edit), cancellationToken)
             .ConfigureAwait(false);
+        return applied.Outcome;
     }
 }

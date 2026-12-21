@@ -93,7 +93,8 @@ aggregate instance, which an aggregate cannot do to itself.
 
 Invocation semantics: called synchronously by the use case that completes the
 task. It is deliberately not an event-triggered policy, unlike the intended
-`Projection`. The one event this context emits is [GoalChanged](#goalchanged).
+`Projection`. The events this context emits are [GoalChanged](#goalchanged) and
+[PlanChanged](#planchanged).
 
 The handler pipeline now carries domain events
 ([local ADR 0086 §6](../../arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#6-domain-events)),
@@ -479,6 +480,38 @@ Both in process, inside the command's unit of work, and both act after its commi
 
 - A goal pulled from another device is written as it arrived and raises no `GoalChanged`, so it is
   never pushed back. The screens still hear it, through the same notice.
+- A command that fails or rolls back raises nothing a consumer hears.
+
+## PlanChanged
+
+```meta
+type: domain-event
+related: [.devbook/domain/work/domain.plan.md#plan, .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#6-domain-events, .devbook/domain/work/domain.md#goalchanged]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.PlanChangedTests, unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.RoadmapReplicationTests.A_taken_copy_redraws_the_roadmap_without_announcing_a_local_change]
+```
+
+Raised by the [Plan](domain.plan.md#plan) when an item, a milestone or a dependency is added,
+edited, placed, moved or removed, when My Day dates on it move, or when a repository alias it keeps
+data under is relabelled. The plan raises one per save, however much the command changed; a change
+that moves nothing raises none, and a plan read back from storage raises none. It replaced the plan's
+change signal, which every plan command used to raise after its save.
+
+### Payload
+
+None: a consumer reads the plan as it stands.
+
+### Consumers
+
+Both in process, inside the command's unit of work, and both act after its commit:
+
+- The plan's readers — the Roadmap, the Tasks pane's plan tags, the Calendar's plans layer, the
+  project-note offers — through the notice they re-read on.
+- The sync loop, which pushes the plan to the other devices.
+
+### Published language rules
+
+- A plan pulled from another device is written as it arrived and raises no `PlanChanged`, so it is
+  never pushed back. The readers still hear it, through the same notice.
 - A command that fails or rolls back raises nothing a consumer hears.
 
 ## My Day

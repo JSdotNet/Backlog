@@ -1,43 +1,53 @@
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Work.Services;
 
 /// <summary>
 /// Answers the task side's <see cref="IPlanTagSessionRequests"/>, the plan filter chip's queue
-/// icon, from the roadmap through <see cref="IRoadmapPlanning"/> and <see cref="IPlanSessionRequests"/>,
+/// icon, from the roadmap through the <see cref="GetPlan"/> handler and <see cref="IPlanSessionRequests"/>,
 /// so the filter bar and the roadmap item queue the same request. Without a registered
 /// <see cref="IPlanSessionRequests"/> it answers that the action is not offered.
 /// </summary>
 /// <remarks>The join lives here, as <see cref="RoadmapPlanTagSource"/>'s does, because the backlog UI may not reach the plan side.</remarks>
 public sealed class RoadmapPlanTagSessionRequests : IPlanTagSessionRequests
 {
-    private readonly IRoadmapPlanning _planning;
+    private readonly IQueryHandler<GetPlan.Query, RoadmapPlanDto> _getPlan;
+    private readonly IPlanChangeNotice _changes;
     private readonly IPlanSessionRequests? _queue;
 
-    /// <param name="planning">The roadmap's plan, which says where each plan is filed.</param>
+    /// <param name="getPlan">The roadmap's plan, which says where each plan is filed.</param>
+    /// <param name="changes">The plan's change notice.</param>
     /// <param name="queue">The roadmap's plan session queue, or null when the host
     /// composed none.</param>
-    public RoadmapPlanTagSessionRequests(IRoadmapPlanning planning, IPlanSessionRequests? queue)
+    public RoadmapPlanTagSessionRequests(
+        IQueryHandler<GetPlan.Query, RoadmapPlanDto> getPlan,
+        IPlanChangeNotice changes,
+        IPlanSessionRequests? queue)
     {
-        ArgumentNullException.ThrowIfNull(planning);
-        _planning = planning;
+        ArgumentNullException.ThrowIfNull(getPlan);
+        ArgumentNullException.ThrowIfNull(changes);
+        _getPlan = getPlan;
+        _changes = changes;
         _queue = queue;
     }
 
-    /// <summary>The plan's own change signal, held across scopes, so an item's
+    /// <summary>The plan's own change notice, held across scopes, so an item's
     /// repositories edited on the roadmap reach the filter bar in its own scope.</summary>
     public event Action? PlanChanged
     {
-        add => _planning.Changed += value;
-        remove => _planning.Changed -= value;
+        add => _changes.Changed += value;
+        remove => _changes.Changed -= value;
     }
 
     public bool IsOffered => _queue?.IsOffered ?? false;
 
     public async Task<IReadOnlyDictionary<string, IReadOnlyList<string>>> RepositoriesAsync(CancellationToken cancellationToken = default)
     {
-        var plan = await _planning.GetPlanAsync(cancellationToken).ConfigureAwait(false);
+        var plan = await _getPlan.Handle(new GetPlan.Query(), cancellationToken).ConfigureAwait(false);
         var repositories = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var item in plan.Items)

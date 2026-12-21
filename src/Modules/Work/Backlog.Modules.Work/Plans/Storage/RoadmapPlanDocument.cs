@@ -2,7 +2,9 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Plans.Domain;
+using Backlog.Modules.Work.Plans.Services;
 
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Infrastructure.Sqlite.Changes;
@@ -70,6 +72,41 @@ internal sealed record RoadmapPlanDocument
         Items.Select(item => item.ToItem()).OfType<RoadmapItem>(),
         Milestones.Select(milestone => milestone.ToMilestone()).OfType<Milestone>(),
         BandColours.Of(Bands));
+
+    /// <summary>
+    /// The plan as a reader receives it, straight from this document and without a
+    /// <see cref="RoadmapPlan"/>: what <see cref="ToPlan"/> and <c>RoadmapMapper</c> together
+    /// answer. The working out <see cref="RoadmapPlan.Rehydrate"/> does on load is written out
+    /// here — an unreadable block skipped, a repeated id kept at its first block, a dependency on
+    /// nothing in the plan dropped — and <c>SqlitePlanReadsTests</c> compares the two on the same rows.
+    /// </summary>
+    internal RoadmapPlanDto ToView()
+    {
+        var items = FirstById(Items.Select(item => item.ToView()).OfType<RoadmapItemDto>(), item => item.Id);
+        var milestones = FirstById(Milestones.Select(milestone => milestone.ToView()).OfType<RoadmapMilestoneDto>(), milestone => milestone.Id);
+
+        var known = items.Select(item => item.Id).Concat(milestones.Select(milestone => milestone.Id)).ToHashSet();
+        items = [.. items.Select(item => item with { DependsOn = [.. item.DependsOn.Where(known.Contains)] })];
+        milestones = [.. milestones.Select(milestone => milestone with { DependsOn = [.. milestone.DependsOn.Where(known.Contains)] })];
+
+        List<PlanNode> nodes =
+        [
+            .. items.Select(item => new PlanNode(item.Id, item.Title, item.Start, item.End, item.DependsOn)),
+            .. milestones.Select(milestone => new PlanNode(milestone.Id, milestone.Title, milestone.On, milestone.On, milestone.DependsOn))
+        ];
+
+        return new RoadmapPlanDto(
+            items,
+            milestones,
+            [.. PlanSequencing.Contradictions(nodes).Select(contradiction => new PlanContradictionDto(contradiction.NodeId, contradiction.DependsOnId, contradiction.Reason))],
+            BandColours.Of(Bands).Chosen);
+    }
+
+    private static List<T> FirstById<T>(IEnumerable<T> source, Func<T, Guid> id)
+    {
+        var seen = new HashSet<Guid>();
+        return [.. source.Where(candidate => seen.Add(id(candidate)))];
+    }
 }
 
 internal sealed record RoadmapItemDocument
@@ -211,6 +248,37 @@ internal sealed record RoadmapItemDocument
             CompletedOn,
             MyDayOn);
     }
+
+    /// <summary>The item as a reader receives it, or null where <see cref="ToItem"/> skips the block:
+    /// worked out as the item's constructor and <c>RoadmapMapper</c> work it out — the title trimmed,
+    /// a window ending before it starts held to its first day, a missing tag derived from the title,
+    /// and the default lane written as none. Its dependencies are not yet checked against the plan.</summary>
+    internal RoadmapItemDto? ToView()
+    {
+        if (!Guid.TryParse(Id, out var id) || string.IsNullOrWhiteSpace(Title)) return null;
+
+        var title = Title.Trim();
+        var window = PlannedWindow.Of(Start, End);
+        var lane = PlanningLane.Of(Lane);
+
+        return new RoadmapItemDto(
+            id,
+            title,
+            window.Start,
+            window.End,
+            RoadmapWire.ParsePriority(Priority),
+            RepositoryScope.Of(Repositories).Aliases,
+            lane.IsDefault ? null : lane.Name,
+            Guid.TryParse(TaskId, out var taskId) ? taskId : null,
+            Dependencies.Of(RoadmapWire.ParseIds(DependsOn)).All,
+            Notes,
+            (string.IsNullOrWhiteSpace(Tag) ? PlanningTag.From(title) : PlanningTag.Of(Tag)).Value,
+            KnowledgeReferences.Of(Knowledge).Refs,
+            RoadmapWire.ParsePlacement(PlacedByImport),
+            EndPinned,
+            CompletedOn,
+            MyDayOn);
+    }
 }
 
 internal sealed record RoadmapMilestoneDocument
@@ -260,6 +328,25 @@ internal sealed record RoadmapMilestoneDocument
             RepositoryScope.Of(Repositories),
             PlanningLane.Of(Lane),
             Dependencies.Of(RoadmapWire.ParseIds(DependsOn)),
+            PlanWide);
+    }
+
+    /// <summary>The milestone as a reader receives it, or null where <see cref="ToMilestone"/> skips
+    /// the block, worked out as <see cref="RoadmapItemDocument.ToView"/> works out an item.</summary>
+    internal RoadmapMilestoneDto? ToView()
+    {
+        if (!Guid.TryParse(Id, out var id) || string.IsNullOrWhiteSpace(Title)) return null;
+
+        var lane = PlanningLane.Of(Lane);
+
+        return new RoadmapMilestoneDto(
+            id,
+            Title.Trim(),
+            On,
+            RoadmapWire.ParseKind(Kind),
+            RepositoryScope.Of(Repositories).Aliases,
+            lane.IsDefault ? null : lane.Name,
+            Dependencies.Of(RoadmapWire.ParseIds(DependsOn)).All,
             PlanWide);
     }
 }

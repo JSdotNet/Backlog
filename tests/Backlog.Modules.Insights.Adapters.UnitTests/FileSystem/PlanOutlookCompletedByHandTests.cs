@@ -1,3 +1,4 @@
+using Backlog.SharedKernel.Handlers;
 using System.Reflection;
 
 using Backlog.Modules.Insights.Abstractions;
@@ -86,8 +87,8 @@ public sealed class PlanOutlookCompletedByHandTests
         var clock = new FakeTimeProvider(Monday12October);
         clock.SetLocalTimeZone(TimeZoneInfo.Utc);
 
-        var planning = Port<IRoadmapPlanning>.Answering(
-            nameof(IRoadmapPlanning.GetPlanAsync), Task.FromResult(new RoadmapPlanDto([item], [], [])));
+        var planning = Port<IQueryHandler<GetPlan.Query, RoadmapPlanDto>>.Answering(
+            nameof(IQueryHandler<GetPlan.Query, RoadmapPlanDto>.Handle), Task.FromResult(new RoadmapPlanDto([item], [], [])));
         var pace = Port<IPlanningPace>.Answering(
             nameof(IPlanningPace.ReadAsync), Task.FromResult(new PlanningPacesDto(7m, null, null, null, PaceSource.Manual)));
         var velocity = Port<IPlanningVelocity>.Answering(

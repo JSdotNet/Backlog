@@ -2,7 +2,6 @@ using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Plans;
 using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Plans.Domain;
-using Backlog.Modules.Work.Plans.Features.PinItemEnd;
 using Backlog.Modules.Work.Plans.Services;
 
 namespace Backlog.Modules.Work.UnitTests.Plans;
@@ -129,20 +128,20 @@ public class PinItemEndTests
     {
         var id = Added();
 
-        var result = await new PinItemEndCommandHandler(_plans, new RoadmapPlanGate())
-            .Handle(new PinItemEndCommand(id, Day(18)), TestContext.Current.CancellationToken);
+        var result = await new PinItemEndHandler(new PlanWrites(_plans, new RoadmapPlanGate()))
+            .Handle(new PinItemEnd.Command(id, Day(18)), TestContext.Current.CancellationToken);
 
-        Assert.IsType<Ok<RoadmapItemDto>>(result.Value);
-        Assert.True(Assert.IsType<Ok<RoadmapItemDto>>(result.Value).Value.EndPinned);
-        Assert.Equal(Day(18), Assert.IsType<Ok<RoadmapItemDto>>(result.Value).Value.End);
+        Assert.IsType<Ok<PinItemEnd.Response>>(result.Value);
+        Assert.True(Assert.IsType<Ok<PinItemEnd.Response>>(result.Value).Value.Item.EndPinned);
+        Assert.Equal(Day(18), Assert.IsType<Ok<PinItemEnd.Response>>(result.Value).Value.Item.End);
         Assert.Equal(1, _plans.Saves);
     }
 
     [Fact]
     public async Task ThePinCommand_SavesNothing_ForAnUnknownItem()
     {
-        var result = await new PinItemEndCommandHandler(_plans, new RoadmapPlanGate())
-            .Handle(new PinItemEndCommand(Guid.NewGuid(), Day(1)), TestContext.Current.CancellationToken);
+        var result = await new PinItemEndHandler(new PlanWrites(_plans, new RoadmapPlanGate()))
+            .Handle(new PinItemEnd.Command(Guid.NewGuid(), Day(1)), TestContext.Current.CancellationToken);
 
         Assert.IsType<Failure>(result.Value);
         Assert.Equal(0, _plans.Saves);
@@ -154,19 +153,19 @@ public class PinItemEndTests
         var id = Added();
         _plans.Plan.PinEnd(id, Day(18));
 
-        var result = await new UnpinItemEndCommandHandler(_plans, new RoadmapPlanGate())
-            .Handle(new UnpinItemEndCommand(id), TestContext.Current.CancellationToken);
+        var result = await new UnpinItemEndHandler(new PlanWrites(_plans, new RoadmapPlanGate()))
+            .Handle(new UnpinItemEnd.Command(id), TestContext.Current.CancellationToken);
 
-        Assert.IsType<Ok<RoadmapItemDto>>(result.Value);
-        Assert.False(Assert.IsType<Ok<RoadmapItemDto>>(result.Value).Value.EndPinned);
+        Assert.IsType<Ok<UnpinItemEnd.Response>>(result.Value);
+        Assert.False(Assert.IsType<Ok<UnpinItemEnd.Response>>(result.Value).Value.Item.EndPinned);
         Assert.Equal(1, _plans.Saves);
     }
 
     [Fact]
     public async Task TheUnpinCommand_FailsForAnUnknownItem()
     {
-        var result = await new UnpinItemEndCommandHandler(_plans, new RoadmapPlanGate())
-            .Handle(new UnpinItemEndCommand(Guid.NewGuid()), TestContext.Current.CancellationToken);
+        var result = await new UnpinItemEndHandler(new PlanWrites(_plans, new RoadmapPlanGate()))
+            .Handle(new UnpinItemEnd.Command(Guid.NewGuid()), TestContext.Current.CancellationToken);
 
         Assert.IsType<Failure>(result.Value);
         Assert.Equal(0, _plans.Saves);

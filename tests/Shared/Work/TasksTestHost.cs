@@ -106,19 +106,19 @@ internal static class TasksTestHost
     /// <see cref="EntriesFor(ITaskRepository)"/> gives.
     /// </para>
     /// </summary>
-    public static IRoadmapPlanning PlanningFor(WorkspaceSettingsStore store) =>
+    public static PlanCalls PlanningFor(WorkspaceSettingsStore store) =>
         PlanningFor(store, new SevenPointsAWeek());
 
-    /// <summary>The same planning port, placing by the pace
+    /// <summary>The same plan, placing by the pace
     /// <paramref name="pace"/> keeps, measured from <paramref name="finished"/> as of
     /// <paramref name="clock"/> — for a host whose pace control and plan must read one
     /// pace.</summary>
-    public static IRoadmapPlanning PlanningFor(
+    public static PlanCalls PlanningFor(
         WorkspaceSettingsStore store,
         IPlanningVelocitySettings pace,
         IRoadmapCompletedWork? finished = null,
         TimeProvider? clock = null) =>
-        new ServiceCollection()
+        new(new ServiceCollection()
             .AddSingleton<IRoadmapPlanRepository>(
                 new RootedSqliteRoadmapPlanRepository(() => store.RootDirectory))
             // Import places a window by the reader's pace, read from settings and
@@ -132,9 +132,9 @@ internal static class TasksTestHost
             // reads it: the real gathering over the backlog under the same root.
             .AddSingleton<IRoadmapItemRollup>(
                 new Backlog.Modules.Work.FileSystem.RoadmapItemRollupService(EntriesFor(store), () => store.RootDirectory))
+            .AddSingleton<IPlanReads>(new SqlitePlanReads(() => store.RootDirectory))
             .AddRoadmapModule()
-            .BuildServiceProvider()
-            .GetRequiredService<IRoadmapPlanning>();
+            .BuildServiceProvider());
 
     /// <summary>
     /// The reader's paces as the roadmap reads them: the module's own service over a

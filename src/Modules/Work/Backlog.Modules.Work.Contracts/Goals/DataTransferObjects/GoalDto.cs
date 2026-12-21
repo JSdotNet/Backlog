@@ -3,7 +3,7 @@ namespace Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 /// <summary>
 /// One goal as a caller receives it (<c>.devbook/domain/work/domain.goal.md#goal</c>): what
 /// it is for, the day it should be reached by when it has one, and the work attached to it. A snapshot:
-/// how far the goal has come is <see cref="GoalSummaryDto.Progress"/>, read afresh from
+/// how far the goal has come is <see cref="ListGoals.Summary.Progress"/>, read afresh from
 /// that work on every reading.
 /// </summary>
 /// <param name="Outcome">One line saying what is true once the goal is reached, or null.</param>
@@ -57,12 +57,3 @@ public sealed record GoalItemDto(
 /// <param name="ToDo">Open items neither in progress nor blocked.</param>
 /// <param name="DoneInWindow">Items done inside the window asked about; 0 when none was.</param>
 public sealed record GoalProgressDto(int Done, int Total, int Doing, int Blocked, int ToDo, int DoneInWindow);
-
-/// <summary>A goal with its progress, as the goals list gives it.</summary>
-public sealed record GoalSummaryDto(GoalDto Goal, GoalProgressDto Progress);
-
-/// <summary>What a person gives a goal when they set it or edit it
-/// (<c>.devbook/domain/work/features.goals.md#setting-a-goal</c>). An edit replaces all three.</summary>
-/// <param name="Outcome">One line, or null or blank for none.</param>
-/// <param name="DueDate">The due date, or null for none; on an edit, null clears it.</param>
-public sealed record SetGoalRequest(string Title, string? Outcome, DateOnly? DueDate);

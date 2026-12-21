@@ -1,14 +1,15 @@
 using Backlog.Modules.Work.Contracts.Goals;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
-
-using Microsoft.Extensions.Time.Testing;
 
 using ModelContextProtocol;
 
 using Backlog.Infrastructure.Mcp;
+using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Goals.Mcp;
+using Backlog.Modules.Work.Goals.Services;
+using Backlog.SharedKernel.Handlers;
+using Backlog.Tests;
 using Backlog.Modules.Work.Mcp;
 using Backlog.Modules.Work.Plans.Mcp;
 using Backlog.Modules.Work.Tasks.Mcp;
@@ -17,7 +18,7 @@ namespace Backlog.Modules.Work.UnitTests.Goals.Mcp;
 /// <summary>
 /// The goal tools: <c>list_goals</c>, <c>create_goal</c>, <c>update_goal</c>,
 /// <c>attach_to_goal</c>, <c>detach_from_goal</c> and <c>delete_goal</c>. Each hands its
-/// arguments to Work's <see cref="IGoals"/> port, answers the goal as a session reads it,
+/// arguments to its use case, which sends Work's published goal command, answers the goal as a session reads it,
 /// and turns a refusal into the failure a client sees with its code unaltered.
 /// </summary>
 public sealed class GoalToolsTests
@@ -73,11 +74,68 @@ public sealed class GoalToolsTests
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    private static GoalTools Tools(FakeGoals goals, params string[] repositories) =>
+    private static GoalToolCalls Tools(FakeGoals goals, params string[] repositories) =>
         new(goals, new FakeRepositoryDirectory([.. repositories.Select(Repository)]), new FakeStandUp());
 
-    private static GoalTools Tools(FakeStandUp standUp, TimeProvider? clock = null) =>
-        new(new FakeGoals(), new FakeRepositoryDirectory(), standUp, clock);
+    private static GoalToolCalls Tools(FakeStandUp standUp) =>
+        new(new FakeGoals(), new FakeRepositoryDirectory(), standUp);
+
+    /// <summary>Each goal tool as the server builds it: its use case's handler over the fakes,
+    /// called with the tool's own arguments.</summary>
+    private sealed class GoalToolCalls(FakeGoals goals, IRepositoryDirectory repositories, FakeStandUp standUp)
+    {
+        public Task<ListGoalsForAgent.Response> ListAsync(CancellationToken cancellationToken = default) =>
+            new ListGoalsForAgent.Tool(new ListGoalsForAgent.Handler(goals, new NoImpediments(), goals.Summaries, standUp)).ListAsync(cancellationToken);
+
+        public Task<IterationsPayload> ReadIterationsAsync(string? length = null, CancellationToken cancellationToken = default) =>
+            new ReadIterations.Tool(new ReadIterations.Handler(goals, new NoImpediments(), standUp)).ReadIterationsAsync(length, cancellationToken);
+
+        public Task<GoalPayload> CreateAsync(string title, DateOnly? dueDate = null, string? outcome = null, string? sessionId = null, CancellationToken cancellationToken = default) =>
+            new CreateGoalForAgent.Tool(new CreateGoalForAgent.Handler(goals)).CreateAsync(title, dueDate, outcome, sessionId, cancellationToken);
+
+        public Task<GoalPayload> UpdateAsync(
+            Guid id,
+            string? title = null,
+            string? outcome = null,
+            DateOnly? dueDate = null,
+            string? sessionId = null,
+            CancellationToken cancellationToken = default) =>
+            new UpdateGoal.Tool(new UpdateGoal.Handler(goals, goals)).UpdateAsync(id, title, outcome, dueDate, sessionId, cancellationToken);
+
+        public Task<GoalPayload> AttachAsync(
+            Guid goalId,
+            string? planTag = null,
+            Guid? taskId = null,
+            string? repository = null,
+            int? number = null,
+            bool moveFromOtherGoal = false,
+            string? sessionId = null,
+            CancellationToken cancellationToken = default) =>
+            new AttachToGoalForAgent.Tool(new AttachToGoalForAgent.Handler(repositories, goals))
+                .AttachAsync(goalId, planTag, taskId, repository, number, moveFromOtherGoal, sessionId, cancellationToken);
+
+        public Task<GoalPayload> DetachAsync(
+            Guid goalId,
+            string? planTag = null,
+            Guid? taskId = null,
+            string? repository = null,
+            int? number = null,
+            string? sessionId = null,
+            CancellationToken cancellationToken = default) =>
+            new DetachFromGoalForAgent.Tool(new DetachFromGoalForAgent.Handler(repositories, goals))
+                .DetachAsync(goalId, planTag, taskId, repository, number, sessionId, cancellationToken);
+
+        public Task<DeleteGoalForAgent.Response> DeleteAsync(Guid id, string? sessionId = null, CancellationToken cancellationToken = default) =>
+            new DeleteGoalForAgent.Tool(new DeleteGoalForAgent.Handler(goals)).DeleteAsync(id, sessionId, cancellationToken);
+    }
+
+    /// <summary>No impediments: the fake reading answers the impediments itself.</summary>
+    private sealed class NoImpediments : IImpedimentReads
+    {
+        public Task<IReadOnlyList<ImpedimentDto>> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<ImpedimentDto>>([]);
+
+        public Task<ImpedimentDto?> GetAsync(Guid id, CancellationToken cancellationToken = default) => Task.FromResult<ImpedimentDto?>(null);
+    }
 
     private static TasksRepositoryRef Repository(string id)
     {
@@ -132,7 +190,7 @@ public sealed class GoalToolsTests
             },
         };
 
-        var payload = await new GoalTools(goals, new FakeRepositoryDirectory(), standUp).ListAsync(Cancellation);
+        var payload = await new GoalToolCalls(goals, new FakeRepositoryDirectory(), standUp).ListAsync(Cancellation);
 
         var forecasts = payload.Goals.ToDictionary(goal => goal.Id, goal => goal.Forecast);
         Assert.Equal(new GoalForecastPayload("at-risk", new DateOnly(2026, 11, 27), new DateOnly(2026, 11, 20), DueIsIterationEnd: false), forecasts[launch]);
@@ -146,9 +204,9 @@ public sealed class GoalToolsTests
     {
         var goals = new FakeGoals();
         var goal = goals.Seed("Launch", null, Due);
-        var standUp = new FakeStandUp { Refusal = Error.Unexpected("work.read_failed", "The goals could not be read.") };
+        var standUp = new FakeStandUp { Fails = true };
 
-        var payload = await new GoalTools(goals, new FakeRepositoryDirectory(), standUp).ListAsync(Cancellation);
+        var payload = await new GoalToolCalls(goals, new FakeRepositoryDirectory(), standUp).ListAsync(Cancellation);
 
         var listed = Assert.Single(payload.Goals);
         Assert.Equal(goal, listed.Id);
@@ -175,10 +233,9 @@ public sealed class GoalToolsTests
     [InlineData(" MONTH ", "month")]
     public async Task Read_iterations_with_a_length_reads_that_length_as_of_today(string length, string token)
     {
-        var standUp = new FakeStandUp { Setting = IterationLength.Week };
-        var clock = new FakeTimeProvider(new DateTimeOffset(2026, 11, 11, 9, 0, 0, TimeSpan.Zero));
+        var standUp = new FakeStandUp { Setting = IterationLength.Week, HostToday = new DateOnly(2026, 11, 11) };
 
-        var payload = await Tools(standUp, clock).ReadIterationsAsync(length, Cancellation);
+        var payload = await Tools(standUp).ReadIterationsAsync(length, Cancellation);
 
         Assert.Equal(new IterationWindowPayload(token, new DateOnly(2026, 11, 11), new DateOnly(2026, 11, 24)), payload.Next);
     }
@@ -195,18 +252,6 @@ public sealed class GoalToolsTests
 
         Assert.StartsWith("work.iteration_length_unknown", failure.Message, StringComparison.Ordinal);
         Assert.Equal(0, standUp.Reads);
-    }
-
-    [Theory]
-    [InlineData(null)]
-    [InlineData("month")]
-    public async Task A_refused_reading_reaches_the_client_with_its_code(string? length)
-    {
-        var standUp = new FakeStandUp { Refusal = Error.Unexpected("work.read_failed", "The goals could not be read.") };
-
-        var failure = await Assert.ThrowsAsync<McpException>(() => Tools(standUp).ReadIterationsAsync(length, Cancellation));
-
-        Assert.StartsWith("work.read_failed", failure.Message, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -314,7 +359,7 @@ public sealed class GoalToolsTests
         Assert.Equal("Local development v2", payload.Title);
         Assert.Equal("Runs on one machine", payload.Outcome);
         Assert.Equal(Due, payload.DueDate);
-        Assert.Equal(new SetGoalRequest("Local development v2", "Runs on one machine", Due), goals.Edited);
+        Assert.Equal(new GoalFields("Local development v2", "Runs on one machine", Due), goals.Edited);
     }
 
     [Fact]
@@ -545,23 +590,34 @@ public sealed class GoalToolsTests
 }
 
 /// <summary>
-/// Work's goal port over a list, holding the rules the tools rely on it for: a title,
-/// a one-line outcome, an item in at most one goal unless moved, and detaching what
-/// is not held changing nothing. It records the last edit and attach it was asked for.
+/// Work's published goal use cases over a list, holding the rules the tools rely on them for: a
+/// title, a one-line outcome, an item in at most one goal unless moved, and detaching what is not
+/// held changing nothing. It records the last edit and attach it was asked for, and answers the
+/// goals' read port from the same list.
 /// </summary>
-internal sealed class FakeGoals : IGoals
+internal sealed class FakeGoals :
+    IGoalReads,
+    IQueryHandler<GetGoal.Query, Result<GoalDto>>,
+    ICommandHandler<CreateGoal.Command, Result<CreateGoal.Response>>,
+    ICommandHandler<EditGoal.Command, Result<EditGoal.Response>>,
+    ICommandHandler<DeleteGoal.Command, Result>,
+    ICommandHandler<AttachToGoal.Command, Result<AttachToGoal.Response>>,
+    ICommandHandler<DetachFromGoal.Command, Result<DetachFromGoal.Response>>
 {
     public static readonly DateOnly Today = new(2026, 10, 26);
 
     private readonly List<GoalDto> _goals = [];
 
-    public event Action? Changed { add { } remove { } }
+    public FakeGoals() => Summaries = new FixedSummaries(this);
 
     public IReadOnlyList<GoalDto> Stored => _goals;
 
     public Dictionary<Guid, GoalProgressDto> ProgressOf { get; } = [];
 
-    public SetGoalRequest? Edited { get; private set; }
+    /// <summary>Each goal's progress as <see cref="ProgressOf"/> sets it, else none of its items done.</summary>
+    public GoalSummaries Summaries { get; }
+
+    public GoalFields? Edited { get; private set; }
 
     public (Guid GoalId, GoalItemDto Item, bool Move)? Attached { get; private set; }
 
@@ -574,42 +630,40 @@ internal sealed class FakeGoals : IGoals
 
     public GoalDto Find(Guid id) => _goals.Single(goal => goal.Id == id);
 
-    public Task<Result<IReadOnlyList<GoalSummaryDto>>> ListAsync(DateOnly? windowStart = null, DateOnly? windowEnd = null, CancellationToken cancellationToken = default) =>
-        Task.FromResult(Result.Success<IReadOnlyList<GoalSummaryDto>>(
-            [.. _goals.Select(goal => new GoalSummaryDto(goal, ProgressOf.GetValueOrDefault(goal.Id, new GoalProgressDto(0, goal.Attachments.Count, 0, 0, goal.Attachments.Count, 0))))]));
+    public Task<IReadOnlyList<GoalDto>> ListAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<GoalDto>>([.. _goals]);
 
-    public Task<Result<GoalDto>> GetAsync(Guid goalId, CancellationToken cancellationToken = default) =>
-        Task.FromResult(Lookup(goalId));
+    public Task<GoalDto?> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
+        Task.FromResult(_goals.FirstOrDefault(goal => goal.Id == id));
 
-    public Task<Result<GoalDto?>> FindGoalOfAsync(GoalItemDto item, CancellationToken cancellationToken = default) =>
-        Task.FromResult(Result.Success(_goals.FirstOrDefault(goal => goal.Attachments.Any(a => a.Item == item))));
+    public Task<Result<GoalDto>> Handle(GetGoal.Query query, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Lookup(query.GoalId));
 
-    public Task<Result<GoalDto>> CreateAsync(SetGoalRequest request, CancellationToken cancellationToken = default)
+    public Task<Result<CreateGoal.Response>> Handle(CreateGoal.Command command, CancellationToken cancellationToken = default)
     {
-        if (Refusal(request) is { } error) return Task.FromResult(Result.Failure<GoalDto>(error));
+        if (Refusal(command.Title, command.Outcome) is { } error) return Task.FromResult(Result.Failure<CreateGoal.Response>(error));
 
-        var goal = new GoalDto(Guid.NewGuid(), request.Title.Trim(), Blank(request.Outcome), request.DueDate, []);
+        var goal = new GoalDto(Guid.NewGuid(), command.Title.Trim(), Blank(command.Outcome), command.DueDate, []);
         _goals.Add(goal);
-        return Task.FromResult(Result.Success(goal));
+        return Task.FromResult(Result.Success(new CreateGoal.Response(goal)));
     }
 
-    public Task<Result<GoalDto>> EditAsync(Guid goalId, SetGoalRequest request, CancellationToken cancellationToken = default)
+    public Task<Result<EditGoal.Response>> Handle(EditGoal.Command command, CancellationToken cancellationToken = default)
     {
-        var found = Lookup(goalId);
-        if (found is not Ok<GoalDto>(var existing)) return Task.FromResult(found);
-        if (Refusal(request) is { } error) return Task.FromResult(Result.Failure<GoalDto>(error));
+        if (Lookup(command.GoalId) is not Ok<GoalDto>(var existing)) return Task.FromResult(Result.Failure<EditGoal.Response>(GoalsErrors.GoalNotFound(command.GoalId)));
+        if (Refusal(command.Title, command.Outcome) is { } error) return Task.FromResult(Result.Failure<EditGoal.Response>(error));
 
-        Edited = request;
-        return Task.FromResult(Result.Success(Replace(existing with
+        Edited = new GoalFields(command.Title, command.Outcome, command.DueDate);
+        return Task.FromResult(Result.Success(new EditGoal.Response(Replace(existing with
         {
-            Title = request.Title.Trim(),
-            Outcome = Blank(request.Outcome),
-            DueDate = request.DueDate
-        })));
+            Title = command.Title.Trim(),
+            Outcome = Blank(command.Outcome),
+            DueDate = command.DueDate
+        }))));
     }
 
-    public Task<Result> DeleteAsync(Guid goalId, CancellationToken cancellationToken = default) =>
-        Task.FromResult(Lookup(goalId) switch
+    public Task<Result> Handle(DeleteGoal.Command command, CancellationToken cancellationToken = default) =>
+        Task.FromResult(Lookup(command.GoalId) switch
         {
             Ok<GoalDto>(var goal) => Remove(goal),
             Failure failure => failure,
@@ -621,42 +675,37 @@ internal sealed class FakeGoals : IGoals
         return Result.Success();
     }
 
-    /// <summary>No tool moves a goal; the port's move is the Goals view's.</summary>
-    public Task<Result> MoveAsync(Guid goalId, int toIndex, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException();
-
-    public Task<Result<GoalDto>> AttachAsync(Guid goalId, GoalItemDto item, bool moveFromOtherGoal = false, CancellationToken cancellationToken = default)
+    public Task<Result<AttachToGoal.Response>> Handle(AttachToGoal.Command command, CancellationToken cancellationToken = default)
     {
+        var (goalId, item, moveFromOtherGoal) = (command.GoalId, command.Item, command.MoveFromOtherGoal);
         Attached = (goalId, item, moveFromOtherGoal);
 
-        var found = Lookup(goalId);
-        if (found is not Ok<GoalDto>(var target)) return Task.FromResult(found);
+        if (Lookup(goalId) is not Ok<GoalDto>(var target)) return Task.FromResult(Result.Failure<AttachToGoal.Response>(GoalsErrors.GoalNotFound(goalId)));
 
         if (_goals.FirstOrDefault(goal => goal.Id != goalId && goal.Attachments.Any(a => a.Item == item)) is { } other)
         {
-            if (!moveFromOtherGoal) return Task.FromResult(Result.Failure<GoalDto>(GoalsErrors.ItemInOtherGoal(other.Title)));
+            if (!moveFromOtherGoal) return Task.FromResult(Result.Failure<AttachToGoal.Response>(GoalsErrors.ItemInOtherGoal(other.Title)));
             Replace(other with { Attachments = [.. other.Attachments.Where(a => a.Item != item)] });
         }
 
-        return Task.FromResult(Result.Success(target.Attachments.Any(a => a.Item == item)
+        return Task.FromResult(Result.Success(new AttachToGoal.Response(target.Attachments.Any(a => a.Item == item)
             ? target
-            : Replace(target with { Attachments = [.. target.Attachments, new GoalAttachmentDto(item, Today)] })));
+            : Replace(target with { Attachments = [.. target.Attachments, new GoalAttachmentDto(item, Today)] }))));
     }
 
-    public Task<Result<GoalDto>> DetachAsync(Guid goalId, GoalItemDto item, CancellationToken cancellationToken = default)
+    public Task<Result<DetachFromGoal.Response>> Handle(DetachFromGoal.Command command, CancellationToken cancellationToken = default)
     {
-        var found = Lookup(goalId);
-        if (found is not Ok<GoalDto>(var goal)) return Task.FromResult(found);
-        if (!goal.Attachments.Any(a => a.Item == item))
+        if (Lookup(command.GoalId) is not Ok<GoalDto>(var goal)) return Task.FromResult(Result.Failure<DetachFromGoal.Response>(GoalsErrors.GoalNotFound(command.GoalId)));
+        if (!goal.Attachments.Any(a => a.Item == command.Item))
         {
-            return Task.FromResult(Result.Failure<GoalDto>(
+            return Task.FromResult(Result.Failure<DetachFromGoal.Response>(
                 Error.Validation("work.goal.detach-of-nothing-changes-nothing", "The goal does not hold that item, so nothing changed.")));
         }
 
-        return Task.FromResult(Result.Success(Replace(goal with
+        return Task.FromResult(Result.Success(new DetachFromGoal.Response(Replace(goal with
         {
-            Attachments = [.. goal.Attachments.Where(a => a.Item != item)]
-        })));
+            Attachments = [.. goal.Attachments.Where(a => a.Item != command.Item)]
+        }))));
     }
 
     private Result<GoalDto> Lookup(Guid goalId) =>
@@ -668,21 +717,30 @@ internal sealed class FakeGoals : IGoals
         return goal;
     }
 
-    private static Error? Refusal(SetGoalRequest request) =>
-        string.IsNullOrWhiteSpace(request.Title) ? GoalsErrors.GoalWithoutTitle()
-        : request.Outcome?.Contains('\n', StringComparison.Ordinal) == true ? GoalsErrors.OutcomeNotOneLine()
+    private static Error? Refusal(string title, string? outcome) =>
+        string.IsNullOrWhiteSpace(title) ? GoalsErrors.GoalWithoutTitle()
+        : outcome?.Contains('\n', StringComparison.Ordinal) == true ? GoalsErrors.OutcomeNotOneLine()
         : null;
 
     private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    private sealed class FixedSummaries(FakeGoals goals)
+        : GoalSummaries(new GoalTasks(() => null, () => null), new UnreadPullRequests())
+    {
+        public override Task<IReadOnlyList<ListGoals.Summary>> CountAsync(IReadOnlyList<GoalDto> all, DayWindow? window, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<ListGoals.Summary>>(
+                [.. all.Select(goal => new ListGoals.Summary(goal, goals.ProgressOf.GetValueOrDefault(goal.Id, new GoalProgressDto(0, goal.Attachments.Count, 0, 0, goal.Attachments.Count, 0))))]);
+    }
 }
 
 /// <summary>
 /// Work's iteration reading, answering <see cref="Answer"/> over two fourteen-day windows
 /// either side of the day it reads for, in the length it reads with: the person's
-/// <see cref="Setting"/> as of <see cref="HostToday"/> when no length is named, else the
-/// length and the day the caller gives. <see cref="Refusal"/> makes every read fail with it.
+/// <see cref="Setting"/> as of <see cref="HostToday"/> when no day or length is named, else the
+/// length the caller gives. <see cref="Fails"/> makes every read throw.
 /// </summary>
-internal sealed class FakeStandUp : IStandUp
+internal sealed class FakeStandUp()
+    : StandUpReader(new GoalTasks(() => null, () => null), new UnreadPullRequests(), new InMemoryIterationSettings(), new StandUpPace(() => null), TimeProvider.System)
 {
     public IterationLength Setting { get; init; } = IterationLength.Week;
 
@@ -693,26 +751,27 @@ internal sealed class FakeStandUp : IStandUp
         new IterationWindowDto(IterationLength.Week, FakeGoals.Today, FakeGoals.Today),
         [], [], [], PlannedEffort: 0, Capacity: null, [], ResolvedInLast: 0);
 
-    public Error? Refusal { get; init; }
+    public bool Fails { get; init; }
 
     public int Reads { get; private set; }
 
-    public Task<Result<StandUpDto>> ReadAsync(DateOnly today, IterationLength length, CancellationToken cancellationToken = default) =>
-        Task.FromResult(Read(today, length));
-
-    public Task<Result<StandUpDto>> ReadAsync(CancellationToken cancellationToken = default) =>
-        Task.FromResult(Read(HostToday, Setting));
-
-    private Result<StandUpDto> Read(DateOnly today, IterationLength length)
+    public override Task<StandUpDto> ReadAsync(
+        IReadOnlyList<GoalDto> goals,
+        IReadOnlyList<ImpedimentDto> impediments,
+        DateOnly? today = null,
+        IterationLength? length = null,
+        CancellationToken cancellationToken = default)
     {
         Reads++;
 
-        if (Refusal is { } error) return Result.Failure<StandUpDto>(error);
+        if (Fails) throw new InvalidOperationException("The goals could not be read.");
 
-        return Answer with
+        var day = today ?? HostToday;
+        var by = length ?? Setting;
+        return Task.FromResult(Answer with
         {
-            Last = new IterationWindowDto(length, today.AddDays(-14), today.AddDays(-1)),
-            Next = new IterationWindowDto(length, today, today.AddDays(13)),
-        };
+            Last = new IterationWindowDto(by, day.AddDays(-14), day.AddDays(-1)),
+            Next = new IterationWindowDto(by, day, day.AddDays(13)),
+        });
     }
 }

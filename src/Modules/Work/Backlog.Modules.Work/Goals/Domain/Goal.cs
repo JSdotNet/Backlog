@@ -15,7 +15,7 @@ namespace Backlog.Modules.Work.Goals.Domain;
 /// loaded. <see cref="Attach"/> and <see cref="PlaceAt"/> are internal because an item belongs to
 /// at most one goal, which <see cref="Services.GoalAssignment"/> decides, and a place in the order
 /// is counted among the other goals, which <see cref="Services.GoalOrdering"/> sees.
-/// How far it has come is never stored (<see cref="Services.GoalCounting"/>). Every behaviour that
+/// How far it has come is never stored (<see cref="Services.GoalSummaries"/>). Every behaviour that
 /// changes it, and <see cref="Create"/>, raises <see cref="GoalChanged"/>, once per version however
 /// many behaviours built it; <see cref="Restore"/> raises none.
 /// </summary>
@@ -138,15 +138,18 @@ public sealed record Goal : ImmutableAggregateRoot<Goal, GoalId>
     /// <summary>The goal with its due date set, or cleared with null.</summary>
     public Result<Goal> ChangeDueDate(DateOnly? dueDate) => (this with { DueDate = dueDate }).Changed();
 
-    /// <summary>The goal with its title, outcome and due date all replaced, as one change. Checked
-    /// whole before anything is copied, so a refused outcome never yields a renamed goal.</summary>
-    public Result<Goal> Edit(string? title, string? outcome, DateOnly? dueDate)
+    /// <summary>The goal with its title, outcome and due date all replaced as <paramref name="edit"/>
+    /// says, as one change. Checked whole before anything is copied, so a refused outcome never
+    /// yields a renamed goal.</summary>
+    public Result<Goal> Edit(IEditGoalSpec edit)
     {
-        if (CleanTitle(title) is not Ok<string>(var cleanTitle)) return GoalsErrors.GoalWithoutTitle();
+        ArgumentNullException.ThrowIfNull(edit);
 
-        return CleanOutcome(outcome) switch
+        if (CleanTitle(edit.Title) is not Ok<string>(var cleanTitle)) return GoalsErrors.GoalWithoutTitle();
+
+        return CleanOutcome(edit.Outcome) switch
         {
-            Ok<string?>(var cleanOutcome) => (this with { Title = cleanTitle, Outcome = cleanOutcome, DueDate = dueDate }).Changed(),
+            Ok<string?>(var cleanOutcome) => (this with { Title = cleanTitle, Outcome = cleanOutcome, DueDate = edit.DueDate }).Changed(),
             Failure failure => failure,
         };
     }

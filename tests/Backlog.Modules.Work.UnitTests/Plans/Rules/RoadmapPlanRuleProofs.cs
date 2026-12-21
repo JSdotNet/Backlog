@@ -2,7 +2,6 @@ using Backlog.Modules.Work.Contracts.Plans;
 using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Plans.Domain;
-using Backlog.Modules.Work.Plans.Features.CompleteItem;
 using Backlog.Modules.Work.Plans.Services;
 using JSdotNet.Domain.Testing;
 using Microsoft.Extensions.Time.Testing;
@@ -11,7 +10,7 @@ namespace Backlog.Modules.Work.UnitTests.Plans.Rules;
 
 /// <summary>
 /// One proving test per rule the <see cref="RoadmapPlan"/> enforces (local ADR 0079 §4): the
-/// rules in <c>RoadmapPlanRules</c>, the completion day's on <see cref="CompleteItemCommandHandler"/>
+/// rules in <c>RoadmapPlanRules</c>, the completion day's on <see cref="CompleteItemHandler"/>
 /// and Plan Sequencing's on <see cref="PlanSequencing"/>. Each <c>[ProofFact]</c> runs twice: as
 /// written, and with its rule knocked out, where it has to fail on an assertion for the rule to
 /// read PROVEN. The id is the invariant chapter's <c>rule:</c> in
@@ -119,8 +118,8 @@ public sealed class RoadmapPlanRuleProofs
         var item = Added(plans.Plan, "Write the launch post");
         var clock = new FakeTimeProvider(new DateTimeOffset(2026, 3, 10, 12, 0, 0, TimeSpan.Zero));
 
-        var result = await new CompleteItemCommandHandler(plans, new RoadmapPlanGate(), clock)
-            .Handle(new CompleteItemCommand(item.Id, Day(11)), TestContext.Current.CancellationToken);
+        var result = await new CompleteItemHandler(new PlanWrites(plans, new RoadmapPlanGate()), clock)
+            .Handle(new CompleteItem.Command(item.Id, Day(11)), TestContext.Current.CancellationToken);
 
         Assert.True(result.Value is Failure { Error: { Code: "work.plan.a-completion-day-is-not-after-today" } });
         Assert.Equal(0, plans.Saves);

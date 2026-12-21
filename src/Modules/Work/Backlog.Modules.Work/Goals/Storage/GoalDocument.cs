@@ -2,7 +2,9 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 
 using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Goals.Domain;
+using Backlog.Modules.Work.Goals.Services;
 
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Infrastructure.Sqlite.Changes;
@@ -89,6 +91,30 @@ internal sealed record GoalDocument
     {
         if (string.IsNullOrWhiteSpace(Title)) throw new JsonException("A goal document has no title.");
 
+        return Goal.Restore(new GoalId(Id), Title, Outcome, GoalsDocuments.StoredDueDate(DueDate), ReadAttachments(), CreatedAt ?? setAt, Rank, version);
+    }
+
+    /// <summary>The goal this document holds as a reader receives it, read without the aggregate
+    /// (local ADR 0085 §6) and worked out as <see cref="ToGoal"/> and the goal's
+    /// <c>Restore</c> work it out: a blank outcome is none, <c>0001-01-01</c> no due date, and a
+    /// repeated attachment is kept once, where it was first attached. Throws
+    /// <see cref="JsonException"/> where <see cref="ToGoal"/> does.</summary>
+    public GoalDto ToView()
+    {
+        if (string.IsNullOrWhiteSpace(Title)) throw new JsonException("A goal document has no title.");
+
+        return new GoalDto(
+            Id,
+            Title,
+            string.IsNullOrWhiteSpace(Outcome) ? null : Outcome,
+            GoalsDocuments.StoredDueDate(DueDate),
+            [.. ReadAttachments().Distinct().Select(attachment => new GoalAttachmentDto(attachment.ToItem(), attachment.AttachedOn))]);
+    }
+
+    /// <summary>Each stored attachment as it reads; throws <see cref="JsonException"/> for one of no
+    /// known kind or missing what its kind needs.</summary>
+    private List<GoalAttachment> ReadAttachments()
+    {
         var attachments = new List<GoalAttachment>();
         foreach (var stored in Attachments ?? [])
         {
@@ -100,7 +126,7 @@ internal sealed record GoalDocument
             });
         }
 
-        return Goal.Restore(new GoalId(Id), Title, Outcome, GoalsDocuments.StoredDueDate(DueDate), attachments, CreatedAt ?? setAt, Rank, version);
+        return attachments;
     }
 }
 

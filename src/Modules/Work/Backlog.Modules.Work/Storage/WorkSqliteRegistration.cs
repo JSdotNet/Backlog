@@ -20,7 +20,7 @@ public static class WorkSqliteRegistration
     public const int BootstrapOrder = 100;
 
     /// <summary>
-    /// Registers the task repository, its read port and the roadmap plan, each a singleton rooted at
+    /// Registers the task repository, its read port, and the roadmap plan and its read port, each a singleton rooted at
     /// <paramref name="rootDirectory"/>, their tables' bootstrap, and the journalled kinds the change
     /// journal reads and restores them through.
     /// </summary>
@@ -59,6 +59,10 @@ public static class WorkSqliteRegistration
             new RootedSqliteRoadmapPlanRepository(() => rootDirectory(sp), sp.GetService<TimeProvider>()));
         services.AddSingleton<IRoadmapPlanRepository>(sp => sp.GetRequiredService<RootedSqliteRoadmapPlanRepository>());
         services.AddSingleton<IRoadmapReplicaStore>(sp => sp.GetRequiredService<RootedSqliteRoadmapPlanRepository>());
+
+        // The plan's read side beside it, over the same root: the Plans queries project through
+        // it and never load the plan (local ADR 0085 §6).
+        services.AddSingleton<IPlanReads>(sp => new SqlitePlanReads(() => rootDirectory(sp)));
 
         services.AddSingleton<SqliteJournalledKind>(sp => new TaskJournalledKind(sp.GetRequiredService<ITaskRepository>()));
 

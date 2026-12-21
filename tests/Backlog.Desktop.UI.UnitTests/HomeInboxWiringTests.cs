@@ -121,7 +121,7 @@ public sealed class HomeInboxWiringTests
     {
         // Given the roadmap is open with nothing grabbed and no trace pinned
         using var harness = CreateHarness(inboxOpenOnStart: false, startOnRoadmap: true);
-        var added = await harness.Context.Services.GetRequiredService<IRoadmapPlanning>().AddItemAsync(
+        var added = await harness.Context.Services.GetRequiredService<PlanCalls>().AddItemAsync(
             "Ship sync", new DateOnly(2026, 10, 5), new DateOnly(2026, 10, 9), cancellationToken: TestContext.Current.CancellationToken);
         Assert.IsNotType<Failure>(added.Value);
         var component = Render(harness);
@@ -600,7 +600,7 @@ public sealed class HomeInboxWiringTests
         context.Services.AddSingleton<IAgentSessionSource>(new StubSessionSource());
         context.Services.AddSingleton<IAppUpdateService, UnsupportedAppUpdateService>();
         context.Services.AddSingleton<IDevbookFolderSource>(new DevbookFolderSource(gitHubSettings, store));
-        context.Services.AddSingleton<IRoadmapPlanning>(sp =>
+        PlanCalls.AddTo(context.Services, sp =>
             TasksTestHost.PlanningFor(sp.GetRequiredService<WorkspaceSettingsStore>()));
         context.Services.AddSingleton<IRoadmapItemRollup>(sp =>
             new Backlog.Modules.Work.FileSystem.RoadmapItemRollupService(

@@ -33,6 +33,7 @@
 
   <ItemGroup>
     <Using Include="Backlog.Modules.Work.Mcp" />
+    <Using Include="Backlog.Modules.Work.Plans" />
     <Using Include="Backlog.Modules.Work.Plans.Mcp" />
     <Using Include="Backlog.Modules.Work.Tasks" />
     <Using Include="Backlog.Modules.Work.Tasks.Mcp" />
@@ -40,6 +41,7 @@
     <Using Include="Backlog.Modules.Devbook.Adapters.Mcp" />
     <Using Include="Backlog.Modules.Brain.Adapters.Mcp" />
     <Using Include="Backlog.Modules.Sessions.Adapters.Mcp" />
+    <Using Include="Backlog.Modules.Work.Goals" />
     <Using Include="Backlog.Modules.Work.Goals.Mcp" />
     <Using Include="Backlog.Modules.Inbox.Adapters.Mcp" />
     <Using Include="Backlog.Modules.Events.Adapters.Mcp" />

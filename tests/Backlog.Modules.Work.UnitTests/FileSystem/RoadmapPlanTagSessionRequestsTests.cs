@@ -1,3 +1,6 @@
+using Backlog.SharedKernel.Handlers;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans;
 using System.Reflection;
 
 using Backlog.Modules.Work.UnitTests.Plans.Storage;
@@ -43,7 +46,7 @@ public sealed class RoadmapPlanTagSessionRequestsTests : IDisposable
     public async Task A_plan_request_read_from_the_filter_bar_carries_when_it_was_requested()
     {
         var queue = new SessionRequestActions(new SqliteSessionRequestStore(_root, _clock), clock: _clock);
-        IPlanTagSessionRequests port = new RoadmapPlanTagSessionRequests(Unused<IRoadmapPlanning>(), queue);
+        IPlanTagSessionRequests port = new RoadmapPlanTagSessionRequests(Unused<IQueryHandler<GetPlan.Query, RoadmapPlanDto>>(), Unused<IPlanChangeNotice>(), queue);
 
         var requested = await port.RequestAsync("session-dispatch", "JSdotNet/Backlog", @"D:\Repos\Backlog", Ct);
         _clock.Advance(TimeSpan.FromMinutes(7));

@@ -2685,9 +2685,9 @@ public sealed class HomeWorkspaceSurfaceTests
             seed: InProgressEntryText,
             configureServices: services =>
             {
-                services.AddSingleton<Backlog.Modules.Work.Contracts.Goals.Services.IStandUp>(new GoalsHostTests.FakeStandUp());
-                services.AddSingleton<Backlog.Modules.Work.Contracts.Goals.Services.IGoals>(new GoalsHostTests.FakeGoals());
-                services.AddSingleton<Backlog.Modules.Work.Contracts.Goals.Services.IImpediments>(new GoalsHostTests.FakeImpediments());
+                services.AddSingleton<Backlog.SharedKernel.Handlers.IQueryHandler<Backlog.Modules.Work.Contracts.Goals.ReadStandUp.Query, Backlog.Modules.Work.Contracts.Goals.DataTransferObjects.StandUpDto>>(new GoalsHostTests.FakeStandUp());
+                new GoalsHostTests.FakeGoals().AddTo(services);
+                new GoalsHostTests.FakeImpediments().AddTo(services);
                 services.AddSingleton<Backlog.Modules.Work.Contracts.Goals.Services.IIterationSettings>(new GoalsHostTests.FakeIterationSettings());
                 services.AddSingleton<Backlog.Modules.Work.Contracts.Goals.Services.IGoalPullRequestReader>(new GoalsHostTests.FakePullRequests());
             });
@@ -2792,7 +2792,7 @@ public sealed class HomeWorkspaceSurfaceTests
 
         // Linked to the untagged task, and filed under backlog alone — the bar the reader
         // opens names that one repository.
-        var planning = harness.Context.Services.GetRequiredService<IRoadmapPlanning>();
+        var planning = harness.Context.Services.GetRequiredService<PlanCalls>();
         var added = await planning.AddItemAsync(
             "Plan A",
             new DateOnly(2026, 1, 5),
@@ -2833,7 +2833,7 @@ public sealed class HomeWorkspaceSurfaceTests
         using var harness = CreateHarness(
             shellNavigation: navigation,
             seed: "# Wire the importer +plan-a\n`task` `!ready` `repo:backlog`\n");
-        var planning = harness.Context.Services.GetRequiredService<IRoadmapPlanning>();
+        var planning = harness.Context.Services.GetRequiredService<PlanCalls>();
         var added = await planning.AddItemAsync(
             "Plan A",
             new DateOnly(2026, 1, 5),
@@ -3659,7 +3659,7 @@ public sealed class HomeWorkspaceSurfaceTests
         context.Services.AddSingleton<IDevbookFolderSource>(devbookFolderSource);
         // The Roadmap module the way a host wires it: a real plan document under the
         // same storage root, so the band draws what was stored rather than a fixture.
-        context.Services.AddSingleton<IRoadmapPlanning>(sp =>
+        PlanCalls.AddTo(context.Services, sp =>
             TasksTestHost.PlanningFor(sp.GetRequiredService<WorkspaceSettingsStore>()));
         // The band gathers an item's linked and tagged work through this port before it
         // opens the editor, so a host that composes the band composes the rollup with it.

@@ -1,6 +1,7 @@
 using Backlog.Modules.Work.Contracts.Goals;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Goals.Services;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Work.UI.Goals;
 
@@ -9,12 +10,13 @@ namespace Backlog.Modules.Work.UI.Goals;
 /// impediment by (local ADR 0097 §5; local ADR 0097 §13), read in process: an impediment
 /// is Work's own (local ADR 0097 §1). Kept for the pane's renders to ask without waiting:
 /// read once at the start and again each time an impediment is stored, and the watchers
-/// raised after each reading lands. Registered per window by <c>AddTasksSurfaces</c>; with
-/// no impediment port composed, a Blocked plan reads plain Blocked.
+/// raised after each reading lands (<see cref="IImpedimentChangeNotice"/>). Registered per
+/// window by <c>AddTasksSurfaces</c>; with no impediments composed, a Blocked plan reads plain Blocked.
 /// </summary>
 internal sealed class PlanImpedimentReader : IDisposable
 {
-    private readonly IImpediments? _impediments;
+    private readonly IQueryHandler<ListImpediments.Query, IReadOnlyList<ImpedimentDto>>? _impediments;
+    private readonly IImpedimentChangeNotice? _notice;
     private readonly Func<string, IReadOnlyCollection<Guid>, string?> _titleOf;
     private readonly Func<Action, IDisposable> _watch;
     private readonly Lock _gate = new();
@@ -22,15 +24,18 @@ internal sealed class PlanImpedimentReader : IDisposable
     private int _readings;
     private event Action? Read;
 
-    public PlanImpedimentReader(IImpediments? impediments)
+    public PlanImpedimentReader(
+        IQueryHandler<ListImpediments.Query, IReadOnlyList<ImpedimentDto>>? impediments,
+        IImpedimentChangeNotice? notice)
     {
         _impediments = impediments;
+        _notice = notice;
         _titleOf = OpenTitleOf;
         _watch = WatchReadings;
 
         if (_impediments is null) return;
 
-        _impediments.Changed += OnImpedimentsChanged;
+        if (_notice is not null) _notice.Changed += OnImpedimentsChanged;
         _ = RefreshAsync();
     }
 
@@ -73,18 +78,16 @@ internal sealed class PlanImpedimentReader : IDisposable
         int reading;
         lock (_gate) reading = ++_readings;
 
-        Result<IReadOnlyList<ImpedimentDto>> listed;
+        IReadOnlyList<ImpedimentDto> open;
         try
         {
-            listed = await _impediments.ListAsync().ConfigureAwait(false);
+            open = await _impediments.Handle(new ListImpediments.Query()).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OutOfMemoryException)
         {
             // A failed reading keeps the last answer: a plan reads plain Blocked at worst.
             return;
         }
-
-        if (listed is not Ok<IReadOnlyList<ImpedimentDto>>(var open)) return;
 
         lock (_gate)
         {
@@ -97,7 +100,7 @@ internal sealed class PlanImpedimentReader : IDisposable
 
     public void Dispose()
     {
-        if (_impediments is not null) _impediments.Changed -= OnImpedimentsChanged;
+        if (_notice is not null) _notice.Changed -= OnImpedimentsChanged;
         Read = null;
     }
 

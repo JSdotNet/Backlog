@@ -1,9 +1,9 @@
 using Backlog.Modules.Work.Contracts.Plans;
 using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Work.Services;
 
@@ -13,18 +13,18 @@ namespace Backlog.Modules.Work.Services;
 /// <para>
 /// The first adapter between the two sides that writes, and it still holds no roadmap
 /// logic: it lifts the plan sigil off each tag, maps the task side's values onto the plan side's DTO,
-/// and delegates through <see cref="IRoadmapPlanning"/> — the same join
+/// and sends <see cref="ImportPlanItems"/> to its handler — the same join
 /// <see cref="RoadmapPlanTagSource"/> makes in the other direction.
 /// </para>
 /// </summary>
 public sealed class RoadmapPlanIntake : IRoadmapPlanIntake
 {
-    private readonly IRoadmapPlanning _planning;
+    private readonly ICommandHandler<ImportPlanItems.Command, Result<ImportPlanItems.Response>> _import;
 
-    public RoadmapPlanIntake(IRoadmapPlanning planning)
+    public RoadmapPlanIntake(ICommandHandler<ImportPlanItems.Command, Result<ImportPlanItems.Response>> import)
     {
-        ArgumentNullException.ThrowIfNull(planning);
-        _planning = planning;
+        ArgumentNullException.ThrowIfNull(import);
+        _import = import;
     }
 
     public async Task<RoadmapIntakeResultDto> LayOutAsync(
@@ -33,20 +33,21 @@ public sealed class RoadmapPlanIntake : IRoadmapPlanIntake
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var imported = await _planning.ImportPlanItemsAsync(
-            [.. request.Entries.Select(ToRoadmap)],
-            [.. request.GatheredEffort.Select(effort => new PlanTagEffortDto(Lift(effort.Tag), effort.TotalEffort, effort.UnestimatedCount))],
-            [.. request.LayOutIfMissing.Select(ToRoadmap)],
+        var imported = await _import.Handle(
+            new ImportPlanItems.Command(
+                [.. request.Entries.Select(ToRoadmap)],
+                [.. request.GatheredEffort.Select(effort => new PlanTagEffortDto(Lift(effort.Tag), effort.TotalEffort, effort.UnestimatedCount))],
+                [.. request.LayOutIfMissing.Select(ToRoadmap)]),
             cancellationToken).ConfigureAwait(false);
 
         // All or nothing on the roadmap's side: a refusal left the plan as it was.
         return imported switch
         {
-            Ok<PlanImportResultDto>(var result) => LaidOut(result),
+            Ok<ImportPlanItems.Response>(var result) => LaidOut(result),
             Failure { Error: var error } => RoadmapIntakeResultDto.Refused(error.Message),
         };
 
-        static RoadmapIntakeResultDto LaidOut(PlanImportResultDto result)
+        static RoadmapIntakeResultDto LaidOut(ImportPlanItems.Response result)
         {
             return new RoadmapIntakeResultDto(
                 result.Created.Count,

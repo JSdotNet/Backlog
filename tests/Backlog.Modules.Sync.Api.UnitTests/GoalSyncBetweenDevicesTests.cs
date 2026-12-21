@@ -5,6 +5,8 @@ using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Work.Sync;
 
+using Backlog.Tests;
+
 namespace Backlog.Modules.Sync.Api.UnitTests;
 
 /// <summary>
@@ -35,7 +37,7 @@ public sealed class GoalSyncBetweenDevicesTests : IDisposable
     {
         var (a, b) = await _desktops.PairAsync();
         var task = Guid.NewGuid();
-        var goal = await a.Goals(goals => goals.CreateAsync(new SetGoalRequest("Customers get paid faster", "Invoices settle in a day", Due), Cancellation));
+        var goal = await a.Goals(goals => goals.CreateAsync(new GoalFields("Customers get paid faster", "Invoices settle in a day", Due), Cancellation));
         await a.Goals(goals => goals.AttachAsync(goal.Id, GoalItemDto.ForPlan("+bank-integration"), cancellationToken: Cancellation));
         await a.Goals(goals => goals.AttachAsync(goal.Id, GoalItemDto.ForTask(task), cancellationToken: Cancellation));
         await a.Goals(goals => goals.AttachAsync(goal.Id, GoalItemDto.ForPullRequest("JSdotNet/Backlog", 1352), cancellationToken: Cancellation));
@@ -101,12 +103,12 @@ public sealed class GoalSyncBetweenDevicesTests : IDisposable
     public async Task The_newer_change_wins_per_goal_on_both_desktops()
     {
         var (a, b) = await _desktops.PairAsync();
-        var goal = await a.Goals(goals => goals.CreateAsync(new SetGoalRequest("Customers get paid faster", null, Due), Cancellation));
+        var goal = await a.Goals(goals => goals.CreateAsync(new GoalFields("Customers get paid faster", null, Due), Cancellation));
         Assert.IsType<Ok<TaskSyncSummary>>((await a.SyncAsync()).Value);
         Assert.IsType<Ok<TaskSyncSummary>>((await b.SyncAsync()).Value);
 
-        await a.Goals(goals => goals.EditAsync(goal.Id, new SetGoalRequest("Written first, on A", null, Due), Cancellation));
-        await b.Goals(goals => goals.EditAsync(goal.Id, new SetGoalRequest("Written later, on B", null, Due), Cancellation));
+        await a.Goals(goals => goals.EditAsync(goal.Id, new GoalFields("Written first, on A", null, Due), Cancellation));
+        await b.Goals(goals => goals.EditAsync(goal.Id, new GoalFields("Written later, on B", null, Due), Cancellation));
         var later = await b.GoalCopyAsync(goal.Id);
 
         for (var round = 0; round < 2; round++)
@@ -125,7 +127,7 @@ public sealed class GoalSyncBetweenDevicesTests : IDisposable
     public async Task A_goal_deleted_on_one_desktop_is_deleted_on_the_other()
     {
         var (a, b) = await _desktops.PairAsync();
-        var goal = await a.Goals(goals => goals.CreateAsync(new SetGoalRequest("Customers get paid faster", null, Due), Cancellation));
+        var goal = await a.Goals(goals => goals.CreateAsync(new GoalFields("Customers get paid faster", null, Due), Cancellation));
         Assert.IsType<Ok<TaskSyncSummary>>((await a.SyncAsync()).Value);
         Assert.IsType<Ok<TaskSyncSummary>>((await b.SyncAsync()).Value);
         Assert.Single(await b.Goals(goals => goals.ListAsync(cancellationToken: Cancellation)));

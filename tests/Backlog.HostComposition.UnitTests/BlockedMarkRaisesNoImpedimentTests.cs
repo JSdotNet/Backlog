@@ -15,6 +15,8 @@ using Backlog.SharedKernel;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
 
+using Backlog.Tests;
+
 namespace Backlog.HostComposition.UnitTests;
 
 /// <summary>
@@ -38,7 +40,7 @@ public sealed class BlockedMarkRaisesNoImpedimentTests
     {
         using var harness = new Harness();
         using var scope = harness.Services.CreateScope();
-        var impediments = scope.ServiceProvider.GetRequiredService<IImpediments>();
+        var impediments = new ImpedimentCalls(scope.ServiceProvider);
 
         // Each tool as the server builds it: its handler resolved from the harness, wrapped.
         var entry = await ActivatorUtilities.CreateInstance<CreateItem.Tool>(scope.ServiceProvider)
@@ -57,12 +59,12 @@ public sealed class BlockedMarkRaisesNoImpedimentTests
         using var harness = new Harness();
         using var scope = harness.Services.CreateScope();
         var tasks = new ModuleTasks(scope.ServiceProvider);
-        var impediments = scope.ServiceProvider.GetRequiredService<IImpediments>();
+        var impediments = new ImpedimentCalls(scope.ServiceProvider);
 
         var entry = await ActivatorUtilities.CreateInstance<CreateItem.Tool>(scope.ServiceProvider)
             .CreateItemAsync("# Bank import mapping\n`task` `blocked:2026-10-16`\n", cancellationToken: Ct);
         var raised = Assert.IsType<Ok<ImpedimentDto>>((await impediments.RaiseAsync(
-            new RaiseImpedimentRequest("Bank sample files missing", [HeldBackItemDto.ForTask(entry.Id)]), Ct)).Value).Value;
+            new ImpedimentFields("Bank sample files missing", [HeldBackItemDto.ForTask(entry.Id)]), Ct)).Value).Value;
         Assert.IsType<Ok<ImpedimentDto>>((await impediments.MoveAsync(raised.Id, ImpedimentState.Reported, "bank support", Ct)).Value);
         var handled = Assert.IsType<Ok<ImpedimentDto>>((await impediments.MoveAsync(raised.Id, ImpedimentState.BeingHandled, "bank support", Ct)).Value).Value;
 

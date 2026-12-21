@@ -3,8 +3,6 @@ using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Plans.Domain;
-using Backlog.Modules.Work.Plans.Features.ImportPlanItems;
-using Backlog.Modules.Work.Plans.Features.KeepUpWithWork;
 using Backlog.Modules.Work.Plans.Services;
 using Microsoft.Extensions.Time.Testing;
 
@@ -32,9 +30,9 @@ public class KeepUpWithWorkTests
 
     public KeepUpWithWorkTests() => _velocity.ByRepository["app"] = 8;
 
-    private Task<IReadOnlyList<RoadmapItemScheduledDto>> KeepUpAsync(DateOnly? today = null, IRoadmapCatchUp? catchUp = null) =>
-        new KeepUpWithWorkCommandHandler(_plans, _velocity, _work, _gate, catchUp)
-            .Handle(new KeepUpWithWorkCommand(today ?? Today), TestContext.Current.CancellationToken);
+    private async Task<IReadOnlyList<RoadmapItemScheduledDto>> KeepUpAsync(DateOnly? today = null, IRoadmapCatchUp? catchUp = null) =>
+        (await new KeepUpWithWorkHandler(new PlanWrites(_plans, _gate), _velocity, _work, catchUp)
+            .Handle(new KeepUpWithWork.Command(today ?? Today), TestContext.Current.CancellationToken)).Moved;
 
     /// <summary>An item as an import leaves it, filed under <c>app</c>, over
     /// <paramref name="start"/>–<paramref name="end"/>.</summary>
@@ -248,13 +246,13 @@ public class KeepUpWithWorkTests
         _work.HoldNextGather = gathering.Task;
 
         var keepUp = KeepUpAsync();
-        var import = new ImportPlanItemsCommandHandler(_plans, _velocity, _work, clock, _gate).Handle(
-            new ImportPlanItemsCommand([new PlanImportEntryDto("Plan B", "plan-b")]),
+        var import = new ImportPlanItemsHandler(new PlanWrites(_plans, _gate), _velocity, _work, clock).Handle(
+            new ImportPlanItems.Command([new PlanImportEntryDto("Plan B", "plan-b")]),
             TestContext.Current.CancellationToken);
         gathering.SetResult();
         await System.Threading.Tasks.Task.WhenAll(keepUp, import);
 
-        Assert.IsType<Ok<PlanImportResultDto>>((await import).Value);
+        Assert.IsType<Ok<ImportPlanItems.Response>>((await import).Value);
         Assert.Equal(PlannedWindow.Of(Today, new DateOnly(2026, 10, 16)), Stored(id).Window);
         Assert.Single(_plans.Current.Items, item => item.Tag == PlanningTag.Of("plan-b"));
     }

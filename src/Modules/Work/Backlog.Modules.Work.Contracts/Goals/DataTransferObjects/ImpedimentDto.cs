@@ -67,13 +67,6 @@ public sealed record HeldBackItemDto(
     public static HeldBackItemDto ForPlan(string planTag) => new(HeldBackKind.Plan, PlanTag: planTag);
 }
 
-/// <summary>What a person or a session gives to raise an impediment.</summary>
-/// <param name="Title">What is in the way. Refused when blank.</param>
-/// <param name="HoldsBack">The tasks, pull requests and plans it holds back from the start,
-/// in that order; may be empty. One that does not name its whole identity refuses the raise.</param>
-/// <param name="Note">An optional note.</param>
-public sealed record RaiseImpedimentRequest(string? Title, IReadOnlyList<HeldBackItemDto>? HoldsBack = null, string? Note = null);
-
 /// <summary>
 /// One copy of a replicated impediment, on the terms <see cref="GoalReplicaCopyDto"/> gives
 /// a goal: its id, the title it shows under in the sync log, the stored text whole, and

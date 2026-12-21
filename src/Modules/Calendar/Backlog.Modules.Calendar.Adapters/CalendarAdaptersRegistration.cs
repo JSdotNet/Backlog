@@ -1,5 +1,7 @@
 using Backlog.Modules.Calendar.Abstractions.Services;
 using Backlog.Modules.Events.Abstractions.Services;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
@@ -31,12 +33,14 @@ public static class CalendarAdaptersRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        // The Plans layer's port, read and started through Work's own ports — Scoped,
-        // because every one of them is. The work and pace signals are what the roadmap
-        // band redraws on, so the Calendar hears them too.
+        // The Plans layer's port, read and started through Work's handlers and ports —
+        // Scoped, because every one of them is. The plan, work and pace notices are what
+        // the roadmap band redraws on, so the Calendar hears them too.
         services.TryAddScoped<ICalendarPlans>(sp =>
             new RoadmapCalendarPlans(
-                sp.GetRequiredService<IRoadmapPlanning>(),
+                sp.GetRequiredService<IQueryHandler<GetPlan.Query, RoadmapPlanDto>>(),
+                sp.GetRequiredService<ICommandHandler<ImportPlanItems.Command, Result<ImportPlanItems.Response>>>(),
+                sp.GetRequiredService<IPlanChangeNotice>(),
                 sp.GetRequiredService<IRoadmapItemRollup>(),
                 sp.GetRequiredService<IPlanningVelocity>(),
                 sp.GetRequiredService<IImportedPlanSource>(),

@@ -37,7 +37,9 @@ public sealed class GoalsViewReopeningTests : IDisposable
         context.Services.AddSingleton<TimeProvider>(_time);
         context.Services.AddSingleton(settings);
         context.Services.AddSingleton<IGoalRepository>(new InMemoryGoalRepository());
+        context.Services.AddSingleton<IGoalReads>(sp => new AggregateGoalReads(sp.GetRequiredService<IGoalRepository>()));
         context.Services.AddSingleton<IImpedimentRepository>(new InMemoryImpedimentRepository());
+        context.Services.AddSingleton<IImpedimentReads>(sp => new AggregateImpedimentReads(sp.GetRequiredService<IImpedimentRepository>()));
         context.Services.AddSingleton<GoalTasks>(new FakeTaskSource());
         context.Services.AddSingleton<IGoalPullRequestReader>(new FakePullRequests());
         context.Services.AddGoalsModule();

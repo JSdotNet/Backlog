@@ -35,8 +35,9 @@
 @implements IDisposable
 @using global::Backlog.SharedKernel
 @using global::Backlog.SharedKernel.Changes
+@using global::Backlog.SharedKernel.Handlers
 @using Microsoft.Extensions.Logging
-@inject IRoadmapPlanning Planning
+@inject IPlanChangeNotice PlanChanges
 @inject IRoadmapItemRollup Rollups
 @inject IPlanningPace Paces
 @inject IImportedPlanSource ImportedPlans
@@ -444,7 +445,7 @@
     protected override async Task OnInitializedAsync()
     {
         Repositories.Changed += OnRepositoriesChanged;
-        Planning.Changed += OnPlanChanged;
+        PlanChanges.Changed += OnPlanChanged;
         WorkChanges.Changed += OnWorkChanged;
         Paces.Changed += OnPaceSettingsChanged;
         _hoursShown = ViewPreferences.HoursShown;
@@ -469,12 +470,14 @@
         // The Goals band (local ADR 0097 §11), read in process from Work's own goals,
         // stand-up and impediments. Each resolved optionally: a host that composes none
         // draws no band and marks no bar.
-        _standUp = Services.GetService(typeof(IStandUp)) as IStandUp;
-        _goals = Services.GetService(typeof(IGoals)) as IGoals;
-        _impediments = Services.GetService(typeof(IImpediments)) as IImpediments;
+        _standUp = Services.GetService(typeof(IQueryHandler<ReadStandUp.Query, StandUpDto>)) as IQueryHandler<ReadStandUp.Query, StandUpDto>;
+        _goals = Services.GetService(typeof(IQueryHandler<ListGoals.Query, IReadOnlyList<ListGoals.Summary>>)) as IQueryHandler<ListGoals.Query, IReadOnlyList<ListGoals.Summary>>;
+        _impediments = Services.GetService(typeof(IQueryHandler<ListImpediments.Query, IReadOnlyList<ImpedimentDto>>)) as IQueryHandler<ListImpediments.Query, IReadOnlyList<ImpedimentDto>>;
         _iterations = Services.GetService(typeof(IIterationSettings)) as IIterationSettings;
-        if (_goals is not null) _goals.Changed += OnGoalsChanged;
-        if (_impediments is not null) _impediments.Changed += OnGoalsChanged;
+        _goalsChanged = _goals is null ? null : Services.GetService(typeof(IGoalChangeNotice)) as IGoalChangeNotice;
+        _impedimentsChanged = _impediments is null ? null : Services.GetService(typeof(IImpedimentChangeNotice)) as IImpedimentChangeNotice;
+        if (_goalsChanged is not null) _goalsChanged.Changed += OnGoalsChanged;
+        if (_impedimentsChanged is not null) _impedimentsChanged.Changed += OnGoalsChanged;
         if (_iterations is not null) _iterations.Changed += OnGoalsChanged;
 
         // Opening the roadmap is one of the two moments the keep-up projection stores
@@ -508,7 +511,7 @@
             // plan under the task write that happened to trigger it, and restoring that
             // gesture would then take back the roadmap's keeping up.
             using var change = ChangeContext.Begin(ChangeActor.System, "keeping the roadmap up with the work");
-            await Planning.KeepUpWithWorkAsync(TodayOrNow);
+            await Plans.KeepUpWithWork.Handle(new KeepUpWithWork.Command(TodayOrNow));
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -631,9 +634,11 @@
 
     // --- The Goals band (local ADR 0097 §11) ---------------------------------
 
-    private IStandUp? _standUp;
-    private IGoals? _goals;
-    private IImpediments? _impediments;
+    private IQueryHandler<ReadStandUp.Query, StandUpDto>? _standUp;
+    private IQueryHandler<ListGoals.Query, IReadOnlyList<ListGoals.Summary>>? _goals;
+    private IQueryHandler<ListImpediments.Query, IReadOnlyList<ImpedimentDto>>? _impediments;
+    private IGoalChangeNotice? _goalsChanged;
+    private IImpedimentChangeNotice? _impedimentsChanged;
     private IIterationSettings? _iterations;
 
     /// <summary>What the Goals band was last drawn from; empty until read, and for good
@@ -668,20 +673,14 @@
 
         try
         {
-            if (await _standUp.ReadAsync(lifetime) is not Ok<StandUpDto>(var standUp)) return;
+            var standUp = await _standUp.Handle(new ReadStandUp.Query(), lifetime);
 
-            // A refused list keeps what the last reading held, so a goal never redraws as
-            // holding nothing because one read failed.
             IReadOnlyList<GoalDto> goals = _goals is null
                 ? []
-                : await _goals.ListAsync(cancellationToken: lifetime) is Ok<IReadOnlyList<GoalSummaryDto>>(var listed)
-                    ? [.. listed.Select(summary => summary.Goal)]
-                    : _goalsReading.Attachments;
+                : [.. (await _goals.Handle(new ListGoals.Query(), lifetime)).Select(summary => summary.Goal)];
             IReadOnlyList<ImpedimentDto> impediments = _impediments is null
                 ? []
-                : await _impediments.ListAsync(cancellationToken: lifetime) is Ok<IReadOnlyList<ImpedimentDto>>(var open)
-                    ? open
-                    : _goalsReading.Impediments;
+                : await _impediments.Handle(new ListImpediments.Query(), lifetime);
 
             if (reading != _goalsReadings || lifetime.IsCancellationRequested) return;
             _goalsReading = new RoadmapGoalsReading(standUp.Goals, goals, impediments);
@@ -713,14 +712,14 @@
     public void Dispose()
     {
         Repositories.Changed -= OnRepositoriesChanged;
-        Planning.Changed -= OnPlanChanged;
+        PlanChanges.Changed -= OnPlanChanged;
         WorkChanges.Changed -= OnWorkChanged;
         Paces.Changed -= OnPaceSettingsChanged;
         if (_showArchived is not null) _showArchived.Changed -= OnShowArchivedChanged;
         _planSessions.Changed -= OnPlanSessionsChanged;
         _planSessions.Dispose();
-        if (_goals is not null) _goals.Changed -= OnGoalsChanged;
-        if (_impediments is not null) _impediments.Changed -= OnGoalsChanged;
+        if (_goalsChanged is not null) _goalsChanged.Changed -= OnGoalsChanged;
+        if (_impedimentsChanged is not null) _impedimentsChanged.Changed -= OnGoalsChanged;
         if (_iterations is not null) _iterations.Changed -= OnGoalsChanged;
         _goalsLifetime.Cancel();
     }
@@ -771,7 +770,7 @@
 
     private async Task Load()
     {
-        _plan = await Planning.GetPlanAsync();
+        _plan = await Plans.GetPlan.Handle(new GetPlan.Query());
         CarryOverPlanColours();
 
         // Every item's gathered work in one read, not one per bar: the steps drawn
@@ -869,7 +868,7 @@
                 Tag: imported.Tag,
                 RepositoryAliases: imported.RepositoryAliases);
 
-            var result = await AsPersonAsync($"planning +{imported.Tag}", () => Planning.ImportPlanItemsAsync([entry], [imported.Effort]));
+            var result = await AsPersonAsync($"planning +{imported.Tag}", () => Plans.ImportPlanItems.Handle(new ImportPlanItems.Command([entry], [imported.Effort])));
 
             if (result is Failure { Error: var failed })
             {
@@ -1064,8 +1063,8 @@
     {
         _error = null;
 
-        var saved = await AsPersonAsync(submission.ItemId is null ? "adding a roadmap item" : "editing a roadmap item", () => submission.ItemId is null
-            ? Planning.AddItemAsync(
+        var refused = await AsPersonAsync(submission.ItemId is null ? "adding a roadmap item" : "editing a roadmap item", () => submission.ItemId is null
+            ? RefusalOf(Plans.AddItem.Handle(new AddItem.Command(
                 submission.Title,
                 submission.Start,
                 submission.End,
@@ -1075,8 +1074,8 @@
                 submission.TaskId,
                 submission.Notes,
                 submission.Tag,
-                submission.KnowledgeRefs)
-            : Planning.UpdateItemAsync(
+                submission.KnowledgeRefs)))
+            : RefusalOf(Plans.UpdateItem.Handle(new UpdateItem.Command(
                 submission.ItemId.Value,
                 submission.Title,
                 submission.Start,
@@ -1087,9 +1086,9 @@
                 submission.TaskId,
                 submission.Notes,
                 submission.Tag,
-                submission.KnowledgeRefs));
+                submission.KnowledgeRefs))));
 
-        if (saved is Failure { Error: var failed })
+        if (refused is { } failed)
         {
             _editor?.Refuse(failed.Message);
             return;
@@ -1105,7 +1104,7 @@
     {
         _error = null;
 
-        var removed = await AsPersonAsync("deleting a roadmap item", () => Planning.RemoveItemAsync(itemId));
+        var removed = await AsPersonAsync("deleting a roadmap item", () => Plans.RemoveItem.Handle(new RemoveItem.Command(itemId)));
 
         if (removed is Failure { Error: var failed })
         {
@@ -1124,24 +1123,24 @@
     {
         _error = null;
 
-        var saved = await AsPersonAsync(submission.MilestoneId is null ? "adding a roadmap date" : "editing a roadmap date", () => submission.MilestoneId is null
-            ? Planning.AddMilestoneAsync(
+        var refused = await AsPersonAsync(submission.MilestoneId is null ? "adding a roadmap date" : "editing a roadmap date", () => submission.MilestoneId is null
+            ? RefusalOf(Plans.AddMilestone.Handle(new AddMilestone.Command(
                 submission.Title,
                 submission.On,
                 submission.Kind,
                 submission.RepositoryAliases,
                 null,
-                submission.IsPlanWide)
-            : Planning.UpdateMilestoneAsync(
+                submission.IsPlanWide)))
+            : RefusalOf(Plans.UpdateMilestone.Handle(new UpdateMilestone.Command(
                 submission.MilestoneId.Value,
                 submission.Title,
                 submission.On,
                 submission.Kind,
                 submission.RepositoryAliases,
                 null,
-                submission.IsPlanWide));
+                submission.IsPlanWide))));
 
-        if (saved is Failure { Error: var failed })
+        if (refused is { } failed)
         {
             _dateEditor?.Refuse(failed.Message);
             return;
@@ -1156,7 +1155,7 @@
     {
         _error = null;
 
-        var removed = await AsPersonAsync("deleting a roadmap date", () => Planning.RemoveMilestoneAsync(milestoneId));
+        var removed = await AsPersonAsync("deleting a roadmap date", () => Plans.RemoveMilestone.Handle(new RemoveMilestone.Command(milestoneId)));
 
         if (removed is Failure { Error: var failed })
         {
@@ -1181,8 +1180,8 @@
     private async Task ChangeDependencyAsync(RoadmapDependencyChange change)
     {
         var result = await AsPersonAsync(change.Added ? "adding a roadmap dependency" : "removing a roadmap dependency", () => change.Added
-            ? Planning.AddDependencyAsync(change.NodeId, change.DependsOnId)
-            : Planning.RemoveDependencyAsync(change.NodeId, change.DependsOnId));
+            ? Plans.AddDependency.Handle(new AddDependency.Command(change.NodeId, change.DependsOnId))
+            : Plans.RemoveDependency.Handle(new RemoveDependency.Command(change.NodeId, change.DependsOnId)));
 
         await Load();
 
@@ -1238,14 +1237,14 @@
         // does not end last moves the item's end as far as its own end was dragged, and
         // the pin then draws the part that ends latest to it.
         var bar = _view.Bars.FirstOrDefault(candidate => candidate.Id == change.BarId);
-        var rescheduled = await AsPersonAsync("moving a roadmap item", () => bar is { Locked: true, EndResizable: true }
-            ? Planning.PinItemEndAsync(itemId.Value, RoadmapPlanView.PinnedEndFor(_view.MeasuredBars, bar, change))
-            : RescheduleAsync(change, itemId.Value));
+        var refused = await AsPersonAsync("moving a roadmap item", () => bar is { Locked: true, EndResizable: true }
+            ? RefusalOf(Plans.PinItemEnd.Handle(new PinItemEnd.Command(itemId.Value, RoadmapPlanView.PinnedEndFor(_view.MeasuredBars, bar, change))))
+            : RefusalOf(RescheduleAsync(change, itemId.Value)));
 
         // Reload either way. On success the plan is the truth; on failure the
         // redraw is what puts the bar back where it was, so a refused change never
         // leaves the chart showing something that was not stored.
-        if (rescheduled is Failure { Error: var failed }) _error = failed.Message;
+        if (refused is { } failed) _error = failed.Message;
 
         await Load();
     }
@@ -1272,10 +1271,10 @@
         return ItemWindowFor(change, itemId.Value);
     }
 
-    private Task<Result<RoadmapItemDto>> RescheduleAsync(RoadmapChange change, Guid itemId)
+    private Task<Result<RescheduleItem.Response>> RescheduleAsync(RoadmapChange change, Guid itemId)
     {
         var (start, end) = ItemWindowFor(change, itemId);
-        return Planning.RescheduleItemAsync(itemId, start, end, LaneOf(change.RowId));
+        return Plans.RescheduleItem.Handle(new RescheduleItem.Command(itemId, start, end, LaneOf(change.RowId)));
     }
 
     /// <summary>Whether the item in the editor has an end somebody pinned that is still
@@ -1290,7 +1289,7 @@
     {
         _error = null;
 
-        var result = await AsPersonAsync("handing a roadmap end back to the forecast", () => Planning.UnpinItemEndAsync(itemId));
+        var result = await AsPersonAsync("handing a roadmap end back to the forecast", () => Plans.UnpinItemEnd.Handle(new UnpinItemEnd.Command(itemId)));
 
         if (result is Failure { Error: var failed })
         {
@@ -1376,7 +1375,7 @@
             }
 
             _error = null;
-            var completed = await AsPersonAsync("completing a roadmap item", () => Planning.CompleteItemAsync(itemId, TodayOrNow));
+            var completed = await AsPersonAsync("completing a roadmap item", () => Plans.CompleteItem.Handle(new CompleteItem.Command(itemId, TodayOrNow)));
             if (completed is Failure { Error: var failed })
             {
                 _error = failed.Message;
@@ -1397,17 +1396,17 @@
     /// <summary>Completes the item in the editor today, and closes it. A refusal keeps it
     /// open and says why.</summary>
     private Task CompleteAsync(Guid itemId) =>
-        FromEditorAsync("completing a roadmap item", () => Planning.CompleteItemAsync(itemId, TodayOrNow));
+        FromEditorAsync("completing a roadmap item", () => RefusalOf(Plans.CompleteItem.Handle(new CompleteItem.Command(itemId, TodayOrNow))));
 
     /// <summary>Reopens the item in the editor, and closes it.</summary>
-    private Task ReopenAsync(Guid itemId) => FromEditorAsync("reopening a roadmap item", () => Planning.ReopenItemAsync(itemId));
+    private Task ReopenAsync(Guid itemId) => FromEditorAsync("reopening a roadmap item", () => RefusalOf(Plans.ReopenItem.Handle(new ReopenItem.Command(itemId))));
 
-    private async Task FromEditorAsync(string label, Func<Task<Result<RoadmapItemDto>>> write)
+    private async Task FromEditorAsync(string label, Func<Task<Error?>> write)
     {
         _error = null;
 
-        var result = await AsPersonAsync(label, write);
-        if (result is Failure { Error: var failed })
+        var refused = await AsPersonAsync(label, write);
+        if (refused is { } failed)
         {
             _editor?.Refuse(failed.Message);
             return;
@@ -1453,7 +1452,7 @@
 
         if (_error is null)
         {
-            var added = await AsPersonAsync("adding a roadmap dependency", () => Planning.AddDependencyAsync(waiting.Value, dependsOn.Value));
+            var added = await AsPersonAsync("adding a roadmap dependency", () => Plans.AddDependency.Handle(new AddDependency.Command(waiting.Value, dependsOn.Value)));
             if (added is Failure { Error: var failed }) _error = failed.Message;
         }
 
@@ -1471,6 +1470,16 @@
         using var change = ChangeContext.BeginIfNone(ChangeActor.Person, label);
         return await write();
     }
+
+    /// <summary>Why the plan refused a write, or null when it took it: what every gesture that
+    /// can go to one of two use cases reads, whichever response the one it went to answers.</summary>
+    private static async Task<Error?> RefusalOf<T>(Task<Result<T>> write) =>
+        await write is Failure { Error: var failed } ? failed : null;
+
+    /// <summary>The plan's handlers, gathered the first time the band sends one a gesture.</summary>
+    private RoadmapHandlers Plans => _plans ??= RoadmapHandlers.From(Services);
+
+    private RoadmapHandlers? _plans;
 
     /// <summary>The lane out of a row id, as the view built it. A stacked row of a
     /// lane names that lane too, so a bar dropped onto one stays filed where it

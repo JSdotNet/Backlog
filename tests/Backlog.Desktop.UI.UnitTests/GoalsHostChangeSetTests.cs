@@ -7,6 +7,7 @@ using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.Modules.Work.UI.Goals;
 using Backlog.Modules.Work.Goals.Storage;
 using Backlog.SharedKernel.Changes;
+using Backlog.SharedKernel.Handlers;
 using Backlog.UI.Components.Goals;
 
 using Backlog.Tests;
@@ -43,11 +44,13 @@ public sealed class GoalsHostChangeSetTests : IDisposable
         _context.Services.AddSingleton(TimeProvider.System);
         _context.Services.AddSingleton<IGoalRepository>(new SqliteGoalRepository(_temp.Path));
         _context.Services.AddSingleton<IImpedimentRepository>(new SqliteImpedimentRepository(_temp.Path));
+        _context.Services.AddSingleton<IGoalReads>(new SqliteGoalReads(() => _temp.Path));
+        _context.Services.AddSingleton<IImpedimentReads>(new SqliteImpedimentReads(() => _temp.Path));
         _context.Services.AddSingleton<IIterationSettings>(new GoalsHostTests.FakeIterationSettings());
         _context.Services.AddSingleton<IGoalPullRequestReader>(new GoalsHostTests.FakePullRequests());
         _context.Services.AddGoalsModule();
         // The board's reading is the double's, registered after the module's own.
-        _context.Services.AddSingleton<IStandUp>(_standUp);
+        _context.Services.AddSingleton<IQueryHandler<ReadStandUp.Query, StandUpDto>>(_standUp);
     }
 
     public void Dispose()
@@ -122,8 +125,8 @@ public sealed class GoalsHostChangeSetTests : IDisposable
         using var scope = _context.Services.CreateScope();
         using (ChangeContext.Begin(ChangeActor.System, "seeding the test"))
         {
-            var created = await scope.ServiceProvider.GetRequiredService<IGoals>()
-                .CreateAsync(new SetGoalRequest(title, null, new DateOnly(2026, 10, 30)), Ct);
+            var created = await new GoalCalls(scope.ServiceProvider)
+                .CreateAsync(new GoalFields(title, null, new DateOnly(2026, 10, 30)), Ct);
             return Assert.IsType<Ok<GoalDto>>(created.Value).Value.Id;
         }
     }
@@ -133,8 +136,8 @@ public sealed class GoalsHostChangeSetTests : IDisposable
         using var scope = _context.Services.CreateScope();
         using (ChangeContext.Begin(ChangeActor.System, "seeding the test"))
         {
-            var raised = await scope.ServiceProvider.GetRequiredService<IImpediments>()
-                .RaiseAsync(new RaiseImpedimentRequest(title), Ct);
+            var raised = await new ImpedimentCalls(scope.ServiceProvider)
+                .RaiseAsync(new ImpedimentFields(title), Ct);
             return Assert.IsType<Ok<ImpedimentDto>>(raised.Value).Value.Id;
         }
     }

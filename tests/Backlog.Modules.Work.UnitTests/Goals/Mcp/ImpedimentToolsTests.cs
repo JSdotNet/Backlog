@@ -1,12 +1,13 @@
 using Backlog.Modules.Work.Contracts.Goals;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 using ModelContextProtocol;
 
 using Backlog.Infrastructure.Mcp;
+using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Goals.Mcp;
+using Backlog.SharedKernel.Handlers;
 using Backlog.Modules.Work.Mcp;
 using Backlog.Modules.Work.Plans.Mcp;
 using Backlog.Modules.Work.Tasks.Mcp;
@@ -15,8 +16,8 @@ namespace Backlog.Modules.Work.UnitTests.Goals.Mcp;
 /// <summary>
 /// The impediment tools (<c>.devbook/domain/work/features.goals.md#impediments-for-agents</c>):
 /// <c>raise_impediment</c>, <c>set_impediment_state</c>, <c>link_to_impediment</c> and
-/// <c>unlink_from_impediment</c>. Each hands its arguments to Work's
-/// <see cref="IImpediments"/> port, answers the impediment with its state as a wire token,
+/// <c>unlink_from_impediment</c>. Each hands its arguments to its use
+/// case, which sends Work's published impediment command, answers the impediment with its state as a wire token,
 /// and turns a refusal into the failure a client sees.
 /// </summary>
 public sealed class ImpedimentToolsTests
@@ -25,8 +26,47 @@ public sealed class ImpedimentToolsTests
 
     /// <summary>The tools over <paramref name="port"/>, with <c>acme/payments</c> the one
     /// registered repository.</summary>
-    private static ImpedimentTools Tools(FakeImpediments port) =>
+    private static ImpedimentToolCalls Tools(FakeImpediments port) =>
         new(port, new FakeRepositoryDirectory([new TasksRepositoryRef("payments", "Acme", "Payments")]));
+
+    /// <summary>Each impediment tool as the server builds it: its use case's handler over
+    /// <paramref name="port"/>, called with the tool's own arguments.</summary>
+    private sealed class ImpedimentToolCalls(FakeImpediments port, IRepositoryDirectory repositories)
+    {
+        public Task<ImpedimentPayload> RaiseAsync(
+            string title,
+            Guid[]? holdsBack = null,
+            ImpedimentPullRequestArgument[]? pullRequests = null,
+            string[]? planTags = null,
+            string? note = null,
+            string? sessionId = null,
+            CancellationToken cancellationToken = default) =>
+            new RaiseImpedimentForAgent.Tool(new RaiseImpedimentForAgent.Handler(repositories, port))
+                .RaiseAsync(title, holdsBack, pullRequests, planTags, note, sessionId, cancellationToken);
+
+        public Task<ImpedimentPayload> SetStateAsync(Guid id, string state, string? with = null, string? sessionId = null, CancellationToken cancellationToken = default) =>
+            new SetImpedimentState.Tool(new SetImpedimentState.Handler(port)).SetStateAsync(id, state, with, sessionId, cancellationToken);
+
+        public Task<ImpedimentPayload> LinkAsync(
+            Guid id,
+            string? planTag = null,
+            Guid? taskId = null,
+            string? repository = null,
+            int? number = null,
+            string? sessionId = null,
+            CancellationToken cancellationToken = default) =>
+            new LinkToImpediment.Tool(new LinkToImpediment.Handler(repositories, port)).LinkAsync(id, planTag, taskId, repository, number, sessionId, cancellationToken);
+
+        public Task<ImpedimentPayload> UnlinkAsync(
+            Guid id,
+            string? planTag = null,
+            Guid? taskId = null,
+            string? repository = null,
+            int? number = null,
+            string? sessionId = null,
+            CancellationToken cancellationToken = default) =>
+            new UnlinkFromImpediment.Tool(new UnlinkFromImpediment.Handler(repositories, port)).UnlinkAsync(id, planTag, taskId, repository, number, sessionId, cancellationToken);
+    }
 
     [Fact]
     public async Task Raise_hands_title_tasks_and_note_to_the_port_and_answers_the_impediment()
@@ -221,12 +261,14 @@ public sealed class ImpedimentToolsTests
     }
 }
 
-/// <summary>Work's impediment port, recording what a tool asked of it.</summary>
-internal sealed class FakeImpediments : IImpediments
+/// <summary>Work's published impediment commands the tools send, recording what a tool asked of them.</summary>
+internal sealed class FakeImpediments :
+    ICommandHandler<RaiseImpediment.Command, Result<RaiseImpediment.Response>>,
+    ICommandHandler<MoveImpediment.Command, Result<MoveImpediment.Response>>,
+    ICommandHandler<HoldBackItem.Command, Result<HoldBackItem.Response>>,
+    ICommandHandler<ReleaseItem.Command, Result<ReleaseItem.Response>>
 {
-    public event Action? Changed { add { } remove { } }
-
-    public RaiseImpedimentRequest? Raised { get; private set; }
+    public RaiseImpediment.Command? Raised { get; private set; }
 
     public (Guid Id, ImpedimentState State, string? With)? Moved { get; private set; }
 
@@ -242,45 +284,33 @@ internal sealed class FakeImpediments : IImpediments
     private static ImpedimentDto Dto(Guid id, string title, ImpedimentState state, IReadOnlyList<HeldBackItemDto> holds) =>
         new(id, title, state, null, null, null, null, [new ImpedimentStateChangeDto(state, new DateOnly(2026, 10, 17), null)], holds);
 
-    public Task<Result<ImpedimentDto>> RaiseAsync(RaiseImpedimentRequest request, CancellationToken cancellationToken = default)
+    public Task<Result<RaiseImpediment.Response>> Handle(RaiseImpediment.Command command, CancellationToken cancellationToken = default)
     {
-        Raised = request;
-        return Task.FromResult(Result.Success(Dto(Guid.NewGuid(), request.Title!, ImpedimentState.New, request.HoldsBack ?? [])));
+        Raised = command;
+        return Task.FromResult(Result.Success(new RaiseImpediment.Response(Dto(Guid.NewGuid(), command.Title!, ImpedimentState.New, command.HoldsBack ?? []))));
     }
 
-    public Task<Result<ImpedimentDto>> MoveAsync(Guid impedimentId, ImpedimentState state, string? with = null, CancellationToken cancellationToken = default)
+    public Task<Result<MoveImpediment.Response>> Handle(MoveImpediment.Command command, CancellationToken cancellationToken = default)
     {
-        if (MoveAnswer is { } error) return Task.FromResult(Result.Failure<ImpedimentDto>(error));
+        if (MoveAnswer is { } error) return Task.FromResult(Result.Failure<MoveImpediment.Response>(error));
 
-        Moved = (impedimentId, state, with);
-        return Task.FromResult(Result.Success(Dto(impedimentId, "Bank sample files missing", state, [])));
+        Moved = (command.ImpedimentId, command.State, command.With);
+        return Task.FromResult(Result.Success(new MoveImpediment.Response(Dto(command.ImpedimentId, "Bank sample files missing", command.State, []))));
     }
 
-    public Task<Result<IReadOnlyList<ImpedimentDto>>> ListAsync(DateOnly? resolvedFrom = null, DateOnly? resolvedTo = null, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException();
-
-    public Task<Result<ImpedimentDto>> GetAsync(Guid impedimentId, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException();
-
-    public Task<Result<ImpedimentDto>> SetCheckAgainAsync(Guid impedimentId, DateOnly? checkAgain, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException();
-
-    public Task<Result<ImpedimentDto>> EditNoteAsync(Guid impedimentId, string? note, CancellationToken cancellationToken = default) =>
-        throw new NotSupportedException();
-
-    public Task<Result<ImpedimentDto>> HoldBackAsync(Guid impedimentId, HeldBackItemDto item, CancellationToken cancellationToken = default)
+    public Task<Result<HoldBackItem.Response>> Handle(HoldBackItem.Command command, CancellationToken cancellationToken = default)
     {
-        if (ItemAnswer is { } error) return Task.FromResult(Result.Failure<ImpedimentDto>(error));
+        if (ItemAnswer is { } error) return Task.FromResult(Result.Failure<HoldBackItem.Response>(error));
 
-        HeldBack.Add((impedimentId, item));
-        return Task.FromResult(Result.Success(Dto(impedimentId, "Bank sample files missing", ImpedimentState.New, [item])));
+        HeldBack.Add((command.ImpedimentId, command.Item));
+        return Task.FromResult(Result.Success(new HoldBackItem.Response(Dto(command.ImpedimentId, "Bank sample files missing", ImpedimentState.New, [command.Item]))));
     }
 
-    public Task<Result<ImpedimentDto>> ReleaseAsync(Guid impedimentId, HeldBackItemDto item, CancellationToken cancellationToken = default)
+    public Task<Result<ReleaseItem.Response>> Handle(ReleaseItem.Command command, CancellationToken cancellationToken = default)
     {
-        if (ItemAnswer is { } error) return Task.FromResult(Result.Failure<ImpedimentDto>(error));
+        if (ItemAnswer is { } error) return Task.FromResult(Result.Failure<ReleaseItem.Response>(error));
 
-        Released.Add((impedimentId, item));
-        return Task.FromResult(Result.Success(Dto(impedimentId, "Bank sample files missing", ImpedimentState.New, [])));
+        Released.Add((command.ImpedimentId, command.Item));
+        return Task.FromResult(Result.Success(new ReleaseItem.Response(Dto(command.ImpedimentId, "Bank sample files missing", ImpedimentState.New, []))));
     }
 }

@@ -2,7 +2,7 @@ using Backlog.Modules.Work.Contracts.Goals;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.UI.Goals;
-using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -23,7 +23,7 @@ public sealed class PlanImpedimentReaderTests
 
     private static async Task<PlanImpedimentReader> ReaderAsync(FakeImpediments impediments)
     {
-        var reader = new PlanImpedimentReader(impediments);
+        var reader = new PlanImpedimentReader(impediments, impediments);
         await reader.RefreshAsync();
         return reader;
     }
@@ -88,7 +88,7 @@ public sealed class PlanImpedimentReaderTests
         };
         using var reader = await ReaderAsync(impediments);
 
-        impediments.Failure = new Error("work.unavailable", "down");
+        impediments.Failure = new InvalidOperationException("down");
         await reader.RefreshAsync();
 
         Assert.Equal("Roofer not booked", reader.TitleOf("+delta", [Roof]));
@@ -97,7 +97,7 @@ public sealed class PlanImpedimentReaderTests
     [Fact]
     public void Without_the_Progress_port_no_plan_names_one()
     {
-        using var reader = new PlanImpedimentReader(null);
+        using var reader = new PlanImpedimentReader(impediments: null, notice: null);
 
         Assert.Null(reader.TitleOf("+delta", [Roof]));
     }
@@ -108,7 +108,7 @@ public sealed class PlanImpedimentReaderTests
         Assert.True(condition());
     }
 
-    private sealed class FakeImpediments : IImpediments
+    private sealed class FakeImpediments : IImpedimentChangeNotice, IQueryHandler<ListImpediments.Query, IReadOnlyList<ImpedimentDto>>
     {
         private Action? _changed;
 
@@ -122,25 +122,12 @@ public sealed class PlanImpedimentReaderTests
 
         public IReadOnlyList<ImpedimentDto> Open { get; set; } = [];
 
-        public Error? Failure { get; set; }
+        /// <summary>Set, every reading throws, as a store that cannot be opened does.</summary>
+        public Exception? Failure { get; set; }
 
         public void RaiseChanged() => _changed?.Invoke();
 
-        public Task<Result<IReadOnlyList<ImpedimentDto>>> ListAsync(DateOnly? resolvedFrom = null, DateOnly? resolvedTo = null, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Failure is { } error ? Result.Failure<IReadOnlyList<ImpedimentDto>>(error) : Result.Success(Open));
-
-        public Task<Result<ImpedimentDto>> GetAsync(Guid impedimentId, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<ImpedimentDto>> RaiseAsync(RaiseImpedimentRequest request, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<ImpedimentDto>> MoveAsync(Guid impedimentId, ImpedimentState state, string? with = null, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<ImpedimentDto>> SetCheckAgainAsync(Guid impedimentId, DateOnly? checkAgain, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<ImpedimentDto>> EditNoteAsync(Guid impedimentId, string? note, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<ImpedimentDto>> HoldBackAsync(Guid impedimentId, HeldBackItemDto item, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<Result<ImpedimentDto>> ReleaseAsync(Guid impedimentId, HeldBackItemDto item, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public Task<IReadOnlyList<ImpedimentDto>> Handle(ListImpediments.Query query, CancellationToken cancellationToken = default) =>
+            Failure is { } failure ? Task.FromException<IReadOnlyList<ImpedimentDto>>(failure) : Task.FromResult(Open);
     }
 }

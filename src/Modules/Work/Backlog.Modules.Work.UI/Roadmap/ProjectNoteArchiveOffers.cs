@@ -22,7 +22,7 @@ public sealed class ProjectNoteArchiveOffers : IDisposable
     public const int Duration = ToastMessage.ErrorDuration;
 
     private readonly IRoadmapProjectNoteArchive _archive;
-    private readonly IRoadmapPlanning _planning;
+    private readonly IPlanChangeNotice _planChanges;
     private readonly IRoadmapWorkChanges? _work;
     private readonly IToastChannel _toasts;
     private readonly HashSet<Guid> _finished = [];
@@ -33,15 +33,15 @@ public sealed class ProjectNoteArchiveOffers : IDisposable
 
     public ProjectNoteArchiveOffers(
         IRoadmapProjectNoteArchive archive,
-        IRoadmapPlanning planning,
+        IPlanChangeNotice planChanges,
         IToastChannel toasts,
         IRoadmapWorkChanges? work = null)
     {
         ArgumentNullException.ThrowIfNull(archive);
-        ArgumentNullException.ThrowIfNull(planning);
+        ArgumentNullException.ThrowIfNull(planChanges);
         ArgumentNullException.ThrowIfNull(toasts);
         _archive = archive;
-        _planning = planning;
+        _planChanges = planChanges;
         _toasts = toasts;
         _work = work;
     }
@@ -56,7 +56,7 @@ public sealed class ProjectNoteArchiveOffers : IDisposable
         if (_started || _disposed) return;
         _started = true;
 
-        _planning.Changed += OnChanged;
+        _planChanges.Changed += OnChanged;
         if (_work is not null) _work.Changed += OnChanged;
 
         await CheckAsync(cancellationToken).ConfigureAwait(false);
@@ -159,7 +159,7 @@ public sealed class ProjectNoteArchiveOffers : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
-        _planning.Changed -= OnChanged;
+        _planChanges.Changed -= OnChanged;
         if (_work is not null) _work.Changed -= OnChanged;
     }
 }

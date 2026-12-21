@@ -1,3 +1,5 @@
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
@@ -16,29 +18,29 @@ namespace Backlog.Modules.Work.Extensions;
 /// (<see cref="IRoadmapCompletedWork"/>), and the task writes the plan hears
 /// (<see cref="IRoadmapWorkChanges"/>). Call after <c>AddTasksModule</c> and <c>AddRoadmapModule</c>.
 /// </summary>
-/// <remarks>Scoped: each captures the scoped <see cref="IRoadmapPlanning"/> or the <c>ListTasks</c> handler.</remarks>
+/// <remarks>Scoped: each captures a scoped handler of the plan or the <c>ListTasks</c> handler.</remarks>
 public static class WorkModuleRegistration
 {
     public static IServiceCollection AddWorkJoins(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        // Constructor injection where it fits: the container hands the scoped
-        // IRoadmapPlanning to the constructor, so no factory reaches into the
-        // provider for it.
+        // Constructor injection where it fits: the container hands the scoped plan
+        // handlers to the constructor, so no factory reaches into the provider for them.
         services.AddScoped<IRoadmapTagSource, RoadmapPlanTagSource>();
 
         // The same join the other way: Import hands a document's `plan` entries to
-        // the plan's own command through the scoped IRoadmapPlanning (ADR 0096).
+        // the plan's own command through its scoped handler (ADR 0096).
         services.AddScoped<IRoadmapPlanIntake, RoadmapPlanIntake>();
 
         // The plan filter chip's queue icon (local ADR 0094 §2): where a plan is filed,
-        // read from the scoped IRoadmapPlanning, and its requests through the plan's
+        // read through the scoped GetPlan handler, and its requests through the plan's
         // own queue port — optional, because a host without a queue registers none,
         // and then the icon is not offered.
         services.AddScoped<IPlanTagSessionRequests>(sp =>
             new RoadmapPlanTagSessionRequests(
-                sp.GetRequiredService<IRoadmapPlanning>(),
+                sp.GetRequiredService<IQueryHandler<GetPlan.Query, RoadmapPlanDto>>(),
+                sp.GetRequiredService<IPlanChangeNotice>(),
                 sp.GetService<IPlanSessionRequests>()));
 
         // The shelf of plans not yet on the roadmap reads the backlog, so it is scoped

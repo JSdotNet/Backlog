@@ -72,7 +72,7 @@ public sealed class ImpedimentInvariantTests
         var impediment = At(path);
         var before = impediment.History.ToList();
 
-        var moved = impediment.MoveTo(to, Fri16.AddDays(3));
+        var moved = impediment.MoveTo(Moves.To(to), Fri16.AddDays(3));
 
         var refused = Assert.IsType<Failure>(moved.Value).Error;
         Assert.Equal("work.impediment.moves-forward", refused.Code);
@@ -86,7 +86,7 @@ public sealed class ImpedimentInvariantTests
     {
         var impediment = At(ImpedimentState.Reported, ImpedimentState.Escalated);
 
-        Assert.IsType<Failure>(impediment.MoveTo(ImpedimentState.Reported, Fri16.AddDays(1)).Value);
+        Assert.IsType<Failure>(impediment.MoveTo(Moves.To(ImpedimentState.Reported), Fri16.AddDays(1)).Value);
         Assert.Equal(ImpedimentState.Escalated, impediment.State);
     }
 
@@ -100,7 +100,7 @@ public sealed class ImpedimentInvariantTests
         var impediment = At(path);
         var on = Fri16.AddDays(3);
 
-        Assert.IsType<Ok>(impediment.MoveTo(ImpedimentState.Resolved, on).Value);
+        Assert.IsType<Ok>(impediment.MoveTo(Moves.To(ImpedimentState.Resolved), on).Value);
         Assert.Equal(ImpedimentState.Resolved, impediment.State);
         Assert.False(impediment.IsOpen);
         Assert.Equal(on, impediment.ResolvedOn);
@@ -116,9 +116,9 @@ public sealed class ImpedimentInvariantTests
     public void A_resolved_impediment_stays_resolved(ImpedimentState to)
     {
         var impediment = Raised();
-        Assert.IsType<Ok>(impediment.MoveTo(ImpedimentState.Resolved, Thu15).Value);
+        Assert.IsType<Ok>(impediment.MoveTo(Moves.To(ImpedimentState.Resolved), Thu15).Value);
 
-        var refused = Assert.IsType<Failure>(impediment.MoveTo(to, Fri16).Value).Error;
+        var refused = Assert.IsType<Failure>(impediment.MoveTo(Moves.To(to), Fri16).Value).Error;
         Assert.Equal("work.impediment.resolved-stays-resolved", refused.Code);
         Assert.Equal(ErrorType.Conflict, refused.Type);
         Assert.Equal(2, impediment.History.Count);
@@ -130,8 +130,8 @@ public sealed class ImpedimentInvariantTests
     {
         var impediment = Raised();
 
-        Assert.IsType<Ok>(impediment.MoveTo(ImpedimentState.Reported, Thu15, "bank support").Value);
-        Assert.IsType<Ok>(impediment.MoveTo(ImpedimentState.Escalated, Fri16, " account manager ").Value);
+        Assert.IsType<Ok>(impediment.MoveTo(Moves.To(ImpedimentState.Reported, "bank support"), Thu15).Value);
+        Assert.IsType<Ok>(impediment.MoveTo(Moves.To(ImpedimentState.Escalated, " account manager "), Fri16).Value);
 
         Assert.Equal(
             [
@@ -143,7 +143,7 @@ public sealed class ImpedimentInvariantTests
         Assert.Equal("account manager", impediment.ReportedTo);
         Assert.Null(impediment.HandledBy);
 
-        Assert.IsType<Ok>(impediment.MoveTo(ImpedimentState.BeingHandled, Fri16, "bank integration team").Value);
+        Assert.IsType<Ok>(impediment.MoveTo(Moves.To(ImpedimentState.BeingHandled, "bank integration team"), Fri16).Value);
         Assert.Equal("bank integration team", impediment.HandledBy);
         Assert.Equal("account manager", impediment.ReportedTo);
     }
@@ -152,9 +152,9 @@ public sealed class ImpedimentInvariantTests
     public void A_move_without_who_keeps_whoever_it_was_with()
     {
         var impediment = Raised();
-        Assert.IsType<Ok>(impediment.MoveTo(ImpedimentState.Reported, Thu15, "bank support").Value);
+        Assert.IsType<Ok>(impediment.MoveTo(Moves.To(ImpedimentState.Reported, "bank support"), Thu15).Value);
 
-        Assert.IsType<Ok>(impediment.MoveTo(ImpedimentState.Escalated, Fri16, "  ").Value);
+        Assert.IsType<Ok>(impediment.MoveTo(Moves.To(ImpedimentState.Escalated, "  "), Fri16).Value);
 
         Assert.Null(impediment.History[^1].With);
         Assert.Equal("bank support", impediment.ReportedTo);
@@ -165,11 +165,11 @@ public sealed class ImpedimentInvariantTests
     {
         var impediment = Raised(on: Thu15);
 
-        var moved = impediment.MoveTo(ImpedimentState.Reported, Wed14);
+        var moved = impediment.MoveTo(Moves.To(ImpedimentState.Reported), Wed14);
 
         Assert.Equal("work.impediment.every-move-is-recorded", Assert.IsType<Failure>(moved.Value).Error.Code);
         Assert.Single(impediment.History);
-        Assert.IsType<Ok>(impediment.MoveTo(ImpedimentState.Reported, Thu15).Value);
+        Assert.IsType<Ok>(impediment.MoveTo(Moves.To(ImpedimentState.Reported), Thu15).Value);
     }
 
     [Fact]

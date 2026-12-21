@@ -6,6 +6,8 @@ using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Sync.Abstractions;
 using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 
+using Backlog.Tests;
+
 namespace Backlog.Modules.Sync.Api.UnitTests;
 
 /// <summary>
@@ -40,7 +42,7 @@ public sealed class ImpedimentSyncBetweenDevicesTests : IDisposable
         var (a, b) = await _desktops.PairAsync();
         var task = Guid.NewGuid();
         var raised = await a.Impediments(impediments => impediments.RaiseAsync(
-            new RaiseImpedimentRequest("Bank sample files missing", [HeldBackItemDto.ForTask(task), PullRequest, Plan], "Asked the bank on Friday"), Cancellation));
+            new ImpedimentFields("Bank sample files missing", [HeldBackItemDto.ForTask(task), PullRequest, Plan], "Asked the bank on Friday"), Cancellation));
 
         Assert.IsType<Ok<TaskSyncSummary>>((await a.SyncAsync()).Value);
         var heard = 0;
@@ -108,7 +110,7 @@ public sealed class ImpedimentSyncBetweenDevicesTests : IDisposable
         var (a, b) = await _desktops.PairAsync();
         var task = Guid.NewGuid();
         var raised = await a.Impediments(impediments => impediments.RaiseAsync(
-            new RaiseImpedimentRequest("Bank sample files missing", [HeldBackItemDto.ForTask(task), PullRequest, Plan]), Cancellation));
+            new ImpedimentFields("Bank sample files missing", [HeldBackItemDto.ForTask(task), PullRequest, Plan]), Cancellation));
         Assert.IsType<Ok<TaskSyncSummary>>((await a.SyncAsync()).Value);
         Assert.IsType<Ok<TaskSyncSummary>>((await b.SyncAsync()).Value);
 
@@ -136,7 +138,7 @@ public sealed class ImpedimentSyncBetweenDevicesTests : IDisposable
     {
         var (a, b) = await _desktops.PairAsync();
         var raised = await a.Impediments(impediments => impediments.RaiseAsync(
-            new RaiseImpedimentRequest("Bank sample files missing"), Cancellation));
+            new ImpedimentFields("Bank sample files missing"), Cancellation));
         Assert.IsType<Ok<TaskSyncSummary>>((await a.SyncAsync()).Value);
         Assert.IsType<Ok<TaskSyncSummary>>((await b.SyncAsync()).Value);
 
@@ -168,7 +170,7 @@ public sealed class ImpedimentSyncBetweenDevicesTests : IDisposable
     {
         var (a, b) = await _desktops.PairAsync();
         var raised = await a.Impediments(impediments => impediments.RaiseAsync(
-            new RaiseImpedimentRequest("Bank sample files missing"), Cancellation));
+            new ImpedimentFields("Bank sample files missing"), Cancellation));
         Assert.IsType<Ok<TaskSyncSummary>>((await a.SyncAsync()).Value);
 
         var series = SprintSeries();

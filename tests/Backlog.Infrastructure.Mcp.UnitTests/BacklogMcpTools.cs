@@ -37,7 +37,7 @@ internal static class BacklogMcpTools
 
     public static IReadOnlyList<string> TrackerToolNames => WorkMcpTools.TrackerToolNames;
 
-    public static McpToolGroup Roadmap => WorkMcpTools.Roadmap;
+    public static IReadOnlyList<McpToolGroup> Roadmap => WorkMcpTools.Roadmap;
 
     public static McpToolGroup Devbook => DevbookMcpTools.Devbook;
 
@@ -57,9 +57,9 @@ internal static class BacklogMcpTools
 
     public static McpToolGroup Digest => SessionsMcpTools.Digest;
 
-    public static McpToolGroup Impediments => GoalsMcpTools.Impediments;
+    public static IReadOnlyList<McpToolGroup> Impediments => GoalsMcpTools.Impediments;
 
-    public static McpToolGroup Goals => GoalsMcpTools.Goals;
+    public static IReadOnlyList<McpToolGroup> Goals => GoalsMcpTools.Goals;
 
     public static McpToolGroup Notifications => NotificationsMcpTools.Notifications;
 

@@ -1,7 +1,7 @@
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.SharedKernel.Mcp;
-using Backlog.Modules.Work.Plans.Mcp;
+using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Tasks;
 
 namespace Backlog.Modules.Work.Mcp;
@@ -51,12 +51,12 @@ public static class WorkMcpTools
 
     /// <summary>The planned-work tool, and <c>get_roadmap</c>, the name it had before Tasks and
     /// Roadmap Planning merged into Work (local ADR 0085 §4), kept as its alias. Always
-    /// listed: the roadmap is not switchable. Its own group because a group is a tool class,
-    /// and this class holds the plan's port alone.</summary>
-    public static McpToolGroup Roadmap { get; } = new(
-        FeatureKey: null,
-        typeof(RoadmapTools),
-        [RoadmapTools.GetPlannedWork, RoadmapTools.GetRoadmap]);
+    /// listed: the roadmap is not switchable. One group per use case, as <see cref="Work"/>'s.</summary>
+    public static IReadOnlyList<McpToolGroup> Roadmap { get; } =
+    [
+        Group(typeof(GetPlannedWork.Tool), GetPlannedWork.Tool.Name),
+        Group(typeof(GetRoadmap.Tool), GetRoadmap.Tool.Name),
+    ];
 
     /// <summary>
     /// <c>start_session</c>, an entry's Start session action for the herdr mods (local ADR 0093
@@ -71,7 +71,7 @@ public static class WorkMcpTools
 
     /// <summary>Work's groups, scopes and notices.</summary>
     public static McpToolSet Tools { get; } = new(
-        [.. Work, .. Tracker, Roadmap, EntrySessions],
+        [.. Work, .. Tracker, .. Roadmap, EntrySessions],
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             [FindItem.Tool.Name] = McpScopes.WorkRead,
@@ -79,8 +79,8 @@ public static class WorkMcpTools
             [ListItemDevbookReferences.Tool.Name] = McpScopes.WorkRead,
             [ListEntries.Tool.Name] = McpScopes.WorkRead,
             [GetPlanItems.Tool.Name] = McpScopes.WorkRead,
-            [RoadmapTools.GetPlannedWork] = McpScopes.WorkRead,
-            [RoadmapTools.GetRoadmap] = McpScopes.WorkRead,
+            [GetPlannedWork.Tool.Name] = McpScopes.WorkRead,
+            [GetRoadmap.Tool.Name] = McpScopes.WorkRead,
 
             [CreateItem.Tool.Name] = McpScopes.WorkWrite,
             [CommentOnItem.Tool.Name] = McpScopes.WorkWrite,

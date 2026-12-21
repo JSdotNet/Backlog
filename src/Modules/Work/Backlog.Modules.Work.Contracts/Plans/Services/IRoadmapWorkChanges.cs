@@ -5,7 +5,7 @@ namespace Backlog.Modules.Work.Contracts.Plans.Services;
 /// entry an item gathers was written. A signal with no payload; the listener reads what
 /// changed through its own ports.
 /// </summary>
-/// <remarks>A task write is no plan write, so <see cref="IRoadmapPlanning.Changed"/> alone
+/// <remarks>A task write is no plan write, so <see cref="IPlanChangeNotice"/> alone
 /// would leave the band stale until reloaded.</remarks>
 public interface IRoadmapWorkChanges
 {

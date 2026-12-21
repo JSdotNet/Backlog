@@ -67,8 +67,8 @@ handler asked. `ReplicaFaultFilter` turns each into the problem body every other
 
 **Gaps no step names:**
 
-- The pipeline handles domain events before the commit, but only the goal raises one (local ADR
-  0086 §6); the other aggregates announce a write through their module's change signal.
+- The pipeline handles domain events before the commit, but only the goal and the plan raise one
+  (local ADR 0086 §6); the other aggregates announce a write through their module's change signal.
 - A command marked `[OutsideUnitOfWork]` still spans several transactions (local ADR 0086 §5).
 - The handler interfaces leave the result type open, and a handler without a result returns a bare
   `Task`. The decision's interfaces always answer a `Result`.

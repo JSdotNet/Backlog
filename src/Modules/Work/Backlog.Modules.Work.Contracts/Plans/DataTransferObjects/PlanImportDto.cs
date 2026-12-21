@@ -33,24 +33,6 @@ public sealed record PlanImportEntryDto(
 /// <param name="UnestimatedCount">How many gathered tasks registered no estimate.</param>
 public sealed record PlanTagEffortDto(string Tag, int TotalEffort, int UnestimatedCount);
 
-/// <summary>What an import did to the plan, entry by entry, including what it declined to do.</summary>
-/// <param name="Created">Items the import added, as they now stand.</param>
-/// <param name="Updated">Items the import matched by tag and revised.</param>
-/// <param name="SkippedWithoutTag">The titles of entries that named no tag.</param>
-/// <param name="AmbiguousTags">Tags that more than one existing item carries.</param>
-/// <param name="UnresolvedDependencies">The <c>after:</c> values that named nothing, not stored.</param>
-/// <param name="Scheduled">Every window the import set or moved, as <c>RoadmapItemScheduled</c>.</param>
-/// <param name="Relengthened">Items no entry named whose effort-placed window the
-/// gathered effort re-lengthened — the start kept, the end recomputed.</param>
-public sealed record PlanImportResultDto(
-    IReadOnlyList<RoadmapItemDto> Created,
-    IReadOnlyList<RoadmapItemDto> Updated,
-    IReadOnlyList<string> SkippedWithoutTag,
-    IReadOnlyList<AmbiguousPlanTagDto> AmbiguousTags,
-    IReadOnlyList<UnresolvedPlanDependencyDto> UnresolvedDependencies,
-    IReadOnlyList<RoadmapItemScheduledDto> Scheduled,
-    IReadOnlyList<RoadmapItemDto> Relengthened);
-
 /// <summary>
 /// A tag more than one existing item carries. The first of them by creation order was
 /// updated; the rest were left alone, and are named so a person can decide.

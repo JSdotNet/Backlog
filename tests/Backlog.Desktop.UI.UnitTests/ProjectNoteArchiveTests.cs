@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Work.FileSystem;
@@ -21,7 +22,7 @@ public sealed class ProjectNoteArchiveTests : IDisposable
 
     private readonly TemporaryDirectory _temp = new("project-note-archive-tests");
     private readonly WorkspaceSettingsStore _settings;
-    private readonly IRoadmapPlanning _planning;
+    private readonly PlanCalls _planning;
     private readonly ScriptedRollup _rollup = new();
     private readonly ShellNavigationStore _store;
     private readonly BrainRoadmapProjectNotes _notes;
@@ -39,11 +40,16 @@ public sealed class ProjectNoteArchiveTests : IDisposable
 
     private string BrainRoot => _temp.Combine("brain");
 
+    private IPlanChangeNotice Notice => _planning.Services.GetRequiredService<IPlanChangeNotice>();
+
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     public void Dispose() => _temp.Dispose();
 
-    private RoadmapProjectNoteArchive Archive() => new(_planning, _rollup, _notes, _store);
+    private RoadmapProjectNoteArchive Archive() => Archive(_store);
+
+    private RoadmapProjectNoteArchive Archive(ShellNavigationStore store) =>
+        _planning.Create<RoadmapProjectNoteArchive>(_rollup, _notes, store);
 
     private string WriteNote(string relativePath)
     {
@@ -139,7 +145,7 @@ public sealed class ProjectNoteArchiveTests : IDisposable
         WriteNote("projects/house.md");
         var item = await PlanAsync("#brain:projects/house.md");
         _rollup.Set(item.Id, new RoadmapItemRollupDto([Entry(done: false)], [], [BrainNote("projects/house.md")]));
-        using var offers = new ProjectNoteArchiveOffers(Archive(), _planning, _toasts);
+        using var offers = new ProjectNoteArchiveOffers(Archive(), Notice, _toasts);
         await offers.StartAsync(Ct);
         await offers.CheckAsync(Ct);
         Assert.Empty(_toasts.Visible);
@@ -161,7 +167,7 @@ public sealed class ProjectNoteArchiveTests : IDisposable
         var before = await File.ReadAllBytesAsync(source, Ct);
         var item = await PlanAsync("#brain:projects/house.md");
         _rollup.Set(item.Id, new RoadmapItemRollupDto([Entry(done: false)], [], [BrainNote("projects/house.md")]));
-        using (var offers = new ProjectNoteArchiveOffers(Archive(), _planning, _toasts))
+        using (var offers = new ProjectNoteArchiveOffers(Archive(), Notice, _toasts))
         {
             await offers.StartAsync(Ct);
             _rollup.Set(item.Id, new RoadmapItemRollupDto([Entry(done: true)], [], [BrainNote("projects/house.md")]));
@@ -176,7 +182,7 @@ public sealed class ProjectNoteArchiveTests : IDisposable
         // A restart, the plan reopened and finished again: still never offered twice.
         var restarted = new ShellNavigationStore(_temp.Combine("shell", "shell-navigation.json"));
         _rollup.Set(item.Id, new RoadmapItemRollupDto([Entry(done: false)], [], [BrainNote("projects/house.md")]));
-        using var again = new ProjectNoteArchiveOffers(new RoadmapProjectNoteArchive(_planning, _rollup, _notes, restarted), _planning, _toasts);
+        using var again = new ProjectNoteArchiveOffers(Archive(restarted), Notice, _toasts);
         await again.StartAsync(Ct);
         _rollup.Set(item.Id, new RoadmapItemRollupDto([Entry(done: true)], [], [BrainNote("projects/house.md")]));
         await again.CheckAsync(Ct);
@@ -190,7 +196,7 @@ public sealed class ProjectNoteArchiveTests : IDisposable
         WriteNote("projects/house.md");
         var item = await PlanAsync("#brain:projects/house.md");
         _rollup.Set(item.Id, new RoadmapItemRollupDto([Entry(done: true)], [], [BrainNote("projects/house.md")]));
-        using var offers = new ProjectNoteArchiveOffers(Archive(), _planning, _toasts);
+        using var offers = new ProjectNoteArchiveOffers(Archive(), Notice, _toasts);
 
         await offers.StartAsync(Ct);
         await offers.CheckAsync(Ct);
@@ -207,7 +213,7 @@ public sealed class ProjectNoteArchiveTests : IDisposable
         WriteNote("projects/house.md");
         var item = await PlanAsync("#brain:projects/house.md");
         _rollup.Set(item.Id, new RoadmapItemRollupDto([Entry(done: true)], [], [BrainNote("projects/house.md")]));
-        using var offers = new ProjectNoteArchiveOffers(Archive(), _planning, _toasts);
+        using var offers = new ProjectNoteArchiveOffers(Archive(), Notice, _toasts);
         await offers.StartAsync(Ct);
 
         File.Delete(conventions);
@@ -223,7 +229,7 @@ public sealed class ProjectNoteArchiveTests : IDisposable
         WriteNote("projects/house.md");
         var item = await PlanAsync("#brain:projects/house.md");
         _rollup.Set(item.Id, new RoadmapItemRollupDto([Entry(done: false)], [], [BrainNote("projects/house.md")]));
-        using var offers = new ProjectNoteArchiveOffers(Archive(), _planning, _toasts);
+        using var offers = new ProjectNoteArchiveOffers(Archive(), Notice, _toasts);
         await offers.StartAsync(Ct);
         _rollup.Set(item.Id, new RoadmapItemRollupDto([Entry(done: true)], [], [BrainNote("projects/house.md")]));
         await offers.CheckAsync(Ct);
