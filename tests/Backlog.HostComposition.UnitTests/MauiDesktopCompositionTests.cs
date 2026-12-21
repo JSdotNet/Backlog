@@ -295,14 +295,14 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         // The Calendar's layers (local ADR 0099): the Plans port and its read policy are a
         // window's, as the roadmap ports they read are; the working week is the process's.
         Assert.NotSame(
-            first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarPlans>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarPlans>());
+            first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarPlans>(),
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarPlans>());
         Assert.NotSame(
-            first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarPlansLayer>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarPlansLayer>());
+            first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarPlansLayer>(),
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarPlansLayer>());
         Assert.Same(
-            first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarCapacity>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarCapacity>());
+            first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarCapacity>(),
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarCapacity>());
         Assert.NotNull(first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.UI.ICalendarViewPreferences>());
         Assert.IsType<ShellFactoryViewPreferences>(first.ServiceProvider.GetRequiredService<Backlog.Modules.Factory.UI.IFactoryViewPreferences>());
 

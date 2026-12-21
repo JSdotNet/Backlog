@@ -1,5 +1,5 @@
-using Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
-using Backlog.Modules.Calendar.Abstractions.Services;
+using Backlog.Modules.Calendar.Contracts.DataTransferObjects;
+using Backlog.Modules.Calendar.Contracts.Services;
 
 namespace Backlog.Modules.Calendar.Services;
 

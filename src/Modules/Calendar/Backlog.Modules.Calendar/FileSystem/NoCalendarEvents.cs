@@ -1,7 +1,7 @@
-using Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
-using Backlog.Modules.Calendar.Abstractions.Services;
+using Backlog.Modules.Calendar.Contracts.DataTransferObjects;
+using Backlog.Modules.Calendar.Contracts.Services;
 
-namespace Backlog.Modules.Calendar.Adapters.FileSystem;
+namespace Backlog.Modules.Calendar.FileSystem;
 
 /// <summary>The Calendar's Events layer port in a host composed without the Events module:
 /// always <see cref="CalendarEventsDto.Off"/>, as with the Events area switched off, so the

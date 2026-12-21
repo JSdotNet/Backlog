@@ -4,7 +4,7 @@ using Backlog.Desktop.UI.PullRequests;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Calendar.Abstractions.Services;
+using Backlog.Modules.Calendar.Contracts.Services;
 using Backlog.Modules.Calendar.Extensions;
 using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Capture.Extensions;
@@ -1404,7 +1404,7 @@ public sealed class HomeWorkspaceSurfaceTests
             {
                 AddCalendarTasks(services);
                 services.AddSingleton<ICalendarPlans>(new FakeCalendarPlans(today));
-                services.AddSingleton<Backlog.Modules.Calendar.Abstractions.Services.ICalendarEvents>(
+                services.AddSingleton<Backlog.Modules.Calendar.Contracts.Services.ICalendarEvents>(
                     new FakeCalendarEvents(today));
             });
         var component = Render(harness);
@@ -3577,7 +3577,7 @@ public sealed class HomeWorkspaceSurfaceTests
         services.AddScoped<ICalendarTasks>(sp =>
         {
             var tasks = TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>());
-            return new Backlog.Modules.Calendar.Adapters.FileSystem.TasksCalendarTasks(tasks, tasks, tasks, tasks, null, null);
+            return new Backlog.Modules.Calendar.FileSystem.TasksCalendarTasks(tasks, tasks, tasks, tasks, null, null);
         });
     }
 

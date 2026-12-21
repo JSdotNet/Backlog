@@ -1,4 +1,4 @@
-namespace Backlog.Modules.Calendar.Abstractions.Services;
+namespace Backlog.Modules.Calendar.Contracts.Services;
 
 /// <summary>
 /// The window's repository scope and repository colours as the Calendar applies them to

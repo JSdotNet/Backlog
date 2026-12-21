@@ -1,14 +1,14 @@
-using Backlog.Modules.Calendar.Adapters;
+using Backlog.Modules.Calendar.Extensions;
 using Backlog.Modules.Work.Extensions;
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Modules.Calendar.Adapters.FileSystem;
+using Backlog.Modules.Calendar.FileSystem;
 using Backlog.Modules.Work.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Work.Plans.Storage;
 using Backlog.Modules.Work.Storage;
 using Backlog.Modules.Work.Tasks.Storage;
-using Backlog.Modules.Calendar.Abstractions.Services;
+using Backlog.Modules.Calendar.Contracts.Services;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
@@ -326,7 +326,7 @@ public sealed class ImportPlanAcrossRoadmapTests : IDisposable
         Assert.Equal(before.TotalPoints, after.TotalPoints);
     }
 
-    private async Task<Backlog.Modules.Calendar.Abstractions.DataTransferObjects.CalendarPlansDto> CalendarPlansAsync(DateOnly today)
+    private async Task<Backlog.Modules.Calendar.Contracts.DataTransferObjects.CalendarPlansDto> CalendarPlansAsync(DateOnly today)
     {
         using var scope = _provider.CreateScope();
         return await scope.ServiceProvider.GetRequiredService<ICalendarPlans>().ReadAsync(today, TestContext.Current.CancellationToken);

@@ -1,7 +1,7 @@
-using Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
-using Backlog.Modules.Calendar.Abstractions.Services;
+using Backlog.Modules.Calendar.Contracts.DataTransferObjects;
+using Backlog.Modules.Calendar.Contracts.Services;
 
-namespace Backlog.Modules.Calendar.Adapters.FileSystem;
+namespace Backlog.Modules.Calendar.FileSystem;
 
 /// <summary>The Calendar's Tasks layer port in a host composed without Tasks (local ADR 0099
 /// §2): always <see cref="CalendarTasksDto.Off"/>, so the Calendar draws its plans and events

@@ -1,4 +1,4 @@
-using Backlog.Modules.Calendar.Abstractions.Services;
+using Backlog.Modules.Calendar.Contracts.Services;
 using Backlog.Modules.Events.Abstractions.Services;
 using Backlog.Modules.Work.Contracts.Plans;
 using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
@@ -8,10 +8,10 @@ using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Backlog.Modules.Calendar.Adapters.FileSystem;
+using Backlog.Modules.Calendar.FileSystem;
 using Backlog.SharedKernel.Handlers;
 
-namespace Backlog.Modules.Calendar.Adapters;
+namespace Backlog.Modules.Calendar.Extensions;
 
 /// <summary>
 /// The adapters that answer the Calendar's layer ports from the contexts it draws (local

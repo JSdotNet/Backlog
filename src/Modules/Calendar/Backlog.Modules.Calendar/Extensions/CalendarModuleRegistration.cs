@@ -1,4 +1,4 @@
-using Backlog.Modules.Calendar.Abstractions.Services;
+using Backlog.Modules.Calendar.Contracts.Services;
 using Backlog.Modules.Calendar.Services;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;

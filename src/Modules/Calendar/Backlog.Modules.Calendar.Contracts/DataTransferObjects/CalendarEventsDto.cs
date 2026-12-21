@@ -1,4 +1,4 @@
-namespace Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
+namespace Backlog.Modules.Calendar.Contracts.DataTransferObjects;
 
 /// <summary>
 /// The knowledge events in the Calendar's own shape (local ADR 0099 §2). No record carries

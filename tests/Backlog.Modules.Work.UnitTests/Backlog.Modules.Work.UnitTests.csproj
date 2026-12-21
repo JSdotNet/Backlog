@@ -31,7 +31,7 @@
     <ProjectReference Include="..\..\src\Modules\Repositories\Backlog.Modules.Repositories\Backlog.Modules.Repositories.csproj" />
     <!-- The other contexts' adapters the cross-context UI suites compose, and the session queue's store SessionRequestCompletion is held to. -->
     <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Calendar\Backlog.Modules.Calendar.Adapters\Backlog.Modules.Calendar.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Calendar\Backlog.Modules.Calendar\Backlog.Modules.Calendar.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
     <!-- Sync's service module, which UseCaseFileTests holds to the use-case shape as one more area. -->
     <ProjectReference Include="..\..\src\Modules\Sync\Backlog.Modules.Sync\Backlog.Modules.Sync.csproj" />

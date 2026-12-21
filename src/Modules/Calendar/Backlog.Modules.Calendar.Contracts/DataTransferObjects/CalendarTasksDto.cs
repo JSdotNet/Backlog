@@ -1,4 +1,4 @@
-namespace Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
+namespace Backlog.Modules.Calendar.Contracts.DataTransferObjects;
 
 /// <summary>The days the Calendar's grid shows, first and last inclusive — what a read of
 /// the Tasks layer is asked for (local ADR 0099 §2).</summary>

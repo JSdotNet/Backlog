@@ -1,4 +1,4 @@
-namespace Backlog.Modules.Calendar.Abstractions.Services;
+namespace Backlog.Modules.Calendar.Contracts.Services;
 
 /// <summary>
 /// The hours worked a day, as the Calendar sets a day's planned hours against it (local

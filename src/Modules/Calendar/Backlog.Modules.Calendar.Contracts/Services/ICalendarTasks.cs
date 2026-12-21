@@ -1,6 +1,6 @@
-using Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
+using Backlog.Modules.Calendar.Contracts.DataTransferObjects;
 
-namespace Backlog.Modules.Calendar.Abstractions.Services;
+namespace Backlog.Modules.Calendar.Contracts.Services;
 
 /// <summary>
 /// The Tasks layer port the Calendar owns (local ADR 0099 §2): the tasks due in a window and

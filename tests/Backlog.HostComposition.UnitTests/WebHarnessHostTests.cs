@@ -532,8 +532,8 @@ public class WebHarnessHostTests
         Assert.Equal(module, harness.Services
             .GetRequiredService<Backlog.Modules.Events.Abstractions.Services.IKnowledgeEventReader>()
             .GetType().Assembly.GetName().Name);
-        var calendarEvents = harness.Services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarEvents>();
-        Assert.IsType<Backlog.Modules.Calendar.Adapters.FileSystem.EventsCalendarEvents>(calendarEvents);
+        var calendarEvents = harness.Services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarEvents>();
+        Assert.IsType<Backlog.Modules.Calendar.FileSystem.EventsCalendarEvents>(calendarEvents);
         Assert.False((await calendarEvents.ReadAsync(TestContext.Current.CancellationToken)).Available);
     }
 
@@ -586,43 +586,43 @@ public class WebHarnessHostTests
         // shell's, one per window.
         Assert.Null(Type.GetType("Backlog.UI.Components.Calendar.CalendarTasksLayer, Backlog.UI.Components"));
         Assert.IsType<Backlog.Desktop.UI.Shell.ShellCalendarWindowScope>(
-            services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarWindowScope>());
+            services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarWindowScope>());
         Assert.NotSame(
-            services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarWindowScope>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarWindowScope>());
-        Assert.IsType<Backlog.Modules.Calendar.Adapters.FileSystem.RoadmapCalendarPlans>(
-            services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarPlans>());
+            services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarWindowScope>(),
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarWindowScope>());
+        Assert.IsType<Backlog.Modules.Calendar.FileSystem.RoadmapCalendarPlans>(
+            services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarPlans>());
         Assert.Same(
-            services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarCapacity>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarCapacity>());
+            services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarCapacity>(),
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarCapacity>());
         Assert.NotSame(
-            services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarPlansLayer>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarPlansLayer>());
+            services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarPlansLayer>(),
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarPlansLayer>());
         Assert.IsType<Backlog.Desktop.UI.Shell.ShellCalendarViewPreferences>(
             services.GetRequiredService<Backlog.Modules.Calendar.UI.ICalendarViewPreferences>());
-        Assert.IsType<Backlog.Modules.Calendar.Adapters.FileSystem.EventsCalendarEvents>(
-            services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarEvents>());
+        Assert.IsType<Backlog.Modules.Calendar.FileSystem.EventsCalendarEvents>(
+            services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarEvents>());
         Assert.Same(
-            services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarEvents>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarEvents>());
+            services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarEvents>(),
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarEvents>());
         // The Tasks layer's port over Tasks' TaskHandlersDouble, and its layer, one of each per
         // window, as TaskHandlersDouble is (local ADR 0099 §2).
-        Assert.IsType<Backlog.Modules.Calendar.Adapters.FileSystem.TasksCalendarTasks>(
-            services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarTasks>());
+        Assert.IsType<Backlog.Modules.Calendar.FileSystem.TasksCalendarTasks>(
+            services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarTasks>());
         Assert.NotSame(
-            services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarTasks>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarTasks>());
-        var tasksLayer = services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarTasksLayer>();
+            services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarTasks>(),
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarTasks>());
+        var tasksLayer = services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarTasksLayer>();
         Assert.True(tasksLayer.Offered);
         Assert.NotSame(
             tasksLayer,
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarTasksLayer>());
-        var eventsLayer = services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarEventsLayer>();
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarTasksLayer>());
+        var eventsLayer = services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarEventsLayer>();
         Assert.True(eventsLayer.Offered);
-        Assert.Same(eventsLayer, services.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarEventsLayer>());
+        Assert.Same(eventsLayer, services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarEventsLayer>());
         Assert.NotSame(
             eventsLayer,
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarEventsLayer>());
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarEventsLayer>());
     }
 
     /// <summary>

@@ -1,8 +1,8 @@
-using Backlog.Modules.Calendar.Abstractions.Services;
+using Backlog.Modules.Calendar.Contracts.Services;
 using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.SharedKernel;
 
-namespace Backlog.Modules.Calendar.Adapters.FileSystem;
+namespace Backlog.Modules.Calendar.FileSystem;
 
 /// <summary>
 /// ADAPTER — answers <see cref="ICalendarCapacity"/> (local ADR 0099 §2) from the working

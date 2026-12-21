@@ -1,6 +1,6 @@
-using Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
+using Backlog.Modules.Calendar.Contracts.DataTransferObjects;
 
-namespace Backlog.Modules.Calendar.Abstractions.Services;
+namespace Backlog.Modules.Calendar.Contracts.Services;
 
 /// <summary>
 /// The Events layer as the Calendar reads it (local ADR 0099 §4): the last read of

@@ -1,14 +1,14 @@
-using Backlog.Modules.Calendar.Adapters;
-using Backlog.Modules.Calendar.Adapters.FileSystem;
-using Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
-using Backlog.Modules.Calendar.Abstractions.Services;
+using Backlog.Modules.Calendar.Extensions;
+using Backlog.Modules.Calendar.FileSystem;
+using Backlog.Modules.Calendar.Contracts.DataTransferObjects;
+using Backlog.Modules.Calendar.Contracts.Services;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Services;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem;
+namespace Backlog.Modules.Calendar.UnitTests.FileSystem;
 
 /// <summary>
 /// The Calendar's Tasks layer port, answered over Tasks' published port (local ADR 0099

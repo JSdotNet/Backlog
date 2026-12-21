@@ -1,11 +1,11 @@
-using Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
-using Backlog.Modules.Calendar.Abstractions.Services;
+using Backlog.Modules.Calendar.Contracts.DataTransferObjects;
+using Backlog.Modules.Calendar.Contracts.Services;
 using Backlog.Modules.Events.Abstractions;
 using Backlog.Modules.Events.Abstractions.DataTransferObjects;
 using Backlog.Modules.Events.Abstractions.Services;
 using Backlog.SharedKernel;
 
-namespace Backlog.Modules.Calendar.Adapters.FileSystem;
+namespace Backlog.Modules.Calendar.FileSystem;
 
 /// <summary>
 /// ADAPTER — answers <see cref="ICalendarEvents"/> (local ADR 0099 §2) from
