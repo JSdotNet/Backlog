@@ -297,13 +297,13 @@ related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.
 ```meta
 type: invariant
 rule: work.task.planned-hours-within-a-day
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Rules.TaskValueRuleProofs.A_figure_of_none_or_more_than_a_day_is_refused, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Rules.TaskFormRuleProofs.The_planned_hours_form_refuses_a_figure_of_more_than_a_day, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.SetPlannedHoursTests.A_figure_out_of_range_is_refused_and_nothing_is_written, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPanePlannedHoursTests.A_figure_the_rule_refuses_is_said_beside_the_field_and_never_saved, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPanePlannedHoursTests.A_figure_typed_out_of_range_is_said_at_the_field_in_the_rules_words]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Rules.TaskValueRuleProofs.A_figure_of_none_or_more_than_a_day_is_refused, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Rules.TaskFormRuleProofs.The_planned_hours_form_refuses_a_figure_of_more_than_a_day, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Rules.TaskCommandRuleProofs.The_set_planned_hours_command_refuses_a_figure_of_more_than_a_day, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.SetPlannedHoursTests.Through_the_pipeline_a_figure_out_of_a_day_is_refused_by_its_rule_and_a_clear_passes, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.SetPlannedHoursTests.A_figure_out_of_range_is_refused_and_nothing_is_written, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPanePlannedHoursTests.A_figure_the_rule_refuses_is_said_beside_the_field_and_never_saved, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPanePlannedHoursTests.A_figure_typed_out_of_range_is_said_at_the_field_in_the_rules_words]
 ```
 
 A [Planned Hours](domain.md#planned-hours) figure is more than zero and at most 24 hours; a figure outside that range is refused and the task's figures stay as they were.
-The Tasks editor's planned-hours form says the rule's refusal beside the field before the save. A figure typed out of range reaches the form, as the shared editor leaves the range to its host. A save refused with the rule's id carries the rule's own message and puts it on the same field.
+The Tasks editor's planned-hours form says the rule's refusal beside the field before the save. A figure typed out of range reaches the form, as the shared editor leaves the range to its host. A save refused with the rule's id carries the rule's own message and puts it on the same field. The handler pipeline refuses the same figure on the command, before the task is read.
 
-Enforced at: `PlannedHoursRules.WithinADay` (`work.task.planned-hours-within-a-day`), in `PlannedHoursBlock.TryCreate()`, which `Create()` calls; `TaskItem` holds only blocks that were created; surfaced on `PlannedHoursForm.Hours` as `[Rule<PlannedHoursWithinADayOnForm>]`
+Enforced at: `PlannedHoursRules.WithinADay` (`work.task.planned-hours-within-a-day`), in `PlannedHoursBlock.TryCreate()`, which `Create()` calls; `TaskItem` holds only blocks that were created; surfaced on `PlannedHoursForm.Hours` as `[Rule<PlannedHoursWithinADayOnForm>]` and on `SetPlannedHoursCommand.Blocks` as `[Rule<PlannedHoursWithinADayOnCommand>]`
 
 #### Invariant: A planned-hours figure is kept in quarters of an hour
 

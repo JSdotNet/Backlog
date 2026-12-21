@@ -32,7 +32,7 @@ built. The module's new inside is decided and arrives step by step:
 | §7 | The contracts project is `.Abstractions` and holds service ports and shared DTOs | `pilot-work-contracts`, `pilot-tasks-drop-facades`, then each `wave3-*` step |
 | §7 | One spec so far, a pilot on a behaviour with one data input: `ChangeTaskStatusCommand` implements `IChangeTaskStatusSpec`, whose `TaskId` the task checks against its own, and `TaskItem.ChangeStatus` takes it | Each `wave3-*` step, as it touches a behaviour with more than one data input |
 | §8 | Storage, MCP and file-system code sit in an `.Adapters` project per module | `pilot-fold-work-adapters`, then each `wave3-*` step |
-| §12 | A handler runs undecorated | `r23-handler-pipeline`, `r11-domain-events`, `r26-unit-of-work` |
+| §12 | Tracing, validation and errors wrap every registered handler but Repositories' pull-request handlers; the unit-of-work and events steps are still empty, and only `SetPlannedHoursCommand` is validatable | `r26-unit-of-work`, `r11-domain-events`, and each `wave3-*` step for the commands it touches |
 
 Until its step lands, a module follows the *Today* column, and the tests of §13 hold it there.
 
@@ -369,7 +369,10 @@ references no module but Sync.
 ```meta
 ```
 
-One pipeline wraps every handler, whoever calls it. From outer to inner:
+One pipeline wraps every handler a module registers, whoever calls it. The exception is
+Repositories' eight pull-request handlers, which the `PullRequests` singleton builds over its one
+cache ([ADR 0102 §10](0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#10-one-set-of-commands-and-one-cache)) and which run unwrapped.
+From outer to inner:
 
 | Step | What it does | Query |
 | --- | --- | --- |
@@ -381,6 +384,30 @@ One pipeline wraps every handler, whoever calls it. From outer to inner:
 
 One small `Decorate` helper in `Backlog.SharedKernel` does the wiring. There is no mediator and
 no scanning library. An expected outcome stays a `Result` (ADR 0079 §3).
+
+`HandlerPipeline` in `Backlog.SharedKernel.Handlers` lists each kind's steps. A module registers
+its handlers inside `services.AddHandlers(handlers => …)`, which wraps only those registrations
+and keeps each one's lifetime. The steps work over Backlog's own handler interfaces, whose
+result is not always a `Result`:
+
+- **Tracing** starts an activity on the `Backlog.SharedKernel.Handlers` source, named after the
+  use case, and opens a log scope. A failure adds its error codes to the span and the log; a
+  refusal leaves the span's status unset. The request itself is never recorded.
+- **Validation** runs `JSdotNet.Validation`'s command validator over a request marked
+  `[ValidatableType]` and returns its `Failure` before the handler runs. A request without the
+  attribute passes untouched. The module that declares a validatable command calls
+  `AddValidation()` from its own registration, and its handler answers a `Result`.
+- **Errors** turns an unexpected exception into `Error.Unexpected("app.unexpected", …)`, logged
+  and without its detail, when the handler answers a `Result`. A cancellation the caller asked
+  for, an exception that implements `IExpectedHandlerException`, one a host names with
+  `ExpectHandlerException<T>()`, and every exception of a handler that answers something else
+  reach the caller as before. `StaleTaskWriteException` (which `TaskItems` answers as a stale
+  write) and `SyncReplicaException` (which the sync service renders as its problem code) carry
+  the interface; the sync service names Kestrel's `BadHttpRequestException`, which its
+  attachment endpoint answers as the too-large refusal.
+
+The unit-of-work and events steps join after errors, in that order, with plan steps
+`r26-unit-of-work` and `r11-domain-events`.
 
 ### 13. The tests that hold the rules
 
@@ -412,7 +439,8 @@ architecture tests reference no project.
 | §6: every handler resolves, under each handler interface it implements, from its `Add<C>Module` | `ModuleHandlerRegistrationTests` (`Backlog.HostComposition.UnitTests`); Repositories' pull-request handlers are its written exception | — |
 | §11: Sync's client half references no module but Sync | `Sync_client_adapters_reference_no_module_but_sync` | — |
 | §11: `Backlog.Modules.Sync` references no `Infrastructure.*` | `A_module_references_neither_its_adapters_nor_a_technology` | Keeps holding for Sync after the folds |
-| §12: every handler resolves wrapped, in this order | — | `r23-handler-pipeline` |
+| §12: every handler resolves wrapped in its kind's pipeline, in this order | `ModuleHandlerRegistrationTests` | — |
+| §12: a validatable request is handled by a handler that answers a `Result` | `Every_validatable_request_is_handled_by_a_handler_that_answers_a_result` | — |
 
 The context names these tests use are the folder names under `src/Modules/`, so a new context is
 covered with no change. An exception carries a written reason.
@@ -477,6 +505,7 @@ covered with no change. An exception carries a written reason.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | §12 built: `HandlerPipeline` and its `Decorate` helper wrap every handler that Capture, Inbox, Sync and Work's three areas register in tracing, validation and errors. `SetPlannedHoursCommand` is the first validatable command, and `ModuleHandlerRegistrationTests` checks each handler's pipeline (§13). | Plan `backlog-solution-refactor`, entry `r23-handler-pipeline` (proposals R23 and R24). |
 | 2026-12-21 | §1: Factory is a supporting context with its own `domain/` chapters, and every folder under `src/Modules/` is named by exactly one context's `code`: Brain, Calendar, Capture, Dev PCs, Insights, Repositories and Sessions gained theirs, and Devbook's names its whole module. §13 gains the test that holds it. | Plan `backlog-solution-refactor`, entry `r9-contexts-name-modules` (proposal R9). |
 | 2026-12-21 | §8: a change signal is raised by its module after the save, never by an adapter. `RootedSqliteTaskRepository`, `InboxTools`, the Brain's journal and Talk notes and `LocalDeliverySurfaceLifecycle` raise nothing now; Work's `SignalledTaskRepository`, the Inbox's `InboxOutsideWrites` and the Sessions module's `DeliveryRunWrites` do. §13 gains the test that holds it. | Plan `backlog-solution-refactor`, entry `r6-signals-in-module` (proposal R6). |
 | 2026-12-20 | §7 piloted: `IChangeTaskStatusSpec` in Work's `.Abstractions`, implemented by `ChangeTaskStatusCommand` of the new `Tasks/Features/ChangeStatus` slice, whose handler calls `task.ChangeStatus(command, today)`. `ITaskItems.ChangeStatusAsync` reaches it, and the MCP `transition` tool uses it (ADR 0093 §5). `TaskItem.SetStatus` is renamed `OverrideStatus`, the person's free edit. | Plan step `r5-status-through-aggregate`. |

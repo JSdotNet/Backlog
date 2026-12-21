@@ -41,28 +41,37 @@ public static class RoadmapModuleRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        services.AddScoped<IQueryHandler<GetPlanQuery, RoadmapPlanDto>, GetPlanQueryHandler>();
-        services.AddScoped<ICommandHandler<AddItemCommand, Result<RoadmapItemDto>>, AddItemCommandHandler>();
-        services.AddScoped<ICommandHandler<RescheduleItemCommand, Result<RoadmapItemDto>>, RescheduleItemCommandHandler>();
-        services.AddScoped<ICommandHandler<PinItemEndCommand, Result<RoadmapItemDto>>, PinItemEndCommandHandler>();
-        services.AddScoped<ICommandHandler<UnpinItemEndCommand, Result<RoadmapItemDto>>, UnpinItemEndCommandHandler>();
-        services.AddScoped<ICommandHandler<CompleteItemCommand, Result<RoadmapItemDto>>, CompleteItemCommandHandler>();
-        services.AddScoped<ICommandHandler<PutPlanOnMyDayCommand, Result<IReadOnlyList<RoadmapItemDto>>>, PutPlanOnMyDayCommandHandler>();
-        services.AddScoped<ICommandHandler<ReopenItemCommand, Result<RoadmapItemDto>>, ReopenItemCommandHandler>();
-        services.AddScoped<ICommandHandler<UpdateItemCommand, Result<RoadmapItemDto>>, UpdateItemCommandHandler>();
-        services.AddScoped<ICommandHandler<PrioritiseItemCommand, Result<RoadmapItemDto>>, PrioritiseItemCommandHandler>();
-        services.AddScoped<ICommandHandler<RemoveItemCommand, Result>, RemoveItemCommandHandler>();
-        services.AddScoped<ICommandHandler<AddMilestoneCommand, Result<RoadmapMilestoneDto>>, AddMilestoneCommandHandler>();
-        services.AddScoped<ICommandHandler<UpdateMilestoneCommand, Result<RoadmapMilestoneDto>>, UpdateMilestoneCommandHandler>();
-        services.AddScoped<ICommandHandler<RemoveMilestoneCommand, Result>, RemoveMilestoneCommandHandler>();
-        services.AddScoped<ICommandHandler<AddDependencyCommand, Result>, AddDependencyCommandHandler>();
-        services.AddScoped<ICommandHandler<RemoveDependencyCommand, Result>, RemoveDependencyCommandHandler>();
-        // Needs IPlanningVelocity, registered below over the host's pace settings and
-        // finished work.
-        services.AddScoped<ICommandHandler<ImportPlanItemsCommand, Result<PlanImportResultDto>>, ImportPlanItemsCommandHandler>();
-        // The keep-up projection's writer: the importer's own placement rule, so it needs
-        // IPlanningVelocity and IRoadmapItemRollup as Import does.
-        services.AddScoped<ICommandHandler<KeepUpWithWorkCommand, IReadOnlyList<RoadmapItemScheduledDto>>, KeepUpWithWorkCommandHandler>();
+        services.AddHandlers(handlers =>
+        {
+            handlers.AddScoped<IQueryHandler<GetPlanQuery, RoadmapPlanDto>, GetPlanQueryHandler>();
+            handlers.AddScoped<ICommandHandler<AddItemCommand, Result<RoadmapItemDto>>, AddItemCommandHandler>();
+            handlers.AddScoped<ICommandHandler<RescheduleItemCommand, Result<RoadmapItemDto>>, RescheduleItemCommandHandler>();
+            handlers.AddScoped<ICommandHandler<PinItemEndCommand, Result<RoadmapItemDto>>, PinItemEndCommandHandler>();
+            handlers.AddScoped<ICommandHandler<UnpinItemEndCommand, Result<RoadmapItemDto>>, UnpinItemEndCommandHandler>();
+            handlers.AddScoped<ICommandHandler<CompleteItemCommand, Result<RoadmapItemDto>>, CompleteItemCommandHandler>();
+            handlers.AddScoped<ICommandHandler<PutPlanOnMyDayCommand, Result<IReadOnlyList<RoadmapItemDto>>>, PutPlanOnMyDayCommandHandler>();
+            handlers.AddScoped<ICommandHandler<ReopenItemCommand, Result<RoadmapItemDto>>, ReopenItemCommandHandler>();
+            handlers.AddScoped<ICommandHandler<UpdateItemCommand, Result<RoadmapItemDto>>, UpdateItemCommandHandler>();
+            handlers.AddScoped<ICommandHandler<PrioritiseItemCommand, Result<RoadmapItemDto>>, PrioritiseItemCommandHandler>();
+            handlers.AddScoped<ICommandHandler<RemoveItemCommand, Result>, RemoveItemCommandHandler>();
+            handlers.AddScoped<ICommandHandler<AddMilestoneCommand, Result<RoadmapMilestoneDto>>, AddMilestoneCommandHandler>();
+            handlers.AddScoped<ICommandHandler<UpdateMilestoneCommand, Result<RoadmapMilestoneDto>>, UpdateMilestoneCommandHandler>();
+            handlers.AddScoped<ICommandHandler<RemoveMilestoneCommand, Result>, RemoveMilestoneCommandHandler>();
+            handlers.AddScoped<ICommandHandler<AddDependencyCommand, Result>, AddDependencyCommandHandler>();
+            handlers.AddScoped<ICommandHandler<RemoveDependencyCommand, Result>, RemoveDependencyCommandHandler>();
+
+            // Needs IPlanningVelocity, registered below over the host's pace settings and
+            // finished work.
+            handlers.AddScoped<ICommandHandler<ImportPlanItemsCommand, Result<PlanImportResultDto>>, ImportPlanItemsCommandHandler>();
+
+            // The keep-up projection's writer: the importer's own placement rule, so it needs
+            // IPlanningVelocity and IRoadmapItemRollup as Import does.
+            handlers.AddScoped<ICommandHandler<KeepUpWithWorkCommand, IReadOnlyList<RoadmapItemScheduledDto>>, KeepUpWithWorkCommandHandler>();
+
+            // The repository alias follower's move (local ADR 0102 §4) is a handler like every
+            // other write, registered under its interface and asked for in a scope per move.
+            handlers.AddScoped<ICommandHandler<MoveRepositoryAliasesCommand, bool>, MoveRepositoryAliasesCommandHandler>();
+        });
 
         // Placement reads "today"; a host that already registered a clock keeps its own.
         services.TryAddSingleton(TimeProvider.System);
@@ -97,9 +106,6 @@ public static class RoadmapModuleRegistration
         // The plan as a store the repository alias follower re-keys (local ADR 0102 §4).
         // Resolved only by a host that runs the follower, and that host registers the
         // plan's repository.
-        // Its move is a handler like every other write, registered under its interface and
-        // asked for in a scope per move.
-        services.AddScoped<ICommandHandler<MoveRepositoryAliasesCommand, bool>, MoveRepositoryAliasesCommandHandler>();
         services.AddSingleton<IRepositoryAliasKeyedStore>(sp => new RoadmapAliasKeyedStore(
             sp.GetRequiredService<IRoadmapPlanRepository>(),
             sp.GetRequiredService<IServiceScopeFactory>(),

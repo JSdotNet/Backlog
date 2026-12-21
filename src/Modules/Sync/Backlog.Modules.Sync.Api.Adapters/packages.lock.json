@@ -274,6 +274,11 @@
         "resolved": "11.0.1",
         "contentHash": "7PcrseiFGDHt8LAGL1gq8CcGvHH/64/UByj8chrbg1UpI11nIg1vxG03UgbWtMZRA36OPbHd1tft/YaN5CXbWg=="
       },
+      "Microsoft.Extensions.Localization.Abstractions": {
+        "type": "Transitive",
+        "resolved": "11.0.1",
+        "contentHash": "TLEeeJXNv7WOG7sd11k+fPcfWiaUMO5rmP/IEacGuH9sT+XlOlFyjj/r9Ghrl7Zlod/QXx5I6g0drQ4hsPUVZA=="
+      },
       "Microsoft.Extensions.Logging.Configuration": {
         "type": "Transitive",
         "resolved": "11.0.1",
@@ -457,7 +462,9 @@
         "type": "Project",
         "dependencies": {
           "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )"
+          "JSdotNet.Results": "[1.0.23, )",
+          "JSdotNet.Validation": "[1.0.23, )",
+          "Microsoft.Extensions.Validation": "[11.0.1, )"
         }
       },
       "Aspire.Microsoft.Azure.Cosmos": {
@@ -484,6 +491,16 @@
         "contentHash": "GeFv8sGwRKvDKwI2WFy8r0mhmlxEVZg24Sit2NogTjiSO8RVjllWM65OT6e1sKjOvG8V74y7hAbaELUUPjZQSw==",
         "dependencies": {
           "Azure.Core": "1.53.0"
+        }
+      },
+      "JSdotNet.Validation": {
+        "type": "CentralTransitive",
+        "requested": "[1.0.23, )",
+        "resolved": "1.0.23",
+        "contentHash": "UwGBs3CkfYui6HgcDEyiVLhmaTq0JO9oEVxLoysWeHw6W+FfJvoq2G7DwHkISkmfn9m7vqsgkzS+oM3kwlPB0A==",
+        "dependencies": {
+          "JSdotNet.Domain": "1.0.23",
+          "Microsoft.Extensions.Validation": "11.0.0"
         }
       },
       "Microsoft.Azure.Cosmos": {
@@ -518,6 +535,15 @@
         "requested": "[11.0.1, )",
         "resolved": "11.0.1",
         "contentHash": "Zd4UxMVTHnLFidYA30m7S8u3PSg6NmpJMWaGBUvjqCBB1zkmD/QmMCTtbw/NeMc1y6l93TiMGjs4PXG5DbJ+HA=="
+      },
+      "Microsoft.Extensions.Validation": {
+        "type": "CentralTransitive",
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "jSBISHeSalQS+MHlKZyF8M2V729qH+dr96bsKTipoLXlrlUCMFhaoscMJqhdffBpd5Q1foSYEajG0MRoZcy1GQ==",
+        "dependencies": {
+          "Microsoft.Extensions.Localization.Abstractions": "11.0.1"
+        }
       },
       "Microsoft.Win32.SystemEvents": {
         "type": "CentralTransitive",

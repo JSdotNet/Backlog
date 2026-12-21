@@ -1,3 +1,5 @@
+using Backlog.SharedKernel.Handlers;
+
 namespace Backlog.Modules.Work.Tasks;
 
 /// <summary>
@@ -6,11 +8,13 @@ namespace Backlog.Modules.Work.Tasks;
 /// </summary>
 /// <remarks>
 /// An exception so a writer that ignores it fails loudly; <c>TaskItems</c> answers it as
-/// <c>tasks.stale_write</c> and retries a usage record once.
+/// <c>tasks.stale_write</c> and retries a usage record once, so the handler pipeline's errors
+/// step lets it through (<see cref="IExpectedHandlerException"/>).
 /// Rule: .devbook/domain/work/requirements.task.md#requirement-a-write-made-on-an-older-version-is-refused
 /// </remarks>
 public sealed class StaleTaskWriteException(Guid taskId)
-    : InvalidOperationException($"Task {taskId} changed in the store after it was read; the save was refused.")
+    : InvalidOperationException($"Task {taskId} changed in the store after it was read; the save was refused."),
+    IExpectedHandlerException
 {
     /// <summary>The task whose save was refused.</summary>
     public Guid TaskId { get; } = taskId;

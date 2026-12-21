@@ -68,96 +68,101 @@ public static class InboxModuleRegistration
         // goes through this, which raises the signal above once it lands.
         services.AddScoped<IInboxOutsideWrites, InboxOutsideWrites>();
 
-        services.AddScoped<IQueryHandler<GetInboxQuery, InboxSnapshotDto>, GetInboxQueryHandler>();
-        services.AddScoped<ICommandHandler<CaptureItemCommand, Result<InboxItemDto>>, CaptureItemCommandHandler>();
-        services.AddScoped<ICommandHandler<SetTagsCommand, Result>, SetTagsCommandHandler>();
-        services.AddScoped<ICommandHandler<AssignRepositoriesCommand, Result>, AssignRepositoriesCommandHandler>();
-        services.AddScoped<ICommandHandler<RenameRepositoryCommand, Result<int>>, RenameRepositoryCommandHandler>();
-        services.AddScoped<ICommandHandler<MoveToListCommand, Result>, MoveToListCommandHandler>();
-        services.AddScoped<ICommandHandler<ArchiveItemCommand, Result>, ArchiveItemCommandHandler>();
-        services.AddScoped<ICommandHandler<DeleteItemCommand, Result>, DeleteItemCommandHandler>();
-        services.AddScoped<ICommandHandler<DeferItemCommand, Result>, DeferItemCommandHandler>();
-        services.AddScoped<ICommandHandler<ResurfaceItemCommand, Result>, ResurfaceItemCommandHandler>();
-        services.AddScoped<ICommandHandler<RestoreItemCommand, Result>, RestoreItemCommandHandler>();
-        services.AddScoped<ICommandHandler<ReturnToInboxCommand, Result>, ReturnToInboxCommandHandler>();
-        services.AddScoped<ICommandHandler<ResurfaceDueItemsCommand, Result<int>>, ResurfaceDueItemsCommandHandler>();
-        services.AddScoped<ICommandHandler<RouteToBacklogCommand, Result<InboxRoutedDto>>, RouteToBacklogCommandHandler>();
+        services.AddHandlers(handlers =>
+        {
+            handlers.AddScoped<IQueryHandler<GetInboxQuery, InboxSnapshotDto>, GetInboxQueryHandler>();
+            handlers.AddScoped<ICommandHandler<CaptureItemCommand, Result<InboxItemDto>>, CaptureItemCommandHandler>();
+            handlers.AddScoped<ICommandHandler<SetTagsCommand, Result>, SetTagsCommandHandler>();
+            handlers.AddScoped<ICommandHandler<AssignRepositoriesCommand, Result>, AssignRepositoriesCommandHandler>();
+            handlers.AddScoped<ICommandHandler<RenameRepositoryCommand, Result<int>>, RenameRepositoryCommandHandler>();
+            handlers.AddScoped<ICommandHandler<MoveToListCommand, Result>, MoveToListCommandHandler>();
+            handlers.AddScoped<ICommandHandler<ArchiveItemCommand, Result>, ArchiveItemCommandHandler>();
+            handlers.AddScoped<ICommandHandler<DeleteItemCommand, Result>, DeleteItemCommandHandler>();
+            handlers.AddScoped<ICommandHandler<DeferItemCommand, Result>, DeferItemCommandHandler>();
+            handlers.AddScoped<ICommandHandler<ResurfaceItemCommand, Result>, ResurfaceItemCommandHandler>();
+            handlers.AddScoped<ICommandHandler<RestoreItemCommand, Result>, RestoreItemCommandHandler>();
+            handlers.AddScoped<ICommandHandler<ReturnToInboxCommand, Result>, ReturnToInboxCommandHandler>();
+            handlers.AddScoped<ICommandHandler<ResurfaceDueItemsCommand, Result<int>>, ResurfaceDueItemsCommandHandler>();
+            handlers.AddScoped<ICommandHandler<RouteToBacklogCommand, Result<InboxRoutedDto>>, RouteToBacklogCommandHandler>();
 
-        // To Brain. Its target is an optional constructor parameter: a host
-        // without a Brain answers inbox.brain.unavailable.
-        services.AddScoped<ICommandHandler<RouteToBrainCommand, Result<InboxBrainRoutedDto>>, RouteToBrainCommandHandler>();
+            // To Brain. Its target is an optional constructor parameter: a host
+            // without a Brain answers inbox.brain.unavailable.
+            handlers.AddScoped<ICommandHandler<RouteToBrainCommand, Result<InboxBrainRoutedDto>>, RouteToBrainCommandHandler>();
 
-        // To Event, the same way: a host without Events, or with the Events area
-        // off, answers inbox.events.unavailable.
-        services.AddScoped<ICommandHandler<RouteToEventCommand, Result<InboxEventRoutedDto>>, RouteToEventCommandHandler>();
-        services.AddScoped<ICommandHandler<RouteBatchToBacklogCommand, Result<InboxBatchRoutedDto>>, RouteBatchToBacklogCommandHandler>();
+            // To Event, the same way: a host without Events, or with the Events area
+            // off, answers inbox.events.unavailable.
+            handlers.AddScoped<ICommandHandler<RouteToEventCommand, Result<InboxEventRoutedDto>>, RouteToEventCommandHandler>();
+            handlers.AddScoped<ICommandHandler<RouteBatchToBacklogCommand, Result<InboxBatchRoutedDto>>, RouteBatchToBacklogCommandHandler>();
 
-        // The batch's "Before you route" proposal. The task references it reads
-        // are an optional constructor parameter, like the tag source below: a
-        // host without them is proposed what the batch's own items state.
-        services.AddScoped<IQueryHandler<ProposeBatchQuery, Result<InboxBatchProposalDto>>, ProposeBatchQueryHandler>();
+            // The batch's "Before you route" proposal. The task references it reads
+            // are an optional constructor parameter, like the tag source below: a
+            // host without them is proposed what the batch's own items state.
+            handlers.AddScoped<IQueryHandler<ProposeBatchQuery, Result<InboxBatchProposalDto>>, ProposeBatchQueryHandler>();
+            handlers.AddScoped<ICommandHandler<CreateListCommand, Result<InboxListDto>>, CreateListCommandHandler>();
+            handlers.AddScoped<ICommandHandler<RenameListCommand, Result>, RenameListCommandHandler>();
+            handlers.AddScoped<ICommandHandler<DeleteListCommand, Result>, DeleteListCommandHandler>();
+            handlers.AddScoped<ICommandHandler<MoveListToGroupCommand, Result>, MoveListToGroupCommandHandler>();
+            handlers.AddScoped<ICommandHandler<CreateGroupCommand, Result<InboxGroupDto>>, CreateGroupCommandHandler>();
+            handlers.AddScoped<ICommandHandler<RenameGroupCommand, Result>, RenameGroupCommandHandler>();
+            handlers.AddScoped<ICommandHandler<UngroupListsCommand, Result>, UngroupListsCommandHandler>();
+            handlers.AddScoped<ICommandHandler<EnsureDefaultOrganizerCommand>, EnsureDefaultOrganizerCommandHandler>();
 
-        services.AddScoped<ICommandHandler<CreateListCommand, Result<InboxListDto>>, CreateListCommandHandler>();
-        services.AddScoped<ICommandHandler<RenameListCommand, Result>, RenameListCommandHandler>();
-        services.AddScoped<ICommandHandler<DeleteListCommand, Result>, DeleteListCommandHandler>();
-        services.AddScoped<ICommandHandler<MoveListToGroupCommand, Result>, MoveListToGroupCommandHandler>();
-        services.AddScoped<ICommandHandler<CreateGroupCommand, Result<InboxGroupDto>>, CreateGroupCommandHandler>();
-        services.AddScoped<ICommandHandler<RenameGroupCommand, Result>, RenameGroupCommandHandler>();
-        services.AddScoped<ICommandHandler<UngroupListsCommand, Result>, UngroupListsCommandHandler>();
-        services.AddScoped<ICommandHandler<EnsureDefaultOrganizerCommand>, EnsureDefaultOrganizerCommandHandler>();
+            // The file acts on the pane. The two attachment ports they take are
+            // optional constructor parameters the host may leave out — see
+            // IInboxAttachmentSource — so a head without them still builds, and the
+            // handlers answer inbox.attachment.unavailable.
+            handlers.AddScoped<ICommandHandler<RetryAttachmentCommand, Result>, RetryAttachmentCommandHandler>();
+            handlers.AddScoped<IQueryHandler<ReadAttachmentQuery, Result<byte[]>>, ReadAttachmentQueryHandler>();
+            handlers.AddScoped<ICommandHandler<OpenAttachmentCommand, Result>, OpenAttachmentCommandHandler>();
 
-        // The file acts on the pane. The two attachment ports they take are
-        // optional constructor parameters the host may leave out — see
-        // IInboxAttachmentSource — so a head without them still builds, and the
-        // handlers answer inbox.attachment.unavailable.
-        services.AddScoped<ICommandHandler<RetryAttachmentCommand, Result>, RetryAttachmentCommandHandler>();
-        services.AddScoped<IQueryHandler<ReadAttachmentQuery, Result<byte[]>>, ReadAttachmentQueryHandler>();
-        services.AddScoped<ICommandHandler<OpenAttachmentCommand, Result>, OpenAttachmentCommandHandler>();
+            // Classification's suggestions. The tag source and the routing rules
+            // the query reads are optional constructor parameters: a host without them is offered what the item's own text
+            // supports.
+            handlers.AddScoped<IQueryHandler<SuggestQuery, Result<IReadOnlyList<InboxSuggestionDto>>>, SuggestQueryHandler>();
+            handlers.AddScoped<IQueryHandler<SuggestManyQuery, Result<IReadOnlyDictionary<Guid, IReadOnlyList<InboxSuggestionDto>>>>, SuggestQueryHandler>();
+            handlers.AddScoped<ICommandHandler<DismissSuggestionCommand, Result>, DismissSuggestionCommandHandler>();
 
-        // Classification's suggestions. The tag source and the routing rules
-        // the query reads are optional constructor parameters: a host without them is offered what the item's own text
-        // supports.
-        services.AddScoped<IQueryHandler<SuggestQuery, Result<IReadOnlyList<InboxSuggestionDto>>>, SuggestQueryHandler>();
-        services.AddScoped<IQueryHandler<SuggestManyQuery, Result<IReadOnlyDictionary<Guid, IReadOnlyList<InboxSuggestionDto>>>>, SuggestQueryHandler>();
-        services.AddScoped<ICommandHandler<DismissSuggestionCommand, Result>, DismissSuggestionCommandHandler>();
+            // What an item already has to do with the rest of the backlog, and the
+            // act that follows from it. The task references both read are an
+            // optional constructor parameter, like the proposal's: a host without
+            // them relates items to items and takes a linked task's id as given.
+            handlers.AddScoped<IQueryHandler<RelatedQuery, Result<InboxRelationsDto>>, RelatedQueryHandler>();
+            handlers.AddScoped<ICommandHandler<LinkToTaskCommand, Result>, LinkToTaskCommandHandler>();
+            handlers.AddScoped<ICommandHandler<EditNoteCommand, Result>, EditNoteCommandHandler>();
 
-        // What an item already has to do with the rest of the backlog, and the
-        // act that follows from it. The task references both read are an
-        // optional constructor parameter, like the proposal's: a host without
-        // them relates items to items and takes a linked task's id as given.
-        services.AddScoped<IQueryHandler<RelatedQuery, Result<InboxRelationsDto>>, RelatedQueryHandler>();
-        services.AddScoped<ICommandHandler<LinkToTaskCommand, Result>, LinkToTaskCommandHandler>();
-        services.AddScoped<ICommandHandler<EditNoteCommand, Result>, EditNoteCommandHandler>();
+            // The intake's slice, and the two sync-facing ports registered after this
+            // block (IInboxIntake, IInboxCaptureOutbox), are transient where everything
+            // above is scoped. The task sync loop is a
+            // singleton that resolves its session from the root provider, outside
+            // any scope, and a scoped registration there is an InvalidOperationException
+            // the loop reads as "this host does not replicate" — captures would stop
+            // arriving with nothing on screen to say so. Transient is safe because all
+            // three capture only the item repository and the clock, which a host
+            // registers as singletons the way it does Work's repository — and the
+            // two optional attachment ports the intake fetches files through, which a
+            // host registers as singletons or transients for the same reason.
+            handlers.AddTransient<ICommandHandler<ReceiveCaptureCommand, Result<InboxIntakeOutcome>>, ReceiveCaptureCommandHandler>();
+
+            // A note's two-way sync (.devbook/arc42/06-runtime-view.md#mobile-note-sync),
+            // transient for the reason the intake is: the sync loop resolves it from
+            // the root provider.
+            handlers.AddTransient<ICommandHandler<ReceiveNoteCommand, Result<InboxIntakeOutcome>>, ReceiveNoteCommandHandler>();
+            handlers.AddTransient<IQueryHandler<ListPendingNotesQuery, Result<IReadOnlyList<InboxNoteDto>>>, ListPendingNotesQueryHandler>();
+            handlers.AddTransient<ICommandHandler<MarkNotesPushedCommand, Result>, MarkNotesPushedCommandHandler>();
+
+            // The write-back of a note's meeting recordings (local ADR 0095 §8), kept as a seam
+            // with nothing calling it: no transcriber is bound and a download queues nothing
+            // (local ADR 0095 §6). The transcriber and its record store are optional ports, so
+            // the handler leaves every recording on its note without them.
+            handlers.AddTransient<ICommandHandler<TranscribeRecordingsCommand, Result<int>>, TranscribeRecordingsCommandHandler>();
+        });
 
         services.AddScoped<IInboxItems, InboxItems>();
 
-        // The two sync-facing ports, and the one slice behind them, are
-        // transient where everything above is scoped. The task sync loop is a
-        // singleton that resolves its session from the root provider, outside
-        // any scope, and a scoped registration there is an InvalidOperationException
-        // the loop reads as "this host does not replicate" — captures would stop
-        // arriving with nothing on screen to say so. Transient is safe because all
-        // three capture only the item repository and the clock, which a host
-        // registers as singletons the way it does Work's repository — and the
-        // two optional attachment ports the intake fetches files through, which a
-        // host registers as singletons or transients for the same reason.
-        services.AddTransient<ICommandHandler<ReceiveCaptureCommand, Result<InboxIntakeOutcome>>, ReceiveCaptureCommandHandler>();
         services.AddTransient<IInboxIntake, InboxIntake>();
         services.AddTransient<IInboxCaptureOutbox, InboxCaptureOutbox>();
 
-        // A note's two-way sync (.devbook/arc42/06-runtime-view.md#mobile-note-sync),
-        // transient for the reason the intake is: the sync loop resolves it from
-        // the root provider.
-        services.AddTransient<ICommandHandler<ReceiveNoteCommand, Result<InboxIntakeOutcome>>, ReceiveNoteCommandHandler>();
-        services.AddTransient<IQueryHandler<ListPendingNotesQuery, Result<IReadOnlyList<InboxNoteDto>>>, ListPendingNotesQueryHandler>();
-        services.AddTransient<ICommandHandler<MarkNotesPushedCommand, Result>, MarkNotesPushedCommandHandler>();
         services.AddTransient<IInboxNoteReplication, InboxNoteReplication>();
-
-        // The write-back of a note's meeting recordings (local ADR 0095 §8), kept as a seam
-        // with nothing calling it: no transcriber is bound and a download queues nothing
-        // (local ADR 0095 §6). The transcriber and its record store are optional ports, so
-        // the handler leaves every recording on its note without them.
-        services.AddTransient<ICommandHandler<TranscribeRecordingsCommand, Result<int>>, TranscribeRecordingsCommandHandler>();
 
         // Every journal note handed to the Brain once more on start (local ADR 0092 §15),
         // so lines held back while no Brain was set or an append failed do not wait for

@@ -250,7 +250,10 @@ marker names it reads in any repository.
 A command validator runs `Microsoft.Extensions.Validation` over the command, the same
 `[Rule<T>]` attributes §5 puts on a form, and returns a `Result` whose `Failure` holds every error
 it found, each coded by its rule id. A rule that needs the aggregate's current state stays in the
-aggregate.
+aggregate. The handler pipeline's validation step runs it over every `[ValidatableType]` command
+([ADR 0085 §12](0085-solution-structure-modules-use-case-files-and-contracts.md#12-the-handler-pipeline)),
+and each `RuleAdapter` on a command has a `[ProofFact]` that validates the command, as one on a
+form validates the form.
 
 ## Consequences
 
@@ -337,6 +340,7 @@ aggregate.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | §11: the handler pipeline's validation step runs the command validator, and a `RuleAdapter` on a command is proved by a `[ProofFact]` that validates the command. | Plan `backlog-solution-refactor`, entry `r23-handler-pipeline`. |
 | 2026-12-20 | Status cites inherited ADRs 0010 and 0015 and names the pilot, `Goal`. No decision changes. | Plan `backlog-solution-refactor`, entry `adr-architecture`, after the app defaults were imported again. |
 | 2026-12-19 | Amended in place: §1 and Consequences take the five packages from nuget.org by `PackageReference`, published from `JSdotNet/app-defaults`. `src/Libraries/JSdotNet.Domain/`, its `JSdotNet.Domain.slnx` and the `domain-library` CI job are gone, and `JSdotNet.*` is exempt from the 72-hour minimum publish age. | Entry `amend-adr-packages` of plan `backlog-uses-jsdotnet-packages`: the packages are published, and PR #2711 replaced the copy built here. The person decided the exemption on 2026-12-19: "Exclude my own packages from the 72 hour rule". |
 | 2026-12-17 | Amended in place: §1 and §9 make `IAggregateRoot` a marker with no member, add the marker `IEntity`, and move the version and events to `IVersionedAggregateRoot`. Backlog's own `IAggregateRoot` is gone, and its eight aggregates carry the package's. | Entry `reshape-library` of plan `jsdotnet-domain-to-app-defaults`: those eight hold no version and raise no events, and moving members off an interface after the first publish would be a breaking change. |

@@ -1,8 +1,12 @@
+using System.ComponentModel.DataAnnotations;
 using Backlog.Modules.Work.Abstractions.Tasks;
 using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Handlers;
+using JSdotNet.Domain.Rules;
+using JSdotNet.Validation;
+using Microsoft.Extensions.Validation;
 
 namespace Backlog.Modules.Work.Tasks.Features.SetPlannedHours;
 
@@ -15,8 +19,37 @@ namespace Backlog.Modules.Work.Tasks.Features.SetPlannedHours;
 /// neither writes nor clears. They are the person's plan for the Calendar, and no
 /// roadmap rule reads them.
 /// </para>
+/// <para>
+/// Validatable: the handler pipeline refuses a missing list, and a figure out of a day by the
+/// rule's own id, before the task is loaded (local ADR 0085 §12). The handler still judges every
+/// figure, for a caller that runs it without the pipeline.
+/// </para>
 /// </summary>
-public sealed record SetPlannedHoursCommand(Guid Id, IReadOnlyList<PlannedHoursDto> Blocks);
+[ValidatableType]
+public sealed record SetPlannedHoursCommand(
+    Guid Id,
+    [Required] [Rule<PlannedHoursWithinADayOnCommand>] IReadOnlyList<PlannedHoursDto> Blocks);
+
+/// <summary>
+/// Asks <see cref="PlannedHoursRules.WithinADay"/> about the command's figures, each rounded to
+/// quarters of an hour as the block keeps it: the first one the rule refuses, else the first
+/// one. An empty list — a clear — and a missing one, which <c>[Required]</c> refuses, are
+/// nothing to judge.
+/// </summary>
+public sealed class PlannedHoursWithinADayOnCommand : RuleAdapter<SetPlannedHoursCommand, decimal>
+{
+    /// <inheritdoc />
+    protected override Guard<decimal> Guard => PlannedHoursRules.WithinADay;
+
+    /// <inheritdoc />
+    protected override bool TryMap(SetPlannedHoursCommand model, out decimal input)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var rounded = model.Blocks?.Select(block => PlannedHoursBlock.Kept(block.Hours)).ToList() ?? [];
+        input = rounded.FirstOrDefault(hours => !Guard.Check(hours), rounded.FirstOrDefault());
+        return rounded.Count > 0;
+    }
+}
 
 public sealed class SetPlannedHoursCommandHandler(ITaskRepository entries)
     : ICommandHandler<SetPlannedHoursCommand, Result<TaskItemDto>>
@@ -40,7 +73,7 @@ public sealed class SetPlannedHoursCommandHandler(ITaskRepository entries)
         // Read before the entry is loaded, so a figure the aggregate would refuse
         // fails as a value naming what was wrong rather than as its exception.
         var blocks = new List<PlannedHoursBlock>();
-        foreach (var block in command.Blocks ?? [])
+        foreach (var block in command.Blocks)
         {
             if (PlannedHoursBlock.TryCreate(block.On, block.Hours) is not { } made) return InvalidHours(block);
             blocks.Add(made);

@@ -24,6 +24,7 @@ using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Validation;
 
 namespace Backlog.Modules.Work.Tasks.Extensions;
 
@@ -45,25 +46,33 @@ public static class TasksModuleRegistration
         // composed its own keeps it.
         services.TryAddSingleton<ITaskChangeSignal, TaskChangeSignal>();
 
-        services.AddScoped<IQueryHandler<ListTasksQuery, IReadOnlyList<TaskItemDto>>, ListTasksQueryHandler>();
-        services.AddScoped<IQueryHandler<GetTaskQuery, TaskItemDto?>, GetTaskQueryHandler>();
-        services.AddScoped<IQueryHandler<GetTaskVersionQuery, DateTimeOffset?>, GetTaskVersionQueryHandler>();
-        services.AddScoped<IQueryHandler<CountTasksQuery, int>, CountTasksQueryHandler>();
-        services.AddScoped<ICommandHandler<SaveTaskFromTextCommand, Result<SavedTaskDto>>, SaveTaskFromTextCommandHandler>();
-        services.AddScoped<ICommandHandler<CreateTaskIfAbsentCommand, Result<bool>>, CreateTaskIfAbsentCommandHandler>();
-        services.AddScoped<ICommandHandler<LinkTaskToIssueCommand, Result<TaskItemDto>>, LinkTaskToIssueCommandHandler>();
-        services.AddScoped<ICommandHandler<UnlinkTaskFromIssueCommand, Result<TaskItemDto>>, UnlinkTaskFromIssueCommandHandler>();
-        services.AddScoped<ICommandHandler<SetDevbookReferencesCommand, Result<TaskItemDto>>, SetDevbookReferencesCommandHandler>();
-        services.AddScoped<ICommandHandler<SetPlannedHoursCommand, Result<TaskItemDto>>, SetPlannedHoursCommandHandler>();
-        services.AddScoped<ICommandHandler<SetTaskDueCommand, Result<TaskItemDto>>, SetTaskDueCommandHandler>();
-        services.AddScoped<ICommandHandler<ChangeTaskStatusCommand, Result<TaskItemDto>>, ChangeTaskStatusCommandHandler>();
-        services.AddScoped<ICommandHandler<DeleteTaskCommand>, DeleteTaskCommandHandler>();
-        services.AddScoped<ICommandHandler<ReorderTasksCommand>, ReorderTasksCommandHandler>();
-        services.AddScoped<ICommandHandler<RecordTaskUsageCommand>, RecordTaskUsageCommandHandler>();
-        services.AddScoped<ICommandHandler<ImportPlanCommand, Result<ImportPlanResultDto>>, ImportPlanCommandHandler>();
-        services.AddScoped<ICommandHandler<ReconcileRepositoryIdsCommand, Result<int>>, ReconcileRepositoryIdsCommandHandler>();
-        services.AddScoped<ICommandHandler<RenameRepositoryCommand, Result<int>>, RenameRepositoryCommandHandler>();
-        services.AddScoped<ICommandHandler<RefileRepositoryTasksCommand, Result<int>>, RefileRepositoryTasksCommandHandler>();
+        // The metadata of this assembly's [ValidatableType] commands, which the pipeline's
+        // validation step reads (local ADR 0085 §12). The call has to be made from this
+        // assembly: the generator registers the metadata of the assembly whose code calls it.
+        services.AddValidation();
+
+        services.AddHandlers(handlers =>
+        {
+            handlers.AddScoped<IQueryHandler<ListTasksQuery, IReadOnlyList<TaskItemDto>>, ListTasksQueryHandler>();
+            handlers.AddScoped<IQueryHandler<GetTaskQuery, TaskItemDto?>, GetTaskQueryHandler>();
+            handlers.AddScoped<IQueryHandler<GetTaskVersionQuery, DateTimeOffset?>, GetTaskVersionQueryHandler>();
+            handlers.AddScoped<IQueryHandler<CountTasksQuery, int>, CountTasksQueryHandler>();
+            handlers.AddScoped<ICommandHandler<SaveTaskFromTextCommand, Result<SavedTaskDto>>, SaveTaskFromTextCommandHandler>();
+            handlers.AddScoped<ICommandHandler<CreateTaskIfAbsentCommand, Result<bool>>, CreateTaskIfAbsentCommandHandler>();
+            handlers.AddScoped<ICommandHandler<LinkTaskToIssueCommand, Result<TaskItemDto>>, LinkTaskToIssueCommandHandler>();
+            handlers.AddScoped<ICommandHandler<UnlinkTaskFromIssueCommand, Result<TaskItemDto>>, UnlinkTaskFromIssueCommandHandler>();
+            handlers.AddScoped<ICommandHandler<SetDevbookReferencesCommand, Result<TaskItemDto>>, SetDevbookReferencesCommandHandler>();
+            handlers.AddScoped<ICommandHandler<SetPlannedHoursCommand, Result<TaskItemDto>>, SetPlannedHoursCommandHandler>();
+            handlers.AddScoped<ICommandHandler<SetTaskDueCommand, Result<TaskItemDto>>, SetTaskDueCommandHandler>();
+            handlers.AddScoped<ICommandHandler<ChangeTaskStatusCommand, Result<TaskItemDto>>, ChangeTaskStatusCommandHandler>();
+            handlers.AddScoped<ICommandHandler<DeleteTaskCommand>, DeleteTaskCommandHandler>();
+            handlers.AddScoped<ICommandHandler<ReorderTasksCommand>, ReorderTasksCommandHandler>();
+            handlers.AddScoped<ICommandHandler<RecordTaskUsageCommand>, RecordTaskUsageCommandHandler>();
+            handlers.AddScoped<ICommandHandler<ImportPlanCommand, Result<ImportPlanResultDto>>, ImportPlanCommandHandler>();
+            handlers.AddScoped<ICommandHandler<ReconcileRepositoryIdsCommand, Result<int>>, ReconcileRepositoryIdsCommandHandler>();
+            handlers.AddScoped<ICommandHandler<RenameRepositoryCommand, Result<int>>, RenameRepositoryCommandHandler>();
+            handlers.AddScoped<ICommandHandler<RefileRepositoryTasksCommand, Result<int>>, RefileRepositoryTasksCommandHandler>();
+        });
 
         // The refile's drop stamps today's date; TryAdd so a host or a test that
         // registered its own clock keeps it.
