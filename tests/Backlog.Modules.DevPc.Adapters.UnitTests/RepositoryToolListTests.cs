@@ -1,0 +1,97 @@
+using System.Text.Json.Nodes;
+
+namespace Backlog.Modules.DevPc.Adapters.UnitTests;
+
+/// <summary>
+/// The tool list this repository ships under <c>.tools/</c>, read the way the app reads it: it
+/// loads, and every script and guide heading a row names is there beside it (local ADR 0103).
+/// </summary>
+public sealed class RepositoryToolListTests
+{
+    private static readonly string ToolsFolder = RepositoryRoot.Directory(".tools");
+
+    private static JsonObject ReadList()
+    {
+        var json = File.ReadAllText(RepositoryRoot.File(".tools", "ai-tools.json"));
+        Assert.True(DevToolConfiguration.TryReadCatalog(json, out var root, out var error), error);
+        return root;
+    }
+
+    private static IEnumerable<JsonObject> Rows(JsonObject root) =>
+        new[] { "plugins", "mcpServers", "applications", "cliTools" }
+            .SelectMany(name => root[name] as JsonArray ?? [])
+            .OfType<JsonObject>();
+
+    [Fact]
+    public void The_list_states_the_current_format_and_nothing_refuses_it()
+    {
+        var root = ReadList();
+
+        Assert.Equal(DevToolListFormat.Current, DevToolListFormat.Of(root));
+        Assert.Null(DevToolConfiguration.ListRefusal(root, "read"));
+    }
+
+    [Fact]
+    public void Every_script_a_row_names_is_in_the_scripts_folder()
+    {
+        var scripts = Rows(ReadList())
+            .Select(DevToolConfiguration.ReadSetupStep)
+            .Select(step => step?.Script)
+            .OfType<string>()
+            .ToArray();
+
+        Assert.NotEmpty(scripts);
+        Assert.All(scripts, script => Assert.True(
+            File.Exists(Path.Combine(ToolsFolder, DevToolConfiguration.ScriptsFolderName, script)),
+            $"The list names the script {script}, which is not in .tools/scripts."));
+    }
+
+    [Fact]
+    public void Every_guide_heading_a_row_names_is_a_heading_of_the_guide()
+    {
+        var headings = File.ReadAllLines(RepositoryRoot.File(".tools", "developer-pc-guide.md"))
+            .Where(line => line.StartsWith('#'))
+            .Select(line => line.TrimStart('#').Trim())
+            .ToHashSet(StringComparer.Ordinal);
+
+        var named = Rows(ReadList())
+            .Select(DevToolConfiguration.ReadSetupStep)
+            .Select(step => step?.GuideHeading)
+            .OfType<string>()
+            .Distinct()
+            .ToArray();
+
+        Assert.NotEmpty(named);
+        Assert.All(named, heading => Assert.True(headings.Contains(heading), $"The guide has no heading \"{heading}\"."));
+    }
+
+    [Fact]
+    public void Every_row_a_row_needs_is_in_the_list()
+    {
+        var root = ReadList();
+        var ids = Rows(root)
+            .Select(row => (string?)row["id"] ?? (string?)row["name"])
+            .OfType<string>()
+            .ToHashSet(StringComparer.Ordinal);
+
+        var needs = Rows(root)
+            .Select(DevToolConfiguration.ReadSetupStep)
+            .SelectMany(step => step?.Needs ?? [])
+            .Distinct()
+            .ToArray();
+
+        Assert.NotEmpty(needs);
+        Assert.All(needs, need => Assert.Contains(need, ids));
+    }
+
+    /// <summary>The repository is public: herdr's account folders are a setting on each PC,
+    /// and Backlog registers its own server from its Settings.</summary>
+    [Fact]
+    public void The_list_names_no_herdr_folders_and_no_backlog_server()
+    {
+        var root = ReadList();
+
+        Assert.Null(root["herdr"]);
+        Assert.DoesNotContain(DevToolConfiguration.ReadMcpServers(root), server => server.Id == "backlog");
+    }
+}
