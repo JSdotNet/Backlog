@@ -336,12 +336,19 @@ public sealed class DomainDevbookStore : IDisposable
     /// excerpts: the Domain view's Domain page (local ADR 0047). Read from the
     /// folder the view was prepared from, so a branch snapshot reads the branch.
     /// </summary>
-    public static string ReadText(DomainDevbookView view, DomainDevbookDocument document)
+    public static string ReadText(DomainDevbookView view, DomainDevbookDocument document) =>
+        File.ReadAllText(FullPath(view, document));
+
+    /// <summary>Where <paramref name="document"/> sits on disk under <paramref name="view"/>'s folder.</summary>
+    public static string FullPath(DomainDevbookView view, DomainDevbookDocument document)
     {
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(document);
+
         var within = document.Path.StartsWith(".domain/", StringComparison.OrdinalIgnoreCase)
             ? document.Path[".domain/".Length..]
             : document.Path;
-        return File.ReadAllText(Path.Combine(view.RootPath, within.Replace('/', Path.DirectorySeparatorChar)));
+        return Path.Combine(view.RootPath, within.Replace('/', Path.DirectorySeparatorChar));
     }
 
     /// <summary>
@@ -364,6 +371,19 @@ public sealed class DomainDevbookStore : IDisposable
             if (File.Exists(file)) return (path, File.ReadAllText(file));
         }
         return null;
+    }
+
+    /// <summary>Every place <see cref="ReadArchitectureChapter"/> looks for <paramref name="fileName"/>,
+    /// in the order it looks; none when the view has no folder.</summary>
+    public static IReadOnlyList<string> ArchitectureChapterCandidates(DomainDevbookView view, string fileName)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+
+        if (string.IsNullOrEmpty(view.RootPath)) return [];
+        var full = Path.GetFullPath(view.RootPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        return Path.GetDirectoryName(full) is { } parent
+            ? [Path.Combine(parent, "arc42", fileName), Path.Combine(parent, ".arc42", fileName)]
+            : [];
     }
 
     /// <summary>

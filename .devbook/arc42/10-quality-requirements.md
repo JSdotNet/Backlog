@@ -26,6 +26,18 @@ The target values are indicative and need validation against real usage.
 - **Q9:** The Brain is one folder per user outside every repository (local ADRs 0026 and
   0027), so it has no per-scope copy.
 
+## The Quality tab reopens without reading its claims
+
+```meta
+tests: [count:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityStoreTests.A_second_open_reads_no_claim_again, count:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityStoreTests.A_chapter_that_moved_is_read_again, count:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityStoreTests.A_trace_of_another_commit_is_read_again_and_the_same_trace_is_not]
+related: [.devbook/domain/devbook/features.md#the-quality-tab]
+```
+
+A reader opens a repository's Quality tab a second time, with no chapter and no
+trace changed since the first. The claims are read once per repository, trace and
+set of files: the second open reads none, and a chapter or a trace that moved costs
+one read.
+
 These scenarios should be reviewed once MVP scope per domain and per channel is
 defined (see `.devbook/arc42/11-risks-and-technical-debt.md`).
 
