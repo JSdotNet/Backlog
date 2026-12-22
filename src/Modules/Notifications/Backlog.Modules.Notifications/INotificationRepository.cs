@@ -25,6 +25,10 @@ public interface INotificationRepository
     /// centre lists.</summary>
     Task<IReadOnlyList<Notification>> ListOpenOrSettledSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default);
 
+    /// <summary>The id of every notification in any state but Open, last written at or after
+    /// <paramref name="settledSince"/>, in no set order; empty for none.</summary>
+    Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default);
+
     /// <summary>Every notification with an accepted answer its handler has not taken yet,
     /// oldest first.</summary>
     Task<IReadOnlyList<Notification>> ListAwaitingDeliveryAsync(CancellationToken cancellationToken = default);

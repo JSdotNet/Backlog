@@ -18,6 +18,10 @@ public interface INotificationSnapshots
     /// <summary>One notification as it stands, or null when this instance holds none with
     /// that id.</summary>
     Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default);
+
+    /// <summary>The id of every notification in any state but Open, last written at or after
+    /// <paramref name="settledSince"/>, in no set order; empty for none.</summary>
+    Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default);
 }
 
 /// <summary>One notification as the owner holds it, whole: what a viewer shows, answers and reads the state of.</summary>

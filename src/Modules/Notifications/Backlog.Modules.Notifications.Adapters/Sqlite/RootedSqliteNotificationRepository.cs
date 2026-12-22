@@ -53,6 +53,9 @@ public sealed class RootedSqliteNotificationRepository(Func<string> currentRootD
     public Task<IReadOnlyList<Notification>> ListOpenOrSettledSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) =>
         Current.ListOpenOrSettledSinceAsync(settledSince, cancellationToken);
 
+    public Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) =>
+        Current.ListSettledIdsSinceAsync(settledSince, cancellationToken);
+
     public Task SaveAsync(Notification notification, CancellationToken cancellationToken = default) =>
         Current.SaveAsync(notification, cancellationToken);
 }

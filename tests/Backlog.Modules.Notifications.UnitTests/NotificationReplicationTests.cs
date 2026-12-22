@@ -46,6 +46,22 @@ public sealed class NotificationReplicationTests
     }
 
     [Fact]
+    public async Task The_settled_listing_holds_only_the_notifications_that_left_open_since_the_time_asked()
+    {
+        await using var provider = Owner();
+        var notifications = provider.GetRequiredService<INotifications>();
+        var replication = provider.GetRequiredService<INotificationSnapshots>();
+
+        Assert.IsType<Ok<Guid>>((await notifications.PublishAsync(Question(), Cancellation)).Value);
+        var told = Assert.IsType<Ok<Guid>>((await notifications.PublishAsync(Alert(), Cancellation)).Value).Value;
+        await provider.GetRequiredService<INotificationReplies>().AcknowledgeAsync(told, Cancellation);
+        var settledAt = (await replication.GetAsync(told, Cancellation))!.SettledAt!.Value;
+
+        Assert.Equal(told, Assert.Single(await replication.ListSettledIdsSinceAsync(settledAt, Cancellation)));
+        Assert.Empty(await replication.ListSettledIdsSinceAsync(settledAt.AddTicks(1), Cancellation));
+    }
+
+    [Fact]
     public async Task An_accepted_answer_is_part_of_the_snapshot()
     {
         await using var provider = Owner();

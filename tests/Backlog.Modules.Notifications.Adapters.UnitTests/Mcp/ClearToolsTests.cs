@@ -346,6 +346,9 @@ public sealed class ClearToolsTests
         public Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
             Task.FromResult(_store.GetValueOrDefault(notificationId));
 
+        public Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<Guid>>([.. _store.Values.Where(snapshot => snapshot.State != NotificationState.Open && snapshot.SettledAt >= settledSince).Select(snapshot => snapshot.Id)]);
+
         public Task<Result> AcknowledgeAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
             Task.FromResult(Settle(notificationId, NotificationState.Acknowledged, () => Acknowledged.Add(notificationId)));
 

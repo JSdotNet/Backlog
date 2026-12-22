@@ -18,6 +18,9 @@ internal sealed class NotificationSnapshots(INotificationRepository repository) 
             ? Snapshot(notification)
             : null;
 
+    public Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) =>
+        repository.ListSettledIdsSinceAsync(settledSince, cancellationToken);
+
     internal static NotificationSnapshot Snapshot(Notification notification) =>
         new(
             notification.Id,

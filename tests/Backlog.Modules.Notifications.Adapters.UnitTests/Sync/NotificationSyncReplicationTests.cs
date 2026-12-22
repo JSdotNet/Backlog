@@ -234,6 +234,9 @@ public sealed class NotificationSyncReplicationTests
 
         public Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
             Task.FromResult(held.FirstOrDefault(snapshot => snapshot.Id == notificationId));
+
+        public Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<Guid>>([.. held.Where(snapshot => snapshot.State != NotificationState.Open && snapshot.SettledAt >= settledSince).Select(snapshot => snapshot.Id)]);
     }
 
     /// <summary>Answers an alias per id it is handed, and records what it was handed.</summary>

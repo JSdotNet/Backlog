@@ -166,6 +166,11 @@ public interface INotificationReplication
     /// <summary>One notification as it stands, or null when this instance holds none with that id.</summary>
     Task<OutgoingNotification?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default);
 
+    /// <summary>The id of every notification in any state but Open, last written at or after
+    /// <paramref name="settledSince"/>, in no set order; empty for none. The exchange
+    /// pushes the settled state of one it does not track, which the replica may still hold open.</summary>
+    Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default);
+
     /// <summary>The repository each of the notifications <paramref name="notificationIds"/> names
     /// is about, by id, as the owner works it out now (local ADR 0039 §6); one left out — or no
     /// longer held — is not known. Nothing at all when the owner composes no way to work it out.
