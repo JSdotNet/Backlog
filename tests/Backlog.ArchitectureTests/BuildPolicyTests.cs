@@ -246,14 +246,50 @@ public partial class BuildPolicyTests
         Assert.Equal("Backlog.slnx", filter.RootElement.GetProperty("solution").GetProperty("path").GetString());
     }
 
+    /// <summary>No project references YamlDotNet, so a version declared for it is an
+    /// advisory pin or nothing: the comment above it names the advisory, and a
+    /// committed lock file resolves the package at exactly that version.</summary>
+    /// <remarks>Rule: .devbook/arc42/adr/guidelines/0002-central-package-management.md</remarks>
     [Fact]
-    public void Central_package_management_declares_no_unreferenced_yaml_version()
+    public void A_yaml_version_is_declared_only_as_an_advisory_pin_a_project_resolves()
     {
-        var packages = XDocument.Load(RepositoryRoot.File("Directory.Packages.props"));
+        var pins = XDocument.Load(RepositoryRoot.File("Directory.Packages.props"))
+            .Descendants("PackageVersion")
+            .Where(p => string.Equals((string?)p.Attribute("Include"), "YamlDotNet", StringComparison.OrdinalIgnoreCase))
+            .ToList();
 
-        Assert.DoesNotContain(
-            packages.Descendants("PackageVersion"),
-            p => string.Equals((string?)p.Attribute("Include"), "YamlDotNet", StringComparison.OrdinalIgnoreCase));
+        var resolved = SolutionProjects()
+            .Select(LockFileBeside)
+            .Where(File.Exists)
+            .SelectMany(lockFile => ResolvedVersions(lockFile, "YamlDotNet"))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var pin in pins)
+        {
+            var version = (string?)pin.Attribute("Version");
+
+            Assert.True(
+                pin.PreviousNode is XComment comment && AdvisoryId().IsMatch(comment.Value),
+                $"YamlDotNet {version} needs a comment right above it naming the GHSA advisory it pins past.");
+            Assert.True(
+                version is not null && resolved.Contains(version),
+                $"No committed packages.lock.json resolves YamlDotNet {version}; drop the pin or restore and commit the lock files.");
+        }
+    }
+
+    /// <summary>The versions <paramref name="lockFile"/> resolves <paramref name="package"/>
+    /// at, one per target framework that has it; empty when none does.</summary>
+    private static List<string> ResolvedVersions(string lockFile, string package)
+    {
+        using var document = JsonDocument.Parse(File.ReadAllText(lockFile));
+
+        return document.RootElement.GetProperty("dependencies").EnumerateObject()
+            .Select(framework => framework.Value.TryGetProperty(package, out var entry)
+                && entry.TryGetProperty("resolved", out var version)
+                    ? version.GetString()
+                    : null)
+            .OfType<string>()
+            .ToList();
     }
 
     /// <summary>The two MAUI heads, the only solution projects without a lock
@@ -403,6 +439,9 @@ public partial class BuildPolicyTests
 
     [GeneratedRegex(@"^(\s*)- (name|uses):")]
     private static partial Regex StepItem();
+
+    [GeneratedRegex(@"\bGHSA(-[0-9a-z]{4}){3}\b")]
+    private static partial Regex AdvisoryId();
 
     [GeneratedRegex(@"""([^""]+\.csproj)""")]
     private static partial Regex SolutionProject();

@@ -1,6 +1,7 @@
 # ADR 0002: Central Package Management
 
 ```meta
+date: 2026-12-22
 related: [".devbook/arc42/09-architecture-decisions.md"]
 ```
 
@@ -39,6 +40,19 @@ child `Directory.Build.props` that imports the root one.
   building. Both cache the NuGet packages folder through `setup-dotnet`, keyed on
   the lock files. A local restore still rewrites the files, so a package change
   commits them with the version it moves (issue #748).
+- **Transitive pinning is on** (org ADR 0001). `Directory.Packages.props` sets
+  `CentralPackageTransitivePinningEnabled`, so a version declared there lifts
+  every transitive copy of that package to it, and one project cannot quietly run
+  an older copy than another. Each lift shows in the committed lock files and is
+  reviewed with them. A declared version below what a dependency asks for fails
+  restore with NU1109: the entry is raised, and pinning stays on.
+- **A package no project references is declared only as an advisory pin.** Its
+  `PackageVersion` entry exists to lift a vulnerable transitive copy past an
+  advisory, and the comment right above it names the advisory, says why the pin
+  is needed, and says when to drop it — once the dependency that brings the
+  package asks for a patched version itself. `BuildPolicyTests` holds YamlDotNet
+  to that: its entry needs a comment naming a GHSA advisory and a committed lock
+  file that resolves it at exactly the declared version.
 
 ## Deviations and gaps
 
@@ -62,14 +76,16 @@ child `Directory.Build.props` that imports the root one.
   restoring machine's own runtime identifier. The AppHost's lock file would then
   hold only for machines of that kind: win-x64 on the windows-latest runners and
   the developer machines.
-- **Transitive pinning is deliberately off.** Turning it on rewrote versions the
-  solution never asked for — the AppHost's transitive YamlDotNet 16.3.0,
-  OpenTelemetry 1.15.3, and `Microsoft.Extensions.*` 10.0.8 were each lifted to
-  whatever `Directory.Packages.props` declares for that name — purely because
-  those names appear as direct versions. Those targets move with every package
-  bump, so they are not recorded here; read them from the packages file. Adopting
-  CPM was meant to change *where* versions are declared, not *which* ones
-  resolve. The rationale is repeated in a comment at the top of
-  `Directory.Packages.props`.
 - `.devbook/arc42/09-architecture-decisions.md` recorded this decision as "not adopted"
   until 2026-08-27. That was stale; CPM is adopted.
+
+## History
+
+```meta
+```
+
+| Date | Change | Why |
+| --- | --- | --- |
+| 2026-12-22 | A package no project references may be declared as an advisory pin; YamlDotNet is pinned at 18.1.2. | Aspire.Hosting 17.0.2 brings YamlDotNet 18.1.0, whose advisory GHSA-r5w3-c3gf-w53h fails restore with NU1903. |
+| 2026-11-25 | Transitive pinning is turned on. | Org ADR 0001 sets it, so every project resolves a declared package at one version. |
+| 2026-08-27 | Imported from org ADR 0002: every package version is declared once, in `Directory.Packages.props`. | The organization's default for a .NET solution. |
