@@ -75,15 +75,17 @@ tasks**, **Show plans** and **Show events** choices. The date shown is never sto
 ```meta
 ```
 
-The ports live in `Backlog.Modules.Calendar.Abstractions`, and the adapters that answer them in
-`Backlog.Modules.Calendar.Adapters/FileSystem/`, over each source's published contract:
+The read ports live at the root of `Backlog.Modules.Calendar`, with a change port beside the tasks
+and plans ones, and the joins that answer them in the module's `FileSystem/`, over each source's
+published contract (local ADR 0085 §8). A layer's write is a command the Calendar publishes, whose
+handler sends the source's own published command:
 
 | Layer | Port | With its source | Without it |
 | --- | --- | --- | --- |
-| Tasks | `ICalendarTasks` | `TasksCalendarTasks`, over Work's Tasks handlers, `ITaskStore` and `ITaskChangeSignal` | `NoCalendarTasks` |
+| Tasks | `ICalendarTaskReads`, `ICalendarTaskChanges`; writes `MoveTaskDue`, `SetDayHours` | `TasksCalendarTasks`, over Work's `ListTasks`, `ITaskStore` and `ITaskChangeSignal`; the writes send `SetTaskDue` and `SetPlannedHours` | `NoCalendarTasks` |
 | The hours worked each day | `ICalendarCapacity` | `RoadmapCalendarCapacity`, over Work's working week and days off | — |
-| Plans | `ICalendarPlans` | `RoadmapCalendarPlans`, over Work's roadmap ports | — |
-| Events | `ICalendarEvents` | `EventsCalendarEvents`, over Events' `IKnowledgeEventReader` | `NoCalendarEvents` |
+| Plans | `ICalendarPlanReads`, `ICalendarPlanChanges`; write `StartShelfPlan` | `RoadmapCalendarPlans`, over Work's roadmap ports; the write sends `ImportPlanItems` | — |
+| Events | `ICalendarEventReads` | `EventsCalendarEvents`, over Events' `ListDecidedEvents` | `NoCalendarEvents` |
 
 - **Each read carries `Available`.** A host composed without Tasks or Events answers Off and
   refuses every write. Capacity and Plans are Work's and always composed beside the Calendar.
@@ -129,7 +131,7 @@ It carries none of the Tasks pane's own state:
 | The My Day count | It is Tasks' measure of the day |
 
 **Show tasks** switches tasks and hours together, is on by default, and is offered only while
-`ICalendarTasks` answers `Available`. With no Tasks module the grid still draws plans and events.
+`ICalendarTaskReads` answers `Available`. With no Tasks module the grid still draws plans and events.
 **Show plans** and **Show events** switch their layers and are off by default; Show events is
 offered only while the [Events area](../../domain/events/context.md#events-area) is on.
 

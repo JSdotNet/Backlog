@@ -44,7 +44,7 @@ classDiagram
         +SetTicket(TicketState? ticket) Result
         +SetCost(Cost? cost) Result
         +Rename(string title) Result
-        +SetDates(EventDate? start, EventDate? end, DateSource? source) Result
+        +SetDates(IEventDatesSpec dates) Result
         +MoveTo(KnowledgeEventState target) Result
         +Skip(string reason) Result
         +Remove() Result

@@ -582,7 +582,7 @@ sequenceDiagram
     participant Outbox as SQLite Outbox
     participant Sync as Sync Service
     participant Merge as Desktop task sync<br/>(TaskFeedMerge)
-    participant Events as Events<br/>(IEventAttachmentRequests)
+    participant Events as Events<br/>(IEventReplication, ApplyAttachmentRequest)
     participant Worker as KnowledgeEventSyncWorker
 
     ME->>Phone: Pick a note or meeting the event does not list, Attach
@@ -590,7 +590,7 @@ sequenceDiagram
     Outbox->>+Sync: POST /api/sync/tasks (same request id each attempt)
     Sync-->>-Outbox: 200, entry deleted
     Merge->>Sync: GET /api/sync/tasks?since=cursor
-    Merge->>+Events: ApplyAsync(request)
+    Merge->>+Events: ApplyAttachmentRequestAsync(change)
     alt Attached
         Events->>Events: Add a Talk Note Link, save the event
     else Already attached or incomplete

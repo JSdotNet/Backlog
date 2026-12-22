@@ -55,7 +55,7 @@ The port other contexts publish through, the owner's store and what is built are
 service's nudge and push adapters are the
 [Cloud Service](../../arc42/05-building-block-view.md#cloud-service) building block's.
 The owner desktop's sync exchange reads its notifications through
-`INotificationReplication` and hands each reply to `INotificationReplies`. Every
+`INotificationReplication` and hands each reply to `AcceptNotificationReply`. Every
 context that owns a [Subject](domain.md#subject) closes its notifications when
 the subject ends and answers the startup probe.
 
@@ -125,14 +125,15 @@ notification between devices is Sync's. The mobile app runs the same module.
 **Notifications**
 
 Every context that needs to tell the person something, or ask them a question,
-publishes through one port, `INotifications`, in
-`Backlog.Modules.Notifications.Abstractions`. No context builds its own channel
+publishes through the same published use cases, `PublishNotification`, `CloseNotification`,
+`CloseNotificationsForSubject` and `GetNotificationAnswer`, in
+`Backlog.Modules.Notifications.Contracts`. No context builds its own channel
 between devices. Local ADR 0039 records the decision, and the
 [Notifications context](context.md) owns the model.
 
 These parts are built:
 
-- **The owner's side:** the port, the handler and probe contracts, the `notifications`
+- **The owner's side:** the use cases, the handler and probe contracts, the `notifications`
   table in `backlog.db`, the answer replay and the startup probe pass, and each subject
   context's close and probe.
 - **The transport:** the two replica containers, the sync routes and the owner desktop's
@@ -144,7 +145,7 @@ These parts are built:
 - **The Android phone push:** deployed on 2026-11-04. No push reaches a phone until the
   hub has its FCM credential.
 
-- **Publishing:** A source on a desktop calls `PublishAsync` to publish an alert or a
+- **Publishing:** A source on a desktop sends `PublishNotification` to publish an alert or a
   question, and that desktop becomes the notification's owner instance.
 - **Answering:** A source that asks questions registers an `INotificationAnswerHandler`
   for its source name. The owner hands the handler the accepted answer, at least once.
@@ -339,30 +340,64 @@ No desktop shows a notification another desktop owns, so the phone's Dismiss is 
 
 Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) (local ADRs 0093 §1, 0085 §2).
 
-- `NotificationTools`: `notify`, `ask`, `get_answer` and `close`, behind the `notifications` flag.
-- `NeedsYouTools`: `list_needs_you` and `answer_question`, behind the same flag, under `herdr:mods`, so no agent grant reaches them (local ADR 0093 §11). Each listed question names the repository it belongs to, which herdr's bell mode groups and filters by.
-- `ClearTools`: `clear_notifications`, behind the same flag, under `work:admin`, so Windows Hello confirms every call. It [clears the older notifications on the person's request](requirements.md#requirement-the-person-clears-older-notifications-through-an-agent).
+Each tool is one use-case file in the module with its nested `Tool`, grouped by `NotificationsMcpTools`.
 
-The channel's own `ChangeTools` publishes its restore proposal through this context's port, as any other source does.
+- `NotifyPerson`, `AskPerson`, `GetAgentAnswer` and `CloseForAgent`: `notify`, `ask`, `get_answer` and `close`, behind the `notifications` flag.
+- `ListNeedsYou` and `AnswerQuestion`: `list_needs_you` and `answer_question`, behind the same flag, under `herdr:mods`, so no agent grant reaches them (local ADR 0093 §11). Each listed question names the repository it belongs to, which herdr's bell mode groups and filters by.
+- `ClearNotifications`: `clear_notifications`, behind the same flag, under `work:admin`, so Windows Hello confirms every call. It [clears the older notifications on the person's request](requirements.md#requirement-the-person-clears-older-notifications-through-an-agent).
+
+`ListChangeSets` and `ProposeRestore`, the change journal's tools, ride the same set: a restore proposal is an ask, published through `PublishNotification` as any other source's.
 
 ## Interfaces
 
 - **The notification centre:** `NotificationCentrePane` and `NotificationsSurface` in
   `Backlog.Modules.Notifications.UI`, with the waiting badge and the settings.
-- **The ports:** `INotifications`, which every context raises a notification through,
-  `INotificationAnswerHandler` and the other interfaces in
-  `Backlog.Modules.Notifications.Abstractions`.
-- **The MCP tool groups** in `Backlog.Modules.Notifications.Adapters/Mcp`, declared by
-  `NotificationsMcpTools`: `NotificationTools`, `NeedsYouTools`, `ClearTools`
-  (`clear_notifications`, under `work:admin`) and the change journal's `ChangeTools`.
+- **The use cases:** thirteen, each a `Command` or `Query` with its `Response` in
+  `Backlog.Modules.Notifications.Contracts` and its handler in the module, registered in the
+  handler pipeline: publish, close, close for a subject, acknowledge, acknowledge a reply, accept a
+  reply, answer, replay the answers, and the status, answer, list, open list and snapshot reads.
+  Every write is `[OutsideUnitOfWork]` and commits under `NotificationWriteGate`, the one gate the
+  reply exchange shares. `NotificationPublishing`, `NotificationScreen` and
+  `NotificationSnapshotReads` carry the handlers a publisher, a screen or a mirror sends, as one
+  parameter.
+- **The ports:** `INotificationAnswerHandler`, `INotificationSubjectProbe`,
+  `INotificationChangeNotice` and the other interfaces in Contracts; `ISubjectCloseSpec`, the
+  spec a close for a subject takes.
+- **The read port:** `INotificationReads` at the module's root, which the queries read through;
+  the store answers it as the aggregate it stores would.
+- **The change notice:** the notification raises `NotificationUpdated`;
+  `AnnounceNotificationChange` raises `INotificationChangeNotice.Changed` once per notification per
+  command, after the commit, marked new on a publish. A listener that throws neither fails the write
+  nor keeps the notice from the next listener.
 
 ## Structure
 
 | Project | Holds |
 | --- | --- |
-| `Backlog.Modules.Notifications.Abstractions` | The ports, which reference only the shared kernel |
-| `Backlog.Modules.Notifications` | The notification model, its services and the toasts |
+| `Backlog.Modules.Notifications.Contracts` | The published use cases, the ports and spec, which reference only the shared kernel |
+| `Backlog.Modules.Notifications` | The notification model, the handlers, the read port, the tools, the toasts and its adapters |
 | `Backlog.Modules.Notifications.UI` | The centre, the surface and the settings |
+
+Notifications takes the shape Work's Tasks pilot set
+([local ADR 0085 §6–§8](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)):
+one file per use case, `XHandler` at the module's root for a published one, and a tool's use case
+one file with its `Tool`. The written exceptions are in
+[§13](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#13-the-tests-that-hold-the-rules).
+
+```text
+Backlog.Modules.Notifications/
+├── PublishNotificationHandler.cs …  one handler per published use case
+├── NotifyPerson.cs …                the nine tools, each its use case with its Tool
+├── INotificationReads.cs            the read port, and the store's port
+├── Domain/                          the notification, NotificationUpdated, the answer rules
+├── Services/                        the write gate, the change notice, the answer delivery, startup
+├── Storage/                         the SQLite store
+├── Sync/                            the reply exchange and the pairing question
+├── FileSystem/                      the images an agent names
+├── Mcp/                             NotificationsMcpTools and the tools' shared helpers
+├── Toasts/                          the Windows toast
+└── Extensions/                      AddNotificationsModule() and its SQLite and sync registrations
+```
 
 The module holds one aggregate, a notification:
 
@@ -393,11 +428,11 @@ contract, as an open host service.
 
 | Consumer (context/module) | DDD pattern | Integration mechanism | Contract | What it relies on |
 |---|---|---|---|---|
-| [Sessions](../sessions/context.md) | OHS + Published Language (Notifications = supplier) | Publishes through the port with an answer handler; closes by subject; answers the startup probe | `Backlog.Modules.Notifications.Abstractions`; a choice that takes text on the [Answer Spec](domain.md#answer-spec) | A question at Personal Validation is answered once and handed back to its handler. |
-| [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) | OHS + Published Language (Notifications = supplier) | MCP call, publishing through the port | `Backlog.Modules.Notifications.Abstractions` | `ask` answers the id at once and never waits. |
-| [Sync](../sync/context.md) | OHS + Published Language (Notifications = supplier) | Publishes through the port with an answer handler; closes by subject | `Backlog.Modules.Notifications.Abstractions` | The pairing question is answered once and handed back to its handler. |
-| [Devbook](../devbook/context.md) | OHS + Published Language (Notifications = supplier) | Publishes through the port | `Backlog.Modules.Notifications.Abstractions` | The alert links to the chapter. |
-| [Work](../work/domain.task.md#task) | OHS + Published Language (Notifications = supplier) | Closes by subject; answers the startup probe | `Backlog.Modules.Notifications.Abstractions` | A question about a finished task is closed on every device. |
+| [Sessions](../sessions/context.md) | OHS + Published Language (Notifications = supplier) | Publishes through `PublishNotification` with an answer handler; closes by subject; answers the startup probe | `Backlog.Modules.Notifications.Contracts`; a choice that takes text on the [Answer Spec](domain.md#answer-spec) | A question at Personal Validation is answered once and handed back to its handler. |
+| [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) | OHS + Published Language (Notifications = supplier) | MCP call, the tools' use cases publishing through `PublishNotification` | `Backlog.Modules.Notifications.Contracts` | `ask` answers the id at once and never waits. |
+| [Sync](../sync/context.md) | OHS + Published Language (Notifications = supplier) | Publishes through `PublishNotification` with an answer handler; closes by subject | `Backlog.Modules.Notifications.Contracts` | The pairing question is answered once and handed back to its handler. |
+| [Devbook](../devbook/context.md) | OHS + Published Language (Notifications = supplier) | Publishes through `PublishNotification` | `Backlog.Modules.Notifications.Contracts` | The alert links to the chapter. |
+| [Work](../work/domain.task.md#task) | OHS + Published Language (Notifications = supplier) | Closes by subject; answers the startup probe | `Backlog.Modules.Notifications.Contracts` | A question about a finished task is closed on every device. |
 
 - **Sessions.** It closes by subject when a
   session is archived or deleted, a run finishes, or a pull request merges or
@@ -440,8 +475,8 @@ contract, as an open host service.
 - **MCP server, publishing.** `notify` and `ask` publish keyed by the call. A
   notification is about the calling session (`sessions` / `session` / its id) when
   the caller names one; otherwise a question is about itself (`mcp` / `ask` / the
-  key). `get_answer` and `close` work through `INotificationStatuses` and
-  `INotifications.CloseAsync`, only for notifications source `mcp` published. Its
+  key). `get_answer` and `close` work through `GetNotificationStatus` and
+  `CloseNotification`, only for notifications source `mcp` published. Its
   answer handler only takes the answer. The session polls `get_answer` for pending,
   the answer, or closed with its reason. `notify` and `ask` may name images by path, which
   [the MCP server checks](features.md#attaching-images-from-an-agent) before it publishes.
@@ -461,6 +496,7 @@ What the block depends on:
 | Dependency | Mechanism |
 | --- | --- |
 | Shared kernel, UI Components | Project references |
+| `Backlog.Infrastructure.Sqlite`, `Backlog.Infrastructure.Mcp`, Work's, Sync's and Sessions' contracts | Project references, from the module's `Storage/`, `Mcp/` and `Sync/` folders |
 
 What depends on the block:
 
@@ -468,6 +504,5 @@ What depends on the block:
 | --- | --- |
 | Shell, `Backlog.Desktop.UI` | Offers the centre |
 | `Backlog.Desktop.Composition`, `Backlog.Mobile` | Register the module |
-| `Infrastructure.Sqlite` | Stores notifications |
 | `Backlog.Modules.Sync.Adapters` | Replicates notifications and replies |
-| Devbook, Sessions, Spec Manager and MCP adapters | Raise notifications through `INotifications` |
+| Devbook, Sessions, Spec Manager and the MCP tools | Raise notifications through `PublishNotification` |

@@ -47,8 +47,8 @@ These chapters are the model decided in local
 [ADR 0099](../../arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md),
 as local [ADR 0099](../../arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md)
 changes it. 0055 is proposed and 0056 accepted, and the module `Backlog.Modules.Calendar`
-is built as both decide. `Backlog.Modules.Calendar.Abstractions` holds the layer ports,
-and `Backlog.Modules.Calendar.UI` the surface and its grid.
+is built as both decide. `Backlog.Modules.Calendar.Contracts` holds the layers the surface
+reads and the three writes it sends, and `Backlog.Modules.Calendar.UI` the surface and its grid.
 
 - **Grid:** the Calendar's own, `CalendarGrid` in `Backlog.Modules.Calendar.UI`. Built.
 - **Tasks layer:** the Calendar's own tasks port ([ADR 0099 §2](../../arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md#2-every-layer-is-a-port-the-calendar-owns)), which an adapter answers
@@ -122,15 +122,55 @@ apart from Show plans.
 
 The Calendar has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). It is a composition and owns no data; its layers are Work's and Events', and their groups answer for them.
 
+## Interfaces
+
+- **The Calendar surface:** `CalendarSurface` and `CalendarGrid` in `Backlog.Modules.Calendar.UI`,
+  which read the three layers, `ICalendarTasksLayer`, `ICalendarPlansLayer` and
+  `ICalendarEventsLayer`, and `ICalendarCapacity` and `ICalendarWindowScope`, in
+  `Backlog.Modules.Calendar.Contracts`.
+- **The writes:** `StartShelfPlan`, `MoveTaskDue` and `SetDayHours`, each a `Command` in Contracts
+  and its handler in the module, registered in the handler pipeline. Each sends the owner's
+  published command, `ImportPlanItems`, `SetTaskDue` or `SetPlannedHours`, and is
+  `[OutsideUnitOfWork]`: the owner's command commits its own write.
+- **The read ports:** `ICalendarTaskReads`, `ICalendarPlanReads` and `ICalendarEventReads` at the
+  module's root, which `GetCalendarTasks`, `GetCalendarPlans` and `GetCalendarEvents` read through;
+  `ICalendarTaskChanges` and `ICalendarPlanChanges` say when to read again. The joins in
+  `FileSystem/` answer them over Work's and Events' published use cases, or answer Off in a host
+  without the source.
+
+## Structure
+
+| Project | Holds |
+| --- | --- |
+| `Backlog.Modules.Calendar.Contracts` | The layers, the capacity and window scope ports, the three writes and the layers' records |
+| `Backlog.Modules.Calendar` | The use cases, the read and change ports, the layers and the joins |
+| `Backlog.Modules.Calendar.UI` | The surface and its grid |
+
+The Calendar takes the shape Work's Tasks pilot set
+([local ADR 0085 §6–§8](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)).
+It holds no aggregate and so no `Domain/` folder, a written exception to the domain scan
+(`Repository.FoldedModulesWithoutADomain`), and its handlers send only the owners' published
+commands.
+
+```text
+Backlog.Modules.Calendar/
+├── StartShelfPlanHandler.cs …  the three writes' handlers
+├── GetCalendarTasks.cs …       the three layer reads
+├── ICalendarTaskReads.cs …     the read and change ports
+├── Services/                   the three layers
+├── FileSystem/                 the joins over Work and Events, and the Off answers
+└── Extensions/                 AddCalendarModule() and AddCalendarAdapters()
+```
+
 ## Dependencies
 
 ### Outbound dependencies
 
 | Depends on (context/module) | DDD pattern | Integration mechanism | Contract | Why |
 |---|---|---|---|---|
-| [Work](../work/features.task.md#tasks-on-the-calendar) | Customer/Supplier | The Calendar's tasks port, answered over Work's task contract, or Off in a host without Tasks ([ADR 0099 §2](../../arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md#2-every-layer-is-a-port-the-calendar-owns)) | The `ListTasks`, `GetTask`, `SetTaskDue` and `SetPlannedHours` use cases, `ITaskStore` and `ITaskChangeSignal` in `Backlog.Modules.Work.Contracts`; local ADR 0099 §2 | The tasks with a due date in the range, their hours, and the due-date and hours writes back |
-| [Work](../work/domain.plan.md#roadmap-item) | Customer/Supplier | `ICalendarPlans` and `ICalendarCapacity` in `Backlog.Modules.Calendar.Abstractions`, answered by `RoadmapCalendarPlans` and `RoadmapCalendarCapacity` under `Calendar.Adapters/FileSystem/` over Roadmap's abstractions | Roadmap's plans, shelf and working week | The plan bars, the shelf drop, and a day's capacity |
-| [Events](../events/domain.md#knowledge-event) | Customer/Supplier | `ICalendarEvents` in `Backlog.Modules.Calendar.Abstractions`, answered by `EventsCalendarEvents` under `Calendar.Adapters/FileSystem/`, or `NoCalendarEvents` (Off) in a host without Events | `IKnowledgeEventReader` in `Backlog.Modules.Events.Abstractions` | The event bars and key dates |
+| [Work](../work/features.task.md#tasks-on-the-calendar) | Customer/Supplier | `ICalendarTaskReads` and `ICalendarTaskChanges`, answered by `TasksCalendarTasks` under `FileSystem/` over Work's task contract, with `MoveTaskDue` and `SetDayHours` sending Work's commands, or Off in a host without Tasks ([ADR 0099 §2](../../arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md#2-every-layer-is-a-port-the-calendar-owns)) | The `ListTasks`, `GetTask`, `SetTaskDue` and `SetPlannedHours` use cases, `ITaskStore` and `ITaskChangeSignal` in `Backlog.Modules.Work.Contracts`; local ADR 0099 §2 | The tasks with a due date in the range, their hours, and the due-date and hours writes back |
+| [Work](../work/domain.plan.md#roadmap-item) | Customer/Supplier | `ICalendarPlanReads`, `ICalendarPlanChanges` and `ICalendarCapacity`, answered by `RoadmapCalendarPlans` and `RoadmapCalendarCapacity` under `FileSystem/` over Work's plan contract, with `StartShelfPlan` sending `ImportPlanItems` | `GetPlan`, `ImportPlanItems`, `IPlanChangeNotice` and the plan's ports in `Backlog.Modules.Work.Contracts` | The plan bars, the shelf drop, and a day's capacity |
+| [Events](../events/domain.md#knowledge-event) | Customer/Supplier | `ICalendarEventReads`, answered by `EventsCalendarEvents` under `FileSystem/`, or `NoCalendarEvents` (Off) in a host without Events | `ListDecidedEvents` in `Backlog.Modules.Events.Contracts` | The event bars and key dates |
 | The desktop shell | Composition root | `ICalendarWindowScope`, which the shell answers from the window's view state ([ADR 0099](../../arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md)), and `ISurfaceNavigator` (local ADR 0098 §5) | The repository scope and colours; the `tasks` surface id and its `entry` key | Narrowing the Tasks layer, colouring chips and bars, and opening a task in the Tasks view |
 
 ### Inbound dependents (known)

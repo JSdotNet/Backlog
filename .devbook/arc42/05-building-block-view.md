@@ -147,7 +147,7 @@ Every container is composed from the same kinds of project. Infrastructure is or
 
 `tests/Backlog.ArchitectureTests/InfrastructureKnowsNoContextTests.cs` holds the table with no exceptions: no infrastructure project references a module or names a context, an adapters project references only its module and published surfaces, and a module references neither its adapters nor a technology until its adapters fold into it; then nothing under its `Domain/` folders uses a technology (local ADR 0085 §8), as Work's do. `ModuleBoundaryTests` keeps a module UI off another module's implementation, and `InfrastructureGraphTests` keeps the infrastructure graph acyclic.
 
-- **A technology one context alone uses has no project.** It is a folder of that context's adapters: Roslyn in `Backlog.Modules.Devbook.Adapters/Roslyn/`, Azure Maps in `Backlog.Modules.Events.Adapters/AzureMaps/`, Spec Manager in `Backlog.Modules.Work/SpecManager/`, and Blob Storage, Notification Hubs and Web PubSub in `Backlog.Modules.Sync.Api.Adapters`.
+- **A technology one context alone uses has no project.** It is a folder of that context's adapters: Roslyn in `Backlog.Modules.Devbook.Adapters/Roslyn/`, Azure Maps in `Backlog.Modules.Events/AzureMaps/`, Spec Manager in `Backlog.Modules.Work/SpecManager/`, and Blob Storage, Notification Hubs and Web PubSub in `Backlog.Modules.Sync.Api.Adapters`.
 - **Sync has two deployables**, so two adapters projects: `Backlog.Modules.Sync.Adapters`, the client on the desktop and the phone, and `Backlog.Modules.Sync.Api.Adapters`, the service's stores and channels.
 - **Devbook publishes two contracts.** `Backlog.Modules.Devbook.Contracts.UI` holds the pane, atlas and Lobes other contexts' screens embed. `Backlog.Modules.Devbook.Contracts.Database` holds the devbook database's reader: `DevbookDatabase`, `DevbookDatabaseLocation`, the row records and `IDevbookDatabaseRefresher`. The Brain's and Work's adapters read the database through it; the builder and the refresher stay in `Backlog.Modules.Devbook.Adapters`.
 - **Values a technology project carries for a context** live in the shared kernel: the GitHub settings hold each repository's devbook folders as `DevbookFolderSetting` and `DevbookSourceKind`, from `Backlog.SharedKernel.Devbook`.
@@ -267,11 +267,11 @@ graph TB
   RepoMgmt -->|"ISettledPullRequestStore\n(Repositories FileSystem/)"| FileSystem
 
   Events --> Sqlite
-  Events -->|"IEventTaskTarget (Events.Adapters)"| Work
+  Events -->|"IEventTaskTarget (Backlog.Modules.Events/FileSystem)"| Work
   Events -->|IEventBrainNotes| BrainInfra
   Inbox -->|"IInboxEventTarget (Backlog.Modules.Inbox/FileSystem)"| Events
-  Calendar -->|"ICalendarTasks, ICalendarPlans\n(Calendar.Adapters)"| Work
-  Calendar -->|"ICalendarEvents (Calendar.Adapters)"| Events
+  Calendar -->|"ICalendarTaskReads, ICalendarPlanReads\n(Backlog.Modules.Calendar/FileSystem)"| Work
+  Calendar -->|"ICalendarEventReads (Backlog.Modules.Calendar/FileSystem)"| Events
 
   Capture -->|ICaptureDelivery| CaptureInfra
   CaptureInfra --> Web
@@ -280,7 +280,7 @@ graph TB
 
   SyncWorkers --> SyncClient
   SyncClient -->|captures via IInboxIntake| Inbox
-  SyncClient -->|IKnowledgeEventReplication, IEventAttachmentRequests| Events
+  SyncClient -->|"IEventReplication (Backlog.Modules.Events/Sync)"| Events
   SyncClient -.->|push / pull| SyncAPI
   BackupWorker --> FileSystem
 
@@ -321,7 +321,7 @@ flowchart LR
   end
 
   subgraph Adapters["Each context's .Adapters/Mcp"]
-    Single["One context each\nWork's use-case tools: Tasks · Plans · Goals\nInboxTools · DevbookTools · BrainTools · EventTools\nNotificationTools, NeedsYouTools, ClearTools, ChangeTools\nSessionTools, SurfaceTools, UsageTools,\nScheduleTools, LoopTools, SessionRequestTools"]
+    Single["One context each\nWork's use-case tools: Tasks · Plans · Goals\nInboxTools · DevbookTools · BrainTools\nEvents' and Notifications' use-case tools\nSessionTools, SurfaceTools, UsageTools,\nScheduleTools, LoopTools, SessionRequestTools"]
     Composed["Two contexts each\nLinkSession.Tool (Work + Sessions)\nDecisionTools, SyncDirectionTools (Devbook + Work)"]
   end
 
@@ -350,20 +350,20 @@ Module UI projects reference technology projects directly where a pane needs one
 
 Work.UI draws the Goals view and the weekly review, and its own screens read goals and impediments in process: the Roadmap item editor, the Tasks pane's side panel and its plan rail. They read Work's tasks and pace in process too (`GoalTasks`, `StandUpPace`), and pull requests through `RepositoriesGoalPullRequests` in `Backlog.Modules.Work/Goals/FileSystem/`, beside the iteration settings store. Their SQLite stores and MCP tool groups sit beside them under `Goals/Storage/` and `Goals/Mcp/` (local ADR 0085 §8). The screens outside Work reach the goal control through the `GoalControlSlot` the shell cascades: the pull requests pane, the shared plan shelf and work links.
 
-**Events** is `Backlog.Modules.Events`, with its `.Abstractions` and `.UI` (local ADR 0101). Its stores are the `events_knowledge_events` and `events_series` tables in `backlog.db`. Its pane is a takeover behind the `events` feature, and its `HarvestTaskWorker` runs the harvest task filing after start-up and at each day turn. No other module sees it and it sees none, so three adapters carry its joins:
+**Events** is `Backlog.Modules.Events`, with its `.Contracts` and `.UI` (local ADR 0101). Its stores are the `events_knowledge_events` and `events_series` tables in `backlog.db`. Its pane is a takeover behind the `events` feature, and its `HarvestTaskWorker` sends `FileDueHarvestTasks` after start-up and at each day turn. Each use case is one file, the published ones' handlers registered in the pipeline and the queries read through `IKnowledgeEventReads` and `IEventSeriesReads` (local ADR 0085 §6, §13). No other module sees it and it sees none, so three adapters carry its joins:
 
-- `EventsTaskTarget`, in `Backlog.Modules.Events.Adapters/FileSystem/`, answers `IEventTaskTarget` over Tasks' handlers: `CountTasks`, `GetTask`, `SaveTaskFromText` and `CreateTaskIfAbsent`. It is the one place a prep or harvest task becomes entry text.
+- `EventsTaskTarget`, in `Backlog.Modules.Events/FileSystem/` (local ADR 0085 §8), answers `IEventTaskTarget` over Tasks' handlers: `CountTasks`, `GetTask`, `SaveTaskFromText` and `CreateTaskIfAbsent`. It is the one place a prep or harvest task becomes entry text.
 - `EventsBrainNotes`, in `Backlog.Modules.Brain.Adapters`, answers `IEventBrainNotes`: whether a note is at the path an event links, and its title. It writes nothing to the Brain.
-- `InboxEventTarget`, in `Backlog.Modules.Inbox/FileSystem/`, answers the Inbox's `IInboxEventTarget` over `IKnowledgeEvents`, so an item routed To Event becomes a Spotted event.
+- `InboxEventTarget`, in `Backlog.Modules.Inbox/FileSystem/`, answers the Inbox's `IInboxEventTarget` by sending Events' published `SpotKnowledgeEvent`, so an item routed To Event becomes a Spotted event.
 
-The Sync Client's `KnowledgeEventSyncWorker` replicates the events through `IKnowledgeEventReplication`. `TaskFeedMerge` hands the phone's attachment requests to `IEventAttachmentRequests`.
+The Sync Client's `KnowledgeEventSyncWorker` replicates the events through Sync's `IEventReplication`, which `EventReplication` in `Backlog.Modules.Events/Sync/` answers over `IKnowledgeEventReplication`. `TaskFeedMerge` hands the phone's attachment requests to the same port, which sends the module's `ApplyAttachmentRequest`.
 
-**Calendar** is `Backlog.Modules.Calendar`, with its `.Abstractions` and `.UI` (local ADR 0099). It owns no data: its services are the read policies of the Tasks, Plans and Events layers, one per window. Its `.UI` draws the calendar grid itself, `CalendarGrid`, and Work.UI registers nothing for it (local ADR 0099). Its own `Backlog.Modules.Calendar.Adapters`, under `FileSystem/`, answers its ports (local ADR 0085 §8):
+**Calendar** is `Backlog.Modules.Calendar`, with its `.Contracts` and `.UI` (local ADR 0099). It owns no data: its services are the read policies of the Tasks, Plans and Events layers, one per window, which read through `GetCalendarTasks`, `GetCalendarPlans` and `GetCalendarEvents` and write through `MoveTaskDue`, `SetDayHours` and `StartShelfPlan` (local ADR 0085 §6). Its `.UI` draws the calendar grid itself, `CalendarGrid`, and Work.UI registers nothing for it (local ADR 0099). Its joins, folded into the module under `FileSystem/`, answer its read and change ports (local ADR 0085 §8):
 
-- `TasksCalendarTasks` answers `ICalendarTasks` over Tasks' `ListTasks`, `GetTask`, `SetTaskDue` and `SetPlannedHours` handlers, `ITaskStore` and `ITaskChangeSignal`. In a host with no Tasks module, `NoCalendarTasks` answers it, and the Calendar draws plans and events alone.
+- `TasksCalendarTasks` answers `ICalendarTaskReads` and `ICalendarTaskChanges` over Tasks' `ListTasks` handler, `ITaskStore` and `ITaskChangeSignal`; `MoveTaskDue` and `SetDayHours` send Tasks' `SetTaskDue` and `SetPlannedHours`. In a host with no Tasks module, `NoCalendarTasks` answers it, and the Calendar draws plans and events alone.
 
-- `RoadmapCalendarPlans` and `RoadmapCalendarCapacity` answer `ICalendarPlans` and `ICalendarCapacity` over Work's plan ports. They are the Calendar's adapters: their other end is the Calendar, not Work.
-- `EventsCalendarEvents` answers `ICalendarEvents` over Events' `IKnowledgeEventReader`. With the `events` area off it reads nothing, and the Calendar offers no events.
+- `RoadmapCalendarPlans` and `RoadmapCalendarCapacity` answer `ICalendarPlanReads`, `ICalendarPlanChanges` and `ICalendarCapacity` over Work's plan ports; `StartShelfPlan` sends Work's `ImportPlanItems`. They are the Calendar's adapters: their other end is the Calendar, not Work.
+- `EventsCalendarEvents` answers `ICalendarEventReads` over Events' published `ListDecidedEvents`. With the `events` area off it reads nothing, and the Calendar offers no events.
 
 **Devbook database** is two projects: the C# builder and its refresher, under `Backlog.Modules.Devbook.Adapters/Sqlite/`, which index a repository's devbook folders, and the read-only reader over the result, `DevbookDatabase` in `Backlog.Modules.Devbook.Contracts.Database`. The builder indexes:
 
@@ -572,7 +572,7 @@ A module never references another module, so each subject context reaches the No
 | Sync | `Backlog.Modules.Sync.Adapters` | the answer to the pairing question, and the code's expiry |
 
 - **Answer handlers.** Sessions registers `SessionValidationAnswers`, which records the decision on the run file; Sync registers `PairingAnswers`.
-- **The owner's screens.** The notification centre and the Settings › Notifications test page read and answer through `INotificationCentre`. `AnswerAsync` passes an answer to `INotificationReplies.AcceptReplyAsync` as a reply from this device, and `Changed` drives the test page. The centre draws the picked notification as the component library's `NotificationCard`, its Markdown body through `MarkdownView` and Mermaid through `DiagramView`. Windows app notifications are raised through the Windows App SDK.
+- **The owner's screens.** The notification centre and the Settings › Notifications test page read and answer through `NotificationScreen`: `ListNotifications`, `AnswerNotification`, which accepts an answer as a reply from this device, `AcknowledgeNotification`, and `INotificationChangeNotice`, whose `Changed` drives the test page. The centre draws the picked notification as the component library's `NotificationCard`, its Markdown body through `MarkdownView` and Mermaid through `DiagramView`. Windows app notifications are raised through the Windows App SDK.
 
 #### Brain, Inbox, Insights and Dev PC adapters
 
