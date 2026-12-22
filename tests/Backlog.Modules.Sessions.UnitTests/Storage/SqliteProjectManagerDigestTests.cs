@@ -64,6 +64,22 @@ public sealed class SqliteProjectManagerDigestTests : IDisposable
         Assert.Equal([yesterday], await DayAsync("JSdotNet/Backlog", Today.AddDays(-1)));
     }
 
+    /// <summary>A row recorded under one spelling of the repository is read back under any other,
+    /// as the project manager's grant matches the repository (local ADR 0094 §16), and keeps the
+    /// spelling it was written in.</summary>
+    [Fact]
+    public async Task A_repository_written_in_one_case_is_read_back_in_any_other()
+    {
+        var lower = Entry("jsdotnet/backlog", ProjectManagerDigestKind.Answer, Noon, "Which folder?", "plugins/", null);
+        var upper = Entry("JSDOTNET/BACKLOG", ProjectManagerDigestKind.Steer, Noon.AddMinutes(1), "session-1", "Keep going.", null);
+
+        foreach (var entry in new[] { lower, upper }) await Store().AppendAsync(entry, Ct);
+
+        Assert.Equal([lower, upper], await DayAsync("JSdotNet/Backlog", Today));
+        Assert.Equal([lower, upper], await DayAsync("  JSDOTNET/backlog ", Today));
+        Assert.Empty(await DayAsync("JSdotNet/Backlog2", Today));
+    }
+
     /// <summary>Every kind the tick records comes back as written; a verdict keeps its pull
     /// request, head commit and merge order.</summary>
     [Fact]

@@ -536,16 +536,17 @@ rating: hold
 type: package
 version: "18.1.2"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md"]
+related: [".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/guidelines/0001-platform-and-build.md"]
 alternatives: ["Markdig", "hand-written meta-block parser"]
 ```
 
-A YAML serializer that no project references.
+A YAML serializer that no project references, pinned only past an advisory.
 
 - **Used for** — nothing directly. It reaches the build transitively through the
-  Aspire AppHost and the Aspire end-to-end tests. `Directory.Packages.props` pins
-  it at 18.1.2, above the 18.1.0 Aspire asks for, which carries a high-severity
-  advisory (GHSA-r5w3-c3gf-w53h); drop the pin once Aspire depends on a patched one.
+  Aspire AppHost and its end-to-end tests. `Directory.Packages.props` pins it at
+  18.1.2 as an advisory pin: the 18.1.0 that Aspire.Hosting brings carries
+  GHSA-r5w3-c3gf-w53h, and transitive pinning lifts it. Drop the pin once
+  Aspire.Hosting asks for a patched version itself.
 - **Why `hold`** — it was the frontmatter serializer for the markdown task store
   that `.devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md`
   retired, which names its round-trip repair pass as a reason. Kept because the
