@@ -1,6 +1,6 @@
 using System.Security.Claims;
 
-using Backlog.Desktop.UI.Mcp;
+using Backlog.Channel.Mcp;
 using Backlog.Infrastructure.Mcp;
 using Backlog.SharedKernel.Mcp;
 

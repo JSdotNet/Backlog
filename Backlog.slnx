@@ -6,6 +6,7 @@
   </Configurations>
   <Folder Name="/src/" />
   <Folder Name="/src/App/">
+    <Project Path="src/App/Backlog.Channel.Mcp/Backlog.Channel.Mcp.csproj" />
     <Project Path="src/App/Backlog.Desktop.Composition/Backlog.Desktop.Composition.csproj" />
     <Project Path="src/App/Backlog.Desktop.UI/Backlog.Desktop.UI.csproj" />
     <Project Path="src/App/Backlog.Desktop/Backlog.Desktop.csproj" />

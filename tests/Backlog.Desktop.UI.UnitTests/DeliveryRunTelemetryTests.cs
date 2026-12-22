@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Backlog.Desktop.UI.Mcp;
+using Backlog.Channel.Mcp;
 using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.DeliveryRuns;
 using Backlog.Modules.Sessions.Extensions;

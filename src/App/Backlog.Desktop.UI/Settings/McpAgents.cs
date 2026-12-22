@@ -114,19 +114,11 @@ public static class McpAgents
     /// <summary>The scopes drawn in the alert tone on a row: the ones that reach furthest.</summary>
     public static IReadOnlyList<string> Highlighted { get; } = [McpScopes.AgentsGrant, McpScopes.WorkAdmin];
 
-    /// <summary>The role that matches no preset, and the one a changed switch turns any role into.</summary>
-    public const string Custom = "Custom";
+    /// <summary><see cref="McpAgentRoles.Custom"/>.</summary>
+    public const string Custom = McpAgentRoles.Custom;
 
-    /// <summary>The roles the Add agent form offers, each with the scopes it fills in, Custom last.
-    /// Every preset holds only <see cref="McpScopes.Grantable"/> scopes that are not locked.</summary>
-    public static IReadOnlyList<McpAgentRole> Roles { get; } =
-    [
-        new("Coding agent", [McpScopes.WorkRead, McpScopes.WorkWrite, McpScopes.DevbookRead, McpScopes.DevbookWrite, McpScopes.NotifyAsk, McpScopes.UiOpen]),
-        new("Delivery flow", [McpScopes.WorkRead, McpScopes.WorkWrite, McpScopes.RunsWrite, McpScopes.DevbookRead, McpScopes.NotifyAsk]),
-        new("Read-only + capture", [McpScopes.WorkRead, McpScopes.DevbookRead, McpScopes.InboxCapture]),
-        new("Manager", [McpScopes.SessionsDispatch, McpScopes.WorkRead, McpScopes.WorkWrite]),
-        new(Custom, []),
-    ];
+    /// <summary>The roles the Add agent form offers: <see cref="McpAgentRoles.All"/>.</summary>
+    public static IReadOnlyList<McpAgentRole> Roles => McpAgentRoles.All;
 
     /// <summary>The scopes a grant may be written with: <paramref name="scopes"/> in the switches'
     /// order, less any the store would refuse — a name a hand-written grant carries that no
@@ -160,10 +152,8 @@ public static class McpAgents
         return Roles.FirstOrDefault(role => role.Name != Custom && held.SetEquals(role.Scopes))?.Name ?? Custom;
     }
 
-    /// <summary>The preset scopes of <paramref name="role"/>, or null for Custom or a name no
-    /// role has: those keep the switches as they are.</summary>
-    public static IReadOnlyList<string>? PresetOf(string? role) =>
-        Roles.FirstOrDefault(candidate => candidate.Name == role && candidate.Name != Custom)?.Scopes;
+    /// <inheritdoc cref="McpAgentRoles.PresetOf"/>
+    public static IReadOnlyList<string>? PresetOf(string? role) => McpAgentRoles.PresetOf(role);
 
     /// <summary>Where a grant came from, as its row says it.</summary>
     public static string? Source(McpGrant grant) => grant.CreatedBy switch
@@ -320,6 +310,3 @@ public sealed record McpAgentListed(McpGrant Grant, McpGrant? Granter)
     /// <summary>Whether it is drawn as delegated — indented, Revoke only.</summary>
     public bool Delegated => Grant.IsDelegated;
 }
-
-/// <summary>A role the Add agent form offers, and the scopes it fills the switches with.</summary>
-public sealed record McpAgentRole(string Name, IReadOnlyList<string> Scopes);

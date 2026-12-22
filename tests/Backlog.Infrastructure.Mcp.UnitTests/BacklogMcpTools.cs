@@ -6,7 +6,7 @@ namespace Backlog.Infrastructure.Mcp.UnitTests;
 
 /// <summary>
 /// Every module's tool set, composed the way the channel composes them
-/// (<c>Backlog.Desktop.UI.Mcp.BacklogMcpTools</c>), with the group of each module named as the
+/// (<c>Backlog.Channel.Mcp.BacklogMcpTools</c>), with the group of each module named as the
 /// tests here read it. The channel's own composition is held to the same names by
 /// <c>McpToolNameSetTests</c> in <c>Backlog.HostComposition.UnitTests</c>.
 /// </summary>

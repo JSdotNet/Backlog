@@ -29,33 +29,6 @@
           "Microsoft.JSInterop": "11.0.1"
         }
       },
-      "Microsoft.IdentityModel.JsonWebTokens": {
-        "type": "Direct",
-        "requested": "[8.25.0, )",
-        "resolved": "8.25.0",
-        "contentHash": "++8ZR14h98rpr1RLQ2tInp5WQ3l5jYr8FKm2qsl9V4Mjmgsd0oqazo42gWZg280xaXdTkMGBfHNWND14fp/yjg==",
-        "dependencies": {
-          "Microsoft.IdentityModel.Tokens": "8.25.0"
-        }
-      },
-      "ModelContextProtocol": {
-        "type": "Direct",
-        "requested": "[2.5.0, )",
-        "resolved": "2.5.0",
-        "contentHash": "hydlspxh+1M1DcSS0Ayag6XP2/91zi9dHvhlahilul0U1tRIsDGVHQeTappiY8+c+ICPBWha8k85nwCbKwGH7Q==",
-        "dependencies": {
-          "ModelContextProtocol.Core": "[2.5.0]"
-        }
-      },
-      "Microsoft.AspNetCore.Authorization": {
-        "type": "Transitive",
-        "resolved": "11.0.1",
-        "contentHash": "b9Le6L5dXQA1VFsB6U0y3fs1LSpDbsJsK5wpOdm3i5g/pNOLZ5BfSXISs7Ax9pG/OJfyxvmvjRQNiU6lJBMVkg==",
-        "dependencies": {
-          "Microsoft.AspNetCore.Metadata": "11.0.1",
-          "Microsoft.Extensions.Diagnostics": "11.0.1"
-        }
-      },
       "Microsoft.AspNetCore.Components": {
         "type": "Transitive",
         "resolved": "11.0.1",
@@ -239,28 +212,6 @@
         "dependencies": {
           "Microsoft.Extensions.Compliance.Abstractions": "11.1.0",
           "Microsoft.Extensions.ObjectPool": "11.0.1"
-        }
-      },
-      "Microsoft.IdentityModel.Abstractions": {
-        "type": "Transitive",
-        "resolved": "8.25.0",
-        "contentHash": "Su5wiPvKLl+KdDKA1X7+Wz7LvFGA+h2c9xoJ1MmeHZ7VET81gn1eTSfgHDYz2FuAMJAAmd03/Nr+Xo//x9oWYw=="
-      },
-      "Microsoft.IdentityModel.Logging": {
-        "type": "Transitive",
-        "resolved": "8.25.0",
-        "contentHash": "0mvUTes3Ep4GJJV1lEd/IMn8Ymd55YHI4F6KtF9dOYEDVuj8csCoF2PioiiiX8Ng6PFcL9iH1hXBE1C9zVaLhA==",
-        "dependencies": {
-          "Microsoft.IdentityModel.Abstractions": "8.25.0"
-        }
-      },
-      "Microsoft.IdentityModel.Tokens": {
-        "type": "Transitive",
-        "resolved": "8.25.0",
-        "contentHash": "mW6KmgkJlnD6TpHeRzaevgHdpCMsHAqA3/u6E7f/LBMvuzwDzxfvVpp/M0UOZxcF0ozL/6ZuzeMvngqCi9Bdxg==",
-        "dependencies": {
-          "Microsoft.Bcl.Cryptography": "10.0.2",
-          "Microsoft.IdentityModel.Logging": "8.25.0"
         }
       },
       "Microsoft.JSInterop": {
@@ -529,22 +480,6 @@
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
-      "backlog.modules.factory": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
-          "Backlog.Infrastructure.Mcp": "[1.0.0, )",
-          "Backlog.Modules.Factory.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Notifications.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Repositories.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Sessions.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Sync.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Work.Contracts": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )"
-        }
-      },
       "backlog.modules.factory.contracts": {
         "type": "Project",
         "dependencies": {
@@ -561,21 +496,6 @@
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
-        }
-      },
-      "backlog.modules.inbox": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
-          "Backlog.Infrastructure.Mcp": "[1.0.0, )",
-          "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
-          "Backlog.Modules.Events.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Inbox.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Sync.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Work.Contracts": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )"
         }
       },
       "backlog.modules.inbox.contracts": {
@@ -619,20 +539,6 @@
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
-      "backlog.modules.notifications": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Infrastructure.Mcp": "[1.0.0, )",
-          "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
-          "Backlog.Modules.Notifications.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Sessions.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Sync.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Work.Contracts": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )"
-        }
-      },
       "backlog.modules.notifications.contracts": {
         "type": "Project",
         "dependencies": {
@@ -651,41 +557,9 @@
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
-      "backlog.modules.repositories": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
-          "Backlog.Infrastructure.GitHub": "[1.0.0, )",
-          "Backlog.Infrastructure.Mcp": "[1.0.0, )",
-          "Backlog.Modules.Repositories.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Sync.Contracts": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )"
-        }
-      },
       "backlog.modules.repositories.contracts": {
         "type": "Project",
         "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )"
-        }
-      },
-      "backlog.modules.sessions": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Infrastructure.Claude": "[1.0.0, )",
-          "Backlog.Infrastructure.Copilot": "[1.0.0, )",
-          "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
-          "Backlog.Infrastructure.GitHub": "[1.0.0, )",
-          "Backlog.Infrastructure.Mcp": "[1.0.0, )",
-          "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
-          "Backlog.Modules.Devbook.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Notifications.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Sessions.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Sync.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Work.Contracts": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )"
@@ -742,28 +616,6 @@
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )",
           "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
-        }
-      },
-      "backlog.modules.work": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
-          "Backlog.Infrastructure.GitHub": "[1.0.0, )",
-          "Backlog.Infrastructure.Mcp": "[1.0.0, )",
-          "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
-          "Backlog.Modules.Devbook.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Notifications.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Repositories.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Sessions.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Sync.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Work.Contracts": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )",
-          "Microsoft.Extensions.Http": "[11.0.1, )",
-          "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
-          "Polly.Core": "[8.9.1, )",
-          "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
         }
       },
       "backlog.modules.work.contracts": {
@@ -830,11 +682,15 @@
           "Microsoft.Extensions.Validation": "11.0.0"
         }
       },
-      "Microsoft.Bcl.Cryptography": {
+      "Microsoft.AspNetCore.Authorization": {
         "type": "CentralTransitive",
-        "requested": "[10.0.16, )",
-        "resolved": "10.0.16",
-        "contentHash": "RwBTKBhOWE9vu8iX9RQPoEooRSaBwGdQMK+fRRjzan21cmjstnitC5d31xmxzdtXnpxXSFVhw1GZFOIo7NTHkA=="
+        "requested": "[11.0.1, )",
+        "resolved": "11.0.1",
+        "contentHash": "b9Le6L5dXQA1VFsB6U0y3fs1LSpDbsJsK5wpOdm3i5g/pNOLZ5BfSXISs7Ax9pG/OJfyxvmvjRQNiU6lJBMVkg==",
+        "dependencies": {
+          "Microsoft.AspNetCore.Metadata": "11.0.1",
+          "Microsoft.Extensions.Diagnostics": "11.0.1"
+        }
       },
       "Microsoft.CodeAnalysis.CSharp": {
         "type": "CentralTransitive",

@@ -228,7 +228,7 @@ public sealed class ChangeToolsTests
     {
         var entry = new ChangeSetEntry(AgentRun with { Label = "transition on " + new string('x', 120) }, 12);
 
-        var title = RestoreProposals.Title(entry);
+        var title = RestoreProposalText.Title(entry);
 
         Assert.True(title.Length <= 80, title);
         Assert.StartsWith($"Restore 12 changes made by {Grant} (transition on x", title, StringComparison.Ordinal);
@@ -240,7 +240,7 @@ public sealed class ChangeToolsTests
     {
         var entry = new ChangeSetEntry(AgentRun with { Caller = new string('g', 120) }, 2);
 
-        var title = RestoreProposals.Title(entry);
+        var title = RestoreProposalText.Title(entry);
 
         Assert.True(title.Length <= 80, title);
         Assert.EndsWith("…?", title, StringComparison.Ordinal);
@@ -251,7 +251,7 @@ public sealed class ChangeToolsTests
     {
         var entry = new ChangeSetEntry(new ChangeSet(Guid.NewGuid(), ChangeActor.Sync, null, AgentRun.StartedAt), 4);
 
-        Assert.Equal("Restore 4 changes made by sync?", RestoreProposals.Title(entry));
+        Assert.Equal("Restore 4 changes made by sync?", RestoreProposalText.Title(entry));
     }
 
     [Theory]
