@@ -1,5 +1,5 @@
 using Backlog.Modules.Sessions.Contracts;
-using Backlog.Modules.Sessions.Adapters.Sync;
+using Backlog.Modules.Sessions.Sync;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Contracts.Services;
 

@@ -3,13 +3,17 @@
   <ItemGroup>
     <PackageReference Include="bunit" />
     <!-- FakeTimeProvider: the pane's detail and the economics page measure ages and
-         spend windows from "now"; these tests pin it. -->
+         spend windows from "now", and the record keeper stamps when it last saw a session;
+         these tests pin it rather than wait for it. -->
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <!-- The proof kit (local ADR 0079 §4): each Sessions rule's [ProofFact] (Rules/) runs with the
+         rule on and knocked out, and the coverage gates fail a rule without one. -->
+    <PackageReference Include="JSdotNet.Domain.Testing" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Sessions publishes the session port, the DTOs behind it, the stale
-         threshold and the grouping under its abstractions' namespace, which almost
+         threshold and the grouping under its contracts' namespace, which almost
          every file here speaks. -->
     <Using Include="Backlog.Modules.Sessions.Contracts" />
     <!-- The app-wide ports and the settings-section contract the module's two
@@ -22,22 +26,22 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.UI\Backlog.Modules.Sessions.UI.csproj" />
-    <!-- The module's rules — the validation question, the question relay, the session
-         alerts and the capacity reading — which these tests cover directly. -->
+    <!-- The module: its rules, its readers and stores, and its tools (local ADR 0085 §8). -->
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions\Backlog.Modules.Sessions.csproj" />
-    <!-- The Sessions adapters, for the tests that render the pane over a real
-         delivery-run file and build the run diagram from one; the adapters' own
-         tests are Backlog.Modules.Sessions.Adapters.UnitTests. -->
-    <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <ProjectReference Include="..\..\src\Core\Backlog.UI.Components\Backlog.UI.Components.csproj" />
-    <!-- The proof kit (local ADR 0079 §4): each Sessions rule's [ProofFact] (Rules/) runs with the
-         rule on and knocked out, and the coverage gates fail a rule without one. -->
-    <PackageReference Include="JSdotNet.Domain.Testing" />
+    <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
+    <!-- Session replication contributes keyed sources to the same composites, so the
+         composite tests compose both registrations the way the hosts do. -->
+    <ProjectReference Include="..\..\src\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
+    <!-- The owner's own publish rule, so a validation question's draft is proved publishable
+         rather than only recorded. -->
+    <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications\Backlog.Modules.Notifications.csproj" />
   </ItemGroup>
 
   <!-- The pane-header shape the Sessions pane shares with the shell panes in
-       Backlog.Desktop.UI.UnitTests, and the price store the Settings badges there use too. -->
+       Backlog.Desktop.UI.UnitTests, the price store the Settings badges there use too,
+       and the doubles the context tool test projects share. -->
   <ItemGroup>
     <Compile Include="..\Shared\PaneHeaderAssertions.cs" Link="Shared\PaneHeaderAssertions.cs" />
     <!-- The race-safe gestures for a pane still landing renders when the test acts. -->
@@ -50,8 +54,16 @@
     <Compile Include="..\Shared\TestDoubles\InMemorySessionRequestStore.cs" Link="Shared\TestDoubles\InMemorySessionRequestStore.cs" />
     <Compile Include="..\Shared\TestDoubles\InMemoryAgentLimitStore.cs" Link="Shared\TestDoubles\InMemoryAgentLimitStore.cs" />
     <Compile Include="..\Shared\TestDoubles\StubSessionSource.cs" Link="Shared\TestDoubles\StubSessionSource.cs" />
+    <Compile Include="..\Shared\TestDoubles\StubDeviceIdentity.cs" Link="Shared\TestDoubles\StubDeviceIdentity.cs" />
     <!-- What the question relay and the session alerts publish, recorded. -->
     <Compile Include="..\Shared\TestDoubles\RecordingNotifications.cs" Link="Shared\TestDoubles\RecordingNotifications.cs" />
+    <Compile Include="..\Shared\PathSpellings.cs" Link="Shared\PathSpellings.cs" />
+    <!-- The unreadable-folder tests deny themselves a listing, and must on an elevated runner too. -->
+    <Compile Include="..\Shared\ListingDenial.cs" Link="Shared\ListingDenial.cs" />
+    <Compile Include="..\Shared\SessionReplicationDoubles.cs" Link="Shared\SessionReplicationDoubles.cs" />
+    <Compile Include="..\Shared\StubFeatureSettings.cs" Link="Shared\StubFeatureSettings.cs" />
+    <Compile Include="..\Shared\Mcp\FakeRepositoryDirectory.cs" Link="Shared\Mcp\FakeRepositoryDirectory.cs" />
+    <Compile Include="..\Shared\Mcp\FakeSessions.cs" Link="Shared\Mcp\FakeSessions.cs" />
   </ItemGroup>
 
   <!-- bUnit's default wait for this process, set before any test runs; the file
@@ -63,8 +75,10 @@
     <Compile Include="..\Shared\BunitWaitTimeout.cs" Link="Shared\BunitWaitTimeout.cs" />
   </ItemGroup>
 
-  <!-- Recorded delivery run files, so DeliveryRunStagesTests draws a run read through the
-       product's own reader — with the cumulative quality facts and without them. -->
+  <!-- Recorded delivery run files, trimmed copies of real ones: DeliveryRunStagesTests draws a
+       run read through the product's own reader — with the cumulative quality facts and
+       without them — and the stage resolution is tested over them. Shared from
+       tests/Fixtures beside the telemetry recordings. -->
   <ItemGroup>
     <None Include="..\Fixtures\delivery-runs\*" Link="Fixtures\delivery-runs\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>

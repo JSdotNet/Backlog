@@ -11,7 +11,7 @@
     <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events\Backlog.Modules.Events.csproj" />
     <!-- SessionReplication: the Sessions answer the session exchange lists what it pushes from
          and keeps what it pulls in, composed over the shared session doubles. -->
-    <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions\Backlog.Modules.Sessions.csproj" />
     <!-- NotificationReplication and PairingNotices: the Notifications answers the notification
          exchange reads the owner's notifications through and the pairings ask and close through,
          composed over the scripted owner doubles and the recording notifications. -->

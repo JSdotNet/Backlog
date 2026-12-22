@@ -10,8 +10,8 @@ namespace Backlog.ArchitectureTests;
 /// the shell, the other module screens and their composition, so a change to
 /// Sessions rebuilt and reran the whole of that suite. The files that test only
 /// <c>Backlog.Modules.Sessions.Contracts</c> and <c>Backlog.Modules.Sessions.UI</c>
-/// (with the rules in <c>Backlog.Modules.Sessions</c> and the readers in
-/// <c>Backlog.Modules.Sessions.Adapters</c> behind the pane) live in
+/// (with the rules and the readers in <c>Backlog.Modules.Sessions</c>, its adapters folded
+/// in by local ADR 0085 §8, behind the pane) live in
 /// a test project of their own now. The Sessions tests that need the desktop shell,
 /// its MCP endpoints, the Dashboard or Devbook stay where they were.</para>
 /// </summary>
@@ -131,7 +131,7 @@ public class SessionsModuleTestPlacementTests
         }
 
         var referenced = Repository.ReferencedProjectNames(project);
-        foreach (var covered in new[] { "Backlog.Modules.Sessions", "Backlog.Modules.Sessions.Contracts", "Backlog.Modules.Sessions.UI", "Backlog.Modules.Sessions.Adapters" })
+        foreach (var covered in new[] { "Backlog.Modules.Sessions", "Backlog.Modules.Sessions.Contracts", "Backlog.Modules.Sessions.UI" })
         {
             Assert.Contains(covered, referenced, StringComparer.OrdinalIgnoreCase);
         }

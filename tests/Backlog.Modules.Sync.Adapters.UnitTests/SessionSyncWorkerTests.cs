@@ -1,7 +1,7 @@
 using System.Net;
 
 using Backlog.Modules.Sessions.Contracts;
-using Backlog.Modules.Sessions.Adapters.Sync;
+using Backlog.Modules.Sessions.Sync;
 using Backlog.Modules.Sync.Adapters.Sessions;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.SharedKernel.Changes;

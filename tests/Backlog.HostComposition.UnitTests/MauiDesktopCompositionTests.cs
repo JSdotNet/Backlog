@@ -16,7 +16,7 @@ using Backlog.Modules.Inbox.FileSystem;
 using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Insights.Abstractions.Services;
 using Backlog.Modules.Insights.Adapters.FileSystem;
-using Backlog.Modules.Sessions.Adapters.GitHub;
+using Backlog.Modules.Sessions.GitHub;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Contracts.Tasks.Services;

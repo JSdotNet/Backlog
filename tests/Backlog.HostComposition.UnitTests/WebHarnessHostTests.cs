@@ -318,13 +318,13 @@ public class WebHarnessHostTests
 
     /// <summary>
     /// Every port the Sessions adapters answer is resolvable, and answered from
-    /// <c>Backlog.Modules.Sessions.Adapters</c> rather than from the module's screen
+    /// <c>Backlog.Modules.Sessions</c>, where its adapters folded (local ADR 0085 §8), rather than from the module's screen
     /// project.
     /// </summary>
     [Fact]
     public void The_desktop_harness_composes_the_sessions_adapters_from_their_adapters_project()
     {
-        const string adapter = "Backlog.Modules.Sessions.Adapters";
+        const string adapter = "Backlog.Modules.Sessions";
 
         using var harness = new Harness<DesktopHarness::Program>();
 
@@ -411,9 +411,9 @@ public class WebHarnessHostTests
     {
         using var harness = new Harness<DesktopHarness::Program>();
 
-        var watch = harness.Services.GetRequiredService<Backlog.Modules.Sessions.Adapters.RunSubjectWatch>();
+        var watch = harness.Services.GetRequiredService<Backlog.Modules.Sessions.DeliveryRuns.RunSubjectWatch>();
 
-        Assert.Same(watch, harness.Services.GetRequiredService<Backlog.Modules.Sessions.Adapters.RunSubjectWatch>());
+        Assert.Same(watch, harness.Services.GetRequiredService<Backlog.Modules.Sessions.DeliveryRuns.RunSubjectWatch>());
     }
 
     /// <summary>

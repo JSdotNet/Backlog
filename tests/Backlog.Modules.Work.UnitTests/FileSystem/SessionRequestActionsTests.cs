@@ -1,5 +1,5 @@
 using Backlog.Modules.Work.FileSystem;
-using Backlog.Modules.Sessions.Adapters.Sqlite;
+using Backlog.Modules.Sessions.Storage;
 using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks.Services;

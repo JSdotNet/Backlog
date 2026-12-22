@@ -99,7 +99,6 @@
   </Folder>
   <Folder Name="/src/Modules/Sessions/">
     <Project Path="src/Modules/Sessions/Backlog.Modules.Sessions.Contracts/Backlog.Modules.Sessions.Contracts.csproj" />
-    <Project Path="src/Modules/Sessions/Backlog.Modules.Sessions.Adapters/Backlog.Modules.Sessions.Adapters.csproj" />
     <Project Path="src/Modules/Sessions/Backlog.Modules.Sessions.UI/Backlog.Modules.Sessions.UI.csproj" />
     <Project Path="src/Modules/Sessions/Backlog.Modules.Sessions/Backlog.Modules.Sessions.csproj" />
   </Folder>
@@ -148,7 +147,6 @@
     <Project Path="tests/Backlog.Modules.Inbox.UnitTests/Backlog.Modules.Inbox.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Notifications.UnitTests/Backlog.Modules.Notifications.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Repositories.UnitTests/Backlog.Modules.Repositories.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Modules.Sessions.Adapters.UnitTests/Backlog.Modules.Sessions.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Factory.Adapters.UnitTests/Backlog.Modules.Factory.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Sessions.UnitTests/Backlog.Modules.Sessions.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Sync.Api.Adapters.UnitTests/Backlog.Modules.Sync.Api.Adapters.UnitTests.csproj" />

@@ -7,7 +7,7 @@ using Backlog.Modules.Work.Goals.Mcp;
 using Backlog.Modules.Inbox.Mcp;
 using Backlog.Modules.Notifications.Mcp;
 using Backlog.Modules.Repositories.Mcp;
-using Backlog.Modules.Sessions.Adapters.Mcp;
+using Backlog.Modules.Sessions.Mcp;
 using Backlog.Modules.Work.Mcp;
 using Backlog.Modules.Work.Plans.Mcp;
 using Backlog.Modules.Work.Tasks.Mcp;

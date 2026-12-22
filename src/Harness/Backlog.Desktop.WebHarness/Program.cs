@@ -22,7 +22,7 @@ using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Sessions.Contracts;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Sessions.Adapters.GitHub;
+using Backlog.Modules.Sessions.GitHub;
 using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Modules.DevPc.Adapters;
 using Backlog.Modules.Work.SpecManager;
@@ -341,7 +341,7 @@ _ = app.Services.GetRequiredService<Backlog.Modules.Sessions.QuestionRelayEscala
 app.Services.GetRequiredService<Backlog.Modules.Sessions.SessionAlertPublisher>().Start();
 
 // And the run subject watch, as the desktop head starts it.
-_ = app.Services.GetRequiredService<Backlog.Modules.Sessions.Adapters.RunSubjectWatch>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Sessions.DeliveryRuns.RunSubjectWatch>();
 
 // And the ship flow's watch (local ADR 0094 §2), as the desktop head starts it.
 _ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.ShipWatchTimer>();

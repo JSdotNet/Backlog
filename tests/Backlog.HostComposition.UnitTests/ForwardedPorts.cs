@@ -56,10 +56,10 @@ internal static class ForwardedPorts
         // The session exchange lists and keeps through the Sessions answer, and the pane's
         // republish goes over Sync's trigger, which the loop answers (local ADR 0085 §11).
         Assert.Equal(
-            "Backlog.Modules.Sessions.Adapters",
+            "Backlog.Modules.Sessions",
             services.GetRequiredService<ISessionReplication>().GetType().Assembly.GetName().Name);
         Assert.Equal(
-            "Backlog.Modules.Sessions.Adapters",
+            "Backlog.Modules.Sessions",
             services.GetRequiredService<Backlog.Modules.Sessions.Contracts.ISessionRecordPublisher>().GetType().Assembly.GetName().Name);
         Assert.Equal(
             "Backlog.Modules.Sync.Adapters",
