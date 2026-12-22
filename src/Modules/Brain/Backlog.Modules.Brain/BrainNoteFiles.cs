@@ -12,7 +12,10 @@ namespace Backlog.Modules.Brain;
 /// another command's unit of work — To Brain, a harvested Talk note — the write waits until that
 /// unit of work commits, runs in the order it was asked, and is tried again
 /// (<see cref="UnitOfWork.AfterCommitAsync"/>); the use case answers what it planned, so only a
-/// write that can be planned is sent that way.
+/// write that can be planned is sent that way. A refusal the plan can see — no title, no Brain, no
+/// such area, a folder that cannot be made — is said now; a write that still fails after the commit
+/// is logged, and the command that asked has already been answered. A name taken between the plan
+/// and the commit moves the note to the next free one.
 /// </summary>
 /// <remarks>Decision: local ADR 0086 §5, local ADR 0085 §6.</remarks>
 internal static class BrainNoteFiles
@@ -45,8 +48,9 @@ internal static class BrainNoteFiles
 
     /// <summary>
     /// Writes <paramref name="draft"/>: at once through <paramref name="writer"/> when no unit of work
-    /// is current; otherwise planned now — every refusal said now — and written once the unit of work
-    /// commits, in order, tried again, through the writer's planned write.
+    /// is current; otherwise planned now — every refusal the plan can see said now — and written once the unit of work
+    /// commits, in order, tried again, through the writer's planned write. A writer that cannot plan
+    /// writes at once.
     /// </summary>
     /// <param name="writer">The Brain's note writer.</param>
     /// <param name="draft">The note.</param>
@@ -59,10 +63,8 @@ internal static class BrainNoteFiles
 
         if (UnitOfWork.Current is not { } work) return await writer.WriteAsync(draft, cancellationToken).ConfigureAwait(false);
 
-        if (writer is not IBrainNotePlanner planner)
-        {
-            return BrainNoteWrite.Refused("This Brain cannot write a note after the change that asks for it is saved.");
-        }
+        // A writer that cannot plan — a test's stand-in — writes at once, as every writer did before.
+        if (writer is not IBrainNotePlanner planner) return await writer.WriteAsync(draft, cancellationToken).ConfigureAwait(false);
 
         var reserved = s_reserved.GetValue(work, _ => new HashSet<string>(StringComparer.OrdinalIgnoreCase));
         BrainNotePlan plan;
@@ -97,7 +99,10 @@ internal interface IBrainNotePlanner
 
 /// <summary>A planned note: its path from the Brain's root, its area, the file it will be and its
 /// text; or, with <paramref name="Error"/>, why none will be written.</summary>
-internal sealed record BrainNotePlan(string? RelativePath, string? Area, string? FullPath, string? Text, string? Error)
+/// <param name="Target">The note's folder from the Brain's root, for the next free name.</param>
+/// <param name="Stem">The note's file name before any <c>-2</c> and its extension.</param>
+internal sealed record BrainNotePlan(
+    string? RelativePath, string? Area, string? FullPath, string? Text, string? Error, string? Target = null, string? Stem = null)
 {
     public static BrainNotePlan Refused(string error) => new(null, null, null, null, error);
 }

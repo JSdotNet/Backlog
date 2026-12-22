@@ -1,8 +1,8 @@
 @*
     Capture into the Brain (.devbook/domain/brain/features.md#capture-into-the-brain):
     a title and a Markdown body, written as a new note in the Brain's inbox area
-    through IBrainNoteWriter — the writer Inbox triage's To Brain and an assistant's
-    capture tool share, so the three cannot write three kinds of note. Whatever is
+    through the WriteNote use case — the one Inbox triage's To Brain and an assistant's
+    capture tool send too, so the three cannot write three kinds of note. Whatever is
     typed stays text; the writer guards it.
 
     The button opens the dialog and nothing else. The pane draws it only in Brain
@@ -53,10 +53,6 @@
 </Modal>
 
 @code {
-    /// <summary>The writer every new Brain note goes through.</summary>
-    [Parameter, EditorRequired]
-    public IBrainNoteWriter Writer { get; set; } = null!;
-
     /// <summary>Raised with what the write did, once a note is written.</summary>
     [Parameter]
     public EventCallback<BrainNoteWrite> OnCaptured { get; set; }

@@ -115,7 +115,7 @@
 
     private async Task JotAsync()
     {
-        if (_busy || Journal is not { } journal || string.IsNullOrWhiteSpace(_draft)) return;
+        if (_busy || Journal is null || string.IsNullOrWhiteSpace(_draft)) return;
 
         _busy = true;
         _error = null;

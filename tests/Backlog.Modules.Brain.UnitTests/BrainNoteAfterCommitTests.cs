@@ -1,6 +1,8 @@
 using Backlog.Infrastructure.FileSystem;
 using Backlog.SharedKernel.Handlers;
 
+using Microsoft.Extensions.DependencyInjection;
+
 namespace Backlog.Modules.Brain.UnitTests;
 
 /// <summary>
@@ -22,8 +24,8 @@ public sealed class BrainNoteAfterCommitTests : IDisposable
 
     public void Dispose() => _temp.Dispose();
 
-    private RecordingWriter Writer(int failFirstTries = 0) =>
-        new(new BrainNoteWriter(new BrainFolderSource(() => Brain)), failFirstTries);
+    private RecordingWriter Writer(int failFirstTries = 0, bool failAfterWriting = false) =>
+        new(new BrainNoteWriter(new BrainFolderSource(() => Brain)), failFirstTries, failAfterWriting);
 
     private static WriteNote.Command Note(string title, string body) =>
         new(new BrainNoteDraft(title, body, BrainNoteSource.Manual));
@@ -77,6 +79,73 @@ public sealed class BrainNoteAfterCommitTests : IDisposable
     }
 
     [Fact]
+    public async Task Sent_through_its_pipeline_from_inside_a_unit_of_work_the_note_joins_it()
+    {
+        var writer = Writer();
+        var services = new ServiceCollection().AddLogging();
+        services.AddSingleton<IBrainNoteWriter>(writer);
+        services.AddBrainUseCases();
+        await using var provider = services.BuildServiceProvider();
+        var handler = provider.GetRequiredService<ICommandHandler<WriteNote.Command, BrainNoteWrite>>();
+
+        await using var work = new TestUnitOfWork();
+        var written = await handler.Handle(Note("Standup", "Routed."), Token);
+
+        Assert.Equal("_inbox/standup.md", written.RelativePath);
+        Assert.Equal(0, writer.Tries);
+
+        await work.CommitAsync(Token);
+
+        Assert.Equal(["_inbox/standup.md"], writer.Written);
+    }
+
+    [Fact]
+    public async Task A_try_that_wrote_the_note_before_failing_is_not_written_twice()
+    {
+        var writer = Writer(failFirstTries: 1, failAfterWriting: true);
+        var handler = new WriteNoteHandler(writer);
+
+        await using var work = new TestUnitOfWork();
+        await handler.Handle(Note("Standup", "Once."), Token);
+        await work.CommitAsync(Token);
+
+        Assert.Equal(2, writer.Tries);
+        Assert.Equal(["_inbox/standup.md", "_inbox/standup.md"], writer.Written);
+        Assert.Equal(["standup.md"], Directory.EnumerateFiles(Path.Combine(Brain, "_inbox")).Select(Path.GetFileName));
+    }
+
+    [Fact]
+    public async Task A_name_taken_between_the_plan_and_the_commit_moves_the_note_to_the_next_free_one()
+    {
+        var writer = Writer();
+        var handler = new WriteNoteHandler(writer);
+
+        await using var work = new TestUnitOfWork();
+        var planned = await handler.Handle(Note("Standup", "Mine."), Token);
+        await File.WriteAllTextAsync(Path.Combine(Brain, "_inbox", "standup.md"), "someone else's", Token);
+        await work.CommitAsync(Token);
+
+        Assert.Equal("_inbox/standup.md", planned.RelativePath);
+        Assert.Equal(["_inbox/standup-2.md"], writer.Written);
+        Assert.Equal("someone else's", await File.ReadAllTextAsync(Path.Combine(Brain, "_inbox", "standup.md"), Token));
+        Assert.Contains("Mine.", await File.ReadAllTextAsync(Path.Combine(Brain, "_inbox", "standup-2.md"), Token), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_folder_that_cannot_be_made_is_refused_before_the_commit()
+    {
+        // A file where the inbox folder would be: the folder cannot be made.
+        await File.WriteAllTextAsync(Path.Combine(Brain, "_inbox"), "not a folder", Token);
+        var handler = new WriteNoteHandler(Writer());
+
+        await using var work = new TestUnitOfWork();
+        var written = await handler.Handle(Note("Standup", "Nowhere."), Token);
+
+        Assert.False(written.Written);
+        Assert.StartsWith("Could not write the note into _inbox", written.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_rolled_back_unit_of_work_writes_no_note()
     {
         var writer = Writer();
@@ -109,7 +178,7 @@ public sealed class BrainNoteAfterCommitTests : IDisposable
     }
 
     /// <summary>The real writer, recording each planned write it made and failing the first tries asked of it.</summary>
-    private sealed class RecordingWriter(BrainNoteWriter inner, int failFirstTries) : IBrainNoteWriter, IBrainNotePlanner
+    private sealed class RecordingWriter(BrainNoteWriter inner, int failFirstTries, bool failAfterWriting) : IBrainNoteWriter, IBrainNotePlanner
     {
         private int _failuresLeft = failFirstTries;
 
@@ -128,10 +197,11 @@ public sealed class BrainNoteAfterCommitTests : IDisposable
         public async Task<BrainNoteWrite> WritePlannedAsync(BrainNotePlan plan, CancellationToken cancellationToken)
         {
             Tries++;
-            if (_failuresLeft-- > 0) throw new IOException("The disk said no, once.");
+            if (!failAfterWriting && _failuresLeft-- > 0) throw new IOException("The disk said no, once.");
 
             var written = await ((IBrainNotePlanner)inner).WritePlannedAsync(plan, cancellationToken);
             Written.Add(written.RelativePath!);
+            if (failAfterWriting && _failuresLeft-- > 0) throw new IOException("The note is there, but the try failed after it.");
             return written;
         }
     }

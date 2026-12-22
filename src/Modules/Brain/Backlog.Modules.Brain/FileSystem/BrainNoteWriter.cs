@@ -140,16 +140,27 @@ public sealed class BrainNoteWriter : IBrainNoteWriter, IBrainNotePlanner
         var stem = BrainNoteText.FileStemFor(title);
         var folder = Path.Combine([root, .. target.Split('/')]);
 
+        // The folder now, as the write at once makes it: a folder that cannot be made is refused while
+        // the command that asks for the note can still say so.
+        try
+        {
+            Directory.CreateDirectory(folder);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return BrainNotePlan.Refused($"Could not write the note into {target}: {exception.Message}");
+        }
+
         for (var attempt = 1; attempt <= MaxAttempts; attempt++)
         {
             var name = (attempt == 1 ? stem : $"{stem}-{attempt}") + ".md";
             var path = Path.Combine(folder, name);
             if (reserved.Contains(path)) continue;
 
-            if (draft.Source == BrainNoteSource.Inbox && IsUnchanged(path, text)) return new BrainNotePlan(target + "/" + name, areaName, path, text, null);
+            if (draft.Source == BrainNoteSource.Inbox && IsUnchanged(path, text)) return new BrainNotePlan(target + "/" + name, areaName, path, text, null, target, stem);
             if (File.Exists(path) || Directory.Exists(path)) continue;
 
-            return new BrainNotePlan(target + "/" + name, areaName, path, text, null);
+            return new BrainNotePlan(target + "/" + name, areaName, path, text, null, target, stem);
         }
 
         return BrainNotePlan.Refused($"Every name for \"{title}\" in {target} is taken.");
@@ -158,34 +169,63 @@ public sealed class BrainNoteWriter : IBrainNoteWriter, IBrainNotePlanner
     /// <summary>
     /// Writes the note <paramref name="plan"/> names, at the name it chose. Idempotent, as a write tried
     /// again must be: a note already there with exactly the planned text is the one an earlier try wrote.
-    /// A name taken since by something else, or a folder that cannot be written, throws, so the try is
-    /// made again and, failing every time, reported.
+    /// A name taken since by another note — a second route, a capture, the folder's sync — moves the
+    /// note to the next free name, as the write at once does, so neither note is lost. A folder that
+    /// cannot be written throws, so the try is made again and, failing every time, reported.
     /// </summary>
     async Task<BrainNoteWrite> IBrainNotePlanner.WritePlannedAsync(BrainNotePlan plan, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(plan);
         if (plan.Error is { } error) return BrainNoteWrite.Refused(error);
 
-        var path = plan.FullPath!;
-        if (IsUnchanged(path, plan.Text!)) return BrainNoteWrite.To(plan.RelativePath!, plan.Area);
+        var text = plan.Text!;
+        var folder = Path.GetDirectoryName(plan.FullPath!)!;
+        Directory.CreateDirectory(folder);
 
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        var stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 4096, useAsync: true);
-        try
+        // The planned name first, then the stem's names in order, as WriteAsync looks.
+        IEnumerable<(string Path, string Relative)> Candidates()
         {
-            await using (stream.ConfigureAwait(false))
+            yield return (plan.FullPath!, plan.RelativePath!);
+            for (var attempt = 1; attempt <= MaxAttempts; attempt++)
             {
-                await stream.WriteAsync(Utf8NoBom.GetBytes(plan.Text!), cancellationToken).ConfigureAwait(false);
+                var name = (attempt == 1 ? plan.Stem : $"{plan.Stem}-{attempt}") + ".md";
+                yield return (Path.Combine(folder, name), plan.Target + "/" + name);
             }
         }
-        catch
+
+        foreach (var (path, relative) in Candidates())
         {
-            TryDelete(path);
-            throw;
+            if (IsUnchanged(path, text)) return BrainNoteWrite.To(relative, plan.Area);
+            if (File.Exists(path) || Directory.Exists(path)) continue;
+
+            FileStream stream;
+            try
+            {
+                stream = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 4096, useAsync: true);
+            }
+            catch (IOException) when (File.Exists(path) || Directory.Exists(path))
+            {
+                continue;
+            }
+
+            try
+            {
+                await using (stream.ConfigureAwait(false))
+                {
+                    await stream.WriteAsync(Utf8NoBom.GetBytes(text), cancellationToken).ConfigureAwait(false);
+                }
+            }
+            catch
+            {
+                TryDelete(path);
+                throw;
+            }
+
+            _brain.NotifyContentChanged();
+            return BrainNoteWrite.To(relative, plan.Area);
         }
 
-        _brain.NotifyContentChanged();
-        return BrainNoteWrite.To(plan.RelativePath!, plan.Area);
+        throw new IOException($"Every name for the note planned at {plan.RelativePath} is taken.");
     }
 
     public Task<IReadOnlyList<BrainNoteDestination>> ListDestinationsAsync(CancellationToken cancellationToken = default)

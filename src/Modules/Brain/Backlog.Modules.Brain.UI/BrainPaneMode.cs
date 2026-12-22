@@ -144,7 +144,7 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
     public RenderFragment? StripAction(DevbookPaneModeContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        if (!context.Readable || Writer is not { } writer) return null;
+        if (!context.Readable || Writer is null) return null;
 
         // No receiver: the pane's OpenNoteAsync re-renders the pane itself.
         var onCaptured = new EventCallback<BrainNoteWrite>(null, (Func<BrainNoteWrite, Task>)(written => OnCapturedAsync(written, context)));
@@ -152,8 +152,7 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
         return builder =>
         {
             builder.OpenComponent<BrainCaptureDialog>(0);
-            builder.AddComponentParameter(1, nameof(BrainCaptureDialog.Writer), writer);
-            builder.AddComponentParameter(2, nameof(BrainCaptureDialog.OnCaptured), onCaptured);
+            builder.AddComponentParameter(1, nameof(BrainCaptureDialog.OnCaptured), onCaptured);
             builder.CloseComponent();
         };
     }

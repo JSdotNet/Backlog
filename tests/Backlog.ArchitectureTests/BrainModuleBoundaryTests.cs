@@ -449,7 +449,7 @@ public sealed partial class BrainModuleBoundaryTests
     [GeneratedRegex(@"^\s*(?://|\*|/\*)")]
     private static partial Regex CommentLine();
 
-    [GeneratedRegex(@"\.(?:SetRatingAsync|MarkReadAsync|SetNoteAsync|FileAsync|JournalAsync|ProcessAsync|RepointTasksAsync|CreateTasksAsync|CreateTaskAsync|CreateConventionsAsync|AppendAsync|SendTasksToInboxAsync|WriteAsync|AddAsync)\(")]
+    [GeneratedRegex(@"\.(?:SetRatingAsync|MarkReadAsync|SetNoteAsync|FileAsync|JournalAsync|ProcessAsync|RepointTasksAsync|CreateTasksAsync|CreateTaskAsync|CreateConventionsAsync|AppendAsync|AppendTaskAsync|ArchiveAsync|SendTasksToInboxAsync|WriteAsync|AddAsync)\(")]
     private static partial Regex StoreWrite();
 
     [GeneratedRegex(@"public\s+static\s+IServiceCollection\s+AddBrainModule\s*\(")]

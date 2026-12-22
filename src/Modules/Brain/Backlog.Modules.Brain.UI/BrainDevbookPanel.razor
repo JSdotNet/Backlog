@@ -343,7 +343,7 @@
     /// its title, else the note's own title.</summary>
     private async Task CreateTaskAsync()
     {
-        if (_pickup is not { } pickup || NotePath is not { } path || _picking) return;
+        if (_pickup is null || NotePath is not { } path || _picking) return;
 
         // Busy before the selection is read, so a second click while it is read
         // makes no second task.
