@@ -90,11 +90,11 @@ calls an `execute-plan` run makes.
 
 ## Pull requests
 
-- **`pr-walkthrough`** (`backlog-herdr`) — user-invoked and changes no repository: it reads a pull
+- **`pr-walkthrough`** (`herdr-ide`) — user-invoked and changes no repository: it reads a pull
   request as the repository's GitHub account and walks the person through it step by step against its
   lines, posts nothing, never checks out the branch, and keeps its walkthrough and the person's
   remarks, for the herdr Remarks tab, under the herdr app home.
-- **`pr-review`** (`backlog-herdr`) — user-invoked and changes no repository: it reads a pull request
+- **`pr-review`** (`herdr-ide`) — user-invoked and changes no repository: it reads a pull request
   the same way at its head commit, drafts its remarks beside the person's under the herdr app home,
   replacing its own undecided ones on a rerun, and posts nothing.
 

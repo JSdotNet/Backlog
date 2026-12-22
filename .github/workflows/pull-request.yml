@@ -38,12 +38,13 @@ concurrency:
 # required checks: a skipped job reports success to the ruleset, and so to
 # auto-merge, while a workflow that never starts leaves them Expected forever.
 #
-# The herdr job checks plugins/backlog-herdr, plain JavaScript with no build: it
-# parses every script as a module, holds mods.lock.json to the mods/ folders, and
-# runs every *.test.mjs. It runs when a pull request touches that plugin or a file
-# its tests read -- plugins/backlog-tools' shared assets, the four Backlog sources
-# tests/backlog-contract.test.mjs holds the plugin to (the herdr mods grant's tool
-# list, the run-stages text and the stand-in's devbook paths), this workflow -- by the same job-level `if`.
+# The herdr job checks plugins/herdr-ide and plugins/backlog-herdr, plain JavaScript
+# with no build: it parses every script as a module, holds mods.lock.json to the
+# mods/ folders, and runs every *.test.mjs. It runs when a pull request touches
+# either plugin or a file its tests read -- plugins/backlog-tools' shared assets,
+# the four Backlog sources the contract tests hold the plugins to (the herdr mods
+# grant's tool list, the run-stages text and the stand-in's devbook paths), this
+# workflow -- by the same job-level `if`.
 #
 # The node-plugins job runs every *.test.mjs of plugins/backlog-tools and
 # plugins/backlog-desktop. Those tests also read the other plugins' skills and the C#
@@ -84,7 +85,7 @@ jobs:
             exit 0
           fi
           files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
-          herdr_files=$(printf '%s\n' "$files" | grep -c -E '^(plugins/backlog-herdr/|plugins/backlog-tools/|src/App/Backlog\.Desktop\.UI/Mcp/McpModAccess\.cs$|src/Core/Backlog\.UI\.Components/Feedback/RunStagesFence\.cs$|src/Modules/Sessions/Backlog\.Modules\.Sessions/ValidationQuestions\.cs$|src/Modules/Factory/Backlog\.Modules\.Factory/Sequencing/StandIn\.cs$|\.github/workflows/pull-request\.yml$)' || true)
+          herdr_files=$(printf '%s\n' "$files" | grep -c -E '^(plugins/herdr-ide/|plugins/backlog-herdr/|plugins/backlog-tools/|src/App/Backlog\.Desktop\.UI/Mcp/McpModAccess\.cs$|src/Core/Backlog\.UI\.Components/Feedback/RunStagesFence\.cs$|src/Modules/Sessions/Backlog\.Modules\.Sessions/ValidationQuestions\.cs$|src/Modules/Factory/Backlog\.Modules\.Factory/Sequencing/StandIn\.cs$|\.github/workflows/pull-request\.yml$)' || true)
           if [ -z "$files" ] || [ "$herdr_files" -gt 0 ]; then
             echo "herdr=true" >> "$GITHUB_OUTPUT"
           else
@@ -546,7 +547,7 @@ jobs:
     timeout-minutes: 10
     defaults:
       run:
-        working-directory: plugins/backlog-herdr
+        working-directory: plugins
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -564,19 +565,19 @@ jobs:
           status=0
           while IFS= read -r -d '' file; do
             if ! node --input-type=module --check < "$file"; then
-              echo "::error file=plugins/backlog-herdr/${file#./}::does not parse as an ES module"
+              echo "::error file=plugins/${file}::does not parse as an ES module"
               status=1
             fi
-          done < <(find . -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
+          done < <(find herdr-ide backlog-herdr -type f \( -name '*.js' -o -name '*.mjs' \) -print0)
           exit "$status"
 
       # The next step runs these two again; named on their own, a lock mismatch
       # reads as one in the checks list.
       - name: Check mods.lock.json against the mods
-        run: node --test --test-name-pattern='the real mods.lock.json' tests/install-mods.test.mjs
+        run: node --test --test-name-pattern='the real mods.lock.json' herdr-ide/tests/install-mods.test.mjs
 
       - name: Run the tests
-        run: node --test '**/*.test.mjs'
+        run: node --test 'herdr-ide/**/*.test.mjs' 'backlog-herdr/**/*.test.mjs'
 
   # Like the herdr job, it runs unless detection answered 'false', and a test that
   # holds only on Windows skips with its reason. plugins/backlog-desktop's *.test.ts

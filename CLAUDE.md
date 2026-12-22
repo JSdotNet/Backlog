@@ -57,14 +57,15 @@ That list holds only the agent skills org ADR 0013 installs for every session: t
 `backlog-herdr:sequencer` when a run starts while the repository's project manager is checked in, else locally with
 every gate asked in the session (local ADR 0081 §8).
 
-This repository ships three plugins of its own, installed on demand rather than auto-enabled, from
+This repository ships four plugins of its own, installed on demand rather than auto-enabled, from
 the `jsdotnet-backlog` marketplace `.claude-plugin/marketplace.json` lists:
 
 | Plugin | Holds | Install in |
 | --- | --- | --- |
 | `plugins/backlog-tools` | the twelve skills and the telemetry hook every host runs | Claude Desktop and herdr |
 | `plugins/backlog-desktop` | `execute-plan`, `dispatch-sessions`, the scheduled-run report hooks and the plan-progress band and pane | Claude Desktop, beside `backlog-tools` |
-| `plugins/backlog-herdr` | the Backlog herdr layout, its `backlog-area`, `backlog-queue` and `backlog-usage` mods, the `start-claude.ps1` resume launcher and `mods.lock.json`, `orchestrator`, the herdr dispatcher, `project-manager`, one per repository, `execute-plan`, which runs a plan through child sessions of its herdr tab, `sequencer`, a `delivery.sequencer@1` provider that relays to Backlog, `pr-walkthrough`, which walks the person through a pull request before they review it, and `pr-review`, which drafts the remarks of a review for the person to decide | herdr, beside `backlog-tools` |
+| `plugins/herdr-ide` | the Backlog herdr layout, its `backlog-area`, `backlog-queue` and `backlog-usage` mods, the `start-claude.ps1` resume launcher and `mods.lock.json`, `pr-walkthrough`, which walks the person through a pull request before they review it, and `pr-review`, which drafts the remarks of a review for the person to decide | herdr; it needs no other plugin |
+| `plugins/backlog-herdr` | `orchestrator`, the herdr dispatcher, `project-manager`, one per repository, `execute-plan`, which runs a plan through child sessions of its herdr tab, and `sequencer`, a `delivery.sequencer@1` provider that relays to Backlog | herdr, with `herdr-ide` and `backlog-tools`, its dependencies |
 
 Each README says what it holds. None of their twenty skills, nor their hooks, is a flow or adds
 an execution path beside the gate: one that changes this repository does it through the matching
@@ -176,7 +177,7 @@ Path-scoped rules are authored once under `.agents/rules/` and wrapped in
 - `.agents/rules/mcp-usage.md` — guidance authority order and which MCP servers remain in use.
 - `.claude/skills/run-backlog/SKILL.md` — the `run` procedure; `.agents/skills/` holds the
   `capture`, `diagnose` and `estimate` procedures.
-- `.agents/rules/plugin-skills.md` — what each skill of the three plugins may change, who starts
+- `.agents/rules/plugin-skills.md` — what each skill of the four plugins may change, who starts
   it, and how it meets the gate:
   - `plugins/backlog-tools/skills/catch-up/SKILL.md`
   - `plugins/backlog-tools/skills/close-merged/SKILL.md`
@@ -194,7 +195,7 @@ Path-scoped rules are authored once under `.agents/rules/` and wrapped in
   - `plugins/backlog-desktop/skills/execute-plan/SKILL.md`
   - `plugins/backlog-herdr/skills/execute-plan/SKILL.md`
   - `plugins/backlog-herdr/skills/orchestrator/SKILL.md`
-  - `plugins/backlog-herdr/skills/pr-review/SKILL.md`
-  - `plugins/backlog-herdr/skills/pr-walkthrough/SKILL.md`
   - `plugins/backlog-herdr/skills/project-manager/SKILL.md`
   - `plugins/backlog-herdr/skills/sequencer/SKILL.md`
+  - `plugins/herdr-ide/skills/pr-review/SKILL.md`
+  - `plugins/herdr-ide/skills/pr-walkthrough/SKILL.md`

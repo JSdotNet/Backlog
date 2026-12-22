@@ -28,7 +28,8 @@ the `herdr-ide` plan. Amended 2026-12-15, proposed, by the flow-spec run `run-mx
 Both runs were unattended, so the record stays *proposed* until a person accepts it.
 
 Every section is built and merged to `main`, except §3's amendment of 2026-12-21, whose rows read
-*not built*. The skills named below are in the `backlog-herdr` plugin.
+*not built*. The skills named below are in the `backlog-herdr` plugin, the herdr mods and the
+launcher in `herdr-ide`.
 
 | Section | What is built | Where |
 | --- | --- | --- |
@@ -58,7 +59,7 @@ Every section is built and merged to `main`, except §3's amendment of 2026-12-2
 | §4–§6 | Budget, cap, failure pause and kill switch, held on every claim and the wait | App, [Agent Limits](../../domain/sessions/domain.md#agent-limits) |
 | §4–§6 | Budget meter, Stop all agents, paused repositories | `backlog-topbar` and `backlog-queue` herdr mods |
 | §5 | A session stopped on a usage limit counts neither way | App (#2667) |
-| §7 | The accounts, the Account chip, the launcher's two arguments | `backlog-herdr` plugin |
+| §7 | The accounts, the Account chip, the launcher's two arguments | `herdr-ide` plugin |
 
 This repository is set up for gate approval since 2026-12-20: it binds `backlog-herdr:sequencer`
 and commits `.devbook/factory.json` (ADR 0081 §8). Three limits remain:
@@ -430,7 +431,7 @@ same account, and refuses a folder that does not exist rather than start under `
 
 Setting up an account's folder is the person's: a login, the plugins every start loads, the
 `backlog` MCP server, and the telemetry settings of ADR 0024 so its spend counts against §4's
-budget. The Agents tab warns about a folder with no login or no `backlog-herdr` plugin and copies
+budget. The Agents tab warns about a folder with no login or no `herdr-ide` plugin and copies
 nothing into it.
 
 ## Amends
@@ -549,6 +550,7 @@ Negative:
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-12-21 | §3 amended, proposed, not built: an approval needs every spec the run's own trace marks as touched to read `passed` with no flag of severity `error`, never waiting for the nightly run. An unchaptered criterion goes to the person. A requirement or invariant chapter the change adds, edits or removes no longer does; the approval's note names each with its result and evidence. Any other path under `.devbook/` still goes to the person, and Done is unchanged. | Specs may be adjusted while a change is built, so the change's proof is the specs it touched. An approved pull request may merge unseen, so the digest has to show them. Plan `proof-of-intent`, item `judge-decision`. |
+| 2026-12-21 | §7 and Status name `herdr-ide` for the mods and the launcher; the four skills stay in `backlog-herdr`. No decision changes. | The herdr plugin was split into the IDE and Backlog's skills. |
 | 2026-12-20 | §1: a session stopped on a usage limit resumes under the account recorded at its start, and the orchestrator resumes no plan's child, which the plan session's Resume reaches. §1 and §2: `execute-plan` labels its children with their worktree, and the project manager releases them from their own records under the same rules. §3: the person's Personal Validation question waits out the project manager's hold and is asked once if the hold ends undecided; a herdr run's target branch is the merge base its starter writes; a request naming the Claude Desktop session id matches. | Plan `orchestrator-pm-roles`'s fourth final check found approvals refused for an unknown target, the person asked during the hold, plan children never released, and a resume under the clone's current account. |
 | 2026-12-20 | §3 amended: a pull request whose Personal Validation a project manager approved leaves draft, and this repository's auto-merge workflow may merge it into `main` without the person. Every other merge stays the person's, and no agent merges. Status: this repository binds the sequencer and commits `.devbook/factory.json`, so gate approval is set up. | The person decided it, in their words "Start with auto-merge"; §3 sent every merge to the person, which an approved pull request leaving draft would have broken. Plan `orchestrator-pm-roles`, item `bind-backlog-sequencer`. |
 | 2026-12-20 | §3, proposed and built: a project manager decides Personal Validation alone, from an effective Assisted up. An `approval` gate, a notification `ask` and every gate at Manual go to the person without a hold, and its decision there is refused. Its approval is also refused when its own session worked on the run. | The delivery engine takes a delegated answer at that gate only, and leaves the judge's independence to Backlog (ADR 0081 §5). Plan `orchestrator-pm-roles`, item `send-delegated-approval`. |
