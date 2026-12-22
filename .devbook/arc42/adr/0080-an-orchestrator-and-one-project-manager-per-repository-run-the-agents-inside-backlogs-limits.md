@@ -30,9 +30,9 @@ the `herdr-ide` plan. Amended 2026-12-15, proposed, by the flow-spec run `run-mx
 Both runs were unattended, so the record stays *proposed* until a person accepts it.
 
 Every section is built and merged to `main` but §3's amendment of 2026-12-21, whose rows read
-*not built*, and the herdr IDE's quotas (§4, §6) and the plan file (§8), decided on 2026-12-22.
-The skills named below are in the `backlog-herdr` plugin, the herdr mods and the launcher in
-`herdr-ide`.
+*not built*, and the herdr IDE's quotas (§4, §6) and the IDE's reading of the plan file (§8),
+decided on 2026-12-22. The skills named below are in the `backlog-herdr` plugin, the herdr mods and
+the launcher in `herdr-ide`.
 
 | Section | What is built | Where |
 | --- | --- | --- |
@@ -65,7 +65,7 @@ The skills named below are in the `backlog-herdr` plugin, the herdr mods and the
 | §4, §6 | The orchestrator and project managers merge `quotas.json` into Backlog's limits | Not built |
 | §5 | A session stopped on a usage limit counts neither way | App (#2667) |
 | §7 | The accounts, the Account chip, the launcher's two arguments | `herdr-ide` plugin |
-| §8 | `execute-plan` writes the plan file | Not built |
+| §8 | `execute-plan` writes the plan file | `execute-plan` skill, `assets/write-plan-file.mjs` |
 | §8 | The Delivery tab's Plan view and Projects read only the plan file | Not built |
 
 This repository is set up for gate approval since 2026-12-20: it binds `backlog-herdr:sequencer`
@@ -682,6 +682,7 @@ Negative:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-22 | Status: `execute-plan` writes the plan file, built. No decision changes. | `backlog-herdr`'s `execute-plan` writes it at each plan read. |
 | 2026-12-22 | Proposed, not built. §4: the herdr IDE keeps its own quotas in `<herdr app home>/backlog/quotas.json`, version 1 — a daily budget counted over the UTC day from the transcripts of the sessions it started, a per-entry cap, `sessions`, `plans` and Stop all — set in its Agents tab; the orchestrator and project managers merge it into Backlog's limits and the stricter wins; a missing, unreadable or partial file limits nothing more than Backlog does; the top bar shows and sets the IDE's quotas, not Backlog's. §5: the queue and both pauses stay Backlog's. §6: Stop all stops the agents as the kill switch does, and the kill switch stays the app's and the phone's. §8 added: the plan file the IDE defines, written by `backlog-herdr`'s `execute-plan` at each `get_plan_items` read and read alone by the Plan view and Projects; other sources may write it later, Claude Desktop's `execute-plan` does not. | The herdr IDE moves to its own repository. The person's words: "Backlog keeps the queue, herdr IDE has quotas on how much it may pickup", and "Plan file can come from multiple sources"; the IDE's day is the UTC day, like Backlog's. |
 | 2026-12-22 | The lead, §2 and §3's opening and the Consequences say a project manager approves Personal Validation, from an effective Assisted up, where they still said a step's gate. §1: a project manager counts as checked in for the pace its heartbeat declares plus 10 minutes, where the orchestrator assumed 30; the idle notification's title is fitted to Backlog's 80 characters and recorded only once it was sent. No decision changes. | Plan `orchestrator-pm-roles`'s fifth final check found the lead wider than the 2026-12-20 decision, freshness fixed at 40 minutes for a pace of 1 to 1440, and a long title refused and never retried. |
 | 2026-12-21 | §3 amended, proposed, not built: an approval needs every spec the run's own trace marks as touched to read `passed` with no flag of severity `error`, never waiting for the nightly run. An unchaptered criterion goes to the person. A requirement or invariant chapter the change adds, edits or removes no longer does; the approval's note names each with its result and evidence. Any other path under `.devbook/` still goes to the person, and Done is unchanged. | Specs may be adjusted while a change is built, so the change's proof is the specs it touched. An approved pull request may merge unseen, so the digest has to show them. Plan `proof-of-intent`, item `judge-decision`. |
