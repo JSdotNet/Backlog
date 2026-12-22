@@ -451,11 +451,11 @@ public static partial class MauiProgram
         // And the ship flow's watch (local ADR 0094 §2): behind the factory flag, a run at Dark
         // that opened its pull request has its failing checks, stale branch and trusted review
         // comments queued as ship session requests, within its limits.
-        _ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.ShipWatchTimer>();
+        _ = app.Services.GetRequiredService<Backlog.Modules.Factory.Shipping.ShipWatchTimer>();
 
         // And the parked-run watch: a run parked on a fact gate is resumed by a queued session
         // request once its fact clears (local ADR 0094 §2), while the app runs.
-        _ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.Gates.ParkedRunWatch>();
+        _ = app.Services.GetRequiredService<Backlog.Modules.Factory.Gates.ParkedRunWatch>();
 
         // And the Windows notifications, before the notifications startup pass below: listening
         // first, so a notification that pass closes takes its Windows notification down with it.

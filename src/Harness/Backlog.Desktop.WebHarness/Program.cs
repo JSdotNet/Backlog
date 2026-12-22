@@ -346,10 +346,10 @@ app.Services.GetRequiredService<Backlog.Modules.Sessions.SessionAlertPublisher>(
 _ = app.Services.GetRequiredService<Backlog.Modules.Sessions.DeliveryRuns.RunSubjectWatch>();
 
 // And the ship flow's watch (local ADR 0094 §2), as the desktop head starts it.
-_ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.ShipWatchTimer>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Factory.Shipping.ShipWatchTimer>();
 
 // And the parked-run watch, as the desktop head starts it.
-_ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.Gates.ParkedRunWatch>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Factory.Gates.ParkedRunWatch>();
 
 // And the notifications startup pass, on the same terms and for the same reason the desktop
 // head starts it.

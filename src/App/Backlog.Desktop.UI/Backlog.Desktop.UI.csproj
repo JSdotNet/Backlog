@@ -148,7 +148,7 @@
     <ProjectReference Include="..\..\Modules\Devbook\Backlog.Modules.Devbook\Backlog.Modules.Devbook.csproj" />
     <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions\Backlog.Modules.Sessions.csproj" />
     <ProjectReference Include="..\..\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
-    <ProjectReference Include="..\..\Modules\Factory\Backlog.Modules.Factory.Adapters\Backlog.Modules.Factory.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\Factory\Backlog.Modules.Factory\Backlog.Modules.Factory.csproj" />
     <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories\Backlog.Modules.Repositories.csproj" />
     <!-- Also the Events map's key (local ADR 0101 §9): the Settings page that keeps it
          takes AzureMaps/'s store, as the AI page takes Claude's. -->

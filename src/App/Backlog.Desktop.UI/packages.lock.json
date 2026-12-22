@@ -532,7 +532,14 @@
       "backlog.modules.factory": {
         "type": "Project",
         "dependencies": {
+          "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
+          "Backlog.Infrastructure.Mcp": "[1.0.0, )",
           "Backlog.Modules.Factory.Contracts": "[1.0.0, )",
+          "Backlog.Modules.Notifications.Contracts": "[1.0.0, )",
+          "Backlog.Modules.Repositories.Contracts": "[1.0.0, )",
+          "Backlog.Modules.Sessions.Contracts": "[1.0.0, )",
+          "Backlog.Modules.Sync.Contracts": "[1.0.0, )",
+          "Backlog.Modules.Work.Contracts": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )"
@@ -542,21 +549,6 @@
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )"
-        }
-      },
-      "backlog.modules.factory.adapters": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
-          "Backlog.Infrastructure.Mcp": "[1.0.0, )",
-          "Backlog.Modules.Factory": "[1.0.0, )",
-          "Backlog.Modules.Notifications.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Repositories.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Sessions.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Sync.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Work.Contracts": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )"
         }

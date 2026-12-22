@@ -2,7 +2,7 @@ using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Brain.Mcp;
 using Backlog.Modules.Devbook.Mcp;
 using Backlog.Modules.Events.Mcp;
-using Backlog.Modules.Factory.Adapters.Mcp;
+using Backlog.Modules.Factory.Mcp;
 using Backlog.Modules.Work.Goals.Mcp;
 using Backlog.Modules.Inbox.Mcp;
 using Backlog.Modules.Notifications.Mcp;

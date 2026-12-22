@@ -19,7 +19,7 @@ using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.DevPc.Cli;
 using Backlog.Modules.DevPc.Extensions;
 using Backlog.Modules.Events.Extensions;
-using Backlog.Modules.Factory.Adapters;
+using Backlog.Modules.Factory.Extensions;
 using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.Modules.Work.Goals.FileSystem;
 using Backlog.Modules.Work.Extensions;
