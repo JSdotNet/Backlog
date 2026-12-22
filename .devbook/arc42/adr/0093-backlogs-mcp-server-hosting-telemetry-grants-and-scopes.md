@@ -1,7 +1,7 @@
 # ADR 0093: Backlog's MCP server: hosting, telemetry, grants and scopes
 
 ```meta
-date: 2026-12-20
+date: 2026-12-22
 related: [".devbook/arc42/03-context-and-scope.md#access-channels-scope", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/guidelines/0011-setting-up-mcp.md", ".devbook/design/settings-pages.md", ".devbook/domain/dev-pc-management/features.md#configuration-and-tool-version-tracking", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/sessions/domain.md#claude-api-request-log", ".devbook/domain/sessions/features.md#cost-as-claude-code-reports-it", ".devbook/domain/work/domain.task.md#task"]
 c4: [backlog.desktop, backlog.desktop.mcp, backlog.cloud]
 c4-touches: [backlog.mobile, backlog.taskStore, backlog.desktop.work, backlog.desktop.sessions, claude, codingAgents, github]
@@ -127,7 +127,7 @@ one (§13).
 - **The server resolves the app's own service instances.** It never composes a second task service
   or opens a second store, whose changes the panes and the sync loops would not see.
 
-Where a tool group's code ships is ADR 0085 §8's.
+Both hosts reference `Backlog.Channel.Mcp`, which lists every tool set once and registers the server; where a tool group's code ships is ADR 0085 §8's.
 
 ### 3. The server id is `backlog` in every registration
 
@@ -591,6 +591,7 @@ scope.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-22 | §2: both hosts reference the channel project `Backlog.Channel.Mcp`, which holds the one tool list, rather than `Backlog.Desktop.UI` (ADR 0085 §8). | Plan `backlog-solution-refactor`, entry `r18a-adr-0085-amend`: the shell stops referencing every module. |
 | 2026-12-20 | §5: `transition` moves the task through its own status change, and a refusal carries the rule's id. It no longer rewrites the status token or asks the lifecycle graph itself. | Plan step `r5-status-through-aggregate`: the tool, not the task, applied the lifecycle rule. |
 | 2026-12-20 | The project manager's list names `devbook_list_chapters` and `devbook_read_chapter`; the old names still answer as aliases (ADR 0085 §4). | The tools were renamed for the devbook. |
 | 2026-12-20 | One record for the MCP server, merging ADRs 0012, 0024, 0058, 0059 and 0069. | Plan `backlog-solution-refactor`. |
