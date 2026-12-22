@@ -2,8 +2,8 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Claims;
 
-using Backlog.Desktop.UI.Extensions;
-using Backlog.Desktop.UI.Mcp;
+using Backlog.Channel.Mcp;
+using Backlog.Channel.Mcp.Extensions;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.Mcp;
@@ -722,7 +722,7 @@ public sealed partial class McpServerWorker : IDisposable
     /// <summary>
     /// The checks in front of every request, in the order a refusal is cheapest, all before
     /// <c>MapMcp</c> so none can let a tool run first. The predicates are
-    /// <see cref="McpLoopbackGuard"/>'s, in <c>Backlog.Desktop.UI</c>, where a test can reach them.
+    /// <see cref="McpLoopbackGuard"/>'s, in <c>Backlog.Channel.Mcp</c>, where a test can reach them.
     /// </summary>
     /// <remarks>
     /// A header sent more than once is refused: honouring either copy would be choosing which

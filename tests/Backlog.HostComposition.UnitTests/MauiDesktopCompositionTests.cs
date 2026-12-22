@@ -836,16 +836,16 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
         // The link tokens the MCP listener admits a browser to its pop-out pages by,
         // registered by the head beside McpServerWorker (local ADR 0098 §10).
-        services.TryAddSingleton<Backlog.Desktop.UI.Mcp.WindowLinkTokens>();
+        services.TryAddSingleton<Backlog.Channel.Mcp.WindowLinkTokens>();
 
         // What open_window opens and links to, registered by the head beside them: no
         // OS window can open in a test, so its windows are a stand-in; the link names
         // the port the listener is configured on.
-        services.TryAddSingleton<Backlog.Infrastructure.Mcp.ISurfaceWindowHost>(sp => new Backlog.Desktop.UI.Mcp.DesktopSurfaceWindowHost(
-            new NoShellWindows(),
-            sp.GetRequiredService<Backlog.Desktop.UI.Mcp.WindowLinkTokens>(),
+        services.TryAddSingleton<Backlog.Infrastructure.Mcp.ISurfaceWindowHost>(sp => new Backlog.Channel.Mcp.DesktopSurfaceWindowHost(
+            new NoShellWindows().OpenAsync,
+            sp.GetRequiredService<Backlog.Channel.Mcp.WindowLinkTokens>(),
             () => sp.GetRequiredService<WorkspaceSettingsStore>().McpServerPort,
-            sp.GetService<Microsoft.Extensions.Logging.ILogger<Backlog.Desktop.UI.Mcp.DesktopSurfaceWindowHost>>()));
+            sp.GetService<Microsoft.Extensions.Logging.ILogger<Backlog.Channel.Mcp.DesktopSurfaceWindowHost>>()));
     }
 
     /// <summary>The head's windows, which a test cannot open.</summary>

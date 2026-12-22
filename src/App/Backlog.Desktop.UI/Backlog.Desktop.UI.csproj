@@ -13,17 +13,6 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.Web" />
-    <!-- AddMcpServer, WithTools and the request filters, for the registration
-         under Extensions/ that the MAUI head and the web harness both call.
-         The dependency-injection half of the SDK only: .AspNetCore carries the
-         Microsoft.AspNetCore.App framework reference and belongs to the two
-         hosts, and this package's nuspec declares none. -->
-    <PackageReference Include="ModelContextProtocol" />
-    <!-- The grant tokens under Mcp/ (local ADR 0093 §10): the broker mints a JWT and the
-         listener validates it. The handler alone, which carries no framework reference,
-         so this project still takes no ASP.NET Core dependency (local ADR 0093 §2); the
-         same build the sync service issues its device tokens with. -->
-    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
   </ItemGroup>
 
   <ItemGroup>
@@ -31,19 +20,6 @@
          on its own, so they are worth testing directly rather than only through
          the page that happens to render them. -->
     <InternalsVisibleTo Include="Backlog.Desktop.UI.UnitTests" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <!-- The question relay's hook script (local ADR 0094 §10): embedded so the app can serve it
-         at GET /hooks/ask-backlog.mjs and write the same bytes to <app data>\hooks on every
-         start. The logical name is AskBacklogHook.ResourceName's. -->
-    <None Remove="Mcp\ask-backlog.mjs" />
-    <Content Remove="Mcp\ask-backlog.mjs" />
-    <EmbeddedResource Include="Mcp\ask-backlog.mjs" LogicalName="Backlog.Desktop.UI.Mcp.ask-backlog.mjs" />
-    <!-- And the headers helper (local ADR 0093 §10), the repository's own file, written
-         beside it so a user-scope registration and the telemetry exporter can name it by an
-         absolute path. The logical name is McpHeadersHelperScript.ResourceName's. -->
-    <EmbeddedResource Include="..\..\..\tools\mcp\backlog-mcp-headers.mjs" LogicalName="Backlog.Desktop.UI.Mcp.backlog-mcp-headers.mjs" Link="Mcp\backlog-mcp-headers.mjs" />
   </ItemGroup>
 
   <ItemGroup>
@@ -94,9 +70,6 @@
          context, and Home, Settings and the Storage page's Brain card name the
          Brain's folder source, settings, setup words and task links. -->
     <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain.Contracts\Backlog.Modules.Brain.Contracts.csproj" />
-    <!-- The Brain's adapters (local ADR 0092 §7): the Storage page's Brain card runs
-         the folder setup, which is file-system work the ports do not carry. -->
-    <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain\Backlog.Modules.Brain.csproj" />
     <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights.Contracts\Backlog.Modules.Insights.Contracts.csproj" />
     <!-- Capture's published surface: the runner the Inbox's Capture button is
          answered with; the sources panel on the Inbox pane is Capture.UI's. The
@@ -138,24 +111,10 @@
          port and this screen takes the adapter, as it already does for GitHub
          and Claude. -->
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
-    <!-- The MCP channel's technology half: the catalog shape, the gating and the
-         channel's own tools. Referenced for the registration under Extensions/
-         that both MCP hosts call; no screen in this project reads a tool. The
-         library is a leaf with no framework reference — see its csproj, which
-         makes never gaining one its stated rule. -->
-    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
-    <!-- Each context's MCP tool group ships from its adapters' Mcp/ folders, or from the
-         module itself once its adapters folded in, as Work's have (local ADR 0085 §8);
-         Mcp/BacklogMcpTools composes their sets into the channel's catalog. -->
-    <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
-    <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications\Backlog.Modules.Notifications.csproj" />
-    <ProjectReference Include="..\..\Modules\Devbook\Backlog.Modules.Devbook\Backlog.Modules.Devbook.csproj" />
-    <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions\Backlog.Modules.Sessions.csproj" />
-    <ProjectReference Include="..\..\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
-    <ProjectReference Include="..\..\Modules\Factory\Backlog.Modules.Factory\Backlog.Modules.Factory.csproj" />
-    <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories\Backlog.Modules.Repositories.csproj" />
-    <!-- Also the Events map's key (local ADR 0101 §9): the Settings page that keeps it
-         takes AzureMaps/'s store, as the AI page takes Claude's. -->
+    <!-- The two module implementations a settings page still reads directly: the Storage
+         page's Brain card runs the folder setup, and the Events page keeps the map key in
+         Events' AzureMaps/ store. DesktopUiReferenceRatchetTests holds the count. -->
+    <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain\Backlog.Modules.Brain.csproj" />
     <ProjectReference Include="..\..\Modules\Events\Backlog.Modules.Events\Backlog.Modules.Events.csproj" />
   </ItemGroup>
 

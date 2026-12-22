@@ -162,6 +162,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Modules/Work/Backlog.Modules.Work/SpecManager` | Work adapter — the spec-manager connector for linked tasks: OAuth sign-in with PKCE on a loopback redirect, the refresh token kept under DPAPI, a thin REST client with its own resilience pipeline, and the mapping of a product's backlog items onto `SourceItem`. See [ADR 0096](.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md) |
 | `src/App/Backlog.Desktop.UI` | Desktop shell — layout, routes, settings, and the composition that decides which context panes are on screen |
 | `src/App/Backlog.Desktop.Composition` | What both desktop heads compose — every module, adapter and settings page behind one `AddDesktopComposition` call, with `DesktopCompositionOptions` for what the MAUI head and the web harness do differently |
+| `src/App/Backlog.Channel.Mcp` | MCP channel — the one tool list every module's `McpToolSet` joins, the server registration both MCP hosts call, the scopes, the access desk and the grant tokens; the shell reaches it through `Backlog.SharedKernel.Mcp` alone |
 | `src/App/Backlog.Desktop` | Desktop channel — .NET MAUI Blazor Hybrid (Windows) |
 | `src/App/Backlog.Mobile.UI` | Shared Razor components for the mobile channel |
 | `src/App/Backlog.Mobile` | Mobile channel — .NET MAUI Blazor Hybrid (Android) |

@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using System.Text.Json;
 
-using Backlog.Desktop.UI.Mcp;
+using Backlog.Channel.Mcp;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Notifications.Contracts;
 using Backlog.SharedKernel;

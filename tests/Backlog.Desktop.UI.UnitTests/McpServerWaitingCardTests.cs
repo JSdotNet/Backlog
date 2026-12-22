@@ -1,3 +1,4 @@
+using Backlog.Channel.Mcp;
 using Backlog.Desktop.UI.Mcp;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.Mcp;
@@ -170,7 +171,7 @@ public sealed class McpServerWaitingCardTests : IDisposable
     private BunitContext PageContext()
     {
         var context = Context(new FakeMcpServer { IsListening = true }, grants: _grants);
-        context.Services.AddSingleton(_desk);
+        context.Services.AddSingleton<IMcpAccessDesk>(_desk);
         context.Services.AddSingleton<TimeProvider>(_clock);
         return context;
     }

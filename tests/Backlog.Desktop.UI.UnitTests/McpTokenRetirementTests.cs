@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-using Backlog.Desktop.UI.Mcp;
+using Backlog.Channel.Mcp;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.SharedKernel.Mcp;
 

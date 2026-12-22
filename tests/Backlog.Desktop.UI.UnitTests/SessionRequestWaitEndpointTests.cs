@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-using Backlog.Desktop.UI.Mcp;
+using Backlog.Channel.Mcp;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;

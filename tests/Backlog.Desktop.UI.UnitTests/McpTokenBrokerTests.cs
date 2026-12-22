@@ -6,7 +6,7 @@ using System.Security.Principal;
 using System.Text;
 using System.Text.Json.Nodes;
 
-using Backlog.Desktop.UI.Mcp;
+using Backlog.Channel.Mcp;
 
 using Microsoft.Extensions.Time.Testing;
 

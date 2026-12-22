@@ -1,3 +1,4 @@
+using Backlog.Channel.Mcp;
 using Backlog.Desktop.Composition;
 using Backlog.Desktop.Mcp;
 using Backlog.Desktop.Services;
@@ -250,6 +251,8 @@ public static partial class MauiProgram
             sp.GetService<ILogger<McpAccessDesk>>(),
             sp.GetService<IMcpAuditLog>()));
         builder.Services.TryAddSingleton<IAgentAccessRequests>(sp => sp.GetRequiredService<McpAccessDesk>());
+        // The request window and the Agents card answer through the same desk, by its port.
+        builder.Services.TryAddSingleton<IMcpAccessDesk>(sp => sp.GetRequiredService<McpAccessDesk>());
         // The agents:grant tools answer through the same desk, under the same lock, so a granter
         // agent and the person never both answer one request (§12).
         builder.Services.TryAddSingleton<IAgentGrants>(sp => sp.GetRequiredService<McpAccessDesk>());
@@ -271,7 +274,7 @@ public static partial class MauiProgram
         // tokenized link to the listener's page at the port it is listening on now, each
         // minted link logged without its token (local ADR 0093 §11).
         builder.Services.TryAddSingleton<ISurfaceWindowHost>(sp => new DesktopSurfaceWindowHost(
-            sp.GetRequiredService<IShellWindows>(),
+            sp.GetRequiredService<IShellWindows>().OpenAsync,
             sp.GetRequiredService<WindowLinkTokens>(),
             () => sp.GetService<McpServerWorker>()?.Address?.Port,
             sp.GetService<ILogger<DesktopSurfaceWindowHost>>()));
