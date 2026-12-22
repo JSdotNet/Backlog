@@ -15,10 +15,17 @@ URLs are yours; what comes back is fixed by the wrapper's goal and
 1. **The manifest** `publish-evidence` returned for this run's head commit — else the local one
    under `.evidence/publish/<short-sha>/manifest.json`. None: write the section from the
    build and test output alone, tier `B` or `A`, and say no manifest was written.
-2. **The trace**, `trace.json` beside the manifest. Without a `base` in it, write it:
-   `node .devbook/_tools/devbook-meta/build.mjs --check --results <manifest> --base
-   origin/<target-branch>`. Keep the rows with a `change` — `added`, `changed`, `test` — and
-   its `removed` list; never work the rows out from the diff yourself.
+2. **The trace** Spec Check reported — the marked `trace.json` it wrote beside the manifest in
+   its last step — never the one written at publish: Spec Check runs after Verify and may adjust
+   specs. Spec Check reported none: write it, `node .devbook/_tools/devbook-meta/build.mjs
+   --check --results <manifest> --base origin/<target-branch>`. Keep the rows with a `change` —
+   `added`, `changed`, `test` — and its `removed` list; never work the rows out from the diff
+   yourself.
+   On a feature evidence branch, push that `trace.json` and its `trace.md` into the head
+   commit's folder on `evidence/<branch-slug>` before writing a link, so the pull request links
+   the trace that matches its head. When Spec Check wrote them elsewhere, copy both into
+   `.evidence/publish/<short-sha>/` beside the manifest; then run `publish-evidence`'s **Publish to a branch** block again: it commits the
+   folder on top of the branch, and the new `<COMMIT>` pins every link below.
 3. **Where a file opens.** An evidence commit `<COMMIT>` on `evidence/<branch-slug>`:
    `https://github.com/<owner>/<repo>/blob/<COMMIT>/<short-sha>/<path>`, `?raw=true` for an
    image shown inline. Only the manifest's `artifact`: that URL, no images. Neither: the

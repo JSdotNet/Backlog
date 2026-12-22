@@ -4,8 +4,8 @@
 // .agents/skills/publish-evidence.md).
 //
 //   node tools/devbook/evidence-run.mjs --out <run folder> [--trx <folder>]
-//        [--capture <folder>] [--journeys [<root>]] [--branch <name>]
-//        [--depth <depth>] [--ran-at <iso>]
+//        [--capture <folder>] [--claims <file>] [--journeys [<root>]]
+//        [--branch <name>] [--depth <depth>] [--ran-at <iso>]
 //
 // Copies every TRX file under --trx into <out>/tests/, every picture under
 // --capture into <out>/capture/, and every journey run folder under --journeys —
@@ -15,7 +15,8 @@
 // `.devbook/_tools/devbook-meta/evidence-manifest.schema.json` fixes: one `test`
 // item per TRX result a chapter's `dotnet` link names, claiming that chapter —
 // except a journey class's derived `e2e` entry, which the journey's own run
-// answers — one `screenshot` item per picture, and per journey run the items
+// answers — one `screenshot` item per picture, claiming the chapter address the
+// --claims file gives its path below --capture, and per journey run the items
 // .agents/skills/journey-run.md "Return" lists, claiming the journey — a run whose
 // journey is gone or whose signature is no longer the journey's is left out, so
 // an edited journey never keeps an old run's `passed`. The nightly
@@ -286,6 +287,38 @@ export async function collectJourneys(root, runFolder, repoRoot = root) {
   return items;
 }
 
+/**
+ * The claims file's object: each picture's path below the capture folder to the
+ * chapter address it shows. `name` is the file as the error messages name it.
+ */
+export function readClaims(text, name) {
+  let claims;
+  try {
+    claims = JSON.parse(text);
+  } catch (error) {
+    throw new Error(`${name}: ${error.message}`);
+  }
+  if (!claims || typeof claims !== 'object' || Array.isArray(claims)) throw new Error(`${name} must be a JSON object from a picture's path to a chapter address`);
+  for (const [path, claim] of Object.entries(claims)) {
+    if (typeof claim !== 'string' || !claim.trim()) throw new Error(`${name}: ${path} must name a chapter address`);
+  }
+  return claims;
+}
+
+/**
+ * The pictures' manifest items, each one `claims` names given that address as
+ * its `claim`. `pictures` is `{ source, item }`, `source` the path below the
+ * capture folder; a claims path matches with either slash. A claims path that
+ * names no picture throws, so a claim never silently lands on nothing.
+ */
+export function applyClaims(pictures, claims = {}) {
+  const slash = (path) => path.replaceAll('\\', '/');
+  const byPath = new Map(Object.entries(claims).map(([path, claim]) => [slash(path), claim]));
+  const missing = [...byPath.keys()].filter((path) => !pictures.some((picture) => slash(picture.source) === path));
+  if (missing.length) throw new Error(`--claims names ${missing.join(', ')}, but the capture folder holds no picture there`);
+  return pictures.map(({ source, item }) => (byPath.has(slash(source)) ? { claim: byPath.get(slash(source)), ...item } : item));
+}
+
 async function filesUnder(folder, keep) {
   const found = [];
   let entries;
@@ -361,13 +394,19 @@ async function main(args) {
   const { items, unanswered } = trxFolder ? mapResults(dotnetLinks(printGraph(root), await journeyEntries(root)), files) : { items: [], unanswered: [] };
 
   const captureFolder = option(args, '--capture');
+  const claimsFile = option(args, '--claims');
+  if (claimsFile && !captureFolder) throw new Error('--claims names pictures below --capture, so it needs --capture');
   if (captureFolder) {
+    const claims = claimsFile ? readClaims(await readFile(inside(root, claimsFile, '--claims'), 'utf8'), claimsFile) : {};
+    const from = resolve(root, captureFolder);
     await mkdir(join(runFolder, 'capture'), { recursive: true });
-    for (const source of await filesUnder(resolve(root, captureFolder), (name) => PICTURES.has(extname(name).toLowerCase()))) {
+    const pictures = [];
+    for (const source of await filesUnder(from, (name) => PICTURES.has(extname(name).toLowerCase()))) {
       const name = basename(source);
       await copyFile(source, join(runFolder, 'capture', name));
-      items.push({ kind: 'screenshot', path: `capture/${name}`, outcome: /^fail/i.test(name) ? 'failed' : 'captured' });
+      pictures.push({ source: relative(from, source), item: { kind: 'screenshot', path: `capture/${name}`, outcome: /^fail/i.test(name) ? 'failed' : 'captured' } });
     }
+    items.push(...applyClaims(pictures, claims));
   }
 
   const journeysRoot = optionalValue(args, '--journeys', '.');

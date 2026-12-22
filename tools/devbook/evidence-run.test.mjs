@@ -5,14 +5,16 @@
 // copies files and calls `build.mjs --print`, and its output is validated by
 // devbook's own `evidence-manifest.mjs` wherever it runs.
 
+import { spawnSync } from 'node:child_process';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
-import { collectJourneys, dotnetLinks, isJourneyRun, journeyEntries, isResultFile, journeyItems, mapResults, outcomeOf, parseTrx, selects, staleReason } from './evidence-run.mjs';
+import { applyClaims, collectJourneys, dotnetLinks, readClaims, isJourneyRun, journeyEntries, isResultFile, journeyItems, mapResults, outcomeOf, parseTrx, selects, staleReason } from './evidence-run.mjs';
 import { parseScenariosFile } from '../../.devbook/_tools/scenarios/parse.mjs';
 import { journeySignature } from '../../.devbook/_tools/scenarios/signature.mjs';
 import { validateManifest } from '../../.devbook/_tools/devbook-meta/evidence-manifest.mjs';
@@ -133,6 +135,58 @@ test('the items make a manifest devbook accepts', () => {
   const { items } = mapResults([{ claim: 'cart.md#empty', selector: 'Shop.Tests.CartTests' }], [{ path: 'tests/shop.trx', results: parseTrx(trx) }]);
   const manifest = { version: 1, branch: 'main', commit: 'abcdef1', ranAt: '2026-12-07T00:00:00Z', depth: 'full', items: [...items, { kind: 'screenshot', path: 'capture/01-pane.png', outcome: 'captured' }] };
   assert.deepEqual(validateManifest(manifest), []);
+});
+
+test('a claims file gives each picture it names that chapter as its claim, and leaves the rest without one', () => {
+  const pictures = [
+    { source: 'screenshots/01-pane.png', item: { kind: 'screenshot', path: 'capture/01-pane.png', outcome: 'captured' } },
+    { source: 'screenshots/02-error.png', item: { kind: 'screenshot', path: 'capture/02-error.png', outcome: 'captured' } },
+  ];
+  const items = applyClaims(pictures, { 'screenshots/01-pane.png': '.devbook/domain/work/requirements.md#an-entry-is-added' });
+  assert.deepEqual(items, [
+    { claim: '.devbook/domain/work/requirements.md#an-entry-is-added', kind: 'screenshot', path: 'capture/01-pane.png', outcome: 'captured' },
+    { kind: 'screenshot', path: 'capture/02-error.png', outcome: 'captured' },
+  ]);
+  const manifest = { version: 1, branch: 'main', commit: 'abcdef1', ranAt: '2026-12-07T00:00:00Z', depth: 'full', items };
+  assert.deepEqual(validateManifest(manifest), []);
+});
+
+test('a claims path is matched with either slash, and one that names no picture is an error', () => {
+  const pictures = [{ source: 'sequence/add/01-open.png', item: { kind: 'screenshot', path: 'capture/01-open.png', outcome: 'captured' } }];
+  assert.equal(applyClaims(pictures, { 'sequence\\add\\01-open.png': 'a.md#b' })[0].claim, 'a.md#b');
+  assert.throws(() => applyClaims(pictures, { 'sequence/add/01-open.png': 'a.md#b', 'screenshots/gone.png': 'a.md#c' }), /screenshots\/gone\.png.*no picture/);
+});
+
+test('a claims file is a JSON object from a path to a non-empty address, and anything else is refused', () => {
+  assert.deepEqual(readClaims('{"a.png":"x.md#y"}', 'claims.json'), { 'a.png': 'x.md#y' });
+  assert.throws(() => readClaims('[]', 'claims.json'), /claims\.json.*JSON object/);
+  assert.throws(() => readClaims('{"a.png":""}', 'claims.json'), /a\.png.*chapter address/);
+  assert.throws(() => readClaims('{"a.png":3}', 'claims.json'), /a\.png.*chapter address/);
+  assert.throws(() => readClaims('not json', 'claims.json'), /claims\.json/);
+});
+
+test('the CLI claims a picture through --claims, and refuses a claims path with no picture', async (t) => {
+  const repo = fileURLToPath(new URL('../..', import.meta.url));
+  await mkdir(join(repo, '.evidence'), { recursive: true });
+  const work = await mkdtemp(join(repo, '.evidence', 'claims-test-'));
+  t.after(() => rm(work, { recursive: true, force: true }));
+  await mkdir(join(work, 'capture', 'screenshots'), { recursive: true });
+  await writeFile(join(work, 'capture', 'screenshots', '01-pane.png'), 'not really a png');
+  const run = (claims) => {
+    const file = join(work, `claims-${Math.random().toString(36).slice(2)}.json`);
+    return writeFile(file, JSON.stringify(claims)).then(() =>
+      spawnSync(process.execPath, ['tools/devbook/evidence-run.mjs', '--out', relative(repo, join(work, 'out')), '--capture', relative(repo, join(work, 'capture')), '--claims', relative(repo, file), '--branch', 'test', '--depth', 'targeted'], { cwd: repo, encoding: 'utf8' }));
+  };
+
+  const ok = await run({ 'screenshots/01-pane.png': '.devbook/ai/03-test.md' });
+  assert.equal(ok.status, 0, ok.stderr);
+  const manifest = JSON.parse(await readFile(join(work, 'out', 'manifest.json'), 'utf8'));
+  assert.deepEqual(manifest.items, [{ claim: '.devbook/ai/03-test.md', kind: 'screenshot', path: 'capture/01-pane.png', outcome: 'captured' }]);
+  assert.deepEqual(validateManifest(manifest), []);
+
+  const refused = await run({ 'screenshots/02-gone.png': '.devbook/ai/03-test.md' });
+  assert.equal(refused.status, 1);
+  assert.match(refused.stderr, /screenshots\/02-gone\.png.*no picture/);
 });
 
 const ADDRESS = '.devbook/domain/work/scenarios.md#fill-the-backlog';

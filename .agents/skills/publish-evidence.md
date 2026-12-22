@@ -43,16 +43,36 @@ folder, `--capture` the pictures, `--branch` the branch the run proves, `--depth
 ran. It writes `branch`, `commit`, `ranAt`, `depth` and one item per matched result and per
 picture, `path` relative to the folder. `--journeys [<root>]` adds the journey runs: it copies
 each run folder under `<root>/.devbook/domain/` — the worktree root when `<root>` is left out —
-to `journeys/` at its path below `<root>`, with the items `journey-run`'s "Return" lists. Then
-validate it;
-an invalid manifest is a failed publish:
+to `journeys/` at its path below `<root>`, with the items `journey-run`'s "Return" lists.
+
+`--claims <file>` names the chapter each picture shows. Write the file from the capture entries
+Verify hands over: one key per entry with a `claim`, its path relative to the capture folder,
+and the chapter address as its value. An entry without a `claim` stays out of the file, and its
+picture is published without one. Keep the file outside the capture folder:
+
+```json
+{ "screenshots/03-entry-added.png": ".devbook/domain/work/requirements.md#an-entry-is-added" }
+```
+
+A path in the file with no picture under `--capture` stops the tool: fix the entry, never drop
+it. Then validate the manifest; an invalid one is a failed publish:
 
 ```bash
 node .devbook/_tools/devbook-meta/evidence-manifest.mjs .evidence/publish/<short-sha>/manifest.json
 ```
 
-The nightly workflow below then runs the check with `--results` on it, which writes `trace.md`
-and `trace.json` beside it; they publish with the run, and a blocking flag fails the job after.
+Then run the check on it, which writes `trace.md` and `trace.json` beside the manifest; they
+publish with the run. On a feature run, pass `--base` with the branch the pull request targets,
+so each row the change added or touched is marked and the rules it removed are listed. Run it
+before the push, and report a blocking flag without stopping the publish — the ready check
+decides on the flags:
+
+```bash
+node .devbook/_tools/devbook-meta/build.mjs --check --results .evidence/publish/<short-sha>/manifest.json --base origin/<target-branch> || echo "trace flags: exit $?"
+```
+
+The nightly workflow below runs it without `--base`, and a blocking flag fails the job after the
+push.
 
 ## Publish to a branch
 
