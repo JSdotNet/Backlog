@@ -321,7 +321,7 @@ flowchart LR
   end
 
   subgraph Adapters["Each context's .Adapters/Mcp"]
-    Single["One context each\nWork's use-case tools: Tasks · Plans · Goals\nInboxTools · DevbookTools · BrainTools\nEvents' and Notifications' use-case tools\nSessionTools, SurfaceTools, UsageTools,\nScheduleTools, LoopTools, SessionRequestTools"]
+    Single["One context each\nWork's use-case tools: Tasks · Plans · Goals\nInboxTools · DevbookTools · BrainTools\nEvents' and Notifications' use-case tools\nSessions' use-case tools"]
     Composed["Two contexts each\nLinkSession.Tool (Work + Sessions)\nDecisionTools, SyncDirectionTools (Devbook + Work)"]
   end
 
@@ -530,15 +530,15 @@ what the rule means and links here for the name the code gives it.
 related: [".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/domain.md#session-grouping", ".devbook/domain/sessions/domain.md#presence", ".devbook/domain/sessions/domain.md#question-relay", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md"]
 ```
 
-- **One catalog.** `CompositeAgentSessionSource`, in `Backlog.Modules.Sessions.Adapters`, answers `IAgentSessionSource` as one catalog over this machine's readers and the replicated source in `Backlog.Modules.Sync.Adapters`, so the Sessions pane and the dashboard read the same list.
+- **One catalog.** `CompositeAgentSessionSource`, in `Backlog.Modules.Sessions`, answers `IAgentSessionSource` as one catalog over this machine's readers and the replicated source in `Backlog.Modules.Sync.Adapters`, so the Sessions pane and the dashboard read the same list.
 - **The Claude desktop store.** `ClaudeDesktopSessionReader` reads `%APPDATA%\Claude\claude-code-sessions\<account>\<org>\local_*.json`, the first store this product reads from another application's `%APPDATA%`. It keeps only `cliSessionId`, `sessionId`, `isArchived`, `scheduledTaskId`, `lastActivityAt` and `title`, and never reads `scheduled-tasks.json` or `titleSource`.
 - **Claude's folders.** herdr starts a session under a Claude account with that account's folder as `CLAUDE_CONFIG_DIR`, so its live marker and transcript land there, never under `~/.claude`. `HerdrClaudeFolders` answers `~/.claude` first, then each account's `configDir` from `accounts` in `<herdr app home>/backlog/agent-settings.json`, each folder once; the app home is `$HERDR_APP_HOME`, else `~/.config/herdr-app`. It keeps an account by the rules `agent-settings.js` in `plugins/backlog-herdr` keeps it by, and reads the file on every call. No file, an unreadable one or no accounts answers `~/.claude` alone. `LocalAgentSessionSource` asks for the folders once per reading and hands them to `ClaudeSessionReader` and `HerdrSessionReader`. `ClaudeSessionReader` reads them as one profile: one cap, one count, one row per session, the more recently written transcript speaking for a session filed under two folders.
 - **herdr's agents.** `HerdrSessionReader` runs beside it in `LocalAgentSessionSource`. It reads `hc ls --json` for the live `claude-code` terminals and maps herdr's `working` to Working, `blocked` to Waiting and `idle` or `done` to Idle. It keys each by transcript id: `hc get` names the terminal's foreground process, and Claude Code's `sessions/<pid>.json` under one of Claude's folders names its session. Where several folders hold a marker for that process id, the newest speaks and the earlier folder wins a tie. The session is stamped `AgentSession.Herdr`, reads Running while working and Waiting while blocked, and keeps its own state while idle. Without `hc` it reads no agents and reports nothing unreadable; output that is not hc's JSON names `herdr` unreadable.
-- **Grouping.** `AgentSessionGrouping` in `Backlog.Modules.Sessions.Abstractions` carves the rows. `AgentsFirst` builds the leading section, key `agents`, and `ScheduledApart` the trailing one, key `scheduled`.
+- **Grouping.** `AgentSessionGrouping` in `Backlog.Modules.Sessions.Contracts` carves the rows. `AgentsFirst` builds the leading section, key `agents`, and `ScheduledApart` the trailing one, key `scheduled`.
 - **Presence.** The context reads it through `IPresence`: `IsAway`, `LastInputAt` and `LastPromptAt(sessionId)`. The Windows desktop head answers from `GetLastInputInfo`, sampled when asked, and from the session-switch events Windows raises on lock and unlock. The last prompt per session comes from the `UserPromptSubmit` events the hook telemetry endpoint receives, kept in memory and forgotten on `SessionEnd` or a restart.
 - **The hook script.** The desktop app ships `ask-backlog.mjs` and writes it to `hooks\ask-backlog.mjs` under its app data folder on every start; the MCP listener also serves it at `GET /hooks/ask-backlog.mjs`. Its first argument names the hook: `pre` and `post` for `AskUserQuestion`, `stop`, `prompt` for `UserPromptSubmit`, `end` for `SessionEnd`. `pre` registers the dialog's questions through `ask` and returns at once with no output, so the dialog always opens; it never polls `get_answer`. It keeps the ids it was given in a file per session beside it, which `post`, `prompt` and `end` close from.
 - **The hook registration.** Each hook runs `node "$LOCALAPPDATA/Backlog/hooks/ask-backlog.mjs" <mode>`. `PreToolUse` on `AskUserQuestion` runs `pre`, and `PostToolUse` runs `post`; these, `Stop`, `UserPromptSubmit` and `SessionEnd` all time out at 10 seconds. The Dev PC catalog's `backlog` row merges them into Claude's user `settings.json` and takes exactly those out again. The path is the release app's folder, so a debug build, which writes under `Backlog.Debug`, leaves its hooks without a script and Claude reports a non-blocking hook error.
-- **The relay.** The MCP channel reaches the Question Relay through `IQuestionRelay` in `Backlog.Modules.Sessions.Abstractions`.
+- **The relay.** The MCP channel reaches the Question Relay through `IQuestionRelay` in `Backlog.Modules.Sessions.Contracts`.
 - **The machines.** `SessionMachineRegistry`, in `Backlog.Modules.DevPc.Adapters/FileSystem/`, reads `IAgentSessionSource` back to a horizon for the machines other than this one that the records name.
 
 #### Sync and Notifications adapters
@@ -565,7 +565,7 @@ A module never references another module, so each subject context reaches the No
 
 | Context | Adapter | Notices the end in |
 | --- | --- | --- |
-| Sessions | `Backlog.Modules.Sessions.Adapters` | the session reading, `finish_run`, and a look every five minutes at the runs an open validation question is about |
+| Sessions | `Backlog.Modules.Sessions`, `Subjects/` | the session reading, `finish_run`, and a look every five minutes at the runs an open validation question is about |
 | Sessions (pull requests) | `Backlog.Desktop.UI` | the session card's pull request reading |
 | Tasks | `Backlog.Modules.Work`, `Tasks/Storage/` | the task store, which the sync merge also writes through |
 | Devbook | `Backlog.Modules.Devbook.Adapters` | a decorator over the remark store |

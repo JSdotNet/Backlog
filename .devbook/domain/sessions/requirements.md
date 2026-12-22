@@ -20,7 +20,7 @@ related: [.devbook/domain/sessions/features.md#sessions-from-another-machine, .d
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sync.ReplicatedAgentSessionSourceTests.Nothing_is_answered_while_the_feature_is_off, seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sync.ReplicatedAgentActivitySourceTests.Nothing_is_answered_while_the_feature_is_off, seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sync.ReplicatedAgentSessionSourceTests.Sync_is_turned_off]
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.Sync.ReplicatedAgentSessionSourceTests.Nothing_is_answered_while_the_feature_is_off, seam:dotnet:Backlog.Modules.Sessions.UnitTests.Sync.ReplicatedAgentActivitySourceTests.Nothing_is_answered_while_the_feature_is_off, seam:dotnet:Backlog.Modules.Sessions.UnitTests.Sync.ReplicatedAgentSessionSourceTests.Sync_is_turned_off]
 ```
 
 The system SHALL leave other machines' sessions out of every reading while the `sync` flag is off.
@@ -48,7 +48,7 @@ related: [.devbook/domain/sessions/features.md#re-read-on-request]
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_raise_shows_a_new_run_and_a_stage_change_without_reading_the_sessions_again, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_burst_of_raises_while_a_run_read_is_out_folds_into_one_follow_up_read, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_raise_after_the_pane_is_gone_reads_nothing, seam:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_run_written_outside_the_window_shows_in_its_sessions_list, seam:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_closed_sessions_window_no_longer_reads_for_a_run_written_outside_it, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.Starting_a_new_run_raises_once, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.A_session_resuming_the_run_raises_once_for_the_session_it_adds, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.Recording_a_prompt_raises_once, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.Setting_the_run_context_raises_once, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.Updating_a_stage_raises_once, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.Finishing_the_run_raises_once, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.ValidationQuestionTests.A_recorded_answer_raises_the_run_change_signal_once_and_a_replay_raises_nothing, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.ValidationQuestionTests.An_answer_recorded_after_its_follow_up_raises_the_run_change_signal_once, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.Reading_and_opening_the_dashboard_raise_nothing, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.A_refused_write_raises_nothing, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunChangeSignalTests.A_resume_that_changes_nothing_raises_nothing]
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_raise_shows_a_new_run_and_a_stage_change_without_reading_the_sessions_again, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_burst_of_raises_while_a_run_read_is_out_folds_into_one_follow_up_read, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunRefreshTests.A_raise_after_the_pane_is_gone_reads_nothing, seam:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_run_written_outside_the_window_shows_in_its_sessions_list, seam:dotnet:Backlog.Desktop.UI.UnitTests.SurfaceWindowTests.A_closed_sessions_window_no_longer_reads_for_a_run_written_outside_it, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunChangeSignalTests.Starting_a_new_run_raises_once, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunChangeSignalTests.A_session_resuming_the_run_raises_once_for_the_session_it_adds, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunChangeSignalTests.Recording_a_prompt_raises_once, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunChangeSignalTests.Setting_the_run_context_raises_once, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunChangeSignalTests.Updating_a_stage_raises_once, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunChangeSignalTests.Finishing_the_run_raises_once, integration:dotnet:Backlog.Modules.Sessions.UnitTests.ValidationQuestionTests.A_recorded_answer_raises_the_run_change_signal_once_and_a_replay_raises_nothing, integration:dotnet:Backlog.Modules.Sessions.UnitTests.ValidationQuestionTests.An_answer_recorded_after_its_follow_up_raises_the_run_change_signal_once, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunChangeSignalTests.Reading_and_opening_the_dashboard_raise_nothing, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunChangeSignalTests.A_refused_write_raises_nothing, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunChangeSignalTests.A_resume_that_changes_nothing_raises_nothing]
 ```
 
 The system SHALL read the runs again in every open session list after a run recorded
@@ -159,7 +159,7 @@ related: [.devbook/domain/sessions/features.md#name-the-source-that-could-not-be
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.An_unreadable_source_is_named_above_the_rows_that_did_arrive, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.CompositeAgentSessionSourceTests.Unreadable_is_the_union_and_names_each_source_once]
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.An_unreadable_source_is_named_above_the_rows_that_did_arrive, unit:dotnet:Backlog.Modules.Sessions.UnitTests.CompositeAgentSessionSourceTests.Unreadable_is_the_union_and_names_each_source_once]
 ```
 
 The system SHALL show the sessions of every source it could read when another source
@@ -206,7 +206,7 @@ related: [.devbook/domain/sessions/features.md#scenario-evidence-from-a-verify-s
 ```meta
 type: requirement
 related: [.devbook/domain/repositories/requirements.md#evidence-source]
-tests: [integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_stage_naming_a_published_manifest_draws_its_screenshots_from_the_evidence_ref, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_is_named_by_ref_and_path_or_by_its_github_address, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.An_item_s_source_names_its_screenshot_before_any_file_name_does, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.Two_items_of_one_file_name_and_no_source_match_neither, seam:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_naming_its_published_evidence_draws_the_frames_from_the_evidence_ref, seam:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_whose_evidence_was_not_there_yet_asks_again_when_it_opens_again]
+tests: [integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_stage_naming_a_published_manifest_draws_its_screenshots_from_the_evidence_ref, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_is_named_by_ref_and_path_or_by_its_github_address, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.An_item_s_source_names_its_screenshot_before_any_file_name_does, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.Two_items_of_one_file_name_and_no_source_match_neither, seam:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_naming_its_published_evidence_draws_the_frames_from_the_evidence_ref, seam:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_whose_evidence_was_not_there_yet_asks_again_when_it_opens_again]
 ```
 
 The system SHALL draw a verify stage's screenshots from the repository's evidence branch, through the published manifest the stage names, and never from the worktree the run ran in.
@@ -229,7 +229,7 @@ The system SHALL draw a verify stage's screenshots from the repository's evidenc
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_stage_naming_no_manifest_never_asks_for_the_evidence, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_worktree_path_or_any_other_text_is_no_manifest_reference, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_on_another_ref_or_missing_from_the_ref_resolves_nothing, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.A_repository_without_an_evidence_ref_or_a_host_without_devbook_resolves_nothing, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunEvidenceFramesTests.An_item_outside_the_evidence_is_not_drawn, seam:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_without_published_evidence_names_its_files_as_before]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_stage_naming_no_manifest_never_asks_for_the_evidence, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_worktree_path_or_any_other_text_is_no_manifest_reference, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_on_another_ref_or_missing_from_the_ref_resolves_nothing, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_repository_without_an_evidence_ref_or_a_host_without_devbook_resolves_nothing, integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.An_item_outside_the_evidence_is_not_drawn, seam:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_without_published_evidence_names_its_files_as_before]
 ```
 
 The system SHALL list a verify stage's screenshots by file name when the stage names no published manifest, or names one the evidence branch does not hold, and SHALL read no picture from outside the evidence.
@@ -251,7 +251,7 @@ The system SHALL list a verify stage's screenshots by file name when the stage n
 
 ```meta
 type: requirement
-tests: integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunReaderTests.A_stage_link_that_is_not_http_https_or_file_is_left_out
+tests: integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunReaderTests.A_stage_link_that_is_not_http_https_or_file_is_left_out
 ```
 
 The system SHALL draw a stage's link only when its address is a web or file address, and leave out any other link a run recorded.
@@ -487,7 +487,7 @@ The system SHALL refuse a call to `GET /session-requests/wait` that does not car
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionRequestToolsTests.Two_dispatchers_claim_the_same_request]
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.SessionRequestToolsTests.Two_dispatchers_claim_the_same_request]
 ```
 
 The system SHALL let only one dispatcher claim a request at a time.
@@ -502,7 +502,7 @@ The system SHALL let only one dispatcher claim a request at a time.
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_lapsed_claim_reads_as_Requested_and_is_handed_out_again, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_late_report_from_the_lapsed_holder_writes_Started_while_nobody_else_claimed, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_late_report_is_refused_once_another_dispatcher_claimed_in_between]
+tests: [integration:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteSessionRequestStoreTests.A_lapsed_claim_reads_as_Requested_and_is_handed_out_again, integration:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteSessionRequestStoreTests.A_late_report_from_the_lapsed_holder_writes_Started_while_nobody_else_claimed, integration:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteSessionRequestStoreTests.A_late_report_is_refused_once_another_dispatcher_claimed_in_between]
 ```
 
 The system SHALL hand a Claimed request to the next dispatcher once two minutes pass without a reported session, and accept the late report of the dispatcher that claimed it until another dispatcher claims it.
@@ -564,7 +564,7 @@ Proved by: scenarios.md#the-started-session-picks-the-entry-up
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPlanSessionRequestTests.Entry_and_plan_requests_share_one_queue_oldest_first, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.The_panel_lists_the_claimed_and_started_requests_first_then_the_requested_with_repository_state_and_age, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Cancel_in_the_panel_withdraws_the_entry_s_request_and_the_row_goes, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Cancel_in_the_panel_clears_a_Started_request_whose_session_never_linked, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPlanSessionRequestTests.Cancel_in_the_panel_clears_a_Started_plan_request_whose_session_never_linked, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Started_request_whose_session_never_linked_can_be_cancelled, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_Started_request_is_cancelled_and_leaves_the_open_ones]
+tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPlanSessionRequestTests.Entry_and_plan_requests_share_one_queue_oldest_first, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.The_panel_lists_the_claimed_and_started_requests_first_then_the_requested_with_repository_state_and_age, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Cancel_in_the_panel_withdraws_the_entry_s_request_and_the_row_goes, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Cancel_in_the_panel_clears_a_Started_request_whose_session_never_linked, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPlanSessionRequestTests.Cancel_in_the_panel_clears_a_Started_plan_request_whose_session_never_linked, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRequestsTests.A_Started_request_whose_session_never_linked_can_be_cancelled, integration:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteSessionRequestStoreTests.A_Started_request_is_cancelled_and_leaves_the_open_ones]
 ```
 
 The system SHALL list every open entry and plan request in the session queue, docked or folded onto the filter bar, the Claimed and Started ones first and then the Requested ones in queue order.
@@ -606,7 +606,7 @@ The system SHALL mark each unpressed plan chip on the Tasks filter bar whose pla
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Move_up_reorders_the_queue_announces_the_new_place_and_keeps_the_focus_on_the_row, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Alt_arrow_keys_move_the_focused_row, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.The_order_the_person_set_survives_a_new_store, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPlanSessionRequestTests.Entry_and_plan_requests_interleave_by_queue_position_and_a_plan_moves_above_an_entry]
+tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Move_up_reorders_the_queue_announces_the_new_place_and_keeps_the_focus_on_the_row, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Alt_arrow_keys_move_the_focused_row, integration:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteSessionRequestStoreTests.The_order_the_person_set_survives_a_new_store, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPlanSessionRequestTests.Entry_and_plan_requests_interleave_by_queue_position_and_a_plan_moves_above_an_entry]
 ```
 
 The system SHALL let the person move a Requested request up, down or to the top of the session queue, and keep that order until the person moves a request again.
@@ -660,7 +660,7 @@ The system SHALL move only a Requested request, a lapsed claim included, and SHA
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sqlite.SqliteSessionRequestStoreTests.A_request_queued_after_a_move_joins_the_end]
+tests: [integration:dotnet:Backlog.Modules.Sessions.UnitTests.Storage.SqliteSessionRequestStoreTests.A_request_queued_after_a_move_joins_the_end]
 ```
 
 The system SHALL place a new request after every request already Requested.
@@ -675,7 +675,7 @@ The system SHALL place a new request after every request already Requested.
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionRequestToolsTests.The_requested_list_follows_the_order_the_person_set]
+tests: [integration:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.SessionRequestToolsTests.The_requested_list_follows_the_order_the_person_set]
 ```
 
 The system SHALL answer `list_session_requests` with the Requested requests in the person's queue order.
@@ -738,7 +738,7 @@ The system SHALL warn in the session queue while a request is Requested and no d
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.A_running_queue_offers_Pause_and_pausing_it_says_so_on_the_panel_and_the_trigger, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Resuming_a_paused_queue_takes_the_callout_away, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.A_paused_queue_with_a_silent_dispatcher_shows_both_the_pause_and_the_warning, integration:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_paused_queue_hands_out_no_request_and_answers_no_content_when_the_hold_ends, integration:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_held_call_hands_out_the_waiting_request_once_the_queue_is_resumed, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionRequestToolsTests.A_claim_on_a_paused_queue_is_refused_naming_the_pause_and_leaves_the_request_Requested, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionRequestToolsTests.The_list_says_whether_the_queue_is_paused]
+tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.A_running_queue_offers_Pause_and_pausing_it_says_so_on_the_panel_and_the_trigger, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Resuming_a_paused_queue_takes_the_callout_away, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.A_paused_queue_with_a_silent_dispatcher_shows_both_the_pause_and_the_warning, integration:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_paused_queue_hands_out_no_request_and_answers_no_content_when_the_hold_ends, integration:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_held_call_hands_out_the_waiting_request_once_the_queue_is_resumed, integration:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.SessionRequestToolsTests.A_claim_on_a_paused_queue_is_refused_naming_the_pause_and_leaves_the_request_Requested, integration:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.SessionRequestToolsTests.The_list_says_whether_the_queue_is_paused]
 ```
 
 The system SHALL hand out no request on the wait route and refuse every claim while the person has paused the session queue.
@@ -781,7 +781,7 @@ The system SHALL hand out no request on the wait route and refuse every claim wh
 ```meta
 type: requirement
 related: [.devbook/domain/sessions/features.md#start-a-session-from-an-entry]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_paused_queue_still_hands_out_a_due_delivery, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionRequestToolsTests.The_holder_reclaiming_on_a_paused_queue_still_holds_its_claim]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_paused_queue_still_hands_out_a_due_delivery, integration:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.SessionRequestToolsTests.The_holder_reclaiming_on_a_paused_queue_still_holds_its_claim]
 ```
 
 The system SHALL keep handing out answer deliveries, accepting a held claim's report and release, and taking new requests and cancels while the person has paused the session queue.
@@ -1169,7 +1169,7 @@ The system SHALL open in the session a question dialog asked while the person is
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_prose_question_answered_on_the_phone, seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.DeliveryToolsTests.The_session_is_gone]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.SessionRequestWaitEndpointTests.A_prose_question_answered_on_the_phone, seam:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.DeliveryToolsTests.The_session_is_gone]
 ```
 
 The system SHALL turn every answer given in Backlog to a session's question into a delivery the dispatch wait route hands a waiting Manager before any session request.
@@ -1210,7 +1210,7 @@ The system SHALL end a question dialog still open in the session before the deli
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.LoopToolsTests.Three_sessions_wait_on_questions]
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.LoopToolsTests.Three_sessions_wait_on_questions]
 ```
 
 The system SHALL count a session with an open question as waiting, not working, in the dispatch capacity rule.
@@ -1275,7 +1275,7 @@ related: [.devbook/domain/sessions/features.md#schedules-and-their-runs, .devboo
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneSchedulesTests.A_schedule_s_first_run, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneSchedulesTests.A_schedule_that_never_ran, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.ClaudeDesktopSessionReaderTests.Only_local_records_are_read_and_never_the_scheduled_tasks_file]
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneSchedulesTests.A_schedule_s_first_run, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneSchedulesTests.A_schedule_that_never_ran, integration:dotnet:Backlog.Modules.Sessions.UnitTests.ClaudeDesktopSessionReaderTests.Only_local_records_are_read_and_never_the_scheduled_tasks_file]
 ```
 
 The system SHALL learn of a schedule and its runs only from the start and finish reports its runs send over MCP, and SHALL read no file Claude Desktop keeps for its schedules or runs.
@@ -1493,7 +1493,7 @@ The system SHALL read a loop session as Stalled when its process is alive with n
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.LoopToolsTests.The_person_pauses_the_Manager, seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.LoopToolsTests.Own_limits, seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.LoopToolsTests.The_person_pauses_the_queue]
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.LoopToolsTests.The_person_pauses_the_Manager, seam:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.LoopToolsTests.Own_limits, seam:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.LoopToolsTests.The_person_pauses_the_queue]
 ```
 
 The system SHALL answer every `check_in` with the `pause`, `resume` or `stop` the person last set on the loop, and a dispatcher's with the work waiting for it and the room Backlog measured against the limits that check-in sent.
@@ -1523,7 +1523,7 @@ The system SHALL answer every `check_in` with the `pause`, `resume` or `stop` th
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.LoopToolsTests.Sessions_waiting_on_questions]
+tests: [seam:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.LoopToolsTests.Sessions_waiting_on_questions]
 ```
 
 The system SHALL measure the dispatched sessions working, plan usage from its own weekly usage estimate, CPU and free memory, and SHALL count no Waiting session as working.
@@ -1649,7 +1649,7 @@ related: [.devbook/domain/sessions/features.md#record-a-run-as-it-happens]
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.No_window_is_open]
+tests: [integration:dotnet:Backlog.Modules.Sessions.UnitTests.DeliverySurfaceLifecycleTests.No_window_is_open]
 ```
 
 The system SHALL answer a session's request to see the runs with whether the window showed the pane, found the area off or had no window open, and with no address.
