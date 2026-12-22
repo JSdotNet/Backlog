@@ -21,4 +21,9 @@ public interface INotificationReads
     /// <summary>Every Open notification, and every one stored at or after <paramref name="settledSince"/>
     /// in any other state, as a screen reads it, newest first.</summary>
     Task<IReadOnlyList<NotificationView>> ListViewsAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default);
+
+    /// <summary>The id of every notification in any state but Open, last written at or after
+    /// <paramref name="settledSince"/>, in no set order; empty for none. An id-only read: no
+    /// document is parsed.</summary>
+    Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default);
 }

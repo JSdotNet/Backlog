@@ -150,7 +150,12 @@ public sealed partial class NotificationSyncSession
         ReconcileIdentity(me);
 
         var open = await _notifications.ListOpenAsync(cancellationToken).ConfigureAwait(false);
-        MarkLocalChanges(open);
+        // Looked for once per state, not every tick: only a state that lost its tracking can
+        // have missed a settle.
+        IReadOnlyList<Guid> settled = _state.Current.SettledSwept
+            ? []
+            : await _notifications.ListSettledIdsSinceAsync(_time.GetUtcNow() - SettledRetention, cancellationToken).ConfigureAwait(false);
+        MarkLocalChanges(open, settled);
 
         var pushed = await PushDirtyAsync(cancellationToken).ConfigureAwait(false);
         return pushed switch
@@ -204,7 +209,9 @@ public sealed partial class NotificationSyncSession
 
     /// <summary>Follows a new pairing. Under the same owner the instance keeps its progress and
     /// pushes everything it tracks again under the new device; under another owner it starts
-    /// over, since nothing it pushed is that owner's.</summary>
+    /// over, since nothing it pushed is that owner's, and leaves what settled before alone, since
+    /// that owner's replica never held it. A state that names no owner starts over and looks for
+    /// what settled while it was lost.</summary>
     private void ReconcileIdentity(DeviceCredential me)
     {
         var state = _state.Current;
@@ -223,20 +230,29 @@ public sealed partial class NotificationSyncSession
             return;
         }
 
-        _state.Save(NotificationSyncState.Nowhere with { OwnerId = me.OwnerId, DeviceId = me.DeviceId });
+        _state.Save(NotificationSyncState.Nowhere with
+        {
+            OwnerId = me.OwnerId,
+            DeviceId = me.DeviceId,
+            SettledSwept = state.OwnerId is not null,
+        });
     }
 
     /// <summary>A notification open here that was never pushed is new; one pushed open that is
     /// closed now settled here; one pushed open a week ago is due to refresh its replica
     /// copy's expiry; an open one pushed more than <see cref="PresenceRefresh"/> ago is
-    /// due to say this desktop is still running. All four go on the next push.</summary>
-    private void MarkLocalChanges(IReadOnlyList<OpenNotification> open)
+    /// due to say this desktop is still running. One in <paramref name="settled"/> that nothing
+    /// tracks settled while its tracking was lost, so the replica may still hold it open. All five
+    /// go on the next push.</summary>
+    private void MarkLocalChanges(IReadOnlyList<OpenNotification> open, IReadOnlyList<Guid> settled)
     {
         var tracked = new Dictionary<Guid, TrackedNotification>(_state.Current.Tracked);
         var openIds = open.Select(notification => notification.Id).ToHashSet();
         var changed = false;
 
-        foreach (var id in openIds.Where(id => !tracked.ContainsKey(id)))
+        // Swept once per state (SettledSwept); a pushed one is then tracked like any settled one
+        // until Prune drops it.
+        foreach (var id in openIds.Concat(settled).Where(id => !tracked.ContainsKey(id)))
         {
             tracked[id] = new TrackedNotification(PushedState: null, Dirty: true, RejectedReplies: []);
             changed = true;
@@ -259,7 +275,7 @@ public sealed partial class NotificationSyncSession
             }
         }
 
-        if (changed) _state.Save(_state.Current with { Tracked = tracked });
+        if (changed || !_state.Current.SettledSwept) _state.Save(_state.Current with { Tracked = tracked, SettledSwept = true });
     }
 
     /// <summary>Pushes every dirty notification as it stands now, in batches, and marks each

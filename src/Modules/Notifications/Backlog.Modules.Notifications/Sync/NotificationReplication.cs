@@ -47,6 +47,9 @@ public sealed class NotificationReplication : INotificationReplication
             ? new SnapshotNotification(snapshot)
             : null;
 
+    public Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) =>
+        _handlers.ListSettled.Handle(new ListSettledNotificationIds.Query(settledSince), cancellationToken);
+
     public async Task<IReadOnlyDictionary<Guid, PublishedRepository>> RepositoriesOfAsync(
         IReadOnlyList<Guid> notificationIds,
         CancellationToken cancellationToken = default)
@@ -164,11 +167,12 @@ public sealed class NotificationReplication : INotificationReplication
 }
 
 /// <summary>The use cases <see cref="NotificationReplication"/> sends, in one parameter: the open
-/// notifications and one as it stands, a reply and an acknowledgement through the one gate, and the close of
+/// notifications and one as it stands, the ids of those settled since a time, a reply and an acknowledgement through the one gate, and the close of
 /// one owned elsewhere, or null where the head composed none.</summary>
 public sealed record NotificationExchangeHandlers(
     IQueryHandler<ListOpenNotifications.Query, IReadOnlyList<NotificationSnapshot>> ListOpen,
     IQueryHandler<GetNotificationSnapshot.Query, NotificationSnapshot?> Get,
+    IQueryHandler<ListSettledNotificationIds.Query, IReadOnlyList<Guid>> ListSettled,
     ICommandHandler<AcceptNotificationReply.Command, Result<NotificationAnswer>> Accept,
     ICommandHandler<AcknowledgeNotificationReply.Command, Result> Acknowledge,
     ICommandHandler<CloseNotification.Command, Result>? Close = null);

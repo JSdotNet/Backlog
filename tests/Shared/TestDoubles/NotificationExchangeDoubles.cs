@@ -6,22 +6,28 @@ namespace Backlog.Tests;
 
 /// <summary>
 /// A test's stand-in for the open notifications and one by id, as the exchange reads them through
-/// <see cref="ListOpenNotifications"/> and <see cref="GetNotificationSnapshot"/>: a test writes the two reads,
-/// and this hands each query to them.
+/// <see cref="ListOpenNotifications"/>, <see cref="GetNotificationSnapshot"/> and
+/// <see cref="ListSettledNotificationIds"/>: a test writes the three reads, and this hands each query to them.
 /// </summary>
 internal abstract class SnapshotReadsDouble :
     IQueryHandler<ListOpenNotifications.Query, IReadOnlyList<NotificationSnapshot>>,
-    IQueryHandler<GetNotificationSnapshot.Query, NotificationSnapshot?>
+    IQueryHandler<GetNotificationSnapshot.Query, NotificationSnapshot?>,
+    IQueryHandler<ListSettledNotificationIds.Query, IReadOnlyList<Guid>>
 {
     public abstract Task<IReadOnlyList<NotificationSnapshot>> ListOpenAsync(CancellationToken cancellationToken = default);
 
     public abstract Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default);
+
+    public abstract Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default);
 
     public Task<IReadOnlyList<NotificationSnapshot>> Handle(ListOpenNotifications.Query query, CancellationToken cancellationToken = default) =>
         ListOpenAsync(cancellationToken);
 
     public Task<NotificationSnapshot?> Handle(GetNotificationSnapshot.Query query, CancellationToken cancellationToken = default) =>
         GetAsync((query ?? throw new ArgumentNullException(nameof(query))).NotificationId, cancellationToken);
+
+    public Task<IReadOnlyList<Guid>> Handle(ListSettledNotificationIds.Query query, CancellationToken cancellationToken = default) =>
+        ListSettledIdsSinceAsync((query ?? throw new ArgumentNullException(nameof(query))).SettledSince, cancellationToken);
 }
 
 /// <summary>
@@ -51,5 +57,5 @@ internal static class ExchangeDoubles
         RepliesDouble replies,
         ICommandHandler<CloseNotification.Command, Result>? owner = null,
         INotificationRepositorySource? repositories = null) =>
-        new(new NotificationExchangeHandlers(snapshots, snapshots, replies, replies, owner), repositories);
+        new(new NotificationExchangeHandlers(snapshots, snapshots, snapshots, replies, replies, owner), repositories);
 }

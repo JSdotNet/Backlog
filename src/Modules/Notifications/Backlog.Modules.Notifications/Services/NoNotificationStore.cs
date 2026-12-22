@@ -26,4 +26,6 @@ internal sealed class NoNotificationStore : INotificationRepository, INotificati
     public Task<IReadOnlyList<NotificationSnapshot>> ListOpenSnapshotsAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<NotificationSnapshot>>([]);
 
     public Task<IReadOnlyList<NotificationView>> ListViewsAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<NotificationView>>([]);
+
+    public Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<Guid>>([]);
 }

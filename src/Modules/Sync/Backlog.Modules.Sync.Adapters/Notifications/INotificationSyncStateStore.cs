@@ -15,11 +15,16 @@ namespace Backlog.Modules.Sync.Adapters.Notifications;
 /// <param name="LastReplyPoll">When the replies were last listed, or null.</param>
 /// <param name="OwnerId">The owner the progress was recorded under.</param>
 /// <param name="DeviceId">The sync device the progress was recorded under.</param>
+/// <param name="SettledSwept">Whether this state has looked once for the recently settled
+/// notifications it does not track. False for a state that is new, was unreadable, or predates
+/// the flag, so the next exchange pushes their settled state to a replica that may still hold
+/// them open.</param>
 public sealed record NotificationSyncState(
     IReadOnlyDictionary<Guid, TrackedNotification> Tracked,
     DateTimeOffset? LastReplyPoll = null,
     Guid? OwnerId = null,
-    Guid? DeviceId = null)
+    Guid? DeviceId = null,
+    bool SettledSwept = false)
 {
     /// <summary>A state that has got nowhere.</summary>
     public static NotificationSyncState Nowhere { get; } = new(new Dictionary<Guid, TrackedNotification>());

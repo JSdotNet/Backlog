@@ -201,6 +201,7 @@ public sealed class NotificationSyncReplicationTests
         var services = new ServiceCollection()
             .AddSingleton<IQueryHandler<ListOpenNotifications.Query, IReadOnlyList<NotificationSnapshot>>>(new Snapshots())
             .AddSingleton<IQueryHandler<GetNotificationSnapshot.Query, NotificationSnapshot?>>(new Snapshots())
+            .AddSingleton<IQueryHandler<ListSettledNotificationIds.Query, IReadOnlyList<Guid>>>(new Snapshots())
             .AddSingleton<ICommandHandler<AcceptNotificationReply.Command, Result<NotificationAnswer>>>(new Replies())
             .AddSingleton<ICommandHandler<AcknowledgeNotificationReply.Command, Result>>(new Replies())
             .AddNotificationsSync();
@@ -238,6 +239,9 @@ public sealed class NotificationSyncReplicationTests
 
         public override Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
             Task.FromResult(held.FirstOrDefault(snapshot => snapshot.Id == notificationId));
+
+        public override Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<Guid>>([.. held.Where(snapshot => snapshot.State != NotificationState.Open && snapshot.SettledAt >= settledSince).Select(snapshot => snapshot.Id)]);
     }
 
     /// <summary>Answers an alias per id it is handed, and records what it was handed.</summary>

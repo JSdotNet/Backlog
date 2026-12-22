@@ -72,6 +72,26 @@ public sealed class SqliteNotificationRepository : INotificationRepository, INot
         return await ReadAllAsync(command, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default)
+    {
+        await using var connection = await OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+
+        // The id column alone: the documents are never parsed for a read that only names them.
+        command.CommandText =
+            $"SELECT id FROM notifications WHERE state <> '{nameof(NotificationState.Open)}' AND updated_at >= $since;";
+        command.Parameters.AddWithValue("$since", Stamp(settledSince));
+
+        var ids = new List<Guid>();
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            if (Guid.TryParse(reader.GetString(0), CultureInfo.InvariantCulture, out var id)) ids.Add(id);
+        }
+
+        return ids;
+    }
+
     public async Task SaveAsync(Notification notification, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(notification);
