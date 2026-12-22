@@ -5,6 +5,7 @@
 @inject DeviceOutbox Outbox
 @inject AppLifecycle Lifecycle
 @inject TimeProvider Clock
+@inject NavigationManager Navigation
 @implements IDisposable
 
 @*
@@ -39,6 +40,7 @@
                            Busy="_replying"
                            OnReply="ReplyAsync"
                            OnDismiss="DismissAsync"
+                           OnDismissHere="DismissHereAsync"
                            OnRetry="RetryAsync" />
 }
 else if (_pulled)
@@ -116,6 +118,19 @@ else
         KeepAsync(() => Notifications.ReplyAsync(Id, pick.ChoiceIds, pick.Text, pick.Note));
 
     private Task DismissAsync() => KeepAsync(() => Notifications.AcknowledgeAsync(Id));
+
+    /// <summary>Hides a stale notification on this phone, then goes back: it is no longer here.</summary>
+    private async Task DismissHereAsync()
+    {
+        try
+        {
+            if (await Notifications.DismissHereAsync(Id)) Navigation.NavigateTo(BackHref);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _replyError = NotificationStandings.CouldNotKeepAnswer;
+        }
+    }
 
     private async Task KeepAsync(Func<Task<NotificationReplyPost?>> send)
     {

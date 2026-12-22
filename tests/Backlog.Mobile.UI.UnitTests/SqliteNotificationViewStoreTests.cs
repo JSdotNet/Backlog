@@ -54,6 +54,21 @@ public sealed class SqliteNotificationViewStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task A_stale_card_dismissed_here_survives_a_new_store_at_the_latest_stamp()
+    {
+        var ct = TestContext.Current.CancellationToken;
+        var id = Guid.CreateVersion7();
+
+        var store = new SqliteNotificationViewStore(_path);
+        await store.AddDismissedAsync(id, T0, ct);
+        await store.AddDismissedAsync(id, T0.AddDays(1), ct);
+
+        var dismissed = Assert.Single(new SqliteNotificationViewStore(_path).ReadDismissed());
+        Assert.Equal(id, dismissed.Key);
+        Assert.Equal(T0.AddDays(1), dismissed.Value);
+    }
+
+    [Fact]
     public async Task A_choice_that_takes_text_survives_a_new_store_over_the_same_file()
     {
         var ct = TestContext.Current.CancellationToken;
