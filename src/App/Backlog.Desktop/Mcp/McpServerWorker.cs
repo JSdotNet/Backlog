@@ -1023,6 +1023,14 @@ public sealed partial class McpServerWorker : IDisposable
             .Append(typeof(Backlog.SharedKernel.IUserConsent))
             .Append(typeof(ILoopRegister))
             .Append(typeof(DispatcherContact))
+            // The routes beside /mcp read these too. A Sessions tool's constructor named them until
+            // its use case took them in its handler, which resolves in the head's own container.
+            .Append(typeof(IScheduleRegister))
+            .Append(typeof(IRepositoryDirectory))
+            .Append(typeof(IDeliveryRunSource))
+            .Append(typeof(IAgentLimitsReader))
+            .Append(typeof(IProjectManagerDigest))
+            .Append(typeof(TimeProvider))
             // The caller of one request, which the listener's own container scopes per request
             // (AddBacklogMcpServer): forwarded from the head it would be one for every call.
             .Where(port => port != typeof(McpCallContext))

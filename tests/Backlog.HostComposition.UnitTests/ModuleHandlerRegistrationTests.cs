@@ -45,6 +45,8 @@ public sealed partial class ModuleHandlerRegistrationTests
                 Backlog.Modules.Notifications.Extensions.NotificationsModuleRegistration.AddNotificationsModule(services);
             }),
             ["Backlog.Modules.Repositories"] = (typeof(RepositoriesModuleRegistration).Assembly, services => services.AddRepositoriesModule()),
+            ["Backlog.Modules.Sessions"] = (typeof(Backlog.Modules.Sessions.Extensions.SessionsModuleRegistration).Assembly, services =>
+                Backlog.Modules.Sessions.Extensions.SessionsModuleRegistration.AddSessionsModule(services)),
             ["Backlog.Modules.Sync"] = (typeof(SyncModuleRegistration).Assembly, services => services.AddSyncModule()),
             ["Backlog.Modules.Work.Goals"] = (typeof(GoalsModuleRegistration).Assembly, services => services.AddGoalsModule()),
             ["Backlog.Modules.Work.Plans"] = (typeof(RoadmapModuleRegistration).Assembly, services => services.AddRoadmapModule()),

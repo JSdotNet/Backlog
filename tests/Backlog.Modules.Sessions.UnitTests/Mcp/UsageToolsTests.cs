@@ -38,7 +38,7 @@ public class UsageToolsTests
             Run("too-old", started: Now.AddDays(-8), updated: Now.AddDays(-1)),
             Run("undated", undated: true, updated: Now.AddHours(-3)));
 
-        var answer = await tools.ListRunUsageAsync(cancellationToken: Cancel);
+        var answer = await tools.ListRunUsage.ListRunUsageAsync(cancellationToken: Cancel);
 
         Assert.Equal(Now.AddDays(-7), answer.From);
         Assert.Equal(Now, answer.To);
@@ -56,7 +56,7 @@ public class UsageToolsTests
             Run("day-after", started: new DateTimeOffset(2026, 10, 22, 0, 0, 0, TimeSpan.Zero)),
             Run("day-before", started: new DateTimeOffset(2026, 10, 19, 23, 59, 0, TimeSpan.Zero)));
 
-        var answer = await tools.ListRunUsageAsync(from: new DateOnly(2026, 10, 20), to: new DateOnly(2026, 10, 21), cancellationToken: Cancel);
+        var answer = await tools.ListRunUsage.ListRunUsageAsync(from: new DateOnly(2026, 10, 20), to: new DateOnly(2026, 10, 21), cancellationToken: Cancel);
 
         Assert.Equal(new DateTimeOffset(2026, 10, 20, 0, 0, 0, TimeSpan.Zero), answer.From);
         Assert.Equal(new DateTimeOffset(2026, 10, 22, 0, 0, 0, TimeSpan.Zero), answer.To);
@@ -74,7 +74,7 @@ public class UsageToolsTests
     {
         var tools = Tools(Run("any", started: Now.AddDays(-1)));
 
-        var refusal = await Assert.ThrowsAsync<McpException>(() => tools.ListRunUsageAsync(
+        var refusal = await Assert.ThrowsAsync<McpException>(() => tools.ListRunUsage.ListRunUsageAsync(
             days,
             from is null ? null : DateOnly.Parse(from, System.Globalization.CultureInfo.InvariantCulture),
             to is null ? null : DateOnly.Parse(to, System.Globalization.CultureInfo.InvariantCulture),
@@ -99,7 +99,7 @@ public class UsageToolsTests
                 [new DeliveryRunStageTokens("Implement", Tokens(calls: 6, input: 60, output: 30, cacheRead: 6_000, cacheWrite: 300), Tokens(calls: 4, input: 40, output: 20, cacheRead: 3_000, cacheWrite: 100))],
                 ["claude-opus-5-5"])));
 
-        var run = Assert.Single((await tools.ListRunUsageAsync(cancellationToken: Cancel)).Runs);
+        var run = Assert.Single((await tools.ListRunUsage.ListRunUsageAsync(cancellationToken: Cancel)).Runs);
 
         var total = Assert.IsType<UsageTokensPayload>(run.Total);
         Assert.Equal(10, total.ModelCalls);
@@ -120,7 +120,7 @@ public class UsageToolsTests
     {
         var tools = Tools(Run("silent"));
 
-        var answer = await tools.ListRunUsageAsync(cancellationToken: Cancel);
+        var answer = await tools.ListRunUsage.ListRunUsageAsync(cancellationToken: Cancel);
         var run = Assert.Single(answer.Runs);
 
         Assert.Null(run.Total);
@@ -163,7 +163,7 @@ public class UsageToolsTests
             Request("after", "s1", started.AddHours(3), "claude-opus-5-5", input: 9_999, output: 0, cacheRead: 0, cacheWrite: 0, costMicros: 1),
             Request("other", "s2", started.AddMinutes(5), "claude-opus-5-5", input: 9_999, output: 0, cacheRead: 0, cacheWrite: 0, costMicros: 1));
 
-        var answer = await Tools(store, run).ListRunUsageAsync(cancellationToken: Cancel);
+        var answer = await Tools(store, run).ListRunUsage.ListRunUsageAsync(cancellationToken: Cancel);
 
         var models = Assert.Single(answer.Runs).Models;
         Assert.Equal(["claude-opus-5-5", "claude-haiku-4-5"], models.Select(model => model.Model));
@@ -198,7 +198,7 @@ public class UsageToolsTests
             Request("late", "s1", second.AddMinutes(10), "claude-opus-5-5", input: 7, output: 1, cacheRead: 0, cacheWrite: 0, costMicros: null),
             Request("after-both", "s1", second.AddHours(5), "claude-opus-5-5", input: 50, output: 0, cacheRead: 0, cacheWrite: 0, costMicros: null));
 
-        var answer = await Tools(store, abandoned, next).ListRunUsageAsync(cancellationToken: Cancel);
+        var answer = await Tools(store, abandoned, next).ListRunUsage.ListRunUsageAsync(cancellationToken: Cancel);
         var runs = answer.Runs.ToDictionary(run => run.Id);
 
         Assert.Equal(1, Assert.Single(runs["abandoned"].Models).Tokens!.ModelCalls);
@@ -214,7 +214,7 @@ public class UsageToolsTests
         var store = new FakeClaudeApiRequestStore(
             new ClaudeApiRequest("r1", "s1", Now.AddHours(-5).AddMinutes(1), "claude-opus-5-5", null, 5_000, null, null, null, null, null, null, null, null, null));
 
-        var model = Assert.Single(Assert.Single((await Tools(store, run).ListRunUsageAsync(cancellationToken: Cancel)).Runs).Models);
+        var model = Assert.Single(Assert.Single((await Tools(store, run).ListRunUsage.ListRunUsageAsync(cancellationToken: Cancel)).Runs).Models);
 
         Assert.Equal("reported", model.Source);
         Assert.Null(model.Tokens);
@@ -228,7 +228,7 @@ public class UsageToolsTests
     {
         var tools = Tools(Run("unsampled", context: new DeliveryRunContext(0, 0, 0) { Compactions = 1 }));
 
-        var run = Assert.Single((await tools.ListRunUsageAsync(cancellationToken: Cancel)).Runs);
+        var run = Assert.Single((await tools.ListRunUsage.ListRunUsageAsync(cancellationToken: Cancel)).Runs);
 
         Assert.Null(run.PeakContextTokens);
         Assert.Null(run.ContextLimit);
@@ -245,7 +245,7 @@ public class UsageToolsTests
             sessionIds: ["s1"],
             usage: new DeliveryRunTokenUsage(Tokens(), Tokens(), [], ["claude-opus-5-5"])));
 
-        var model = Assert.Single(Assert.Single((await tools.ListRunUsageAsync(cancellationToken: Cancel)).Runs).Models);
+        var model = Assert.Single(Assert.Single((await tools.ListRunUsage.ListRunUsageAsync(cancellationToken: Cancel)).Runs).Models);
 
         Assert.Equal("claude-opus-5-5", model.Model);
         Assert.Equal("named", model.Source);
@@ -283,7 +283,7 @@ public class UsageToolsTests
                 }
             ]));
 
-        var agents = Assert.Single((await tools.ListRunUsageAsync(cancellationToken: Cancel)).Runs).SubAgents;
+        var agents = Assert.Single((await tools.ListRunUsage.ListRunUsageAsync(cancellationToken: Cancel)).Runs).SubAgents;
 
         Assert.Equal(["qa:qa", "reviewer", "architecture:architect"], agents.Select(agent => agent.Agent));
 
@@ -308,7 +308,7 @@ public class UsageToolsTests
     {
         var tools = Tools(Run("compacted", context: new DeliveryRunContext(90_000, 200_000, 198_000) { Compactions = 3 }));
 
-        var run = Assert.Single((await tools.ListRunUsageAsync(cancellationToken: Cancel)).Runs);
+        var run = Assert.Single((await tools.ListRunUsage.ListRunUsageAsync(cancellationToken: Cancel)).Runs);
 
         Assert.Equal(198_000, run.PeakContextTokens);
         Assert.Equal(200_000, run.ContextLimit);
@@ -331,7 +331,7 @@ public class UsageToolsTests
             Unreadable: [],
             Discovered: 2);
 
-        var tools = new UsageTools(
+        var tools = new UsageToolsUnderTest(
             new FakeDeliveryRunSource(new DeliveryRunCatalog(
                 [
                     Run("named", repository: "JSdotNet/Backlog", sessionIds: ["recorded"]),
@@ -345,7 +345,7 @@ public class UsageToolsTests
             new FakeClaudeApiRequestStore(),
             new FakeTimeProvider(Now));
 
-        var answer = await tools.ListRunUsageAsync(cancellationToken: Cancel);
+        var answer = await tools.ListRunUsage.ListRunUsageAsync(cancellationToken: Cancel);
         var placed = answer.Runs.ToDictionary(run => run.Id, run => run.Repository);
 
         Assert.Equal("JSdotNet/Backlog", placed["named"]);
@@ -372,7 +372,7 @@ public class UsageToolsTests
             Run("two", repository: "jsdotnet/backlog", usage: Usage(Tokens(calls: 3, input: 20, output: 5, cacheRead: 200, cacheWrite: 2))),
             Run("three", repository: "JSdotNet/Backlog"));
 
-        var repository = Assert.Single((await tools.ListRunUsageAsync(cancellationToken: Cancel)).Repositories);
+        var repository = Assert.Single((await tools.ListRunUsage.ListRunUsageAsync(cancellationToken: Cancel)).Repositories);
 
         Assert.Equal(3, repository.Runs);
         Assert.Equal(1, repository.RunsWithoutUsage);
@@ -381,9 +381,9 @@ public class UsageToolsTests
         Assert.Equal(43, repository.Total.UncachedTokens);
     }
 
-    private static UsageTools Tools(params DeliveryRun[] runs) => Tools(new FakeClaudeApiRequestStore(), runs);
+    private static UsageToolsUnderTest Tools(params DeliveryRun[] runs) => Tools(new FakeClaudeApiRequestStore(), runs);
 
-    private static UsageTools Tools(FakeClaudeApiRequestStore store, params DeliveryRun[] runs) =>
+    private static UsageToolsUnderTest Tools(FakeClaudeApiRequestStore store, params DeliveryRun[] runs) =>
         new(
             new FakeDeliveryRunSource(new DeliveryRunCatalog(runs, [])),
             new FakeAgentSessionSource(AgentSessionCatalog.Empty),

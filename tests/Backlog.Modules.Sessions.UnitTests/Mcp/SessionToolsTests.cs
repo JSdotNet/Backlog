@@ -37,7 +37,7 @@ public class SessionToolsTests
 
         var tools = Tools(catalog);
 
-        var answer = await tools.ListSessionsAsync(cancellationToken: TestContext.Current.CancellationToken);
+        var answer = await tools.ListSessions.ListSessionsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(2, answer.Count);
         Assert.Equal(842, answer.Discovered);
@@ -54,7 +54,7 @@ public class SessionToolsTests
 
         var tools = Tools(catalog);
 
-        var answer = await tools.ListSessionsAsync(cancellationToken: TestContext.Current.CancellationToken);
+        var answer = await tools.ListSessions.ListSessionsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.False(answer.Capped);
         Assert.Empty(answer.Unreadable);
@@ -80,7 +80,7 @@ public class SessionToolsTests
 
         var tools = Tools(catalog);
 
-        var answer = await tools.ListSessionsAsync(cancellationToken: TestContext.Current.CancellationToken);
+        var answer = await tools.ListSessions.ListSessionsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         var recorded = answer.Sessions.Single(session => session.Id == "recorded");
         Assert.Equal("JSdotNet/Backlog", recorded.Repository);
@@ -103,8 +103,8 @@ public class SessionToolsTests
     {
         var source = new FakeAgentSessionSource(AgentSessionCatalog.Empty);
 
-        await new SessionTools(source, new FakeRepositoryDirectory([Backlog]))
-            .ListSessionsAsync(cancellationToken: TestContext.Current.CancellationToken);
+        await new SessionToolsUnderTest(source, new FakeRepositoryDirectory([Backlog]))
+            .ListSessions.ListSessionsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(1, source.NewestReads);
     }
@@ -123,7 +123,7 @@ public class SessionToolsTests
             Unreadable: [],
             Discovered: 3);
 
-        var answer = await Tools(catalog).ListSessionsAsync(cancellationToken: TestContext.Current.CancellationToken);
+        var answer = await Tools(catalog).ListSessions.ListSessionsAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Null(answer.Repository);
         Assert.Equal(3, answer.Count);
@@ -150,7 +150,7 @@ public class SessionToolsTests
             Unreadable: [],
             Discovered: 5);
 
-        var answer = await Tools(catalog).ListSessionsAsync(
+        var answer = await Tools(catalog).ListSessions.ListSessionsAsync(
             "JSdotNet/Backlog",
             TestContext.Current.CancellationToken);
 
@@ -179,7 +179,7 @@ public class SessionToolsTests
             Unreadable: ["copilot: C:\\Users\\someone\\AppData\\Roaming\\…"],
             Discovered: 842);
 
-        var answer = await Tools(catalog).ListSessionsAsync(
+        var answer = await Tools(catalog).ListSessions.ListSessionsAsync(
             "JSdotNet/Backlog",
             TestContext.Current.CancellationToken);
 
@@ -198,8 +198,8 @@ public class SessionToolsTests
         var directory = new FakeRepositoryDirectory([Backlog]);
         var source = new FakeAgentSessionSource(AgentSessionCatalog.Empty);
 
-        var failure = await Assert.ThrowsAsync<McpException>(() => new SessionTools(source, directory)
-            .ListSessionsAsync("JSdotNet/Nowhere", TestContext.Current.CancellationToken));
+        var failure = await Assert.ThrowsAsync<McpException>(() => new SessionToolsUnderTest(source, directory)
+            .ListSessions.ListSessionsAsync("JSdotNet/Nowhere", TestContext.Current.CancellationToken));
 
         Assert.Contains("repository.not_found", failure.Message, StringComparison.Ordinal);
         Assert.Empty(directory.Registered);
@@ -220,12 +220,12 @@ public class SessionToolsTests
             Unreadable: [],
             Discovered: 1);
 
-        var answer = await Tools(catalog).ListSessionsAsync(repository, TestContext.Current.CancellationToken);
+        var answer = await Tools(catalog).ListSessions.ListSessionsAsync(repository, TestContext.Current.CancellationToken);
 
         Assert.Null(answer.Repository);
         Assert.Single(answer.Sessions);
     }
 
-    private static SessionTools Tools(AgentSessionCatalog catalog) =>
+    private static SessionToolsUnderTest Tools(AgentSessionCatalog catalog) =>
         new(new FakeAgentSessionSource(catalog), new FakeRepositoryDirectory([Backlog]));
 }

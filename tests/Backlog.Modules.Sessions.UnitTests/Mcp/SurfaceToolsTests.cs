@@ -39,7 +39,7 @@ public class SurfaceToolsTests
     {
         var surface = new FakeDeliverySurfaceLifecycle(DeliverySurfaceActivation.Unattached);
 
-        var opened = await new SurfaceTools(surface).OpenDashboardAsync(cancellationToken: TestContext.Current.CancellationToken);
+        var opened = await new SurfaceToolsUnderTest(surface).OpenDashboard.OpenDashboardAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // The member name, not the ordinal. The enum's own doc calls its order
         // load-bearing, so a number here would re-point the day a member is
@@ -60,7 +60,7 @@ public class SurfaceToolsTests
     {
         var surface = new FakeDeliverySurfaceLifecycle();
 
-        var started = await new SurfaceTools(surface).StartRunAsync(
+        var started = await new SurfaceToolsUnderTest(surface).StartRun.StartRunAsync(
             Worktree,
             "flow-code",
             "Expose the delivery surface",
@@ -93,9 +93,9 @@ public class SurfaceToolsTests
     public async Task A_scheduled_run_says_what_fired_it_and_closes_with_its_verdicts()
     {
         var surface = new FakeDeliverySurfaceLifecycle();
-        var tools = new SurfaceTools(surface);
+        var tools = new SurfaceToolsUnderTest(surface);
 
-        await tools.StartRunAsync(
+        await tools.StartRun.StartRunAsync(
             Worktree,
             "schedule-devbook-sweep",
             "devbook-pull-sweep",
@@ -109,7 +109,7 @@ public class SurfaceToolsTests
         Assert.Equal("devbook-pull-sweep", surface.Schedule);
         Assert.Equal("JSdotNet/Backlog", surface.Repository);
 
-        await tools.FinishRunAsync(
+        await tools.FinishRun.FinishRunAsync(
             Worktree,
             "run-1",
             "done",
@@ -142,7 +142,7 @@ public class SurfaceToolsTests
     {
         var surface = new FakeDeliverySurfaceLifecycle();
 
-        await new SurfaceTools(surface).FinishRunAsync(Worktree, "run-1", "done", cancellationToken: TestContext.Current.CancellationToken);
+        await new SurfaceToolsUnderTest(surface).FinishRun.FinishRunAsync(Worktree, "run-1", "done", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Null(surface.Verdicts);
         Assert.Null(surface.Quality);
@@ -153,7 +153,7 @@ public class SurfaceToolsTests
     {
         var surface = new FakeDeliverySurfaceLifecycle();
 
-        await new SurfaceTools(surface).FinishRunAsync(
+        await new SurfaceToolsUnderTest(surface).FinishRun.FinishRunAsync(
             Worktree,
             "run-1",
             "done",
@@ -172,7 +172,7 @@ public class SurfaceToolsTests
         var surface = new FakeDeliverySurfaceLifecycle();
 
         var refused = await Assert.ThrowsAsync<McpException>(() =>
-            new SurfaceTools(surface).FinishRunAsync(Worktree, "run-1", "done", quality: Element(json), cancellationToken: TestContext.Current.CancellationToken));
+            new SurfaceToolsUnderTest(surface).FinishRun.FinishRunAsync(Worktree, "run-1", "done", quality: Element(json), cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Contains("quality", refused.Message, StringComparison.Ordinal);
         Assert.Empty(surface.Calls);
@@ -183,7 +183,7 @@ public class SurfaceToolsTests
     {
         var surface = new FakeDeliverySurfaceLifecycle();
 
-        var updated = await new SurfaceTools(surface).UpdateStageAsync(
+        var updated = await new SurfaceToolsUnderTest(surface).UpdateStage.UpdateStageAsync(
             Worktree,
             "run-1",
             stageIndex: 2,
@@ -221,7 +221,7 @@ public class SurfaceToolsTests
     {
         var surface = new FakeDeliverySurfaceLifecycle();
 
-        await new SurfaceTools(surface).UpdateStageAsync(
+        await new SurfaceToolsUnderTest(surface).UpdateStage.UpdateStageAsync(
             Worktree,
             "run-1",
             stageIndex: 5,
@@ -252,7 +252,7 @@ public class SurfaceToolsTests
     {
         var surface = new FakeDeliverySurfaceLifecycle();
 
-        await new SurfaceTools(surface).UpdateStageAsync(
+        await new SurfaceToolsUnderTest(surface).UpdateStage.UpdateStageAsync(
             Worktree,
             "run-1",
             stageIndex: 0,
@@ -269,11 +269,11 @@ public class SurfaceToolsTests
     public async Task The_writes_that_answer_nothing_still_reach_their_operation()
     {
         var surface = new FakeDeliverySurfaceLifecycle();
-        var tools = new SurfaceTools(surface);
+        var tools = new SurfaceToolsUnderTest(surface);
 
-        await tools.RecordPromptAsync(Worktree, "run-1", "Expose the surface", cancellationToken: TestContext.Current.CancellationToken);
-        await tools.SetRunContextAsync(Worktree, "run-1", approval: "approved", cancellationToken: TestContext.Current.CancellationToken);
-        await tools.FinishRunAsync(Worktree, "run-1", "done", "Eight tools published.", cancellationToken: TestContext.Current.CancellationToken);
+        await tools.RecordPrompt.RecordPromptAsync(Worktree, "run-1", "Expose the surface", cancellationToken: TestContext.Current.CancellationToken);
+        await tools.SetRunContext.SetRunContextAsync(Worktree, "run-1", approval: "approved", cancellationToken: TestContext.Current.CancellationToken);
+        await tools.FinishRun.FinishRunAsync(Worktree, "run-1", "done", "Eight tools published.", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(
             [
@@ -300,10 +300,10 @@ public class SurfaceToolsTests
     public async Task A_run_context_and_an_execution_reach_the_port_as_sent()
     {
         var surface = new FakeDeliverySurfaceLifecycle();
-        var tools = new SurfaceTools(surface);
+        var tools = new SurfaceToolsUnderTest(surface);
 
-        await tools.SetRunContextAsync(Worktree, "run-1", runContext: Element(RunContextJson), cancellationToken: TestContext.Current.CancellationToken);
-        await tools.UpdateStageAsync(Worktree, "run-1", 2, "in_progress", execution: Element(ExecutionJson), cancellationToken: TestContext.Current.CancellationToken);
+        await tools.SetRunContext.SetRunContextAsync(Worktree, "run-1", runContext: Element(RunContextJson), cancellationToken: TestContext.Current.CancellationToken);
+        await tools.UpdateStage.UpdateStageAsync(Worktree, "run-1", 2, "in_progress", execution: Element(ExecutionJson), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(RunContextJson), surface.RunContext));
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(ExecutionJson), surface.Execution));
@@ -318,16 +318,16 @@ public class SurfaceToolsTests
     public async Task A_run_context_or_execution_left_out_or_null_hands_the_port_none()
     {
         var surface = new FakeDeliverySurfaceLifecycle();
-        var tools = new SurfaceTools(surface);
+        var tools = new SurfaceToolsUnderTest(surface);
 
-        await tools.SetRunContextAsync(Worktree, "run-1", runContext: Element("null"), cancellationToken: TestContext.Current.CancellationToken);
-        await tools.UpdateStageAsync(Worktree, "run-1", 0, "done", execution: Element("null"), cancellationToken: TestContext.Current.CancellationToken);
+        await tools.SetRunContext.SetRunContextAsync(Worktree, "run-1", runContext: Element("null"), cancellationToken: TestContext.Current.CancellationToken);
+        await tools.UpdateStage.UpdateStageAsync(Worktree, "run-1", 0, "done", execution: Element("null"), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Null(surface.RunContext);
         Assert.Null(surface.Execution);
 
-        await tools.SetRunContextAsync(Worktree, "run-1", approval: "approved", cancellationToken: TestContext.Current.CancellationToken);
-        await tools.UpdateStageAsync(Worktree, "run-1", 0, "done", cancellationToken: TestContext.Current.CancellationToken);
+        await tools.SetRunContext.SetRunContextAsync(Worktree, "run-1", approval: "approved", cancellationToken: TestContext.Current.CancellationToken);
+        await tools.UpdateStage.UpdateStageAsync(Worktree, "run-1", 0, "done", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Null(surface.RunContext);
         Assert.Null(surface.Execution);
@@ -346,12 +346,12 @@ public class SurfaceToolsTests
     public async Task A_run_context_or_execution_that_is_not_an_object_is_refused_by_name(string json)
     {
         var surface = new FakeDeliverySurfaceLifecycle();
-        var tools = new SurfaceTools(surface);
+        var tools = new SurfaceToolsUnderTest(surface);
 
         var context = await Assert.ThrowsAsync<McpException>(() =>
-            tools.SetRunContextAsync(Worktree, "run-1", runContext: Element(json), cancellationToken: TestContext.Current.CancellationToken));
+            tools.SetRunContext.SetRunContextAsync(Worktree, "run-1", runContext: Element(json), cancellationToken: TestContext.Current.CancellationToken));
         var execution = await Assert.ThrowsAsync<McpException>(() =>
-            tools.UpdateStageAsync(Worktree, "run-1", 0, "done", execution: Element(json), cancellationToken: TestContext.Current.CancellationToken));
+            tools.UpdateStage.UpdateStageAsync(Worktree, "run-1", 0, "done", execution: Element(json), cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Contains("runContext", context.Message, StringComparison.Ordinal);
         Assert.Contains("object", context.Message, StringComparison.Ordinal);
@@ -370,10 +370,10 @@ public class SurfaceToolsTests
     public async Task A_run_context_or_execution_sent_as_JSON_text_reaches_the_port_as_the_object()
     {
         var surface = new FakeDeliverySurfaceLifecycle();
-        var tools = new SurfaceTools(surface);
+        var tools = new SurfaceToolsUnderTest(surface);
 
-        await tools.SetRunContextAsync(Worktree, "run-1", runContext: JsonSerializer.SerializeToElement(RunContextJson), cancellationToken: TestContext.Current.CancellationToken);
-        await tools.UpdateStageAsync(Worktree, "run-1", 2, "in_progress", execution: JsonSerializer.SerializeToElement(ExecutionJson), cancellationToken: TestContext.Current.CancellationToken);
+        await tools.SetRunContext.SetRunContextAsync(Worktree, "run-1", runContext: JsonSerializer.SerializeToElement(RunContextJson), cancellationToken: TestContext.Current.CancellationToken);
+        await tools.UpdateStage.UpdateStageAsync(Worktree, "run-1", 2, "in_progress", execution: JsonSerializer.SerializeToElement(ExecutionJson), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(RunContextJson), surface.RunContext));
         Assert.True(JsonNode.DeepEquals(JsonNode.Parse(ExecutionJson), surface.Execution));
@@ -389,7 +389,7 @@ public class SurfaceToolsTests
                     new DeliveryRunStage("Verify", "pending", null, 0)
                 ]) with { RunContext = RunContextJson });
 
-        var run = await new SurfaceTools(surface).GetRunAsync(Worktree, "run-1", TestContext.Current.CancellationToken);
+        var run = await new SurfaceToolsUnderTest(surface).GetRun.GetRunAsync(Worktree, "run-1", TestContext.Current.CancellationToken);
 
         Assert.NotNull(run);
         Assert.Equal(JsonValueKind.Object, run.RunContext!.Value.ValueKind);
@@ -413,7 +413,7 @@ public class SurfaceToolsTests
         var surface = new FakeDeliverySurfaceLifecycle(
             run: Runs.SurfaceRun() with { Approval = new DeliveryRunApproval("approved", "Add the screenshot", decidedAt, "approve-follow-up", followUp) });
 
-        var run = await new SurfaceTools(surface).GetRunAsync(Worktree, "run-1", TestContext.Current.CancellationToken);
+        var run = await new SurfaceToolsUnderTest(surface).GetRun.GetRunAsync(Worktree, "run-1", TestContext.Current.CancellationToken);
 
         var wire = JsonSerializer.SerializeToNode(run, JsonSerializerOptions.Web)!["approval"]!;
         Assert.Equal("approved", wire["decision"]!.GetValue<string>());
@@ -428,7 +428,7 @@ public class SurfaceToolsTests
     {
         var surface = new FakeDeliverySurfaceLifecycle(run: Runs.SurfaceRun());
 
-        var run = await new SurfaceTools(surface).GetRunAsync(Worktree, "run-1", TestContext.Current.CancellationToken);
+        var run = await new SurfaceToolsUnderTest(surface).GetRun.GetRunAsync(Worktree, "run-1", TestContext.Current.CancellationToken);
 
         Assert.Null(run!.Approval);
     }
@@ -438,7 +438,7 @@ public class SurfaceToolsTests
     {
         var surface = new FakeDeliverySurfaceLifecycle(runs: [Runs.SurfaceRun("run-1")]);
 
-        var listed = await new SurfaceTools(surface).ListRunsAsync(Worktree, TestContext.Current.CancellationToken);
+        var listed = await new SurfaceToolsUnderTest(surface).ListRuns.ListRunsAsync(Worktree, TestContext.Current.CancellationToken);
 
         Assert.Null(listed.Runs[0].RunContext);
         Assert.All(listed.Runs[0].Stages, stage => Assert.Null(stage.Execution));
@@ -463,7 +463,7 @@ public class SurfaceToolsTests
     {
         var surface = new FakeDeliverySurfaceLifecycle(runs: [Runs.SurfaceRun("run-1"), Runs.SurfaceRun("run-2", status: "done")]);
 
-        var listed = await new SurfaceTools(surface).ListRunsAsync(Worktree, TestContext.Current.CancellationToken);
+        var listed = await new SurfaceToolsUnderTest(surface).ListRuns.ListRunsAsync(Worktree, TestContext.Current.CancellationToken);
 
         Assert.Equal(Worktree, listed.Worktree);
         Assert.Equal(2, listed.Count);
@@ -481,7 +481,7 @@ public class SurfaceToolsTests
                 stages: [new DeliveryRunStage("Scope Discovery", "done", 1200, 1), new DeliveryRunStage("Implementation", "in_progress", null, 0)],
                 sessionIds: ["session-1"]));
 
-        var run = await new SurfaceTools(surface).GetRunAsync(Worktree, "run-1", TestContext.Current.CancellationToken);
+        var run = await new SurfaceToolsUnderTest(surface).GetRun.GetRunAsync(Worktree, "run-1", TestContext.Current.CancellationToken);
 
         Assert.NotNull(run);
         Assert.Equal("flow-code", run.SkillId);
@@ -503,7 +503,7 @@ public class SurfaceToolsTests
     {
         var surface = new FakeDeliverySurfaceLifecycle();
 
-        var run = await new SurfaceTools(surface).GetRunAsync(Worktree, "run-nobody-started", TestContext.Current.CancellationToken);
+        var run = await new SurfaceToolsUnderTest(surface).GetRun.GetRunAsync(Worktree, "run-nobody-started", TestContext.Current.CancellationToken);
 
         Assert.Null(run);
         Assert.Equal("run-nobody-started", surface.RunId);

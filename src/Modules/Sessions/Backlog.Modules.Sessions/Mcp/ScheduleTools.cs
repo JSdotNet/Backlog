@@ -1,86 +1,16 @@
-using Backlog.Modules.Sessions.DeliveryRuns;
-using Backlog.Modules.Sessions.Extensions;
-using Backlog.Modules.Sessions.FileSystem;
-using Backlog.Modules.Sessions.GitHub;
-using Backlog.Modules.Sessions.Mcp;
-using Backlog.Modules.Sessions.Storage;
-using Backlog.Modules.Sessions.Subjects;
-using Backlog.Modules.Sessions.Sync;
-using Backlog.Modules.Sessions.Transcripts;
-using System.ComponentModel;
 
-using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions.Contracts;
 
-using ModelContextProtocol.Server;
 
 namespace Backlog.Modules.Sessions.Mcp;
 
 /// <summary>
-/// The report tool of local ADR 0094 §11: a scheduled run tells Backlog that it started,
-/// skipped itself, finished or failed. The <c>backlog-desktop</c> hook pair posts the same
-/// report to <c>POST /schedule-runs</c> on the listener; both go through
-/// <see cref="ScheduleRunReporting"/>, so they record and answer alike.
-/// Its own group (<see cref="SessionsMcpTools.Schedules"/>) behind <c>sessions</c> (§14).
+/// The name <see cref="ReportScheduleRun"/> publishes, for the tool set's scopes and notices. Its
+/// own group (<see cref="SessionsMcpTools.Schedules"/>) behind <c>sessions</c> (local ADR 0094 §14).
 /// </summary>
-/// <param name="register">This machine's Schedule Register.</param>
-/// <param name="sessions">The session list, read for whether a run's session is archived;
-/// null where the host composed none, and then no run reads Handled by archiving.</param>
-/// <param name="clock">What "now" is; optional so a test can pin it.</param>
-[McpServerToolType]
-public sealed class ScheduleTools(
-    IScheduleRegister register,
-    IAgentSessionSource? sessions = null,
-    TimeProvider? clock = null)
+public static class ScheduleTools
 {
-    internal const string ReportScheduleRun = "report_schedule_run";
-
-    /// <summary>The zone the crons are evaluated in: this machine's. Settable by a test
-    /// rather than a constructor parameter, because the desktop listener forwards every
-    /// constructor parameter's type from its container, and none composes a zone.</summary>
-    internal TimeZoneInfo Zone { get; init; } = TimeZoneInfo.Local;
-
-    [McpServerTool(Name = ReportScheduleRun, Title = "Report a scheduled run", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
-    [Description(
-        "Reports one event of a scheduled run to Backlog's Schedules page: 'started' when the run begins, 'skipped' "
-        + "when it skips itself because an earlier run of its schedule is still unarchived, 'finished' with its "
-        + "verdict and any Needs-you lines from its summary, or 'failed' with its error as the verdict. The schedule "
-        + "appears with its first report; title, repository and cron replace what was held where they are sent. "
-        + "Answers the schedule's state and the run's: needs-you, held, failed, missed, review-ready, handled or "
-        + "no-summary-yet.")]
-    public async Task<ScheduleRunReportPayload> ReportScheduleRunAsync(
-        [Description("The scheduled task's id, as the session's scheduler tool names it.")]
-        string scheduleId,
-        [Description("The run's own session id.")]
-        string sessionId,
-        [Description("'started', 'skipped', 'finished' or 'failed'.")]
-        string @event,
-        [Description("The schedule's title. Send it with 'started'.")]
-        string? title = null,
-        [Description("The repository the schedule runs in, as owner/name. Send it with 'started'.")]
-        string? repository = null,
-        [Description("The schedule's five-field cron, in this machine's local time. Send it with 'started'.")]
-        string? cron = null,
-        [Description("With 'finished', the run's verdict as its summary gave it, e.g. review-ready or needs-you; with 'failed', its error.")]
-        string? verdict = null,
-        [Description("With 'finished', the Needs-you lines of the run's summary, in order; omit or send none when it lists none.")]
-        string[]? needsYou = null,
-        [Description("With 'skipped', the session id of the earlier, unarchived run that held this one, where known: the id it reported under, or the Claude desktop app's local_ id the scheduler's run list gives it.")]
-        string? heldBy = null,
-        CancellationToken cancellationToken = default)
-    {
-        if (!ScheduleRunReporting.TryEvent(@event, out var kind))
-        {
-            throw McpFailure.From(Error.Validation(
-                "schedule_run.event",
-                $"event must be started, skipped, finished or failed, not '{@event}'."));
-        }
-
-        var report = new ScheduledRunReport(scheduleId, title, repository, cron, sessionId, kind, verdict, needsYou, heldBy);
-        var outcome = await ScheduleRunReporting.RecordAsync(report, register, sessions, clock ?? TimeProvider.System, Zone, cancellationToken).ConfigureAwait(false);
-
-        return outcome.Payload ?? throw McpFailure.From(Error.Validation("schedule_run.report", outcome.Refusal!));
-    }
+    internal const string ReportScheduleRun = global::Backlog.Modules.Sessions.ReportScheduleRun.Tool.Name;
 }
 
 /// <summary>

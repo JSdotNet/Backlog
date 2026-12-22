@@ -39,7 +39,7 @@ public sealed class SurfaceToolsRefusalTests : IDisposable
         var tools = Tools();
 
         var refused = await Assert.ThrowsAsync<ArgumentException>(() =>
-            tools.StartRunAsync(Worktree, "flow-code", "Run", Stages, trigger: "cron", cancellationToken: Ct));
+            tools.StartRun.StartRunAsync(Worktree, "flow-code", "Run", Stages, trigger: "cron", cancellationToken: Ct));
 
         Assert.Equal("trigger", refused.ParamName);
         Assert.Equal(
@@ -51,10 +51,10 @@ public sealed class SurfaceToolsRefusalTests : IDisposable
     public async Task A_stage_outside_the_list_is_relayed_as_the_out_of_range_exception_on_stage_index()
     {
         var tools = Tools();
-        var started = await tools.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: Ct);
+        var started = await tools.StartRun.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: Ct);
 
         var refused = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() =>
-            tools.UpdateStageAsync(Worktree, started.RunId, 2, "done", cancellationToken: Ct));
+            tools.UpdateStage.UpdateStageAsync(Worktree, started.RunId, 2, "done", cancellationToken: Ct));
 
         Assert.Equal("stageIndex", refused.ParamName);
         Assert.Equal(2, refused.ActualValue);
@@ -67,10 +67,10 @@ public sealed class SurfaceToolsRefusalTests : IDisposable
     public async Task An_unknown_stage_status_is_relayed_as_the_argument_exception_on_status()
     {
         var tools = Tools();
-        var started = await tools.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: Ct);
+        var started = await tools.StartRun.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: Ct);
 
         var refused = await Assert.ThrowsAsync<ArgumentException>(() =>
-            tools.UpdateStageAsync(Worktree, started.RunId, 0, "completed", cancellationToken: Ct));
+            tools.UpdateStage.UpdateStageAsync(Worktree, started.RunId, 0, "completed", cancellationToken: Ct));
 
         Assert.IsNotType<ArgumentOutOfRangeException>(refused);
         Assert.Equal("status", refused.ParamName);
@@ -83,10 +83,10 @@ public sealed class SurfaceToolsRefusalTests : IDisposable
     public async Task A_status_a_run_cannot_finish_on_is_relayed_as_the_argument_exception_on_status()
     {
         var tools = Tools();
-        var started = await tools.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: Ct);
+        var started = await tools.StartRun.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: Ct);
 
         var refused = await Assert.ThrowsAsync<ArgumentException>(() =>
-            tools.FinishRunAsync(Worktree, started.RunId, "completed", cancellationToken: Ct));
+            tools.FinishRun.FinishRunAsync(Worktree, started.RunId, "completed", cancellationToken: Ct));
 
         Assert.Equal("status", refused.ParamName);
         Assert.Equal(
@@ -96,5 +96,5 @@ public sealed class SurfaceToolsRefusalTests : IDisposable
 
     public void Dispose() => _temp.Dispose();
 
-    private SurfaceTools Tools() => new(new LocalDeliverySurfaceLifecycle(_temp.Path, MachineId, Machine));
+    private SurfaceToolsUnderTest Tools() => new(new LocalDeliverySurfaceLifecycle(_temp.Path, MachineId, Machine));
 }

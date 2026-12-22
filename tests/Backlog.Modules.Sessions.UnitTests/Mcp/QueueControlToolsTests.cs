@@ -26,14 +26,14 @@ public sealed class QueueControlToolsTests
     [Fact]
     public async Task Pausing_holds_the_queue_and_resuming_runs_it_again()
     {
-        var tools = new QueueControlTools(_queue);
+        var tools = new QueueControlToolsUnderTest(_queue);
 
-        var paused = await tools.SetDispatchPausedAsync(true, cancellationToken: TestContext.Current.CancellationToken);
+        var paused = await tools.SetDispatchPaused.SetDispatchPausedAsync(true, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.True(paused.Paused);
         Assert.True(await _queue.IsPausedAsync(TestContext.Current.CancellationToken));
 
-        var resumed = await tools.SetDispatchPausedAsync(false, cancellationToken: TestContext.Current.CancellationToken);
+        var resumed = await tools.SetDispatchPaused.SetDispatchPausedAsync(false, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.False(resumed.Paused);
         Assert.False(await _queue.IsPausedAsync(TestContext.Current.CancellationToken));
@@ -44,7 +44,7 @@ public sealed class QueueControlToolsTests
     {
         var request = _queue.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", DateTimeOffset.UnixEpoch));
 
-        await new QueueControlTools(_queue).SetDispatchPausedAsync(true, cancellationToken: TestContext.Current.CancellationToken);
+        await new QueueControlToolsUnderTest(_queue).SetDispatchPaused.SetDispatchPausedAsync(true, cancellationToken: TestContext.Current.CancellationToken);
         var claim = await _queue.ClaimAsync(request.Id, "manager-1", TestContext.Current.CancellationToken);
 
         Assert.False(claim.Succeeded);

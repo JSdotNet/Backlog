@@ -12,7 +12,7 @@ namespace Backlog.Modules.Work.UnitTests;
 
 /// <summary>
 /// The shape of a use case (local ADR 0085 §6), in each of Work's three areas — Tasks, Plans and
-/// Goals — and in the Inbox, Sync, Repositories, Capture, Calendar and Events, each one area in its module's own namespace: one <c>public static class</c>
+/// Goals — and in the Inbox, Sync, Repositories, Capture, Calendar, Events, Notifications and Sessions, each one area in its module's own namespace: one <c>public static class</c>
 /// in its area holding its request, its answer, at most
 /// one handler and, when an agent reaches it, the MCP <c>Tool</c> that only maps its arguments to
 /// the request — so a tool calls exactly one handler — and an aggregate behaviour that takes its
@@ -56,6 +56,10 @@ public sealed class UseCaseFileTests
 
     private static Assembly CalendarContracts => typeof(Backlog.Modules.Calendar.Contracts.StartShelfPlan).Assembly;
 
+    private static Assembly SessionsModule => typeof(Backlog.Modules.Sessions.ListSessions).Assembly;
+
+    private static Assembly SessionsContracts => typeof(Backlog.Modules.Sessions.Contracts.SessionRow).Assembly;
+
     /// <summary>One area of a module that follows the shape — Work's Tasks, Plans and Goals, and the
     /// Inbox and Sync, each one area in its module's own namespace — and the least of each kind the rules must find
     /// in it, so a rule that finds nothing fails rather than passes.</summary>
@@ -98,6 +102,11 @@ public sealed class UseCaseFileTests
         // MCP tools are the module's own, each answering the payload tools/list publishes.
         ["Notifications"] = new("Notifications", NotificationsModule, NotificationsContracts, "Backlog.Modules.Notifications", "Backlog.Modules.Notifications.Contracts",
             Tools: 9, CommandHandlers: 15, QueryHandlers: 7),
+        // Sessions: one area. Its use cases are its 24 MCP tools, which no other code sends (see
+        // SessionsPublishesNoUseCase); three of them answer nothing (record_prompt, set_run_context,
+        // finish_run), so they are not counted as command handlers with a result.
+        ["Sessions"] = new("Sessions", SessionsModule, SessionsContracts, "Backlog.Modules.Sessions", "Backlog.Modules.Sessions.Contracts",
+            Tools: 24, CommandHandlers: 13, QueryHandlers: 8),
     };
 
     /// <summary>
@@ -122,11 +131,23 @@ public sealed class UseCaseFileTests
     private const string RepositoriesPublishesNoUseCase =
         "Repositories' pull-request use cases are built by the one PullRequests over its cache, which every reader reaches through IPullRequests; list_repositories is its tool's.";
 
+    /// <summary>
+    /// Why Sessions' area publishes no use case, its written exception to the published-use-case rule
+    /// (local ADR 0085 §13). Its use cases are its MCP tools', which only an agent sends. The callers
+    /// beside the tools reach Sessions through the two ports its Contracts publish and keep: the
+    /// delivery surface's <c>IDeliverySurfaceLifecycle</c> — the <c>delivery.surface.lifecycle@1</c>
+    /// capability, sent by Factory's run records and gates and by the validation answers — and the
+    /// <c>IQuestionRelay</c>, which holds a session's open waits in memory for Notifications and Factory.
+    /// </summary>
+    private const string SessionsPublishesNoUseCase =
+        "Sessions' use cases are its MCP tools, which only an agent sends; Factory, Notifications and the validation answers reach it through IDeliverySurfaceLifecycle and IQuestionRelay, the ports its Contracts publish.";
+
     /// <summary>The areas whose use cases no other code sends, each with its reason.</summary>
     private static readonly IReadOnlyDictionary<string, string> PublishesNoUseCase = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["Sync"] = SyncPublishesNoUseCase,
         ["Repositories"] = RepositoriesPublishesNoUseCase,
+        ["Sessions"] = SessionsPublishesNoUseCase,
     };
 
     public static TheoryData<string> AreaNames => [.. Areas.Keys];
@@ -381,6 +402,25 @@ public sealed class UseCaseFileTests
         [typeof(Backlog.Modules.Notifications.ProposeRestore.Handler)] = NotificationToolPayload,
     };
 
+    /// <summary>As <see cref="TasksSharedAnswers"/>, for Sessions: every write tool answers the payload
+    /// tools/list publishes as its output schema, as Notifications' do.</summary>
+    private static readonly IReadOnlyDictionary<Type, string> SessionsSharedAnswers = new Dictionary<Type, string>
+    {
+        [typeof(Backlog.Modules.Sessions.OpenDashboard.Handler)] = NotificationToolPayload,
+        [typeof(Backlog.Modules.Sessions.StartRun.Handler)] = NotificationToolPayload,
+        [typeof(Backlog.Modules.Sessions.UpdateStage.Handler)] = NotificationToolPayload,
+        [typeof(Backlog.Modules.Sessions.ReportScheduleRun.Handler)] = "report_schedule_run answers the ScheduleRunReportPayload the hook's POST /schedule-runs route answers too: one shape for a report however it arrives.",
+        [typeof(Backlog.Modules.Sessions.ClaimSessionRequest.Handler)] = NotificationToolPayload,
+        [typeof(Backlog.Modules.Sessions.MarkSessionRequest.Handler)] = NotificationToolPayload,
+        [typeof(Backlog.Modules.Sessions.ClaimDelivery.Handler)] = NotificationToolPayload,
+        [typeof(Backlog.Modules.Sessions.MarkDelivery.Handler)] = NotificationToolPayload,
+        [typeof(Backlog.Modules.Sessions.SetDispatchPaused.Handler)] = NotificationToolPayload,
+        [typeof(Backlog.Modules.Sessions.SetKillSwitch.Handler)] = "set_kill_switch answers the AgentLimitsPayload get_agent_limits answers: the limits read back after the write.",
+        [typeof(Backlog.Modules.Sessions.ResumeRepository.Handler)] = "resume_repository answers the AgentLimitsPayload, as set_kill_switch does.",
+        [typeof(Backlog.Modules.Sessions.CheckIn.Handler)] = NotificationToolPayload,
+        [typeof(Backlog.Modules.Sessions.RecordDigest.Handler)] = "record_digest answers the DigestEntryPayload each line of list_digest is: one wire shape for a digest line.",
+    };
+
     private static readonly IReadOnlyDictionary<Type, string> EventsSharedAnswers = new Dictionary<Type, string>
     {
         [typeof(Backlog.Modules.Events.AddKnowledgeEventHandler)] = EventsAnswerTheEvent,
@@ -431,6 +471,7 @@ public sealed class UseCaseFileTests
         "Goals" => GoalsSharedAnswers,
         "Events" => EventsSharedAnswers,
         "Notifications" => NotificationsSharedAnswers,
+        "Sessions" => SessionsSharedAnswers,
         _ => NoSharedAnswers,
     };
 
@@ -482,6 +523,28 @@ public sealed class UseCaseFileTests
         [typeof(Backlog.Modules.Sync.DescribeConnector.Handler)] = SyncReadsItsRegistry,
         [typeof(Backlog.Modules.Sync.DescribeConnectorConsent.Handler)] = SyncReadsItsRegistry,
     };
+
+    /// <summary>
+    /// The Sessions query handlers, which read the ports its Contracts publish rather than an
+    /// <c>I…Reads</c> port, each with its written reason (local ADR 0085 §13). Sessions keeps no
+    /// aggregate: every port answers records the Sessions pane reads too, and the queries project
+    /// those into the tool's payload. A read port beside each would be a second interface over the
+    /// same files and tables for no column it leaves out.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<Type, string> SessionsQueriesWithoutAReadPort = new Dictionary<Type, string>
+    {
+        [typeof(Backlog.Modules.Sessions.ListSessions.Handler)] = SessionsReadsItsPorts,
+        [typeof(Backlog.Modules.Sessions.ListRuns.Handler)] = SessionsReadsItsPorts,
+        [typeof(Backlog.Modules.Sessions.GetRun.Handler)] = SessionsReadsItsPorts,
+        [typeof(Backlog.Modules.Sessions.ListRunUsage.Handler)] = SessionsReadsItsPorts,
+        [typeof(Backlog.Modules.Sessions.ListSessionRequests.Handler)] = SessionsReadsItsPorts,
+        [typeof(Backlog.Modules.Sessions.ListDeliveries.Handler)] = SessionsReadsItsPorts,
+        [typeof(Backlog.Modules.Sessions.GetAgentLimits.Handler)] = SessionsReadsItsPorts,
+        [typeof(Backlog.Modules.Sessions.ListDigest.Handler)] = SessionsReadsItsPorts,
+    };
+
+    private const string SessionsReadsItsPorts =
+        "Reads the Contracts port the Sessions pane reads - transcripts, run files, the queue, the waits, the limits or the digest - and projects its records; Sessions builds no aggregate to load.";
 
     private const string SyncReadsItsStore =
         "Reads a replica whose documents are the wire records the answer carries; no aggregate is built, and the store is the cloud's Cosmos container.";
@@ -572,7 +635,8 @@ public sealed class UseCaseFileTests
                 && (type.GetGenericTypeDefinition() == typeof(IQueryHandler<,>) || type.GetGenericTypeDefinition() == typeof(ICommandHandler<,>))))
                 offenders.Add($"{handler.FullName} reads through another use case's handler, {parameter.GenericTypeArguments[0].FullName}");
 
-            if (!SyncQueriesWithoutAReadPort.ContainsKey(handler) && !parameters.Any(parameter => IsReadPortOf(area, parameter)))
+            if (!SyncQueriesWithoutAReadPort.ContainsKey(handler) && !SessionsQueriesWithoutAReadPort.ContainsKey(handler)
+                && !parameters.Any(parameter => IsReadPortOf(area, parameter)))
                 offenders.Add($"{handler.FullName} does not read through a read port of {name} (an I…Reads in {area.Namespace})");
         }
 

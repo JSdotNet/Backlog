@@ -28,7 +28,7 @@ public class ScheduleToolsTests
 
     private static CancellationToken Cancel => TestContext.Current.CancellationToken;
 
-    private static ScheduleTools Tools(InMemoryScheduleRegister register, FakeTimeProvider clock, params AgentSession[] sessions) =>
+    private static ScheduleToolsUnderTest Tools(InMemoryScheduleRegister register, FakeTimeProvider clock, params AgentSession[] sessions) =>
         new(register, new FakeAgentSessionSource(new AgentSessionCatalog(sessions, [], sessions.Length)), clock) { Zone = TimeZoneInfo.Utc };
 
     private static AgentSession Session(string id, bool archived) =>
@@ -43,7 +43,7 @@ public class ScheduleToolsTests
         var register = new InMemoryScheduleRegister();
         var tools = Tools(register, new FakeTimeProvider(Due));
 
-        var answer = await tools.ReportScheduleRunAsync(
+        var answer = await tools.ReportScheduleRun.ReportScheduleRunAsync(
             "weekly-update", "run-1", "started", "Weekly update", "JSdotNet/Backlog", "30 5 * * 3", cancellationToken: Cancel);
 
         Assert.Equal("weekly-update", answer.ScheduleId);
@@ -63,10 +63,10 @@ public class ScheduleToolsTests
     {
         var clock = new FakeTimeProvider(Due);
         var tools = Tools(new InMemoryScheduleRegister(), clock);
-        await tools.ReportScheduleRunAsync("weekly-update", "run-1", "started", cancellationToken: Cancel);
+        await tools.ReportScheduleRun.ReportScheduleRunAsync("weekly-update", "run-1", "started", cancellationToken: Cancel);
         clock.Advance(TimeSpan.FromMinutes(20));
 
-        var answer = await tools.ReportScheduleRunAsync(
+        var answer = await tools.ReportScheduleRun.ReportScheduleRunAsync(
             "weekly-update", "run-1", "FINISHED", verdict: "needs-you", needsYou: ["Review two pull requests"], cancellationToken: Cancel);
 
         Assert.Equal("needs-you", answer.State);
@@ -78,8 +78,8 @@ public class ScheduleToolsTests
     {
         var tools = Tools(new InMemoryScheduleRegister(), new FakeTimeProvider(Due));
 
-        Assert.Equal("held", (await tools.ReportScheduleRunAsync("sweep", "monday", "skipped", heldBy: "friday", cancellationToken: Cancel)).State);
-        Assert.Equal("failed", (await tools.ReportScheduleRunAsync("update", "run-9", "failed", verdict: "No disk", cancellationToken: Cancel)).State);
+        Assert.Equal("held", (await tools.ReportScheduleRun.ReportScheduleRunAsync("sweep", "monday", "skipped", heldBy: "friday", cancellationToken: Cancel)).State);
+        Assert.Equal("failed", (await tools.ReportScheduleRun.ReportScheduleRunAsync("update", "run-9", "failed", verdict: "No disk", cancellationToken: Cancel)).State);
     }
 
     [Fact]
@@ -88,11 +88,11 @@ public class ScheduleToolsTests
         var register = new InMemoryScheduleRegister();
         var friday = Session("friday-transcript", archived: false) with { DesktopSessionId = "local_friday" };
         var tools = Tools(register, new FakeTimeProvider(Due), friday);
-        await tools.ReportScheduleRunAsync("sweep", "friday-transcript", "finished", needsYou: ["Validate #5"], cancellationToken: Cancel);
+        await tools.ReportScheduleRun.ReportScheduleRunAsync("sweep", "friday-transcript", "finished", needsYou: ["Validate #5"], cancellationToken: Cancel);
 
-        await tools.ReportScheduleRunAsync("sweep", "monday", "skipped", heldBy: "local_friday", cancellationToken: Cancel);
-        await tools.ReportScheduleRunAsync("sweep", "tuesday", "skipped", heldBy: "friday-transcript", cancellationToken: Cancel);
-        await tools.ReportScheduleRunAsync("sweep", "wednesday", "skipped", heldBy: "local_unknown", cancellationToken: Cancel);
+        await tools.ReportScheduleRun.ReportScheduleRunAsync("sweep", "monday", "skipped", heldBy: "local_friday", cancellationToken: Cancel);
+        await tools.ReportScheduleRun.ReportScheduleRunAsync("sweep", "tuesday", "skipped", heldBy: "friday-transcript", cancellationToken: Cancel);
+        await tools.ReportScheduleRun.ReportScheduleRunAsync("sweep", "wednesday", "skipped", heldBy: "local_unknown", cancellationToken: Cancel);
 
         var runs = (await register.ListAsync(Cancel)).Single().Runs.ToDictionary(run => run.SessionId);
         Assert.Equal("friday-transcript", runs["monday"].HeldBy);
@@ -104,9 +104,9 @@ public class ScheduleToolsTests
     public async Task A_skip_is_recorded_with_its_holder_as_sent_when_the_session_list_cannot_be_read()
     {
         var register = new InMemoryScheduleRegister();
-        var tools = new ScheduleTools(register, new FailingSessions(), new FakeTimeProvider(Due)) { Zone = TimeZoneInfo.Utc };
+        var tools = new ScheduleToolsUnderTest(register, new FailingSessions(), new FakeTimeProvider(Due)) { Zone = TimeZoneInfo.Utc };
 
-        var answer = await tools.ReportScheduleRunAsync("sweep", "monday", "skipped", heldBy: "local_friday", cancellationToken: Cancel);
+        var answer = await tools.ReportScheduleRun.ReportScheduleRunAsync("sweep", "monday", "skipped", heldBy: "local_friday", cancellationToken: Cancel);
 
         Assert.Equal("held", answer.State);
         Assert.Equal("local_friday", (await register.ListAsync(Cancel)).Single().Runs.Single().HeldBy);
@@ -117,7 +117,7 @@ public class ScheduleToolsTests
     {
         var tools = Tools(new InMemoryScheduleRegister(), new FakeTimeProvider(Due), Session("run-1", archived: true));
 
-        var answer = await tools.ReportScheduleRunAsync("weekly-update", "run-1", "finished", needsYou: ["Review"], cancellationToken: Cancel);
+        var answer = await tools.ReportScheduleRun.ReportScheduleRunAsync("weekly-update", "run-1", "finished", needsYou: ["Review"], cancellationToken: Cancel);
 
         Assert.Equal("handled", answer.State);
     }
@@ -127,7 +127,7 @@ public class ScheduleToolsTests
     {
         var tools = Tools(new InMemoryScheduleRegister(), new FakeTimeProvider(Due));
 
-        var answer = await tools.ReportScheduleRunAsync("weekly-update", "run-1", "finished", verdict: "review-ready", cancellationToken: Cancel);
+        var answer = await tools.ReportScheduleRun.ReportScheduleRunAsync("weekly-update", "run-1", "finished", verdict: "review-ready", cancellationToken: Cancel);
 
         Assert.Equal("review-ready", answer.State);
     }
@@ -137,11 +137,11 @@ public class ScheduleToolsTests
     {
         var clock = new FakeTimeProvider(Due.AddDays(-7));
         var tools = Tools(new InMemoryScheduleRegister(), clock);
-        await tools.ReportScheduleRunAsync("weekly-update", "last-week", "started", cron: "30 5 * * 3", cancellationToken: Cancel);
+        await tools.ReportScheduleRun.ReportScheduleRunAsync("weekly-update", "last-week", "started", cron: "30 5 * * 3", cancellationToken: Cancel);
         clock.SetUtcNow(Due.AddMinutes(45));
 
         // The late finish of last week's run, reported after this week's due time passed.
-        var answer = await tools.ReportScheduleRunAsync("weekly-update", "last-week", "finished", cancellationToken: Cancel);
+        var answer = await tools.ReportScheduleRun.ReportScheduleRunAsync("weekly-update", "last-week", "finished", cancellationToken: Cancel);
 
         Assert.Equal("missed", answer.State);
         Assert.Equal("review-ready", answer.RunState);
@@ -152,9 +152,9 @@ public class ScheduleToolsTests
     public async Task A_session_list_that_cannot_be_read_still_answers_the_recorded_report()
     {
         var register = new InMemoryScheduleRegister();
-        var tools = new ScheduleTools(register, new FailingSessions(), new FakeTimeProvider(Due)) { Zone = TimeZoneInfo.Utc };
+        var tools = new ScheduleToolsUnderTest(register, new FailingSessions(), new FakeTimeProvider(Due)) { Zone = TimeZoneInfo.Utc };
 
-        var answer = await tools.ReportScheduleRunAsync("weekly-update", "run-1", "finished", needsYou: ["Review"], cancellationToken: Cancel);
+        var answer = await tools.ReportScheduleRun.ReportScheduleRunAsync("weekly-update", "run-1", "finished", needsYou: ["Review"], cancellationToken: Cancel);
 
         Assert.Equal("needs-you", answer.State);
         Assert.Equal(1, register.Recorded);
@@ -168,7 +168,7 @@ public class ScheduleToolsTests
         var register = new InMemoryScheduleRegister();
         var tools = Tools(register, new FakeTimeProvider(Due));
 
-        var refusal = await Assert.ThrowsAsync<McpException>(() => tools.ReportScheduleRunAsync("weekly-update", "run-1", @event, cancellationToken: Cancel));
+        var refusal = await Assert.ThrowsAsync<McpException>(() => tools.ReportScheduleRun.ReportScheduleRunAsync("weekly-update", "run-1", @event, cancellationToken: Cancel));
 
         Assert.Contains("started, skipped, finished or failed", refusal.Message, StringComparison.Ordinal);
         Assert.Equal(0, register.Recorded);
@@ -180,7 +180,7 @@ public class ScheduleToolsTests
         var register = new InMemoryScheduleRegister();
         var tools = Tools(register, new FakeTimeProvider(Due));
 
-        var refusal = await Assert.ThrowsAsync<McpException>(() => tools.ReportScheduleRunAsync(" ", "run-1", "started", cancellationToken: Cancel));
+        var refusal = await Assert.ThrowsAsync<McpException>(() => tools.ReportScheduleRun.ReportScheduleRunAsync(" ", "run-1", "started", cancellationToken: Cancel));
 
         Assert.Contains("scheduleId is required.", refusal.Message, StringComparison.Ordinal);
         Assert.Equal(0, register.Recorded);

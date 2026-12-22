@@ -197,7 +197,8 @@ public class BacklogMcpToolsTests
         Assert.Null(DecisionTools.Group.FeatureKey);
         Assert.Null(SyncDirectionTools.Group.FeatureKey);
         Assert.Equal(SessionFeatures.Sessions, BacklogMcpTools.Sessions.FeatureKey);
-        Assert.Equal(SessionFeatures.Sessions, BacklogMcpTools.Surface.FeatureKey);
+        Assert.All(BacklogMcpTools.Surface, group => Assert.Equal(SessionFeatures.Sessions, group.FeatureKey));
+        Assert.All(BacklogMcpTools.Digest, group => Assert.Equal(SessionFeatures.Sessions, group.FeatureKey));
         Assert.Equal(SessionFeatures.Sessions, BacklogMcpTools.Usage.FeatureKey);
         Assert.Equal(SessionFeatures.Sessions, BacklogMcpTools.Schedules.FeatureKey);
         Assert.Equal(SessionFeatures.Sessions, BacklogMcpTools.Loops.FeatureKey);
@@ -205,7 +206,8 @@ public class BacklogMcpToolsTests
         Assert.All(BacklogMcpTools.Impediments, group => Assert.Null(group.FeatureKey));
         Assert.All(BacklogMcpTools.Goals, group => Assert.Null(group.FeatureKey));
         // The dispatcher tools have the queue's own key, off by default (local ADR 0094 §5).
-        Assert.Equal(SessionFeatures.SessionRequests, BacklogMcpTools.SessionRequests.FeatureKey);
+        Assert.All(BacklogMcpTools.SessionRequests, group => Assert.Equal(SessionFeatures.SessionRequests, group.FeatureKey));
+        Assert.All(SessionsMcpTools.AgentLimits, group => Assert.Equal(SessionFeatures.SessionRequests, group.FeatureKey));
         // The herdr mods' queue pause and Start session ride the queue's key; their questions
         // read and answer ride notifications' (local ADR 0093 §11).
         Assert.Equal(SessionFeatures.SessionRequests, SessionsMcpTools.QueueControl.FeatureKey);
@@ -273,7 +275,7 @@ public class BacklogMcpToolsTests
         Assert.Equal(4, byKey.Count);
 
         Assert.Equal(
-            [BacklogMcpTools.Sessions, BacklogMcpTools.Surface, BacklogMcpTools.Usage, BacklogMcpTools.Schedules, BacklogMcpTools.Loops, BacklogMcpTools.Digest],
+            [BacklogMcpTools.Sessions, .. BacklogMcpTools.Surface, BacklogMcpTools.Usage, BacklogMcpTools.Schedules, BacklogMcpTools.Loops, .. BacklogMcpTools.Digest],
             byKey[SessionFeatures.Sessions]);
 
         // The herdr mods' tools (local ADR 0093 §11) sit beside the area they act on, behind
@@ -281,7 +283,7 @@ public class BacklogMcpToolsTests
         // the questions waiting on the person are the notifications. Each is its own group
         // because its own scope, herdr:mods, and its own class.
         Assert.Equal(
-            [WorkMcpTools.EntrySessions, BacklogMcpTools.SessionRequests, SessionsMcpTools.QueueControl, SessionsMcpTools.AgentLimits],
+            [WorkMcpTools.EntrySessions, .. BacklogMcpTools.SessionRequests, SessionsMcpTools.QueueControl, .. SessionsMcpTools.AgentLimits],
             byKey[SessionFeatures.SessionRequests]);
         Assert.Equal(
             [.. BacklogMcpTools.Notifications, .. NotificationsMcpTools.NeedsYou, NotificationsMcpTools.Clear],

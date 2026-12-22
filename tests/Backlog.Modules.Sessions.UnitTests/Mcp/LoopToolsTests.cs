@@ -30,7 +30,7 @@ public class LoopToolsTests
     private readonly InMemoryLoopRegister _register;
     private readonly InMemorySessionRequestStore _requests;
     private readonly HeldWaitingQuestions _questions = new();
-    private readonly LoopTools _tools;
+    private readonly LoopToolsUnderTest _tools;
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
@@ -38,13 +38,13 @@ public class LoopToolsTests
     {
         _register = new InMemoryLoopRegister(_clock);
         _requests = new InMemorySessionRequestStore(_clock);
-        _tools = new LoopTools(_register, _clock, _requests, _questions);
+        _tools = new LoopToolsUnderTest(_register, _clock, _requests, _questions);
     }
 
     [Fact]
     public async Task A_first_check_in_is_recorded_and_carries_no_command()
     {
-        var answer = await _tools.CheckInAsync("dispatcher", " manager-session ", "listening", 30, requests: 1, sessions: 2, cancellationToken: Ct);
+        var answer = await _tools.CheckIn.CheckInAsync("dispatcher", " manager-session ", "listening", 30, requests: 1, sessions: 2, cancellationToken: Ct);
 
         Assert.Equal("manager-session", answer.SessionId);
         Assert.Equal("dispatcher", answer.Kind);
@@ -65,24 +65,24 @@ public class LoopToolsTests
     public async Task The_command_the_person_sets_reaches_every_next_check_in()
     {
         var monitor = new LoopSessionMonitor(_register, clock: _clock);
-        await _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
+        await _tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
 
         _clock.Advance(TimeSpan.FromMinutes(1));
         await monitor.SetCommandAsync("manager-session", LoopCommand.Pause, Ct);
         _clock.Advance(TimeSpan.FromMinutes(1));
 
-        var paused = await _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
-        var stillPaused = await _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
+        var paused = await _tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
+        var stillPaused = await _tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
 
         Assert.Equal("pause", paused.Command);
         Assert.Equal(Noon + TimeSpan.FromMinutes(1), paused.CommandSetAt);
         Assert.Equal("pause", stillPaused.Command);
 
         await monitor.SetCommandAsync("manager-session", LoopCommand.Resume, Ct);
-        Assert.Equal("resume", (await _tools.CheckInAsync("dispatcher", "manager-session", "working", 5, cancellationToken: Ct)).Command);
+        Assert.Equal("resume", (await _tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "working", 5, cancellationToken: Ct)).Command);
 
         await monitor.SetCommandAsync("manager-session", LoopCommand.Stop, Ct);
-        Assert.Equal("stop", (await _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct)).Command);
+        Assert.Equal("stop", (await _tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct)).Command);
     }
 
     /// <summary>A dispatch wait moves only the time (local ADR 0094 §12); the next
@@ -90,12 +90,12 @@ public class LoopToolsTests
     [Fact]
     public async Task A_check_in_after_a_wait_records_the_full_check_in_again()
     {
-        await _tools.CheckInAsync("dispatcher", "manager-session", "holding", 5, requests: 1, cancellationToken: Ct);
+        await _tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "holding", 5, requests: 1, cancellationToken: Ct);
         _clock.Advance(TimeSpan.FromMinutes(1));
         await _register.RecordWaitAsync("manager-session", _clock.GetUtcNow(), Ct);
         _clock.Advance(TimeSpan.FromMinutes(1));
 
-        var answer = await _tools.CheckInAsync("dispatcher", "manager-session", "working", 15, sessions: 2, cancellationToken: Ct);
+        var answer = await _tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "working", 15, sessions: 2, cancellationToken: Ct);
 
         Assert.Equal(Noon + TimeSpan.FromMinutes(2), answer.CheckedInAt);
 
@@ -112,13 +112,13 @@ public class LoopToolsTests
     public async Task A_command_is_kept_per_loop_session()
     {
         var monitor = new LoopSessionMonitor(_register, clock: _clock);
-        await _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
-        await _tools.CheckInAsync("brain-tender", "brain-session", "listening", 15, cancellationToken: Ct);
+        await _tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
+        await _tools.CheckIn.CheckInAsync("brain-tender", "brain-session", "listening", 15, cancellationToken: Ct);
 
         await monitor.SetCommandAsync("brain-session", LoopCommand.Stop, Ct);
 
-        Assert.Null((await _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct)).Command);
-        Assert.Equal("stop", (await _tools.CheckInAsync("brain-tender", "brain-session", "working", 15, cancellationToken: Ct)).Command);
+        Assert.Null((await _tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct)).Command);
+        Assert.Equal("stop", (await _tools.CheckIn.CheckInAsync("brain-tender", "brain-session", "working", 15, cancellationToken: Ct)).Command);
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public class LoopToolsTests
         await _requests.ClaimAsync(claimed.Id, "manager-1", Ct);
         _questions.AddPendingDelivery("asking-session", "Which branch?", "main", Noon);
 
-        var answer = await _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
+        var answer = await _tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
 
         Assert.Equal(new LoopWaitingPayload(SessionRequests: 1, Deliveries: 1), answer.Waiting);
     }
@@ -148,7 +148,7 @@ public class LoopToolsTests
     {
         _requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon));
 
-        var answer = await _tools.CheckInAsync("brain-tender", "brain-session", "working", 15, notes: 3, cancellationToken: Ct);
+        var answer = await _tools.CheckIn.CheckInAsync("brain-tender", "brain-session", "working", 15, notes: 3, cancellationToken: Ct);
 
         Assert.Equal("brain-tender", answer.Kind);
         Assert.Null(answer.Waiting);
@@ -179,10 +179,10 @@ public class LoopToolsTests
         // them Waiting, under a Manager whose limit of three they would fill if they counted
         var sessions = DispatchedSessions(AgentSessionState.Waiting);
         _requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon));
-        var tools = new LoopTools(_register, _clock, _requests, _questions, new CapacityReader(sessions, _requests, null, null, null, _clock));
+        var tools = new LoopToolsUnderTest(_register, _clock, _requests, _questions, new CapacityReader(sessions, _requests, null, null, null, _clock));
 
         // When a Manager checks its capacity
-        var answer = await tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, maxSessions: 3, cancellationToken: Ct);
+        var answer = await tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, maxSessions: 3, cancellationToken: Ct);
 
         // Then none of the three counts as working
         Assert.Equal(0, answer.Capacity!.WorkingSessions);
@@ -197,11 +197,11 @@ public class LoopToolsTests
         // Given a Manager with a limit of three sessions
         // And three dispatched sessions all Waiting, on a machine whose load the app measures
         var sessions = DispatchedSessions(AgentSessionState.Waiting);
-        var tools = new LoopTools(_register, _clock, _requests, _questions, new CapacityReader(sessions, _requests, null, null, new HeldLoad(new MachineLoad(42.5, 7.25)), _clock));
+        var tools = new LoopToolsUnderTest(_register, _clock, _requests, _questions, new CapacityReader(sessions, _requests, null, null, new HeldLoad(new MachineLoad(42.5, 7.25)), _clock));
         _requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon));
 
         // When it checks in with a request waiting
-        var answer = await tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, maxSessions: 3, cancellationToken: Ct);
+        var answer = await tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, maxSessions: 3, cancellationToken: Ct);
 
         // Then the answer says there is room, from what the app measured against the limit it sent:
         // no working session of the three dispatched, and the machine's CPU and free memory
@@ -218,10 +218,10 @@ public class LoopToolsTests
     {
         // Given a Manager that checks in with a usage limit of 50%
         _requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon));
-        var tools = new LoopTools(_register, _clock, _requests, _questions, new MeasuredCapacity(working: 0, usage: 60, cpu: 10, free: 16));
+        var tools = new LoopToolsUnderTest(_register, _clock, _requests, _questions, new MeasuredCapacity(working: 0, usage: 60, cpu: 10, free: 16));
 
         // When plan usage reads 60%
-        var answer = await tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, maxUsagePercent: 50, cancellationToken: Ct);
+        var answer = await tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, maxUsagePercent: 50, cancellationToken: Ct);
 
         // Then the answer says there is no room and names the usage limit
         Assert.False(answer.Capacity!.HasRoom);
@@ -237,10 +237,10 @@ public class LoopToolsTests
         _requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon));
         _requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon));
         await _requests.SetPausedAsync(true, Ct);
-        var tools = new LoopTools(_register, _clock, _requests, _questions, new MeasuredCapacity(working: 0, usage: 84, cpu: 10, free: 16));
+        var tools = new LoopToolsUnderTest(_register, _clock, _requests, _questions, new MeasuredCapacity(working: 0, usage: 84, cpu: 10, free: 16));
 
         // When it checks in
-        var answer = await tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
+        var answer = await tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
 
         // Then the answer carries no session request waiting
         Assert.Equal(0, answer.Waiting!.SessionRequests);
@@ -254,12 +254,12 @@ public class LoopToolsTests
     {
         // Given a Listening Manager, with a session request waiting for it
         var monitor = new LoopSessionMonitor(_register, clock: _clock);
-        Assert.Null((await _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct)).Command);
+        Assert.Null((await _tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct)).Command);
         _requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon));
 
         // When the person pauses it and it next checks in
         await monitor.SetCommandAsync("manager-session", LoopCommand.Pause, Ct);
-        var paused = await _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
+        var paused = await _tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
 
         // Then the answer carries pause
         Assert.Equal("pause", paused.Command);
@@ -276,14 +276,14 @@ public class LoopToolsTests
     {
         // Given a Manager the person paused
         var monitor = new LoopSessionMonitor(_register, clock: _clock);
-        await _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
+        await _tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
         await monitor.SetCommandAsync("manager-session", LoopCommand.Pause, Ct);
 
         // When it checks in twice, then the person resumes it and it checks in again
-        var first = await _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
-        var second = await _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
+        var first = await _tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
+        var second = await _tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
         await monitor.SetCommandAsync("manager-session", LoopCommand.Resume, Ct);
-        var resumed = await _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
+        var resumed = await _tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
 
         // Then every check-in before the resume carries pause, and the one after carries resume
         Assert.Equal(["pause", "pause", "resume"], new[] { first.Command, second.Command, resumed.Command });
@@ -294,7 +294,7 @@ public class LoopToolsTests
     [Fact]
     public async Task A_check_in_without_limits_holds_the_default_limits()
     {
-        await _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
+        await _tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
 
         Assert.Equal(CapacityLimits.Default, (await _register.GetAsync("manager-session", Ct))!.CheckIn.Limits);
     }
@@ -302,7 +302,7 @@ public class LoopToolsTests
     [Fact]
     public async Task Each_limit_the_loop_sends_replaces_its_default_alone()
     {
-        await _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, maxSessions: 2, minFreeMemoryGb: 8, cancellationToken: Ct);
+        await _tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, maxSessions: 2, minFreeMemoryGb: 8, cancellationToken: Ct);
 
         Assert.Equal(new CapacityLimits(2, 80, 80, 8), (await _register.GetAsync("manager-session", Ct))!.CheckIn.Limits);
     }
@@ -315,7 +315,7 @@ public class LoopToolsTests
     [InlineData(null, null, null, -1.0)]
     public async Task A_check_in_with_a_limit_out_of_range_is_refused(int? maxSessions, double? maxUsage, double? maxCpu, double? minFree)
     {
-        var refused = await Assert.ThrowsAsync<McpException>(() => _tools.CheckInAsync(
+        var refused = await Assert.ThrowsAsync<McpException>(() => _tools.CheckIn.CheckInAsync(
             "dispatcher", "manager-session", "listening", 5,
             maxSessions: maxSessions, maxUsagePercent: maxUsage, maxCpuPercent: maxCpu, minFreeMemoryGb: minFree,
             cancellationToken: Ct));
@@ -330,9 +330,9 @@ public class LoopToolsTests
     public async Task A_dispatchers_answer_carries_the_capacity_reading_against_its_limits()
     {
         var reader = new MeasuredCapacity(working: 1, usage: 84, cpu: null, free: 11.5);
-        var tools = new LoopTools(_register, _clock, _requests, _questions, reader);
+        var tools = new LoopToolsUnderTest(_register, _clock, _requests, _questions, reader);
 
-        var answer = await tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, maxSessions: 2, maxUsagePercent: 70, cancellationToken: Ct);
+        var answer = await tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, maxSessions: 2, maxUsagePercent: 70, cancellationToken: Ct);
 
         Assert.Equal(new CapacityLimits(2, 70, 80, 4), reader.AskedWith);
         Assert.Null(reader.AskedFor);
@@ -351,9 +351,9 @@ public class LoopToolsTests
     [Fact]
     public async Task Every_limit_reached_is_named_in_order_on_the_wire()
     {
-        var tools = new LoopTools(_register, _clock, _requests, _questions, new MeasuredCapacity(working: 3, usage: 90, cpu: 95, free: 1));
+        var tools = new LoopToolsUnderTest(_register, _clock, _requests, _questions, new MeasuredCapacity(working: 3, usage: 90, cpu: 95, free: 1));
 
-        var answer = await tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
+        var answer = await tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
 
         Assert.Equal(["sessions", "usage", "cpu", "memory"], answer.Capacity!.HeldBy);
     }
@@ -365,9 +365,9 @@ public class LoopToolsTests
     {
         _requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon));
         _requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon));
-        var tools = new LoopTools(_register, _clock, _requests, _questions, new MeasuredCapacity(working: 1, usage: 84, cpu: 30, free: 12));
+        var tools = new LoopToolsUnderTest(_register, _clock, _requests, _questions, new MeasuredCapacity(working: 1, usage: 84, cpu: 30, free: 12));
 
-        await tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
+        await tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
 
         var stored = (await _register.GetAsync("manager-session", Ct))!.CheckIn;
         Assert.Equal(new CapacityReading(1, 84, 30, 12, CapacityLimits.Default), stored.Reading);
@@ -385,9 +385,9 @@ public class LoopToolsTests
         _requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon));
         await _requests.SetPausedAsync(true, Ct);
         _questions.AddPendingDelivery("asking-session", "Which branch?", "main", Noon);
-        var tools = new LoopTools(_register, _clock, _requests, _questions, new MeasuredCapacity(working: 3, usage: 84, cpu: 30, free: 12));
+        var tools = new LoopToolsUnderTest(_register, _clock, _requests, _questions, new MeasuredCapacity(working: 3, usage: 84, cpu: 30, free: 12));
 
-        var answer = await tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
+        var answer = await tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, cancellationToken: Ct);
 
         Assert.Equal(new LoopWaitingPayload(SessionRequests: 0, Deliveries: 1), answer.Waiting);
         var stored = (await _register.GetAsync("manager-session", Ct))!.CheckIn;
@@ -399,9 +399,9 @@ public class LoopToolsTests
     public async Task A_brain_tenders_answer_carries_no_capacity_and_nothing_is_measured()
     {
         var reader = new MeasuredCapacity(working: 3, usage: 90, cpu: 95, free: 1);
-        var tools = new LoopTools(_register, _clock, _requests, _questions, reader);
+        var tools = new LoopToolsUnderTest(_register, _clock, _requests, _questions, reader);
 
-        var answer = await tools.CheckInAsync("brain-tender", "brain-session", "working", 15, maxSessions: 5, cancellationToken: Ct);
+        var answer = await tools.CheckIn.CheckInAsync("brain-tender", "brain-session", "working", 15, maxSessions: 5, cancellationToken: Ct);
 
         Assert.Null(answer.Capacity);
         Assert.Null(reader.AskedWith);
@@ -411,7 +411,7 @@ public class LoopToolsTests
     [Fact]
     public async Task With_no_capacity_reader_the_answer_carries_no_capacity()
     {
-        var answer = await _tools.CheckInAsync("dispatcher", "manager-session", "holding", 5, cancellationToken: Ct);
+        var answer = await _tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "holding", 5, cancellationToken: Ct);
 
         Assert.Null(answer.Capacity);
         Assert.Null((await _register.GetAsync("manager-session", Ct))!.CheckIn.Reading);
@@ -424,9 +424,9 @@ public class LoopToolsTests
     [InlineData("listening", LoopState.Listening)]
     public async Task A_check_in_is_recorded_when_the_queue_cannot_be_read(string state, LoopState expected)
     {
-        var tools = new LoopTools(_register, _clock, new UnreadableRequests(), new UnreadableQuestions(), new MeasuredCapacity(working: 3, usage: 84, cpu: 30, free: 12));
+        var tools = new LoopToolsUnderTest(_register, _clock, new UnreadableRequests(), new UnreadableQuestions(), new MeasuredCapacity(working: 3, usage: 84, cpu: 30, free: 12));
 
-        var answer = await tools.CheckInAsync("dispatcher", "manager-session", state, 5, cancellationToken: Ct);
+        var answer = await tools.CheckIn.CheckInAsync("dispatcher", "manager-session", state, 5, cancellationToken: Ct);
 
         Assert.Equal(new LoopWaitingPayload(SessionRequests: 0, Deliveries: 0), answer.Waiting);
         Assert.NotNull(answer.Capacity);
@@ -441,9 +441,9 @@ public class LoopToolsTests
     public async Task A_check_in_is_recorded_when_the_capacity_cannot_be_measured()
     {
         _requests.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Backlog", @"D:\Repos\Backlog", Noon));
-        var tools = new LoopTools(_register, _clock, _requests, _questions, new UnmeasurableCapacity());
+        var tools = new LoopToolsUnderTest(_register, _clock, _requests, _questions, new UnmeasurableCapacity());
 
-        var answer = await tools.CheckInAsync("dispatcher", "manager-session", "holding", 5, cancellationToken: Ct);
+        var answer = await tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "holding", 5, cancellationToken: Ct);
 
         Assert.Null(answer.Capacity);
         Assert.Equal(1, answer.Waiting!.SessionRequests);
@@ -459,9 +459,9 @@ public class LoopToolsTests
     [Fact]
     public async Task With_no_queue_composed_the_work_waiting_is_unknown_and_the_loops_word_decides()
     {
-        var tools = new LoopTools(_register, _clock, capacity: new MeasuredCapacity(working: 3, usage: 84, cpu: 30, free: 12));
+        var tools = new LoopToolsUnderTest(_register, _clock, capacity: new MeasuredCapacity(working: 3, usage: 84, cpu: 30, free: 12));
 
-        await tools.CheckInAsync("dispatcher", "manager-session", "holding", 5, cancellationToken: Ct);
+        await tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "holding", 5, cancellationToken: Ct);
 
         var stored = (await _register.GetAsync("manager-session", Ct))!.CheckIn;
         Assert.Null(stored.WorkWaiting);
@@ -475,7 +475,7 @@ public class LoopToolsTests
     [InlineData("dispatcher", "listening", 1441, "loop.check_in")]
     public async Task A_check_in_with_a_part_it_cannot_read_is_refused(string kind, string state, int heartbeat, string code)
     {
-        var refused = await Assert.ThrowsAsync<McpException>(() => _tools.CheckInAsync(kind, "manager-session", state, heartbeat, cancellationToken: Ct));
+        var refused = await Assert.ThrowsAsync<McpException>(() => _tools.CheckIn.CheckInAsync(kind, "manager-session", state, heartbeat, cancellationToken: Ct));
 
         Assert.Contains(code, refused.Message, StringComparison.Ordinal);
         Assert.Empty(await _register.ListAsync(Ct));
@@ -491,7 +491,7 @@ public class LoopToolsTests
     [InlineData("brain-tender", "JSdotNet/Backlog")]
     public async Task A_project_manager_checks_in_with_one_repository_and_no_other_loop_names_one(string kind, string? repository)
     {
-        var refused = await Assert.ThrowsAsync<McpException>(() => _tools.CheckInAsync(kind, "loop-session", "listening", 10, repository: repository, cancellationToken: Ct));
+        var refused = await Assert.ThrowsAsync<McpException>(() => _tools.CheckIn.CheckInAsync(kind, "loop-session", "listening", 10, repository: repository, cancellationToken: Ct));
 
         Assert.Contains("loop.repository", refused.Message, StringComparison.Ordinal);
         Assert.Empty(await _register.ListAsync(Ct));
@@ -500,7 +500,7 @@ public class LoopToolsTests
     [Fact]
     public async Task A_project_manager_with_no_limits_reader_is_recorded_with_its_repository_and_holds_nothing()
     {
-        var answer = await _tools.CheckInAsync("project-manager", "pm-session", "holding", 10, repository: "JSdotNet/Backlog", cancellationToken: Ct);
+        var answer = await _tools.CheckIn.CheckInAsync("project-manager", "pm-session", "holding", 10, repository: "JSdotNet/Backlog", cancellationToken: Ct);
 
         Assert.Equal("project-manager", answer.Kind);
         Assert.Equal("JSdotNet/Backlog", answer.Repository);
@@ -516,8 +516,8 @@ public class LoopToolsTests
     [Fact]
     public async Task A_check_in_with_no_session_or_a_negative_count_is_refused()
     {
-        await Assert.ThrowsAsync<McpException>(() => _tools.CheckInAsync("dispatcher", "  ", "listening", 5, cancellationToken: Ct));
-        await Assert.ThrowsAsync<McpException>(() => _tools.CheckInAsync("dispatcher", "manager-session", "listening", 5, requests: -1, cancellationToken: Ct));
+        await Assert.ThrowsAsync<McpException>(() => _tools.CheckIn.CheckInAsync("dispatcher", "  ", "listening", 5, cancellationToken: Ct));
+        await Assert.ThrowsAsync<McpException>(() => _tools.CheckIn.CheckInAsync("dispatcher", "manager-session", "listening", 5, requests: -1, cancellationToken: Ct));
 
         Assert.Empty(await _register.ListAsync(Ct));
     }

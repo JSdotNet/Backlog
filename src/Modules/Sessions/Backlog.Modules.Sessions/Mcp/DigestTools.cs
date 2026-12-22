@@ -1,158 +1,26 @@
-using Backlog.Modules.Sessions.DeliveryRuns;
-using Backlog.Modules.Sessions.Extensions;
-using Backlog.Modules.Sessions.FileSystem;
-using Backlog.Modules.Sessions.GitHub;
-using Backlog.Modules.Sessions.Mcp;
-using Backlog.Modules.Sessions.Storage;
-using Backlog.Modules.Sessions.Subjects;
-using Backlog.Modules.Sessions.Sync;
-using Backlog.Modules.Sessions.Transcripts;
-using System.ComponentModel;
 using System.Globalization;
 
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions.Contracts;
 
-using ModelContextProtocol.Server;
 
 namespace Backlog.Modules.Sessions.Mcp;
 
 /// <summary>
-/// <c>record_digest</c> and <c>list_digest</c>, the project managers' digest (local ADR 0094 §16
-/// step 9): what a tick did that no Backlog call carries, read back by the project manager and,
-/// for the last merge order, by the orchestrator (local ADR 0094 §6). Answers and gate
-/// decisions are never written here; the app reads them from the calls that gave them. A
-/// project manager's grant reaches both for its own repository alone.
+/// The names <see cref="RecordDigest"/> and <see cref="ListDigest"/> publish, and the checks both
+/// make. A project manager's grant reaches both for its own repository alone (local ADR 0094 §16).
 /// </summary>
-/// <param name="digest">The digest; null where the host composed none, and then both refuse.</param>
-/// <param name="clock">What "now" is; optional so a test can pin it.</param>
-[McpServerToolType]
-public sealed class DigestTools(IProjectManagerDigest? digest = null, TimeProvider? clock = null)
+public static class DigestTools
 {
-    internal const string RecordDigest = "record_digest";
-    internal const string ListDigest = "list_digest";
+    internal const string RecordDigest = global::Backlog.Modules.Sessions.RecordDigest.Tool.Name;
+    internal const string ListDigest = global::Backlog.Modules.Sessions.ListDigest.Tool.Name;
 
     private const int MaxText = 2000;
 
-    private readonly TimeProvider _clock = clock ?? TimeProvider.System;
-
-    /// <summary>The zone "today" is read in: the person's, as the dispatcher's count reads it.</summary>
-    internal TimeZoneInfo Zone { get; init; } = TimeZoneInfo.Local;
-
-    [McpServerTool(Name = RecordDigest, Title = "Record a project manager's step in its digest", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
-    [Description(
-        "A project manager records one step of its tick in its repository's digest, the one its loop card shows the "
-        + "person: kind 'steer' (a message sent to a stuck session's terminal), 'verdict' (a review verdict for a pull "
-        + "request's head commit, with pullRequest, head and the mergeOrder then), 'gate-to-person' (a gate it passed to "
-        + "the person, and why) or 'follow-up' (a blocked run followed up with a proposal). An answer and a gate it "
-        + "approved are recorded from the answer_question and decide_gate call itself, never here. Calling it twice "
-        + "records two lines.")]
-    public async Task<DigestEntryPayload> RecordDigestAsync(
-        [Description("The project manager's repository, in owner/name form, e.g. JSdotNet/Backlog.")]
-        string repository,
-        [Description("'steer', 'verdict', 'gate-to-person' or 'follow-up'.")]
-        string kind,
-        [Description("What it was about: the session steered, the pull request and head ('#12@abc1234'), the gate and its run, or the run followed up.")]
-        string subject,
-        [Description("What it did: the message sent, the verdict, why the gate went to the person, or the proposal.")]
-        string decision,
-        [Description("Optional. The line of the entry, plan or chapter that settled it.")]
-        string? note = null,
-        [Description("A verdict's pull request number; refused for the other kinds.")]
-        int? pullRequest = null,
-        [Description("A verdict's head commit; refused for the other kinds.")]
-        string? head = null,
-        [Description("Optional, a verdict's only: the open pull request numbers in the order to merge them, as the verdict left it.")]
-        int[]? mergeOrder = null,
-        [Description("Your Claude session id, so this write joins your session's change set. Optional.")]
-        string? sessionId = null,
-        CancellationToken cancellationToken = default)
-    {
-        var store = Store();
-        var named = RepositoryOrRefuse(repository);
-        var recorded = ProjectManagers.KindOf(kind) is { } known && ProjectManagers.RecordedKinds.Contains(known)
-            ? known
-            : throw McpFailure.From(Error.Validation(
-                "digest.kind",
-                $"kind must be 'steer', 'verdict', 'gate-to-person' or 'follow-up', not '{kind}': an answer and a gate decision are recorded from their own call."));
-
-        var what = TextOrRefuse(subject, nameof(subject));
-        var said = TextOrRefuse(decision, nameof(decision));
-        var settled = string.IsNullOrWhiteSpace(note) ? null : TextOrRefuse(note, nameof(note));
-
-        if (recorded == ProjectManagerDigestKind.Verdict)
-        {
-            if (pullRequest is not > 0) throw Refused("digest.verdict", "a verdict names its pullRequest, a number above 0.");
-            if (string.IsNullOrWhiteSpace(head)) throw Refused("digest.verdict", "a verdict names the head commit it was given for.");
-            if (mergeOrder is { } order && order.Any(number => number <= 0)) throw Refused("digest.verdict", "mergeOrder holds pull request numbers above 0.");
-        }
-        else if (pullRequest is not null || head is not null || mergeOrder is not null)
-        {
-            throw Refused("digest.verdict", "pullRequest, head and mergeOrder are a verdict's alone.");
-        }
-
-        var entry = new ProjectManagerDigestEntry(
-            Guid.NewGuid(),
-            named,
-            recorded,
-            _clock.GetUtcNow(),
-            what,
-            said,
-            settled,
-            recorded == ProjectManagerDigestKind.Verdict ? pullRequest : null,
-            recorded == ProjectManagerDigestKind.Verdict ? head!.Trim() : null,
-            recorded == ProjectManagerDigestKind.Verdict ? mergeOrder?.ToList() : null);
-
-        await store.AppendAsync(entry, cancellationToken).ConfigureAwait(false);
-
-        return DigestEntryPayload.From(entry);
-    }
-
-    [McpServerTool(Name = ListDigest, Title = "Read a project manager's digest", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description(
-        "The project managers' digest, oldest first: every answer, gate decided or passed to the person, steer, review "
-        + "verdict and follow-up, each with what settled it. By default the person's today, in this machine's local time; "
-        + "since (an ISO instant) reads from then to now. repository narrows it to one project manager's — a project "
-        + "manager's grant must name its own; kind to one kind. mergeOrder is the merge order the newest verdict listed "
-        + "carried, or null. Read-only.")]
-    public async Task<DigestPayload> ListDigestAsync(
-        [Description("Optional. The repository in owner/name form; every repository's when left out.")]
-        string? repository = null,
-        [Description("Optional. Only this kind: 'answer', 'gate-decision', 'steer', 'verdict', 'gate-to-person' or 'follow-up'.")]
-        string? kind = null,
-        [Description("Optional. An ISO 8601 instant to read from, up to now; today, local time, when left out.")]
-        string? since = null,
-        CancellationToken cancellationToken = default)
-    {
-        var store = Store();
-        var named = string.IsNullOrWhiteSpace(repository) ? null : RepositoryOrRefuse(repository);
-        var only = string.IsNullOrWhiteSpace(kind)
-            ? (ProjectManagerDigestKind?)null
-            : ProjectManagers.KindOf(kind) ?? throw Refused(
-                "digest.kind",
-                $"kind must be 'answer', 'gate-decision', 'steer', 'verdict', 'gate-to-person' or 'follow-up', not '{kind}'.");
-
-        var now = _clock.GetUtcNow();
-        var (from, until) = string.IsNullOrWhiteSpace(since)
-            ? ProjectManagers.DayBounds(ProjectManagers.DayOf(now, Zone), Zone)
-            : (InstantOrRefuse(since), now.AddMinutes(1));
-
-        var entries = (await store.ListAsync(named, from, until, cancellationToken).ConfigureAwait(false))
-            .Where(entry => only is null || entry.Kind == only)
-            .ToList();
-
-        return new DigestPayload(
-            named,
-            from,
-            until,
-            [.. entries.Select(DigestEntryPayload.From)],
-            ProjectManagers.LastMergeOrder(entries));
-    }
-
-    private IProjectManagerDigest Store() =>
+    internal static IProjectManagerDigest Store(IProjectManagerDigest? digest) =>
         digest ?? throw Refused("digest.unavailable", "This host keeps no project manager digest.");
 
-    private static string RepositoryOrRefuse(string? repository)
+    internal static string RepositoryOrRefuse(string? repository)
     {
         var trimmed = repository?.Trim() ?? string.Empty;
         var parts = trimmed.Split('/');
@@ -162,7 +30,7 @@ public sealed class DigestTools(IProjectManagerDigest? digest = null, TimeProvid
             : throw Refused("digest.repository", $"repository must be owner/name, not '{repository}'.");
     }
 
-    private static string TextOrRefuse(string? text, string name)
+    internal static string TextOrRefuse(string? text, string name)
     {
         var trimmed = text?.Trim() ?? string.Empty;
 
@@ -172,12 +40,12 @@ public sealed class DigestTools(IProjectManagerDigest? digest = null, TimeProvid
         return trimmed;
     }
 
-    private static DateTimeOffset InstantOrRefuse(string since) =>
+    internal static DateTimeOffset InstantOrRefuse(string since) =>
         DateTimeOffset.TryParse(since.Trim(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at)
             ? at
             : throw Refused("digest.since", $"since must be an ISO 8601 instant, not '{since}'.");
 
-    private static Exception Refused(string code, string message) => McpFailure.From(Error.Validation(code, message));
+    internal static Exception Refused(string code, string message) => McpFailure.From(Error.Validation(code, message));
 }
 
 /// <summary>What <c>list_digest</c> answered.</summary>

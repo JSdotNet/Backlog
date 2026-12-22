@@ -259,6 +259,10 @@ public static partial class DesktopCompositionRegistration
         // the device that redeemed this desktop's pairing code, which Refuse
         // revokes.
         services.AddSessionValidationAnswers();
+
+        // Sessions' use cases (local ADR 0085 §6): each MCP tool's handler, in the pipeline, over
+        // the ports the registrations above and below compose.
+        services.AddSessionsModule();
         services.AddNotificationAnswerHandler<PairingAnswers>();
 
         // Events (local ADR 0101): the module's one registration point. Its two stores are

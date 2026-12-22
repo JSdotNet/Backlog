@@ -1,85 +1,21 @@
-using Backlog.Modules.Sessions.DeliveryRuns;
-using Backlog.Modules.Sessions.Extensions;
-using Backlog.Modules.Sessions.FileSystem;
-using Backlog.Modules.Sessions.GitHub;
-using Backlog.Modules.Sessions.Mcp;
-using Backlog.Modules.Sessions.Storage;
-using Backlog.Modules.Sessions.Subjects;
-using Backlog.Modules.Sessions.Sync;
-using Backlog.Modules.Sessions.Transcripts;
-using System.ComponentModel;
 using System.Globalization;
 
-using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions.Contracts;
 using JSdotNet.Results;
 
-using ModelContextProtocol.Server;
 
 namespace Backlog.Modules.Sessions.Mcp;
 
 /// <summary>
-/// Backlog's limits on the orchestrating agents (local ADR 0094 §18–§20) for the herdr mods'
-/// grant (<c>herdr:mods</c>, local ADR 0093 §11): <c>get_agent_limits</c> reads the budget,
-/// today's spend, the kill switch and the paused repositories; <c>set_kill_switch</c> and
-/// <c>resume_repository</c> are the person's acts. No dispatcher tool sets either.
-/// Its own group (<see cref="SessionsMcpTools.AgentLimits"/>) behind <c>session-requests</c>.
+/// The names <see cref="GetAgentLimits"/>, <see cref="SetKillSwitch"/> and
+/// <see cref="ResumeRepository"/> publish, for the tool set's scopes and notices. Their groups
+/// (<see cref="SessionsMcpTools.AgentLimits"/>) sit behind <c>session-requests</c>.
 /// </summary>
-/// <param name="store">What the person set.</param>
-/// <param name="reader">The limits as they stand.</param>
-[McpServerToolType]
-public sealed class AgentLimitTools(IAgentLimitStore store, IAgentLimitsReader reader)
+public static class AgentLimitTools
 {
-    internal const string GetAgentLimits = "get_agent_limits";
-    internal const string SetKillSwitch = "set_kill_switch";
-    internal const string ResumeRepository = "resume_repository";
-
-    [McpServerTool(Name = GetAgentLimits, Title = "Read the agents' budget, pauses and kill switch", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description(
-        "Backlog's limits on the orchestrating agents: the daily token budget beside the uncached tokens today's "
-        + "runs spent (UTC day, the figure list_run_usage reports), the per-item cap, whether the kill switch is on, "
-        + "and the repositories paused after three failed sessions in a row. Read-only.")]
-    public async Task<AgentLimitsPayload> GetAgentLimitsAsync(CancellationToken cancellationToken = default) =>
-        AgentLimitsPayload.From(await reader.ReadAsync(cancellationToken).ConfigureAwait(false));
-
-    [McpServerTool(Name = SetKillSwitch, Title = "Stop or release every orchestrating agent", ReadOnly = false, Idempotent = true, Destructive = false, OpenWorld = false)]
-    [Description(
-        "Turns the kill switch on (on: true) or off (on: false). While it is on, the orchestrator and every project "
-        + "manager stop at their next check-in and no session request can be claimed; running sessions finish their "
-        + "turn. Answers the limits read back after the write. Idempotent.")]
-    public async Task<AgentLimitsPayload> SetKillSwitchAsync(
-        [Description("true to stop every orchestrating agent, false to release them.")]
-        bool on,
-        [Description("Your session id, so this write joins your change set. Optional.")]
-        string? sessionId = null,
-        CancellationToken cancellationToken = default)
-    {
-        await store.SetKillSwitchAsync(on, cancellationToken).ConfigureAwait(false);
-
-        return AgentLimitsPayload.From(await reader.ReadAsync(cancellationToken).ConfigureAwait(false));
-    }
-
-    [McpServerTool(Name = ResumeRepository, Title = "Resume a paused repository", ReadOnly = false, Idempotent = true, Destructive = false, OpenWorld = false)]
-    [Description(
-        "Resumes a repository paused after three failed sessions in a row: its requests can be claimed again, and "
-        + "only sessions requested from now count towards its next pause. Answers the limits read back after the "
-        + "write. Idempotent.")]
-    public async Task<AgentLimitsPayload> ResumeRepositoryAsync(
-        [Description("The repository, as owner/name.")]
-        string repository,
-        [Description("Your session id, so this write joins your change set. Optional.")]
-        string? sessionId = null,
-        CancellationToken cancellationToken = default)
-    {
-        if (string.IsNullOrWhiteSpace(repository) || !repository.Contains('/', StringComparison.Ordinal))
-        {
-            throw McpFailure.From(Error.Validation("agent_limits.repository", $"repository must be owner/name, not '{repository}'."));
-        }
-
-        await store.ResumeRepositoryAsync(repository.Trim(), cancellationToken).ConfigureAwait(false);
-
-        return AgentLimitsPayload.From(await reader.ReadAsync(cancellationToken).ConfigureAwait(false));
-    }
+    internal const string GetAgentLimits = global::Backlog.Modules.Sessions.GetAgentLimits.Tool.Name;
+    internal const string SetKillSwitch = global::Backlog.Modules.Sessions.SetKillSwitch.Tool.Name;
+    internal const string ResumeRepository = global::Backlog.Modules.Sessions.ResumeRepository.Tool.Name;
 }
 
 /// <summary>Backlog's limits on the orchestrating agents, as the wire carries them (local ADR

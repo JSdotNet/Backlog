@@ -35,6 +35,7 @@ public sealed partial class DesktopCompositionTests
         "AddWorkJoins",
         "AddInboxModule",
         "AddNotificationsModule",
+        "AddSessionsModule",
         "AddEventsModule",
         "AddCalendarModule",
         "AddCaptureModule",

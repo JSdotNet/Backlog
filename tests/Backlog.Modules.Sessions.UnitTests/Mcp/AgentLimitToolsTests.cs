@@ -43,7 +43,7 @@ public sealed class AgentLimitToolsTests
         _reader = new AgentLimitsReader(_store, new FakeDeliveryRunSource(new DeliveryRunCatalog(_runs, [])), _queue, new StubSessionSource(), clock: _clock);
     }
 
-    private AgentLimitTools Tools() => new(_store, _reader);
+    private AgentLimitToolsUnderTest Tools() => new(_store, _reader);
 
     [Fact]
     public async Task The_limits_read_the_budget_beside_today_spend()
@@ -51,7 +51,7 @@ public sealed class AgentLimitToolsTests
         await _store.SetBudgetAsync(10_000, 4_000, Ct);
         _runs.Add(Run("today", Noon.AddHours(-1), 7_500, DeliveryRunStatuses.Done));
 
-        var limits = await Tools().GetAgentLimitsAsync(Ct);
+        var limits = await Tools().GetAgentLimits.GetAgentLimitsAsync(Ct);
 
         Assert.False(limits.KillSwitch);
         Assert.Equal("2026-12-04", limits.Budget.Day);
@@ -66,8 +66,8 @@ public sealed class AgentLimitToolsTests
     [Fact]
     public async Task The_kill_switch_is_set_and_cleared_and_read_back()
     {
-        var on = await Tools().SetKillSwitchAsync(true, cancellationToken: Ct);
-        var off = await Tools().SetKillSwitchAsync(false, cancellationToken: Ct);
+        var on = await Tools().SetKillSwitch.SetKillSwitchAsync(true, cancellationToken: Ct);
+        var off = await Tools().SetKillSwitch.SetKillSwitchAsync(false, cancellationToken: Ct);
 
         Assert.True(on.KillSwitch);
         Assert.Equal(Noon, on.KillSwitchSetAt);
@@ -80,10 +80,10 @@ public sealed class AgentLimitToolsTests
     {
         FailThree();
 
-        Assert.Single((await Tools().GetAgentLimitsAsync(Ct)).PausedRepositories);
+        Assert.Single((await Tools().GetAgentLimits.GetAgentLimitsAsync(Ct)).PausedRepositories);
 
         _clock.Advance(TimeSpan.FromMinutes(10));
-        var resumed = await Tools().ResumeRepositoryAsync(Repo, cancellationToken: Ct);
+        var resumed = await Tools().ResumeRepository.ResumeRepositoryAsync(Repo, cancellationToken: Ct);
 
         Assert.Empty(resumed.PausedRepositories);
     }
@@ -91,17 +91,17 @@ public sealed class AgentLimitToolsTests
     [Fact]
     public async Task Resume_refuses_what_is_not_a_repository()
     {
-        await Assert.ThrowsAsync<McpException>(() => Tools().ResumeRepositoryAsync("Backlog", cancellationToken: Ct));
+        await Assert.ThrowsAsync<McpException>(() => Tools().ResumeRepository.ResumeRepositoryAsync("Backlog", cancellationToken: Ct));
     }
 
     [Fact]
     public async Task A_claim_is_refused_while_the_kill_switch_is_on_and_taken_once_it_is_cleared()
     {
         var request = _queue.Add(SessionRequests.ForEntry(Guid.NewGuid(), Repo, @"D:\Repos\Backlog", Noon));
-        var tools = new SessionRequestTools(_queue, _clock, limits: _reader);
+        var tools = new SessionRequestToolsUnderTest(_queue, _clock, limits: _reader);
         await _store.SetKillSwitchAsync(true, Ct);
 
-        var refused = await tools.ClaimSessionRequestAsync(request.Id, "orchestrator", cancellationToken: Ct);
+        var refused = await tools.ClaimSessionRequest.ClaimSessionRequestAsync(request.Id, "orchestrator", cancellationToken: Ct);
 
         Assert.False(refused.Claimed);
         Assert.Equal(AgentLimits.KillSwitchRefusal, refused.Refusal);
@@ -109,7 +109,7 @@ public sealed class AgentLimitToolsTests
 
         await _store.SetKillSwitchAsync(false, Ct);
 
-        Assert.True((await tools.ClaimSessionRequestAsync(request.Id, "orchestrator", cancellationToken: Ct)).Claimed);
+        Assert.True((await tools.ClaimSessionRequest.ClaimSessionRequestAsync(request.Id, "orchestrator", cancellationToken: Ct)).Claimed);
     }
 
     /// <summary>Limits that cannot be read hold every claim: the kill switch is among them, so a
@@ -118,9 +118,9 @@ public sealed class AgentLimitToolsTests
     public async Task A_claim_is_refused_while_the_limits_cannot_be_read()
     {
         var request = _queue.Add(SessionRequests.ForEntry(Guid.NewGuid(), Repo, @"D:\Repos\Backlog", Noon));
-        var tools = new SessionRequestTools(_queue, _clock, limits: new UnreadableLimits());
+        var tools = new SessionRequestToolsUnderTest(_queue, _clock, limits: new UnreadableLimits());
 
-        var refused = await tools.ClaimSessionRequestAsync(request.Id, "orchestrator", cancellationToken: Ct);
+        var refused = await tools.ClaimSessionRequest.ClaimSessionRequestAsync(request.Id, "orchestrator", cancellationToken: Ct);
 
         Assert.False(refused.Claimed);
         Assert.Equal(AgentLimits.UnreadableRefusal, refused.Refusal);
@@ -139,10 +139,10 @@ public sealed class AgentLimitToolsTests
         FailThree();
         var held = _queue.Add(SessionRequests.ForEntry(Guid.NewGuid(), Repo, @"D:\Repos\Backlog", Noon.AddMinutes(5)));
         var other = _queue.Add(SessionRequests.ForEntry(Guid.NewGuid(), "JSdotNet/Other", @"D:\Repos\Other", Noon.AddMinutes(6)));
-        var tools = new SessionRequestTools(_queue, _clock, limits: _reader);
+        var tools = new SessionRequestToolsUnderTest(_queue, _clock, limits: _reader);
 
-        var refused = await tools.ClaimSessionRequestAsync(held.Id, "orchestrator", cancellationToken: Ct);
-        var taken = await tools.ClaimSessionRequestAsync(other.Id, "orchestrator", cancellationToken: Ct);
+        var refused = await tools.ClaimSessionRequest.ClaimSessionRequestAsync(held.Id, "orchestrator", cancellationToken: Ct);
+        var taken = await tools.ClaimSessionRequest.ClaimSessionRequestAsync(other.Id, "orchestrator", cancellationToken: Ct);
 
         Assert.False(refused.Claimed);
         Assert.Contains("paused after 3 failed sessions in a row", refused.Refusal, StringComparison.Ordinal);
@@ -156,17 +156,17 @@ public sealed class AgentLimitToolsTests
         _runs.Add(Run("earlier", Noon.AddDays(-2), 5_000, DeliveryRunStatuses.Done, entry: capped));
         var cappedRequest = _queue.Add(SessionRequests.ForEntry(capped, Repo, @"D:\Repos\Backlog", Noon));
         var fresh = _queue.Add(SessionRequests.ForEntry(Guid.NewGuid(), Repo, @"D:\Repos\Backlog", Noon));
-        var tools = new SessionRequestTools(_queue, _clock, limits: _reader);
+        var tools = new SessionRequestToolsUnderTest(_queue, _clock, limits: _reader);
         await _store.SetBudgetAsync(1_000, 5_000, Ct);
 
-        Assert.Equal(AgentLimits.CapRefusal, (await tools.ClaimSessionRequestAsync(cappedRequest.Id, "orchestrator", cancellationToken: Ct)).Refusal);
-        Assert.True((await tools.ClaimSessionRequestAsync(fresh.Id, "orchestrator", cancellationToken: Ct)).Claimed);
+        Assert.Equal(AgentLimits.CapRefusal, (await tools.ClaimSessionRequest.ClaimSessionRequestAsync(cappedRequest.Id, "orchestrator", cancellationToken: Ct)).Refusal);
+        Assert.True((await tools.ClaimSessionRequest.ClaimSessionRequestAsync(fresh.Id, "orchestrator", cancellationToken: Ct)).Claimed);
 
         _runs.Add(Run("today", Noon.AddHours(-1), 1_000, DeliveryRunStatuses.Done));
         _clock.Advance(AgentLimitsReader.InputsFor);
         var another = _queue.Add(SessionRequests.ForEntry(Guid.NewGuid(), Repo, @"D:\Repos\Backlog", _clock.GetUtcNow()));
 
-        Assert.Equal(AgentLimits.BudgetRefusal, (await tools.ClaimSessionRequestAsync(another.Id, "orchestrator", cancellationToken: Ct)).Refusal);
+        Assert.Equal(AgentLimits.BudgetRefusal, (await tools.ClaimSessionRequest.ClaimSessionRequestAsync(another.Id, "orchestrator", cancellationToken: Ct)).Refusal);
     }
 
     [Fact]
@@ -174,9 +174,9 @@ public sealed class AgentLimitToolsTests
     {
         FailThree();
         await _store.SetKillSwitchAsync(true, Ct);
-        var tools = new SessionRequestTools(_queue, _clock, limits: _reader);
+        var tools = new SessionRequestToolsUnderTest(_queue, _clock, limits: _reader);
 
-        var listed = await tools.ListSessionRequestsAsync(cancellationToken: Ct);
+        var listed = await tools.ListSessionRequests.ListSessionRequestsAsync(cancellationToken: Ct);
 
         Assert.True(listed.KillSwitch);
         var paused = Assert.Single(listed.PausedRepositories!);
@@ -187,7 +187,7 @@ public sealed class AgentLimitToolsTests
     [Fact]
     public async Task Without_limits_the_list_holds_nothing_back()
     {
-        var listed = await new SessionRequestTools(_queue, _clock).ListSessionRequestsAsync(cancellationToken: Ct);
+        var listed = await new SessionRequestToolsUnderTest(_queue, _clock).ListSessionRequests.ListSessionRequestsAsync(cancellationToken: Ct);
 
         Assert.False(listed.KillSwitch);
         Assert.Empty(listed.PausedRepositories!);
@@ -201,9 +201,9 @@ public sealed class AgentLimitToolsTests
         _queue.Add(SessionRequests.ForEntry(capped, Repo, @"D:\Repos\Backlog", Noon));
         _queue.Add(SessionRequests.ForEntry(Guid.NewGuid(), Repo, @"D:\Repos\Backlog", Noon));
         await _store.SetBudgetAsync(50_000, 9_000, Ct);
-        var loops = new LoopTools(new InMemoryLoopRegister(_clock), _clock, _queue, limits: _reader);
+        var loops = new LoopToolsUnderTest(new InMemoryLoopRegister(_clock), _clock, _queue, limits: _reader);
 
-        var running = await loops.CheckInAsync("dispatcher", "orchestrator", "listening", 5, cancellationToken: Ct);
+        var running = await loops.CheckIn.CheckInAsync("dispatcher", "orchestrator", "listening", 5, cancellationToken: Ct);
 
         Assert.Null(running.Command);
         Assert.NotNull(running.Limits);
@@ -214,7 +214,7 @@ public sealed class AgentLimitToolsTests
         Assert.Equal(1, running.Waiting!.SessionRequests);
 
         await _store.SetKillSwitchAsync(true, Ct);
-        var stopped = await loops.CheckInAsync("dispatcher", "orchestrator", "listening", 5, cancellationToken: Ct);
+        var stopped = await loops.CheckIn.CheckInAsync("dispatcher", "orchestrator", "listening", 5, cancellationToken: Ct);
 
         Assert.Equal("stop", stopped.Command);
         Assert.Equal(Noon, stopped.CommandSetAt);
@@ -226,9 +226,9 @@ public sealed class AgentLimitToolsTests
     public async Task The_brain_tender_is_not_stopped_by_the_kill_switch()
     {
         await _store.SetKillSwitchAsync(true, Ct);
-        var loops = new LoopTools(new InMemoryLoopRegister(_clock), _clock, _queue, limits: _reader);
+        var loops = new LoopToolsUnderTest(new InMemoryLoopRegister(_clock), _clock, _queue, limits: _reader);
 
-        var answer = await loops.CheckInAsync("brain-tender", "tender", "listening", 30, cancellationToken: Ct);
+        var answer = await loops.CheckIn.CheckInAsync("brain-tender", "tender", "listening", 30, cancellationToken: Ct);
 
         Assert.Null(answer.Command);
         Assert.Null(answer.Limits);
@@ -243,10 +243,10 @@ public sealed class AgentLimitToolsTests
         FailThree();
         await _store.SetBudgetAsync(50_000, 9_000, Ct);
         var register = new InMemoryLoopRegister(_clock);
-        var loops = new LoopTools(register, _clock, _queue, limits: _reader);
+        var loops = new LoopToolsUnderTest(register, _clock, _queue, limits: _reader);
 
-        var paused = await loops.CheckInAsync("project-manager", "pm-backlog", "listening", 10, repository: " jsdotnet/backlog ", cancellationToken: Ct);
-        var other = await loops.CheckInAsync("project-manager", "pm-fincent", "listening", 10, repository: "JSdotNet/Fincent", cancellationToken: Ct);
+        var paused = await loops.CheckIn.CheckInAsync("project-manager", "pm-backlog", "listening", 10, repository: " jsdotnet/backlog ", cancellationToken: Ct);
+        var other = await loops.CheckIn.CheckInAsync("project-manager", "pm-fincent", "listening", 10, repository: "JSdotNet/Fincent", cancellationToken: Ct);
 
         Assert.Equal("project-manager", paused.Kind);
         Assert.Equal("jsdotnet/backlog", paused.Repository);
@@ -263,7 +263,7 @@ public sealed class AgentLimitToolsTests
         Assert.Equal("jsdotnet/backlog", stored.CheckIn.Repository);
 
         await _store.SetKillSwitchAsync(true, Ct);
-        var stopped = await loops.CheckInAsync("project-manager", "pm-backlog", "listening", 10, repository: Repo, cancellationToken: Ct);
+        var stopped = await loops.CheckIn.CheckInAsync("project-manager", "pm-backlog", "listening", 10, repository: Repo, cancellationToken: Ct);
 
         Assert.Equal("stop", stopped.Command);
         Assert.Equal(Noon, stopped.CommandSetAt);

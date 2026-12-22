@@ -45,17 +45,19 @@ internal static class BacklogMcpTools
 
     public static McpToolGroup Sessions => SessionsMcpTools.Sessions;
 
-    public static McpToolGroup Surface => SessionsMcpTools.Surface;
+    public static IReadOnlyList<McpToolGroup> Surface => SessionsMcpTools.Surface;
+
+    public static IReadOnlyList<string> SurfaceToolNames => SessionsMcpTools.SurfaceToolNames;
 
     public static McpToolGroup Usage => SessionsMcpTools.Usage;
 
     public static McpToolGroup Schedules => SessionsMcpTools.Schedules;
 
-    public static McpToolGroup SessionRequests => SessionsMcpTools.SessionRequests;
+    public static IReadOnlyList<McpToolGroup> SessionRequests => SessionsMcpTools.SessionRequests;
 
     public static McpToolGroup Loops => SessionsMcpTools.Loops;
 
-    public static McpToolGroup Digest => SessionsMcpTools.Digest;
+    public static IReadOnlyList<McpToolGroup> Digest => SessionsMcpTools.Digest;
 
     public static IReadOnlyList<McpToolGroup> Impediments => GoalsMcpTools.Impediments;
 

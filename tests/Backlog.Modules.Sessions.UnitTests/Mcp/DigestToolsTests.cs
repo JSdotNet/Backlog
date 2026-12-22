@@ -36,17 +36,17 @@ public sealed class DigestToolsTests
 
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private DigestTools Tools(TimeZoneInfo? zone = null) => new(_digest, _clock) { Zone = zone ?? TimeZoneInfo.Utc };
+    private DigestToolsUnderTest Tools(TimeZoneInfo? zone = null) => new(_digest, _clock) { Zone = zone ?? TimeZoneInfo.Utc };
 
     [Fact]
     public async Task Each_kind_the_tick_records_is_kept_with_what_settled_it()
     {
         var tools = Tools();
 
-        await tools.RecordDigestAsync(Mine, "steer", "session-1", "The plan says SQLite.", "plan entry 4", cancellationToken: Ct);
-        await tools.RecordDigestAsync(Mine, "gate-to-person", "run-1:pv", "a protected path is touched", cancellationToken: Ct);
-        await tools.RecordDigestAsync(Mine, "follow-up", "run-2", "Split it in two", cancellationToken: Ct);
-        var verdict = await tools.RecordDigestAsync(Mine, "verdict", "#12@abc1234", "ready", "fits entry 4", pullRequest: 12, head: "abc1234", mergeOrder: [12, 9], cancellationToken: Ct);
+        await tools.RecordDigest.RecordDigestAsync(Mine, "steer", "session-1", "The plan says SQLite.", "plan entry 4", cancellationToken: Ct);
+        await tools.RecordDigest.RecordDigestAsync(Mine, "gate-to-person", "run-1:pv", "a protected path is touched", cancellationToken: Ct);
+        await tools.RecordDigest.RecordDigestAsync(Mine, "follow-up", "run-2", "Split it in two", cancellationToken: Ct);
+        var verdict = await tools.RecordDigest.RecordDigestAsync(Mine, "verdict", "#12@abc1234", "ready", "fits entry 4", pullRequest: 12, head: "abc1234", mergeOrder: [12, 9], cancellationToken: Ct);
 
         Assert.Equal("verdict", verdict.Kind);
         Assert.Equal(
@@ -65,7 +65,7 @@ public sealed class DigestToolsTests
     [InlineData("queue")]
     public async Task An_answer_a_gate_decision_or_an_unknown_kind_is_refused(string kind)
     {
-        var refused = await Assert.ThrowsAsync<McpException>(() => Tools().RecordDigestAsync(Mine, kind, "q", "a", cancellationToken: Ct));
+        var refused = await Assert.ThrowsAsync<McpException>(() => Tools().RecordDigest.RecordDigestAsync(Mine, kind, "q", "a", cancellationToken: Ct));
 
         Assert.Contains("digest.kind", refused.Message, StringComparison.Ordinal);
         Assert.Empty(_digest.Entries);
@@ -76,11 +76,11 @@ public sealed class DigestToolsTests
     {
         var tools = Tools();
 
-        await Assert.ThrowsAsync<McpException>(() => tools.RecordDigestAsync(Mine, "verdict", "#12", "ready", head: "abc", cancellationToken: Ct));
-        await Assert.ThrowsAsync<McpException>(() => tools.RecordDigestAsync(Mine, "verdict", "#12", "ready", pullRequest: 12, cancellationToken: Ct));
-        await Assert.ThrowsAsync<McpException>(() => tools.RecordDigestAsync(Mine, "steer", "s-1", "Nudge", pullRequest: 12, cancellationToken: Ct));
-        await Assert.ThrowsAsync<McpException>(() => tools.RecordDigestAsync("not a repository", "steer", "s-1", "Nudge", cancellationToken: Ct));
-        await Assert.ThrowsAsync<McpException>(() => tools.RecordDigestAsync(Mine, "steer", "s-1", "  ", cancellationToken: Ct));
+        await Assert.ThrowsAsync<McpException>(() => tools.RecordDigest.RecordDigestAsync(Mine, "verdict", "#12", "ready", head: "abc", cancellationToken: Ct));
+        await Assert.ThrowsAsync<McpException>(() => tools.RecordDigest.RecordDigestAsync(Mine, "verdict", "#12", "ready", pullRequest: 12, cancellationToken: Ct));
+        await Assert.ThrowsAsync<McpException>(() => tools.RecordDigest.RecordDigestAsync(Mine, "steer", "s-1", "Nudge", pullRequest: 12, cancellationToken: Ct));
+        await Assert.ThrowsAsync<McpException>(() => tools.RecordDigest.RecordDigestAsync("not a repository", "steer", "s-1", "Nudge", cancellationToken: Ct));
+        await Assert.ThrowsAsync<McpException>(() => tools.RecordDigest.RecordDigestAsync(Mine, "steer", "s-1", "  ", cancellationToken: Ct));
 
         Assert.Empty(_digest.Entries);
     }
@@ -91,10 +91,10 @@ public sealed class DigestToolsTests
     public async Task Today_is_read_in_local_time()
     {
         await _digest.AppendAsync(new ProjectManagerDigestEntry(Guid.NewGuid(), Mine, ProjectManagerDigestKind.Steer, LateEvening.AddHours(-11.5), "s-0", "Earlier", null), Ct);
-        await Tools(TwoAhead).RecordDigestAsync(Mine, "steer", "s-1", "Now", cancellationToken: Ct);
+        await Tools(TwoAhead).RecordDigest.RecordDigestAsync(Mine, "steer", "s-1", "Now", cancellationToken: Ct);
 
-        var local = await Tools(TwoAhead).ListDigestAsync(Mine, cancellationToken: Ct);
-        var utc = await Tools().ListDigestAsync(Mine, cancellationToken: Ct);
+        var local = await Tools(TwoAhead).ListDigest.ListDigestAsync(Mine, cancellationToken: Ct);
+        var utc = await Tools().ListDigest.ListDigestAsync(Mine, cancellationToken: Ct);
 
         Assert.Equal(["s-1"], local.Entries.Select(entry => entry.Subject));
         Assert.Equal(new DateTimeOffset(2026, 12, 14, 22, 0, 0, TimeSpan.Zero), local.From);
@@ -107,25 +107,25 @@ public sealed class DigestToolsTests
     {
         var tools = Tools();
 
-        await tools.RecordDigestAsync(Mine, "verdict", "#3@a", "hold", pullRequest: 3, head: "a", mergeOrder: [3, 4], cancellationToken: Ct);
+        await tools.RecordDigest.RecordDigestAsync(Mine, "verdict", "#3@a", "hold", pullRequest: 3, head: "a", mergeOrder: [3, 4], cancellationToken: Ct);
         _clock.Advance(TimeSpan.FromMinutes(5));
-        await tools.RecordDigestAsync(Mine, "verdict", "#4@b", "ready", pullRequest: 4, head: "b", mergeOrder: [4, 3], cancellationToken: Ct);
-        await tools.RecordDigestAsync(Mine, "steer", "s-1", "Nudge", cancellationToken: Ct);
+        await tools.RecordDigest.RecordDigestAsync(Mine, "verdict", "#4@b", "ready", pullRequest: 4, head: "b", mergeOrder: [4, 3], cancellationToken: Ct);
+        await tools.RecordDigest.RecordDigestAsync(Mine, "steer", "s-1", "Nudge", cancellationToken: Ct);
 
-        var read = await tools.ListDigestAsync(Mine, "verdict", LateEvening.AddDays(-7).ToString("O"), Ct);
+        var read = await tools.ListDigest.ListDigestAsync(Mine, "verdict", LateEvening.AddDays(-7).ToString("O"), Ct);
 
         Assert.Equal(2, read.Entries.Count);
         Assert.Equal([4, 3], read.MergeOrder!);
-        Assert.Null((await tools.ListDigestAsync("JSdotNet/Other", cancellationToken: Ct)).MergeOrder);
+        Assert.Null((await tools.ListDigest.ListDigestAsync("JSdotNet/Other", cancellationToken: Ct)).MergeOrder);
     }
 
     [Fact]
     public async Task A_host_with_no_digest_refuses_both()
     {
-        var tools = new DigestTools(null, _clock);
+        var tools = new DigestToolsUnderTest(null, _clock);
 
-        await Assert.ThrowsAsync<McpException>(() => tools.RecordDigestAsync(Mine, "steer", "s", "n", cancellationToken: Ct));
-        await Assert.ThrowsAsync<McpException>(() => tools.ListDigestAsync(Mine, cancellationToken: Ct));
+        await Assert.ThrowsAsync<McpException>(() => tools.RecordDigest.RecordDigestAsync(Mine, "steer", "s", "n", cancellationToken: Ct));
+        await Assert.ThrowsAsync<McpException>(() => tools.ListDigest.ListDigestAsync(Mine, cancellationToken: Ct));
     }
 
     /// <summary>A digest held in memory, read by instant and repository.</summary>

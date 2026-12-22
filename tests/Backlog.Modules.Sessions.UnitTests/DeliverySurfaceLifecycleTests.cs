@@ -963,10 +963,10 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
     public async Task No_window_is_open()
     {
         // Given the app runs with no window open
-        var tools = new Backlog.Modules.Sessions.Mcp.SurfaceTools(Surface());
+        var tools = new Backlog.Modules.Sessions.UnitTests.Mcp.SurfaceToolsUnderTest(Surface());
 
         // When a session asks to see the runs
-        var opened = await tools.OpenDashboardAsync(cancellationToken: TestContext.Current.CancellationToken);
+        var opened = await tools.OpenDashboard.OpenDashboardAsync(cancellationToken: TestContext.Current.CancellationToken);
 
         // Then the answer says no window is open and carries no address
         Assert.Equal("Unattached", opened.Activation);
