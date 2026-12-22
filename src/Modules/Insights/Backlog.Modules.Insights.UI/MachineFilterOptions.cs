@@ -1,4 +1,4 @@
-using Backlog.Modules.DevPc.Abstractions;
+using Backlog.Modules.DevPc.Contracts;
 using Backlog.UI.Components.Selects;
 
 namespace Backlog.Modules.Insights.UI;

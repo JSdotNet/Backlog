@@ -1,5 +1,5 @@
-using Backlog.Modules.Insights.Abstractions;
-using Backlog.Modules.Insights.Abstractions.Insights;
+using Backlog.Modules.Insights.Contracts;
+using Backlog.Modules.Insights.Contracts.Insights;
 using Backlog.SharedKernel;
 using Backlog.UI.Components.Metrics;
 using Microsoft.AspNetCore.Components;
@@ -100,8 +100,9 @@ public abstract class InsightsPartBase<T> : ComponentBase, IDisposable
     protected virtual string? EmptyMessage => null;
 
     /// <summary>Drops what the module cached for this part, so a refresh goes back
-    /// to the provider.</summary>
-    protected abstract void InvalidateSource();
+    /// to the provider: the part sends the module's refresh use case, or does nothing
+    /// for an insight the module keeps no cache for.</summary>
+    protected abstract Task InvalidateSourceAsync();
 
     /// <summary>
     /// The scope as this part sees it: the dimensions it follows kept, the ones it
@@ -153,7 +154,7 @@ public abstract class InsightsPartBase<T> : ComponentBase, IDisposable
     /// from the fresh read, so a refresh moves every figure it could have changed.</summary>
     protected async Task RefreshAsync()
     {
-        InvalidateSource();
+        await InvalidateSourceAsync();
 
         var others = Refreshes?.AnnounceAsync(Sources, _reload!) ?? Task.CompletedTask;
 

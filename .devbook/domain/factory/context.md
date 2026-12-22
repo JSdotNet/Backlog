@@ -77,13 +77,14 @@ built-in order.
 It is off by default and marked `DEV` in `AppFeatures.cs`, the settings screen's mark
 for a feature still under construction
 ([Feature Enablement](../../arc42/08-crosscutting-concepts.md#feature-enablement)).
-The key is `FactoryFeatures.Factory` in `Backlog.Modules.Factory.Abstractions`.
+The key is `FactoryFeatures.Factory` in `Backlog.Modules.Factory.Contracts`.
 
 ## Over MCP
 
-`SequencerTools` answers five of the six `delivery.sequencer@1` operations on the
-[MCP channel](../../arc42/05-building-block-view.md#mcp-channel): `get_configuration`,
-`next_step`, `complete_step`, `wait_gate` and `decide_gate`, plus `list_held_gates`.
+Six use-case files at the module's root answer five of the six `delivery.sequencer@1`
+operations on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel):
+`GetConfiguration`, `NextStep`, `CompleteStep`, `WaitGate` and `DecideGate`, plus
+`ListHeldGates`, each a `Tool` that sends its own handler.
 They sit behind the [`factory`](#factory) flag and need the `factory:sequence` scope,
 which only the Backlog delivery grant holds. The sixth, `start_run`, stays the Sessions
 delivery surface's tool under `runs:write`.
@@ -94,12 +95,14 @@ id on `next_step` and `complete_step`.
 ## Interfaces
 
 - **Factory surface.** `FactorySurface.razor`, the `factory` takeover: the map or grid,
-  the settings panel, the autonomy control, the ship band and the four figures.
-- **Published language.** `Backlog.Modules.Factory.Abstractions`:
-  `IFactoryConfigurations`, `IFactoryAutonomy`, `IAutonomyLevelChanges`,
+  the settings panel, the autonomy control, the ship band and the four figures. It
+  sends the use cases its Contracts publish, from `ReadFactoryConfiguration` to
+  `ResumeFactory`, and holds none of the ports.
+- **Published language.** `Backlog.Modules.Factory.Contracts`: the tab's twelve use
+  cases, and the ports their handlers send through, `IFactoryConfigurations`, `IFactoryAutonomy`, `IAutonomyLevelChanges`,
   `IFactoryPauses` and the `AutonomyRecord` with its replica kind. No MCP tool, import
-  or sync pull depends on `IAutonomyLevelChanges`; an architecture test holds every
-  tool's source to that.
+  or sync pull depends on `IAutonomyLevelChanges`, `RaiseAutonomy` or `LowerAutonomy`;
+  an architecture test holds every tool's source to that.
 - **Timers.** The ship watch timer looks over every sequenced run for the ship flow and
   the merge queue, and the parked-run watch resumes a run whose parked fact cleared.
 
@@ -116,12 +119,13 @@ id on `next_step` and `complete_step`.
 | [Sync](../sync/context.md) | OHS + Published Language | `IFactoryConfigurationReplication`, kind `autonomy` |
 | GitHub | ACL | `IFactoryConfigurationFiles`, `IAutonomyRepositoryFactsSource` |
 
-The adapters in `Backlog.Modules.Factory.Adapters` implement each port against the
-supplier's `.Abstractions`; the core references none of them.
+The adapter folders of `Backlog.Modules.Factory`, `Repositories/`, `Sessions/`, `Work/`,
+`Gates/`, `Notifications/`, `Sync/`, `GitHub/` and `Git/`, implement each port against
+the supplier's `.Contracts`.
 
 ### Inbound dependents (known)
 
 | Consumer | DDD pattern | What it relies on |
 | --- | --- | --- |
 | Desktop shell | OHS + Published Language | The Factory surface behind the `factory` flag |
-| [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) | OHS + Published Language | `SequencerTools` under `factory:sequence` |
+| [MCP channel](../../arc42/05-building-block-view.md#mcp-channel) | OHS + Published Language | The six sequencer use cases under `factory:sequence` |

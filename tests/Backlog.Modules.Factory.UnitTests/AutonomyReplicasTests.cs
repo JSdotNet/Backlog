@@ -1,4 +1,4 @@
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Autonomy;
 
 namespace Backlog.Modules.Factory.UnitTests;

@@ -1,5 +1,5 @@
-using Backlog.Modules.Insights.Abstractions;
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Insights.Contracts;
+using Backlog.Modules.Insights.Contracts.Services;
 using Backlog.Modules.Insights.Services;
 using Microsoft.Extensions.Time.Testing;
 

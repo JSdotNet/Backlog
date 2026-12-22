@@ -31,7 +31,6 @@
     <ProjectReference Include="..\..\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
     <ProjectReference Include="..\..\Modules\Capture\Backlog.Modules.Capture\Backlog.Modules.Capture.csproj" />
     <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights\Backlog.Modules.Insights.csproj" />
-    <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights.Adapters\Backlog.Modules.Insights.Adapters.csproj" />
     <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications\Backlog.Modules.Notifications.csproj" />
     <ProjectReference Include="..\..\Modules\Events\Backlog.Modules.Events\Backlog.Modules.Events.csproj" />
     <!-- The Calendar (local ADR 0099): AddCalendarModule registers its Tasks, Plans and
@@ -39,7 +38,7 @@
     <ProjectReference Include="..\..\Modules\Calendar\Backlog.Modules.Calendar\Backlog.Modules.Calendar.csproj" />
     <!-- Dev PC Management's port, which each head answers differently and hands in
          through the options. -->
-    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
     <!-- The Brain module (local ADR 0092 §7): AddBrainModule registers its adapters
          and the mode it adds to the Devbook pane. -->
     <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain.UI\Backlog.Modules.Brain.UI.csproj" />
@@ -66,10 +65,10 @@
          state and the settings pages are registered from
          there. -->
     <ProjectReference Include="..\Backlog.Desktop.UI\Backlog.Desktop.UI.csproj" />
-    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Adapters\Backlog.Modules.DevPc.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc\Backlog.Modules.DevPc.csproj" />
     <!-- The Factory (local ADR 0094 §22): AddFactory registers its configuration store under
          the storage folder, the module over it, and its half of the factory exchange. -->
-    <ProjectReference Include="..\..\Modules\Factory\Backlog.Modules.Factory.Adapters\Backlog.Modules.Factory.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\Factory\Backlog.Modules.Factory\Backlog.Modules.Factory.csproj" />
   </ItemGroup>
 
 </Project>

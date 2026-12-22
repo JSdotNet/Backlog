@@ -82,7 +82,7 @@
          port and no aggregate: a key is a constant. -->
     <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
     <ProjectReference Include="..\..\Modules\Devbook\Backlog.Modules.Devbook.Contracts\Backlog.Modules.Devbook.Contracts.csproj" />
-    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
     <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
     <!-- The Brain's published surface (local ADR 0092 §7): the shell sees every
          context, and Home, Settings and the Storage page's Brain card name the
@@ -91,7 +91,7 @@
     <!-- The Brain's adapters (local ADR 0092 §7): the Storage page's Brain card runs
          the folder setup, which is file-system work the ports do not carry. -->
     <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain\Backlog.Modules.Brain.csproj" />
-    <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights.Abstractions\Backlog.Modules.Insights.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights.Contracts\Backlog.Modules.Insights.Contracts.csproj" />
     <!-- Capture's published surface: the runner the Inbox's Capture button is
          answered with; the sources panel on the Inbox pane is Capture.UI's. The
          implementation stays with the hosts, which compose it. -->
@@ -148,7 +148,7 @@
     <ProjectReference Include="..\..\Modules\Devbook\Backlog.Modules.Devbook\Backlog.Modules.Devbook.csproj" />
     <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions\Backlog.Modules.Sessions.csproj" />
     <ProjectReference Include="..\..\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
-    <ProjectReference Include="..\..\Modules\Factory\Backlog.Modules.Factory.Adapters\Backlog.Modules.Factory.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\Factory\Backlog.Modules.Factory\Backlog.Modules.Factory.csproj" />
     <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories\Backlog.Modules.Repositories.csproj" />
     <!-- Also the Events map's key (local ADR 0101 §9): the Settings page that keeps it
          takes AzureMaps/'s store, as the AI page takes Claude's. -->

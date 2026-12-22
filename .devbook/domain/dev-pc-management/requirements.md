@@ -669,7 +669,7 @@ related: [.devbook/domain/dev-pc-management/features.md#catalog-authoring]
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolTests.Importing_replaces_the_catalog_and_keeps_the_previous_one_beside_it, integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolTests.Importing_invalid_json_leaves_the_previous_catalog_byte_identical]
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolTests.Importing_replaces_the_catalog_and_keeps_the_previous_one_beside_it, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolTests.Importing_invalid_json_leaves_the_previous_catalog_byte_identical]
 ```
 
 The system tools pane SHALL replace the whole catalog with a valid imported one, keeping the prior catalog as a backup, and leave the catalog untouched when the import is invalid.
@@ -690,7 +690,7 @@ The system tools pane SHALL replace the whole catalog with a valid imported one,
 
 ```meta
 type: requirement
-tests: integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolTests.Removing_a_tool_drops_its_catalog_entry_and_its_pc_override
+tests: integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolTests.Removing_a_tool_drops_its_catalog_entry_and_its_pc_override
 ```
 
 The system tools pane SHALL clear every override this machine recorded against an entry when that entry is removed from the catalog.
@@ -705,7 +705,7 @@ The system tools pane SHALL clear every override this machine recorded against a
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolTests.Creating_a_catalog_over_one_that_exists_is_refused_and_changes_nothing, integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolCatalogSeedTests.Creating_from_this_machine_over_an_existing_catalog_is_refused_and_changes_nothing, integration:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolCatalogSeedTests.The_seeded_write_refuses_an_existing_catalog_too]
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolTests.Creating_a_catalog_over_one_that_exists_is_refused_and_changes_nothing, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolCatalogSeedTests.Creating_from_this_machine_over_an_existing_catalog_is_refused_and_changes_nothing, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolCatalogSeedTests.The_seeded_write_refuses_an_existing_catalog_too]
 ```
 
 The system tools pane SHALL create a catalog only where none exists, writing over no existing catalog.

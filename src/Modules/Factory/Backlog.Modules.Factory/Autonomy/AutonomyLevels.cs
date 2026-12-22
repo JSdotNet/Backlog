@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 
 namespace Backlog.Modules.Factory.Autonomy;
 

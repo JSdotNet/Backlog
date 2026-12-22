@@ -1,7 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Factory module — the Factory bounded context (local ADR 0094 §22). Inside out:
+    Factory module - the Factory bounded context (local ADR 0094 §22). Its use cases sit at the
+    module root, one file each (local ADR 0085 §6): a write is a command, a read a query, and an MCP
+    tool the nested Tool of the use case it calls. Inside out:
       Contract/      devbook's factory.schema.json and factory/lanes.json, copied verbatim
                      from JSdotNet/devbook:plugins/delivery/resources (delivery 1.46.0)
                      and embedded
@@ -11,11 +13,28 @@
                      clone or the default branch, checked, and an edit kept as a draft
       Autonomy/      FactoryAutonomy and AutonomyPolicy: the record, its level change, and the
                      policy the committed file carries
-      Extensions/    AddFactoryModule()
-    IFactoryLocalStore and IFactoryConfigurationFiles are ports declared here; their adapters —
-    a file per repository under the storage folder, and the clone and GitHub reads — are in
-    Backlog.Modules.Factory.Adapters. This project may reference
-    the shared kernel and its own Abstractions, and nothing else in the solution.
+      Sequencing/    the delivery sequencer's walk, its gates and its ports
+      Shipping/      the ship flow, the merge queue and the pauses, and ShipWatchTimer, the ship
+                     flow's look every three minutes
+      Extensions/    AddFactoryModule(), AddFactory() and the use-case registration
+
+    Its adapters folded in from Backlog.Modules.Factory.Adapters (local ADR 0085 §8), each in a
+    folder named for its technology, answering a port the module declares:
+      FileSystem/    what this device keeps per repository: the configuration's draft, pending
+                     pull request, export and last read; the autonomy record; a sequenced run;
+                     the merge queue; a watched ship
+      Git/           .devbook/factory.json at the clone's HEAD, and a run's workspace
+      GitHub/        the committed ceiling, required checks and branch protection a raise depends
+                     on, and the default branch's .devbook/factory.json
+      Sync/          the Factory's answer to the factory configuration exchange's port
+      Sessions/      a run's stages and Personal Validation answer through the delivery surface,
+                     start_run's sequencing half, the resume and ship requests it queues
+      Work/          the run's entry moved through Work's published surface
+      Gates/         the fact gates, informs, asks and the parked-run watch, through Work,
+                     Repositories, Notifications and Sessions
+      Repositories/  the factory's proposals, the merge queue's acts and the watched pull request
+                     through Repositories' contract
+      Notifications/ the alerts a stopped ship flow and the merge queue raise
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Factory</RootNamespace>
@@ -27,7 +46,26 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
-    <ProjectReference Include="..\Backlog.Modules.Factory.Abstractions\Backlog.Modules.Factory.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Factory.Contracts\Backlog.Modules.Factory.Contracts.csproj" />
+    <!-- The factory configuration exchange's wire shape and port (Sync/, local ADR 0085 §8). -->
+    <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Contracts\Backlog.Modules.Sync.Contracts.csproj" />
+    <!-- CachePaths, which makes an alias safe as a file name. It also brings
+         Infrastructure.GitHub, whose default-branch safeguards a raise reads (GitHub/). -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
+    <!-- The MCP tool group's shape and the SDK's attributes (local ADR 0085 §8). -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
+    <!-- The delivery surface's port, read for a run's stages and approval, and the start_run
+         sequencing port Sessions declares (Sessions/, local ADR 0094 §22). -->
+    <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
+    <!-- Work's published surface, through which a run moves its entry and the dependencies,
+         impediments and iterations a fact gate watches are read (Work/, Gates/). -->
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
+    <!-- Notifications' published surface: an inform, the question a parked gate asks (Gates/),
+         and the alert a stopped ship flow raises (Notifications/, ADR 0094 §2). -->
+    <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Contracts\Backlog.Modules.Notifications.Contracts.csproj" />
+    <!-- Repository Management's pull-request contract, which pr-checks reads (local ADR 0102 §9),
+         and its trusted review activity, which the ship flow watches (Repositories/). -->
+    <ProjectReference Include="..\..\Repositories\Backlog.Modules.Repositories.Contracts\Backlog.Modules.Repositories.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

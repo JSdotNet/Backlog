@@ -73,5 +73,5 @@ to send twice or runs longer than the standard 10 seconds:
   Plan step `r23-handler-pipeline` of `backlog-solution-refactor` traces every handler.
 - ServiceDefaults registers no health checks and maps no health endpoint.
 - Nothing reports a circuit breaker's state change as a metric.
-- `IActivitySource` in `Backlog.Modules.Insights.Abstractions` is not OpenTelemetry. It is a port over
+- `IActivitySource` in `Backlog.Modules.Insights.Contracts` is not OpenTelemetry. It is a port over
   sources of developer activity, such as GitHub.

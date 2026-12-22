@@ -12,7 +12,7 @@ namespace Backlog.Modules.Work.UnitTests;
 
 /// <summary>
 /// The shape of a use case (local ADR 0085 §6), in each of Work's three areas — Tasks, Plans and
-/// Goals — and in the Inbox, Sync, Repositories, Capture, Calendar, Events, Notifications, Sessions, Brain and Devbook, each one area in its module's own namespace: one <c>public static class</c>
+/// Goals — and in the Inbox, Sync, Repositories, Capture, Calendar, Events, Notifications, Sessions, Brain, Devbook, DevPc, Insights and Factory, each one area in its module's own namespace: one <c>public static class</c>
 /// in its area holding its request, its answer, at most
 /// one handler and, when an agent reaches it, the MCP <c>Tool</c> that only maps its arguments to
 /// the request — so a tool calls exactly one handler — and an aggregate behaviour that takes its
@@ -67,6 +67,18 @@ public sealed class UseCaseFileTests
     private static Assembly DevbookModule => typeof(Backlog.Modules.Devbook.ReadChapter).Assembly;
 
     private static Assembly DevbookContracts => typeof(Backlog.Modules.Devbook.Contracts.AddRemark).Assembly;
+
+    private static Assembly DevPcModule => typeof(Backlog.Modules.DevPc.ListDevToolsHandler).Assembly;
+
+    private static Assembly DevPcContracts => typeof(Backlog.Modules.DevPc.Contracts.ListDevTools).Assembly;
+
+    private static Assembly FactoryModule => typeof(Backlog.Modules.Factory.ReadFactoryConfigurationHandler).Assembly;
+
+    private static Assembly FactoryContracts => typeof(Backlog.Modules.Factory.Contracts.ReadFactoryConfiguration).Assembly;
+
+    private static Assembly InsightsModule => typeof(Backlog.Modules.Insights.GetNeedsYouHandler).Assembly;
+
+    private static Assembly InsightsContracts => typeof(Backlog.Modules.Insights.Contracts.GetNeedsYou).Assembly;
 
     /// <summary>One area of a module that follows the shape — Work's Tasks, Plans and Goals, and the
     /// Inbox and Sync, each one area in its module's own namespace — and the least of each kind the rules must find
@@ -123,6 +135,20 @@ public sealed class UseCaseFileTests
         // Brain's pane send are published in its Contracts; its twelve MCP tools are the module's own.
         ["Devbook"] = new("Devbook", DevbookModule, DevbookContracts, "Backlog.Modules.Devbook", "Backlog.Modules.Devbook.Contracts",
             Tools: 12, CommandHandlers: 12, QueryHandlers: 7),
+        // DevPc: one area. Every read and write the tools pane sends is published in its Contracts,
+        // each handled over IDevToolService; it has no MCP tool.
+        ["DevPc"] = new("DevPc", DevPcModule, DevPcContracts, "Backlog.Modules.DevPc", "Backlog.Modules.DevPc.Contracts",
+            Tools: 0, CommandHandlers: 12, QueryHandlers: 2),
+        // Insights: one area. Every read and refresh the surface's parts send is published in its
+        // Contracts, each handled over the derivation that computes it; it has no MCP tool. Its four
+        // refreshes answer nothing, so no command handler with a result is counted.
+        ["Insights"] = new("Insights", InsightsModule, InsightsContracts, "Backlog.Modules.Insights", "Backlog.Modules.Insights.Contracts",
+            Tools: 0, CommandHandlers: 0, QueryHandlers: 14),
+        // Factory: one area. The Factory tab's reads and writes are published in its Contracts, each
+        // handled over the module's configurations, autonomy or pauses; its six sequencer tools are
+        // the module's own.
+        ["Factory"] = new("Factory", FactoryModule, FactoryContracts, "Backlog.Modules.Factory", "Backlog.Modules.Factory.Contracts",
+            Tools: 6, CommandHandlers: 11, QueryHandlers: 7),
     };
 
     /// <summary>
@@ -516,6 +542,8 @@ public sealed class UseCaseFileTests
         "Sessions" => SessionsSharedAnswers,
         "Brain" => BrainSharedAnswers,
         "Devbook" => DevbookSharedAnswers,
+        "DevPc" => DevPcSharedAnswers,
+        "Factory" => FactorySharedAnswers,
         _ => NoSharedAnswers,
     };
 
@@ -607,6 +635,109 @@ public sealed class UseCaseFileTests
         [typeof(Backlog.Modules.Devbook.PostNote.Handler)] = NotificationToolPayload,
         [typeof(Backlog.Modules.Devbook.ResolveNote.Handler)] = NotificationToolPayload,
         [typeof(Backlog.Modules.Devbook.RemoveResolvedNotes.Handler)] = NotificationToolPayload,
+    };
+
+    /// <summary>As <see cref="TasksSharedAnswers"/>, for Dev PC Management: every tools-pane write answers
+    /// the <c>DevToolActionResult</c> the port answers - whether it worked and the sentence the pane shows.</summary>
+    private const string DevPcAnswersThePortsResult =
+        "The DevToolActionResult the tools port answers - whether the step worked and the sentence the pane shows - shared by every write, since the pane reports each the same way and re-reads the catalog when one worked.";
+
+    private static readonly IReadOnlyDictionary<Type, string> DevPcSharedAnswers = new Dictionary<Type, string>
+    {
+        [typeof(Backlog.Modules.DevPc.UpdateDevToolHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.UpdateAllDevToolsHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.EnableDevToolHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.DisableDevToolHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.AcknowledgeDevToolHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.CreateDevToolCatalogHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.CreateDevToolCatalogFromMachineHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.AddDevToolHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.RemoveDevToolHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.ImportDevToolsHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.RemoveCachedDevToolVersionHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.RemoveStaleDevToolCacheHandler)] = DevPcAnswersThePortsResult,
+    };
+
+    private const string FactorySequencerAnswer =
+        "The JSON object delivery.sequencer@1 answers - the step a run stands at, a gate's answer - shared by every sequencer write, since the wire shape is devbook's contract, not a type of the module's.";
+
+    private const string FactoryAnswersThePortsResult =
+        "The result the Factory's configurations, autonomy or pauses port answers - the save's outcome and the read it leaves, the settings or level change and the record, whether a pause lifted - which the tab draws as it stands and the port's other callers share.";
+
+    /// <summary>As <see cref="TasksSharedAnswers"/>, for the Factory: a sequencer write answers the
+    /// protocol's JSON, and a tab write the result its port answers.</summary>
+    private static readonly IReadOnlyDictionary<Type, string> FactorySharedAnswers = new Dictionary<Type, string>
+    {
+        [typeof(Backlog.Modules.Factory.CompleteStep.Handler)] = FactorySequencerAnswer,
+        [typeof(Backlog.Modules.Factory.WaitGate.Handler)] = FactorySequencerAnswer,
+        [typeof(Backlog.Modules.Factory.DecideGate.Handler)] = FactorySequencerAnswer,
+        [typeof(Backlog.Modules.Factory.SaveFactoryConfigurationHandler)] = FactoryAnswersThePortsResult,
+        [typeof(Backlog.Modules.Factory.ExportFactoryConfigurationHandler)] = FactoryAnswersThePortsResult,
+        [typeof(Backlog.Modules.Factory.DiscardFactoryDraftHandler)] = FactoryAnswersThePortsResult,
+        [typeof(Backlog.Modules.Factory.ProposeAutonomyPolicyHandler)] = FactoryAnswersThePortsResult,
+        [typeof(Backlog.Modules.Factory.SaveProtectedPathsHandler)] = FactoryAnswersThePortsResult,
+        [typeof(Backlog.Modules.Factory.RaiseAutonomyHandler)] = FactoryAnswersThePortsResult,
+        [typeof(Backlog.Modules.Factory.LowerAutonomyHandler)] = FactoryAnswersThePortsResult,
+        [typeof(Backlog.Modules.Factory.ResumeFactoryHandler)] = FactoryAnswersThePortsResult,
+    };
+
+    private const string FactoryReadsItsPorts =
+        "Reads the Factory's own files and ports - the committed .devbook/factory.json through the clone or GitHub, this device's run, draft and autonomy files, the sequencer over them - and answers what they hold; the Factory keeps no table, so there is no I...Reads port.";
+
+    /// <summary>
+    /// The Factory's query handlers, which read its configurations, autonomy, pauses or sequencer
+    /// rather than an <c>I…Reads</c> port (local ADR 0085 §13): what they answer is a committed file
+    /// and this device's JSON files beside it, which no table holds.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<Type, string> FactoryQueriesWithoutAReadPort = new Dictionary<Type, string>
+    {
+        [typeof(Backlog.Modules.Factory.GetConfiguration.Handler)] = FactoryReadsItsPorts,
+        [typeof(Backlog.Modules.Factory.NextStep.Handler)] = FactoryReadsItsPorts,
+        [typeof(Backlog.Modules.Factory.ListHeldGates.Handler)] = FactoryReadsItsPorts,
+        [typeof(Backlog.Modules.Factory.ReadFactoryConfigurationHandler)] = FactoryReadsItsPorts,
+        [typeof(Backlog.Modules.Factory.ReadEditedAutonomyHandler)] = FactoryReadsItsPorts,
+        [typeof(Backlog.Modules.Factory.CheckAutonomyRaiseHandler)] = FactoryReadsItsPorts,
+        [typeof(Backlog.Modules.Factory.FindFactoryPauseHandler)] = FactoryReadsItsPorts,
+    };
+
+    private const string DevPcReadsItsPort =
+        "Reads IDevToolService, the one port over this PC's catalog file, its CLIs and its last-run record, and answers the record the tools pane renders; Dev PC Management builds no aggregate to load and keeps no I...Reads port.";
+
+    /// <summary>
+    /// Dev PC Management's two query handlers, which read the tools port rather than an <c>I…Reads</c>
+    /// port (local ADR 0085 §13): the catalog is a file on this PC overlaid by its own config, read with
+    /// the CLIs' answers, and no table holds it.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<Type, string> DevPcQueriesWithoutAReadPort = new Dictionary<Type, string>
+    {
+        [typeof(Backlog.Modules.DevPc.ListDevToolsHandler)] = DevPcReadsItsPort,
+        [typeof(Backlog.Modules.DevPc.ReadDevToolLastRunHandler)] = DevPcReadsItsPort,
+    };
+
+    private const string InsightsDerivesWhatItAnswers =
+        "Reads the Insights derivation that computes the figure - over GitHub, the AI providers' spend and the other contexts' published surfaces - and answers what it derived; Insights owns no data, so there is no table to project and no I...Reads port.";
+
+    /// <summary>
+    /// The Insights query handlers, which read the module's derivations rather than an <c>I…Reads</c>
+    /// port (local ADR 0085 §13): every figure is computed from what a provider or another context
+    /// already holds, and no table of the module's holds it.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<Type, string> InsightsQueriesWithoutAReadPort = new Dictionary<Type, string>
+    {
+        [typeof(Backlog.Modules.Insights.GetProductivityHeadlineHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetProductivityScoreHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetReworkHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetAssistantSessionsHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetTaskThroughputHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetPlanOutlookHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetHoursWorkedHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetDriftHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetSpendThisMonthHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetSpendByModelHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetSpendProjectionHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetSpendByDayHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetSpendByWeekHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetNeedsYouHandler)] = InsightsDerivesWhatItAnswers,
     };
 
     private const string DevbookReadsItsFilesAndStores =
@@ -732,6 +863,8 @@ public sealed class UseCaseFileTests
 
             if (!SyncQueriesWithoutAReadPort.ContainsKey(handler) && !SessionsQueriesWithoutAReadPort.ContainsKey(handler)
                 && !BrainQueriesWithoutAReadPort.ContainsKey(handler) && !DevbookQueriesWithoutAReadPort.ContainsKey(handler)
+                && !DevPcQueriesWithoutAReadPort.ContainsKey(handler) && !InsightsQueriesWithoutAReadPort.ContainsKey(handler)
+                && !FactoryQueriesWithoutAReadPort.ContainsKey(handler)
                 && !parameters.Any(parameter => IsReadPortOf(area, parameter)))
                 offenders.Add($"{handler.FullName} does not read through a read port of {name} (an I…Reads in {area.Namespace})");
         }

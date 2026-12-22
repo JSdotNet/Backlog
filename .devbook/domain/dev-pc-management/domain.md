@@ -35,7 +35,7 @@ kernel mints once per installation:
 - `name` is what the operating system calls the box now, for a person to
   recognise and never a key, because two machines can share a name.
 
-`Machine` and `MachineId` are in `Backlog.Modules.DevPc.Abstractions`, with the
+`Machine` and `MachineId` are in `Backlog.Modules.DevPc.Contracts`, with the
 `IMachineRegistry` port. The registry answers the current machine and every
 machine known since a date: this device, then each machine whose session
 records Sync replicated here, by name

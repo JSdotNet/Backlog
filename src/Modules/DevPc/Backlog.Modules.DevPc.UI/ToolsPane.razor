@@ -1,13 +1,29 @@
 @inject IDevToolService DevTools
+@inject IQueryHandler<ListDevTools.Query, DevToolCatalog> SendListTools
+@inject IQueryHandler<ReadDevToolLastRun.Query, DevToolLastRun?> SendReadLastRun
+@inject ICommandHandler<SaveDevToolLastRun.Command> SendSaveLastRun
+@inject ICommandHandler<UpdateDevTool.Command, DevToolActionResult> SendUpdate
+@inject ICommandHandler<UpdateAllDevTools.Command, DevToolActionResult> SendUpdateAll
+@inject ICommandHandler<EnableDevTool.Command, DevToolActionResult> SendEnable
+@inject ICommandHandler<DisableDevTool.Command, DevToolActionResult> SendDisable
+@inject ICommandHandler<AcknowledgeDevTool.Command, DevToolActionResult> SendAcknowledge
+@inject ICommandHandler<CreateDevToolCatalog.Command, DevToolActionResult> SendCreateCatalog
+@inject ICommandHandler<CreateDevToolCatalogFromMachine.Command, DevToolActionResult> SendCreateCatalogFromMachine
+@inject ICommandHandler<AddDevTool.Command, DevToolActionResult> SendAdd
+@inject ICommandHandler<RemoveDevTool.Command, DevToolActionResult> SendRemove
+@inject ICommandHandler<ImportDevTools.Command, DevToolActionResult> SendImport
+@inject ICommandHandler<RemoveCachedDevToolVersion.Command, DevToolActionResult> SendRemoveCachedVersion
+@inject ICommandHandler<RemoveStaleDevToolCache.Command, DevToolActionResult> SendRemoveStaleCache
 @inject IServiceProvider Services
 @implements IDisposable
 
 @*
     The system tools pane: which Copilot plugins, repository tools, MCP servers
     and applications this machine is configured for, and what can be updated,
-    enabled or disabled. It asks IDevToolService and renders the answer — which
-    host is behind that port, and whether that host can do anything but read, is
-    not something the pane knows.
+    enabled or disabled. It sends Dev PC Management's use cases (local ADR 0085 §6)
+    and renders the answer; the port itself it reads only for its Changed event.
+    Which host is behind that port, and whether that host can do anything but
+    read, is not something the pane knows.
 
     The Insights view's shape: a header that names the tab and says in one sentence
     what is outstanding on it, the controls that scope the whole surface beside it,
@@ -1869,11 +1885,11 @@
         {
             if (removal.Cached is { } cached)
             {
-                await RunCatalogEditAsync($"{removal.Tool.Key}|{cached.Version}", () => DevTools.RemoveCachedVersionAsync(removal.Tool.Key, cached.Version));
+                await RunCatalogEditAsync($"{removal.Tool.Key}|{cached.Version}", () => SendRemoveCachedVersion.Handle(new RemoveCachedDevToolVersion.Command(removal.Tool.Key, cached.Version)));
             }
             else
             {
-                await RunCatalogEditAsync(ClearCacheKey, () => RecordRunAsync(DevToolRunKind.ClearStaleCache, () => DevTools.RemoveStaleCacheAsync()));
+                await RunCatalogEditAsync(ClearCacheKey, () => RecordRunAsync(DevToolRunKind.ClearStaleCache, () => SendRemoveStaleCache.Handle(new RemoveStaleDevToolCache.Command())));
             }
         }
         finally
@@ -2149,7 +2165,7 @@
         _toolMessage = null;
         try
         {
-            var catalog = await DevTools.ListAsync();
+            var catalog = await SendListTools.Handle(new ListDevTools.Query());
             _tools = catalog.Tools;
             _toolMessage = catalog.Message;
             _catalogExists = catalog.CatalogExists;
@@ -2191,7 +2207,7 @@
             : [DevToolRunStep.For(tool, result.Succeeded, finishedAt - startedAt)];
 
         var record = DevToolLastRun.From(kind, startedAt, finishedAt, result, steps);
-        await DevTools.SaveLastRunAsync(record);
+        await SendSaveLastRun.Handle(new SaveDevToolLastRun.Command(record));
 
         // The Overview's Last run card is this record, so it is the one in hand
         // rather than one read back from the file just written.
@@ -2213,7 +2229,7 @@
         {
             var result = await RecordRunAsync(
                 DevToolRunKind.UpdateAll,
-                () => DevTools.UpdateAllWithProgressAsync(new RunProgress(this, OnRunProgress)));
+                () => SendUpdateAll.Handle(new UpdateAllDevTools.Command(new RunProgress(this, OnRunProgress))));
             var finished = _run;
 
             // Re-read when any step got there, not only when every one did: a run
@@ -2262,9 +2278,9 @@
         {
             var result = action switch
             {
-                DevToolAction.Update => await RecordRunAsync(DevToolLastRun.KindFor(tool), () => DevTools.UpdateAsync(tool.Key), tool),
-                DevToolAction.Enable => await DevTools.EnableAsync(tool.Key),
-                DevToolAction.Disable => await DevTools.DisableAsync(tool.Key),
+                DevToolAction.Update => await RecordRunAsync(DevToolLastRun.KindFor(tool), () => SendUpdate.Handle(new UpdateDevTool.Command(tool.Key)), tool),
+                DevToolAction.Enable => await SendEnable.Handle(new EnableDevTool.Command(tool.Key)),
+                DevToolAction.Disable => await SendDisable.Handle(new DisableDevTool.Command(tool.Key)),
                 _ => DevToolActionResult.Failed("Unknown tool action.")
             };
 
@@ -2296,7 +2312,7 @@
         _toolActionKey = tool.Key;
         try
         {
-            var result = await DevTools.AcknowledgeAsync(tool.Key, acknowledged);
+            var result = await SendAcknowledge.Handle(new AcknowledgeDevTool.Command(tool.Key, acknowledged));
             _toolMessage = result.Message;
             if (result.Succeeded)
             {
@@ -2319,14 +2335,14 @@
     /// re-read's "showing tools" line: the counts and what was left out of the
     /// catalog (dev-pc-management requirements, "Creating a catalog from this machine says what
     /// it left out") are said once, here, and nowhere else.</summary>
-    private Task CreateCatalogAsync() => RunCatalogEditAsync(CreateKey, () => DevTools.CreateCatalogFromMachineAsync(), keepMessage: true);
+    private Task CreateCatalogAsync() => RunCatalogEditAsync(CreateKey, () => SendCreateCatalogFromMachine.Handle(new CreateDevToolCatalogFromMachine.Command()), keepMessage: true);
 
     /// <summary>"Add tools one at a time": the catalog the add form writes into
     /// has to exist first, so this writes it and then opens the form — the port's
     /// add refuses a machine with no catalog.</summary>
     private async Task StartOneAtATimeAsync()
     {
-        if (await RunCatalogEditAsync(CreateKey, () => DevTools.CreateCatalogAsync()))
+        if (await RunCatalogEditAsync(CreateKey, () => SendCreateCatalog.Handle(new CreateDevToolCatalog.Command())))
         {
             OpenAddDialog();
         }
@@ -2677,7 +2693,7 @@
             Download = takesDownload ? NullIfBlank(_draftDownload) : null
         };
 
-        if (await RunCatalogEditAsync(AddKey, () => DevTools.AddAsync(draft)))
+        if (await RunCatalogEditAsync(AddKey, () => SendAdd.Handle(new AddDevTool.Command(draft))))
         {
             _addOpen = false;
             ResetDraft();
@@ -2752,7 +2768,7 @@
 
         _importError = null;
 
-        if (await RunCatalogEditAsync(ImportKey, () => DevTools.ImportAsync(_importJson)))
+        if (await RunCatalogEditAsync(ImportKey, () => SendImport.Handle(new ImportDevTools.Command(_importJson))))
         {
             _importOpen = false;
             _importJson = string.Empty;
@@ -2777,7 +2793,7 @@
         // A failure still closes it: the status line under the catalog says why.
         try
         {
-            await RunCatalogEditAsync(tool.Key, () => DevTools.RemoveAsync(tool.Key));
+            await RunCatalogEditAsync(tool.Key, () => SendRemove.Handle(new RemoveDevTool.Command(tool.Key)));
         }
         finally
         {
@@ -2873,7 +2889,7 @@
     {
         try
         {
-            _lastRun = await DevTools.ReadLastRunAsync();
+            _lastRun = await SendReadLastRun.Handle(new ReadDevToolLastRun.Query());
         }
         catch (Exception)
         {

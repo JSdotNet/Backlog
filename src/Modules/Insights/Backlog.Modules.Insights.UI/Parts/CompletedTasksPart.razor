@@ -11,7 +11,7 @@
     will not move to explain.
 *@
 @inherits InsightsPartBase<TaskThroughputInsight>
-@inject ITaskInsights Insights
+@inject IQueryHandler<GetTaskThroughput.Query, InsightResult<TaskThroughputInsight>> SendGetTaskThroughput
 
 <PartFrame Title="Tasks completed"
            Note="@Note"
@@ -48,7 +48,7 @@
             : [];
 
     protected override Task<InsightResult<TaskThroughputInsight>> FetchAsync(CancellationToken cancellationToken) =>
-        Insights.GetThroughputAsync(Scope, cancellationToken);
+        SendGetTaskThroughput.Handle(new GetTaskThroughput.Query(Scope), cancellationToken);
 
     protected override bool IsEmpty(TaskThroughputInsight value) => value.Completed == 0;
 
@@ -56,7 +56,5 @@
         "No task in scope was ticked off in this window.";
 
     // Nothing to drop: the tasks insight reads the local backlog afresh on every call.
-    protected override void InvalidateSource()
-    {
-    }
+    protected override Task InvalidateSourceAsync() => Task.CompletedTask;
 }

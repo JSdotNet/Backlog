@@ -9,7 +9,7 @@ using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 using Backlog.Modules.Brain.Contracts;
-using Backlog.Modules.DevPc.Abstractions;
+using Backlog.Modules.DevPc.Contracts;
 using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Events.AzureMaps;
@@ -25,7 +25,7 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sessions.GitHub;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Devbook.Storage;
-using Backlog.Modules.DevPc.Adapters;
+using Backlog.Modules.DevPc.Cli;
 using Backlog.Modules.Work.SpecManager;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.Annotations;
@@ -36,7 +36,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.Inbox.FileSystem;
-using Backlog.Modules.Insights.Adapters.FileSystem;
+using Backlog.Modules.Insights.FileSystem;
 using Backlog.Modules.Work.FileSystem;
 using Backlog.Modules.Sessions.FileSystem;
 
@@ -451,11 +451,11 @@ public static partial class MauiProgram
         // And the ship flow's watch (local ADR 0094 §2): behind the factory flag, a run at Dark
         // that opened its pull request has its failing checks, stale branch and trusted review
         // comments queued as ship session requests, within its limits.
-        _ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.ShipWatchTimer>();
+        _ = app.Services.GetRequiredService<Backlog.Modules.Factory.Shipping.ShipWatchTimer>();
 
         // And the parked-run watch: a run parked on a fact gate is resumed by a queued session
         // request once its fact clears (local ADR 0094 §2), while the app runs.
-        _ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.Gates.ParkedRunWatch>();
+        _ = app.Services.GetRequiredService<Backlog.Modules.Factory.Gates.ParkedRunWatch>();
 
         // And the Windows notifications, before the notifications startup pass below: listening
         // first, so a notification that pass closes takes its Windows notification down with it.

@@ -1,4 +1,4 @@
-using Backlog.Modules.Insights.Abstractions;
+using Backlog.Modules.Insights.Contracts;
 using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Insights.UnitTests;

@@ -1,5 +1,6 @@
+using Backlog.Modules.Factory.Extensions;
 using System.Text.Json.Nodes;
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Autonomy;
 using Backlog.Modules.Factory.Services;
 using Backlog.Modules.Factory.Shipping;
@@ -40,6 +41,7 @@ public sealed class FactoryMapPanelsTests : IDisposable
 
     public FactoryMapPanelsTests()
     {
+        _context.Services.AddFactoryUseCases();
         var time = _time;
         _configurations = new FactoryConfigurations(_store, new FakeConfigurationFiles(), time, _proposals);
         _autonomy = new FactoryAutonomy(_autonomyStore, _facts, _consent, time, _store, _configurations);

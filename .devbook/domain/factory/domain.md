@@ -493,7 +493,7 @@ facts and hand them over.
 ```meta
 type: domain-service
 related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#25-the-sequencer-tools-need-factorysequence, .devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#26-gates-reuse-what-backlog-already-asks-and-watches]
-aliases: [FactorySequencing, delivery.sequencer@1, SequencerTools]
+aliases: [FactorySequencing, delivery.sequencer@1]
 ```
 
 Backlog's answer to devbook's delivery sequencer. It answers a repository's

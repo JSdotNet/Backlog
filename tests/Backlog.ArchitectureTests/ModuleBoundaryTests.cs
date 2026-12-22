@@ -57,7 +57,7 @@ public class ModuleBoundaryTests
             "Customer/Supplier: the Brain conforms to the Devbook pane's mode extension point, which Devbook's UI publishes since proposal R21 folded Devbook.Contracts.UI into it (local ADR 0092 §8, ADR 0085 §3; .devbook/domain/devbook/dependencies.md)"),
         ("Backlog.Modules.Brain.UI", "Backlog.Modules.Devbook.Contracts",
             "Customer/Supplier: the Brain answers Devbook's personal-source port, opens repository chapters in its published language and reads its database through the read surface it publishes (local ADR 0092 §8 and §10; .devbook/domain/devbook/dependencies.md)"),
-        ("Backlog.Modules.Insights.UI", "Backlog.Modules.DevPc.Abstractions",
+        ("Backlog.Modules.Insights.UI", "Backlog.Modules.DevPc.Contracts",
             "Customer/Supplier: Dev PCs owns the Machine and Insights' machine filter reads it through the registry port (local ADR 0085 §3; .devbook/domain/dev-pc-management/dependencies.md)"),
     ];
 

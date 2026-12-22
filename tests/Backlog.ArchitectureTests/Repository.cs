@@ -97,6 +97,9 @@ internal static class Repository
             ["Sessions"] = ["Storage", "Mcp", "Sync", "FileSystem", "GitHub", "Transcripts", "DeliveryRuns", "Subjects"],
             ["Brain"] = ["Storage", "Mcp", "FileSystem"],
             ["Devbook"] = ["Storage", "Mcp", "FileSystem", "Roslyn", "Sync"],
+            ["DevPc"] = ["Cli", "FileSystem"],
+            ["Insights"] = ["GitHub", "Claude", "FileSystem"],
+            ["Factory"] = ["FileSystem", "Git", "GitHub", "Sync", "Sessions", "Work", "Gates", "Repositories", "Notifications", "Mcp"],
         };
 
     /// <summary>
@@ -114,6 +117,9 @@ internal static class Repository
             ["Sessions"] = "Sessions records what agents did — session files read off the disk, delivery runs, queued requests, waiting questions — and its rules are pure functions over those records or its relay over ports; it keeps no aggregate whose invariants a domain folder would hold.",
             ["Brain"] = "A Brain note is a file the person owns, edited outside the app as much as in it: the Brain's rules are pure functions over a note's text and the folder's conventions, published in Brain.Contracts, and it keeps no aggregate whose invariants a domain folder would hold.",
             ["Devbook"] = "A devbook is a folder of chapters the repository owns, and devbook.db a build output rebuilt from it: the chapter format and its rules are pure functions in Chapters/, Quality/ and Remarks/, and the two records Backlog keeps of its own — the remark and the subject state — are published with their rules in Devbook.Contracts, since the Brain, Sessions, Work and the sync exchange read and write them; no aggregate is left for a domain folder to hold.",
+            ["DevPc"] = "A tool is a row of the catalog file a person edits by hand, overlaid by one PC's own config: Dev PC Management's rules are pure functions over that catalog and the CLIs' answers — the command lines, the refresh order, an Update all and its last-run record — and it keeps no aggregate whose invariants a domain folder would hold.",
+            ["Insights"] = "Insights derives and owns nothing: every figure is computed from what another context or a provider already holds - sessions, tasks, plans, spend, drift - by the pure derivations in Services/, so it keeps no aggregate whose invariants a domain folder would hold.",
+            ["Factory"] = "The Factory's rules sit in the folders named for them - Checking/ over the factory contract, Autonomy/ for the record and its policy, Sequencing/ for the lane walk and its gates, Shipping/ for the ship flow and the merge queue - as pure functions and records over ports; the configuration itself is a committed file the repository owns, so no aggregate's invariants need a domain folder.",
         };
 
     /// <summary>The implementation project of a module in <see cref="FoldedModules"/>:
@@ -155,11 +161,11 @@ internal static class Repository
     /// <c>.Abstractions</c> suffix goes from <see cref="ContractSuffixes"/>.</para>
     /// </summary>
     public static IReadOnlySet<string> ContractsModules { get; } =
-        new HashSet<string>(StringComparer.Ordinal) { "Work", "Inbox", "Sync", "Repositories", "Capture", "Calendar", "Events", "Notifications", "Sessions", "Brain", "Devbook" };
+        new HashSet<string>(StringComparer.Ordinal) { "Work", "Inbox", "Sync", "Repositories", "Capture", "Calendar", "Events", "Notifications", "Sessions", "Brain", "Devbook", "DevPc", "Insights", "Factory" };
 
     /// <summary>The suffixes a module's one contract project ends in: <c>.Contracts</c>, the name
-    /// of local ADR 0085 §7, and <c>.Abstractions</c>, which the modules not in
-    /// <see cref="ContractsModules"/> still carry. A module has no other contract project: no
+    /// of local ADR 0085 §7, and <c>.Abstractions</c>, the name every module renamed, kept so a
+    /// project that comes back under it is still read as a contract project. A module has no other contract project: no
     /// <c>.Contracts.*</c> project (<c>ModuleSurfaceTests</c>).</summary>
     public static IReadOnlyList<string> ContractSuffixes { get; } = [".Contracts", ".Abstractions"];
 

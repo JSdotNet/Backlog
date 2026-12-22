@@ -16,9 +16,10 @@ using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Modules.Devbook.Remarks;
 using Backlog.Modules.Devbook.Sync;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.DevPc.Adapters;
+using Backlog.Modules.DevPc.Cli;
+using Backlog.Modules.DevPc.Extensions;
 using Backlog.Modules.Events.Extensions;
-using Backlog.Modules.Factory.Adapters;
+using Backlog.Modules.Factory.Extensions;
 using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.Modules.Work.Goals.FileSystem;
 using Backlog.Modules.Work.Extensions;
@@ -54,7 +55,6 @@ using Backlog.Modules.Calendar.Extensions;
 using Backlog.Modules.Calendar.UI;
 using Backlog.Modules.Capture.Extensions;
 using Backlog.Modules.Inbox.Extensions;
-using Backlog.Modules.Insights.Adapters;
 using Backlog.Modules.Insights.Extensions;
 using Backlog.Modules.Repositories.Extensions;
 using Backlog.Modules.Repositories.Sync;
@@ -91,10 +91,10 @@ using Backlog.UI.Components.Feedback;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
-using Backlog.Modules.DevPc.Adapters.FileSystem;
+using Backlog.Modules.DevPc.FileSystem;
 using Backlog.Modules.Devbook.FileSystem;
 using Backlog.Modules.Repositories.FileSystem;
-using Backlog.Modules.Insights.Adapters.FileSystem;
+using Backlog.Modules.Insights.FileSystem;
 using Backlog.Modules.Work.FileSystem;
 using Backlog.Modules.Work.GitHub;
 
@@ -672,7 +672,7 @@ public static partial class DesktopCompositionRegistration
         services.AddSingleton(options.DevToolService);
         // The tools pane's tab and host filter, kept per device in the shell's own
         // navigation file beside the surface it reopens on.
-        services.AddSingleton<Backlog.Modules.DevPc.Abstractions.IToolsViewPreferences>(sp =>
+        services.AddSingleton<Backlog.Modules.DevPc.Contracts.IToolsViewPreferences>(sp =>
             new ToolsViewPreferences(sp.GetService<ShellNavigationStore>()));
         // The Devbook pane's view choices that outlive it — the C4 zoom navigation's dismissed
         // hint — kept in the same per-device navigation file.
@@ -749,7 +749,7 @@ public static partial class DesktopCompositionRegistration
 
         // Dev PCs' machines: this device and the machines Sessions' records name, read by
         // the Insights filter and, for this device, by the tools pane (local ADR 0085 §3).
-        services.AddDevPcAdapters();
+        services.AddDevPcModule();
 
         return services;
     }

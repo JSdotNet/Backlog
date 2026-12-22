@@ -350,7 +350,7 @@ public class SessionRequestWaitEndpointTests
         // ship request it takes nor the pull request the ship flow reads (ShipPullRequest) has a
         // title, body or comment field, so the pull request's text has no way in: the
         // assertions below guard the payload's shape.
-        Assert.Null(await new Backlog.Modules.Factory.Adapters.Sessions.SessionShipQueue(queue).QueueAsync(
+        Assert.Null(await new Backlog.Modules.Factory.Sessions.SessionShipQueue(queue).QueueAsync(
             new Backlog.Modules.Factory.Shipping.ShipRequest("JSdotNet/Backlog", entryId, "fix-pr-checks", 2463, "45dc5b77d"),
             TestContext.Current.CancellationToken));
 

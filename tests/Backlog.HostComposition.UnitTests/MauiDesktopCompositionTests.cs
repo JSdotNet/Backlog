@@ -8,14 +8,14 @@ using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Capture.FileSystem;
-using Backlog.Modules.DevPc.Abstractions;
-using Backlog.Modules.DevPc.Adapters;
+using Backlog.Modules.DevPc.Contracts;
+using Backlog.Modules.DevPc.Cli;
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Devbook.FileSystem;
 using Backlog.Modules.Inbox.FileSystem;
 using Backlog.Modules.Inbox.UI;
-using Backlog.Modules.Insights.Abstractions.Services;
-using Backlog.Modules.Insights.Adapters.FileSystem;
+using Backlog.Modules.Insights.Contracts.Services;
+using Backlog.Modules.Insights.FileSystem;
 using Backlog.Modules.Sessions.GitHub;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Work.Contracts.Plans.Services;
@@ -123,7 +123,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             typeof(Backlog.Modules.Sync.Adapters.DevbookSubjects.DevbookSubjectSyncWorker),
             typeof(Backlog.Modules.Sync.Adapters.FactoryConfigurations.FactoryConfigurationSyncWorker),
             // The Factory map's read of .devbook/factory.json, over the clone and GitHub reads.
-            typeof(Backlog.Modules.Factory.Abstractions.IFactoryConfigurations),
+            typeof(Backlog.Modules.Factory.Contracts.IFactoryConfigurations),
             typeof(Backlog.Modules.Sync.Adapters.KnowledgeEvents.KnowledgeEventSyncWorker),
             typeof(Backlog.Modules.Sync.Adapters.Notifications.NotificationSyncWorker),
             typeof(Backlog.Modules.Sync.Adapters.Notifications.NotificationNudgeListener),

@@ -28,7 +28,7 @@
 @using System.Globalization
 @using global::Backlog.SharedKernel
 @inherits InsightsPartBase<PlanInsight>
-@inject ITaskInsights Insights
+@inject IQueryHandler<GetPlanOutlook.Query, InsightResult<PlanInsight>> SendGetPlanOutlook
 
 @if (Value is not { RoadmapEnabled: false })
 {
@@ -336,7 +336,7 @@
     }
 
     protected override Task<InsightResult<PlanInsight>> FetchAsync(CancellationToken cancellationToken) =>
-        Insights.GetPlanAsync(Scope, cancellationToken);
+        SendGetPlanOutlook.Handle(new GetPlanOutlook.Query(Scope), cancellationToken);
 
     /// <summary>
     /// Empty when the roadmap is on and nothing it holds overlaps the window. Not when
@@ -348,7 +348,5 @@
     protected override string EmptyMessage => "No roadmap item overlaps this window.";
 
     // Nothing to drop: the roadmap is read afresh on every call, as the tasks are.
-    protected override void InvalidateSource()
-    {
-    }
+    protected override Task InvalidateSourceAsync() => Task.CompletedTask;
 }

@@ -9,7 +9,9 @@
     repository scope nor the window: no provider reports spend per repository.
 *@
 @inherits BriefPartBase<BriefCostPart.Reading>
-@inject ICostInsights Costs
+@inject IQueryHandler<GetSpendByWeek.Query, InsightResult<SpendByWeekInsight>> SendGetSpendByWeek
+@inject IQueryHandler<GetSpendProjection.Query, InsightResult<SpendProjectionInsight>> SendGetSpendProjection
+@inject ICommandHandler<RefreshSpend.Command> SendRefreshSpend
 
 @{
     var reading = IsReady ? Week.Read(Value!.Weeks.Weeks) : null;
@@ -68,13 +70,13 @@
 
     protected override async Task<InsightResult<Reading>> FetchAsync(CancellationToken cancellationToken)
     {
-        var weeks = await Costs.GetByWeekAsync(cancellationToken);
+        var weeks = await SendGetSpendByWeek.Handle(new GetSpendByWeek.Query(), cancellationToken);
         if (!weeks.HasValue) return InsightResult<Reading>.Unavailable(weeks.Availability.Reason);
 
-        var projection = await Costs.GetProjectionAsync(cancellationToken);
+        var projection = await SendGetSpendProjection.Handle(new GetSpendProjection.Query(), cancellationToken);
 
         return InsightResult<Reading>.Ready(new Reading(weeks.Value!, projection.HasValue ? projection.Value : null));
     }
 
-    protected override void InvalidateSource() => Costs.Invalidate();
+    protected override Task InvalidateSourceAsync() => SendRefreshSpend.Handle(new RefreshSpend.Command());
 }

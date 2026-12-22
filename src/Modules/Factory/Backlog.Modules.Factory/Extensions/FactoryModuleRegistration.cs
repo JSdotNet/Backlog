@@ -1,4 +1,4 @@
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Autonomy;
 using Backlog.Modules.Factory.Services;
 using Backlog.SharedKernel;
@@ -50,6 +50,8 @@ public static class FactoryModuleRegistration
         services.TryAddSingleton<IFactoryAutonomy>(sp => sp.GetRequiredService<FactoryAutonomy>());
         services.TryAddSingleton<IAutonomyLevelChanges>(sp => sp.GetRequiredService<FactoryAutonomy>());
 
-        return services;
+        // The sequencer's tools and the tab's reads and writes, each a handler over the above and
+        // the adapters' services.
+        return services.AddFactoryUseCases();
     }
 }

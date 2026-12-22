@@ -27,7 +27,9 @@
     what was charged is all there is to say.
 *@
 @inherits InsightsPartBase<SpendThisMonthInsight>
-@inject ICostInsights Costs
+@inject IQueryHandler<GetSpendThisMonth.Query, InsightResult<SpendThisMonthInsight>> SendGetSpendThisMonth
+@inject IQueryHandler<GetSpendProjection.Query, InsightResult<SpendProjectionInsight>> SendGetSpendProjection
+@inject ICommandHandler<RefreshSpend.Command> SendRefreshSpend
 
 <PartFrame Title="Spend this month"
            Note="Your own usage, across everything — Anthropic and Copilot. No provider reports spend per repository, so the repository filter does not change these figures."
@@ -103,8 +105,8 @@
     /// </summary>
     protected override async Task<InsightResult<SpendThisMonthInsight>> FetchAsync(CancellationToken cancellationToken)
     {
-        var month = await Costs.GetThisMonthAsync(cancellationToken);
-        var projection = await Costs.GetProjectionAsync(cancellationToken);
+        var month = await SendGetSpendThisMonth.Handle(new GetSpendThisMonth.Query(), cancellationToken);
+        var projection = await SendGetSpendProjection.Handle(new GetSpendProjection.Query(), cancellationToken);
 
         _projections = projection.HasValue
             ? projection.Value!.Providers.ToDictionary(one => one.Provider)
@@ -123,7 +125,7 @@
     protected override string EmptyMessage =>
         "No assistant reported any spend this month.";
 
-    protected override void InvalidateSource() => Costs.Invalidate();
+    protected override Task InvalidateSourceAsync() => SendRefreshSpend.Handle(new RefreshSpend.Command());
 
     private static string Name(SpendProvider provider) => provider.DisplayName();
 

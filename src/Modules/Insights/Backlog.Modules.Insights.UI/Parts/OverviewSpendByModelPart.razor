@@ -8,7 +8,8 @@
     than one that adds them. A row the provider reported no amount for adds nothing.
 *@
 @inherits InsightsPartBase<SpendByModelInsight>
-@inject ICostInsights Costs
+@inject IQueryHandler<GetSpendByModel.Query, InsightResult<SpendByModelInsight>> SendGetSpendByModel
+@inject ICommandHandler<RefreshSpend.Command> SendRefreshSpend
 
 <PartFrame Title="Spend by model"
            Note="Your own usage this month, across every provider. No provider reports spend per repository, so the repository filter does not change it. The Cost tab breaks it down with tokens."
@@ -58,11 +59,11 @@
     ];
 
     protected override Task<InsightResult<SpendByModelInsight>> FetchAsync(CancellationToken cancellationToken) =>
-        Costs.GetByModelAsync(cancellationToken);
+        SendGetSpendByModel.Handle(new GetSpendByModel.Query(), cancellationToken);
 
     protected override bool IsEmpty(SpendByModelInsight value) => !value.Rows.Any(row => row.Cost is { Amount: > 0m });
 
     protected override string EmptyMessage => "No spend to break down this month.";
 
-    protected override void InvalidateSource() => Costs.Invalidate();
+    protected override Task InvalidateSourceAsync() => SendRefreshSpend.Handle(new RefreshSpend.Command());
 }

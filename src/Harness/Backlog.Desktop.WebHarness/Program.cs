@@ -26,7 +26,7 @@ using Backlog.Modules.Sessions.Contracts;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sessions.GitHub;
 using Backlog.Modules.Devbook.Storage;
-using Backlog.Modules.DevPc.Adapters;
+using Backlog.Modules.DevPc.Cli;
 using Backlog.Modules.Work.SpecManager;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.Annotations;
@@ -35,7 +35,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.Inbox.FileSystem;
-using Backlog.Modules.Insights.Adapters.FileSystem;
+using Backlog.Modules.Insights.FileSystem;
 using Backlog.Modules.Work.FileSystem;
 using Backlog.SharedKernel.Devbook;
 
@@ -147,7 +147,7 @@ builder.Services.AddDesktopComposition(new DesktopCompositionOptions
     // Dev PCs' Machine keys the per-PC folder (local ADR 0085 §3).
     DevToolService = sp => DevToolService.CatalogOnly(
         sp.GetRequiredService<ITaskStore>(),
-        sp.GetRequiredService<Backlog.Modules.DevPc.Abstractions.IMachineRegistry>().Current),
+        sp.GetRequiredService<Backlog.Modules.DevPc.Contracts.IMachineRegistry>().Current),
     // Per worktree, like the other per-user files: a Brain folder picked in a
     // harness session is not the installed app's. No folder picker is registered,
     // so the card here is typed into rather than browsed.
@@ -346,10 +346,10 @@ app.Services.GetRequiredService<Backlog.Modules.Sessions.SessionAlertPublisher>(
 _ = app.Services.GetRequiredService<Backlog.Modules.Sessions.DeliveryRuns.RunSubjectWatch>();
 
 // And the ship flow's watch (local ADR 0094 §2), as the desktop head starts it.
-_ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.ShipWatchTimer>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Factory.Shipping.ShipWatchTimer>();
 
 // And the parked-run watch, as the desktop head starts it.
-_ = app.Services.GetRequiredService<Backlog.Modules.Factory.Adapters.Gates.ParkedRunWatch>();
+_ = app.Services.GetRequiredService<Backlog.Modules.Factory.Gates.ParkedRunWatch>();
 
 // And the notifications startup pass, on the same terms and for the same reason the desktop
 // head starts it.

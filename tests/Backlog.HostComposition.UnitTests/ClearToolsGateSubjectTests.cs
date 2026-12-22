@@ -1,4 +1,4 @@
-using Backlog.Modules.Factory.Adapters.Gates;
+using Backlog.Modules.Factory.Gates;
 using Backlog.Modules.Notifications.Mcp;
 
 namespace Backlog.HostComposition.UnitTests;

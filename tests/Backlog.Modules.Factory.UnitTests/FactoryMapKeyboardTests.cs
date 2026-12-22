@@ -1,6 +1,7 @@
+using Backlog.Modules.Factory.Extensions;
 using System.Text.Json.Nodes;
 
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Checking;
 using Backlog.Modules.Factory.Services;
 using Backlog.Modules.Factory.UI;
@@ -34,6 +35,7 @@ public sealed class FactoryMapKeyboardTests : IDisposable
 
     public FactoryMapKeyboardTests()
     {
+        _context.Services.AddFactoryUseCases();
         var configurations = new FactoryConfigurations(_store, _files, new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero)));
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
         _context.JSInterop.SetupVoid(Focus, _ => true).SetVoidResult();

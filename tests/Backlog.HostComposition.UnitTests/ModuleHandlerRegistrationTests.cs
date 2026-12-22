@@ -39,7 +39,16 @@ public sealed partial class ModuleHandlerRegistrationTests
             ["Backlog.Modules.Capture"] = (typeof(CaptureModuleRegistration).Assembly, services => services.AddCaptureModule()),
             ["Backlog.Modules.Devbook"] = (typeof(Backlog.Modules.Devbook.Extensions.DevbookUseCaseRegistration).Assembly, services =>
                 Backlog.Modules.Devbook.Extensions.DevbookUseCaseRegistration.AddDevbookUseCases(services)),
+            ["Backlog.Modules.DevPc"] = (typeof(Backlog.Modules.DevPc.Extensions.DevPcModuleRegistration).Assembly, services =>
+                Backlog.Modules.DevPc.Extensions.DevPcModuleRegistration.AddDevPcUseCases(services)),
             ["Backlog.Modules.Events"] = (typeof(Backlog.Modules.Events.Extensions.EventsModuleRegistration).Assembly, services => services.AddEventsModule()),
+            ["Backlog.Modules.Insights"] = (typeof(Backlog.Modules.Insights.Extensions.InsightsModuleRegistration).Assembly, services =>
+                Backlog.Modules.Insights.Extensions.InsightsModuleRegistration.AddInsightsModule(services)),
+            // The Factory composed whole, adapters and all: the sequencer tools' handlers take its
+            // sequencer and ship flow, which its adapters build over this device's files.
+            ["Backlog.Modules.Factory"] = (typeof(Backlog.Modules.Factory.Extensions.FactoryModuleRegistration).Assembly, services =>
+                Backlog.Modules.Factory.Extensions.FactoryAdaptersRegistration.AddFactory(
+                    services, _ => () => Path.Combine(Path.GetTempPath(), "backlog-module-handler-registration"))),
             ["Backlog.Modules.Inbox"] = (typeof(InboxModuleRegistration).Assembly, services => services.AddInboxModule()),
             ["Backlog.Modules.Notifications"] = (typeof(Backlog.Modules.Notifications.Extensions.NotificationsModuleRegistration).Assembly, services =>
             {

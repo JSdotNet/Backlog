@@ -12,11 +12,11 @@
     the header shows is this part's, what the controls do is the pane's.
 *@
 
-@inject IProductivityInsights Productivity
-@inject ITaskInsights Tasks
-@inject ISessionInsights Sessions
-@inject IDriftInsights Drift
-@inject ICostInsights Costs
+@inject IQueryHandler<GetProductivityHeadline.Query, InsightResult<ProductivityHeadline>> SendGetProductivityHeadline
+@inject IQueryHandler<GetPlanOutlook.Query, InsightResult<PlanInsight>> SendGetPlanOutlook
+@inject IQueryHandler<GetAssistantSessions.Query, InsightResult<AssistantSessionsInsight>> SendGetAssistantSessions
+@inject IQueryHandler<GetDrift.Query, InsightResult<DriftInsight>> SendGetDrift
+@inject IQueryHandler<GetSpendProjection.Query, InsightResult<SpendProjectionInsight>> SendGetSpendProjection
 @inject IRepositoryDirectory Repositories
 @inject IServiceProvider Services
 @implements IDisposable
@@ -126,11 +126,11 @@
             DateOnly.FromDateTime(Time.GetLocalNow().DateTime),
             scope,
             Repositories.Repositories.Count),
-        "dashboard-productivity" => InsightsHeadlines.Productivity(ValueOf(await Productivity.GetHeadlineAsync(scope))),
-        "dashboard-tasks" => InsightsHeadlines.Tasks(ValueOf(await Tasks.GetPlanAsync(scope))),
-        "dashboard-sessions" => InsightsHeadlines.Sessions(ValueOf(await Sessions.GetSessionsAsync(scope))),
-        "dashboard-devbook" => InsightsHeadlines.Devbook(ValueOf(await Drift.GetDriftAsync(scope))),
-        "dashboard-cost" => InsightsHeadlines.Cost(ValueOf(await Costs.GetProjectionAsync())),
+        "dashboard-productivity" => InsightsHeadlines.Productivity(ValueOf(await SendGetProductivityHeadline.Handle(new GetProductivityHeadline.Query(scope)))),
+        "dashboard-tasks" => InsightsHeadlines.Tasks(ValueOf(await SendGetPlanOutlook.Handle(new GetPlanOutlook.Query(scope)))),
+        "dashboard-sessions" => InsightsHeadlines.Sessions(ValueOf(await SendGetAssistantSessions.Handle(new GetAssistantSessions.Query(scope)))),
+        "dashboard-devbook" => InsightsHeadlines.Devbook(ValueOf(await SendGetDrift.Handle(new GetDrift.Query(scope)))),
+        "dashboard-cost" => InsightsHeadlines.Cost(ValueOf(await SendGetSpendProjection.Handle(new GetSpendProjection.Query()))),
         _ => null
     };
 

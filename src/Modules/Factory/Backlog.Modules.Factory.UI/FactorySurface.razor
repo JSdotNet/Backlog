@@ -7,7 +7,7 @@
     has selected — the shared start, the Which lane? decision and its branches, each lane's
     steps and gates with a plus between two steps — or the same lanes as a Grid, and beside
     either the panel for what is selected. The lanes are the repository's committed
-    .devbook/factory.json, read through IFactoryConfigurations from its clone or its default
+    .devbook/factory.json, read by the Factory's use cases from its clone or its default
     branch — devbook's default lanes when it commits none — and the header says which and at
     what commit. Every edit is checked as it lands: a discrete one immediately, typing 750 ms after
     the last key or on leaving the field. One that passes is proposed as a pull request; one the
@@ -21,7 +21,7 @@
                     Description="The Factory map shows one repository. Select it in the header."
                     TestId="factory-no-repository" />
     }
-    else if (Configurations is null)
+    else if (SendRead is null)
     {
         <EmptyState Title="The Factory is not available here"
                     Description="This window has no factory store to read the lanes from."
@@ -250,7 +250,12 @@
     [Parameter]
     public EventCallback OnClose { get; set; }
 
-    private IFactoryConfigurations? Configurations;
+    // The Factory's use cases the tab sends (local ADR 0085 §6), each null where the host keeps no
+    // store behind it: the configuration's, the autonomy record's or the pauses'.
+    private IQueryHandler<ReadFactoryConfiguration.Query, FactoryConfigurationRead>? SendRead;
+    private ICommandHandler<SaveFactoryConfiguration.Command, FactorySaveResult>? SendSave;
+    private ICommandHandler<ExportFactoryConfiguration.Command, FactoryExportResult>? SendExport;
+    private ICommandHandler<DiscardFactoryDraft.Command, FactoryConfigurationRead>? SendDiscardDraft;
     private FactorySurfaceWiring? _wiring;
 
     private string? _alias;
@@ -314,8 +319,12 @@
 
     // Autonomy (local ADR 0094 §24): the record, the level previewed on the map, what raising to
     // it needs, and the panel's settings as typed until the field is left.
-    private IFactoryAutonomy? Autonomy;
-    private IAutonomyLevelChanges? LevelChanges;
+    private IQueryHandler<ReadEditedAutonomy.Query, AutonomyRecord>? SendReadAutonomy;
+    private IQueryHandler<CheckAutonomyRaise.Query, AutonomyPreconditions>? SendCheckRaise;
+    private ICommandHandler<ProposeAutonomyPolicy.Command, AutonomySettingsResult>? SendProposePolicy;
+    private ICommandHandler<SaveProtectedPaths.Command, AutonomySettingsResult>? SendSaveProtectedPaths;
+    private ICommandHandler<RaiseAutonomy.Command, AutonomyChangeResult>? SendRaise;
+    private ICommandHandler<LowerAutonomy.Command, AutonomyChangeResult>? SendLower;
     private AutonomyRecord? _autonomy;
     private AutonomyLevel? _preview;
     private AutonomyPreconditions? _checks;
@@ -349,7 +358,8 @@
     private bool _disposed;
 
     // The repository's pause (local ADR 0094 §27), and the person's Resume while it runs.
-    private IFactoryPauses? Pauses;
+    private IQueryHandler<FindFactoryPause.Query, FactoryPause?>? SendFindPause;
+    private ICommandHandler<ResumeFactory.Command, bool>? SendResume;
     private FactoryPause? _pause;
 
     /// <summary>What the person's last Resume did when it did not simply lift the pause, or
@@ -359,10 +369,37 @@
 
     protected override void OnInitialized()
     {
-        Configurations = Services.GetService<IFactoryConfigurations>();
-        Autonomy = Services.GetService<IFactoryAutonomy>();
-        LevelChanges = Services.GetService<IAutonomyLevelChanges>();
-        Pauses = Services.GetService<IFactoryPauses>();
+        // A host without one of the Factory's stores - a test of one panel - sends none of its use
+        // cases, and the tab draws without what that store holds.
+        var hosted = Services.GetService<IServiceProviderIsService>();
+        bool Hosts<TPort>() => hosted?.IsService(typeof(TPort)) ?? Services.GetService(typeof(TPort)) is not null;
+        if (Hosts<IFactoryConfigurations>())
+        {
+            SendRead = Services.GetService<IQueryHandler<ReadFactoryConfiguration.Query, FactoryConfigurationRead>>();
+            SendSave = Services.GetService<ICommandHandler<SaveFactoryConfiguration.Command, FactorySaveResult>>();
+            SendExport = Services.GetService<ICommandHandler<ExportFactoryConfiguration.Command, FactoryExportResult>>();
+            SendDiscardDraft = Services.GetService<ICommandHandler<DiscardFactoryDraft.Command, FactoryConfigurationRead>>();
+        }
+
+        if (Hosts<IFactoryAutonomy>())
+        {
+            SendReadAutonomy = Services.GetService<IQueryHandler<ReadEditedAutonomy.Query, AutonomyRecord>>();
+            SendCheckRaise = Services.GetService<IQueryHandler<CheckAutonomyRaise.Query, AutonomyPreconditions>>();
+            SendProposePolicy = Services.GetService<ICommandHandler<ProposeAutonomyPolicy.Command, AutonomySettingsResult>>();
+            SendSaveProtectedPaths = Services.GetService<ICommandHandler<SaveProtectedPaths.Command, AutonomySettingsResult>>();
+        }
+
+        if (Hosts<IAutonomyLevelChanges>())
+        {
+            SendRaise = Services.GetService<ICommandHandler<RaiseAutonomy.Command, AutonomyChangeResult>>();
+            SendLower = Services.GetService<ICommandHandler<LowerAutonomy.Command, AutonomyChangeResult>>();
+        }
+
+        if (Hosts<IFactoryPauses>())
+        {
+            SendFindPause = Services.GetService<IQueryHandler<FindFactoryPause.Query, FactoryPause?>>();
+            SendResume = Services.GetService<ICommandHandler<ResumeFactory.Command, bool>>();
+        }
         _wiring = Services.GetService<FactorySurfaceWiring>();
         _viewPreferences = Services.GetService<IFactoryViewPreferences>();
         _panelCollapsed = _viewPreferences?.PanelCollapsed ?? false;
@@ -421,13 +458,12 @@
         _figures = FactoryFigures.Unknown;
         _pause = null;
         _resumeNote = null;
-        if (_alias is null || Configurations is null) return;
+        if (_alias is null || SendRead is not { } sendRead) return;
 
-        var configurations = Configurations;
         var alias2 = _alias;
-        var read = await Task.Run(() => configurations.ReadAsync(alias2));
-        var autonomyRecord = Autonomy is { } autonomy ? await Task.Run(() => autonomy.GetEdited(alias2)) : null;
-        var pause = Pauses is { } pauses ? await Task.Run(() => pauses.Find(alias2)) : null;
+        var read = await Task.Run(() => sendRead.Handle(new ReadFactoryConfiguration.Query(alias2)));
+        var autonomyRecord = SendReadAutonomy is { } sendAutonomy ? await Task.Run(() => sendAutonomy.Handle(new ReadEditedAutonomy.Query(alias2))) : null;
+        var pause = SendFindPause is { } sendPause ? await Task.Run(() => sendPause.Handle(new FindFactoryPause.Query(alias2))) : null;
 
         // Another repository was picked while these were read: its own pass draws it.
         if (!string.Equals(alias2, _alias, StringComparison.Ordinal)) return;
@@ -623,10 +659,10 @@
 
     private async Task SaveOneAsync(string alias, string configuration)
     {
-        if (Configurations is not { } configurations) return;
+        if (SendSave is not { } send) return;
 
         var by = Author;
-        var save = Task.Run(() => configurations.SaveAsync(alias, configuration, by));
+        var save = Task.Run(() => send.Handle(new SaveFactoryConfiguration.Command(alias, configuration, by)));
         FactorySaveResult result;
         try
         {
@@ -683,7 +719,7 @@
     /// before the draft is dropped. The map then draws what the read answers.</summary>
     private async Task DiscardDraftAsync()
     {
-        if (_alias is not { } alias || Configurations is not { } configurations)
+        if (_alias is not { } alias || SendDiscardDraft is not { } send)
         {
             _confirmingDiscard = false;
             return;
@@ -697,7 +733,7 @@
 
         try
         {
-            var read = await Task.Run(() => configurations.DiscardDraftAsync(alias));
+            var read = await Task.Run(() => send.Handle(new DiscardFactoryDraft.Command(alias)));
             if (alias != _alias) return;
 
             _read = read;
@@ -735,11 +771,11 @@
         // A pending edit is saved when the tab goes, as on leaving its field: after any save
         // still running, off the render thread, and never thrown out of Dispose.
         var left = _pending is { } typed && _alias is { } current ? (current, typed) : _queued;
-        if (left is { } pending && Configurations is { } configurations)
+        if (left is { } pending && SendSave is { } send)
         {
             var by = Author;
             _ = (_saving ?? Task.CompletedTask).ContinueWith(
-                _ => configurations.SaveAsync(pending.Alias, pending.Configuration, by),
+                _ => send.Handle(new SaveFactoryConfiguration.Command(pending.Alias, pending.Configuration, by)),
                 CancellationToken.None,
                 TaskContinuationOptions.None,
                 TaskScheduler.Default);
@@ -1657,7 +1693,7 @@
         _autonomyMessage = null;
         _preview = level == _autonomy?.Level ? null : level;
         _checks = null;
-        if (_preview is not { } target || _autonomy is not { } record || target != record.Level + 1 || Autonomy is not { } autonomy || _alias is not { } alias)
+        if (_preview is not { } target || _autonomy is not { } record || target != record.Level + 1 || SendCheckRaise is not { } sendCheck || _alias is not { } alias)
         {
             // A check still out for an earlier pick must not answer.
             _checkVersion++;
@@ -1672,7 +1708,7 @@
         AutonomyPreconditions? checks = null;
         try
         {
-            checks = await autonomy.CheckAsync(alias, target);
+            checks = await sendCheck.Handle(new CheckAutonomyRaise.Query(alias, target));
         }
 #pragma warning disable CA1031 // A check that fails reads as unknown: the raise itself re-checks.
         catch (Exception)
@@ -1709,7 +1745,7 @@
 
     private async Task ApplyLevelAsync()
     {
-        if (_alias is not { } alias || LevelChanges is not { } changes || _changing) return;
+        if (_alias is not { } alias || SendRaise is not { } sendRaise || SendLower is not { } sendLower || _changing) return;
 
         var shown = ShownLevel;
         var action = ActionFor(shown);
@@ -1720,12 +1756,12 @@
         {
             var by = Author;
             var result = action == LevelAction.Lower
-                ? changes.Lower(alias, shown, by)
-                : await changes.RaiseAsync(alias, by);
+                ? await sendLower.Handle(new LowerAutonomy.Command(alias, shown, by))
+                : await sendRaise.Handle(new RaiseAutonomy.Command(alias, by));
             if (alias != _alias) return;
 
             // The panel shows the policy as this device edits it beside the level that changed.
-            _autonomy = Autonomy?.GetEdited(alias) ?? result.Record;
+            _autonomy = SendReadAutonomy is { } sendAutonomy ? await sendAutonomy.Handle(new ReadEditedAutonomy.Query(alias)) : result.Record;
             if (result.Outcome is AutonomyChangeOutcome.Raised or AutonomyChangeOutcome.Lowered) _preview = null;
             if (result.Preconditions is { } preconditions) _checks = preconditions;
             _autonomyMessage = FactoryAutonomyText.Outcome(result);
@@ -1816,8 +1852,9 @@
         var pathsEdited = _autonomyDrafts.ContainsKey(ProtectedPathsField);
         var policyEdited = _autonomyDrafts.Keys.Any(field => field != ProtectedPathsField);
         var problems = new List<string>();
-        var saved = (!pathsEdited || SaveProtectedPaths(paths, problems))
-                    & (!policyEdited || await ProposePolicyAsync(limits, switches, record.AutoMerge, problems));
+        var pathsSaved = !pathsEdited || await SaveProtectedPathsAsync(paths, problems);
+        var policySaved = !policyEdited || await ProposePolicyAsync(limits, switches, record.AutoMerge, problems);
+        var saved = pathsSaved && policySaved;
         _autonomyProblems = problems;
 
         // What was typed stays in the fields when it was refused, beside the problems.
@@ -1826,11 +1863,11 @@
 
     /// <summary>Saves the protected paths in the record on this device; they never enter the
     /// file.</summary>
-    private bool SaveProtectedPaths(IReadOnlyList<string> paths, List<string> problems)
+    private async Task<bool> SaveProtectedPathsAsync(IReadOnlyList<string> paths, List<string> problems)
     {
-        if (_alias is not { } alias || Autonomy is not { } autonomy) return false;
+        if (_alias is not { } alias || SendSaveProtectedPaths is not { } send) return false;
 
-        var result = autonomy.SaveProtectedPaths(alias, paths, Author);
+        var result = await send.Handle(new SaveProtectedPaths.Command(alias, paths, Author));
         _autonomy = result.Record;
         problems.AddRange(result.Problems);
 
@@ -1846,7 +1883,7 @@
     /// </summary>
     private async Task<bool> ProposePolicyAsync(AutonomyLimits limits, AutonomySwitches switches, bool autoMerge, List<string>? problems = null)
     {
-        if (_alias is not { } alias || Autonomy is not { } autonomy || _autonomy is not { } record) return false;
+        if (_alias is not { } alias || SendProposePolicy is not { } send || _autonomy is not { } record) return false;
 
         await FlushAsync();
         if (_saving is { } saving) await AwaitQuietly(saving);
@@ -1855,7 +1892,7 @@
         AutonomySettingsResult result;
         try
         {
-            result = await Task.Run(() => autonomy.SavePolicyAsync(alias, limits, switches, record.Reviewer, autoMerge, by));
+            result = await Task.Run(() => send.Handle(new ProposeAutonomyPolicy.Command(alias, limits, switches, record.Reviewer, autoMerge, by)));
         }
 #pragma warning disable CA1031 // A proposal that fails is said in the panel; the file is as it was.
         catch (Exception exception)
@@ -2012,7 +2049,7 @@
             }
 
             <AppButton Variant="@(action is LevelAction.Lower or LevelAction.Raise ? ButtonVariant.Primary : ButtonVariant.Secondary)"
-                       Disabled="@(LevelChanges is null || _changing || action is not (LevelAction.Lower or LevelAction.Raise))"
+                       Disabled="@(SendRaise is null || SendLower is null || _changing || action is not (LevelAction.Lower or LevelAction.Raise))"
                        OnClick="@ApplyLevelAsync" TestId="factory-apply-level">@label</AppButton>
             <p class="factory-panel__hint" data-testid="factory-apply-note">@note</p>
             @if (_autonomyMessage is { } message)
@@ -2077,7 +2114,7 @@
     /// is the pending pull request the map then draws and edits.</summary>
     private async Task ExportAsync()
     {
-        if (_alias is not { } alias || Configurations is not { } configurations || _exporting) return;
+        if (_alias is not { } alias || SendExport is not { } sendExport || _exporting) return;
 
         // An edit still being typed or saved is the map's own: saved, it opens the pull request
         // that adds the file, and exporting beside it would open a second one.
@@ -2091,7 +2128,7 @@
         try
         {
             var by = Author;
-            var result = await Task.Run(() => configurations.ExportAsync(alias, by));
+            var result = await Task.Run(() => sendExport.Handle(new ExportFactoryConfiguration.Command(alias, by)));
             if (alias != _alias) return;
 
             _read = result.Read;
@@ -2130,13 +2167,13 @@
     /// stands.</summary>
     private async Task ResumeAsync()
     {
-        if (_alias is not { } alias || Pauses is not { } pauses || _resuming) return;
+        if (_alias is not { } alias || SendResume is not { } sendResume || SendFindPause is not { } sendFind || _resuming) return;
 
         _resuming = true;
         try
         {
-            var resumed = await pauses.ResumeAsync(alias, CancellationToken.None);
-            var pause = await Task.Run(() => pauses.Find(alias));
+            var resumed = await sendResume.Handle(new ResumeFactory.Command(alias), CancellationToken.None);
+            var pause = await Task.Run(() => sendFind.Handle(new FindFactoryPause.Query(alias)));
             if (alias != _alias) return;
 
             _pause = pause;

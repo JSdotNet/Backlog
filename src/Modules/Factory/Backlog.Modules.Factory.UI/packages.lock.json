@@ -106,7 +106,7 @@
         "resolved": "11.0.1",
         "contentHash": "5Qs/f+TsE2DksjIe/VUOq7d3tY4BwXvywPpNaZc7vx3zFB6HPeBR9dYnm2Vxa9Q/pGX7fTidLm7zqMCmAPpREg=="
       },
-      "backlog.modules.factory.abstractions": {
+      "backlog.modules.factory.contracts": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",

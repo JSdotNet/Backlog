@@ -3,16 +3,16 @@
   <!--
     The Insights context's UI: the full-screen surface, its eight parts and the Ask
     AI source over what the pane shows. The machine filter reads Dev PCs' machine
-    registry, whose adapter lives in Backlog.Modules.DevPc.Adapters.
+    registry, whose adapter lives in Backlog.Modules.DevPc (FileSystem/).
 
-    The provider adapters are not here. They live in Backlog.Modules.Insights.Adapters,
+    The provider adapters are not here. They live in the module, Backlog.Modules.Insights,
     one folder per technology, beside the joins that answer the assistant-session facts
     over the Sessions context (local ADR 0085 §8). They used to live here; a screen
     project that owned them could not be hosted without every provider client, and
     HTTP-backed mapping is not a screen's job.
 
     No infrastructure reference at all, then, and one sibling module's surface:
-    Dev PCs' Abstractions, for the Machine the filter offers.
+    Dev PCs' Contracts, for the Machine the filter offers.
 
     The surface's own rules ship here too, in wwwroot/dashboard.css, served at
     _content/Backlog.Modules.Insights.UI/dashboard.css; every host that renders the
@@ -39,11 +39,11 @@
          questions the parts ask, and the ports the adapters answer. The
          derivations stay behind that line — the host wires them up, the parts do
          not see them. -->
-    <ProjectReference Include="..\Backlog.Modules.Insights.Abstractions\Backlog.Modules.Insights.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Insights.Contracts\Backlog.Modules.Insights.Contracts.csproj" />
     <!-- Dev PCs' published surface, for the Machine alone: Dev PCs owns it and
          Insights reads it (Customer/Supplier, local ADR 0085 §3; .devbook/domain/context-map.md).
-         The registry's adapter is in Backlog.Modules.DevPc.Adapters. -->
-    <ProjectReference Include="..\..\DevPc\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
+         The registry's adapter is in Backlog.Modules.DevPc (FileSystem/). -->
+    <ProjectReference Include="..\..\DevPc\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,4 +1,5 @@
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Extensions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Services;
 using Backlog.Modules.Factory.UI;
 
@@ -30,6 +31,7 @@ public sealed class FactorySurfaceTests : IDisposable
 
     public FactorySurfaceTests()
     {
+        _context.Services.AddFactoryUseCases();
         _configurations = new FactoryConfigurations(_store, _files, new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero)));
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
         _context.Services.AddSingleton<IFactoryConfigurations>(_configurations);
