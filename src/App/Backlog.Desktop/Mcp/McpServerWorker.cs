@@ -2,8 +2,8 @@ using System.Net;
 using System.Net.Sockets;
 using System.Security.Claims;
 
-using Backlog.Channel.Mcp.Extensions;
 using Backlog.Channel.Mcp;
+using Backlog.Channel.Mcp.Extensions;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.Mcp;
