@@ -789,8 +789,9 @@ related: [.devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-re
 
 What the person allows the orchestrating agents on this machine, and how much of it is left
 (local [ADR 0080](../../arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md)
-§4–§6). The person sets four things, in Settings, *Agent limits*, or a herdr mod under the Herdr
-mods grant; no agent sets any of them:
+§4–§6). The person sets four things, in Settings, *Agent limits*, the kill switch also on the
+phone; no agent sets any of them. The herdr IDE keeps its own quotas beside them, set in herdr, and
+the stricter of the two holds:
 
 - a **daily budget**, in tokens, and a **per-item cap**, in tokens — each a whole number above
   zero, or none;

@@ -30,9 +30,8 @@ the `herdr-ide` plan. Amended 2026-12-15, proposed, by the flow-spec run `run-mx
 Both runs were unattended, so the record stays *proposed* until a person accepts it.
 
 Every section is built and merged to `main` but §3's amendment of 2026-12-21, whose rows read
-*not built*, and the herdr IDE's quotas (§4, §6) and the IDE's reading of the plan file (§8),
-decided on 2026-12-22. The skills named below are in the `backlog-herdr` plugin, the herdr mods and
-the launcher in `herdr-ide`.
+*not built*, and the IDE's reading of the plan file (§8), decided on 2026-12-22. The skills named
+below are in the `backlog-herdr` plugin, the herdr mods and the launcher in `herdr-ide`.
 
 | Section | What is built | Where |
 | --- | --- | --- |
@@ -60,8 +59,8 @@ the launcher in `herdr-ide`.
 | §3 | Reads the specs the change touched with their proof, and names them in the approval's note | Not built: plan `proof-of-intent`, item `judge-proof` |
 | §3 | A plan's entries wait at their gates while a project manager is checked in | `execute-plan` skill (#2560) |
 | §4–§6 | Budget, cap, failure pause and kill switch, held on every claim and the wait | App, [Agent Limits](../../domain/sessions/domain.md#agent-limits) |
-| §4–§6 | Budget meter, Stop all agents, paused repositories | `backlog-topbar` and `backlog-queue` herdr mods |
-| §4, §6 | The IDE's `quotas.json`, its Agents tab fields, the spend from transcripts, the top bar on the IDE's quotas | Not built |
+| §4–§6 | Paused repositories | `backlog-queue` herdr mod |
+| §4, §6 | The IDE's `quotas.json`, its Agents tab fields, the spend from transcripts, the top bar's budget meter and Stop all on the IDE's quotas | `backlog-area` and `backlog-topbar` herdr mods, `herdr-ide` 0.62.0 |
 | §4, §6 | The orchestrator and project managers merge `quotas.json` into Backlog's limits | `orchestrator` and `project-manager` skills |
 | §5 | A session stopped on a usage limit counts neither way | App (#2667) |
 | §7 | The accounts, the Account chip, the launcher's two arguments | `herdr-ide` plugin |
@@ -415,7 +414,7 @@ sets them in the Agents tab of the herdr Backlog settings (§7), and the IDE kee
 | `stopAll` | The IDE's Stop all (§6) | Off |
 
 The IDE counts the spend itself, from the transcripts of the sessions it started — those labelled
-`backlog.entry` or `backlog.agent` — as the uncached tokens Backlog counts, over the UTC day. An
+`backlog.entry`, `backlog.agent` or `backlog.request` — as the uncached tokens Backlog counts, over the UTC day. An
 entry's spend is the sum over the sessions labelled with its id.
 
 The orchestrator and every project manager merge the file into Backlog's limits, and the stricter
@@ -682,6 +681,7 @@ Negative:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-22 | §4's spend also counts the sessions labelled `backlog.request`, the orchestrator's dispatched ones, toward the day; an entry's spend stays the sessions labelled with its id. Status: the IDE's `quotas.json`, its Agents tab fields, the spend and the top bar on the IDE's quotas are built in `herdr-ide` 0.62.0. | The orchestrator labels a dispatched session `backlog.request`, not `backlog.entry`, so counting only the other two would leave most of what the IDE picks up out of its budget. |
 | 2026-12-22 | Status: `execute-plan` writes the plan file, built. No decision changes. | `backlog-herdr`'s `execute-plan` writes it at each plan read. |
 | 2026-12-22 | §4, §6 built in the `orchestrator` and `project-manager` skills: both read `quotas.json` at every step and the stricter limit holds, each hold naming whose. The IDE's budget and cap are held against Backlog's count of the spend — the check-in's spend today, and an entry's from `list_run_usage`, which the orchestrator asks for only when the IDE's cap is the stricter — so the IDE's own meter may show another figure; a spend Backlog does not answer holds nothing more. Stop all stops both as the kill switch does. No decision changes. | The quotas the IDE keeps hold Backlog's agents too, with no spend written by the IDE. |
 | 2026-12-22 | Proposed, not built. §4: the herdr IDE keeps its own quotas in `<herdr app home>/backlog/quotas.json`, version 1 — a daily budget counted over the UTC day from the transcripts of the sessions it started, a per-entry cap, `sessions`, `plans` and Stop all — set in its Agents tab; the orchestrator and project managers merge it into Backlog's limits and the stricter wins; a missing, unreadable or partial file limits nothing more than Backlog does; the top bar shows and sets the IDE's quotas, not Backlog's. §5: the queue and both pauses stay Backlog's. §6: Stop all stops the agents as the kill switch does, and the kill switch stays the app's and the phone's. §8 added: the plan file the IDE defines, written by `backlog-herdr`'s `execute-plan` at each `get_plan_items` read and read alone by the Plan view and Projects; other sources may write it later, Claude Desktop's `execute-plan` does not. | The herdr IDE moves to its own repository. The person's words: "Backlog keeps the queue, herdr IDE has quotas on how much it may pickup", and "Plan file can come from multiple sources"; the IDE's day is the UTC day, like Backlog's. |
