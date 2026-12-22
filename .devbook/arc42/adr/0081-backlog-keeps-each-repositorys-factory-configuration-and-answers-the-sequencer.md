@@ -1,7 +1,7 @@
 # ADR 0081: Backlog keeps each repository's factory configuration and answers the delivery sequencer
 
 ```meta
-date: 2026-12-21
+date: 2026-12-22
 related: [".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md"]
 c4: [backlog.desktop.factory]
 c4-touches: [backlog.desktop.mcp, backlog.desktop.sessions, backlog.desktop.repositories, backlog.desktop.sync, backlog.desktop.shell, backlog.cloud.syncService]
@@ -399,7 +399,7 @@ Backlog's answer as it stands. Starting a run needs the repository's project man
 
 | Case | Answer |
 | --- | --- |
-| `get_configuration` or `start_run`, and the project manager's heartbeat, `~/.config/herdr-app/backlog/project-manager/checked-in/<owner__name>.json`, ticked within the last 40 minutes — the rule `execute-plan`'s `managerOf` applies | Backlog's answer: the operation forwarded to the app's loopback listener (ADR 0012) under the Backlog delivery grant's `factory:sequence` (§4, ADR 0058 §4) |
+| `get_configuration` or `start_run`, and the project manager's heartbeat, `~/.config/herdr-app/backlog/project-manager/checked-in/<owner__name>.json`, ticked within the pace it declares (`heartbeatMinutes`, 30 when absent) plus 10 minutes — the rule `execute-plan`'s `managerOf` applies | Backlog's answer: the operation forwarded to the app's loopback listener (ADR 0012) under the Backlog delivery grant's `factory:sequence` (§4, ADR 0058 §4) |
 | `get_configuration` or `start_run`, and no heartbeat that fresh | `{ unavailable: true, reason }` |
 | `next_step`, `complete_step`, `wait_gate` or `decide_gate` on a run Backlog already holds, whatever the heartbeat | Backlog's answer, forwarded the same way |
 | No Backlog delivery grant, Backlog not answering, or the grant refused | `{ unavailable: true, reason }` |
@@ -489,6 +489,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-22 | §8: a heartbeat is fresh for the pace the project manager declares plus 10 minutes, where it was 40 minutes for every pace. No decision changes. | A project manager's pace runs from 1 to 1440 minutes (local ADR 0080 §2); at a slower one the sequencer answered unavailable between ticks. |
 | 2026-12-21 | §5 amended, proposed, not built: a requirement or invariant chapter in the domain folder no longer sends the stand-in's gate to the person. Every other path under `.devbook/` still does, and a run on the spec lane too while the `devbookChanges` switch is on. | Such a chapter is proof the judge reads with its evidence, not a decision (local ADR 0080 §3). Plan `proof-of-intent`, item `judge-decision`. |
 | 2026-12-20 | §8: an operation on a run Backlog already holds is relayed whatever the project manager's heartbeat; only `get_configuration` and `start_run` answer unavailable without one. §1: the target branch is read from the branch's `gh-merge-base`, then its upstream, and read once more at approval when still unknown. | A run whose project manager went quiet answered unavailable mid-run, against the text that it keeps waiting; and herdr's worktrees have no upstream, so every approval was refused for an unknown target. Plan `orchestrator-pm-roles`'s fourth final check. |
 | 2026-12-20 | Status: §8 is built, and this repository binds the provider and commits `.devbook/factory.json`. §5 says an approval takes the pull request out of draft, and that a gate in `.devbook/config.json` stays the engine's. §7 says the repository's own auto-merge workflow is not the merge queue, and who approves below Factory. §8 names a host without the plugin. | The person chose auto-merge for what a project manager approved (local ADR 0080 §3), and the `create-pr` gate had to keep working on the lanes. Plan `orchestrator-pm-roles`, item `bind-backlog-sequencer`. |
