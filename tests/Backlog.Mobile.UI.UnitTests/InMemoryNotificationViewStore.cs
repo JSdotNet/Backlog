@@ -10,6 +10,7 @@ internal sealed class InMemoryNotificationViewStore : INotificationViewStore
     private readonly Lock _lock = new();
     private readonly Dictionary<Guid, NotificationChangeRecord> _rows = [];
     private readonly List<NotificationReplyPost> _sent = [];
+    private readonly Dictionary<Guid, DateTimeOffset> _dismissed = [];
     private string? _cursor;
 
     public IReadOnlyList<NotificationChangeRecord> ReadRows()
@@ -51,6 +52,17 @@ internal sealed class InMemoryNotificationViewStore : INotificationViewStore
             if (_sent.All(held => held.Id != reply.Id)) _sent.Add(reply);
         }
 
+        return Task.CompletedTask;
+    }
+
+    public IReadOnlyDictionary<Guid, DateTimeOffset> ReadDismissed()
+    {
+        lock (_lock) return new Dictionary<Guid, DateTimeOffset>(_dismissed);
+    }
+
+    public Task AddDismissedAsync(Guid notificationId, DateTimeOffset updatedAt, CancellationToken cancellationToken = default)
+    {
+        lock (_lock) _dismissed[notificationId] = updatedAt;
         return Task.CompletedTask;
     }
 }

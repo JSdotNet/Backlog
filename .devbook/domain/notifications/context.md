@@ -302,17 +302,25 @@ On the phone the person reads and answers on the Notifications screen in
 
 - **Refresh.** It pulls the feed when it opens, when the app comes back to the
   front, and every 30 seconds while a reply made there waits. It has no refresh button.
-- **The pager.** One waiting item per card, oldest first, with "n / total" and a dot
+- **The pager.** One open item per card, oldest first, with "n / total" and a dot
   per item. What waits is every open question or alert with no reply of the phone's
-  on its way. A card shows the kind, severity, age, owner desktop's name, and its
+  on its way that is not stale. A card shows the kind, severity, age, owner desktop's name, and its
   presence, an offline owner reading "delivers on wake". Its title opens the detail,
   which shows any notification, a settled one included.
+- **Stale.** An open notification its owner last pushed more than 14 days ago is
+  [stale](requirements.md#requirement-the-phone-marks-a-notification-its-owner-stopped-refreshing-as-stale).
+  A running owner pushes every open notification it tracks again within 7 days, so
+  twice that means the owner is gone or has lost track of it. The card stays listed,
+  marked as no longer coming back from its owner, and the pager does not count it.
+  Its Dismiss [hides it on this phone alone](requirements.md#requirement-a-stale-card-is-dismissed-on-the-phone-alone)
+  and sends nothing, because nobody would take it; a later push from the owner
+  brings the card back live.
 - **Answering.** Choice buttons, checkboxes for multiple choice, or a plain-text
   box. Each box that takes words can be dictated into, one box at a time. Listening
   stops on send or on moving to another notification. Words past the length limit
   are left out with a note, and a phone with no speech recogniser shows the control
   unavailable. A reply or a Dismiss leaves through the device outbox as a
-  `notification-reply` entry. The verdict reads "Answered from this phone",
+  `notification-reply` entry, except a stale card's Dismiss. The verdict reads "Answered from this phone",
   "Answered elsewhere" with the winning answer, the owner's reason with the
   controls back, or "Acknowledged on this phone" / "Acknowledged elsewhere".
 - **Presence.** The owner pushes each open notification again every 10 minutes; a

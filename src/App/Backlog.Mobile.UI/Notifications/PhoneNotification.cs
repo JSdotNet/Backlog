@@ -82,6 +82,10 @@ public enum OwnerPresence
 /// <param name="Waiting">The outbox entry still carrying this phone's reply, or null.</param>
 /// <param name="Repository">The repository its owner published it as being about — an alias or
 /// the Brain (local ADR 0039 §6) — or null when not known, so kept under every Repository choice.</param>
+/// <param name="Attachments">The screenshots its owner attached, or null for none.</param>
+/// <param name="StampedAt">The owner's stamp on the copy the phone holds, its last push.</param>
+/// <param name="IsStale">Whether it is open and its owner last pushed it more than
+/// <see cref="NotificationSyncSession.StaleAfter"/> ago.</param>
 public sealed record PhoneNotification(
     NotificationSnapshot Notification,
     string? OwnerName,
@@ -91,18 +95,26 @@ public sealed record PhoneNotification(
     string? Verdict,
     OutboxEntry? Waiting,
     PublishedRepository? Repository = null,
-    IReadOnlyList<AttachmentMetadata>? Attachments = null)
+    IReadOnlyList<AttachmentMetadata>? Attachments = null,
+    DateTimeOffset StampedAt = default,
+    bool IsStale = false)
 {
     public Guid Id => Notification.Id;
 
-    /// <summary>Whether the answer controls are drawn: an open question nobody has to wait on.</summary>
-    public bool CanAnswer => Standing is NotificationStanding.Answerable or NotificationStanding.Rejected;
+    /// <summary>Whether the answer controls are drawn: an open question nobody has to wait on,
+    /// whose owner is still pushing it.</summary>
+    public bool CanAnswer => !IsStale && Standing is NotificationStanding.Answerable or NotificationStanding.Rejected;
 
     /// <summary>Whether Dismiss is drawn: an open alert with no acknowledgement of this phone's
     /// on its way — none sent, or the last one turned down (local ADR 0039 §2).</summary>
     public bool CanDismiss =>
-        Notification.Kind == NotificationKind.Alert
+        !IsStale
+        && Notification.Kind == NotificationKind.Alert
         && Standing is NotificationStanding.Alert or NotificationStanding.Rejected;
+
+    /// <summary>Whether Dismiss hides it on this phone alone, sending nothing: it is stale.</summary>
+    /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-a-stale-card-is-dismissed-on-the-phone-alone</remarks>
+    public bool CanDismissHere => IsStale;
 
     public bool IsOpen => Notification.State == NotificationState.Open;
 }
