@@ -58,7 +58,8 @@ public sealed record AutonomyLimits(
 /// could answer it (local ADR 0094 §22). All on by default.
 /// </summary>
 /// <param name="ProtectedAreas">A change under a protected path waits for the person.</param>
-/// <param name="DevbookChanges">Every devbook change waits for the person.</param>
+/// <param name="DevbookChanges">A devbook change other than a requirement or invariant waits for
+/// the person, and so does every run on the spec lane.</param>
 /// <param name="SpecApproval">A feature's spec waits for the person before it is built.</param>
 /// <param name="SpotCheckShare">The percentage of automatic merges listed for the person
 /// afterwards, 0 to 100.</param>

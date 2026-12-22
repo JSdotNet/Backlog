@@ -715,7 +715,13 @@ public sealed class FactorySequencing(
 
         if (worked) return PassOn("sequencer.judge_not_independent", "The project manager's own session worked on this run, so it does not judge it.");
 
-        var failing = StandIn.FailingChecks(LaneWalker.Flow(LaneWalker.Parse(run.Configuration), run), run.PhaseOutcomes);
+        var flow = LaneWalker.Flow(LaneWalker.Parse(run.Configuration), run);
+
+        // A spec lane changes the devbook alone, requirements and invariants included, with no
+        // code behind it to prove them: local ADR 0094 §26.
+        if (flow == "flow-spec") return PassOn("sequencer.decision_record", "The run is on the spec lane: its devbook change has no code behind it, so no evidence to show.");
+
+        var failing = StandIn.FailingChecks(flow, run.PhaseOutcomes);
         if (failing.Count > 0) return PassOn("sequencer.checks_not_green", "These checks of the run did not pass: " + string.Join("; ", failing) + ".");
 
         var request = new FactGateRequest(FactGates.PrChecks, run.RunId, run.Repository, run.Worktree, run.EntryId, ApprovingReview: false);
@@ -742,7 +748,7 @@ public sealed class FactorySequencing(
             return PassOn("sequencer.protected_path", $"The change touches the protected path '{hit}'.");
         }
 
-        if (changed.FirstOrDefault(path => GateConditions.Matches(StandIn.DecisionRecords, path)) is { } record)
+        if (changed.FirstOrDefault(StandIn.IsDecisionRecord) is { } record)
         {
             return PassOn("sequencer.decision_record", $"The change touches the decision record or devbook chapter '{record}'.");
         }

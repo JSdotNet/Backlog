@@ -33,6 +33,8 @@ the Feature lane's Review reading each slice while Implement builds the next.
 | Nothing has run live from end to end; unit, component and script tests are the only proof | §15 to §21 |
 | The herdr IDE's `quotas.json`, its Agents tab fields, its spend from transcripts and its top bar on its own quotas; the orchestrator and project managers merging the file into Backlog's limits | §18, §20 |
 | `execute-plan` writing the plan file, and the Delivery tab's Plan view and Projects reading only it | §29 |
+| A requirement or invariant chapter passing the path check: plan `proof-of-intent`, item `standin-specs` | §17, §26 |
+| The judge reading the specs the change touched with their proof, and naming them in the approval's note: plan `proof-of-intent`, item `judge-proof` | §17 |
 
 A **local** decision. Every bare ADR number below means the local one.
 
@@ -532,22 +534,48 @@ up, only when:
 
 - the change stays inside the entry's scope and acceptance criteria;
 - its evidence is present, and its review findings are closed;
+- every spec it touched is proved, and its Scope recorded no unchaptered criterion, as below;
 - its checks are green;
-- it touches no protected path and no decision record;
+- it touches no protected path, and nothing under `.devbook/` but its specs;
 - its spend is within the budget and the cap, Backlog's and the IDE's (§18).
+
+**A spec is proof, not a decision.** A spec here is a requirement or invariant chapter in the domain
+folder. A change may add, edit or remove one while it is built, and that alone no longer sends the gate
+to the person. Every other path under `.devbook/` still does, a decision record above all.
+
+The run's trace marks each spec the change touched: added, changed, or with a changed test. The
+approval reads those marks:
+
+| The run's trace or Scope | The gate |
+| --- | --- |
+| Every marked spec reads `passed`, with no flag of severity `error` | The judge reads each spec against the change and its evidence, and decides |
+| A marked spec has another result, or a flag of severity `error` | Goes to the person, naming the spec |
+| No spec is marked | This check passes; the others still hold |
+| The run has no trace of its own | Goes to the person, unless Build & Test and Spec Check were both skipped for a recorded reason |
+| Scope recorded an unchaptered criterion: one that no requirement or invariant states | Goes to the person, who alone may accept it |
+
+- **The evidence is the run's own**: the trace its Spec Check reported, for its own branch. The
+  approval never waits for the nightly run and never reads that run's trace.
+- **A removed spec owes no proof.** The trace lists it apart, and the judge sees that it went.
+- **The approval's note names each spec** the change added, changed or removed, with its result and a
+  link to its evidence; a removed one is only named as removed. The digest keeps that note, so the
+  person sees every adjusted spec even when the change merged without them.
+
+The proof is a condition of the approval, not of Done: an entry still moves to Done when its pull
+request merges where work lands (§16).
 
 The approval names the request the run started from, whether that request names the session by its
 Claude Desktop id or its transcript id, and an older request approves no later run. It is
 judged in a fresh context that never saw the build, on a provider and model the person configures. A
 failed check sends the gate to the person with the reason. **A fixer's gate, a decision record, a
-protected path and a change of scope or budget are always the person's.**
+protected path, an unchaptered criterion and a change of scope or budget are always the person's.**
 
 **An approved pull request may merge without the person.** Once a project manager approves a run's
 Personal Validation, that run takes a pull request that targets `main` out of draft, and this
 repository's `.github/workflows/auto-merge.yml`, which merges every pull request that is not a draft
 once its required checks pass, may then merge it. The workflow merges, never an agent. Such a change
 reaches `main` unseen by a person: only the checks above, the fresh-context judge and the required
-checks stand before it, and the digest names it afterwards. A commit pushed after the approval, such
+checks stand before it, and the digest names it afterwards, with each spec it adjusted. A commit pushed after the approval, such
 as a branch update or a check fix, has only the required checks before it. Every other merge into
 `main` stays the person's:
 
@@ -564,15 +592,15 @@ Backlog refuses the approval itself where it can know better:
 | `sequencer.checks_not_green` | The merge checks or the pull request's checks are not green |
 | `sequencer.checks_pending` | They still run, or no pull request is open; it may try again within its hold |
 | `sequencer.protected_path` | The change touches a protected path |
-| `sequencer.decision_record` | The change touches a decision record or chapter under `.devbook/` |
+| `sequencer.decision_record` | The change touches a decision record, or any other path under `.devbook/` but a requirement or invariant chapter |
 | `sequencer.limit_reached` | The day's budget or the entry's cap is spent |
 | `sequencer.unread_fact` | One of these facts cannot be read |
 
 A herdr run's target branch, which these checks read, is the merge base its starter writes on the
 branch (`gh-merge-base`), else its upstream (§22).
 
-It refuses only an approval, never a revise or a decline. Scope, evidence and the repository's own
-`protected` globs stay the project manager's to judge.
+It refuses only an approval, never a revise or a decline. Scope, evidence with its specs' proof, the
+unchaptered criteria and the repository's own `protected` globs stay the project manager's to judge.
 
 ### 18. Backlog and the herdr IDE each hold a budget and a cap, and the stricter holds
 
@@ -768,6 +796,20 @@ continue.
 reviewer on another provider, with every merge check. For work the person queued, it is the project
 manager (§17).
 
+**A spec does not send the gate to the person.** A spec is a requirement or invariant chapter in the
+domain folder. The stand-in's own path check keeps every other devbook path for the person, at every
+level a stand-in answers:
+
+| The change touches | The gate |
+| --- | --- |
+| `.devbook/domain/**/requirements*.md` or `.devbook/domain/**/*invariants*.md` | The stand-in's, with the spec's proof (§17) |
+| Any other path under `.devbook/`, a decision record above all | The person's, while the `devbookChanges` switch is on, as by default |
+| A path protected always or by the record | The person's, while the protected-areas switch is on, as by default |
+
+A run on the spec lane is the person's too while the `devbookChanges` switch is on, even when it
+touches specs alone: with no code behind it, it has no evidence to show. Below Factory no switch lifts
+the last two rows, and a spec-lane run goes to the person because it has no trace.
+
 **A project manager's decision is a delegated answer,** `by: stand-in`, with the judge's `provider` and
 `model`:
 
@@ -945,6 +987,10 @@ Orchestration:
   one would start work nobody asked for.
 - **A project manager that answers every gate.** A decision record, a protected path or a change of
   scope or budget was never in what the click approved.
+- **Every spec change waiting for the person.** Specs may be adjusted while a change is built, so most
+  steps would park; the spec and its proof reach the judge, then the digest.
+- **The approval waiting for the nightly run's evidence.** Each step would wait up to a day, and that
+  run reads `main`, not the step's branch.
 - **An approved pull request staying in draft until the person merges it.** The person declined it on
   2026-12-20: every queued step would still wait on them.
 - **The orchestrator answering every question, watching progress or releasing resources.** It knows no
@@ -996,6 +1042,8 @@ The factory:
 - **A wrong delegated approval reaches `main` with no person having looked.** The checks bound it, and
   the digest names the line that settled it, but no one re-checks it before auto-merge lands it.
   Undoing it is a revert.
+- **A spec can change with no person having agreed to it first.** The person reads it afterwards in
+  the digest, beside its proof, and undoing it is a revert.
 - **A steer is the project manager's own text.** Its grant keeps it inside one repository.
 - **A wide plan fills the sessions** and holds back single entries.
 - **A second account without telemetry settings slips past the daily budget.**
@@ -1017,6 +1065,7 @@ The factory:
 | --- | --- | --- |
 | 2026-12-22 | Carried from ADRs 0038, 0080 and 0081 as amended on `main` (`b80401551`, PR #2800). §16 and §17 say a project manager approves Personal Validation, from an effective Assisted up, where they still said a step's gate. §15: a project manager counts as checked in for the pace its heartbeat declares plus 10 minutes, where the orchestrator assumed 30; the idle notification's title is fitted to Backlog's 80 characters and recorded only once it was sent. §28: a heartbeat is fresh for the declared pace plus 10 minutes, where it was 40 minutes for every pace. Consequences: a fixer counts against the session limit while it works, not until the person archives it. No decision changes. | Plan `orchestrator-pm-roles`'s fifth final check found the text wider than the 2026-12-20 decision and what is built, freshness fixed at 40 minutes for a pace of 1 to 1440, and a long title refused and never retried. |
 | 2026-12-22 | Proposed, not built (carried from ADR 0080 as amended on `main`, `e5738cbae`). §18: the herdr IDE keeps its own quotas in `<herdr app home>/backlog/quotas.json`, version 1 — a daily budget counted over the UTC day from the transcripts of the sessions it started, a per-entry cap, `sessions`, `plans` and Stop all — set in its Agents tab; the orchestrator and project managers merge it into Backlog's limits and the stricter wins; a missing, unreadable or partial file limits nothing more than Backlog does; the top bar shows and sets the IDE's quotas, not Backlog's. §19: the queue and both pauses stay Backlog's. §20: Stop all stops the agents as the kill switch does, and the kill switch stays the app's and the phone's. §29 added: the plan file the IDE defines, written by `backlog-herdr`'s `execute-plan` at each `get_plan_items` read and read alone by the Plan view and Projects; other sources may write it later, Claude Desktop's `execute-plan` does not. | The herdr IDE moves to its own repository. The person's words: "Backlog keeps the queue, herdr IDE has quotas on how much it may pickup", and "Plan file can come from multiple sources"; the IDE's day is the UTC day, like Backlog's. |
+| 2026-12-21 | Proposed, not built (carried from ADRs 0080 §3 and 0081 §5 as amended on `main`, `dfd507b2d`, PR #2773, landed by `3bdadbf6c`, PR #2780). §17: an approval needs every spec the run's own trace marks as touched to read `passed` with no flag of severity `error`, never waiting for the nightly run; an unchaptered criterion goes to the person; a requirement or invariant chapter the change adds, edits or removes no longer does, and the approval's note and the digest name each with its result and evidence; any other path under `.devbook/` still goes to the person, `sequencer.decision_record` says so, and Done is unchanged. §26: the stand-in's path check lets a spec pass; a run on the spec lane stays the person's while the `devbookChanges` switch is on. | Specs may be adjusted while a change is built, so the change's proof is the specs it touched. An approved pull request may merge unseen, so the digest has to show them. Plan `proof-of-intent`, item `judge-decision`. |
 | 2026-12-21 | §4 and §21 name `herdr-ide` for the herdr mods and the launcher; the skills stay in `backlog-herdr`. No decision changes (carried from ADR 0080 as amended on `main`, `739bd4d8c`). | The herdr plugin was split into the IDE and Backlog's skills. |
 | 2026-12-21 | Carried from ADRs 0038, 0080 and 0081 as amended on `main` (`9b1fe650e`) after this record merged them. §6: behind is read from GitHub's compare, and a session watches a pull request only in its own repository. §15: a usage-limit stop resumes under its recorded account, and no plan's child is resumed; `execute-plan` labels its children with their worktree. §16: the project manager releases `execute-plan`'s children from their own records. §17: a held Personal Validation's notification is sent once if the hold ends undecided; a request naming the Claude Desktop session id matches; a herdr run's target is its `gh-merge-base`. §22: that target is read again at approval when unknown. §28: an operation on a run Backlog holds is relayed whatever the heartbeat. | GitHub reported behind pull requests as `BLOCKED`; herdr's worktrees have no upstream; a run whose project manager went quiet answered unavailable mid-run. Plan `orchestrator-pm-roles`'s fourth final check, merged into plan `backlog-solution-refactor` entry 18. |
 | 2026-12-20 | One record for agent sessions, merging ADRs 0038, 0041, 0051, 0080 and 0081. | Plan `backlog-solution-refactor`. |
