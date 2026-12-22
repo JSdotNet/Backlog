@@ -249,22 +249,50 @@ public partial class BuildPolicyTests
     /// <summary>
     /// No project references YamlDotNet since the markdown task store retired (local ADR 0086), so
     /// Central Package Management declares it only to lift the copy Aspire brings in past a security
-    /// advisory, and the comment above the entry names that advisory.
+    /// advisory: the comment right above the entry names that advisory, and a committed lock file
+    /// resolves the package at exactly the declared version.
     /// </summary>
+    /// <remarks>Rule: .devbook/arc42/adr/guidelines/0001-platform-and-build.md</remarks>
     [Fact]
     public void Central_package_management_declares_yaml_only_to_lift_it_past_an_advisory()
     {
-        var packages = XDocument.Load(RepositoryRoot.File("Directory.Packages.props"));
+        var pins = XDocument.Load(RepositoryRoot.File("Directory.Packages.props"))
+            .Descendants("PackageVersion")
+            .Where(p => string.Equals((string?)p.Attribute("Include"), "YamlDotNet", StringComparison.OrdinalIgnoreCase))
+            .ToList();
 
-        foreach (var yaml in packages.Descendants("PackageVersion")
-            .Where(p => string.Equals((string?)p.Attribute("Include"), "YamlDotNet", StringComparison.OrdinalIgnoreCase)))
+        var resolved = SolutionProjects()
+            .Select(LockFileBeside)
+            .Where(File.Exists)
+            .SelectMany(lockFile => ResolvedVersions(lockFile, "YamlDotNet"))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var pin in pins)
         {
-            var reason = yaml.NodesBeforeSelf().OfType<XComment>().LastOrDefault();
+            var version = (string?)pin.Attribute("Version");
 
             Assert.True(
-                reason is not null && reason.NextNode is XElement next && next == yaml && reason.Value.Contains("GHSA-", StringComparison.Ordinal),
-                "YamlDotNet is declared without the security advisory it lifts past named in the comment above it.");
+                pin.PreviousNode is XComment comment && AdvisoryId().IsMatch(comment.Value),
+                $"YamlDotNet {version} needs a comment right above it naming the GHSA advisory it pins past.");
+            Assert.True(
+                version is not null && resolved.Contains(version),
+                $"No committed packages.lock.json resolves YamlDotNet {version}; drop the pin or restore and commit the lock files.");
         }
+    }
+
+    /// <summary>The versions <paramref name="lockFile"/> resolves <paramref name="package"/>
+    /// at, one per target framework that has it; empty when none does.</summary>
+    private static List<string> ResolvedVersions(string lockFile, string package)
+    {
+        using var document = JsonDocument.Parse(File.ReadAllText(lockFile));
+
+        return document.RootElement.GetProperty("dependencies").EnumerateObject()
+            .Select(framework => framework.Value.TryGetProperty(package, out var entry)
+                && entry.TryGetProperty("resolved", out var version)
+                    ? version.GetString()
+                    : null)
+            .OfType<string>()
+            .ToList();
     }
 
     /// <summary>The two MAUI heads, the only solution projects without a lock
@@ -414,6 +442,9 @@ public partial class BuildPolicyTests
 
     [GeneratedRegex(@"^(\s*)- (name|uses):")]
     private static partial Regex StepItem();
+
+    [GeneratedRegex(@"\bGHSA(-[0-9a-z]{4}){3}\b")]
+    private static partial Regex AdvisoryId();
 
     [GeneratedRegex(@"""([^""]+\.csproj)""")]
     private static partial Regex SolutionProject();
