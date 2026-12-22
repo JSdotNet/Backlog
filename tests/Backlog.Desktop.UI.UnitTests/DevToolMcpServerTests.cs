@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text.Json.Nodes;
 
-using Backlog.Desktop.UI.Extensions;
+using Backlog.Channel.Mcp.Extensions;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

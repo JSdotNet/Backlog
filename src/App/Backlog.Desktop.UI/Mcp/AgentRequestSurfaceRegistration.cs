@@ -1,5 +1,6 @@
 using Backlog.Desktop.UI.Shell;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Mcp;
 
 using Microsoft.Extensions.DependencyInjection;
 

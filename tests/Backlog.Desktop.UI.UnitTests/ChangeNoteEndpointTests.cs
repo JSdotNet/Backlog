@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
 
-using Backlog.Desktop.UI.Mcp;
+using Backlog.Channel.Mcp;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Tests;
 

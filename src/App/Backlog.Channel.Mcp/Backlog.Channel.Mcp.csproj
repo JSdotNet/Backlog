@@ -1,0 +1,74 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The MCP channel (local ADR 0085 §2 and §8): the one tool list every module's
+    McpToolSet joins, the server registration both MCP hosts call, the scope
+    rules, the access desk, the grant tokens and the channel's own endpoints.
+    A channel and not a context, and no UI: the desktop shell reaches it only
+    through the contracts in Backlog.SharedKernel.Mcp, and never references this
+    project, so the shell sees no module implementation.
+
+    The MAUI head (src/App/Backlog.Desktop) and the desktop web harness
+    (src/Harness/Backlog.Desktop.WebHarness) reference it, so the two cannot list
+    different tools (local ADR 0093 §2). Desktop.Composition references it for
+    the channel's services it registers.
+
+    No Microsoft.AspNetCore.App here, and no package that carries it: local ADR
+    0093 §2 puts that reference in the hosts alone.
+  -->
+  <PropertyGroup>
+    <RootNamespace>Backlog.Channel.Mcp</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- AddMcpServer, WithTools and the request filters, for the registration
+         under Extensions/. The dependency-injection half of the SDK only. -->
+    <PackageReference Include="ModelContextProtocol" />
+    <!-- The grant tokens (local ADR 0093 §10): the broker mints a JWT and the
+         listener validates it. The handler alone, which carries no framework
+         reference. -->
+    <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
+    <!-- The scope policies' requirements and handlers (local ADR 0093 §11): the
+         authorization abstractions alone, which carry no framework reference. -->
+    <PackageReference Include="Microsoft.AspNetCore.Authorization" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Backlog.Desktop.UI.UnitTests" />
+    <InternalsVisibleTo Include="Backlog.HostComposition.UnitTests" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The question relay's hook script (local ADR 0094 §10): embedded so the app can serve it
+         at GET /hooks/ask-backlog.mjs and write the same bytes to <app data>\hooks on every
+         start. The logical name is AskBacklogHook.ResourceName's. -->
+    <None Remove="ask-backlog.mjs" />
+    <Content Remove="ask-backlog.mjs" />
+    <EmbeddedResource Include="ask-backlog.mjs" LogicalName="Backlog.Channel.Mcp.ask-backlog.mjs" />
+    <!-- And the headers helper (local ADR 0093 §10), the repository's own file, written
+         beside it so a user-scope registration and the telemetry exporter can name it by an
+         absolute path. The logical name is McpHeadersHelperScript.ResourceName's. -->
+    <EmbeddedResource Include="..\..\..\tools\mcp\backlog-mcp-headers.mjs" LogicalName="Backlog.Channel.Mcp.backlog-mcp-headers.mjs" Link="backlog-mcp-headers.mjs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+    <!-- The channel's technology half: the catalog shape, the gating and the
+         channel's own tools. -->
+    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
+    <!-- The settings file the grants, the broker and the token retirement write. -->
+    <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
+    <!-- Each context's MCP tool group ships from its module's Mcp/ folders (local ADR
+         0085 §8); BacklogMcpTools composes their sets into the channel's catalog. -->
+    <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
+    <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications\Backlog.Modules.Notifications.csproj" />
+    <ProjectReference Include="..\..\Modules\Devbook\Backlog.Modules.Devbook\Backlog.Modules.Devbook.csproj" />
+    <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions\Backlog.Modules.Sessions.csproj" />
+    <ProjectReference Include="..\..\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
+    <ProjectReference Include="..\..\Modules\Factory\Backlog.Modules.Factory\Backlog.Modules.Factory.csproj" />
+    <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories\Backlog.Modules.Repositories.csproj" />
+    <ProjectReference Include="..\..\Modules\Events\Backlog.Modules.Events\Backlog.Modules.Events.csproj" />
+    <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain\Backlog.Modules.Brain.csproj" />
+  </ItemGroup>
+
+</Project>

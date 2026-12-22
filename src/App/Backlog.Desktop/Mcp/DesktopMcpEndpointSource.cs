@@ -1,5 +1,5 @@
-using Backlog.Desktop.UI.Extensions;
-using Backlog.Desktop.UI.Mcp;
+using Backlog.Channel.Mcp.Extensions;
+using Backlog.Channel.Mcp;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.DevPc.Contracts;

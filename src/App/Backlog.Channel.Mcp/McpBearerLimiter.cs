@@ -1,0 +1,82 @@
+using Backlog.SharedKernel.Mcp;
+
+namespace Backlog.Channel.Mcp;
+
+/// <summary>
+/// The desktop listener's limit on failed bearer attempts: after <see cref="MaxFailures"/>
+/// within <see cref="Window"/>, every bearer request is refused for <see cref="Lockout"/>, the
+/// right token included, and the trip is one audit record. One for the whole listener; thread-safe.
+/// </summary>
+/// <remarks>
+/// Decision: local ADR 0093 §14. Here and not in the worker because no test project can
+/// reference the MAUI head.
+/// </remarks>
+public sealed class McpBearerLimiter(TimeProvider? time = null)
+{
+    /// <summary>How many failed attempts within <see cref="Window"/> trip the lockout.</summary>
+    public const int MaxFailures = 10;
+
+    /// <summary>How far back failed attempts are counted.</summary>
+    public static readonly TimeSpan Window = TimeSpan.FromSeconds(60);
+
+    /// <summary>How long every bearer request is refused once tripped.</summary>
+    public static readonly TimeSpan Lockout = TimeSpan.FromSeconds(60);
+
+    private readonly TimeProvider _time = time ?? TimeProvider.System;
+    private readonly Lock _gate = new();
+
+    /// <summary>When each counted failure happened, oldest first.</summary>
+    private readonly Queue<DateTimeOffset> _failures = new();
+
+    private DateTimeOffset? _lockedUntil;
+
+    /// <summary>How long the lockout still has to run, or null when a bearer request
+    /// may be checked. A lockout that has run out starts the count afresh.</summary>
+    public TimeSpan? RetryAfter()
+    {
+        var now = _time.GetUtcNow();
+
+        lock (_gate)
+        {
+            if (_lockedUntil is not { } until) return null;
+            if (now < until) return until - now;
+
+            _lockedUntil = null;
+            _failures.Clear();
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Counts one failed attempt; a missing <c>Authorization</c> header counts too, since a
+    /// guesser need send none. Answers the audit record to write when this failure is the one
+    /// that trips the lockout, else null. Not counted: a failure that arrives while locked
+    /// out — one checked before the trip and answered after it.
+    /// </summary>
+    public McpAuditRecord? Fail()
+    {
+        var now = _time.GetUtcNow();
+
+        lock (_gate)
+        {
+            if (_lockedUntil is { } until && now < until) return null;
+
+            _lockedUntil = null;
+            while (_failures.Count > 0 && now - _failures.Peek() >= Window) _failures.Dequeue();
+
+            _failures.Enqueue(now);
+            if (_failures.Count < MaxFailures) return null;
+
+            _failures.Clear();
+            _lockedUntil = now + Lockout;
+        }
+
+        return new McpAuditRecord(
+            now,
+            McpAudit.NoValidTokenCaller,
+            McpAudit.BearerLockout,
+            TargetId: null,
+            McpCallOutcome.Refused,
+            McpCallAudit.CorrelationId());
+    }
+}

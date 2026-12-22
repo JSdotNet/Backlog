@@ -1,4 +1,4 @@
-using Backlog.Desktop.UI.Mcp;
+using Backlog.Channel.Mcp;
 using Backlog.Desktop.UI.Shell;
 
 using Microsoft.Extensions.Logging;
@@ -19,7 +19,7 @@ public sealed class DesktopSurfaceWindowHostTests
     public async Task A_native_window_is_one_more_of_the_heads_windows()
     {
         var windows = new RecordingShellWindows();
-        var host = new DesktopSurfaceWindowHost(windows, new WindowLinkTokens(), () => 5757);
+        var host = new DesktopSurfaceWindowHost(windows.OpenAsync, new WindowLinkTokens(), () => 5757);
 
         Assert.True(await host.TryOpenWindowAsync("tasks", PlanQuery));
 
@@ -38,7 +38,7 @@ public sealed class DesktopSurfaceWindowHostTests
     {
         var built = new TaskCompletionSource<bool>();
         var windows = new RecordingShellWindows(built.Task);
-        var host = new DesktopSurfaceWindowHost(windows, new WindowLinkTokens(), () => 5757);
+        var host = new DesktopSurfaceWindowHost(windows.OpenAsync, new WindowLinkTokens(), () => 5757);
 
         var answer = host.TryOpenWindowAsync("tasks", PlanQuery);
 
@@ -54,7 +54,7 @@ public sealed class DesktopSurfaceWindowHostTests
     {
         var tokens = new WindowLinkTokens();
         var windows = new RecordingShellWindows();
-        var host = new DesktopSurfaceWindowHost(windows, tokens, () => 49213);
+        var host = new DesktopSurfaceWindowHost(windows.OpenAsync, tokens, () => 49213);
 
         var link = host.WebLink("tasks", PlanQuery, "test-client");
 
@@ -73,7 +73,7 @@ public sealed class DesktopSurfaceWindowHostTests
     [Fact]
     public void Every_link_carries_a_token_of_its_own()
     {
-        var host = new DesktopSurfaceWindowHost(new RecordingShellWindows(), new WindowLinkTokens(), () => 5757);
+        var host = new DesktopSurfaceWindowHost(new RecordingShellWindows().OpenAsync, new WindowLinkTokens(), () => 5757);
 
         var first = host.WebLink("devbook", new Dictionary<string, string>(), "test-client");
         var second = host.WebLink("devbook", new Dictionary<string, string>(), "test-client");
@@ -85,7 +85,7 @@ public sealed class DesktopSurfaceWindowHostTests
     public void No_link_while_the_listener_is_not_listening()
     {
         var log = new RecordingLogger<DesktopSurfaceWindowHost>();
-        var host = new DesktopSurfaceWindowHost(new RecordingShellWindows(), new WindowLinkTokens(), () => null, log);
+        var host = new DesktopSurfaceWindowHost(new RecordingShellWindows().OpenAsync, new WindowLinkTokens(), () => null, log);
 
         Assert.Null(host.WebLink("tasks", PlanQuery, "test-client"));
         Assert.Empty(log.Entries);
@@ -101,7 +101,7 @@ public sealed class DesktopSurfaceWindowHostTests
     {
         var clock = new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(2026, 11, 11, 9, 30, 0, TimeSpan.Zero));
         var log = new RecordingLogger<DesktopSurfaceWindowHost>();
-        var host = new DesktopSurfaceWindowHost(new RecordingShellWindows(), new WindowLinkTokens(clock), () => 5757, log);
+        var host = new DesktopSurfaceWindowHost(new RecordingShellWindows().OpenAsync, new WindowLinkTokens(clock), () => 5757, log);
 
         var link = host.WebLink("tasks", PlanQuery, "claude-code 2.1.0");
         Assert.NotNull(link);
@@ -127,7 +127,7 @@ public sealed class DesktopSurfaceWindowHostTests
     public void A_token_already_in_the_query_is_replaced_by_the_minted_one()
     {
         var tokens = new WindowLinkTokens();
-        var host = new DesktopSurfaceWindowHost(new RecordingShellWindows(), tokens, () => 5757);
+        var host = new DesktopSurfaceWindowHost(new RecordingShellWindows().OpenAsync, tokens, () => 5757);
 
         var link = host.WebLink("tasks", new Dictionary<string, string> { [WindowLinkTokens.QueryKey] = "forged" }, "test-client");
 

@@ -59,9 +59,9 @@ public static class ProposeRestore
                 subject,
                 NotificationKind.Question,
                 NotificationSeverity.Info,
-                RestoreProposals.Title(entry),
-                RestoreProposals.Summary,
-                RestoreProposals.Body(entry),
+                RestoreProposalText.Title(entry),
+                RestoreProposalText.Summary,
+                RestoreProposalText.Body(entry),
                 new AnswerSpec([
                     new AnswerChoice(RestoreProposals.RestoreAnswer, RestoreProposals.RestoreAnswer),
                     new AnswerChoice(RestoreProposals.KeepAnswer, RestoreProposals.KeepAnswer),

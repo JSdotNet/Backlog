@@ -183,15 +183,10 @@ public class ModuleSurfaceTests
             .ToList();
 
         Assert.True(
-            offenders.Except(ImplementationReferenceExceptions.Select(row => row.Project), StringComparer.Ordinal).ToList() is [],
+            offenders is [],
             $"The presentation side asks {Module} through {Contracts}. Referencing the implementation "
             + "puts the aggregate, its repository and the handlers back within reach of a component: "
-            + string.Join(", ", offenders.Except(ImplementationReferenceExceptions.Select(row => row.Project), StringComparer.Ordinal)));
-
-        var stale = ImplementationReferenceExceptions.Select(row => row.Project).Except(offenders, StringComparer.Ordinal).ToList();
-        Assert.True(
-            stale.Count == 0,
-            "These exceptions no longer describe a reference that exists; delete their rows: " + string.Join(", ", stale));
+            + string.Join(", ", offenders));
 
         var consumers = presentation
             .Where(project => Repository.ReferencedProjectNames(project)
@@ -205,19 +200,6 @@ public class ModuleSurfaceTests
             + "dispatching backlog use cases, or it found another way to reach them — and the second "
             + "is what this rule exists to notice.");
     }
-
-    /// <summary>
-    /// The presentation projects that reference <see cref="Module"/> itself, each with its reason.
-    /// <c>Backlog.Desktop.UI</c> lists every context's MCP tool set in <c>BacklogMcpTools</c> (local
-    /// ADR 0085 §8), and Work's set ships from the module since its adapters folded in; the shell
-    /// referenced <c>Backlog.Modules.Work.Adapters</c> for it before, which carried the module with
-    /// it. The row goes when proposal R18 moves the shell's wiring into
-    /// <c>Backlog.Desktop.Composition</c>.
-    /// </summary>
-    private static readonly (string Project, string Reason)[] ImplementationReferenceExceptions =
-    [
-        ("Backlog.Desktop.UI.csproj", "BacklogMcpTools lists WorkMcpTools and GoalsMcpTools, which ship from the module (local ADR 0085 §8) until proposal R18"),
-    ];
 
     /// <summary>
     /// Everything that renders a screen: every <c>.UI</c> project. The mobile UI

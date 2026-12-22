@@ -166,7 +166,10 @@
             Link="wwwroot\_framework\blazor.web.js"
             CopyToOutputDirectory="PreserveNewest"
             CopyToPublishDirectory="PreserveNewest" />
-    </ItemGroup>
+      <!-- The MCP channel (local ADR 0085 §2): the one tool list and server registration
+         both MCP hosts serve, so they cannot list different tools. -->
+    <ProjectReference Include="..\Backlog.Channel.Mcp\Backlog.Channel.Mcp.csproj" />
+  </ItemGroup>
   </Target>
 
 </Project>

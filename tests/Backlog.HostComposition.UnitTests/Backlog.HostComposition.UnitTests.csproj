@@ -54,6 +54,8 @@
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain\Backlog.Modules.Brain.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <!-- The MCP channel the hosts compose: its catalog, registration and endpoints. -->
+    <Using Include="Backlog.Channel.Mcp" />
     <Using Include="Backlog.Modules.Brain.Contracts" />
     <Using Include="Backlog.Modules.Brain.FileSystem" />
     <Using Include="Backlog.Modules.Brain.Storage" />

@@ -71,6 +71,9 @@
          through WebApplicationFactory<Program> to prove the host still composes,
          which is a thing only its own entry point can prove. -->
     <InternalsVisibleTo Include="Backlog.HostComposition.UnitTests" />
+    <!-- The MCP channel (local ADR 0085 §2): the one tool list and server registration
+         both MCP hosts serve, so they cannot list different tools. -->
+    <ProjectReference Include="..\..\App\Backlog.Channel.Mcp\Backlog.Channel.Mcp.csproj" />
   </ItemGroup>
 
 </Project>

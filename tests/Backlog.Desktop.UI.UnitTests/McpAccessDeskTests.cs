@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Text;
 using System.Text.Json.Nodes;
 
+using Backlog.Channel.Mcp;
 using Backlog.Desktop.UI.Mcp;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.Mcp;

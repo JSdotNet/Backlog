@@ -43,4 +43,15 @@ public class McpTokenBrokerCompositionTests
         Assert.Contains("new McpGrantTokens(", head, StringComparison.Ordinal);
         Assert.Contains("GetRequiredService<McpTokenBroker>().Start()", head, StringComparison.Ordinal);
     }
+
+    /// <summary>The request window and the Agents card resolve the access desk by its port
+    /// (<c>IMcpAccessDesk</c>) and draw no desk when it is missing, so the head must forward the
+    /// port to the one desk it composes.</summary>
+    [Fact]
+    public void The_desktop_head_forwards_the_access_desk_port_to_its_desk()
+    {
+        var head = File.ReadAllText(Path.Combine(Repository.Root.FullName, "src", "App", "Backlog.Desktop", "MauiProgram.cs"));
+
+        Assert.Contains("TryAddSingleton<IMcpAccessDesk>(sp => sp.GetRequiredService<McpAccessDesk>())", head, StringComparison.Ordinal);
+    }
 }
