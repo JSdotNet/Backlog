@@ -11,7 +11,6 @@
       "kinds": [
         "feature",
         "create",
-        "refactor",
         "project"
       ],
       "first": "plan",
@@ -95,7 +94,8 @@
       "kinds": [
         "defect",
         "config",
-        "dependency"
+        "dependency",
+        "refactor"
       ],
       "first": "implement",
       "steps": {
