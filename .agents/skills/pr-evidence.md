@@ -15,9 +15,20 @@ URLs are yours; what comes back is fixed by the wrapper's goal and
 1. **The manifest** `publish-evidence` returned for this run's head commit — else the local one
    under `.evidence/publish/<short-sha>/manifest.json`. None: write the section from the
    build and test output alone, tier `B` or `A`, and say no manifest was written.
-2. **The trace**, `trace.md` beside the manifest — `node .devbook/_tools/devbook-meta/build.mjs
-   --check --results <manifest>` writes it when missing. Keep the rows whose chapter the diff
-   against the base touches, or whose `tests` link a changed test answers.
+2. **The trace** Spec Check reported — the marked `trace.json` it wrote beside the manifest in
+   its last step — never the one written at publish: Spec Check runs after Verify and may adjust
+   specs. Spec Check reported none: write it, `node .devbook/_tools/devbook-meta/build.mjs
+   --check --results <manifest> --base origin/<target-branch>`. Keep the rows with a `change` —
+   `added`, `changed`, `test` — and its `removed` list; never work the rows out from the diff
+   yourself.
+   On a feature evidence branch, push that `trace.json` and its `trace.md` into the head
+   commit's folder on `evidence/<branch-slug>` before writing a link, so the pull request links
+   the trace that matches its head. The folder is `.evidence/publish/<short-sha>/`, `<short-sha>`
+   the head's (`git rev-parse --short HEAD`). When Spec Check committed after Verify, the head
+   moved: copy the manifest's folder there first, the manifest unchanged, since its `commit`
+   stays the one Verify proved. Then run `publish-evidence`'s **Publish to a branch** block
+   again: it commits the folder on top of the branch, and the new `<COMMIT>` pins every link
+   below.
 3. **Where a file opens.** An evidence commit `<COMMIT>` on `evidence/<branch-slug>`:
    `https://github.com/<owner>/<repo>/blob/<COMMIT>/<short-sha>/<path>`, `?raw=true` for an
    image shown inline. Only the manifest's `artifact`: that URL, no images. Neither: the
@@ -30,9 +41,11 @@ URLs are yours; what comes back is fixed by the wrapper's goal and
 
 Depth: <depth> — <what ran, or why nothing did>. Manifest: <link>.
 
-| Chapter | Expected | Linked | Result | Proof | Flag |
-| --- | --- | --- | --- | --- | --- |
-<the touched trace rows>
+| Chapter | Change | Expected | Linked | Result | Proof | Flag |
+| --- | --- | --- | --- | --- | --- | --- |
+<the marked trace rows>
+
+Removed, no proof owed: <each `removed` chapter, or none>
 
 **Before** (<tier>): <the red-run item, or the failing frame> — <link>
 **After** (<tier>): <the passing test or the after frame> — <link>
@@ -45,7 +58,7 @@ Also: <every other item, one link each>
 - Tiers per `pr-body`: `S` a screenshot, `A` a test run, `B` a build or check.
 - Images: `screenshot` items and a `journey`'s shots, at most six — every `failed` one first,
   then the `after` frame of each touched claim. Video, log, and the rest are links.
-- A red run never recorded, a touched chapter with no row, a claim with no frame: write the
+- A red run never recorded, a marked row with no result, a claim with no frame: write the
   line with `missing` and the reason.
 
 ## Return

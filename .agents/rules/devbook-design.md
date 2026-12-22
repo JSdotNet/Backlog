@@ -98,7 +98,6 @@ filename after them. See `devbook-chapter-metadata.md`.
   rationale, a comparison table, and known gaps. It does not add or pin
   dependencies; dependency changes go through the repository's package-update
   workflow, and the version lands in `tech/`.
-- Keep all `design/` content in English.
 
 ## Requirements
 
