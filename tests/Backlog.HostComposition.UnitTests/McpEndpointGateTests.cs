@@ -12,8 +12,8 @@ using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Notifications.Contracts;
-using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Sessions.Adapters.Mcp;
+using Backlog.Modules.Sessions.Contracts;
+using Backlog.Modules.Sessions.Mcp;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Mcp;
 using Backlog.Modules.Work.Plans.Mcp;
@@ -407,7 +407,7 @@ public class McpEndpointGateTests
         var body = await ListToolsAsync(client);
 
         Assert.All(
-            SessionsMcpTools.SessionRequests.ToolNames,
+            SessionsMcpTools.SessionRequestToolNames,
             tool => Assert.Contains($"\"{tool}\"", body, StringComparison.Ordinal));
     }
 
@@ -421,7 +421,7 @@ public class McpEndpointGateTests
         var body = await ListToolsAsync(client);
 
         Assert.All(
-            SessionsMcpTools.SessionRequests.ToolNames,
+            SessionsMcpTools.SessionRequestToolNames,
             tool => Assert.DoesNotContain($"\"{tool}\"", body, StringComparison.Ordinal));
 
         Assert.All(

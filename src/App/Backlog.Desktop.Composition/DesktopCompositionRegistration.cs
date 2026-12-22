@@ -23,7 +23,15 @@ using Backlog.Modules.Work.Extensions;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions;
-using Backlog.Modules.Sessions.Adapters;
+using Backlog.Modules.Sessions.DeliveryRuns;
+using Backlog.Modules.Sessions.Extensions;
+using Backlog.Modules.Sessions.FileSystem;
+using Backlog.Modules.Sessions.GitHub;
+using Backlog.Modules.Sessions.Mcp;
+using Backlog.Modules.Sessions.Storage;
+using Backlog.Modules.Sessions.Subjects;
+using Backlog.Modules.Sessions.Sync;
+using Backlog.Modules.Sessions.Transcripts;
 using Backlog.Modules.Work.SpecManager;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Infrastructure.Sqlite.Mcp;
@@ -33,7 +41,6 @@ using Backlog.Modules.Inbox.Storage;
 using Backlog.Modules.Notifications.Mcp;
 using Backlog.Modules.Notifications.Storage;
 using Backlog.Modules.Notifications.Sync;
-using Backlog.Modules.Sessions.Adapters.Sqlite;
 using Backlog.Modules.Work.Plans.Storage;
 using Backlog.Modules.Work.Storage;
 using Backlog.Modules.Work.Tasks.Storage;
@@ -51,7 +58,6 @@ using Backlog.Modules.Repositories.Extensions;
 using Backlog.Modules.Repositories.Sync;
 using Backlog.Modules.Inbox.Sync;
 using Backlog.Modules.Events.Sync;
-using Backlog.Modules.Sessions.Adapters.Sync;
 using Backlog.Modules.Insights.UI.Extensions;
 using Backlog.Modules.Brain.Abstractions;
 using Backlog.Modules.Brain.UI.Extensions;
@@ -64,7 +70,7 @@ using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.Extensions;
 using Backlog.Modules.Notifications.UI;
 using Backlog.Modules.Repositories.Contracts.Services;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.UI;
 using Backlog.Modules.Sessions.UI.Extensions;
 using Backlog.Modules.Sync.UI;
@@ -87,7 +93,6 @@ using Backlog.Modules.DevPc.Adapters.FileSystem;
 using Backlog.Modules.Devbook.Adapters.FileSystem;
 using Backlog.Modules.Repositories.FileSystem;
 using Backlog.Modules.Insights.Adapters.FileSystem;
-using Backlog.Modules.Sessions.Adapters.FileSystem;
 using Backlog.Modules.Work.FileSystem;
 using Backlog.Modules.Work.GitHub;
 
@@ -254,6 +259,10 @@ public static partial class DesktopCompositionRegistration
         // the device that redeemed this desktop's pairing code, which Refuse
         // revokes.
         services.AddSessionValidationAnswers();
+
+        // Sessions' use cases (local ADR 0085 §6): each MCP tool's handler, in the pipeline, over
+        // the ports the registrations above and below compose.
+        services.AddSessionsModule();
         services.AddNotificationAnswerHandler<PairingAnswers>();
 
         // Events (local ADR 0101): the module's one registration point. Its two stores are

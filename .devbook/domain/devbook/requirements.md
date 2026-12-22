@@ -1053,7 +1053,7 @@ related: [.devbook/domain/devbook/features.md#sync-verdicts-beside-a-chapter]
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DevbookSyncVerdictStoreTests.A_later_run_replaces_the_chapters_it_names_and_leaves_the_rest]
+tests: [integration:dotnet:Backlog.Modules.Sessions.UnitTests.DevbookSyncVerdictStoreTests.A_later_run_replaces_the_chapters_it_names_and_leaves_the_rest]
 ```
 
 The system SHALL show beside a chapter the verdict of the latest sweep that checked it, and keep every other chapter's verdict when a sweep checks only some.

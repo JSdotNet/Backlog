@@ -1,6 +1,6 @@
 using Backlog.Modules.Factory.Adapters.Gates;
 using Backlog.Modules.Factory.Sequencing;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 
 namespace Backlog.Modules.Factory.Adapters.UnitTests.Gates;
 

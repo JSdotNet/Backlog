@@ -8,7 +8,7 @@ using Backlog.Desktop.Mcp;
 using Backlog.Desktop.UI.Mcp;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 using Backlog.Tests;

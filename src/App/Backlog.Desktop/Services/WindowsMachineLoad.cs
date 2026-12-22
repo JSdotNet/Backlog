@@ -1,8 +1,8 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
-using Backlog.Modules.Sessions.Adapters;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions;
+using Backlog.Modules.Sessions.Contracts;
 
 namespace Backlog.Desktop.Services;
 

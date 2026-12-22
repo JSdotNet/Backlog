@@ -1,7 +1,7 @@
 using Backlog.Modules.Insights.Adapters.FileSystem;
 using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Insights.Abstractions.Services;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.Time.Testing;
 

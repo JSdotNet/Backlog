@@ -14,7 +14,7 @@
     project.
 
     The readers that answer the port are not here: they are
-    Backlog.Modules.Sessions.Adapters, composed by the hosts, and this project is a
+    Backlog.Modules.Sessions, composed by the hosts, and this project is a
     screen and nothing else — it opens no file and starts no process.
 
     The screen's own rules ship here too, in wwwroot/sessions.css, served at
@@ -56,7 +56,7 @@
     <!-- The module's published surface only: the IAgentSessionSource port, the DTOs
          it answers with, the grouping, and the feature key. Which host answers the
          port, and whether it reads one machine or a fleet, stays behind that line. -->
-    <ProjectReference Include="..\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

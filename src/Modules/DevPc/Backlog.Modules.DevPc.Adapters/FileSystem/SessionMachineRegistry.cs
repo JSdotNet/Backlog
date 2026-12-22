@@ -1,5 +1,5 @@
 using Backlog.Modules.DevPc.Abstractions;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 
 using JSdotNet.Domain.Rules;

@@ -123,16 +123,18 @@ has shipped and the feature leaves `DEV`.
 
 ## Over MCP
 
-Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2).
+Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). Each tool is one use-case file at the module's root — `ListSessions`, `StartRun`, `CheckIn` — whose nested `Tool` sends its own handler through the pipeline (local ADR 0085 §6); the classes under `Mcp/` keep the names, the payloads and the checks the handlers share.
 
-- `SessionTools`: `list_sessions`.
-- `SurfaceTools`: the delivery surface, `start_run`, `update_stage`, `set_run_context`, `record_prompt`, `get_run`, `list_runs`, `finish_run` and `open_dashboard`.
-- `UsageTools`: `list_run_usage`. [Insights](../insights/context.md#over-mcp) reads run usage; Sessions owns it.
-- `ScheduleTools`: `report_schedule_run` (local ADR 0094 §11).
-- `LoopTools`: `check_in`.
-- `SessionRequestTools`: `claim_session_request`, `mark_session_request`, `list_session_requests`, `claim_delivery`, `mark_delivery` and `list_deliveries`, behind the [`session-requests`](#session-requests) flag (local ADR 0094 §1 and §9).
+- The sessions: `list_sessions`.
+- The delivery surface: `start_run`, `update_stage`, `set_run_context`, `record_prompt`, `get_run`, `list_runs`, `finish_run` and `open_dashboard`.
+- Usage: `list_run_usage`. [Insights](../insights/context.md#over-mcp) reads run usage; Sessions owns it.
+- Schedules: `report_schedule_run` (local ADR 0094 §11).
+- Loops and the digest: `check_in`, `record_digest` and `list_digest`.
+- The request queue: `claim_session_request`, `mark_session_request`, `list_session_requests`, `claim_delivery`, `mark_delivery` and `list_deliveries`, behind the [`session-requests`](#session-requests) flag (local ADR 0094 §1 and §9), as are `set_dispatch_paused` and the limits' `get_agent_limits`, `set_kill_switch` and `resume_repository`.
 
-Every group but `SessionRequestTools` is behind the [`sessions`](#sessions-area) flag. `link_session`, a [Work](../work/context.md#over-mcp) tool, composes the two contexts: it tells this context's request queue that a session picked an entry up.
+Every other tool is behind the [`sessions`](#sessions-area) flag.
+
+No use case is published: only an agent sends them. The other contexts reach Sessions through the ports `Backlog.Modules.Sessions.Contracts` publishes — `IDeliverySurfaceLifecycle`, the `delivery.surface.lifecycle@1` capability Factory and the validation answers write runs through; `IQuestionRelay`, which holds a session's open waits in memory; `ISessionRequestStore`, which Work's queue actions and `link_session` write through; and the session and question read ports Work and Insights read — written exceptions to "no façade" (local ADR 0085 §7). Every command runs in no unit of work, since each port commits its own write. `link_session`, a [Work](../work/context.md#over-mcp) tool, composes the two contexts: it tells this context's request queue that a session picked an entry up.
 
 **Reading an environment.**
 

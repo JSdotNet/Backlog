@@ -17,7 +17,7 @@ using Backlog.Modules.Factory.Sequencing;
 using Backlog.Modules.Factory.Shipping;
 using Backlog.Modules.Factory.Adapters.Notifications;
 using Backlog.Modules.Factory.Adapters.Repositories;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 using Backlog.Modules.Sync.Contracts.Services;
 using Microsoft.Extensions.DependencyInjection;

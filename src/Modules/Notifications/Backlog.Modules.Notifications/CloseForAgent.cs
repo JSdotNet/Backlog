@@ -1,6 +1,6 @@
 using System.ComponentModel;
 using System.Text.Json;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Notifications.Contracts;

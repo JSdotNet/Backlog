@@ -480,81 +480,82 @@ public class ModuleBoundaryTests
     /// draws, and this says so for the same reason that one does.
     ///
     /// <para>The port — <c>IAgentActivityCache</c> — is declared in
-    /// <c>Backlog.Modules.Sessions.Abstractions</c> because it is phrased in terms of
+    /// <c>Backlog.Modules.Sessions.Contracts</c> because it is phrased in terms of
     /// <c>AgentActivityRun</c>, which lives there. The half that decides where bytes
-    /// land on disk is the Sessions adapters' <c>FileSystem/</c> folder, over the
+    /// land on disk is the Sessions module's <c>FileSystem/</c> folder, over the
     /// workspace root <c>Backlog.Infrastructure.FileSystem</c> knows (local ADR 0085
     /// §8). The build already catches the cycle, so
     /// what this stops is the fix somebody reaches for next: moving the port into
-    /// infrastructure, or giving the Sessions module a reference to the file-system
-    /// adapter, to make one call site legal.</para>
+    /// infrastructure, or giving the contracts or the screens a reference to the
+    /// file-system adapter, to make one call site legal.</para>
     /// </summary>
     [Fact]
     public void Backlog_Modules_Sessions_never_reaches_for_the_file_system_adapter()
     {
-        const string abstractions = "Backlog.Modules.Sessions.Abstractions";
+        const string contracts = "Backlog.Modules.Sessions.Contracts";
+        const string module = "Backlog.Modules.Sessions";
 
         var infrastructure = InfrastructureNames();
 
         Assert.NotEmpty(infrastructure);
 
-        // The adapters project answers the module's ports over technology, so it is the
-        // one Sessions project that may reach into src/Infrastructure (local ADR 0085 §8).
+        // The module answers its ports over technology, its adapters folded into it (local ADR
+        // 0085 §8), so it is the one Sessions project that may reach into src/Infrastructure.
         var sessions = Repository.ProjectsUnder("src", "Modules", "Sessions")
-            .Where(project => !project.Name.EndsWith(".Adapters.csproj", StringComparison.OrdinalIgnoreCase))
             .ToDictionary(project => Path.GetFileNameWithoutExtension(project.Name), StringComparer.OrdinalIgnoreCase);
 
-        Assert.Contains("Backlog.Modules.Sessions", sessions.Keys, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains(module, sessions.Keys, StringComparer.OrdinalIgnoreCase);
         Assert.Contains("Backlog.Modules.Sessions.UI", sessions.Keys, StringComparer.OrdinalIgnoreCase);
-        Assert.Contains(abstractions, sessions.Keys, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains(contracts, sessions.Keys, StringComparer.OrdinalIgnoreCase);
 
-        var offenders = sessions.Values
-            .SelectMany(project => Repository.ReferencedProjectNames(project)
+        var offenders = sessions
+            .Where(project => !project.Key.Equals(module, StringComparison.OrdinalIgnoreCase))
+            .SelectMany(project => Repository.ReferencedProjectNames(project.Value)
                 .Where(infrastructure.Contains)
-                .Select(reference => $"{project.Name} -> {reference}"))
+                .Select(reference => $"{project.Value.Name} -> {reference}"))
             .ToList();
 
         Assert.True(
             offenders.Count == 0,
-            "The Sessions module declares the cache port; the file-system adapter implements it, never the "
+            "The Sessions contracts declare the cache port; the module's file-system folder implements it, never the "
             + "other way round: " + string.Join(", ", offenders));
 
-        // And the edge this rule is about still runs the other way: the adapters that
-        // answer the port reach the file system and the port's abstractions. Without
+        // And the edge this rule is about still runs the other way: the module that
+        // answers the port reaches the file system and the port's contracts. Without
         // this the rule would keep passing after somebody inverted the dependency and
         // moved the port, green for exactly the wrong reason.
-        var adapters = Repository.ProjectsUnder("src", "Modules", "Sessions")
-            .Single(project => Path.GetFileNameWithoutExtension(project.Name)
-                == "Backlog.Modules.Sessions.Adapters");
-        var adapterReferences = Repository.ReferencedProjectNames(adapters).ToList();
+        var moduleReferences = Repository.ReferencedProjectNames(sessions[module]).ToList();
 
-        Assert.Contains(abstractions, adapterReferences, StringComparer.OrdinalIgnoreCase);
-        Assert.Contains("Backlog.Infrastructure.FileSystem", adapterReferences, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains(contracts, moduleReferences, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains("Backlog.Infrastructure.FileSystem", moduleReferences, StringComparer.OrdinalIgnoreCase);
+        Assert.True(
+            File.Exists(Path.Combine(sessions[module].DirectoryName!, "FileSystem", "AgentActivityCache.cs")),
+            "The activity cache's file-system half is not in the Sessions module's FileSystem/ folder.");
     }
 
     /// <summary>
-    /// The Sessions module's disk readers are its <c>.Adapters</c> project, its rules
-    /// are its module, and its <c>.UI</c> project is a screen and nothing else.
+    /// The Sessions module holds its rules and its disk readers, and its <c>.UI</c> project is
+    /// a screen and nothing else.
     ///
     /// <para>The rules above let a <c>.UI</c> project take an adapter; none of them asks
     /// whether it <em>is</em> one, and for a while this one was — the transcript
     /// readers and the delivery-run stores sat in
     /// <c>Backlog.Modules.Sessions.UI/Adapters</c>. They moved to
-    /// <c>Backlog.Infrastructure.Sessions</c>, and that project split by local ADR 0085 §8 to §10:
-    /// the rules into <c>Backlog.Modules.Sessions</c>, the transcript formats into
-    /// <c>Backlog.Infrastructure.Claude</c> and <c>Backlog.Infrastructure.Copilot</c>,
-    /// the rest into <c>Backlog.Modules.Sessions.Adapters</c>, composed by the two hosts.
-    /// This pins it: the folder is gone and no file in the screen project opens a file or
-    /// starts a process; the rules sit in the module; the adapter exists beside the
-    /// module, answers its published surface, is composed by both hosts and is in the
-    /// solution and its filter; and <c>Backlog.Infrastructure.Sessions</c> is gone.</para>
+    /// <c>Backlog.Infrastructure.Sessions</c>, which split by local ADR 0085 §8 to §10: the
+    /// rules into <c>Backlog.Modules.Sessions</c>, the transcript formats into
+    /// <c>Backlog.Infrastructure.Claude</c> and <c>Backlog.Infrastructure.Copilot</c>, the
+    /// rest into a <c>Backlog.Modules.Sessions.Adapters</c> project, which has since folded
+    /// into the module (local ADR 0085 §8). This pins it: the folder is gone and no file in
+    /// the screen project opens a file or starts a process; the rules sit at the module's
+    /// root; no adapters project or adapter test project comes back; the module answers its
+    /// published surface, is composed by both hosts and is in the solution and its filter; and
+    /// <c>Backlog.Infrastructure.Sessions</c> is gone.</para>
     /// </summary>
     [Fact]
-    public void Backlog_Modules_Sessions_UI_is_a_screen_and_Backlog_Modules_Sessions_Adapters_is_its_adapter()
+    public void Backlog_Modules_Sessions_UI_is_a_screen_and_Backlog_Modules_Sessions_holds_its_adapters()
     {
         const string module = "Backlog.Modules.Sessions";
-        const string adapter = "Backlog.Modules.Sessions.Adapters";
-        const string adapterTests = "Backlog.Modules.Sessions.Adapters.UnitTests";
+        const string moduleTests = "Backlog.Modules.Sessions.UnitTests";
 
         var screen = new DirectoryInfo(Path.Combine(
             Repository.Root.FullName, "src", "Modules", "Sessions", "Backlog.Modules.Sessions.UI"));
@@ -562,7 +563,7 @@ public class ModuleBoundaryTests
         Assert.True(screen.Exists, $"{screen.FullName} is not where the Sessions screens live any more.");
         Assert.False(
             Directory.Exists(Path.Combine(screen.FullName, "Adapters")),
-            "Backlog.Modules.Sessions.UI/Adapters is back: the readers belong in " + adapter + ".");
+            "Backlog.Modules.Sessions.UI/Adapters is back: the readers belong in " + module + ".");
 
         var diskOrProcess = new System.Text.RegularExpressions.Regex(
             @"\b(File|Directory|FileInfo|DirectoryInfo|FileStream|Process|ProcessStartInfo)\s*[.(]|using\s+System\.Diagnostics\s*;");
@@ -586,39 +587,38 @@ public class ModuleBoundaryTests
             .ToDictionary(project => Path.GetFileNameWithoutExtension(project.Name), StringComparer.OrdinalIgnoreCase);
 
         Assert.True(sessions.ContainsKey(module), $"{module} is not under src/Modules/Sessions.");
-        Assert.True(sessions.ContainsKey(adapter), $"{adapter} is not under src/Modules/Sessions.");
+        Assert.DoesNotContain(sessions.Keys, name => name.EndsWith(".Adapters", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(
+            Repository.ProjectsUnder("tests"),
+            project => Path.GetFileNameWithoutExtension(project.Name) == "Backlog.Modules.Sessions.Adapters.UnitTests");
 
         // Which question to ask, how a question is relayed and when an alert is raised
-        // are the module's rules (local ADR 0085 §10), never an adapter's.
+        // are the module's rules (local ADR 0085 §10), at its root beside its use cases and
+        // never in an adapter folder.
         foreach (var rule in new[] { "ValidationQuestions.cs", "SessionAlertPublisher.cs", "QuestionRelayEscalation.cs", "CapacityReader.cs" })
         {
             Assert.True(
                 File.Exists(Path.Combine(sessions[module].DirectoryName!, rule)),
-                $"{rule} is a Sessions rule, so it belongs in {module}.");
-            Assert.False(
-                File.Exists(Path.Combine(sessions[adapter].DirectoryName!, rule)),
-                $"{rule} is a Sessions rule, so it does not belong in {adapter}.");
+                $"{rule} is a Sessions rule, so it belongs at the root of {module}.");
         }
 
-        var references = Repository.ReferencedProjectNames(sessions[adapter]).ToList();
+        var references = Repository.ReferencedProjectNames(sessions[module]).ToList();
 
-        Assert.Contains(module, references, StringComparer.OrdinalIgnoreCase);
-        Assert.Contains("Backlog.Modules.Sessions.Abstractions", references, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains("Backlog.Modules.Sessions.Contracts", references, StringComparer.OrdinalIgnoreCase);
         Assert.DoesNotContain("Backlog.Modules.Sessions.UI", references, StringComparer.OrdinalIgnoreCase);
-        Assert.DoesNotContain(adapter, Repository.ReferencedProjectNames(sessions[module]), StringComparer.OrdinalIgnoreCase);
 
         foreach (var host in new[] { ("src", "App", "Backlog.Desktop"), ("src", "Harness", "Backlog.Desktop.WebHarness") })
         {
             var project = Repository.ProjectsUnder(host.Item1, host.Item2)
                 .Single(candidate => Path.GetFileNameWithoutExtension(candidate.Name) == host.Item3);
 
-            Assert.Contains(adapter, Repository.ReferencedProjectNames(project), StringComparer.OrdinalIgnoreCase);
+            Assert.Contains(module, Repository.ReferencedProjectNames(project), StringComparer.OrdinalIgnoreCase);
         }
 
         var solution = Repository.SolutionProjects();
         var filter = File.ReadAllText(Path.Combine(Repository.Root.FullName, "Backlog.WithoutAppHeads.slnf"));
 
-        foreach (var name in new[] { module, adapter, adapterTests })
+        foreach (var name in new[] { module, moduleTests })
         {
             Assert.Contains($"\\{name}.csproj\"", solution, StringComparison.Ordinal);
             Assert.Contains($"\\\\{name}.csproj\"", filter, StringComparison.Ordinal);

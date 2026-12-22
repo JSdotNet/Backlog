@@ -30,7 +30,7 @@ public class DevPcAdapterTests
     /// from, and nothing that renders a screen or hosts one.</summary>
     private static readonly string[] AllowedAdapterReferences =
         [
-            Module, Abstractions, "Backlog.Modules.Work.Contracts", "Backlog.Modules.Sessions.Abstractions",
+            Module, Abstractions, "Backlog.Modules.Work.Contracts", "Backlog.Modules.Sessions.Contracts",
             // The workspace settings store the tools view preferences are kept in (local ADR 0085 §8).
             "Backlog.Infrastructure.FileSystem"
         ];

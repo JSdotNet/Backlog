@@ -1,5 +1,5 @@
 using System.Text.Json.Nodes;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 
 namespace Backlog.Modules.Sessions;
 
