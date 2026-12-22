@@ -55,7 +55,6 @@ using Backlog.Modules.Calendar.Extensions;
 using Backlog.Modules.Calendar.UI;
 using Backlog.Modules.Capture.Extensions;
 using Backlog.Modules.Inbox.Extensions;
-using Backlog.Modules.Insights.Adapters;
 using Backlog.Modules.Insights.Extensions;
 using Backlog.Modules.Repositories.Extensions;
 using Backlog.Modules.Repositories.Sync;
@@ -95,7 +94,7 @@ using Microsoft.Extensions.Logging;
 using Backlog.Modules.DevPc.FileSystem;
 using Backlog.Modules.Devbook.FileSystem;
 using Backlog.Modules.Repositories.FileSystem;
-using Backlog.Modules.Insights.Adapters.FileSystem;
+using Backlog.Modules.Insights.FileSystem;
 using Backlog.Modules.Work.FileSystem;
 using Backlog.Modules.Work.GitHub;
 

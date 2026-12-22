@@ -310,6 +310,7 @@ public sealed class InsightsDriftPartTests
     public void The_part_sits_in_the_dashboards_devbook_section()
     {
         using var context = new BunitContext();
+        context.Services.AddInsightsUseCases();
         _ = context.Services.AddUnavailableInsights("backlog");
 
         var pane = context.Render<InsightsPane>();
@@ -462,6 +463,7 @@ public sealed class InsightsDriftPartTests
     private static BunitContext Context(IDriftUnitSource units, IDriftIssueSource issues)
     {
         var context = new BunitContext();
+        context.Services.AddInsightsUseCases();
 
         _ = context.Services.AddUnavailableInsights("backlog");
         context.Services.AddSingleton(units);

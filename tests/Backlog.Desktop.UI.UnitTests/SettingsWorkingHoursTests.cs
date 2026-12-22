@@ -10,7 +10,7 @@ using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.Devbook.FileSystem;
-using Backlog.Modules.Insights.Adapters.FileSystem;
+using Backlog.Modules.Insights.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

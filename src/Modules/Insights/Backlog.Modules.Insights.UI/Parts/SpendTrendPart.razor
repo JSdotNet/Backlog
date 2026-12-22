@@ -18,7 +18,8 @@
     rather than drawing a total in no currency at all.
 *@
 @inherits InsightsPartBase<SpendByDayInsight>
-@inject ICostInsights Costs
+@inject IQueryHandler<GetSpendByDay.Query, InsightResult<SpendByDayInsight>> SendGetSpendByDay
+@inject ICommandHandler<RefreshSpend.Command> SendRefreshSpend
 
 <PartFrame Title="Spend over time"
            Note="@Note"
@@ -138,7 +139,7 @@
     };
 
     protected override Task<InsightResult<SpendByDayInsight>> FetchAsync(CancellationToken cancellationToken) =>
-        Costs.GetByDayAsync(cancellationToken);
+        SendGetSpendByDay.Handle(new GetSpendByDay.Query(), cancellationToken);
 
     /// <summary>
     /// Empty when no day of the month — reported or projected — has any spend in it. A
@@ -150,7 +151,7 @@
     protected override string EmptyMessage =>
         "No spend this month.";
 
-    protected override void InvalidateSource() => Costs.Invalidate();
+    protected override Task InvalidateSourceAsync() => SendRefreshSpend.Handle(new RefreshSpend.Command());
 
     private string Money(decimal amount) =>
         InsightsMoney.Format(amount, Value?.Currency ?? "USD");

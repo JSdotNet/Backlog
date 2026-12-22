@@ -162,6 +162,7 @@ public sealed class InsightsDeltaPartTests
     private static BunitContext Context(Action<IServiceCollection> configure)
     {
         var context = new BunitContext();
+        context.Services.AddInsightsUseCases();
 
         _ = context.Services.AddUnavailableInsights("backlog");
         configure(context.Services);

@@ -9,7 +9,7 @@
     all-clear — the Overview's rule.
 *@
 @inherits InsightsPartBase<NeedsYouInsight>
-@inject IAttentionInsights Attention
+@inject IQueryHandler<GetNeedsYou.Query, NeedsYouInsight> SendGetNeedsYou
 
 <section class="dashboard-brief-carry" aria-labelledby="dashboard-brief-carry-title" data-testid="dashboard-brief-carry">
     <h4 class="dashboard-brief-carry__title" id="dashboard-brief-carry-title">Carrying into next week</h4>
@@ -42,14 +42,12 @@
 
 @code {
     protected override async Task<InsightResult<NeedsYouInsight>> FetchAsync(CancellationToken cancellationToken) =>
-        InsightResult<NeedsYouInsight>.Ready(await Attention.GetNeedsYouAsync(Scope, cancellationToken));
+        InsightResult<NeedsYouInsight>.Ready(await SendGetNeedsYou.Handle(new GetNeedsYou.Query(Scope), cancellationToken));
 
     protected override bool IsEmpty(NeedsYouInsight value) => value.IsEmpty;
 
     protected override string EmptyMessage => NeedsYouInsight.NothingNeedsYou;
 
     // Nothing to drop: every insight it reads keeps its own cache.
-    protected override void InvalidateSource()
-    {
-    }
+    protected override Task InvalidateSourceAsync() => Task.CompletedTask;
 }

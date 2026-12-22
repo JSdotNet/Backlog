@@ -86,6 +86,7 @@ public sealed class InsightsTasksTabTests
     public void With_both_reads_failing_the_row_gives_both_reasons()
     {
         using var context = new BunitContext();
+        context.Services.AddInsightsUseCases();
         _ = context.Services.AddUnavailableInsights("backlog");
         context.Services.AddSingleton<ITaskInsights>(new Failing());
 
@@ -212,6 +213,7 @@ public sealed class InsightsTasksTabTests
     private static BunitContext Context(PlanInsight plan)
     {
         var context = new BunitContext();
+        context.Services.AddInsightsUseCases();
         _ = context.Services.AddUnavailableInsights("backlog");
         context.Services.AddSingleton<ITaskInsights>(new Tasks(plan));
         return context;

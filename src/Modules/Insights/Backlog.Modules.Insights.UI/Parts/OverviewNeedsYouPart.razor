@@ -14,10 +14,10 @@
     the pane is the one that knows its tabs.
 *@
 @inherits InsightsPartBase<NeedsYouInsight>
-@inject IAttentionInsights Attention
-@inject IDriftInsights Drift
-@inject IProductivityInsights Productivity
-@inject ICostInsights Costs
+@inject IQueryHandler<GetNeedsYou.Query, NeedsYouInsight> SendGetNeedsYou
+@inject ICommandHandler<RefreshDrift.Command> SendRefreshDrift
+@inject ICommandHandler<RefreshProductivity.Command> SendRefreshProductivity
+@inject ICommandHandler<RefreshSpend.Command> SendRefreshSpend
 
 <PartFrame Title="Needs you"
            Note="Drift that failed to sync or conflicts, roadmap items behind, providers projected past their budget, and rework above a quarter of what merged. Each item links to the tab that shows it."
@@ -88,7 +88,7 @@
     /// <summary>The derivation always answers, so the result is always ready; an empty
     /// one is the Empty state, which this part draws as its own sentence.</summary>
     protected override async Task<InsightResult<NeedsYouInsight>> FetchAsync(CancellationToken cancellationToken) =>
-        InsightResult<NeedsYouInsight>.Ready(await Attention.GetNeedsYouAsync(Scope, cancellationToken));
+        InsightResult<NeedsYouInsight>.Ready(await SendGetNeedsYou.Handle(new GetNeedsYou.Query(Scope), cancellationToken));
 
     protected override bool IsEmpty(NeedsYouInsight value) => value.IsEmpty;
 
@@ -97,11 +97,11 @@
     /// <summary>Drops every cache the list reads through — drift, productivity and cost;
     /// the roadmap keeps none — so a refresh here re-reads every source it judges, and the
     /// pane's fan-out moves every other part that shows those figures (entry 19).</summary>
-    protected override void InvalidateSource()
+    protected override async Task InvalidateSourceAsync()
     {
-        Drift.Invalidate();
-        Productivity.Invalidate(Scope);
-        Costs.Invalidate();
+        await SendRefreshDrift.Handle(new RefreshDrift.Command());
+        await SendRefreshProductivity.Handle(new RefreshProductivity.Command(Scope));
+        await SendRefreshSpend.Handle(new RefreshSpend.Command());
     }
 
     /// <summary>The sources that could not be read, under the list — so it reads as a

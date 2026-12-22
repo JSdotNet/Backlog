@@ -293,6 +293,8 @@ public sealed class InsightsPaneHeaderTests
         Assert.Contains("white-space: nowrap;", Block(components, ".fold__label {\n    min-width: 0;\n    overflow: hidden;"), StringComparison.Ordinal);
 
         using var context = new BunitContext();
+
+        context.Services.AddInsightsUseCases();
         var fold = context.Render<Backlog.UI.Components.Layout.FoldControl>(parameters => parameters
             .Add(p => p.Label, "More: tokens, pull requests, peaks and machines")
             .Add(p => p.BaseClass, "dashboard-section__more"));
@@ -315,6 +317,7 @@ public sealed class InsightsPaneHeaderTests
     private static BunitContext Context(Action<IServiceCollection>? configure = null)
     {
         var context = new BunitContext();
+        context.Services.AddInsightsUseCases();
         _ = context.Services.AddUnavailableInsights("backlog", "backlog-ide");
         var clock = new FakeTimeProvider(Now);
         clock.SetLocalTimeZone(TimeZoneInfo.Utc);

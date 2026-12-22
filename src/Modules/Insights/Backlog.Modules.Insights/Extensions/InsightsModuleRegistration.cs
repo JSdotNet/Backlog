@@ -6,7 +6,8 @@ namespace Backlog.Modules.Insights.Extensions;
 
 /// <summary>
 /// The module's composition root. A host calls this once and gets both halves of
-/// the Insights view; it never registers a derivation itself.
+/// the Insights view - the derivations and the use cases the parts send over them; it
+/// never registers a derivation itself.
 /// </summary>
 /// <remarks>
 /// The ports are left to the host (<c>AddInsightsAdapters()</c>, <c>AddInsightsUi()</c>, or a
@@ -29,7 +30,8 @@ public static class InsightsModuleRegistration
 
         services.TryAddTimeProvider();
 
-        return services;
+        // The reads and refreshes the parts send, each a handler over the derivations above.
+        return services.AddInsightsUseCases();
     }
 
     private static void TryAddTimeProvider(this IServiceCollection services)

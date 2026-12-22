@@ -12,7 +12,7 @@ namespace Backlog.Modules.Work.UnitTests;
 
 /// <summary>
 /// The shape of a use case (local ADR 0085 §6), in each of Work's three areas — Tasks, Plans and
-/// Goals — and in the Inbox, Sync, Repositories, Capture, Calendar, Events, Notifications, Sessions, Brain, Devbook and DevPc, each one area in its module's own namespace: one <c>public static class</c>
+/// Goals — and in the Inbox, Sync, Repositories, Capture, Calendar, Events, Notifications, Sessions, Brain, Devbook, DevPc and Insights, each one area in its module's own namespace: one <c>public static class</c>
 /// in its area holding its request, its answer, at most
 /// one handler and, when an agent reaches it, the MCP <c>Tool</c> that only maps its arguments to
 /// the request — so a tool calls exactly one handler — and an aggregate behaviour that takes its
@@ -71,6 +71,10 @@ public sealed class UseCaseFileTests
     private static Assembly DevPcModule => typeof(Backlog.Modules.DevPc.ListDevToolsHandler).Assembly;
 
     private static Assembly DevPcContracts => typeof(Backlog.Modules.DevPc.Contracts.ListDevTools).Assembly;
+
+    private static Assembly InsightsModule => typeof(Backlog.Modules.Insights.GetNeedsYouHandler).Assembly;
+
+    private static Assembly InsightsContracts => typeof(Backlog.Modules.Insights.Contracts.GetNeedsYou).Assembly;
 
     /// <summary>One area of a module that follows the shape — Work's Tasks, Plans and Goals, and the
     /// Inbox and Sync, each one area in its module's own namespace — and the least of each kind the rules must find
@@ -131,6 +135,11 @@ public sealed class UseCaseFileTests
         // each handled over IDevToolService; it has no MCP tool.
         ["DevPc"] = new("DevPc", DevPcModule, DevPcContracts, "Backlog.Modules.DevPc", "Backlog.Modules.DevPc.Contracts",
             Tools: 0, CommandHandlers: 12, QueryHandlers: 2),
+        // Insights: one area. Every read and refresh the surface's parts send is published in its
+        // Contracts, each handled over the derivation that computes it; it has no MCP tool. Its four
+        // refreshes answer nothing, so no command handler with a result is counted.
+        ["Insights"] = new("Insights", InsightsModule, InsightsContracts, "Backlog.Modules.Insights", "Backlog.Modules.Insights.Contracts",
+            Tools: 0, CommandHandlers: 0, QueryHandlers: 14),
     };
 
     /// <summary>
@@ -653,6 +662,32 @@ public sealed class UseCaseFileTests
         [typeof(Backlog.Modules.DevPc.ReadDevToolLastRunHandler)] = DevPcReadsItsPort,
     };
 
+    private const string InsightsDerivesWhatItAnswers =
+        "Reads the Insights derivation that computes the figure - over GitHub, the AI providers' spend and the other contexts' published surfaces - and answers what it derived; Insights owns no data, so there is no table to project and no I...Reads port.";
+
+    /// <summary>
+    /// The Insights query handlers, which read the module's derivations rather than an <c>I…Reads</c>
+    /// port (local ADR 0085 §13): every figure is computed from what a provider or another context
+    /// already holds, and no table of the module's holds it.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<Type, string> InsightsQueriesWithoutAReadPort = new Dictionary<Type, string>
+    {
+        [typeof(Backlog.Modules.Insights.GetProductivityHeadlineHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetProductivityScoreHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetReworkHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetAssistantSessionsHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetTaskThroughputHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetPlanOutlookHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetHoursWorkedHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetDriftHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetSpendThisMonthHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetSpendByModelHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetSpendProjectionHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetSpendByDayHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetSpendByWeekHandler)] = InsightsDerivesWhatItAnswers,
+        [typeof(Backlog.Modules.Insights.GetNeedsYouHandler)] = InsightsDerivesWhatItAnswers,
+    };
+
     private const string DevbookReadsItsFilesAndStores =
         "Reads the devbook folders, the chapter files and the Devbook's own JSON stores the panes read - remarks, subject states, the direction map - and projects them into the tool's payload; the Devbook builds no aggregate to load and keeps no I...Reads port.";
 
@@ -776,7 +811,7 @@ public sealed class UseCaseFileTests
 
             if (!SyncQueriesWithoutAReadPort.ContainsKey(handler) && !SessionsQueriesWithoutAReadPort.ContainsKey(handler)
                 && !BrainQueriesWithoutAReadPort.ContainsKey(handler) && !DevbookQueriesWithoutAReadPort.ContainsKey(handler)
-                && !DevPcQueriesWithoutAReadPort.ContainsKey(handler)
+                && !DevPcQueriesWithoutAReadPort.ContainsKey(handler) && !InsightsQueriesWithoutAReadPort.ContainsKey(handler)
                 && !parameters.Any(parameter => IsReadPortOf(area, parameter)))
                 offenders.Add($"{handler.FullName} does not read through a read port of {name} (an I…Reads in {area.Namespace})");
         }

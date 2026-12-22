@@ -1,22 +1,28 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Dashboard module — the Dashboard bounded context. It derives, and it owns
-    nothing else:
-      Services/    the derivations — scoring, week bucketing, churn rates,
+    Insights module - the Insights bounded context (local ADR 0085). It derives, and it owns
+    nothing else. Its use cases sit at the module root, one file each (local ADR 0085 §6): each
+    read a part of the surface sends is a query, and each refresh a command that drops a cache,
+    handled over the derivations:
+      Services/    the derivations - scoring, week bucketing, churn rates,
                    month-to-date aggregation, and the session cache in front of
                    the providers
-      Extensions/  AddInsightsModule() composition root for hosts
+      Extensions/  AddInsightsModule(), AddInsightsAdapters() and the use-case
+                   registration the composition roots call
+    There is no aggregate here and no repository, because there is nothing to store: every
+    figure is computed from what another system already holds, so there is no Domain/ folder.
 
-    There is no aggregate here and no repository, because there is nothing to
-    store. Every figure on this dashboard is computed from what another system
-    already holds, which is why this project is services over ports rather than a
-    domain model over a repository.
-
-    Ports live in the Abstractions project, so adapters need the contract and not
-    this. This project may reference the shared kernel and its own Abstractions,
-    and nothing else — least of all src/Infrastructure, which is where the
-    provider clients the adapters wrap actually live.
+    Its adapters folded in from Backlog.Modules.Insights.Adapters (local ADR 0085 §8), each in a
+    folder named for its technology, answering a port in Backlog.Modules.Insights.Contracts:
+      GitHub/        the repository directory, activity and its baseline,
+                     Copilot spend, devbook drift issues
+      Claude/        Claude spend
+      FileSystem/    the workspace's own readers and joins - sessions, activity and sync
+                     verdicts over Sessions' and Devbook's published surfaces, finished tasks
+                     and plan progress over Work's - and this device's insight settings:
+                     spend budgets and the weekly usage resets
+    The provider projects keep only their clients and see no module.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Insights</RootNamespace>
@@ -29,8 +35,17 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <ProjectReference Include="..\Backlog.Modules.Insights.Contracts\Backlog.Modules.Insights.Contracts.csproj" />
+    <!-- The provider clients GitHub/ and Claude/ wrap. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Claude\Backlog.Infrastructure.Claude.csproj" />
+    <!-- The joins under FileSystem/: sessions, activity and sync verdicts over Sessions' and Devbook's published surfaces, finished tasks and plan progress over Work's. -->
+    <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
+    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Contracts\Backlog.Modules.Devbook.Contracts.csproj" />
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
+    <!-- The file-store primitives and the workspace settings store its workspace stores
+         write with (local ADR 0085 §8). -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
   </ItemGroup>
-
 
   <ItemGroup>
     <InternalsVisibleTo Include="Backlog.Modules.Insights.UnitTests" />

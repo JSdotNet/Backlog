@@ -243,6 +243,7 @@ public sealed class InsightsProductivityTabTests
     private static BunitContext Context(int? reviewed = null, InsightResult<ReworkInsight>? rework = null)
     {
         var context = new BunitContext();
+        context.Services.AddInsightsUseCases();
         _ = context.Services.AddUnavailableInsights("backlog");
         context.Services.AddSingleton<IProductivityInsights>(new Productivity(reviewed, rework));
         return context;

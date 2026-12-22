@@ -36,7 +36,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.Inbox.FileSystem;
-using Backlog.Modules.Insights.Adapters.FileSystem;
+using Backlog.Modules.Insights.FileSystem;
 using Backlog.Modules.Work.FileSystem;
 using Backlog.Modules.Sessions.FileSystem;
 

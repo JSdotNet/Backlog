@@ -47,6 +47,7 @@ internal static class ShellSurfaceTestServices
         services.AddSessionsSurface();
         services.AddPullRequestsSurface();
         services.AddInsightsSurface();
+        services.AddInsightsUseCases();
         services.AddNotificationsSurface();
         services.AddToolsSurface();
         // The use cases the tools pane sends (AddDevPcModule registers them in the composition).

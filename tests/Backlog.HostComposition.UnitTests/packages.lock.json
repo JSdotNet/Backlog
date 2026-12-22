@@ -732,7 +732,6 @@
           "Backlog.Modules.Factory.UI": "[1.0.0, )",
           "Backlog.Modules.Inbox": "[1.0.0, )",
           "Backlog.Modules.Insights": "[1.0.0, )",
-          "Backlog.Modules.Insights.Adapters": "[1.0.0, )",
           "Backlog.Modules.Notifications": "[1.0.0, )",
           "Backlog.Modules.Repositories": "[1.0.0, )",
           "Backlog.Modules.Sessions": "[1.0.0, )",
@@ -1186,15 +1185,6 @@
       "backlog.modules.insights": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Modules.Insights.Contracts": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )"
-        }
-      },
-      "backlog.modules.insights.adapters": {
-        "type": "Project",
-        "dependencies": {
           "Backlog.Infrastructure.Claude": "[1.0.0, )",
           "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
           "Backlog.Infrastructure.GitHub": "[1.0.0, )",
@@ -1202,6 +1192,7 @@
           "Backlog.Modules.Insights.Contracts": "[1.0.0, )",
           "Backlog.Modules.Sessions.Contracts": "[1.0.0, )",
           "Backlog.Modules.Work.Contracts": "[1.0.0, )",
+          "Backlog.SharedKernel": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )"
         }

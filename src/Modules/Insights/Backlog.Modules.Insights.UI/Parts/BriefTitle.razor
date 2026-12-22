@@ -9,9 +9,9 @@
     is "Weekly brief" — a heading is never a loading state.
 *@
 
-@inject IProductivityInsights Productivity
-@inject ITaskInsights Tasks
-@inject ICostInsights Costs
+@inject IQueryHandler<GetProductivityHeadline.Query, InsightResult<ProductivityHeadline>> SendGetProductivityHeadline
+@inject IQueryHandler<GetTaskThroughput.Query, InsightResult<TaskThroughputInsight>> SendGetTaskThroughput
+@inject IQueryHandler<GetSpendProjection.Query, InsightResult<SpendProjectionInsight>> SendGetSpendProjection
 
 @(_title ?? "Weekly brief")
 
@@ -48,7 +48,7 @@
 
     private async Task<string?> ReadAsync(InsightsScope scope, BriefWeek week)
     {
-        var headline = await Productivity.GetHeadlineAsync(scope);
+        var headline = await SendGetProductivityHeadline.Handle(new GetProductivityHeadline.Query(scope));
         if (!headline.HasValue) return null;
 
         var series = headline.Value!.PullRequestsPerWeek;
@@ -59,7 +59,7 @@
         // judged among. The running week is not one of them — it is not over.
         var quarter = series.Take(index + 1).Select(point => point.Value).ToList();
 
-        var throughput = await Tasks.GetThroughputAsync(scope);
+        var throughput = await SendGetTaskThroughput.Handle(new GetTaskThroughput.Query(scope));
         var points = throughput.HasValue ? week.Read(throughput.Value!.EffortPerWeek)?.Value : null;
 
         // ", at a cost" is about this month's projection, so only the current week says
@@ -67,7 +67,7 @@
         var atACost = false;
         if (week.WeeksBack == 0)
         {
-            var projection = await Costs.GetProjectionAsync();
+            var projection = await SendGetSpendProjection.Handle(new GetSpendProjection.Query());
             atACost = projection.HasValue && projection.Value!.Providers.Any(provider => provider.IsProjectedPastBudget);
         }
 

@@ -206,6 +206,7 @@ public sealed class InsightsHoursWorkedPartTests
     public void The_pane_shows_the_part_in_the_sessions_section()
     {
         using var context = new BunitContext();
+        context.Services.AddInsightsUseCases();
         _ = context.Services.AddUnavailableInsights("backlog");
 
         var pane = context.Render<InsightsPane>();
@@ -221,6 +222,7 @@ public sealed class InsightsHoursWorkedPartTests
     private static BunitContext Context(IHoursWorkedSource source)
     {
         var context = new BunitContext();
+        context.Services.AddInsightsUseCases();
 
         var time = new FakeTimeProvider(Now);
         time.SetLocalTimeZone(Amsterdam);

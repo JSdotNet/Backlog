@@ -200,6 +200,7 @@ public sealed class InsightsCostPartsTests
     private static BunitContext Context(ScriptedCosts costs)
     {
         var context = new BunitContext();
+        context.Services.AddInsightsUseCases();
         _ = context.Services.AddUnavailableInsights("backlog");
         context.Services.AddSingleton<ICostInsights>(costs);
         return context;

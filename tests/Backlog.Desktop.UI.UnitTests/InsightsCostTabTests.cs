@@ -83,6 +83,7 @@ public sealed class InsightsCostTabTests
     private static BunitContext Context(ICostInsights costs)
     {
         var context = new BunitContext();
+        context.Services.AddInsightsUseCases();
         _ = context.Services.AddUnavailableInsights("backlog");
         context.Services.AddSingleton(costs);
         return context;

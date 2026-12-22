@@ -297,7 +297,7 @@ public class WebHarnessHostTests
         AssertSingleton<Backlog.Modules.Insights.Contracts.Services.IClaudeSpendSource>(harness.Services);
         AssertSingleton<Backlog.Modules.Insights.Contracts.Services.ICopilotSpendSource>(harness.Services);
         AssertSingleton<Backlog.Modules.Insights.Contracts.Services.IHoursWorkedSource>(harness.Services);
-        Assert.IsType<Backlog.Modules.Insights.Adapters.FileSystem.AgentActivityHoursWorkedSource>(
+        Assert.IsType<Backlog.Modules.Insights.FileSystem.AgentActivityHoursWorkedSource>(
             harness.Services.GetRequiredService<Backlog.Modules.Insights.Contracts.Services.IHoursWorkedSource>());
         AssertSingleton<Backlog.Modules.Insights.Contracts.Services.IDriftIssueSource>(harness.Services);
         AssertSingleton<Backlog.Modules.Insights.Contracts.Services.IDriftUnitSource>(harness.Services);

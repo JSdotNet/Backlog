@@ -18,7 +18,8 @@
     holding space for a line that may never arrive.
 *@
 @inherits InsightsPartBase<ProductivityHeadline>
-@inject IProductivityInsights Insights
+@inject IQueryHandler<GetProductivityHeadline.Query, InsightResult<ProductivityHeadline>> SendGetProductivityHeadline
+@inject ICommandHandler<RefreshProductivity.Command> SendRefreshProductivity
 
 <PartFrame Title="Throughput"
            Note="@Note"
@@ -112,7 +113,7 @@
         : $"Median, across {Value!.PullRequestsWithCommitCount} pull requests whose detail was read";
 
     protected override Task<InsightResult<ProductivityHeadline>> FetchAsync(CancellationToken cancellationToken) =>
-        Insights.GetHeadlineAsync(Scope, cancellationToken);
+        SendGetProductivityHeadline.Handle(new GetProductivityHeadline.Query(Scope), cancellationToken);
 
     /// <summary>
     /// Empty when nothing merged and nothing closed. Not "when every figure is
@@ -125,7 +126,7 @@
     protected override string EmptyMessage =>
         "Nothing merged and nothing closed in this window.";
 
-    protected override void InvalidateSource() => Insights.Invalidate(Scope);
+    protected override Task InvalidateSourceAsync() => SendRefreshProductivity.Handle(new RefreshProductivity.Command(Scope));
 
     /// <summary>The window's weeks, from the one series that keeps every week. The two
     /// medians leave out a week with no reading, and are drawn against these so a gap

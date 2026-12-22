@@ -35,7 +35,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 
 using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.Inbox.FileSystem;
-using Backlog.Modules.Insights.Adapters.FileSystem;
+using Backlog.Modules.Insights.FileSystem;
 using Backlog.Modules.Work.FileSystem;
 using Backlog.SharedKernel.Devbook;
 

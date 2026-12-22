@@ -172,6 +172,7 @@ public class InsightsWeeklyBriefTests
     private static BunitContext Context(bool ready = false)
     {
         var context = new BunitContext();
+        context.Services.AddInsightsUseCases();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
 
         _ = context.Services.AddUnavailableInsights("backlog");

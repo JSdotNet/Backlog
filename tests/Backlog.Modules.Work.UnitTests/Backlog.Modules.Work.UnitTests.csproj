@@ -41,6 +41,8 @@
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook\Backlog.Modules.Devbook.csproj" />
     <!-- Dev PC Management's module, which UseCaseFileTests holds to the use-case shape as one more area. -->
     <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc\Backlog.Modules.DevPc.csproj" />
+    <!-- Insights' module, which UseCaseFileTests holds to the use-case shape as one more area. -->
+    <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights\Backlog.Modules.Insights.csproj" />
     <!-- Sync's service module, which UseCaseFileTests holds to the use-case shape as one more area. -->
     <ProjectReference Include="..\..\src\Modules\Sync\Backlog.Modules.Sync\Backlog.Modules.Sync.csproj" />
     <!-- Capture's module, which UseCaseFileTests holds to the use-case shape as one more area, as it

@@ -74,6 +74,7 @@ public sealed class InsightsSessionsTabTests
     public void The_grid_title_names_the_week_on_the_clock_it_was_cut_on()
     {
         using var context = new BunitContext();
+        context.Services.AddInsightsUseCases();
         _ = context.Services.AddUnavailableInsights("backlog");
         context.Services.AddSingleton<ISessionInsights>(new Sessions(Insight() with { Grids = [Grid(TimeSpan.FromHours(2))] }));
 
@@ -220,6 +221,7 @@ public sealed class InsightsSessionsTabTests
     private static IRenderedComponent<SessionsPart> RenderOn(ListedResets resets, out BunitContext context, out ResetCutSessions insights)
     {
         context = new BunitContext();
+        context.Services.AddInsightsUseCases();
         _ = context.Services.AddUnavailableInsights("backlog");
         insights = new ResetCutSessions(Insight(), resets);
         context.Services.AddSingleton<IUsageResetSettings>(resets);
@@ -231,6 +233,7 @@ public sealed class InsightsSessionsTabTests
     private static IRenderedComponent<SessionsPart> Render(out BunitContext context, Action? opened = null)
     {
         context = new BunitContext();
+        context.Services.AddInsightsUseCases();
         _ = context.Services.AddUnavailableInsights("backlog");
         context.Services.AddSingleton<ISessionInsights>(new Sessions(Insight()));
 

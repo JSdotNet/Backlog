@@ -212,6 +212,7 @@ public sealed class InsightsOverviewBoardTests
     private static BunitContext Context(Action<IServiceCollection>? configure = null)
     {
         var context = new BunitContext();
+        context.Services.AddInsightsUseCases();
         _ = context.Services.AddUnavailableInsights("backlog");
         configure?.Invoke(context.Services);
         return context;

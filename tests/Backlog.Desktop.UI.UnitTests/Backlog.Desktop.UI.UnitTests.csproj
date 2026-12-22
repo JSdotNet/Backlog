@@ -78,6 +78,7 @@
     <!-- The Dashboard does have one, so its feature key comes from there and its
          pane from the .UI project beside it. -->
     <Using Include="Backlog.Modules.Insights.Contracts" />
+    <Using Include="Backlog.Modules.Insights.Extensions" />
     <!-- The app-wide ports and feature keys: the feature port, and the
          folder-editor port every knowledge screen's "Open in VS Code" goes
          through. Both are shared kernel because more than one context asks and

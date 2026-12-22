@@ -80,6 +80,7 @@ public sealed class InsightsBriefFiguresTests
     private static BunitContext Context()
     {
         var context = new BunitContext();
+        context.Services.AddInsightsUseCases();
         _ = context.Services.AddUnavailableInsights("backlog");
         context.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(Now));
         context.Services.AddSingleton<IProductivityInsights>(new Productivity());
