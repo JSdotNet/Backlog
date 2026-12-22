@@ -45,7 +45,7 @@ internal sealed class GhStub : IDisposable
     public string Executable => _temp.Combine(ScriptName);
 
     /// <summary>A transport that talks to this stub instead of to <c>gh</c>.</summary>
-    public GhCliTransport Transport() => new(Executable);
+    public GhCliTransport Transport(TimeProvider? time = null) => new(Executable, time);
 
     /// <summary>A credential source that talks to this stub instead of to
     /// <c>gh</c>. The same seam for the same reason: the executable is all there
@@ -138,6 +138,13 @@ internal sealed class GhStub : IDisposable
     public GhStub Hangs()
     {
         Set("hang.txt", "hang");
+        return this;
+    }
+
+    /// <summary>Lets the calls after a hanging one answer again.</summary>
+    public GhStub StopsHanging()
+    {
+        Set("hang.txt", null);
         return this;
     }
 
