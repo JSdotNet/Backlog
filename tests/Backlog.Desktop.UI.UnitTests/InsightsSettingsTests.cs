@@ -1,7 +1,7 @@
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Insights.Abstractions.Insights;
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Insights.Contracts.Insights;
+using Backlog.Modules.Insights.Contracts.Services;
 using Backlog.Modules.Insights.UI;
 using Backlog.Modules.Insights.UI.Extensions;
 using Backlog.Modules.Inbox.Contracts.Services;

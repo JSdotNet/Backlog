@@ -262,7 +262,7 @@
           "Microsoft.Data.Sqlite": "[11.0.0, )"
         }
       },
-      "backlog.modules.insights.abstractions": {
+      "backlog.modules.insights.contracts": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",

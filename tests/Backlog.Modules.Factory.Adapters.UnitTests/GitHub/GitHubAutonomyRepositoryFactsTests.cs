@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Adapters.GitHub;
 
 namespace Backlog.Modules.Factory.Adapters.UnitTests.GitHub;

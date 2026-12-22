@@ -9,7 +9,7 @@ namespace Backlog.ArchitectureTests;
 /// <para>They used to sit in <c>Backlog.Desktop.UI.UnitTests</c>, which also holds
 /// the shell, the other module screens and their composition, so a change to the
 /// tools pane rebuilt and reran the whole of that suite. The files that test only
-/// <c>Backlog.Modules.DevPc.Abstractions</c> and <c>Backlog.Modules.DevPc.UI</c>
+/// <c>Backlog.Modules.DevPc.Contracts</c> and <c>Backlog.Modules.DevPc.UI</c>
 /// (with the adapter in <c>Backlog.Modules.DevPc.Adapters</c> behind the pane) live in
 /// a test project of their own now. The adapter's own tests are
 /// <c>Backlog.Modules.DevPc.Adapters.UnitTests</c> (<see cref="DevPcAdapterTests"/>),
@@ -124,7 +124,7 @@ public class DevPcModuleTestPlacementTests
         }
 
         var referenced = Repository.ReferencedProjectNames(project);
-        foreach (var covered in new[] { "Backlog.Modules.DevPc.Abstractions", "Backlog.Modules.DevPc.UI", "Backlog.Modules.DevPc.Adapters" })
+        foreach (var covered in new[] { "Backlog.Modules.DevPc.Contracts", "Backlog.Modules.DevPc.UI", "Backlog.Modules.DevPc.Adapters" })
         {
             Assert.Contains(covered, referenced, StringComparer.OrdinalIgnoreCase);
         }
@@ -136,7 +136,7 @@ public class DevPcModuleTestPlacementTests
     }
 
     [Theory]
-    [InlineData("Backlog.Modules.DevPc.Abstractions")]
+    [InlineData("Backlog.Modules.DevPc.Contracts")]
     [InlineData("Backlog.Modules.DevPc.UI")]
     public void The_dev_pc_project_grants_its_internals_to_the_module_tests(string name)
     {

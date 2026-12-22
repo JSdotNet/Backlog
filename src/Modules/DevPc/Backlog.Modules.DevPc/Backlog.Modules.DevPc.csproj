@@ -28,7 +28,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
-    <ProjectReference Include="..\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

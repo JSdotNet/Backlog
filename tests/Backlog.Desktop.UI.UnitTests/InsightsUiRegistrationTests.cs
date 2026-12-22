@@ -1,5 +1,5 @@
-using Backlog.Modules.Insights.Abstractions.Insights;
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Insights.Contracts.Insights;
+using Backlog.Modules.Insights.Contracts.Services;
 using Backlog.Modules.Insights.UI;
 using Backlog.Modules.Insights.UI.Extensions;
 using Backlog.SharedKernel;
@@ -25,7 +25,7 @@ public sealed class InsightsUiRegistrationTests
 
         // Dev PCs owns the Machine (local ADR 0085 §3): the filter reads its registry,
         // which infrastructure registers, so the pane registers nothing for it.
-        Assert.DoesNotContain(services, d => d.ServiceType == typeof(Backlog.Modules.DevPc.Abstractions.IMachineRegistry));
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(Backlog.Modules.DevPc.Contracts.IMachineRegistry));
 
         Assert.Equal(typeof(SettingsSection), Assert.Single(services).ServiceType);
     }

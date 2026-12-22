@@ -2,7 +2,7 @@
 
   <!--
     The Insights module's outbound adapters (local ADR 0085 §8): each answers a
-    port in Backlog.Modules.Insights.Abstractions from one provider's client,
+    port in Backlog.Modules.Insights.Contracts from one provider's client,
     in a folder named for that technology:
       GitHub/        the repository directory, activity and its baseline,
                      Copilot spend, devbook drift issues
@@ -17,7 +17,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Backlog.Modules.Insights.Abstractions\Backlog.Modules.Insights.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Insights.Contracts\Backlog.Modules.Insights.Contracts.csproj" />
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Claude\Backlog.Infrastructure.Claude.csproj" />
     <!-- The joins under FileSystem/: sessions, activity and sync verdicts over Sessions' and Devbook's published surfaces, finished tasks and plan progress over Work's. -->

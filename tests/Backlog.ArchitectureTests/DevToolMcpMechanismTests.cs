@@ -10,7 +10,7 @@ namespace Backlog.ArchitectureTests;
 /// rules are about how the service's own members are written, which no call
 /// through its public surface can observe. The file used to live in the MAUI head
 /// and now lives in <c>Backlog.Modules.DevPc.Adapters</c>. The decisions
-/// themselves were pushed into <c>Backlog.Modules.DevPc.Abstractions</c> so that
+/// themselves were pushed into <c>Backlog.Modules.DevPc.Contracts</c> so that
 /// one set of unit tests covers both services — what is left here is that this
 /// service actually goes through them.</para>
 ///

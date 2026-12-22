@@ -22,7 +22,7 @@ public class DevPcAdapterTests
     private const string Module = "Backlog.Modules.DevPc";
     private const string Adapter = "Backlog.Modules.DevPc.Adapters";
     private const string AdapterTests = "Backlog.Modules.DevPc.Adapters.UnitTests";
-    private const string Abstractions = "Backlog.Modules.DevPc.Abstractions";
+    private const string Abstractions = "Backlog.Modules.DevPc.Contracts";
     private const string FormerAdapter = "Backlog.Infrastructure.DevPc";
 
     /// <summary>The only projects the adapter may see: the rules it applies, the

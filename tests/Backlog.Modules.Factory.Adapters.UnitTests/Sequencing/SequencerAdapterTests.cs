@@ -83,10 +83,10 @@ public sealed class SequencerAdapterTests : IDisposable
         File.WriteAllText(path, file.ToJsonString());
 
         var read = new SequencerRunStore(() => _temp.Path).Find("run-numbered")!;
-        var record = Backlog.Modules.Factory.Abstractions.AutonomyRecord.Default("example") with
+        var record = Backlog.Modules.Factory.Contracts.AutonomyRecord.Default("example") with
         {
             AutoMerge = true,
-            Limits = new Backlog.Modules.Factory.Abstractions.AutonomyLimits(MergesPerDay: 9),
+            Limits = new Backlog.Modules.Factory.Contracts.AutonomyLimits(MergesPerDay: 9),
         };
 
         Assert.Equal("v7", read.Version);

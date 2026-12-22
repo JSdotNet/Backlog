@@ -1,4 +1,4 @@
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Adapters.Repositories;
 using Backlog.Modules.Repositories.Contracts;
 using Backlog.Modules.Repositories.Contracts.DataTransferObjects;

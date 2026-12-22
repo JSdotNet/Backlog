@@ -1,5 +1,5 @@
-using Backlog.Modules.Insights.Abstractions.Insights;
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Insights.Contracts.Insights;
+using Backlog.Modules.Insights.Contracts.Services;
 using Backlog.Modules.Devbook.Contracts;
 
 namespace Backlog.Modules.Insights.Adapters.FileSystem;

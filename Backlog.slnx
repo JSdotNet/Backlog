@@ -52,7 +52,7 @@
     <Project Path="src/Modules/Capture/Backlog.Modules.Capture/Backlog.Modules.Capture.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Insights/">
-    <Project Path="src/Modules/Insights/Backlog.Modules.Insights.Abstractions/Backlog.Modules.Insights.Abstractions.csproj" />
+    <Project Path="src/Modules/Insights/Backlog.Modules.Insights.Contracts/Backlog.Modules.Insights.Contracts.csproj" />
     <Project Path="src/Modules/Insights/Backlog.Modules.Insights.Adapters/Backlog.Modules.Insights.Adapters.csproj" />
     <Project Path="src/Modules/Insights/Backlog.Modules.Insights.UI/Backlog.Modules.Insights.UI.csproj" />
     <Project Path="src/Modules/Insights/Backlog.Modules.Insights/Backlog.Modules.Insights.csproj" />
@@ -64,7 +64,7 @@
   </Folder>
   <Folder Name="/src/Modules/DevPc/">
     <Project Path="src/Modules/DevPc/Backlog.Modules.DevPc/Backlog.Modules.DevPc.csproj" />
-    <Project Path="src/Modules/DevPc/Backlog.Modules.DevPc.Abstractions/Backlog.Modules.DevPc.Abstractions.csproj" />
+    <Project Path="src/Modules/DevPc/Backlog.Modules.DevPc.Contracts/Backlog.Modules.DevPc.Contracts.csproj" />
     <Project Path="src/Modules/DevPc/Backlog.Modules.DevPc.Adapters/Backlog.Modules.DevPc.Adapters.csproj" />
     <Project Path="src/Modules/DevPc/Backlog.Modules.DevPc.UI/Backlog.Modules.DevPc.UI.csproj" />
   </Folder>
@@ -74,7 +74,7 @@
     <Project Path="src/Modules/Events/Backlog.Modules.Events/Backlog.Modules.Events.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Factory/">
-    <Project Path="src/Modules/Factory/Backlog.Modules.Factory.Abstractions/Backlog.Modules.Factory.Abstractions.csproj" />
+    <Project Path="src/Modules/Factory/Backlog.Modules.Factory.Contracts/Backlog.Modules.Factory.Contracts.csproj" />
     <Project Path="src/Modules/Factory/Backlog.Modules.Factory.Adapters/Backlog.Modules.Factory.Adapters.csproj" />
     <Project Path="src/Modules/Factory/Backlog.Modules.Factory/Backlog.Modules.Factory.csproj" />
     <Project Path="src/Modules/Factory/Backlog.Modules.Factory.UI/Backlog.Modules.Factory.UI.csproj" />

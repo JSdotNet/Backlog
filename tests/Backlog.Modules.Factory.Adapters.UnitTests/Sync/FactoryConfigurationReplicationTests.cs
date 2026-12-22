@@ -1,4 +1,4 @@
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Adapters.FileSystem;
 using Backlog.Modules.Factory.Adapters.Sync;
 using Backlog.Modules.Factory.Checking;

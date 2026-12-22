@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Insights.Abstractions.Insights;
+using Backlog.Modules.Insights.Contracts.Insights;
 using Backlog.Modules.Insights.Adapters.FileSystem;
 
 namespace Backlog.Modules.Insights.Adapters.UnitTests.FileSystem;

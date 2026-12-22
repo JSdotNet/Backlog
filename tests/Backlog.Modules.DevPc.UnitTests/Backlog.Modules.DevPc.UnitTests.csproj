@@ -11,7 +11,7 @@
     <!-- Dev PC Management publishes the tool port, the DTOs behind it and the
          .tools catalog format under its abstractions' namespace, which almost
          every file here speaks. -->
-    <Using Include="Backlog.Modules.DevPc.Abstractions" />
+    <Using Include="Backlog.Modules.DevPc.Contracts" />
     <!-- And the module's and its adapter's namespaces: the Claude desktop
          config and the command lines the application tests check, and
          DevToolService in its catalog-only configuration. -->
@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc.UI\Backlog.Modules.DevPc.UI.csproj" />
     <!-- The tools adapter, for the pane and Ask AI tests that read a real catalog
          through it and the application tests over its command lines; the

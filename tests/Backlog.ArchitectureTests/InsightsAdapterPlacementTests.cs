@@ -20,7 +20,7 @@ public sealed class InsightsAdapterPlacementTests
 {
     private const string InsightsAdapters = "Backlog.Modules.Insights.Adapters";
     private const string InsightsUi = "Backlog.Modules.Insights.UI";
-    private const string InsightsAbstractions = "Backlog.Modules.Insights.Abstractions";
+    private const string InsightsAbstractions = "Backlog.Modules.Insights.Contracts";
 
     private static readonly string[] Providers =
     [

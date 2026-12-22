@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Insights.Contracts.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Insights.Adapters.FileSystem;

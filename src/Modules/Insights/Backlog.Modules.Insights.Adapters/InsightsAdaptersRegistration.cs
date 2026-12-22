@@ -1,5 +1,5 @@
 using Backlog.Modules.Devbook.Contracts;
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Insights.Contracts.Services;
 using Backlog.Modules.Insights.Adapters.Claude;
 using Backlog.Modules.Insights.Adapters.FileSystem;
 using Backlog.Modules.Insights.Adapters.GitHub;

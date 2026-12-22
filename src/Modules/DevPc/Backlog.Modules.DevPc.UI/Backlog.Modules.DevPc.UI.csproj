@@ -50,7 +50,7 @@
     <!-- The module's published surface only: the IDevToolService port and
          the DTOs it answers with. Which host implements it, and whether that
          host can do more than read, stays behind that line. -->
-    <ProjectReference Include="..\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

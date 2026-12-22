@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 
 namespace Backlog.Modules.Factory.Adapters.FileSystem;
 

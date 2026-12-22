@@ -9,7 +9,7 @@
   -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Factory\Backlog.Modules.Factory\Backlog.Modules.Factory.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Factory\Backlog.Modules.Factory.Abstractions\Backlog.Modules.Factory.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Factory\Backlog.Modules.Factory.Contracts\Backlog.Modules.Factory.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Modules\Factory\Backlog.Modules.Factory.UI\Backlog.Modules.Factory.UI.csproj" />
     <ProjectReference Include="..\..\src\Core\Backlog.UI.Components\Backlog.UI.Components.csproj" />
   </ItemGroup>

@@ -121,7 +121,7 @@
     <!-- Dev PC Management's published surface: the port and the catalog format,
          from here rather than from the UI project that happens to render the
          answer. -->
-    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
     <!-- And its adapter, DevToolService, which answers that port against the
          Copilot, Claude, dotnet and winget CLIs. The head composes it with its
          MCP endpoint source. -->

@@ -1,4 +1,4 @@
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Shipping;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.Logging;

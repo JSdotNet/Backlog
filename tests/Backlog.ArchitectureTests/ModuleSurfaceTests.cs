@@ -115,7 +115,7 @@ public class ModuleSurfaceTests
     [Theory]
     [InlineData("Backlog.Modules.Devbook.Contracts.Database", true)]
     [InlineData("Backlog.Modules.Devbook.Contracts.UI", true)]
-    [InlineData("Backlog.Modules.DevPc.Abstractions.Machines", true)]
+    [InlineData("Backlog.Modules.DevPc.Contracts.Machines", true)]
     [InlineData("Backlog.Modules.Devbook.Contracts", false)]
     [InlineData("Backlog.Modules.Devbook.UI", false)]
     [InlineData("Backlog.Modules.Devbook", false)]

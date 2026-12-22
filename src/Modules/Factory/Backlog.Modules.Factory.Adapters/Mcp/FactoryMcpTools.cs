@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.SharedKernel.Mcp;
 
 namespace Backlog.Modules.Factory.Adapters.Mcp;

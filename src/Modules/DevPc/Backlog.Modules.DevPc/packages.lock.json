@@ -22,7 +22,7 @@
         "resolved": "11.0.1",
         "contentHash": "TLEeeJXNv7WOG7sd11k+fPcfWiaUMO5rmP/IEacGuH9sT+XlOlFyjj/r9Ghrl7Zlod/QXx5I6g0drQ4hsPUVZA=="
       },
-      "backlog.modules.devpc.abstractions": {
+      "backlog.modules.devpc.contracts": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",

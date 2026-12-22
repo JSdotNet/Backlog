@@ -39,7 +39,7 @@
     <ProjectReference Include="..\..\Modules\Calendar\Backlog.Modules.Calendar\Backlog.Modules.Calendar.csproj" />
     <!-- Dev PC Management's port, which each head answers differently and hands in
          through the options. -->
-    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
     <!-- The Brain module (local ADR 0092 §7): AddBrainModule registers its adapters
          and the mode it adds to the Devbook pane. -->
     <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain.UI\Backlog.Modules.Brain.UI.csproj" />

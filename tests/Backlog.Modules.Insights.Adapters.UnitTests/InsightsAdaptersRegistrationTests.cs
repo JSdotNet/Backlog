@@ -1,7 +1,7 @@
 using System.Reflection;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Insights.Contracts.Services;
 using Backlog.Modules.Insights.Adapters.Claude;
 using Backlog.Modules.Insights.Adapters.FileSystem;
 using Backlog.Modules.Insights.Adapters.GitHub;

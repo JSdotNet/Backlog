@@ -32,8 +32,8 @@
     <!-- Dev PC Management publishes the Copilot tool port, the DTOs behind it and
          the .tools catalog format. Unlike the contexts above it never had a
          folder in Backlog.Desktop.UI to keep a namespace from, so its types say
-         Backlog.Modules.DevPc.Abstractions. -->
-    <Using Include="Backlog.Modules.DevPc.Abstractions" />
+         Backlog.Modules.DevPc.Contracts. -->
+    <Using Include="Backlog.Modules.DevPc.Contracts" />
     <!-- And its module's and adapter's namespaces: the command lines and refresh
          ordering, and DevToolService. -->
     <Using Include="Backlog.Modules.DevPc" />
@@ -75,7 +75,7 @@
     <Using Include="Backlog.Modules.Work.Services" />
     <!-- The Dashboard does have one, so its feature key comes from there and its
          pane from the .UI project beside it. -->
-    <Using Include="Backlog.Modules.Insights.Abstractions" />
+    <Using Include="Backlog.Modules.Insights.Contracts" />
     <!-- The app-wide ports and feature keys: the feature port, and the
          folder-editor port every knowledge screen's "Open in VS Code" goes
          through. Both are shared kernel because more than one context asks and
@@ -140,7 +140,7 @@
     <ProjectReference Include="..\..\src\App\Backlog.Mobile.UI\Backlog.Mobile.UI.csproj" />
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.UI\Backlog.Modules.Work.UI.csproj" />
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.UI\Backlog.Modules.Devbook.UI.csproj" />
-    <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.UI\Backlog.Modules.Sessions.UI.csproj" />
     <!-- The Sessions readers, for the tests here that drive the telemetry through
@@ -152,7 +152,7 @@
          receiver declares are proved here (Rules/), and the coverage gate fails one without a proof. -->
     <PackageReference Include="JSdotNet.Domain.Testing" />
     <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights.UI\Backlog.Modules.Insights.UI.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights.Abstractions\Backlog.Modules.Insights.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights.Contracts\Backlog.Modules.Insights.Contracts.csproj" />
     <!-- Capture, all three sides: the Home hosts here compose the module the way
          the application hosts do, the Inbox tests drive its port, and the
          sources panel on the Inbox pane is rendered on its own. -->

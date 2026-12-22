@@ -1,4 +1,4 @@
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Adapters.Sessions;
 using Backlog.Modules.Factory.Sequencing;
 using Backlog.SharedKernel;

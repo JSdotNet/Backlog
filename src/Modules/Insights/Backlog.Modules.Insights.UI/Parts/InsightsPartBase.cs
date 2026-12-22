@@ -1,5 +1,5 @@
-using Backlog.Modules.Insights.Abstractions;
-using Backlog.Modules.Insights.Abstractions.Insights;
+using Backlog.Modules.Insights.Contracts;
+using Backlog.Modules.Insights.Contracts.Insights;
 using Backlog.SharedKernel;
 using Backlog.UI.Components.Metrics;
 using Microsoft.AspNetCore.Components;

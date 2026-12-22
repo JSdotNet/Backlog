@@ -1,4 +1,4 @@
-using Backlog.Modules.Insights.Abstractions.Insights;
+using Backlog.Modules.Insights.Contracts.Insights;
 using Backlog.Modules.Insights.UI.Parts;
 
 namespace Backlog.Desktop.UI.UnitTests;

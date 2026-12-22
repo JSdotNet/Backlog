@@ -1,6 +1,6 @@
 using System.Text.Json.Nodes;
 
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Checking;
 using Backlog.Modules.Factory.Services;
 using Backlog.Modules.Factory.UI;

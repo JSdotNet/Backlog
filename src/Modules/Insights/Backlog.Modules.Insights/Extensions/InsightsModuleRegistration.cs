@@ -1,4 +1,4 @@
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Insights.Contracts.Services;
 using Backlog.Modules.Insights.Services;
 using Microsoft.Extensions.DependencyInjection;
 

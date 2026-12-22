@@ -1,5 +1,5 @@
 using System.Globalization;
-using Backlog.Modules.Insights.Abstractions.Insights;
+using Backlog.Modules.Insights.Contracts.Insights;
 using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Insights.UI.Parts;

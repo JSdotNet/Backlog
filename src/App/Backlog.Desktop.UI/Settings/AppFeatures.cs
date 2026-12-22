@@ -1,8 +1,8 @@
 using Backlog.Modules.Work.Contracts.Tasks;
-using Backlog.Modules.DevPc.Abstractions;
+using Backlog.Modules.DevPc.Contracts;
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Events.Contracts;
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Repositories.Contracts;
 using Backlog.Modules.Sessions.Contracts;

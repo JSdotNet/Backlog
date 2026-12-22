@@ -476,7 +476,7 @@
           "Microsoft.Extensions.Http": "[11.0.1, )"
         }
       },
-      "backlog.modules.devpc.abstractions": {
+      "backlog.modules.devpc.contracts": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
@@ -487,7 +487,7 @@
       "backlog.modules.devpc.ui": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Modules.DevPc.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.DevPc.Contracts": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
@@ -532,13 +532,13 @@
       "backlog.modules.factory": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Modules.Factory.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Factory.Contracts": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )"
         }
       },
-      "backlog.modules.factory.abstractions": {
+      "backlog.modules.factory.contracts": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
@@ -564,7 +564,7 @@
       "backlog.modules.factory.ui": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Modules.Factory.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Factory.Contracts": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )",
@@ -607,7 +607,7 @@
           "Microsoft.Extensions.Http": "[11.0.1, )"
         }
       },
-      "backlog.modules.insights.abstractions": {
+      "backlog.modules.insights.contracts": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
@@ -618,8 +618,8 @@
       "backlog.modules.insights.ui": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Modules.DevPc.Abstractions": "[1.0.0, )",
-          "Backlog.Modules.Insights.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.DevPc.Contracts": "[1.0.0, )",
+          "Backlog.Modules.Insights.Contracts": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",

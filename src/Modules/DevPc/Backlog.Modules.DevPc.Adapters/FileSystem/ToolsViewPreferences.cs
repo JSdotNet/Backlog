@@ -1,4 +1,4 @@
-using Backlog.Modules.DevPc.Abstractions;
+using Backlog.Modules.DevPc.Contracts;
 using Backlog.Infrastructure.FileSystem;
 
 namespace Backlog.Modules.DevPc.Adapters.FileSystem;

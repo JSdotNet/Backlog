@@ -1,7 +1,7 @@
 using System.Runtime.ExceptionServices;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Insights.Abstractions.Insights;
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Insights.Contracts.Insights;
+using Backlog.Modules.Insights.Contracts.Services;
 
 namespace Backlog.Modules.Insights.Adapters.GitHub;
 

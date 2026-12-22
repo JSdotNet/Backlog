@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.Claude;
 using Backlog.Modules.Insights.Adapters.Claude;
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Insights.Contracts.Services;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Insights.Adapters.UnitTests;

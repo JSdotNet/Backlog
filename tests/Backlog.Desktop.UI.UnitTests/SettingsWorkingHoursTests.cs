@@ -347,7 +347,7 @@ public sealed class SettingsWorkingHoursTests
         context.Services.AddSingleton<IAppFeatureSettings>(features);
         context.Services.AddSingleton<IWorkingHoursSettings>(workingWeek);
         context.Services.AddSingleton<IUsageResetSettings>(usageReset);
-        context.Services.AddSingleton<Backlog.Modules.Insights.Abstractions.Services.ISpendBudgetSettings>(
+        context.Services.AddSingleton<Backlog.Modules.Insights.Contracts.Services.ISpendBudgetSettings>(
             new SpendBudgetSettingsStore(Path.Combine(root, "spend-budgets", "spend-budgets.json")));
         context.Services.AddSingleton<ICaptureSourceSettings>(
             new CaptureSourcesSettingsStore(Path.Combine(root, "capture", "capture-sources.json")));

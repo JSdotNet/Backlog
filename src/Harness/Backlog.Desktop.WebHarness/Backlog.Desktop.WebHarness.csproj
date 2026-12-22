@@ -27,7 +27,7 @@
     <ProjectReference Include="..\..\Modules\Insights\Backlog.Modules.Insights\Backlog.Modules.Insights.csproj" />
     <!-- Dev PC Management's published surface: the port and the catalog format,
          from here rather than from the UI project that renders the answer. -->
-    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
     <!-- And its adapter, the same DevToolService the desktop head composes, in
          its catalog-only configuration: it answers from the JSON alone and
          starts no process. -->

@@ -288,23 +288,23 @@ public class WebHarnessHostTests
     {
         using var harness = new Harness<DesktopHarness::Program>();
 
-        AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IRepositoryDirectory>(harness.Services);
-        AssertSingleton<Backlog.Modules.DevPc.Abstractions.IMachineRegistry>(harness.Services);
+        AssertSingleton<Backlog.Modules.Insights.Contracts.Services.IRepositoryDirectory>(harness.Services);
+        AssertSingleton<Backlog.Modules.DevPc.Contracts.IMachineRegistry>(harness.Services);
         Assert.IsType<Backlog.Modules.DevPc.Adapters.FileSystem.SessionMachineRegistry>(
-            harness.Services.GetRequiredService<Backlog.Modules.DevPc.Abstractions.IMachineRegistry>());
-        AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IActivitySource>(harness.Services);
-        AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IActivityBaselineSource>(harness.Services);
-        AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IClaudeSpendSource>(harness.Services);
-        AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.ICopilotSpendSource>(harness.Services);
-        AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IHoursWorkedSource>(harness.Services);
+            harness.Services.GetRequiredService<Backlog.Modules.DevPc.Contracts.IMachineRegistry>());
+        AssertSingleton<Backlog.Modules.Insights.Contracts.Services.IActivitySource>(harness.Services);
+        AssertSingleton<Backlog.Modules.Insights.Contracts.Services.IActivityBaselineSource>(harness.Services);
+        AssertSingleton<Backlog.Modules.Insights.Contracts.Services.IClaudeSpendSource>(harness.Services);
+        AssertSingleton<Backlog.Modules.Insights.Contracts.Services.ICopilotSpendSource>(harness.Services);
+        AssertSingleton<Backlog.Modules.Insights.Contracts.Services.IHoursWorkedSource>(harness.Services);
         Assert.IsType<Backlog.Modules.Insights.Adapters.FileSystem.AgentActivityHoursWorkedSource>(
-            harness.Services.GetRequiredService<Backlog.Modules.Insights.Abstractions.Services.IHoursWorkedSource>());
-        AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IDriftIssueSource>(harness.Services);
-        AssertSingleton<Backlog.Modules.Insights.Abstractions.Services.IDriftUnitSource>(harness.Services);
+            harness.Services.GetRequiredService<Backlog.Modules.Insights.Contracts.Services.IHoursWorkedSource>());
+        AssertSingleton<Backlog.Modules.Insights.Contracts.Services.IDriftIssueSource>(harness.Services);
+        AssertSingleton<Backlog.Modules.Insights.Contracts.Services.IDriftUnitSource>(harness.Services);
 
         // The verdict store is composed here, so the drift part reads the sweeps' verdicts
         // rather than answering that this host keeps none.
-        Assert.True(harness.Services.GetRequiredService<Backlog.Modules.Insights.Abstractions.Services.IDriftUnitSource>().IsAvailable);
+        Assert.True(harness.Services.GetRequiredService<Backlog.Modules.Insights.Contracts.Services.IDriftUnitSource>().IsAvailable);
 
         static void AssertSingleton<TPort>(IServiceProvider services) where TPort : class
         {

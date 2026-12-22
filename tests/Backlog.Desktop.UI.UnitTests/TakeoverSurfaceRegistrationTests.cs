@@ -1,13 +1,13 @@
 using Backlog.Desktop.UI.Devbook.Extensions;
 using Backlog.Desktop.UI.PullRequests;
 using Backlog.Modules.Devbook.Contracts;
-using Backlog.Modules.Insights.Abstractions;
+using Backlog.Modules.Insights.Contracts;
 using Backlog.Modules.Insights.UI.Extensions;
-using Backlog.Modules.DevPc.Abstractions;
+using Backlog.Modules.DevPc.Contracts;
 using Backlog.Modules.DevPc.UI;
 using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Events.UI;
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.UI;
 using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.UI;

@@ -7,7 +7,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights\Backlog.Modules.Insights.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights.Abstractions\Backlog.Modules.Insights.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Insights\Backlog.Modules.Insights.Contracts\Backlog.Modules.Insights.Contracts.csproj" />
     <!--
       The component library, for one test and one reason: the module restates the
       metrics library's scoring formula because a module may not reference a UI

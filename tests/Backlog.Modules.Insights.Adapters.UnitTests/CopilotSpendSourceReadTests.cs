@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Insights.Adapters.GitHub;
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Insights.Contracts.Services;
 
 namespace Backlog.Modules.Insights.Adapters.UnitTests;
 

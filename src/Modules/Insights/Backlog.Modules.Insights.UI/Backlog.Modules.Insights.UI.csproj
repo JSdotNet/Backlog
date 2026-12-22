@@ -39,11 +39,11 @@
          questions the parts ask, and the ports the adapters answer. The
          derivations stay behind that line — the host wires them up, the parts do
          not see them. -->
-    <ProjectReference Include="..\Backlog.Modules.Insights.Abstractions\Backlog.Modules.Insights.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Insights.Contracts\Backlog.Modules.Insights.Contracts.csproj" />
     <!-- Dev PCs' published surface, for the Machine alone: Dev PCs owns it and
          Insights reads it (Customer/Supplier, local ADR 0085 §3; .devbook/domain/context-map.md).
          The registry's adapter is in Backlog.Modules.DevPc.Adapters. -->
-    <ProjectReference Include="..\..\DevPc\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
+    <ProjectReference Include="..\..\DevPc\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

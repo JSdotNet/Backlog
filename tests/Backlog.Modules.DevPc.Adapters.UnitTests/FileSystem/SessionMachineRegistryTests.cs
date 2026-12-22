@@ -1,5 +1,5 @@
 using Backlog.Modules.DevPc.Adapters.FileSystem;
-using Backlog.Modules.DevPc.Abstractions;
+using Backlog.Modules.DevPc.Contracts;
 using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 

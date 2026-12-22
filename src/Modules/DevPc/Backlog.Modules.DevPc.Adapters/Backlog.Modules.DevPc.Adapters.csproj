@@ -27,7 +27,7 @@
   <ItemGroup>
     <!-- The rules it applies, and the port and catalog language it answers. -->
     <ProjectReference Include="..\Backlog.Modules.DevPc\Backlog.Modules.DevPc.csproj" />
-    <ProjectReference Include="..\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
     <!-- ITaskStore, for its RootDirectory: the storage root the per-PC config is
          resolved from. -->
     <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
