@@ -1,7 +1,7 @@
 # ADR 0038: Backlog queues session requests and a Manager session dispatches them
 
 ```meta
-date: 2026-12-20
+date: 2026-12-22
 related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0024-claude-code-telemetry-arrives-on-the-mcp-listener.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/domain/sessions/domain.md#session-request", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/work/features.task.md#copy-as-a-runnable-paste", ".devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts", ".devbook/design/interaction-guidelines.md#drag-and-drop-reordering", ".devbook/arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md", ".devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md"]
 ```
 
@@ -501,8 +501,9 @@ Negative:
 - **Each dispatch adds to the dispatcher's context.** Compaction covers it, and a
   restart costs nothing.
 
-- **A fixer waits on the person.** It stops at Personal Validation with its fix pushed,
-  and counts against the session limit until the person archives it.
+- **A fixer waits on the person.** It stops at Personal Validation with its fix pushed. It
+  counts against the session limit while it works; parked at the gate it uses no capacity, and
+  the person archives it.
 - **A red pull request's two-fixer limit reads session names.** A fixer the person renames, or
   one the port's List no longer returns, no longer counts, so a pull request red for long can
   get a third. Update fixers are counted from the orchestrator's own records.
@@ -559,6 +560,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-22 | Consequences: a fixer counts against the session limit while it works, not until the person archives it. No decision changes. | The dispatcher and the orchestrator count only working fixers, red and update alike, and nothing relies on a parked one holding a slot; plan `orchestrator-pm-roles`'s fifth final check found the text wider than what is built. |
 | 2026-12-20 | §6: behind is read from GitHub's compare of the default branch's head with the pull request's head, not from its merge state alone. A session watches a pull request only in its own repository; a row with no repository still watches, and a Claude Desktop row's repository is read from its folder. | GitHub reported this repository's behind pull requests as `BLOCKED`, so none got an update fixer; and a session on `other/repo#12` held `this/repo#12`. Plan `orchestrator-pm-roles`'s fourth final check. |
 | 2026-12-20 | §6 amended: an update fixer's cap is two per pull request for each head of the default branch, so a later merge allows two more; a red pull request's cap of two is unchanged. §6 names the orchestrator as the one that starts update fixers. Status: the 2026-12-15 amendment is built, in `backlog-herdr` alone. Two update fixers per pull request in total is rejected. §1 no longer ties the Manager grant to a project manager, which has a grant of its own. | The person decided it (`decide-update-fixer-cap`, plan `orchestrator-pm-roles`): "the same test as above" also capped update fixers at two ever, which the build does not do. |
 | 2026-12-15 | Proposed, §6 amended: after a pull request merges, the dispatcher also starts an `update-pr-branch` fixer for each unmerged pull request of the repository, on its own branch and not watched, that the merge left behind its base or in conflict, in the merge order the repository's project manager proposed (local ADR 0080 §2), oldest first where none did. Its brief is fixed and built from the repository, the number and the head commit alone; it starts after the queue, under the same limits, and its gate is the person's. | Plan `orchestrator-pm-roles`, item `amend-adrs`: nobody kept a repository's open pull requests current once another merged. |

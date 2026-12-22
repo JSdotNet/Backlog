@@ -1,7 +1,7 @@
 # ADR 0080: An orchestrator and one project manager per repository run the agents, inside Backlog's limits
 
 ```meta
-date: 2026-12-21
+date: 2026-12-22
 related: [".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md", ".devbook/arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md", ".devbook/arc42/01-introduction-and-goals.md", ".devbook/arc42/02-constraints.md", ".devbook/arc42/10-quality-requirements.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts"]
 ```
 
@@ -9,8 +9,8 @@ Two kinds of long-running agent run the sessions on this machine, and only the p
 work, by a click. The **orchestrator** is the dispatcher of ADR 0038: it starts what was queued,
 claims what each session needs, routes what crosses repositories and reports across them. Each
 repository has one **project manager**: it answers its own sessions' questions first, watches and
-steers them, approves a step's gate inside work the person queued when every check passes, reviews
-the repository's pull requests, moves merged entries to Done and releases what its finished
+steers them, approves Personal Validation, from an effective Assisted up, inside work the person
+queued when every check passes, reviews the repository's pull requests, moves merged entries to Done and releases what its finished
 sessions used. It plans and queues nothing.
 Backlog holds the limits every start is checked against: a daily token budget, a per-item cap, a
 repository paused after three failed sessions in a row, and one kill switch. Each agent and
@@ -153,9 +153,10 @@ pull requests. It adds three duties:
     resumes no session that ended any other way, and no plan's child session: a child shares its
     plan session's account and stops with it, and the plan session's own Resume reaches each live
     child. Relaunching a child in a new tab would detach it from the plan's wait.
-  - **A long-idle session is flagged** where no project manager has checked in for its repository:
-    one with no transcript activity for 30 minutes reaches the person as a notification. Where
-    one has, watching progress is the project manager's (§2).
+  - **A long-idle session is flagged** where no project manager has checked in for its repository,
+    ticking within the pace it declares plus 10 minutes: one with no transcript activity for 30
+    minutes reaches the person as a notification, once per idle spell, recorded only once it was
+    sent. Where one has, watching progress is the project manager's (§2).
   - **A session's resources are claimed at its start.** It creates the session's worktree and
     tab and hands the session its worktree, so every container the session starts — Aspire
     `--isolated` runs and its devcontainer included — carries the label
@@ -190,8 +191,8 @@ person queues, by a click, and it starts no session. Each tick it:
 2. **Answers** its sessions' questions first (§3). It reads Backlog's goals and the repository's
    arc42 chapters 1, 2 and 10, beside the entry and its plan, only to answer them; there is no
    separate vision file.
-3. **Approves a step's gate** inside work the person queued, when every check of §3 passes, and
-   sends every other gate to the person.
+3. **Approves Personal Validation** of a step inside work the person queued, from an effective
+   Assisted up, when every check of §3 passes, and sends every other gate to the person.
 4. **Watches** its own sessions' progress, fixers included. A session with no transcript activity
    for 30 minutes counts as stalled; the person can set another span.
 5. **Steers** a stuck or stalled session with a message it sends with `hc send`, to its own
@@ -259,7 +260,8 @@ decided the gate.
 
 **Queueing is the approval.** The person's click that queues a plan or a single entry approves
 that work: its entries, their acceptance criteria and its budget. Inside that approval the
-project manager approves a step's gate only when every check passes:
+project manager approves a step's Personal Validation, from an effective Assisted up, only when
+every check passes:
 
 - the change stays inside the entry's scope and its acceptance criteria;
 - its evidence is present: tests, QA captures, and its review findings closed;
@@ -429,8 +431,8 @@ Positive:
 - **The person decides what runs.** Nothing starts that a click did not queue, beside ADR 0038
   §6's fixers and ADR 0081 §6's two cases, and the brief stays fixed.
 - **Fewer questions and gates reach the person.** What the plan settles is answered at once, by an
-  agent that knows the repository, and a queued plan passes a step's gate when every check holds
-  instead of parking at it.
+  agent that knows the repository, and a queued plan passes a step's Personal Validation when every
+  check holds instead of parking at it.
 - **A stuck session is noticed**, by the project manager that knows what it should be doing, or by
   the orchestrator where none runs.
 - **The person validates in a known order.** Each pull request carries a verdict note, and the
@@ -512,6 +514,7 @@ Negative:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-22 | The lead, §2 and §3's opening and the Consequences say a project manager approves Personal Validation, from an effective Assisted up, where they still said a step's gate. §1: a project manager counts as checked in for the pace its heartbeat declares plus 10 minutes, where the orchestrator assumed 30; the idle notification's title is fitted to Backlog's 80 characters and recorded only once it was sent. No decision changes. | Plan `orchestrator-pm-roles`'s fifth final check found the lead wider than the 2026-12-20 decision, freshness fixed at 40 minutes for a pace of 1 to 1440, and a long title refused and never retried. |
 | 2026-12-21 | §7 and Status name `herdr-ide` for the mods and the launcher; the four skills stay in `backlog-herdr`. No decision changes. | The herdr plugin was split into the IDE and Backlog's skills. |
 | 2026-12-20 | §1: a session stopped on a usage limit resumes under the account recorded at its start, and the orchestrator resumes no plan's child, which the plan session's Resume reaches. §1 and §2: `execute-plan` labels its children with their worktree, and the project manager releases them from their own records under the same rules. §3: the person's Personal Validation question waits out the project manager's hold and is asked once if the hold ends undecided; a herdr run's target branch is the merge base its starter writes; a request naming the Claude Desktop session id matches. | Plan `orchestrator-pm-roles`'s fourth final check found approvals refused for an unknown target, the person asked during the hold, plan children never released, and a resume under the clone's current account. |
 | 2026-12-20 | §3 amended: a pull request whose Personal Validation a project manager approved leaves draft, and this repository's auto-merge workflow may merge it into `main` without the person. Every other merge stays the person's, and no agent merges. Status: this repository binds the sequencer and commits `.devbook/factory.json`, so gate approval is set up. | The person decided it, in their words "Start with auto-merge"; §3 sent every merge to the person, which an approved pull request leaving draft would have broken. Plan `orchestrator-pm-roles`, item `bind-backlog-sequencer`. |
