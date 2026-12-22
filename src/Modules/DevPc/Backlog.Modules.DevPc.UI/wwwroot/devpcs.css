@@ -673,6 +673,10 @@
     border: 0;
 }
 
+.devpcs-docker__picks > .devpcs-item {
+    align-items: center;
+}
+
 .devpcs-docker__pick {
     display: flex;
     gap: 14px;

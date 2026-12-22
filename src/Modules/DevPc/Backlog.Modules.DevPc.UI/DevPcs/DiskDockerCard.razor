@@ -98,8 +98,12 @@
                         </tbody>
                     </table>
                 </div>
+                @if (!Targets.Any(target => usage.FreeableBytes(target) > 0))
+                {
+                    <p class="devpcs-quiet" data-testid="devpcs-docker-nothing">Nothing in Docker can be cleaned up now.</p>
+                }
                 <fieldset class="devpcs-docker__picks" aria-label="What to clean up">
-                    @foreach (var target in Targets)
+                    @foreach (var target in Targets.Where(target => usage.FreeableBytes(target) > 0))
                     {
                         <div class="devpcs-item">
                             <Checkbox Label="@TargetLabel(usage, target)"
