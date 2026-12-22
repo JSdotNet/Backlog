@@ -886,7 +886,7 @@ related: [.devbook/domain/insights/features.md#hours-worked]
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.AgentActivityHoursWorkedSourceTests.A_stretch_past_the_end_of_the_day_splits_at_it
+tests: seam:dotnet:Backlog.Modules.Insights.UnitTests.FileSystem.AgentActivityHoursWorkedSourceTests.A_stretch_past_the_end_of_the_day_splits_at_it
 ```
 
 The system SHALL show for each day in the dashboard's window the person's actual hours split into the time inside that date's office hours and the time outside them, beside the date's planned hours.
@@ -901,7 +901,7 @@ The system SHALL show for each day in the dashboard's window the person's actual
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.AgentActivityHoursWorkedSourceTests.A_blocked_date_counts_all_its_work_outside_and_plans_nothing
+tests: seam:dotnet:Backlog.Modules.Insights.UnitTests.FileSystem.AgentActivityHoursWorkedSourceTests.A_blocked_date_counts_all_its_work_outside_and_plans_nothing
 ```
 
 The system SHALL count every actual hour on a date the person blocked as outside office hours.
@@ -916,7 +916,7 @@ The system SHALL count every actual hour on a date the person blocked as outside
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.AgentActivityHoursWorkedSourceTests.An_unblocked_saturday_uses_the_stored_saturday_times
+tests: seam:dotnet:Backlog.Modules.Insights.UnitTests.FileSystem.AgentActivityHoursWorkedSourceTests.An_unblocked_saturday_uses_the_stored_saturday_times
 ```
 
 The system SHALL take as the office hours of a date the person unblocked the start and end its weekday stores in the weekly pattern.

@@ -209,7 +209,7 @@ graph TB
       DevbookInfra["Modules.Devbook\n(Storage/ devbook database builder,\nFileSystem/ folder readers, Roslyn/)"]
       DevbookDb["Modules.Devbook.Contracts\n(Database/ devbook database reader)"]
       SyncClient["Modules.Sync.Adapters\n(Sync Client, optional)"]
-      FactoryInfra["Modules.Factory.Adapters\n(factory-configurations (cache, drafts),\nfactory-autonomy, factory-runs,\nfactory-ship, factory-merge-queue\nfolders, autonomy exchange,\nsequencer MCP tools, ship watch)"]
+      FactoryInfra["Modules.Factory adapter folders\n(factory-configurations (cache, drafts),\nfactory-autonomy, factory-runs,\nfactory-ship, factory-merge-queue\nfolders, autonomy exchange,\nsequencer MCP tools, ship watch)"]
       CaptureInfra["Modules.Capture adapter folders\n(YouTube, Website / Feeds, Import\n→ InboxCaptureDelivery)"]
     end
 
@@ -259,7 +259,7 @@ graph TB
   Work -->|"pace, view choices, project notes\n(Backlog.Modules.Work/FileSystem)"| FileSystem
   Inbox --> Sqlite
   Inbox -->|"IInboxBacklogTarget (Backlog.Modules.Inbox/FileSystem)\nover the Tasks handlers"| Work
-  Insights -->|"spend sources (Insights.Adapters)"| Claude
+  Insights -->|"spend sources (Insights' Claude/ folder)"| Claude
   RepoMgmt -->|"IPullRequestSource, IRegisteredRepositories\n(Repositories GitHub/)"| GitHubInfra
   RepoMgmt -->|"ISettledPullRequestStore\n(Repositories FileSystem/)"| FileSystem
 
@@ -536,7 +536,7 @@ related: [".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/
 - **The hook script.** The desktop app ships `ask-backlog.mjs` and writes it to `hooks\ask-backlog.mjs` under its app data folder on every start; the MCP listener also serves it at `GET /hooks/ask-backlog.mjs`. Its first argument names the hook: `pre` and `post` for `AskUserQuestion`, `stop`, `prompt` for `UserPromptSubmit`, `end` for `SessionEnd`. `pre` registers the dialog's questions through `ask` and returns at once with no output, so the dialog always opens; it never polls `get_answer`. It keeps the ids it was given in a file per session beside it, which `post`, `prompt` and `end` close from.
 - **The hook registration.** Each hook runs `node "$LOCALAPPDATA/Backlog/hooks/ask-backlog.mjs" <mode>`. `PreToolUse` on `AskUserQuestion` runs `pre`, and `PostToolUse` runs `post`; these, `Stop`, `UserPromptSubmit` and `SessionEnd` all time out at 10 seconds. The Dev PC catalog's `backlog` row merges them into Claude's user `settings.json` and takes exactly those out again. The path is the release app's folder, so a debug build, which writes under `Backlog.Debug`, leaves its hooks without a script and Claude reports a non-blocking hook error.
 - **The relay.** The MCP channel reaches the Question Relay through `IQuestionRelay` in `Backlog.Modules.Sessions.Contracts`.
-- **The machines.** `SessionMachineRegistry`, in `Backlog.Modules.DevPc.Adapters/FileSystem/`, reads `IAgentSessionSource` back to a horizon for the machines other than this one that the records name.
+- **The machines.** `SessionMachineRegistry`, in `Backlog.Modules.DevPc/FileSystem/`, reads `IAgentSessionSource` back to a horizon for the machines other than this one that the records name.
 
 #### Sync and Notifications adapters
 
@@ -579,7 +579,7 @@ related: [".devbook/domain/brain/context.md#brain-folder", ".devbook/domain/inbo
 
 - **The Brain folder setting.** `BrainSettingsStore`, in `Backlog.Modules.Brain`'s `FileSystem/`, keeps the path in `brain.settings.json`, a file of its own beside the workspace's `settings.json` in the app's per-user folder, and never as a key of `settings.json`.
 - **The Inbox's routes.** `IInboxBacklogTarget` and `IInboxBrainTarget` are declared in `Backlog.Modules.Inbox.Contracts`; neither is an async event. The Tasks route carries `InboxRouteRequestDto` and the To Brain route `InboxBrainNoteRequestDto`. `InboxBrainTarget`, the To Brain routing in `Backlog.Modules.Brain`, sends the Brain's `WriteNote` use case, the one the Devbook pane's Capture sends, over the `IBrainNoteWriter` in the module's `FileSystem/`; sent from inside the route's unit of work, the note is written once that commits, in order and tried again. Work's tags in use reach the Inbox through `IBacklogTagSource`, over the `ListTasks` handler; `InboxBacklogTagSource` in `Backlog.Modules.Inbox/FileSystem/` answers it.
-- **Insights' sources.** Each port in `Backlog.Modules.Insights.Abstractions` is answered by an adapter in `Backlog.Modules.Insights.Adapters`:
+- **Insights' sources.** Each port in `Backlog.Modules.Insights.Contracts` is answered by an adapter in `Backlog.Modules.Insights`'s `FileSystem/` and `GitHub/` folders:
 
 | Port | Adapter | Over |
 | --- | --- | --- |

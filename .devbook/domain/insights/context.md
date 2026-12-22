@@ -35,7 +35,7 @@ key: usage-reset.json
 scope: user
 default: unset
 related: [.devbook/domain/insights/features.md#personal-productivity-dashboard]
-tests: [unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.UsageResetSettingsStoreTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.Under_a_usage_reset_the_grid_says_it_is_a_calendar_week_beside_reset_columns, unit:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.A_grid_is_a_calendar_week_and_names_the_usage_week_beginning_in_it]
+tests: [unit:dotnet:Backlog.Modules.Insights.UnitTests.FileSystem.UsageResetSettingsStoreTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.Under_a_usage_reset_the_grid_says_it_is_a_calendar_week_beside_reset_columns, unit:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.A_grid_is_a_calendar_week_and_names_the_usage_week_beginning_in_it]
 ```
 
 When the assistant's weekly usage allowance starts again: a day of the week and a time, recurring every seven days.
@@ -101,6 +101,10 @@ Backlog records when each usage source was last read: each Claude organization a
 The record is this device's runtime state, kept in `usage-reads.json` in the per-user folder: it survives a restart and never travels through the settings sync or the workspace. Settings reads it through a read model that raises a change on each recorded read.
 
 The AI providers settings page builds its overview from that record. GitHub's figure is the identities usage is read as: every configured account, or this machine's own sign-in when there is none. Several Claude organizations show the most recent failure while any is failing, and the most recent success otherwise. Claude and GitHub are offered with this flag, so a tile stands only over a card that is there.
+
+## Use cases
+
+Each figure a dashboard part reads is a query (local ADR 0085 §6), from `GetProductivityHeadline` to `GetNeedsYou`, and each refresh a command — `RefreshProductivity`, `RefreshAssistantSessions`, `RefreshDrift`, `RefreshSpend` — published in `Backlog.Modules.Insights.Contracts`, with its `<UseCase>Handler` at the module's root over the derivation that computes the figure. Insights owns no data, so a query reads that derivation rather than a read port, and a refresh, which drops what the derivation cached, runs in no unit of work.
 
 ## Runtime
 

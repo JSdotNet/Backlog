@@ -24,6 +24,10 @@ Outside it: which agent ran on a machine, where, and for how long. That is
 where" is a different question in a different language from "how is this PC
 configured", so a Machine holds no session state. What stays here is the machine.
 
+## Use cases
+
+Each read and write the tools pane sends is a use case (local ADR 0085 §6): its request — `ListDevTools`, `ReadDevToolLastRun`, `UpdateDevTool`, `UpdateAllDevTools`, `EnableDevTool`, `DisableDevTool`, `AcknowledgeDevTool`, `AddDevTool`, `RemoveDevTool`, `ImportDevTools`, `CreateDevToolCatalog`, `CreateDevToolCatalogFromMachine`, `RemoveCachedDevToolVersion`, `RemoveStaleDevToolCache`, `SaveDevToolLastRun` — in `Backlog.Modules.DevPc.Contracts`, and its `<UseCase>Handler` at the module's root. A write changes this PC's CLIs and files, which no transaction holds, so it runs in no unit of work and answers what the tools port answered. The pane keeps `IDevToolService` only to redraw on its `Changed` event.
+
 ## System tools
 
 ```meta

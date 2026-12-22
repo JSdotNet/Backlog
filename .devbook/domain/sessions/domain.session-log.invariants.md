@@ -194,7 +194,7 @@ Enforced at: `CompositeAgentSessionSource.TheDesktopRecordsFactsNeverTravel` (`s
 ```meta
 type: invariant
 rule: sessions.session-log.a-session-row-is-called-what-the-desktop-app-calls-it
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionLogRuleProofs.A_session_row_takes_the_sidebar_title_over_the_display_title, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.A_session_the_desktop_app_names_is_called_by_its_sidebar_name, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.AgentSessionAssistantSessionSourceTests.A_session_the_desktop_app_names_arrives_under_its_sidebar_name, unit:dotnet:Backlog.Modules.Sessions.UnitTests.ClaudeDesktopSessionReaderTests.The_sidebar_title_is_read_from_the_records_top_level, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.A_session_with_no_desktop_record_is_neither_archived_nor_open]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionLogRuleProofs.A_session_row_takes_the_sidebar_title_over_the_display_title, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.A_session_the_desktop_app_names_is_called_by_its_sidebar_name, unit:dotnet:Backlog.Modules.Insights.UnitTests.FileSystem.AgentSessionAssistantSessionSourceTests.A_session_the_desktop_app_names_arrives_under_its_sidebar_name, unit:dotnet:Backlog.Modules.Sessions.UnitTests.ClaudeDesktopSessionReaderTests.The_sidebar_title_is_read_from_the_records_top_level, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.A_session_with_no_desktop_record_is_neither_archived_nor_open]
 ```
 
 A session row's title is the session's sidebar title where its desktop record names one, and the session's own display title otherwise.
