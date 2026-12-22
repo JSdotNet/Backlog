@@ -151,42 +151,51 @@ test('a claims file gives each picture it names that chapter as its claim, and l
   assert.deepEqual(validateManifest(manifest), []);
 });
 
-test('a claims path is matched with either slash, and one that names no picture is an error', () => {
-  const pictures = [{ source: 'sequence/add/01-open.png', item: { kind: 'screenshot', path: 'capture/01-open.png', outcome: 'captured' } }];
+test('a claims path is matched with either slash or a leading ./, and one that names no picture is an error', () => {
+  const pictures = [{ source: 'sequence/add/01-open.png', item: { kind: 'screenshot', path: 'capture/sequence/add/01-open.png', outcome: 'captured' } }];
   assert.equal(applyClaims(pictures, { 'sequence\\add\\01-open.png': 'a.md#b' })[0].claim, 'a.md#b');
+  assert.equal(applyClaims(pictures, { './sequence/add/01-open.png': 'a.md#b' })[0].claim, 'a.md#b');
   assert.throws(() => applyClaims(pictures, { 'sequence/add/01-open.png': 'a.md#b', 'screenshots/gone.png': 'a.md#c' }), /screenshots\/gone\.png.*no picture/);
 });
 
 test('a claims file is a JSON object from a path to a non-empty address, and anything else is refused', () => {
-  assert.deepEqual(readClaims('{"a.png":"x.md#y"}', 'claims.json'), { 'a.png': 'x.md#y' });
+  assert.deepEqual(readClaims('{"a.png":" x.md#y "}', 'claims.json'), { 'a.png': 'x.md#y' });
   assert.throws(() => readClaims('[]', 'claims.json'), /claims\.json.*JSON object/);
   assert.throws(() => readClaims('{"a.png":""}', 'claims.json'), /a\.png.*chapter address/);
   assert.throws(() => readClaims('{"a.png":3}', 'claims.json'), /a\.png.*chapter address/);
   assert.throws(() => readClaims('not json', 'claims.json'), /claims\.json/);
 });
 
-test('the CLI claims a picture through --claims, and refuses a claims path with no picture', async (t) => {
+test('the CLI keeps each picture at its path, claims the one --claims names, and refuses a claims path with no picture', async (t) => {
   const repo = fileURLToPath(new URL('../..', import.meta.url));
   await mkdir(join(repo, '.evidence'), { recursive: true });
   const work = await mkdtemp(join(repo, '.evidence', 'claims-test-'));
   t.after(() => rm(work, { recursive: true, force: true }));
-  await mkdir(join(work, 'capture', 'screenshots'), { recursive: true });
-  await writeFile(join(work, 'capture', 'screenshots', '01-pane.png'), 'not really a png');
-  const run = (claims) => {
-    const file = join(work, `claims-${Math.random().toString(36).slice(2)}.json`);
-    return writeFile(file, JSON.stringify(claims)).then(() =>
-      spawnSync(process.execPath, ['tools/devbook/evidence-run.mjs', '--out', relative(repo, join(work, 'out')), '--capture', relative(repo, join(work, 'capture')), '--claims', relative(repo, file), '--branch', 'test', '--depth', 'targeted'], { cwd: repo, encoding: 'utf8' }));
+  for (const folder of ['screenshots', 'sequence/add']) {
+    await mkdir(join(work, 'capture', folder), { recursive: true });
+    await writeFile(join(work, 'capture', folder, '01-pane.png'), `the ${folder} frame`);
+  }
+  const run = async (claims, out) => {
+    const file = join(work, `${out}.json`);
+    await writeFile(file, JSON.stringify(claims));
+    return spawnSync(process.execPath, ['tools/devbook/evidence-run.mjs', '--out', relative(repo, join(work, out)), '--capture', relative(repo, join(work, 'capture')), '--claims', relative(repo, file), '--branch', 'test', '--depth', 'targeted'], { cwd: repo, encoding: 'utf8' });
   };
 
-  const ok = await run({ 'screenshots/01-pane.png': '.devbook/ai/03-test.md' });
+  const ok = await run({ 'screenshots/01-pane.png': '.devbook/ai/03-test.md' }, 'ok');
   assert.equal(ok.status, 0, ok.stderr);
-  const manifest = JSON.parse(await readFile(join(work, 'out', 'manifest.json'), 'utf8'));
-  assert.deepEqual(manifest.items, [{ claim: '.devbook/ai/03-test.md', kind: 'screenshot', path: 'capture/01-pane.png', outcome: 'captured' }]);
+  const manifest = JSON.parse(await readFile(join(work, 'ok', 'manifest.json'), 'utf8'));
+  assert.deepEqual(manifest.items, [
+    { claim: '.devbook/ai/03-test.md', kind: 'screenshot', path: 'capture/screenshots/01-pane.png', outcome: 'captured' },
+    { kind: 'screenshot', path: 'capture/sequence/add/01-pane.png', outcome: 'captured' },
+  ]);
+  assert.equal(await readFile(join(work, 'ok', 'capture/screenshots/01-pane.png'), 'utf8'), 'the screenshots frame');
   assert.deepEqual(validateManifest(manifest), []);
 
-  const refused = await run({ 'screenshots/02-gone.png': '.devbook/ai/03-test.md' });
+  const refused = await run({ 'screenshots/02-gone.png': '.devbook/ai/03-test.md' }, 'refused');
   assert.equal(refused.status, 1);
   assert.match(refused.stderr, /screenshots\/02-gone\.png.*no picture/);
+  assert.ok(!existsSync(join(work, 'refused', 'manifest.json')));
+  assert.ok(!existsSync(join(work, 'refused', 'capture')));
 });
 
 const ADDRESS = '.devbook/domain/work/scenarios.md#fill-the-backlog';

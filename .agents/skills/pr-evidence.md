@@ -23,9 +23,12 @@ URLs are yours; what comes back is fixed by the wrapper's goal and
    yourself.
    On a feature evidence branch, push that `trace.json` and its `trace.md` into the head
    commit's folder on `evidence/<branch-slug>` before writing a link, so the pull request links
-   the trace that matches its head. When Spec Check wrote them elsewhere, copy both into
-   `.evidence/publish/<short-sha>/` beside the manifest; then run `publish-evidence`'s **Publish to a branch** block again: it commits the
-   folder on top of the branch, and the new `<COMMIT>` pins every link below.
+   the trace that matches its head. The folder is `.evidence/publish/<short-sha>/`, `<short-sha>`
+   the head's (`git rev-parse --short HEAD`). When Spec Check committed after Verify, the head
+   moved: copy the manifest's folder there first, the manifest unchanged, since its `commit`
+   stays the one Verify proved. Then run `publish-evidence`'s **Publish to a branch** block
+   again: it commits the folder on top of the branch, and the new `<COMMIT>` pins every link
+   below.
 3. **Where a file opens.** An evidence commit `<COMMIT>` on `evidence/<branch-slug>`:
    `https://github.com/<owner>/<repo>/blob/<COMMIT>/<short-sha>/<path>`, `?raw=true` for an
    image shown inline. Only the manifest's `artifact`: that URL, no images. Neither: the

@@ -8,7 +8,7 @@
 //        [--branch <name>] [--depth <depth>] [--ran-at <iso>]
 //
 // Copies every TRX file under --trx into <out>/tests/, every picture under
-// --capture into <out>/capture/, and every journey run folder under --journeys —
+// --capture into <out>/capture/ at its path below --capture, and every journey run folder under --journeys —
 // each `<root>/.devbook/domain/**/scenarios*/<journey>/` holding a run.json,
 // <root> the worktree root when omitted — into <out>/journeys/ at its path below
 // <root>, then writes <out>/manifest.json in the version 1 shape
@@ -32,7 +32,7 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { copyFile, cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
-import { basename, dirname, extname, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, extname, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { parseScenariosFile, resolveInside, SCENARIO_FOLDER, splitAddress } from '../../.devbook/_tools/scenarios/parse.mjs';
@@ -301,6 +301,7 @@ export function readClaims(text, name) {
   if (!claims || typeof claims !== 'object' || Array.isArray(claims)) throw new Error(`${name} must be a JSON object from a picture's path to a chapter address`);
   for (const [path, claim] of Object.entries(claims)) {
     if (typeof claim !== 'string' || !claim.trim()) throw new Error(`${name}: ${path} must name a chapter address`);
+    claims[path] = claim.trim();
   }
   return claims;
 }
@@ -308,11 +309,12 @@ export function readClaims(text, name) {
 /**
  * The pictures' manifest items, each one `claims` names given that address as
  * its `claim`. `pictures` is `{ source, item }`, `source` the path below the
- * capture folder; a claims path matches with either slash. A claims path that
- * names no picture throws, so a claim never silently lands on nothing.
+ * capture folder; a claims path matches with either slash and a leading `./`.
+ * A claims path that names no picture throws, so a claim never silently lands
+ * on nothing.
  */
 export function applyClaims(pictures, claims = {}) {
-  const slash = (path) => path.replaceAll('\\', '/');
+  const slash = (path) => posix.normalize(path.replaceAll('\\', '/'));
   const byPath = new Map(Object.entries(claims).map(([path, claim]) => [slash(path), claim]));
   const missing = [...byPath.keys()].filter((path) => !pictures.some((picture) => slash(picture.source) === path));
   if (missing.length) throw new Error(`--claims names ${missing.join(', ')}, but the capture folder holds no picture there`);
@@ -399,14 +401,19 @@ async function main(args) {
   if (captureFolder) {
     const claims = claimsFile ? readClaims(await readFile(inside(root, claimsFile, '--claims'), 'utf8'), claimsFile) : {};
     const from = resolve(root, captureFolder);
-    await mkdir(join(runFolder, 'capture'), { recursive: true });
-    const pictures = [];
-    for (const source of await filesUnder(from, (name) => PICTURES.has(extname(name).toLowerCase()))) {
-      const name = basename(source);
-      await copyFile(source, join(runFolder, 'capture', name));
-      pictures.push({ source: relative(from, source), item: { kind: 'screenshot', path: `capture/${name}`, outcome: /^fail/i.test(name) ? 'failed' : 'captured' } });
+    // Kept at its path below --capture: two sequences both number their shots
+    // from 01, and a flat copy would put one claim beside the other's frame.
+    const pictures = (await filesUnder(from, (name) => PICTURES.has(extname(name).toLowerCase()))).map((source) => {
+      const below = relative(from, source).split(sep).join('/');
+      return { source: below, file: source, item: { kind: 'screenshot', path: `capture/${below}`, outcome: /^fail/i.test(basename(source)) ? 'failed' : 'captured' } };
+    });
+    // Claims are checked before a picture is copied, so a refused file leaves no capture behind.
+    const claimed = applyClaims(pictures, claims);
+    for (const { file, item } of pictures) {
+      await mkdir(dirname(join(runFolder, item.path)), { recursive: true });
+      await copyFile(file, join(runFolder, item.path));
     }
-    items.push(...applyClaims(pictures, claims));
+    items.push(...claimed);
   }
 
   const journeysRoot = optionalValue(args, '--journeys', '.');

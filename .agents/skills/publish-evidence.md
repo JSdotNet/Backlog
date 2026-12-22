@@ -32,7 +32,7 @@ returned — never a file outside the worktree root:
 ```
 <short-sha>/
 ├─ manifest.json
-├─ capture/        capture's checkpoints and failures, their names kept
+├─ capture/        capture's checkpoints and failures, at their paths below its folder
 ├─ journeys/       each <scenarios file without .md>/<journey>/ folder journey-run wrote, path kept
 └─ tests/          test-evidence's result files, red/ beside them
 ```
@@ -41,7 +41,7 @@ Write `manifest.json` with `tools/devbook/evidence-run.mjs` — `test-evidence`'
 also takes the capture folder (`.qa-workspace/evidence/<branch>/`, `capture`'s): `--trx` the TRX
 folder, `--capture` the pictures, `--branch` the branch the run proves, `--depth` the depth Verify
 ran. It writes `branch`, `commit`, `ranAt`, `depth` and one item per matched result and per
-picture, `path` relative to the folder. `--journeys [<root>]` adds the journey runs: it copies
+picture, `path` relative to the folder and a picture kept at its path below `--capture`. `--journeys [<root>]` adds the journey runs: it copies
 each run folder under `<root>/.devbook/domain/` — the worktree root when `<root>` is left out —
 to `journeys/` at its path below `<root>`, with the items `journey-run`'s "Return" lists.
 
@@ -64,11 +64,15 @@ node .devbook/_tools/devbook-meta/evidence-manifest.mjs .evidence/publish/<short
 Then run the check on it, which writes `trace.md` and `trace.json` beside the manifest; they
 publish with the run. On a feature run, pass `--base` with the branch the pull request targets,
 so each row the change added or touched is marked and the rules it removed are listed. Run it
-before the push, and report a blocking flag without stopping the publish — the ready check
-decides on the flags:
+before the push, with the target fetched. A blocking flag is reported and never stops the
+publish — the ready check decides on the flags — but a run that wrote no trace is a failed
+publish:
 
 ```bash
-node .devbook/_tools/devbook-meta/build.mjs --check --results .evidence/publish/<short-sha>/manifest.json --base origin/<target-branch> || echo "trace flags: exit $?"
+git fetch -q origin <target-branch>
+RUN=.evidence/publish/<short-sha>; rm -f "$RUN/trace.json" "$RUN/trace.md"
+node .devbook/_tools/devbook-meta/build.mjs --check --results "$RUN/manifest.json" --base origin/<target-branch> || echo "trace flags: exit $?"
+test -f "$RUN/trace.json" || { echo "no trace written"; exit 1; }
 ```
 
 The nightly workflow below runs it without `--base`, and a blocking flag fails the job after the
