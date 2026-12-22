@@ -463,7 +463,9 @@ It is the dispatcher of §4 and §6, and the only agent that starts a session fr
 - **Claiming.** It creates the session's worktree and tab, and every container the session starts
   carries the label `backlog.worktree=<path>`. `execute-plan` hands each child session its worktree
   the same way.
-- **Flagging** a session idle for 30 minutes where no project manager runs.
+- **Flagging** a session idle for 30 minutes where no project manager runs: none has ticked for its
+  repository within the pace its heartbeat declares plus 10 minutes. The person gets one notification
+  per idle spell, its title fitted to Backlog's 80 characters, recorded only once it was sent.
 - **Reporting** what started, held, failed and paused, with an early warning when the day's spend rate
   would reach the budget.
 
@@ -481,7 +483,8 @@ nothing and starts no session. Each tick it:
    them (§18).
 2. **Answers** its sessions' questions (§17) from the entry, its plan, Backlog's goals and arc42
    chapters 1, 2 and 10. There is no separate vision file.
-3. **Approves** a step's gate when every check of §17 passes.
+3. **Approves** Personal Validation, from an effective Assisted up, when every check of §17 passes,
+   and sends every other gate to the person.
 4. **Watches** its sessions. One with no transcript activity for 30 minutes is stalled, or the span the
    person sets.
 5. **Steers** a stuck session with a message, which never answers a gate, stops the session or changes
@@ -524,7 +527,8 @@ Validation waits with the gate: Backlog sends it once when the hold ends undecid
 project manager decided.
 
 **Queueing is the approval.** The click approves the entries, their acceptance criteria and their
-budget. Inside it the project manager approves a gate only when:
+budget. Inside it the project manager approves a step's Personal Validation, from an effective Assisted
+up, only when:
 
 - the change stays inside the entry's scope and acceptance criteria;
 - its evidence is present, and its review findings are closed;
@@ -827,7 +831,7 @@ Backlog's tool of the same name and returns the answer as it stands.
 
 | Case | Answer |
 | --- | --- |
-| `get_configuration` or `start_run`, and the project manager's heartbeat ticked within the last 40 minutes | Backlog's answer, under the delivery grant |
+| `get_configuration` or `start_run`, and the project manager's heartbeat ticked within the pace it declares (`heartbeatMinutes`, 30 when absent) plus 10 minutes | Backlog's answer, under the delivery grant |
 | `next_step`, `complete_step`, `wait_gate` or `decide_gate` on a run Backlog already holds, whatever the heartbeat | Backlog's answer, under the delivery grant |
 | `get_configuration` or `start_run` with no heartbeat that fresh, no grant, a refused grant, or Backlog not answering | `{ unavailable: true, reason }` |
 | The tool itself refuses | The tool's error, never `unavailable` |
@@ -985,6 +989,9 @@ The factory:
 - **A hand-off in Claude Desktop waits for a turn the person started,** because that host refuses a start
   on any other.
 - **Red-check fixers are counted by session name.** A renamed one no longer counts.
+- **A fixer waits on the person.** It stops at Personal Validation with its fix pushed. It counts
+  against the session limit while it works; parked at the gate it uses no capacity, and the person
+  archives it.
 - **A schedule that never ran is invisible,** and one disabled after its last report reads Missed once.
 - **A wrong delegated approval reaches `main` with no person having looked.** The checks bound it, and
   the digest names the line that settled it, but no one re-checks it before auto-merge lands it.
@@ -1008,6 +1015,7 @@ The factory:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-22 | Carried from ADRs 0038, 0080 and 0081 as amended on `main` (`b80401551`, PR #2800). §16 and §17 say a project manager approves Personal Validation, from an effective Assisted up, where they still said a step's gate. §15: a project manager counts as checked in for the pace its heartbeat declares plus 10 minutes, where the orchestrator assumed 30; the idle notification's title is fitted to Backlog's 80 characters and recorded only once it was sent. §28: a heartbeat is fresh for the declared pace plus 10 minutes, where it was 40 minutes for every pace. Consequences: a fixer counts against the session limit while it works, not until the person archives it. No decision changes. | Plan `orchestrator-pm-roles`'s fifth final check found the text wider than the 2026-12-20 decision and what is built, freshness fixed at 40 minutes for a pace of 1 to 1440, and a long title refused and never retried. |
 | 2026-12-22 | Proposed, not built (carried from ADR 0080 as amended on `main`, `e5738cbae`). §18: the herdr IDE keeps its own quotas in `<herdr app home>/backlog/quotas.json`, version 1 — a daily budget counted over the UTC day from the transcripts of the sessions it started, a per-entry cap, `sessions`, `plans` and Stop all — set in its Agents tab; the orchestrator and project managers merge it into Backlog's limits and the stricter wins; a missing, unreadable or partial file limits nothing more than Backlog does; the top bar shows and sets the IDE's quotas, not Backlog's. §19: the queue and both pauses stay Backlog's. §20: Stop all stops the agents as the kill switch does, and the kill switch stays the app's and the phone's. §29 added: the plan file the IDE defines, written by `backlog-herdr`'s `execute-plan` at each `get_plan_items` read and read alone by the Plan view and Projects; other sources may write it later, Claude Desktop's `execute-plan` does not. | The herdr IDE moves to its own repository. The person's words: "Backlog keeps the queue, herdr IDE has quotas on how much it may pickup", and "Plan file can come from multiple sources"; the IDE's day is the UTC day, like Backlog's. |
 | 2026-12-21 | §4 and §21 name `herdr-ide` for the herdr mods and the launcher; the skills stay in `backlog-herdr`. No decision changes (carried from ADR 0080 as amended on `main`, `739bd4d8c`). | The herdr plugin was split into the IDE and Backlog's skills. |
 | 2026-12-21 | Carried from ADRs 0038, 0080 and 0081 as amended on `main` (`9b1fe650e`) after this record merged them. §6: behind is read from GitHub's compare, and a session watches a pull request only in its own repository. §15: a usage-limit stop resumes under its recorded account, and no plan's child is resumed; `execute-plan` labels its children with their worktree. §16: the project manager releases `execute-plan`'s children from their own records. §17: a held Personal Validation's notification is sent once if the hold ends undecided; a request naming the Claude Desktop session id matches; a herdr run's target is its `gh-merge-base`. §22: that target is read again at approval when unknown. §28: an operation on a run Backlog holds is relayed whatever the heartbeat. | GitHub reported behind pull requests as `BLOCKED`; herdr's worktrees have no upstream; a run whose project manager went quiet answered unavailable mid-run. Plan `orchestrator-pm-roles`'s fourth final check, merged into plan `backlog-solution-refactor` entry 18. |
