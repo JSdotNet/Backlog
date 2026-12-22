@@ -756,6 +756,50 @@ The system SHALL let any paired viewer acknowledge an open alert, mark it Acknow
 - **When** the phone and Desktop B both acknowledge it
 - **Then** Desktop A takes the first and ignores the second
 
+### Requirement: The phone marks a notification its owner stopped refreshing as stale
+
+```meta
+type: requirement
+related: [.devbook/domain/notifications/context.md#owner-screens, .devbook/domain/notifications/requirements.md#requirement-a-stale-card-is-dismissed-on-the-phone-alone]
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.NotificationStaleTests.A_sleeping_owner_within_two_refreshes, seam:dotnet:Backlog.Mobile.UI.UnitTests.NotificationStaleTests.An_owner_that_stopped_refreshing]
+```
+
+The system SHALL show on the phone an open notification its owner last pushed more than 14 days ago as stale, still listed, and SHALL leave it out of the pager's count.
+
+#### Scenario: A sleeping owner within two refreshes
+
+- **Given** Desktop A owns an Open question it last pushed 13 days ago
+- **When** the person opens Notifications on the phone
+- **Then** the card waits, reads "delivers on wake" and is counted
+
+#### Scenario: An owner that stopped refreshing
+
+- **Given** Desktop A owns an Open question it last pushed 15 days ago
+- **When** the person opens Notifications on the phone
+- **Then** the card is listed as stale, offers Dismiss and is not counted
+
+### Requirement: A stale card is dismissed on the phone alone
+
+```meta
+type: requirement
+related: [.devbook/domain/notifications/context.md#owner-screens, .devbook/domain/notifications/requirements.md#requirement-a-viewer-acknowledges-an-alert-through-its-owner]
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.NotificationStaleTests.Dismissing_a_stale_card, seam:dotnet:Backlog.Mobile.UI.UnitTests.NotificationStaleTests.The_owner_pushes_it_again]
+```
+
+The system SHALL let the person dismiss a stale card from the phone without a reply or an acknowledgement, and SHALL bring the card back once its owner pushes it again.
+
+#### Scenario: Dismissing a stale card
+
+- **Given** a stale Open alert owned by Desktop A
+- **When** the person taps Dismiss on its card
+- **Then** the card leaves the phone's list with nothing queued in the device outbox
+
+#### Scenario: The owner pushes it again
+
+- **Given** the person dismissed a stale Open question owned by Desktop A
+- **When** Desktop A pushes the question again
+- **Then** the card is back on the phone as waiting
+
 ### Requirement: The owner publishes the repository a notification is about
 
 ```meta
