@@ -3,6 +3,7 @@ using System.Net;
 using Backlog.Modules.Sync.Adapters.Extensions;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.Services;
 
 using Microsoft.Extensions.DependencyInjection;
 

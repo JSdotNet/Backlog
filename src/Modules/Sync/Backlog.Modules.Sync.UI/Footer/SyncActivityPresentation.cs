@@ -3,7 +3,7 @@ using System.Globalization;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.Sessions;
 
-namespace Backlog.Desktop.UI.Shell;
+namespace Backlog.Modules.Sync.UI.Footer;
 
 /// <summary>
 /// What the footer reads off the task and session sync loops, folded into one reading

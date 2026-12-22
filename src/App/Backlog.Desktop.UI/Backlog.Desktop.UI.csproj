@@ -73,7 +73,9 @@
     <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications.UI\Backlog.Modules.Notifications.UI.csproj" />
     <ProjectReference Include="..\..\Modules\Capture\Backlog.Modules.Capture.UI\Backlog.Modules.Capture.UI.csproj" />
     <!-- Sync has no pane, only the Devices page on the settings screen, which the
-         settings screen draws as the section AddSyncSettings() registers. -->
+         settings screen draws as the section AddSyncSettings() registers, and the
+         status phrase on the footer band, which the footer draws as the
+         ShellFooterItem AddSyncFooter() registers. -->
     <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.UI\Backlog.Modules.Sync.UI.csproj" />
     <!-- Repositories' Repositories and GitHub accounts pages, which the settings screen draws
          as the sections AddRepositoriesSettings() registers, and the GitHubSettingsState the
@@ -100,7 +102,10 @@
          answered with; the sources panel on the Inbox pane is Capture.UI's. The
          implementation stays with the hosts, which compose it. -->
     <ProjectReference Include="..\..\Modules\Capture\Backlog.Modules.Capture.Contracts\Backlog.Modules.Capture.Contracts.csproj" />
-    <!-- Sync's published surface, for the same reason as the four above. -->
+    <!-- Sync's published surface, for the same reason as the four above, and for
+         the ports the shell reads the loop through: ITaskSyncCycles, which Home
+         reloads on, and IRemoteConnector, the MCP server page's Remote connector
+         card. -->
     <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.Contracts\Backlog.Modules.Sync.Contracts.csproj" />
     <!-- Notifications' published surface, for its feature key in the settings catalog. -->
     <ProjectReference Include="..\..\Modules\Notifications\Backlog.Modules.Notifications.Contracts\Backlog.Modules.Notifications.Contracts.csproj" />
@@ -133,11 +138,6 @@
          port and this screen takes the adapter, as it already does for GitHub
          and Claude. -->
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
-    <!-- The footer and the home page read the sync loops directly - whether one
-         is running, and what it last did - the same arrangement the shell already
-         has with the GitHub and Claude adapters. The Devices page
-         that drives them went to Backlog.Modules.Sync.UI. -->
-    <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
     <!-- The MCP channel's technology half: the catalog shape, the gating and the
          channel's own tools. Referenced for the registration under Extensions/
          that both MCP hosts call; no screen in this project reads a tool. The

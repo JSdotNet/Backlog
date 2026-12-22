@@ -1,11 +1,12 @@
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
-namespace Backlog.Modules.Sync.Adapters;
+namespace Backlog.Modules.Sync.Contracts.Services;
 
 /// <summary>
 /// The claude.ai remote connector as the owner's desktop manages it on the sync service:
 /// where its client secret stands, minting a new one, and revoking it.
-/// <see cref="RemoteConnectorClient"/> answers it; the MCP server page's Remote connector card reads it.
+/// Sync declares it and its client adapters answer it (<c>RemoteConnectorClient</c>); the MCP
+/// server page's Remote connector card reads it, so the shell sees no adapter.
 /// <para>
 /// The desktop keeps nothing of the connector: the caller shows the secret
 /// <see cref="CreateSecretAsync"/> hands back once and drops it.

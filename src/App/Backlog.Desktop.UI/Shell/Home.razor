@@ -1,7 +1,7 @@
 @page "/"
 @implements IAsyncDisposable
 @using Backlog.Infrastructure.FileSystem
-@using Backlog.Modules.Sync.Adapters
+@using Backlog.Modules.Sync.Contracts.Services
 @using Backlog.Modules.Inbox.Contracts.DataTransferObjects
 @using Backlog.SharedKernel
 @using Backlog.Modules.Devbook.Contracts
@@ -2056,11 +2056,11 @@
     /// were last looked at. See <see cref="HandleFeaturesChanged"/>.</summary>
     private bool _gitHubIntegrationWasOn;
 
-    /// <summary>The replication loop, or null in a host that composes none. The
-    /// Inbox listens to it here rather than itself because the Inbox's UI may
-    /// not see the sync adapter — the shell may, and forwarding one event is
-    /// the whole of what it does with it.</summary>
-    private TaskSyncWorker? _taskSync;
+    /// <summary>The replication loop's cycles, or null in a host that composes none. The
+    /// Inbox listens to them here rather than itself, and forwarding one event is the
+    /// whole of what the shell does with them; it reads them through Sync's published
+    /// port, never the loop itself (local ADR 0085 §5).</summary>
+    private ITaskSyncCycles? _taskSync;
 
     /// <summary>This window's registration with <see cref="SessionsSurfaceActivator"/>,
     /// held only so it can be given up. Null where the host composed no activator.</summary>
@@ -2070,11 +2070,11 @@
     /// so it can be given up. Null where the host composed none.</summary>
     private IDisposable? _mainWindowAttachment;
 
-    private TaskSyncWorker? ResolveTaskSync()
+    private ITaskSyncCycles? ResolveTaskSync()
     {
         try
         {
-            return Services.GetService<TaskSyncWorker>();
+            return Services.GetService<ITaskSyncCycles>();
         }
         catch (InvalidOperationException)
         {
@@ -2097,9 +2097,9 @@
         if (_taskSync is not { IsSyncing: false } sync) return;
 
         // Read once: the worker writes it from its own thread.
-        var summary = sync.LastSummary;
+        var summary = sync.LastCycle;
         var applied = summary is { Applied: > 0 } && summary.At != _lastAppliedSyncAt;
-        var failed = sync.LastError is not null;
+        var failed = sync.LastFailed;
 
         if (applied)
         {
