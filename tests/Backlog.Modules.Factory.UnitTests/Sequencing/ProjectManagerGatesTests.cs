@@ -451,6 +451,36 @@ public sealed class ProjectManagerGatesTests
     }
 
     [Fact]
+    public async Task The_project_managers_approve_is_taken_when_the_change_touches_only_specs_of_the_devbook()
+    {
+        await AtValidationWithApprovalAsync();
+        _workspace.Changed = ["src/App.cs", ".devbook/domain/work/requirements.md", ".devbook/domain/work/domain.plan.invariants.md"];
+
+        var answer = await ApproveAsync(GateDecider.ProjectManager(Repository));
+
+        Assert.Equal("approve", answer["decision"]!.GetValue<string>());
+    }
+
+    [Fact]
+    public async Task The_project_managers_approve_is_refused_for_a_spec_lane_run_that_touches_specs_alone()
+    {
+        _managers.Ticks[Repository] = Tick;
+        _managers.Approvals["run-1"] = new RunQueueApproval("entry", _time.GetUtcNow());
+        await _sequencing.StartAsync(Worktree, "run-1", Repository, Alias, "flow-spec", FactoryConfigurationFile.Path, "c1", Entry, Cancellation);
+        await _sequencing.CompleteStepAsync("run-1", "update-base", "updated", null, null, Cancellation);
+        await _sequencing.CompleteStepAsync("run-1", "scope", "scoped", null, "domain", Cancellation);
+        foreach (var (step, outcome) in new[] { ("drafting", "drafted"), ("check-review", "passed"), ("ready", "ready") })
+        {
+            await _sequencing.CompleteStepAsync("run-1", step, outcome, null, null, Cancellation);
+        }
+
+        Assert.True((await WaitAsync("personal-validation"))["pending"]!.GetValue<bool>());
+        _workspace.Changed = [".devbook/domain/work/requirements.md"];
+
+        await AssertPassedOnAsync("sequencer.decision_record", "spec lane");
+    }
+
+    [Fact]
     public async Task The_project_managers_approve_is_refused_when_the_change_set_cannot_be_read()
     {
         await AtValidationWithApprovalAsync();

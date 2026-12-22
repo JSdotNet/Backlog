@@ -1994,7 +1994,7 @@
             {
                 <span class="factory-panel__label">Sent to you anyway</span>
                 <Checkbox Checked="@record.Switches.ProtectedAreas" CheckedChanged="@(on => SetSwitchAsync(s => s with { ProtectedAreas = on }))" TestId="factory-switch-protected">Protected areas</Checkbox>
-                <Checkbox Checked="@record.Switches.DevbookChanges" CheckedChanged="@(on => SetSwitchAsync(s => s with { DevbookChanges = on }))" TestId="factory-switch-devbook">Devbook changes (spec lane)</Checkbox>
+                <Checkbox Checked="@record.Switches.DevbookChanges" CheckedChanged="@(on => SetSwitchAsync(s => s with { DevbookChanges = on }))" TestId="factory-switch-devbook">Devbook changes other than requirements and invariants, and the spec lane</Checkbox>
                 <Checkbox Checked="@record.Switches.SpecApproval" CheckedChanged="@(on => SetSwitchAsync(s => s with { SpecApproval = on }))" TestId="factory-switch-spec">Spec approval for features</Checkbox>
                 <TextField Label="Spot-check share of automatic merges (%)" Compact="true" Value="@AutonomyValue(SpotCheckField)"
                            ErrorMessage="@AutonomyError(SpotCheckField)"

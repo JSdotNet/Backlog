@@ -36,12 +36,25 @@ public static class StandIn
         [".devbook/config.json", ".github/workflows/**", "LICENSE", "LICENSE.*", "infra/**", "**/*.bicep"];
 
     /// <summary>The devbook, decision records included: a change touching it is the person's to
-    /// approve (local ADR 0094 §17).</summary>
-    public const string DecisionRecords = ".devbook/**";
+    /// approve, except under <see cref="Specs"/> (local ADR 0094 §17). Ask
+    /// <see cref="IsDecisionRecord"/>, which reads both.</summary>
+    public static IReadOnlyList<string> DecisionRecords { get; } = [".devbook/**"];
 
-    /// <summary>The switches first — a devbook change, a protected path, or unreadable changes while
-    /// protected areas are on go to the person — then the run's merge checks from the outcomes its
-    /// blocks reported, then the reviewer and the draft's checks.</summary>
+    /// <summary>The requirement and invariant chapters, which <see cref="DecisionRecords"/> leaves
+    /// out: they are proof, not a decision (local ADR 0094 §17).</summary>
+    public static IReadOnlyList<string> Specs { get; } =
+        [".devbook/domain/**/requirements*.md", ".devbook/domain/**/*invariants*.md"];
+
+    /// <summary>Whether <paramref name="path"/> is a decision record or another devbook chapter
+    /// that is no requirement or invariant.</summary>
+    public static bool IsDecisionRecord(string path) =>
+        DecisionRecords.Any(glob => GateConditions.Matches(glob, path))
+        && !Specs.Any(glob => GateConditions.Matches(glob, path, whenUnsure: false));
+
+    /// <summary>The switches first — a spec lane or a decision record while devbook changes are
+    /// on, a protected path, or unreadable changes while protected areas are on go to the
+    /// person — then the run's merge checks from the outcomes its blocks reported, then the
+    /// reviewer and the draft's checks.</summary>
     /// <param name="flow">The lane's flow.</param>
     /// <param name="record">The repository's autonomy record, for its switches and protected
     /// paths.</param>
@@ -58,11 +71,18 @@ public static class StandIn
         ArgumentNullException.ThrowIfNull(record);
         ArgumentNullException.ThrowIfNull(phaseOutcomes);
 
-        // A devbook change is a spec lane's, or any change that touches .devbook/.
-        if (record.Switches.DevbookChanges
-            && (flow == "flow-spec" || changedPaths?.Any(path => GateConditions.Matches(DecisionRecords, path)) == true))
+        if (record.Switches.DevbookChanges)
         {
-            return new(StandInOutcome.ToPerson, "A devbook change waits for the person: the devbook-changes switch is on.");
+            // Even when it touches requirements and invariants alone: local ADR 0094 §26.
+            if (flow == "flow-spec")
+            {
+                return new(StandInOutcome.ToPerson, "A run on the spec lane waits for the person: the devbook-changes switch is on.");
+            }
+
+            if (changedPaths?.FirstOrDefault(IsDecisionRecord) is { } chapter)
+            {
+                return new(StandInOutcome.ToPerson, $"The change touches the decision record or devbook chapter '{chapter}', and the devbook-changes switch is on.");
+            }
         }
 
         if (record.Switches.ProtectedAreas)

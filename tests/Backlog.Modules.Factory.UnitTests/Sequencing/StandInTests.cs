@@ -63,6 +63,45 @@ public sealed class StandInTests
     }
 
     [Theory]
+    [InlineData(".devbook/domain/work/requirements.md")]
+    [InlineData(".devbook/domain/work/requirements.plans.md")]
+    [InlineData(".devbook/domain/work/domain.invariants.md")]
+    [InlineData(".devbook/domain/work/domain.plan.invariants.md")]
+    public void A_code_change_touching_a_requirement_or_invariant_is_the_stand_ins(string path)
+    {
+        Assert.Equal(StandInOutcome.Approve, StandIn.Evaluate("flow-code", Record(), ["src/App.cs", path], Passed, Approved).Outcome);
+    }
+
+    [Theory]
+    [InlineData(".devbook/arc42/adr/0080-a-decision.md")]
+    [InlineData(".devbook/arc42/requirements.md")]
+    [InlineData(".devbook/domain/work/context.md")]
+    [InlineData(".devbook/domain/work/domain.md")]
+    [InlineData(".devbook/domain/work/requirements/notes.md")]
+    [InlineData(".devbook/Domain/work/requirements.md")]
+    public void Any_other_devbook_path_goes_to_the_person_and_is_named(string path)
+    {
+        var verdict = StandIn.Evaluate("flow-code", Record(), [".devbook/domain/work/requirements.md", path], Passed, Approved);
+
+        Assert.Equal(StandInOutcome.ToPerson, verdict.Outcome);
+        Assert.Contains(path, verdict.Reason, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_spec_lane_goes_to_the_person_even_when_it_touches_specs_alone()
+    {
+        var verdict = StandIn.Evaluate(
+            "flow-spec",
+            Record(),
+            [".devbook/domain/work/requirements.md"],
+            new Dictionary<string, string> { ["phase-check-review"] = "passed", ["ready"] = "ready" },
+            Approved);
+
+        Assert.Equal(StandInOutcome.ToPerson, verdict.Outcome);
+        Assert.Contains("spec lane", verdict.Reason, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("infra/main.tf")]
     [InlineData("deploy/app.bicep")]
     [InlineData(".github/workflows/ci.yml")]
