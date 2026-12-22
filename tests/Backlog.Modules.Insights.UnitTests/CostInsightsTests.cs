@@ -578,17 +578,11 @@ public class CostInsightsTests
 
     private sealed class Budgets : Dictionary<SpendProvider, decimal>, ISpendBudgetSettings
     {
-        public event Action? Changed;
-
         public string SettingsPath => "in memory";
 
         public decimal? BudgetFor(SpendProvider provider) => TryGetValue(provider, out var amount) ? amount : null;
 
-        public string? Set(SpendProvider provider, decimal? amount)
-        {
-            Changed?.Invoke();
-            return null;
-        }
+        public string? Set(SpendProvider provider, decimal? amount) => null;
     }
 
     /// <summary>

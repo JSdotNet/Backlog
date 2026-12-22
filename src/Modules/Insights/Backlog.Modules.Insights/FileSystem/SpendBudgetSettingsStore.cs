@@ -35,8 +35,6 @@ public sealed class SpendBudgetSettingsStore : ISpendBudgetSettings
         _budgets = Read();
     }
 
-    public event Action? Changed;
-
     public string SettingsPath => _file.Path;
 
     public decimal? BudgetFor(SpendProvider provider) =>
@@ -55,11 +53,7 @@ public sealed class SpendBudgetSettingsStore : ISpendBudgetSettings
             ? null
             : _budgets.OrderBy(pair => pair.Key).ToDictionary(pair => pair.Key.ToString(), pair => pair.Value));
 
-        var error = saved ? null : "Changed, but the budget couldn't be saved for next time.";
-
-        Changed?.Invoke();
-
-        return error;
+        return saved ? null : "Changed, but the budget couldn't be saved for next time.";
     }
 
     /// <summary>A provider name the enum does not have, or a negative amount, is

@@ -61,18 +61,14 @@ public class SpendBudgetSettingsStoreTests : IDisposable
         var store = Store();
         _ = store.Set(SpendProvider.Copilot, 20m);
 
-        var raised = 0;
-        store.Changed += () => raised++;
-
         Assert.Null(store.Set(SpendProvider.Copilot, null));
 
         Assert.Null(store.BudgetFor(SpendProvider.Copilot));
         Assert.False(File.Exists(SettingsFile));
-        Assert.Equal(1, raised);
 
-        // Clearing what is already clear is not a change.
+        // Clearing what is already clear is not a change, and writes no file.
         Assert.Null(store.Set(SpendProvider.Copilot, null));
-        Assert.Equal(1, raised);
+        Assert.False(File.Exists(SettingsFile));
     }
 
     [Fact]

@@ -14,10 +14,6 @@ namespace Backlog.Modules.Insights.Contracts.Services;
 /// </summary>
 public interface ISpendBudgetSettings
 {
-    /// <summary>Raised after a change has taken effect, whether or not it could be
-    /// saved for next time.</summary>
-    event Action? Changed;
-
     /// <summary>Where the budgets are kept, so the settings screen can say.</summary>
     string SettingsPath { get; }
 
