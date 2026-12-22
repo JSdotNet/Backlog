@@ -9,8 +9,8 @@
     with the trace and manifest on evidence/main, and draws its own left navigation —
     Architecture first, then each bounded context, each badged with its blocking count.
 
-    The reading is done off the render thread and again when the trace store says the
-    evidence moved. Without a trace the claims, their links and the check's flags
+    The reading is kept per repository by DevbookQualityStore, so a return to the tab
+    reads no claim again; it is read anew when the trace or a file it read moved. Without a trace the claims, their links and the check's flags
     still show; ran, passed and proven do not.
 *@
 <div class="devbook-quality" data-testid="devbook-quality">
@@ -43,10 +43,8 @@
     [Parameter]
     public EventCallback<DevbookQualityClaim> OnOpenClaim { get; set; }
 
-    private DomainDevbookStore? _store;
-    private DevbookTraceStore? _traces;
-    private DevbookScenarioStore? _scenarios;
-    private IDevbookFolderSource? _folders;
+    private DevbookQualityStore? _quality;
+    private bool _ownsQuality;
     private DevbookQualityReading? _reading;
     private string? _error;
     private string? _loadedFor;
@@ -55,11 +53,19 @@
 
     protected override void OnInitialized()
     {
-        _store = Services.GetService<DomainDevbookStore>();
-        _traces = Services.GetService<DevbookTraceStore>();
-        _scenarios = Services.GetService<DevbookScenarioStore>();
-        _folders = Services.GetService<IDevbookFolderSource>();
-        if (_traces is not null) _traces.Changed += OnSourceChanged;
+        _quality = Services.GetService<DevbookQualityStore>();
+        if (_quality is null && Services.GetService<DomainDevbookStore>() is { } store)
+        {
+            // A host that registers the readers but no store keeps the reading for this tab only.
+            _quality = new DevbookQualityStore(
+                store,
+                Services.GetService<DevbookTraceStore>(),
+                Services.GetService<DevbookScenarioStore>(),
+                Services.GetService<IDevbookFolderSource>());
+            _ownsQuality = true;
+        }
+
+        if (_quality is not null) _quality.Changed += OnSourceChanged;
     }
 
     protected override async Task OnParametersSetAsync()
@@ -83,9 +89,8 @@
         _loading?.Dispose();
         _loading = new CancellationTokenSource();
         var cancellationToken = _loading.Token;
-        var alias = RepositoryAlias;
 
-        if (_store is null)
+        if (_quality is null)
         {
             _error = "The Quality tab needs the domain folder's reader, which this host does not provide.";
             return;
@@ -93,15 +98,11 @@
 
         try
         {
-            var trace = _traces is null ? null : await _traces.LoadAsync(alias, cancellationToken);
-            var view = await _store.LoadAsync(alias, cancellationToken);
-            var catalog = _scenarios is null ? null : await _scenarios.LoadAsync(alias, cancellationToken);
-            var folders = _folders?.Folders(alias);
-            var reading = await Task.Run(() => DevbookQualityReading.Read(view, trace, catalog, folders), cancellationToken);
+            var (reading, error) = await _quality.LoadAsync(RepositoryAlias, cancellationToken);
             if (cancellationToken.IsCancellationRequested) return;
 
             _reading = reading;
-            _error = view.IsReady ? null : view.Error;
+            _error = error;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -115,7 +116,8 @@
 
     public void Dispose()
     {
-        if (_traces is not null) _traces.Changed -= OnSourceChanged;
+        if (_quality is not null) _quality.Changed -= OnSourceChanged;
+        if (_ownsQuality) _quality?.Dispose();
         _loading?.Cancel();
         _loading?.Dispose();
     }
