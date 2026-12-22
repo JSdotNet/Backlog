@@ -1,8 +1,8 @@
 # ADR 0081: Backlog keeps each repository's factory configuration and answers the delivery sequencer
 
 ```meta
-date: 2026-12-22
-related: [".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md"]
+date: 2026-12-23
+related: [".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md", ".devbook/design/interaction-guidelines.md#factory-map"]
 c4: [backlog.desktop.factory]
 c4-touches: [backlog.desktop.mcp, backlog.desktop.sessions, backlog.desktop.repositories, backlog.desktop.sync, backlog.desktop.shell, backlog.cloud.syncService]
 ```
@@ -188,7 +188,8 @@ The editor's settings panel collapses, so the map can take the full width: Hide 
 folds it to a 2.75rem Show settings panel rail, and selecting a step, lane, gate, ship step or
 Grid row, or pressing Autonomy, opens it again — the tab's own first selection when it opens a
 repository does not. Each device remembers the choice in the shell's navigation file, expanded
-by default.
+by default, and beside it the Map or Grid view and the map's orientation, Horizontal or Vertical:
+[Factory Map](../../design/interaction-guidelines.md#factory-map).
 
 The four figures are tokens moved today, runs under way, blocked runs in a row, and open pull
 requests against the file's limits. The map lists no open notifications: a missed scheduled
@@ -473,6 +474,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-23 | §2: each device also remembers the Factory tab's Map or Grid view and the map's Horizontal or Vertical orientation, as `factoryView` and `factoryMapOrientation` in the shell's navigation file, each written only while off its default, the Map and Horizontal (`ShellFactoryViewPreferences`, `ShellNavigationStore`). The map lines its lanes up by role, a slot per role across every lane (`FactoryMapSlots`); how it reads and moves is [Factory Map](../../design/interaction-guidelines.md#factory-map). No decision changes. | The map gained a vertical orientation and role-aligned lanes on `feat/factory-map-orientation` (PR #2836), and §2 named only the settings panel among what a device remembers. |
 | 2026-12-22 | §8: a heartbeat is fresh for the pace the project manager declares plus 10 minutes, where it was 40 minutes for every pace. No decision changes. | A project manager's pace runs from 1 to 1440 minutes (local ADR 0080 §2); at a slower one the sequencer answered unavailable between ticks. |
 | 2026-12-20 | §8: an operation on a run Backlog already holds is relayed whatever the project manager's heartbeat; only `get_configuration` and `start_run` answer unavailable without one. §1: the target branch is read from the branch's `gh-merge-base`, then its upstream, and read once more at approval when still unknown. | A run whose project manager went quiet answered unavailable mid-run, against the text that it keeps waiting; and herdr's worktrees have no upstream, so every approval was refused for an unknown target. Plan `orchestrator-pm-roles`'s fourth final check. |
 | 2026-12-20 | Status: §8 is built, and this repository binds the provider and commits `.devbook/factory.json`. §5 says an approval takes the pull request out of draft, and that a gate in `.devbook/config.json` stays the engine's. §7 says the repository's own auto-merge workflow is not the merge queue, and who approves below Factory. §8 names a host without the plugin. | The person chose auto-merge for what a project manager approved (local ADR 0080 §3), and the `create-pr` gate had to keep working on the lanes. Plan `orchestrator-pm-roles`, item `bind-backlog-sequencer`. |
