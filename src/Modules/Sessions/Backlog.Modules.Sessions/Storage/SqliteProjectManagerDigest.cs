@@ -82,10 +82,12 @@ public sealed class SqliteProjectManagerDigest : IProjectManagerDigest
         var narrowed = !string.IsNullOrWhiteSpace(repository);
 
         // Every at is written as a UTC round-trip instant of one width, so the text orders as the time does.
+        // The repository is matched without regard to case, as the grant names it (McpRepositoryReach), whatever
+        // spelling a row was written in; the collation is stated here so it never rests on the column's alone.
         command.CommandText =
             "SELECT id, repository, kind, at, subject, decision, note, pull_request, head, merge_order FROM project_manager_digest "
             + "WHERE at >= $from AND at < $until"
-            + (narrowed ? " AND repository = $repository" : string.Empty)
+            + (narrowed ? " AND repository = $repository COLLATE NOCASE" : string.Empty)
             + " ORDER BY at, id;";
         command.Parameters.AddWithValue("$from", Instant(from));
         command.Parameters.AddWithValue("$until", Instant(until));

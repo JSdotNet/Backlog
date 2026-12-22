@@ -11,9 +11,8 @@ public class DesktopUiReferenceRatchetTests
     private const string Shell = "src/App/Backlog.Desktop.UI/Backlog.Desktop.UI.csproj";
 
     /// <summary>The shell's <c>Infrastructure.*</c> and <c>.Adapters</c> references: the Claude,
-    /// GitHub and file-system adapters its settings pages and home page read, and the sync loops
-    /// its footer reads.</summary>
-    private const int TechnologyCeiling = 4;
+    /// GitHub and file-system adapters its settings pages and home page read.</summary>
+    private const int TechnologyCeiling = 3;
 
     /// <summary>The shell's references to a module's implementation project rather than its
     /// <c>.Contracts</c> or <c>.UI</c>: Brain, for the Storage page's Brain card, and Events, for

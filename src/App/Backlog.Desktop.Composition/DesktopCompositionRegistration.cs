@@ -581,6 +581,10 @@ public static partial class DesktopCompositionRegistration
         // The Devices page: register or pair this device, where the sync service
         // is, and the task and session loops. Offered behind the sync switch.
         services.AddSyncSettings();
+        // The status phrase on the footer band and the Sync activity window it opens: Sync's
+        // screen, which the footer draws as a ShellFooterItem (local ADR 0085 §5). It draws
+        // nothing on a head that composes no sync loop.
+        services.AddSyncFooter();
         // The Notifications page: send a test alert or question and follow it. Offered
         // behind the notifications switch.
         services.AddNotificationsSettings();
@@ -665,9 +669,9 @@ public static partial class DesktopCompositionRegistration
         services.AddSingleton(options.FolderEditorLauncher);
 
         services.AddSingleton(options.AppUpdateService);
-        // How a page asks the footer's update window to open — the Devices page,
-        // when the sync service is newer than this app. One per window, like the
-        // footer that listens.
+        // How a page asks the footer's update window to open — the Devices page and
+        // the Sync activity window, when the sync service is newer than this app. One
+        // per window, like the footer that listens.
         services.Add(new ServiceDescriptor(typeof(AppUpdateWindowRequests), typeof(AppUpdateWindowRequests), options.WindowStateLifetime));
         services.AddSingleton(options.DevToolService);
         // The tools pane's tab and host filter, kept per device in the shell's own

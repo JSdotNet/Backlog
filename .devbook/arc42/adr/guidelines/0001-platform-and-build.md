@@ -1,6 +1,7 @@
 # ADR 0001: Platform and build
 
 ```meta
+date: 2026-12-22
 related: [".devbook/tech/shared.md", ".devbook/arc42/adr/0062-repository-automation-stays-powershell-and-node.md", ".devbook/arc42/09-architecture-decisions.md"]
 ```
 
@@ -34,6 +35,14 @@ Inherited from the organization's app-defaults ADR 0001 (dated 2026-12-15,
 - `Directory.Packages.props` is the single version catalog, with
   `CentralPackageTransitivePinningEnabled` on. `tests/Directory.Build.props` holds the packages
   every test project shares.
+- A package no project references is declared only as an advisory pin: its `PackageVersion`
+  entry lifts a vulnerable transitive copy past an advisory, and the comment right above it
+  names the advisory, says why the pin is needed, and says when to drop it, once the dependency
+  that brings the package asks for a patched version itself. Each lift shows in the committed
+  lock files. `BuildPolicyTests` holds YamlDotNet to that: its entry needs a comment naming a
+  GHSA advisory and a committed lock file that resolves it at exactly the declared version. A
+  declared version below what a dependency asks for fails restore with NU1109: the entry is
+  raised, and pinning stays on.
 - `nuget.config` sets the 72 hours and exempts `JSdotNet.*`.
 - The pull request and nightly workflows restore `Backlog.WithoutAppHeads.slnf` with
   `--locked-mode`. `dependabot-lockfiles.yml` regenerates the lock files.
@@ -50,3 +59,9 @@ Inherited from the organization's app-defaults ADR 0001 (dated 2026-12-15,
 - **One CI job restores unlocked**: the `c4` job of `devbook-metadata.yml`, over the solution filter.
 - **The AppHost's lock file depends on `AspireUseCliBundle`.** With that property off, the file
   would hold packages for the restoring machine's own runtime identifier.
+
+## History
+
+| Date | Change | Why |
+| --- | --- | --- |
+| 2026-12-22 | How Backlog applies it: a package no project references is declared only as an advisory pin, its comment naming the advisory, and a committed lock file resolves it at the declared version. | Carried from main commit c113c549d (PR #2800), which pinned YamlDotNet 18.1.2 past GHSA-r5w3-c3gf-w53h and recorded the rule in the guideline this one replaces, `guidelines/0002-central-package-management.md`. |
