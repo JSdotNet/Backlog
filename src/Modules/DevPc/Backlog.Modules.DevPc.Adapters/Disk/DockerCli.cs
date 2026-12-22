@@ -50,12 +50,12 @@ public sealed partial class DockerCli : IDockerEngine
 
     public async Task<DockerUsage> ReadAsync(CancellationToken ct = default)
     {
-        var df = await RunAsync(["system", "df", "--format", "{{json .}}"], ReadDeadline, ct).ConfigureAwait(false);
+        var df = await RunAsync(["system", "df", "--format", "{{json .}}"], ReadDeadline, "Docker did not answer", ct).ConfigureAwait(false);
         if (df.Usage is { } failed) return failed;
 
         var rows = Lines(df.Output).Select(Row).OfType<DockerDataRow>().ToList();
 
-        var dangling = await RunAsync(["image", "ls", "--filter", "dangling=true", "--format", "{{.Size}}"], ReadDeadline, ct).ConfigureAwait(false);
+        var dangling = await RunAsync(["image", "ls", "--filter", "dangling=true", "--format", "{{.Size}}"], ReadDeadline, "Docker did not answer", ct).ConfigureAwait(false);
         if (dangling.Usage is { } stopped) return stopped;
 
         var sizes = Lines(dangling.Output).Select(ParseSize).ToList();
@@ -65,7 +65,7 @@ public sealed partial class DockerCli : IDockerEngine
 
     public async Task<DockerCleanupStep> CleanUpAsync(DockerCleanupTarget target, CancellationToken ct = default)
     {
-        var run = await RunAsync(ArgumentsOf(target), CleanUpDeadline, ct).ConfigureAwait(false);
+        var run = await RunAsync(ArgumentsOf(target), CleanUpDeadline, "Docker refused", ct).ConfigureAwait(false);
 
         return run.Usage is { } failed
             ? new DockerCleanupStep(target, false, failed.Problem)
@@ -93,8 +93,9 @@ public sealed partial class DockerCli : IDockerEngine
             : 0;
     }
 
-    /// <summary>Runs <c>docker</c> with <paramref name="arguments"/>; <c>Usage</c> is set when Docker is missing or did not answer.</summary>
-    private async Task<(string Output, DockerUsage? Usage)> RunAsync(IReadOnlyList<string> arguments, TimeSpan deadline, CancellationToken ct)
+    /// <summary>Runs <c>docker</c> with <paramref name="arguments"/>; <c>Usage</c> is set when Docker is missing, did not answer
+    /// or exited with an error, which <paramref name="failed"/> opens the problem of.</summary>
+    private async Task<(string Output, DockerUsage? Usage)> RunAsync(IReadOnlyList<string> arguments, TimeSpan deadline, string failed, CancellationToken ct)
     {
         using var timer = new CancellationTokenSource(deadline, _time);
         using var linked = CancellationTokenSource.CreateLinkedTokenSource(ct, timer.Token);
@@ -110,13 +111,13 @@ public sealed partial class DockerCli : IDockerEngine
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
-            return (string.Empty, NotResponding($"Docker did not answer within {Seconds(deadline)} and was stopped. Is Docker Desktop running?"));
+            return (string.Empty, NotResponding($"Docker did not answer within {Duration(deadline)} and was stopped. Is Docker Desktop running?"));
         }
 
         if (result.ExitCode != 0)
         {
             var said = Lines(result.Error).FirstOrDefault();
-            return (string.Empty, NotResponding(said is null ? "Docker did not answer." : $"Docker did not answer: {said}"));
+            return (string.Empty, NotResponding(said is null ? $"{failed}." : $"{failed}: {said}"));
         }
 
         return (result.Output, null);
@@ -124,7 +125,7 @@ public sealed partial class DockerCli : IDockerEngine
 
     private static DockerUsage NotResponding(string problem) => new(DockerState.NotResponding, [], Problem: problem);
 
-    private static string Seconds(TimeSpan span) => span.TotalMinutes >= 1
+    private static string Duration(TimeSpan span) => span.TotalMinutes >= 1
         ? string.Create(CultureInfo.InvariantCulture, $"{span.TotalMinutes:0} minutes")
         : string.Create(CultureInfo.InvariantCulture, $"{span.TotalSeconds:0} seconds");
 

@@ -34,7 +34,11 @@
             break;
 
         case State.Done when _cleanup is { } cleanup:
-            <h2 id="devpcs-docker-title" class="devpcs-card__title" tabindex="-1" @ref="_heading" data-testid="devpcs-docker-done-heading">@(cleanup.FreedBytes > 0 ? $"Docker freed {DiskText.Size(cleanup.FreedBytes)}" : "Docker freed nothing")</h2>
+            <h2 id="devpcs-docker-title" class="devpcs-card__title" tabindex="-1" @ref="_heading" data-testid="devpcs-docker-done-heading">@DoneHeading(cleanup)</h2>
+            @if (cleanup.After.State is not DockerState.Ready && cleanup.Before.State is DockerState.Ready)
+            {
+                <p class="devpcs-quiet" data-testid="devpcs-docker-after-unknown">Docker did not answer afterwards, so what came free is not known.</p>
+            }
             @foreach (var failed in cleanup.Failed)
             {
                 <p class="devpcs-quiet" data-testid="@($"devpcs-docker-failed-{Slug(failed.Target)}")">Not cleaned up: @Name(failed.Target). @failed.Problem</p>
@@ -204,7 +208,7 @@
         _problem = null;
         try
         {
-            _cleanup = await Docker.CleanUpAsync([.. _confirming]);
+            _cleanup = await Docker.CleanUpAsync([.. _confirming], _usage);
             Show(State.Done);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -224,6 +228,12 @@
         _cleanup = null;
         Show(State.List);
     }
+
+    /// <summary>"Docker freed 9.4 GB"; "Docker is cleaned up" when it did not answer the read after the steps.</summary>
+    private static string DoneHeading(DockerCleanup cleanup) =>
+        cleanup.FreedBytes > 0 ? $"Docker freed {DiskText.Size(cleanup.FreedBytes)}"
+        : cleanup.After.State is not DockerState.Ready && cleanup.Before.State is DockerState.Ready && cleanup.Failed.Count < cleanup.Steps.Count ? "Docker is cleaned up"
+        : "Docker freed nothing";
 
     /// <summary>"Stopped containers (6)", "Build cache".</summary>
     private static string TargetLabel(DockerUsage usage, DockerCleanupTarget target) =>

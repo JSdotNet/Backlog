@@ -95,15 +95,33 @@ public sealed class DockerSpaceScreensTests : IDisposable
     {
         var engine = new RecordingEngine(SimulatedDocker.Sample(_time, TimeSpan.Zero));
         var docker = new DockerSpaceCoordinator(engine, _time);
-        await docker.ReadAsync(TestContext.Current.CancellationToken);
+        var confirmed = (await docker.ReadAsync(TestContext.Current.CancellationToken)).Usage;
         engine.Stopped = true;
 
-        var cleanup = await docker.CleanUpAsync([DockerCleanupTarget.BuildCache, DockerCleanupTarget.StoppedContainers], TestContext.Current.CancellationToken);
+        var cleanup = await docker.CleanUpAsync([DockerCleanupTarget.BuildCache, DockerCleanupTarget.StoppedContainers], confirmed, TestContext.Current.CancellationToken);
 
         Assert.Empty(engine.CleanedUp);
         Assert.Equal([DockerCleanupTarget.StoppedContainers, DockerCleanupTarget.BuildCache], cleanup.Failed.Select(step => step.Target));
         Assert.All(cleanup.Failed, step => Assert.Equal(DockerSpaceCoordinator.NotReadyReason, step.Problem));
         Assert.Equal(0, cleanup.FreedBytes);
+    }
+
+    [Fact]
+    public async Task A_stopped_container_added_after_the_confirmation_is_not_cleaned_up()
+    {
+        var engine = new RecordingEngine(SimulatedDocker.Sample(_time, TimeSpan.Zero));
+        var docker = new DockerSpaceCoordinator(engine, _time);
+        var confirmed = (await docker.ReadAsync(TestContext.Current.CancellationToken)).Usage;
+        engine.Grow = usage => usage with
+        {
+            Rows = [.. usage.Rows.Select(row => row.Kind is DockerDataKind.Containers ? row with { Count = row.Count + 1, ReclaimableBytes = row.ReclaimableBytes + 1 } : row)]
+        };
+
+        var cleanup = await docker.CleanUpAsync([DockerCleanupTarget.StoppedContainers, DockerCleanupTarget.BuildCache], confirmed, TestContext.Current.CancellationToken);
+
+        Assert.Equal([DockerCleanupTarget.BuildCache], engine.CleanedUp);
+        var refused = Assert.Single(cleanup.Failed);
+        Assert.Equal((DockerCleanupTarget.StoppedContainers, DockerSpaceCoordinator.ChangedReason), (refused.Target, refused.Problem));
     }
 
     private static string Text(AngleSharp.Dom.IElement element) =>
@@ -143,10 +161,13 @@ public sealed class DockerSpaceScreensTests : IDisposable
 
         public bool Stopped { get; set; }
 
-        public Task<DockerUsage> ReadAsync(CancellationToken ct = default) =>
+        /// <summary>What Docker gained since the last read, applied to every read from now on.</summary>
+        public Func<DockerUsage, DockerUsage> Grow { get; set; } = usage => usage;
+
+        public async Task<DockerUsage> ReadAsync(CancellationToken ct = default) =>
             Stopped
-                ? Task.FromResult(new DockerUsage(DockerState.NotResponding, [], Problem: "Docker did not answer."))
-                : inner.ReadAsync(ct);
+                ? new DockerUsage(DockerState.NotResponding, [], Problem: "Docker did not answer.")
+                : Grow(await inner.ReadAsync(ct));
 
         public Task<DockerCleanupStep> CleanUpAsync(DockerCleanupTarget target, CancellationToken ct = default)
         {

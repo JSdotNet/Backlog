@@ -145,9 +145,10 @@ public interface IDockerSpace
     /// <summary>Reads Docker now; joins a read already running. Never throws for Docker missing or silent: the usage says so.</summary>
     Task<DockerReading> ReadAsync(CancellationToken ct = default);
 
-    /// <summary>Cleans up the targets the person confirmed, in <see cref="DockerCleanupTarget"/> order, and reads
-    /// Docker before and after; refuses every step while Docker is not <see cref="DockerState.Ready"/>.</summary>
-    Task<DockerCleanup> CleanUpAsync(IReadOnlyCollection<DockerCleanupTarget> targets, CancellationToken ct = default);
+    /// <summary>Cleans up the targets the person confirmed on <paramref name="confirmed"/>, in <see cref="DockerCleanupTarget"/>
+    /// order, and reads Docker before and after. Refuses every step while Docker is not <see cref="DockerState.Ready"/>, and
+    /// a step whose target grew since <paramref name="confirmed"/>, so nothing goes that the confirmation did not show.</summary>
+    Task<DockerCleanup> CleanUpAsync(IReadOnlyCollection<DockerCleanupTarget> targets, DockerUsage confirmed, CancellationToken ct = default);
 }
 
 /// <summary>Docker on this PC, each call bounded by a deadline: a Docker that does not answer is reported, never waited on.</summary>

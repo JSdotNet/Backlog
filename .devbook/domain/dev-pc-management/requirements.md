@@ -1109,7 +1109,7 @@ The Disk space screen SHALL show Docker below the worktrees: each kind of data w
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.Nothing_is_cleaned_up_before_the_confirmation, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.Only_what_was_confirmed_is_cleaned_up, seam:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.Disk.DockerCliTests.A_clean_up_runs_the_one_prune_of_its_target_and_never_all_or_a_volume]
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.Nothing_is_cleaned_up_before_the_confirmation, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.Only_what_was_confirmed_is_cleaned_up, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.A_stopped_container_added_after_the_confirmation_is_not_cleaned_up, seam:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.Disk.DockerCliTests.A_clean_up_runs_the_one_prune_of_its_target_and_never_all_or_a_volume]
 ```
 
 The app SHALL clean up in Docker only the targets the person ticked and then confirmed on a list of them, SHALL never remove a volume, and SHALL show what Docker freed.
@@ -1125,6 +1125,12 @@ The app SHALL clean up in Docker only the targets the person ticked and then con
 - **Given** the build cache unticked
 - **When** the person confirms the clean-up
 - **Then** the card reads Docker freed 9.4 GB from stopped containers and untagged images alone
+
+#### Scenario: A stopped container added after the confirmation is not cleaned up
+
+- **Given** a container that stopped after the person confirmed
+- **When** the clean-up runs
+- **Then** stopped containers are left with a request to look at the list again
 
 ### Requirement: A Docker that is missing or silent is said so and offers nothing
 

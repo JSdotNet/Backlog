@@ -115,7 +115,7 @@ public sealed class DockerCliTests
         var step = await new DockerCli(runner).CleanUpAsync(DockerCleanupTarget.BuildCache, Ct);
 
         Assert.False(step.Succeeded);
-        Assert.Equal("Docker did not answer: Error response from daemon: a prune operation is already running", step.Problem);
+        Assert.Equal("Docker refused: Error response from daemon: a prune operation is already running", step.Problem);
     }
 
     /// <summary>Records each launch and answers it; a null answer hangs until the launch is cancelled.</summary>
