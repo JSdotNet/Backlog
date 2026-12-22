@@ -12,7 +12,6 @@
         "feature",
         "create",
         "refactor",
-        "dependency",
         "project"
       ],
       "first": "plan",
@@ -95,7 +94,8 @@
       "flow": "flow-code",
       "kinds": [
         "defect",
-        "config"
+        "config",
+        "dependency"
       ],
       "first": "implement",
       "steps": {
