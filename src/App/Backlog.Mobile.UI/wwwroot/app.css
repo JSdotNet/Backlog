@@ -725,6 +725,18 @@ html, body { background-color: var(--color-background); color: var(--color-text-
 .phone-notification__tag { position: relative; padding: .2rem; }
 .phone-notification__tag svg { display: block; }
 .phone-notification__tag--system { color: var(--color-text-primary); }
+/* A stale card's word tag: muted, since what it marks no longer waits on anyone. */
+.phone-notification__flag {
+    display: inline-flex;
+    align-items: center;
+    font-size: var(--font-size-xs);
+    font-weight: var(--font-weight-semibold);
+    line-height: 1.4;
+    padding: 1px .4rem;
+    border-radius: var(--border-radius-sm);
+    background: var(--color-background-alt);
+    color: var(--color-text-secondary);
+}
 /* The origin shares the header line: it takes the room between the glyphs and the age, and a
    long place is cut with an ellipsis, whole in its tooltip. */
 .phone-notification__origin { flex: 1 1 auto; display: flex; align-items: center; gap: .375rem; min-width: 0; color: var(--color-text-secondary); font-size: var(--font-size-sm); }
@@ -759,6 +771,7 @@ h1.phone-notification__title { font-family: var(--font-family-heading); font-siz
 .phone-notification__mic { margin-inline-start: auto; }
 .phone-notification__answer .capture__status { margin: 0; }
 .phone-notification__standing { margin: 0; font-size: var(--font-size-sm); overflow-wrap: anywhere; }
+.phone-notification__standing--stale { color: var(--color-text-secondary); }
 .phone-notification[data-standing="answered-here"] .phone-notification__standing { color: var(--color-success-text); }
 .phone-notification__owner {
     display: flex;
@@ -846,6 +859,16 @@ body:has(.notifications-pager) { overscroll-behavior-x: none; }
     border-top: var(--border-width) solid var(--color-border);
     background: var(--color-background-raised);
 }
+/* The stale cards past the end: a list, so each Dismiss stays with its card rather than
+   pinning over the tab bar. */
+.notifications-pager__stale { display: grid; gap: .75rem; margin-top: 1.5rem; }
+.notifications-pager__stale-title {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+}
+.notifications-pager__stale .phone-notification__answer { position: static; }
 
 @keyframes notifications-pager-enter {
     from { opacity: 0; transform: translateX(1.5rem); }

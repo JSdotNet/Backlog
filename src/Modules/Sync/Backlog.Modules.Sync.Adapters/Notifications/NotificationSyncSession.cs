@@ -72,6 +72,11 @@ public sealed partial class NotificationSyncSession
     /// that pushes it, and a margin for a slow pull.</summary>
     public static readonly TimeSpan PresenceWindow = TimeSpan.FromMinutes(15);
 
+    /// <summary>How old an open notification's own stamp may be before a viewer reads it as
+    /// stale: two <see cref="OpenRefresh"/>es, so an owner still tracking it has pushed it since.</summary>
+    /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-the-phone-marks-a-notification-its-owner-stopped-refreshing-as-stale</remarks>
+    public static readonly TimeSpan StaleAfter = OpenRefresh * 2;
+
     /// <summary>How long after a notification was published a screenshot another program holds
     /// open keeps it from being pushed. Past this the notification goes without that image, so
     /// one locked file never keeps a question from the phone.</summary>
