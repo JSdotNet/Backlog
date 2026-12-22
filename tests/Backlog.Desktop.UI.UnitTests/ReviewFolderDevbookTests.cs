@@ -116,9 +116,9 @@ public sealed class ReviewFolderDevbookTests : IDisposable
     /// <summary>A reply on a review folder's file is the person's, folded under the
     /// remark it answers and read back as its last reply by "You".</summary>
     [Fact]
-    public void A_reply_on_a_review_folders_file_shows_as_the_last_reply_by_you()
+    public async Task A_reply_on_a_review_folders_file_shows_as_the_last_reply_by_you()
     {
-        using var context = Panel(out _, alias: AppDefaults);
+        await using var context = Panel(out _, alias: AppDefaults);
         var annotations = new SessionDevbookAnnotationStore();
         var remark = annotations.Add(AppDefaults, "defaults/guides/setup.md", 0, "someone");
         annotations.Edit(remark.Id, "Check the setup order.");
@@ -127,10 +127,12 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         var start = $"[data-testid='markdown-comment-reply-start-{remark.Id:D}']";
         component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(start)));
 
-        component.Find(start).Click();
+        // Awaited: the sync Click, Input and KeyDown drop the dispatch's task, so a
+        // renderer still busy with the load's render leaves the box unrendered.
+        await component.Find(start).ClickAsync(new());
         var box = $"[data-testid='markdown-comment-reply-editor-{remark.Id:D}']";
-        component.WaitForElement(box).Input("Done in that order.");
-        component.WaitForElement(box).KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
+        await component.WaitForElement(box).InputAsync(new() { Value = "Done in that order." });
+        await component.WaitForElement(box).KeyDownAsync(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
 
         component.WaitForAssertion(() => Assert.Equal(
             "You",
@@ -376,9 +378,9 @@ public sealed class ReviewFolderDevbookTests : IDisposable
     /// <summary>A folder named like a section's undotted alias: its pages are its own,
     /// so the link stays in its tab rather than opening the Design section.</summary>
     [Fact]
-    public void A_link_in_a_folder_named_like_a_section_stays_in_the_folder()
+    public async Task A_link_in_a_folder_named_like_a_section_stays_in_the_folder()
     {
-        using var context = AliasPanel("design", arc42Path: null, out _, out _);
+        await using var context = AliasPanel("design", arc42Path: null, out _, out _);
         DevbookChapterLink? followed = null;
         var component = context.Render<ReviewFolderDevbookPanel>(parameters => parameters
             .Add(panel => panel.RepositoryAlias, "backlog")
@@ -386,7 +388,7 @@ public sealed class ReviewFolderDevbookTests : IDisposable
             .Add(panel => panel.SelectedPath, "brief.md")
             .Add(panel => panel.OnNavigateToChapter, target => followed = target));
 
-        component.WaitForElement("button.devbook-ref--action").Click();
+        await component.WaitForElement("button.devbook-ref--action").ClickAsync(new());
 
         Assert.Equal(new DevbookChapterLink("review/design", "design/tdr/0001-x.md", null), followed);
         Assert.Equal("tdr/0001-x.md", followed!.RelativePath);
