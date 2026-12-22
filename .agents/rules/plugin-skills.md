@@ -28,7 +28,8 @@ calls an `execute-plan` run makes.
   onto a draft pull request: a run is always unattended.
 - **`execute-plan`** (`backlog-herdr`) — the same for herdr: each entry session is a child of the
   plan's herdr tab (`hc run --bg`) in its own worktree, briefed from the same shared assets;
-  user-invoked.
+  user-invoked. The one file it writes is herdr's plan file under the herdr app home (local ADR
+  0080 §8), outside every repository.
 - **`final-check`** — user-invoked, once a plan has landed, in the session that wrote it: it reviews
   what each entry implemented against the session's specification and runs the build and tests. That
   review changes nothing; the gaps the person then accepts are fixed in that session through the gate.

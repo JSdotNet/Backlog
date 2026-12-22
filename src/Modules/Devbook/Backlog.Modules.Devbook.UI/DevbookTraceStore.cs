@@ -83,6 +83,26 @@ public sealed class DevbookTraceStore
         return table;
     }
 
+    /// <summary>
+    /// The table kept for a repository while it is younger than <see cref="Lifetime"/>,
+    /// including a kept none; otherwise reads it as <see cref="LoadAsync"/> does. While a
+    /// peek's read is in flight the table it keeps answers, and with none kept this reads too.
+    /// </summary>
+    public Task<DevbookTraceTable?> GetAsync(string? repositoryAlias, CancellationToken cancellationToken = default)
+    {
+        lock (_gate)
+        {
+            if (_tables.TryGetValue(repositoryAlias ?? string.Empty, out var entry)
+                && (!entry.Reading || entry.Table is not null)
+                && _time.GetUtcNow() - entry.ReadAt < Lifetime)
+            {
+                return Task.FromResult(entry.Table);
+            }
+        }
+
+        return LoadAsync(repositoryAlias, cancellationToken);
+    }
+
     private async Task RefreshAsync(string key, string? repositoryAlias, DevbookTraceTable? previous, long generation)
     {
         DevbookTraceTable? table;

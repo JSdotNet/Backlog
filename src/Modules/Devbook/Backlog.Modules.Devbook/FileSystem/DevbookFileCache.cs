@@ -46,18 +46,7 @@ public sealed class DevbookFileCache<T> where T : class
 
     public void Clear() => _entries.Clear();
 
-    private static (long Length, long WriteTicks)? Stamp(string path)
-    {
-        try
-        {
-            var file = new FileInfo(path);
-            return file.Exists ? (file.Length, file.LastWriteTimeUtc.Ticks) : null;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
-        {
-            return null;
-        }
-    }
+    private static (long Length, long WriteTicks)? Stamp(string path) => DevbookFileStamp.Of(path);
 
     private sealed record Entry((long Length, long WriteTicks) Stamp, T Value);
 }

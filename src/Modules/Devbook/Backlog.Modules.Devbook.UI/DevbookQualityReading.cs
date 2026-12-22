@@ -96,6 +96,24 @@ public sealed record DevbookQualityReading(
         };
     }
 
+    /// <summary>
+    /// Every file <see cref="Read"/> reads for <paramref name="view"/>, as full paths — the
+    /// repository's <c>.devbook/config.json</c>, each place arc42's quality chapter may be,
+    /// and each rule document — whether or not it exists, so one appearing counts as a move.
+    /// </summary>
+    public static IReadOnlyList<string> Sources(DomainDevbookView view)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+
+        if (!view.IsReady) return [];
+
+        var sources = new List<string>();
+        if (!string.IsNullOrWhiteSpace(view.RepositoryRoot)) sources.Add(Path.Combine(view.RepositoryRoot, ".devbook", "config.json"));
+        sources.AddRange(DomainDevbookStore.ArchitectureChapterCandidates(view, QualityChapter));
+        sources.AddRange(view.Contexts.SelectMany(context => context.Documents.Where(IsRuleDocument)).Select(document => DomainDevbookStore.FullPath(view, document)));
+        return sources;
+    }
+
     /// <summary>The claims of one file, in chapter order, each with the trace row that speaks for it.</summary>
     internal static IEnumerable<(DevbookQualityClaim Claim, DevbookTraceRow? Row)> ClaimsOf(
         string documentPath,
