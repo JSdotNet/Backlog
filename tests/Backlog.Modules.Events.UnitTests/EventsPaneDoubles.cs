@@ -1,14 +1,17 @@
-using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Events.Contracts.DataTransferObjects;
 using Backlog.Modules.Events.Domain;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Events.UnitTests;
 
 /// <summary>The knowledge event store, in memory. It keeps a copy of what was saved, so an event
 /// changed and not saved reads back as it was, and hides a removed event the way the port
-/// says.</summary>
-internal sealed class InMemoryKnowledgeEvents : IKnowledgeEventRepository
+/// says. It answers the read port too, projected from the events it holds as
+/// <see cref="DecidedEvents"/> does, which the store's own projection is proved against.</summary>
+internal sealed class InMemoryKnowledgeEvents : IKnowledgeEventRepository, IKnowledgeEventReads
 {
     private readonly List<KnowledgeEvent> _saved = [];
 
@@ -84,6 +87,7 @@ internal sealed class InMemoryKnowledgeEvents : IKnowledgeEventRepository
         }
 
         var written = Copy(knowledgeEvent);
+        UnitOfWork.Track(knowledgeEvent, "knowledge-event", knowledgeEvent.Id.ToString("D"));
         if (Interlocked.Exchange(ref _pauseNextSave, null) is { } pause) await pause.Task.ConfigureAwait(false);
 
         lock (_lock)
@@ -98,14 +102,58 @@ internal sealed class InMemoryKnowledgeEvents : IKnowledgeEventRepository
         Written?.Invoke(written);
     }
 
+    public async Task<IReadOnlyList<DecidedEventDto>> ListDecidedAsync(CancellationToken cancellationToken = default) =>
+        DecidedEvents.Of(await ListAsync(cancellationToken).ConfigureAwait(false));
+
+    public async Task<IReadOnlyList<ListedKnowledgeEvent>> ListListedAsync(CancellationToken cancellationToken = default) =>
+        [.. (await ListAsync(cancellationToken).ConfigureAwait(false)).Select(Services.KnowledgeEventViews.Listed)];
+
     private static KnowledgeEvent Copy(KnowledgeEvent e) => KnowledgeEvent.Restore(
         e.Id, e.Title, e.Series, e.Start, e.End, e.DateSource, e.Place, e.Link, e.State, e.SkipReason?.Text,
         e.WhatToLearn, e.KeyDates, e.Ticket, e.Cost, e.Notes, e.Tasks, e.Verdict?.Text, e.IsRemoved);
 }
 
-/// <summary>The event series store, in memory.</summary>
-internal sealed class InMemoryEventSeries : IEventSeriesRepository
+/// <summary>
+/// The decided events read off the aggregates, in the order given: the meaning the read port promises
+/// (<see cref="IKnowledgeEventReads.ListDecidedAsync"/>), which the store's projection over its documents
+/// is held to in <c>KnowledgeEventReaderTests</c>.
+/// </summary>
+internal static class DecidedEvents
 {
+    public static IReadOnlyList<DecidedEventDto> Of(IEnumerable<KnowledgeEvent> events) =>
+        [.. events.Where(knowledgeEvent => !knowledgeEvent.IsRemoved && IsDecided(knowledgeEvent.State)).Select(ToDto)];
+
+    private static bool IsDecided(KnowledgeEventState state) =>
+        state is KnowledgeEventState.Considering
+            or KnowledgeEventState.Going
+            or KnowledgeEventState.Attended
+            or KnowledgeEventState.Harvested;
+
+    private static DecidedEventDto ToDto(KnowledgeEvent knowledgeEvent) =>
+        new(
+            knowledgeEvent.Id,
+            knowledgeEvent.Title,
+            knowledgeEvent.State,
+            knowledgeEvent.Start?.Date,
+            knowledgeEvent.End?.Date,
+            knowledgeEvent.Place?.Venue,
+            knowledgeEvent.Place?.IsOnline ?? false,
+            [.. knowledgeEvent.KeyDates.Select(keyDate => new KeyDateDto(keyDate.Date, keyDate.Label))],
+            knowledgeEvent.Place?.Address is { } address ? OneLine(address) : null);
+
+    private static string OneLine(Address address) =>
+        string.Join(", ", new[] { address.Street, Joined(address.Postcode, address.Town), address.Country }.OfType<string>());
+
+    private static string? Joined(string? postcode, string? town) =>
+        postcode is null ? town : town is null ? postcode : $"{postcode} {town}";
+}
+
+/// <summary>The event series store, in memory.</summary>
+internal sealed class InMemoryEventSeries : IEventSeriesRepository, IEventSeriesReads
+{
+    public Task<IReadOnlyList<EventSeriesDto>> ListSeriesAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<EventSeriesDto>>([.. _saved.Select(Services.KnowledgeEventViews.SeriesDto)]);
+
     private readonly List<EventSeries> _saved = [];
 
     public Task<EventSeries?> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
@@ -116,6 +164,7 @@ internal sealed class InMemoryEventSeries : IEventSeriesRepository
 
     public Task SaveAsync(EventSeries series, CancellationToken cancellationToken = default)
     {
+        UnitOfWork.Track(series, "event-series", series.Id.ToString("D"));
         _saved.RemoveAll(saved => saved.Id == series.Id);
         _saved.Add(series);
         return Task.CompletedTask;

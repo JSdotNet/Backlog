@@ -1,7 +1,7 @@
 using System.Net;
 
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Notifications.Adapters.Sync;
+using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Notifications.Sync;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Tests;
@@ -377,7 +377,7 @@ public sealed class PairingSubjectsTests
         Assert.Equal(["GET /api/sync/devices", $"DELETE /api/sync/devices/{Phone:D}"], calls);
     }
 
-    private PairingSubjects Pairings() => new(() => new PairingNotices(_notifications), _clock, roster: () => _roster);
+    private PairingSubjects Pairings() => new(() => new PairingNotices(new PairingNoticeHandlers(_notifications, _notifications)), _clock, roster: () => _roster);
 
     private static NotificationSubject Subject(Guid id) => new("sync", "pairing", id.ToString("D"));
 

@@ -91,6 +91,9 @@ internal static class Repository
             ["Inbox"] = ["Storage", "Mcp", "Sync", "FileSystem"],
             ["Repositories"] = ["GitHub", "FileSystem", "Sync", "Mcp"],
             ["Capture"] = ["Feeds", "YouTube", "Website", "EventPages", "Import", "Events", "Inbox", "FileSystem"],
+            ["Calendar"] = ["FileSystem"],
+            ["Events"] = ["Storage", "Mcp", "Sync", "FileSystem", "AzureMaps"],
+            ["Notifications"] = ["Storage", "Mcp", "Sync", "FileSystem"],
         };
 
     /// <summary>
@@ -104,6 +107,7 @@ internal static class Repository
         {
             ["Repositories"] = "GitHub holds a pull request; its rules — the verdict, the stack, the merge offer — are pure functions published in Repositories.Contracts (local ADR 0085 §7, ADR 0102), and the environments' rules sit in Services/.",
             ["Capture"] = "A run's rules are its handler's, over ports; Capture keeps no aggregate, and its vocabulary is published in Capture.Contracts.",
+            ["Calendar"] = "The Calendar owns no data (local ADR 0099 §3): it draws layers its sources answer, and keeps only its view choices, which the host stores.",
         };
 
     /// <summary>The implementation project of a module in <see cref="FoldedModules"/>:
@@ -145,7 +149,7 @@ internal static class Repository
     /// <c>.Abstractions</c> suffix goes from <see cref="ContractSuffixes"/>.</para>
     /// </summary>
     public static IReadOnlySet<string> ContractsModules { get; } =
-        new HashSet<string>(StringComparer.Ordinal) { "Work", "Inbox", "Sync", "Repositories", "Capture" };
+        new HashSet<string>(StringComparer.Ordinal) { "Work", "Inbox", "Sync", "Repositories", "Capture", "Calendar", "Events", "Notifications" };
 
     /// <summary>The suffixes a module's one contract project ends in: <c>.Contracts</c>, the name
     /// of local ADR 0085 §7, and <c>.Abstractions</c>, which the modules not in
@@ -229,8 +233,8 @@ internal static class Repository
             ("Work", "Work", "Backlog.Modules.Work", "Storage"),
             ("Goals", "Work", "Backlog.Modules.Work", Path.Combine("Goals", "Storage")),
             ("Inbox", "Inbox", "Backlog.Modules.Inbox", "Storage"),
-            ("Notifications", "Notifications", "Backlog.Modules.Notifications.Adapters", "Sqlite"),
-            ("Events", "Events", "Backlog.Modules.Events.Adapters", "Sqlite"),
+            ("Notifications", "Notifications", "Backlog.Modules.Notifications", "Storage"),
+            ("Events", "Events", "Backlog.Modules.Events", "Storage"),
             ("Sessions", "Sessions", "Backlog.Modules.Sessions.Adapters", "Sqlite"),
         })
         {

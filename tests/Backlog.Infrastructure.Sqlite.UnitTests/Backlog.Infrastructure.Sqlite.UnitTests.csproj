@@ -2,9 +2,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.Adapters\Backlog.Modules.Events.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events\Backlog.Modules.Events.csproj" />
+    <!-- The Events pane's state, which an agent's add is sent through as the pane sends it. -->
+    <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.UI\Backlog.Modules.Events.UI.csproj" />
     <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications.Adapters\Backlog.Modules.Notifications.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
     <!-- The plan aggregate and the port the roadmap adapter answers. Referenced
          directly rather than leaned on transitively through the adapter: these tests
@@ -12,8 +13,6 @@
          reference that says so cannot be removed by a change to the adapter's own. -->
     <!-- The notification aggregate, for the same reason. -->
     <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications\Backlog.Modules.Notifications.csproj" />
-    <!-- The knowledge event and event series aggregates, for the same reason. -->
-    <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events\Backlog.Modules.Events.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
   </ItemGroup>
 

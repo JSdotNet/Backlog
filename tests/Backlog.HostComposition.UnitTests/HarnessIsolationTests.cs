@@ -2,7 +2,7 @@ extern alias DesktopHarness;
 
 using System.Text.RegularExpressions;
 
-using Backlog.Modules.Events.Adapters.AzureMaps;
+using Backlog.Modules.Events.AzureMaps;
 using Backlog.Infrastructure.Claude;
 using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Infrastructure.FileSystem;

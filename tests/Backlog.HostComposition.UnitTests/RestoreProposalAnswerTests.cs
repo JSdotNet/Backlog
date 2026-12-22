@@ -3,8 +3,8 @@ using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Goals.Storage;
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Notifications.Adapters.Mcp;
+using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Notifications.Mcp;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel;
@@ -98,7 +98,7 @@ public sealed class RestoreProposalAnswerTests
     /// stored, then handed to the source's handlers before the call returns.</summary>
     private static async Task AnswerAsync(IServiceProvider services, Guid notification, string choice)
     {
-        var answered = await services.GetRequiredService<INotificationCentre>().AnswerAsync(notification, [choice], null, cancellationToken: Ct);
+        var answered = await services.GetRequiredService<NotificationScreen>().Answer.Handle(new AnswerNotification.Command(notification, [choice], null), Ct);
         Assert.IsType<Ok<NotificationAnswer>>(answered.Value);
     }
 

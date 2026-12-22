@@ -120,7 +120,7 @@ The system SHALL draw the Tasks layer, the tasks and their planned hours, while 
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_tasks_type_filter_does_not_narrow_the_calendar, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.The_windows_scope_narrows_the_tasks_and_their_hours_the_brain_included, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_calendar_keeps_a_plural_scope_and_ctrl_on_a_chip_adds_to_it, seam:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.TasksCalendarTasksTests.Only_the_tasks_due_in_the_window_are_read_and_the_tasks_are_available]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.A_tasks_type_filter_does_not_narrow_the_calendar, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.The_windows_scope_narrows_the_tasks_and_their_hours_the_brain_included, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_calendar_keeps_a_plural_scope_and_ctrl_on_a_chip_adds_to_it, seam:dotnet:Backlog.Modules.Calendar.UnitTests.FileSystem.TasksCalendarTasksTests.Only_the_tasks_due_in_the_window_are_read_and_the_tasks_are_available]
 ```
 
 The system SHALL draw every task due in the range and within the repository scope on the Calendar, whatever the Tasks filter bar holds.
@@ -171,7 +171,7 @@ The system SHALL show the Tasks view with a task selected and open when the pers
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.Without_tasks_the_calendar_draws_the_plans_and_events_and_offers_no_show_tasks, seam:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.TasksCalendarTasksTests.Without_tasks_the_calendar_reads_off_and_every_write_is_refused, seam:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.TasksCalendarTasksTests.AddCalendarAdapters_without_the_tasks_module_offers_the_calendar_no_tasks, seam:dotnet:Backlog.Modules.Calendar.UnitTests.CalendarTasksLayerTests.AddCalendarModule_without_a_port_resolves_a_tasks_layer_that_offers_no_tasks]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.Without_tasks_the_calendar_draws_the_plans_and_events_and_offers_no_show_tasks, seam:dotnet:Backlog.Modules.Calendar.UnitTests.FileSystem.TasksCalendarTasksTests.Without_tasks_the_calendar_reads_off_and_never_changes, seam:dotnet:Backlog.Modules.Calendar.UnitTests.MoveTaskDueHandlerTests.Without_tasks_a_move_is_refused, seam:dotnet:Backlog.Modules.Calendar.UnitTests.SetDayHoursHandlerTests.Without_tasks_a_days_hours_are_refused, seam:dotnet:Backlog.Modules.Calendar.UnitTests.FileSystem.TasksCalendarTasksTests.AddCalendarAdapters_without_the_tasks_module_offers_the_calendar_no_tasks, seam:dotnet:Backlog.Modules.Calendar.UnitTests.CalendarTasksLayerTests.AddCalendarModule_without_a_port_resolves_a_tasks_layer_that_offers_no_tasks]
 ```
 
 The system SHALL draw the Plans and Events layers under their own choices, and offer no Show tasks, in a host with no Tasks module.
@@ -351,7 +351,7 @@ related: [.devbook/domain/calendar/features.md#planned-hours, .devbook/domain/wo
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridHoursTests.Add_hours_on_a_day_reports_the_picked_task_and_its_hours, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridHoursTests.Add_without_a_task_picked_asks_for_one, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridHoursTests.Picking_a_task_already_planned_on_the_day_edits_its_block, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.Hours_added_changed_and_removed_on_a_day_go_through_the_port, seam:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.TasksCalendarTasksTests.Setting_a_days_hours_adds_its_block_and_keeps_the_other_days]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridHoursTests.Add_hours_on_a_day_reports_the_picked_task_and_its_hours, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridHoursTests.Add_without_a_task_picked_asks_for_one, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridHoursTests.Picking_a_task_already_planned_on_the_day_edits_its_block, seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarSurfaceTests.Hours_added_changed_and_removed_on_a_day_go_through_the_port, seam:dotnet:Backlog.Modules.Calendar.UnitTests.SetDayHoursHandlerTests.Setting_a_days_hours_adds_its_block_and_keeps_the_other_days]
 ```
 
 The system SHALL let the person set hours for a task on a day from that day's Add hours…, which asks for the task and the figure.
@@ -387,7 +387,7 @@ The system SHALL ask only for the figure when a task is dragged onto a day with 
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridHoursTests.Hours_that_are_no_number_to_plan_are_said_and_not_reported, seam:dotnet:Backlog.UI.Components.UnitTests.PlannedHoursEditorTests.A_figure_that_is_no_number_is_said_and_not_reported, seam:dotnet:Backlog.UI.Components.UnitTests.PlannedHoursEditorTests.A_figure_out_of_range_is_handed_on_and_the_field_goes_back, unit:dotnet:Backlog.UI.Components.UnitTests.CalendarHoursTests.A_figure_that_is_no_number_of_hours_reads_as_none, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPanePlannedHoursTests.A_refused_figure_is_said_and_nothing_is_written, seam:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.TasksCalendarTasksTests.A_refused_figure_comes_back_in_words, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.SetPlannedHoursTests.A_figure_out_of_range_is_refused_and_nothing_is_written]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridHoursTests.Hours_that_are_no_number_to_plan_are_said_and_not_reported, seam:dotnet:Backlog.UI.Components.UnitTests.PlannedHoursEditorTests.A_figure_that_is_no_number_is_said_and_not_reported, seam:dotnet:Backlog.UI.Components.UnitTests.PlannedHoursEditorTests.A_figure_out_of_range_is_handed_on_and_the_field_goes_back, unit:dotnet:Backlog.UI.Components.UnitTests.CalendarHoursTests.A_figure_that_is_no_number_of_hours_reads_as_none, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPanePlannedHoursTests.A_refused_figure_is_said_and_nothing_is_written, seam:dotnet:Backlog.Modules.Calendar.UnitTests.SetDayHoursHandlerTests.A_refused_figure_comes_back_in_words, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.SetPlannedHoursTests.A_figure_out_of_range_is_refused_and_nothing_is_written]
 ```
 
 The system SHALL refuse a figure that is not a number, is none, or is more than a whole day, with a sentence that says why, and write nothing.

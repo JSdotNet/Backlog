@@ -10,8 +10,8 @@ using Backlog.Desktop.UI.Extensions;
 using Backlog.Desktop.UI.Mcp;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Sessions.Adapters.Mcp;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
@@ -66,7 +66,7 @@ public class McpEndpointGateTests
         IDeliverySurfaceLifecycle? surface = null,
         bool sessionRequests = true,
         ISessionRequestStore? queue = null,
-        INotifications? notifications = null,
+        NotificationPublishing? notifications = null,
         IMcpAuditLog? audit = null,
         IScheduleRegister? schedules = null,
         ILoopRegister? loops = null,
@@ -92,7 +92,15 @@ public class McpEndpointGateTests
 
                 // And a recording port rather than the owner's notifications, which
                 // would publish to this machine's shared backlog.db.
-                if (notifications is not null) services.AddSingleton(notifications);
+                // The tools send the use cases' handlers, so those are the recording's too.
+                if (notifications is not null)
+                {
+                    services.AddSingleton(notifications);
+                    services.AddSingleton(notifications.Publish);
+                    services.AddSingleton(notifications.Close);
+                    services.AddSingleton(notifications.CloseForSubject);
+                    services.AddSingleton(notifications.GetAnswer);
+                }
 
                 // And an in-memory audit log in every test, rather than this
                 // worktree's mcp-audit.db: every call below would otherwise land there.

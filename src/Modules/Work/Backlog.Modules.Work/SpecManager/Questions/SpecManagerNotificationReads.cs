@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.SpecManager.Api;
 using Backlog.Modules.Work.SpecManager.OAuth;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -10,7 +10,7 @@ namespace Backlog.Modules.Work.SpecManager.Questions;
 /// <summary>
 /// Marks a spec-manager notification read once its alert reaches
 /// <see cref="NotificationState.Acknowledged"/> in Backlog, on any channel, by listening to
-/// <see cref="INotificationCentre.Changed"/>; a host without a centre listens to nothing.
+/// <see cref="NotificationScreen.Changed"/>; a host without a centre listens to nothing.
 /// <para>
 /// Sends run one after another, off the raising thread. Signed out or out of reach, nothing
 /// is kept: <see cref="SpecManagerNotificationSync"/> sends it at the next pull.
@@ -20,7 +20,7 @@ internal sealed partial class SpecManagerNotificationReads :IDisposable
 {
     private readonly SpecManagerClient _client;
     private readonly SpecManagerSignIn _signIn;
-    private readonly INotificationCentre? _centre;
+    private readonly NotificationScreen? _centre;
     private readonly ILogger _log;
     private readonly Lock _gate = new();
     private Task _sends = Task.CompletedTask;
@@ -29,7 +29,7 @@ internal sealed partial class SpecManagerNotificationReads :IDisposable
     public SpecManagerNotificationReads(
         SpecManagerClient client,
         SpecManagerSignIn signIn,
-        INotificationCentre? centre,
+        NotificationScreen? centre,
         ILogger? log = null)
     {
         ArgumentNullException.ThrowIfNull(client);
@@ -58,7 +58,7 @@ internal sealed partial class SpecManagerNotificationReads :IDisposable
         {
             if (_listening || _centre is null) return;
 
-            _centre.Changed += OnChanged;
+            _centre.Notice.Changed += OnChanged;
             _listening = true;
         }
     }
@@ -69,7 +69,7 @@ internal sealed partial class SpecManagerNotificationReads :IDisposable
         {
             if (!_listening || _centre is null) return;
 
-            _centre.Changed -= OnChanged;
+            _centre.Notice.Changed -= OnChanged;
             _listening = false;
         }
     }

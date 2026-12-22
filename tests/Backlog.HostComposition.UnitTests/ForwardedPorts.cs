@@ -37,7 +37,7 @@ internal static class ForwardedPorts
         // The knowledge event exchange and the phone's attachment requests go to Events'
         // answer (local ADR 0085 §11).
         Assert.Equal(
-            "Backlog.Modules.Events.Adapters",
+            "Backlog.Modules.Events",
             services.GetRequiredService<IEventReplication>().GetType().Assembly.GetName().Name);
 
         // Tasks and every Work document on the task feed go to Work's answer, and the
@@ -72,10 +72,10 @@ internal static class ForwardedPorts
         // which raises the pairing question too and reads the screenshots; the pairings it asks
         // about stay Sync's (local ADR 0085 §11).
         Assert.Equal(
-            "Backlog.Modules.Notifications.Adapters",
+            "Backlog.Modules.Notifications",
             services.GetRequiredService<INotificationReplication>().GetType().Assembly.GetName().Name);
         Assert.Equal(
-            "Backlog.Modules.Notifications.Adapters",
+            "Backlog.Modules.Notifications",
             services.GetRequiredService<IPairingNotices>().GetType().Assembly.GetName().Name);
         Assert.Equal(
             "Backlog.Modules.Sync.Adapters",

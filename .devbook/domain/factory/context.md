@@ -112,7 +112,7 @@ id on `next_step` and `complete_step`.
 | [Repositories](../repositories/context.md) | Customer/Supplier | `IFactoryProposals`, `IOpenPullRequestCount`, `IShipPullRequests`, `IMergeQueueActs` |
 | [Sessions](../sessions/context.md) | Customer/Supplier | `IRunRecords`, `IRunResumer`, `IShipSessionQueue`, `IProjectManagerGates`, `IAgentSpendLimits` |
 | [Work](../work/context.md) | Customer/Supplier | `IEntryStatusMover`, `IGateFacts` |
-| [Notifications](../notifications/context.md) | OHS + Published Language | `IGateNotices`, `IShipNotices`, `IMergeQueueNotices` over `INotifications` |
+| [Notifications](../notifications/context.md) | OHS + Published Language | `IGateNotices`, `IShipNotices`, `IMergeQueueNotices` over `NotificationPublishing`, Notifications' publish, close and answer use cases |
 | [Sync](../sync/context.md) | OHS + Published Language | `IFactoryConfigurationReplication`, kind `autonomy` |
 | GitHub | ACL | `IFactoryConfigurationFiles`, `IAutonomyRepositoryFactsSource` |
 

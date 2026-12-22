@@ -1,6 +1,6 @@
 using Backlog.Modules.Capture.Contracts;
 using Backlog.Modules.Capture.Contracts.Services;
-using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Events.Contracts;
 using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Capture.Events;

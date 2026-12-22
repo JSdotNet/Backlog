@@ -22,7 +22,7 @@
   -->
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.Adapters\Backlog.Modules.Events.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events\Backlog.Modules.Events.csproj" />
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
     <ProjectReference Include="..\..\src\Harness\Backlog.Desktop.WebHarness\Backlog.Desktop.WebHarness.csproj" Aliases="DesktopHarness" />
     <ProjectReference Include="..\..\src\Harness\Backlog.Mobile.WebHarness\Backlog.Mobile.WebHarness.csproj" Aliases="MobileHarness" />

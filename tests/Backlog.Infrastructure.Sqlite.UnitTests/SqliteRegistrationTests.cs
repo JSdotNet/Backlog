@@ -1,4 +1,4 @@
-using Backlog.Modules.Events.Adapters.Sqlite;
+using Backlog.Modules.Events.Storage;
 using Backlog.Modules.Inbox.Storage;
 using Backlog.Modules.Work.Goals.Storage;
 using Backlog.Modules.Work.Plans.Storage;
@@ -11,7 +11,7 @@ using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Services;
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Notifications.Adapters.Sqlite;
+using Backlog.Modules.Notifications.Storage;
 
 namespace Backlog.Infrastructure.Sqlite.UnitTests;
 
@@ -128,7 +128,7 @@ public sealed class SqliteRegistrationTests
         using var provider = services.BuildServiceProvider();
 
         var store = provider.GetRequiredService<Backlog.Modules.Notifications.INotificationRepository>();
-        Assert.IsType<Backlog.Modules.Notifications.Adapters.Sqlite.RootedSqliteNotificationRepository>(store);
+        Assert.IsType<Backlog.Modules.Notifications.Storage.RootedSqliteNotificationRepository>(store);
         Assert.Same(store, provider.GetRequiredService<Backlog.Modules.Notifications.INotificationRepository>());
     }
 

@@ -616,7 +616,7 @@
       "backlog.mobile.ui": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
+          "Backlog.Modules.Notifications.Contracts": "[1.0.0, )",
           "Backlog.Modules.Sync.Adapters": "[1.0.0, )",
           "Backlog.Modules.Work.Contracts": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
@@ -631,29 +631,21 @@
       "backlog.modules.notifications": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Modules.Notifications.Abstractions": "[1.0.0, )",
-          "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )"
-        }
-      },
-      "backlog.modules.notifications.abstractions": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )"
-        }
-      },
-      "backlog.modules.notifications.adapters": {
-        "type": "Project",
-        "dependencies": {
           "Backlog.Infrastructure.Mcp": "[1.0.0, )",
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
-          "Backlog.Modules.Notifications": "[1.0.0, )",
+          "Backlog.Modules.Notifications.Contracts": "[1.0.0, )",
           "Backlog.Modules.Sessions.Abstractions": "[1.0.0, )",
           "Backlog.Modules.Sync.Contracts": "[1.0.0, )",
           "Backlog.Modules.Work.Contracts": "[1.0.0, )",
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
+        }
+      },
+      "backlog.modules.notifications.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.SharedKernel": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )"
         }

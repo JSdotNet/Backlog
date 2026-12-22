@@ -1,4 +1,4 @@
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Sessions.Abstractions;
 using Microsoft.Extensions.Logging;
 
@@ -20,7 +20,7 @@ internal static partial class SessionSubjectEnds
         new(SessionNotificationSubjects.Context, SessionNotificationSubjects.Run, runId);
 
     internal static async Task CloseAsync(
-        Func<INotifications?>? notifications,
+        Func<NotificationPublishing?>? notifications,
         NotificationSubject subject,
         string reason,
         ILogger logger,
@@ -32,7 +32,7 @@ internal static partial class SessionSubjectEnds
         {
             if (notifications() is not { } port) return;
 
-            var closed = await port.CloseForSubjectAsync(subject, reason, cancellationToken).ConfigureAwait(false);
+            var closed = await port.CloseForSubject.Handle(new CloseNotificationsForSubject.Command(subject, reason), cancellationToken).ToCountAsync().ConfigureAwait(false);
 
             if (closed is Failure { Error: var firstError })
             {

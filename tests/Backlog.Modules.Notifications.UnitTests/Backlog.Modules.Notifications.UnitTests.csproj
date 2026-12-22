@@ -2,10 +2,10 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications\Backlog.Modules.Notifications.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications.Contracts\Backlog.Modules.Notifications.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <!-- The centre's screens, rendered with bUnit: the list grouped by subject, the pane
-         that answers through INotificationCentre, and the shell's waiting count. -->
+         that answers through NotificationScreen, and the shell's waiting count. -->
     <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications.UI\Backlog.Modules.Notifications.UI.csproj" />
     <ProjectReference Include="..\..\src\Core\Backlog.UI.Components\Backlog.UI.Components.csproj" />
     <!-- The proof kit (local ADR 0079 §4): each Notifications rule's [ProofFact] runs with the
@@ -21,11 +21,28 @@
     <PackageReference Include="bunit" />
   </ItemGroup>
 
+  <!-- Sync/Fixtures: the notification documents recorded before the envelope moved to Sync's
+       published language (local ADR 0085 §11), linked from Sync's suite where they were recorded, so
+       Sync/ proves the Notifications mapping writes them unchanged. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\WireFixture.cs" Link="Shared\WireFixture.cs" />
+    <!-- The short-name and subst spellings Sync/NotificationScreenshotOwnerTests reads a stored
+         screenshot through. -->
+    <Compile Include="..\Shared\PathSpellings.cs" Link="Shared\PathSpellings.cs" />
+    <None Include="..\Backlog.Modules.Sync.Adapters.UnitTests\Wire\Fixtures\notification-*.json" Link="Wire\Fixtures\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Backlog.Infrastructure.Mcp" />
+    <Using Include="Backlog.Modules.Notifications.Mcp" />
+  </ItemGroup>
+
   <!-- bUnit's default wait for this process, set before any test runs; the file
        says why. Linked per project because only the bUnit projects reference bUnit. -->
   <ItemGroup>
     <Compile Include="..\Shared\BunitWaitTimeout.cs" Link="Shared\BunitWaitTimeout.cs" />
     <!-- This machine's identity, fixed per test. -->
+    <Compile Include="..\Shared\TestDoubles\NotificationExchangeDoubles.cs" Link="Shared\TestDoubles\NotificationExchangeDoubles.cs" />
     <Compile Include="..\Shared\TestDoubles\StubDeviceIdentity.cs" Link="Shared\TestDoubles\StubDeviceIdentity.cs" />
   </ItemGroup>
 

@@ -1,7 +1,8 @@
 using System.Threading.Channels;
 
 using Backlog.Modules.Work.SpecManager.OAuth;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
+using Backlog.SharedKernel.Handlers;
 using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 
 using Microsoft.Extensions.Logging;
@@ -52,7 +53,7 @@ public sealed partial class SpecManagerQuestionSource : IDisposable
     private readonly ISpecManagerEventStreamConnector _connector;
     private readonly SpecManagerSignIn _signIn;
     private readonly IConnectedTargets? _targets;
-    private readonly INotificationAnswerReplay? _replay;
+    private readonly ICommandHandler<ReplayNotificationAnswers.Command, ReplayNotificationAnswers.Response>? _replay;
     private readonly TimeProvider _time;
     private readonly ILogger _log;
 
@@ -70,7 +71,7 @@ public sealed partial class SpecManagerQuestionSource : IDisposable
         ISpecManagerEventStreamConnector connector,
         SpecManagerSignIn signIn,
         IConnectedTargets? targets,
-        INotificationAnswerReplay? replay,
+        ICommandHandler<ReplayNotificationAnswers.Command, ReplayNotificationAnswers.Response>? replay,
         TimeProvider time,
         ILogger<SpecManagerQuestionSource>? log = null,
         SpecManagerNotificationSync? notifications = null,
@@ -90,7 +91,7 @@ public sealed partial class SpecManagerQuestionSource : IDisposable
         ISpecManagerEventStreamConnector connector,
         SpecManagerSignIn signIn,
         IConnectedTargets? targets,
-        INotificationAnswerReplay? replay,
+        ICommandHandler<ReplayNotificationAnswers.Command, ReplayNotificationAnswers.Response>? replay,
         TimeProvider time,
         ILogger? log,
         bool start,
@@ -351,7 +352,7 @@ public sealed partial class SpecManagerQuestionSource : IDisposable
 
         if (_signIn.Notice is not null && _signIn.Account is not null && _replay is not null)
         {
-            await _replay.ReplayAsync(cancellationToken).ConfigureAwait(false);
+            await _replay.Handle(new ReplayNotificationAnswers.Command(), cancellationToken).TakenAsync().ConfigureAwait(false);
         }
     }
 

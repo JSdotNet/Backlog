@@ -1,4 +1,4 @@
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.Toasts;
 
 using static Backlog.Modules.Notifications.UnitTests.Drafts;
@@ -18,7 +18,7 @@ public sealed class NotificationToastTests
         AnswerSpec? spec = null,
         NotificationState state = NotificationState.Open,
         bool isPrivate = false) => new(
-            Id, Owner, Sessions, Session, kind, NotificationSeverity.Warning,
+            Id, Owner, Drafts.Sessions, Session, kind, NotificationSeverity.Warning,
             "Run the migration against staging?", "0042_add_device_kind", "Body", kind == NotificationKind.Question ? spec ?? YesNo() : null,
             null, isPrivate, Now, state, null, null, null);
 

@@ -1,6 +1,8 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
+using Backlog.Modules.Calendar.Extensions;
 using Backlog.Modules.Capture.Extensions;
+using Backlog.Modules.Events.Extensions;
 using Backlog.Modules.Inbox.Extensions;
 using Backlog.Modules.Repositories.Extensions;
 using Backlog.Modules.Sync.Extensions;
@@ -32,8 +34,16 @@ public sealed partial class ModuleHandlerRegistrationTests
     private static readonly IReadOnlyDictionary<string, (Assembly Assembly, Action<IServiceCollection> Register)> Modules =
         new Dictionary<string, (Assembly, Action<IServiceCollection>)>(StringComparer.Ordinal)
         {
+            ["Backlog.Modules.Calendar"] = (typeof(CalendarModuleRegistration).Assembly, services => services.AddCalendarModule()),
             ["Backlog.Modules.Capture"] = (typeof(CaptureModuleRegistration).Assembly, services => services.AddCaptureModule()),
+            ["Backlog.Modules.Events"] = (typeof(Backlog.Modules.Events.Extensions.EventsModuleRegistration).Assembly, services => services.AddEventsModule()),
             ["Backlog.Modules.Inbox"] = (typeof(InboxModuleRegistration).Assembly, services => services.AddInboxModule()),
+            ["Backlog.Modules.Notifications"] = (typeof(Backlog.Modules.Notifications.Extensions.NotificationsModuleRegistration).Assembly, services =>
+            {
+                // The owner's read port is the host store's other face, which a stand-in store cannot be.
+                services.AddSingleton(typeof(Backlog.Modules.Notifications.INotificationReads), StandIn.For(typeof(Backlog.Modules.Notifications.INotificationReads)));
+                Backlog.Modules.Notifications.Extensions.NotificationsModuleRegistration.AddNotificationsModule(services);
+            }),
             ["Backlog.Modules.Repositories"] = (typeof(RepositoriesModuleRegistration).Assembly, services => services.AddRepositoriesModule()),
             ["Backlog.Modules.Sync"] = (typeof(SyncModuleRegistration).Assembly, services => services.AddSyncModule()),
             ["Backlog.Modules.Work.Goals"] = (typeof(GoalsModuleRegistration).Assembly, services => services.AddGoalsModule()),

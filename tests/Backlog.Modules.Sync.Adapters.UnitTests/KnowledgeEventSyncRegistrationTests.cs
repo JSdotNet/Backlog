@@ -1,7 +1,7 @@
 using Backlog.Modules.Sync.Adapters.Extensions;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
-using Backlog.Modules.Events.Abstractions.Services;
-using Backlog.Modules.Events.Adapters.Sync;
+using Backlog.Modules.Events.Contracts.Services;
+using Backlog.Modules.Events.Sync;
 using Backlog.SharedKernel;
 
 using Microsoft.Extensions.DependencyInjection;

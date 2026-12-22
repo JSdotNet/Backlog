@@ -1,5 +1,5 @@
 using System.Globalization;
-using Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
+using Backlog.Modules.Calendar.Contracts.DataTransferObjects;
 using Backlog.Modules.Calendar.UI;
 using Backlog.UI.Components.Tasks;
 using Bunit;

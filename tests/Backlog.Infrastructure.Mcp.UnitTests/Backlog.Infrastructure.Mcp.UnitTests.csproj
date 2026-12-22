@@ -15,19 +15,19 @@
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.Contracts\Backlog.Modules.Inbox.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications.Contracts\Backlog.Modules.Notifications.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.Contracts\Backlog.Modules.Events.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
     <!-- Each context's MCP tool set, which ships from its adapters' Mcp/ folders, or from
          the module itself once its adapters folded in, as Work's have (local ADR 0085 §8). Referenced for the composed catalog alone (BacklogMcpTools.cs): the catalog
          checks read every group at once, which no one context's test project can. -->
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications.Adapters\Backlog.Modules.Notifications.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications\Backlog.Modules.Notifications.csproj" />
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
     <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.Adapters\Backlog.Modules.Events.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events\Backlog.Modules.Events.csproj" />
     <ProjectReference Include="..\..\src\Modules\Repositories\Backlog.Modules.Repositories\Backlog.Modules.Repositories.csproj" />
   </ItemGroup>
 
@@ -37,7 +37,7 @@
     <Using Include="Backlog.Modules.Work.Plans.Mcp" />
     <Using Include="Backlog.Modules.Work.Tasks" />
     <Using Include="Backlog.Modules.Work.Tasks.Mcp" />
-    <Using Include="Backlog.Modules.Notifications.Adapters.Mcp" />
+    <Using Include="Backlog.Modules.Notifications.Mcp" />
     <Using Include="Backlog.Modules.Devbook.Adapters.Mcp" />
     <Using Include="Backlog.Modules.Brain.Adapters.Mcp" />
     <Using Include="Backlog.Modules.Sessions.Adapters.Mcp" />
@@ -45,7 +45,7 @@
     <Using Include="Backlog.Modules.Work.Goals.Mcp" />
     <Using Include="Backlog.Modules.Inbox" />
     <Using Include="Backlog.Modules.Inbox.Mcp" />
-    <Using Include="Backlog.Modules.Events.Adapters.Mcp" />
+    <Using Include="Backlog.Modules.Events.Mcp" />
     <Using Include="Backlog.Modules.Repositories" />
     <Using Include="Backlog.Modules.Repositories.Mcp" />
   </ItemGroup>

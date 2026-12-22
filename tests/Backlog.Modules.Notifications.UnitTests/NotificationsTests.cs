@@ -1,4 +1,5 @@
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.SharedKernel.Handlers;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.Extensions;
 using Backlog.Modules.Notifications.Services;
 using Backlog.SharedKernel;
@@ -20,13 +21,15 @@ public sealed class NotificationsTests
     private readonly InMemoryNotificationRepository _store = new();
     private readonly FakeTimeProvider _time = new(Now);
 
-    private OwnerNotifications Owner_(params INotificationAnswerHandler[] handlers) =>
+    private ComposedNotifications Owner_(params INotificationAnswerHandler[] handlers) =>
         new(_store, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), Delivery(handlers), _time);
 
     private AnswerDelivery Delivery(params INotificationAnswerHandler[] handlers) => new(handlers, _store, _time);
 
-    private NotificationsStartup Startup(OwnerNotifications owner, INotificationAnswerHandler[] handlers, params INotificationSubjectProbe[] probes) =>
-        new(_store, owner, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), Delivery(handlers), probes);
+    // The startup closes through the owner's use cases and replays through its own delivery, as it did when
+    // it took the two apart: a second composition over the same store, with the startup's handlers.
+    private NotificationsStartup Startup(ComposedNotifications owner, INotificationAnswerHandler[] handlers, params INotificationSubjectProbe[] probes) =>
+        new ComposedNotifications(_store, owner.Device, Delivery(handlers), _time).Startup(probes);
 
     private static NotificationReply ReplyTo(Guid id, string choice, Guid? from = null) =>
         new(Guid.NewGuid(), id, Owner, from ?? Phone, [choice], null, Now);
@@ -56,7 +59,7 @@ public sealed class NotificationsTests
     [Fact]
     public async Task Publishing_is_refused_while_the_flag_is_off_on_this_device()
     {
-        var owner = new OwnerNotifications(_store, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), Delivery(), _time, new Flags(enabled: false));
+        var owner = new ComposedNotifications(_store, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), Delivery(), _time, new Flags(enabled: false));
 
         var result = Assert.IsType<Failure>((await owner.PublishAsync(Alert(), TestContext.Current.CancellationToken)).Value).Error;
 
@@ -67,7 +70,7 @@ public sealed class NotificationsTests
     [Fact]
     public async Task Publishing_goes_ahead_while_the_flag_is_on()
     {
-        var owner = new OwnerNotifications(_store, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), Delivery(), _time, new Flags(enabled: true));
+        var owner = new ComposedNotifications(_store, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), Delivery(), _time, new Flags(enabled: true));
 
         Assert.IsType<Ok<Guid>>((await owner.PublishAsync(Alert(), TestContext.Current.CancellationToken)).Value);
     }
@@ -376,8 +379,8 @@ public sealed class NotificationsTests
 
         var handler = new ConcurrentRecordingHandler();
         var delivery = Delivery(handler);
-var owner = new OwnerNotifications(_store, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), delivery, _time);
-        var startup = new NotificationsStartup(_store, owner, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), delivery, []);
+        using var owner = new ComposedNotifications(_store, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), delivery, _time);
+        var startup = owner.Startup();
         var fresh = Assert.IsType<Ok<Guid>>((await owner.PublishAsync(Question(), TestContext.Current.CancellationToken)).Value).Value;
 
         await Task.WhenAll(
@@ -509,7 +512,7 @@ var owner = new OwnerNotifications(_store, new StubDeviceIdentity(new(Owner, "WO
     public async Task The_status_reads_back_the_source_subject_state_and_close_reason()
     {
         var owner = Owner_();
-        var statuses = new OwnerNotificationStatuses(_store);
+        var statuses = owner;
         var ct = TestContext.Current.CancellationToken;
         var draft = Question();
         var id = Assert.IsType<Ok<Guid>>((await owner.PublishAsync(draft, ct)).Value).Value;
@@ -532,7 +535,7 @@ var owner = new OwnerNotifications(_store, new StubDeviceIdentity(new(Owner, "WO
         var id = Assert.IsType<Ok<Guid>>((await owner.PublishAsync(Question(), ct)).Value).Value;
         await owner.AcceptReplyAsync(ReplyTo(id, "yes"), ct);
 
-        var status = Assert.IsType<Ok<NotificationStatus>>((await new OwnerNotificationStatuses(_store).GetStatusAsync(id, ct)).Value).Value;
+        var status = Assert.IsType<Ok<NotificationStatus>>((await owner.GetStatusAsync(id, ct)).Value).Value;
 
         Assert.Equal(NotificationState.Answered, status.State);
         Assert.Equal(["yes"], status.Answer!.ChoiceIds);
@@ -541,7 +544,7 @@ var owner = new OwnerNotifications(_store, new StubDeviceIdentity(new(Owner, "WO
     [Fact]
     public async Task The_status_of_an_unknown_notification_is_refused()
     {
-        var result = Assert.IsType<Failure>((await new OwnerNotificationStatuses(_store).GetStatusAsync(Guid.NewGuid(), TestContext.Current.CancellationToken)).Value).Error;
+        var result = Assert.IsType<Failure>((await Owner_().GetStatusAsync(Guid.NewGuid(), TestContext.Current.CancellationToken)).Value).Error;
 
         Assert.Equal("notification.not_found", result.Code);
     }
@@ -551,7 +554,7 @@ var owner = new OwnerNotifications(_store, new StubDeviceIdentity(new(Owner, "WO
     [Fact]
     public async Task A_viewer_never_publishes_or_changes_a_notification()
     {
-        var viewer = new ViewerNotifications();
+        using var viewer = new ComposedNotifications(_store, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), Delivery(), _time, role: NotificationsRole.Viewer);
         var ct = TestContext.Current.CancellationToken;
 
         Assert.Equal("notifications.viewer_only", Assert.IsType<Failure>((await viewer.PublishAsync(Alert(), ct)).Value).Error.Code);
@@ -560,7 +563,7 @@ var owner = new OwnerNotifications(_store, new StubDeviceIdentity(new(Owner, "WO
         Assert.Equal("notifications.viewer_only", Assert.IsType<Failure>((await viewer.GetAnswerAsync(Guid.NewGuid(), ct)).Value).Error.Code);
         Assert.Equal("notifications.viewer_only", Assert.IsType<Failure>((await viewer.AcceptReplyAsync(ReplyTo(Guid.NewGuid(), "yes"), ct)).Value).Error.Code);
         Assert.Equal("notifications.viewer_only", Assert.IsType<Failure>((await viewer.AcknowledgeAsync(Guid.NewGuid(), ct)).Value).Error.Code);
-        Assert.Equal("notifications.viewer_only", Assert.IsType<Failure>((await new ViewerNotificationStatuses().GetStatusAsync(Guid.NewGuid(), ct)).Value).Error.Code);
+        Assert.Equal("notifications.viewer_only", Assert.IsType<Failure>((await viewer.GetStatusAsync(Guid.NewGuid(), ct)).Value).Error.Code);
     }
 
     // --- Registration ----------------------------------------------------------------------
@@ -578,16 +581,16 @@ var owner = new OwnerNotifications(_store, new StubDeviceIdentity(new(Owner, "WO
 
         await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
-        var notifications = provider.GetRequiredService<INotifications>();
-        Assert.Same(notifications, provider.GetRequiredService<INotificationReplies>());
+        var notifications = provider.GetRequiredService<NotificationPublishing>();
+        Assert.Same(provider.GetRequiredService<NotificationWriteGate>(), provider.GetRequiredService<NotificationWriteGate>());
         Assert.Single(provider.GetServices<INotificationAnswerHandler>());
-        Assert.IsType<OwnerNotificationStatuses>(provider.GetRequiredService<INotificationStatuses>());
+        Assert.NotNull(provider.GetRequiredService<IQueryHandler<GetNotificationStatus.Query, Result<NotificationStatus>>>());
 
-        var id = Assert.IsType<Ok<Guid>>((await notifications.PublishAsync(Question(), TestContext.Current.CancellationToken)).Value).Value;
-        await provider.GetRequiredService<INotificationReplies>().AcceptReplyAsync(ReplyTo(id, "yes"), TestContext.Current.CancellationToken);
+        var id = Assert.IsType<Ok<Guid>>((await notifications.Publish.Handle(new PublishNotification.Command(Question()), TestContext.Current.CancellationToken).ToIdAsync()).Value).Value;
+        await provider.GetRequiredService<ICommandHandler<AcceptNotificationReply.Command, Result<NotificationAnswer>>>().Handle(new AcceptNotificationReply.Command(ReplyTo(id, "yes")), TestContext.Current.CancellationToken);
         Assert.Contains(id, StaticHandler.Seen);
 
-        var other = Assert.IsType<Ok<Guid>>((await notifications.PublishAsync(Question(subject: new("never", "thing", "1")), TestContext.Current.CancellationToken)).Value).Value;
+        var other = Assert.IsType<Ok<Guid>>((await notifications.Publish.Handle(new PublishNotification.Command(Question(subject: new("never", "thing", "1"))), TestContext.Current.CancellationToken).ToIdAsync()).Value).Value;
         await provider.GetRequiredService<NotificationsStartup>().Start();
         Assert.Equal(NotificationState.Closed, (await _store.GetAsync(other, TestContext.Current.CancellationToken))!.State);
     }
@@ -603,14 +606,13 @@ var owner = new OwnerNotifications(_store, new StubDeviceIdentity(new(Owner, "WO
         services.AddNotificationsModule();
         await using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
-        var notifications = provider.GetRequiredService<INotifications>();
-        var id = Assert.IsType<Ok<Guid>>((await notifications.PublishAsync(Question(), TestContext.Current.CancellationToken)).Value).Value;
-        await provider.GetRequiredService<INotificationReplies>().AcceptReplyAsync(ReplyTo(id, "yes"), TestContext.Current.CancellationToken);
+        var notifications = provider.GetRequiredService<NotificationPublishing>();
+        var id = Assert.IsType<Ok<Guid>>((await notifications.Publish.Handle(new PublishNotification.Command(Question()), TestContext.Current.CancellationToken).ToIdAsync()).Value).Value;
+        await provider.GetRequiredService<ICommandHandler<AcceptNotificationReply.Command, Result<NotificationAnswer>>>().Handle(new AcceptNotificationReply.Command(ReplyTo(id, "yes")), TestContext.Current.CancellationToken);
         Assert.True((await _store.GetAsync(id, TestContext.Current.CancellationToken))!.AwaitsDelivery);
 
-        var replay = provider.GetRequiredService<INotificationAnswerReplay>();
-        Assert.Equal(0, await replay.ReplayAsync(TestContext.Current.CancellationToken));
-        Assert.Same(provider.GetRequiredService<AnswerDelivery>(), replay);
+        var replay = provider.GetRequiredService<ICommandHandler<ReplayNotificationAnswers.Command, ReplayNotificationAnswers.Response>>();
+        Assert.Equal(0, (await replay.Handle(new ReplayNotificationAnswers.Command(), TestContext.Current.CancellationToken)).Taken);
     }
 
     [Fact]
@@ -621,8 +623,8 @@ var owner = new OwnerNotifications(_store, new StubDeviceIdentity(new(Owner, "WO
 
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
 
-        Assert.IsType<ViewerNotifications>(provider.GetRequiredService<INotifications>());
-        Assert.IsType<ViewerNotificationStatuses>(provider.GetRequiredService<INotificationStatuses>());
+        Assert.NotNull(provider.GetRequiredService<NotificationPublishing>());
+        Assert.NotNull(provider.GetRequiredService<IQueryHandler<GetNotificationStatus.Query, Result<NotificationStatus>>>());
         Assert.Null(provider.GetService<NotificationsStartup>());
     }
 

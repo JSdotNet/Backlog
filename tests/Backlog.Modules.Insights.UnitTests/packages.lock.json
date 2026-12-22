@@ -320,8 +320,7 @@
         "dependencies": {
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )",
-          "JSdotNet.Validation": "[1.0.23, )",
-          "Microsoft.Extensions.Validation": "[11.0.1, )"
+          "JSdotNet.Validation": "[1.0.23, )"
         }
       },
       "backlog.ui.components": {

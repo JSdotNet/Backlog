@@ -1,6 +1,6 @@
 using System.Text;
 
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.Domain.Rules;
 using Backlog.SharedKernel.Storage;
 
@@ -199,7 +199,7 @@ public sealed class Notification : AggregateRoot<Guid>
             var images = Checked(draft.Images);
             return images switch
             {
-                Ok<IReadOnlyList<NotificationImage>>(var checkedImages) => new Notification(
+                Ok<IReadOnlyList<NotificationImage>>(var checkedImages) => Published(new Notification(
                     id,
                     ownerInstanceId,
                     draft.Source with { Context = draft.Source.Context.Trim(), Key = draft.Source.Key.Trim() },
@@ -215,7 +215,7 @@ public sealed class Notification : AggregateRoot<Guid>
                     createdAt,
                     checkedOrigin,
                     checkedActions,
-                    checkedImages),
+                    checkedImages)),
                 Failure failure => failure,
             };
         }
@@ -315,7 +315,7 @@ public sealed class Notification : AggregateRoot<Guid>
     /// <see cref="NotificationRules.AcknowledgementSettlesOnlyAnOpenAlert"/>, for a question
     /// (<c>notification.wrong_kind</c>) and for an alert already settled
     /// (<c>notification.already_settled</c>).</summary>
-    public Result Acknowledge(Guid actingInstanceId, DateTimeOffset at)
+    public Result Acknowledge(Guid actingInstanceId, DateTimeOffset now)
     {
         if (!NotificationRules.OnlyTheOwnerChangesIt.Check((actingInstanceId, OwnerInstanceId))) return Result.Failure(NotificationsErrors.NotOwner());
 
@@ -327,7 +327,8 @@ public sealed class Notification : AggregateRoot<Guid>
         }
 
         State = NotificationState.Acknowledged;
-        SettledAt = at;
+        SettledAt = now;
+        Changed();
         AcknowledgedFromDeviceId = OwnerInstanceId;
         return Result.Success();
     }
@@ -340,7 +341,7 @@ public sealed class Notification : AggregateRoot<Guid>
     /// <c>notification.wrong_kind</c>, <c>reply.invalid</c> for content, <c>reply.closed</c>.
     /// </summary>
     /// <remarks>Invariant: .devbook/domain/notifications/domain.invariants.md#invariant-an-acknowledgement-settles-only-an-open-alert</remarks>
-    public Result Acknowledge(NotificationReply acknowledgement, Guid actingInstanceId, DateTimeOffset at)
+    public Result Acknowledge(NotificationReply acknowledgement, Guid actingInstanceId, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(acknowledgement);
 
@@ -363,7 +364,8 @@ public sealed class Notification : AggregateRoot<Guid>
         if (!NotificationRules.AcknowledgementSettlesOnlyAnOpenAlert.Check((Kind, State))) return Result.Failure(NotificationsErrors.ReplyClosed(Kind));
 
         State = NotificationState.Acknowledged;
-        SettledAt = at;
+        SettledAt = now;
+        Changed();
         AcknowledgedFromDeviceId = acknowledgement.FromDeviceId;
         return Result.Success();
     }
@@ -378,7 +380,7 @@ public sealed class Notification : AggregateRoot<Guid>
     /// to an owner-only question (<c>reply.owner_only</c>), and a reply that does not fit the
     /// answer spec (<c>reply.invalid</c>).
     /// </summary>
-    public Result<NotificationAnswer> Accept(NotificationReply reply, Guid actingInstanceId, DateTimeOffset at)
+    public Result<NotificationAnswer> Accept(NotificationReply reply, Guid actingInstanceId, DateTimeOffset now)
     {
         ArgumentNullException.ThrowIfNull(reply);
 
@@ -408,24 +410,26 @@ public sealed class Notification : AggregateRoot<Guid>
             reply.FromDeviceId,
             [.. reply.ChoiceIds ?? []],
             string.IsNullOrWhiteSpace(reply.Text) ? null : reply.Text,
-            at,
+            now,
             string.IsNullOrWhiteSpace(reply.Note) ? null : reply.Note.Trim());
 
         Answer = answer;
         State = NotificationState.Answered;
-        SettledAt = at;
+        SettledAt = now;
+        Changed();
         return answer;
     }
 
     /// <summary>Closes an open notification for the publisher. Refused for one already
     /// settled (<c>notification.already_settled</c>).</summary>
-    public Result Close(Guid actingInstanceId, string? reason, DateTimeOffset at)
+    public Result Close(Guid actingInstanceId, string? reason, DateTimeOffset now)
     {
         if (!NotificationRules.OnlyTheOwnerChangesIt.Check((actingInstanceId, OwnerInstanceId))) return Result.Failure(NotificationsErrors.NotOwner());
         if (RefusedMove(NotificationState.Closed) is { } refused) return Result.Failure(refused);
 
         State = NotificationState.Closed;
-        SettledAt = at;
+        SettledAt = now;
+        Changed();
         CloseReason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim();
         return Result.Success();
     }
@@ -439,22 +443,45 @@ public sealed class Notification : AggregateRoot<Guid>
 
     /// <summary>Closes an open notification because its subject ended. Refused for one about
     /// another subject, and for one already settled.</summary>
-    public Result CloseForSubject(NotificationSubject subject, string reason, Guid actingInstanceId, DateTimeOffset at)
+    public Result CloseForSubject(ISubjectCloseSpec spec, Guid actingInstanceId, DateTimeOffset now)
     {
-        ArgumentNullException.ThrowIfNull(subject);
+        ArgumentNullException.ThrowIfNull(spec);
+
+        var subject = spec.Subject;
+        var reason = spec.Reason;
 
         if (!NotificationRules.OnlyTheOwnerChangesIt.Check((actingInstanceId, OwnerInstanceId))) return Result.Failure(NotificationsErrors.NotOwner());
         if (!IsAbout(subject)) return Result.Failure(NotificationsErrors.OtherSubject());
 
-        return Close(actingInstanceId, reason, at);
+        return Close(actingInstanceId, reason, now);
     }
 
     /// <summary>Records that the source's handler took the answer, so the replay skips it. A
     /// notification with no answer, or one already handed over, keeps what it had.</summary>
-    public Result MarkAnswerDelivered(DateTimeOffset at)
+    public Result MarkAnswerDelivered(DateTimeOffset now)
     {
-        if (Answer is not null && AnswerDeliveredAt is null) AnswerDeliveredAt = at;
+        if (Answer is not null && AnswerDeliveredAt is null)
+        {
+            AnswerDeliveredAt = now;
+            Changed();
+        }
+
         return Result.Success();
+    }
+
+    /// <summary>The notification as published: its one <see cref="NotificationUpdated"/>, marked as the
+    /// publish.</summary>
+    private static Notification Published(Notification notification)
+    {
+        notification.Raise(new NotificationUpdated(notification, Published: true));
+        return notification;
+    }
+
+    // One NotificationUpdated until the events are dequeued, however many behaviours the command ran;
+    // the publish's, raised first, stays the one.
+    private void Changed()
+    {
+        if (!DomainEvents.OfType<NotificationUpdated>().Any()) Raise(new NotificationUpdated(this, Published: false));
     }
 
     /// <summary>Why answering or closing is refused by

@@ -9,8 +9,6 @@
     <!-- The owner's own publish rule, so a validation question's draft is proved publishable
          rather than only recorded. -->
     <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications\Backlog.Modules.Notifications.csproj" />
-    <!-- The screenshot reader the owner's exchange uploads a validation question's images from. -->
-    <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications.Adapters\Backlog.Modules.Notifications.Adapters.csproj" />
     <!-- The proof kit (local ADR 0079 §4): each Sessions rule's [ProofFact] (Rules/) runs with the
          rule on and knocked out, and the coverage gates fail a rule without one. -->
     <PackageReference Include="JSdotNet.Domain.Testing" />
@@ -23,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Shared\TestDoubles\NotificationPortDoubles.cs" Link="Shared\TestDoubles\NotificationPortDoubles.cs" />
     <Compile Include="..\Shared\TestDoubles\RecordingNotifications.cs" Link="Shared\TestDoubles\RecordingNotifications.cs" />
     <Compile Include="..\Shared\TestDoubles\StubSessionSource.cs" Link="Shared\TestDoubles\StubSessionSource.cs" />
     <Compile Include="..\Shared\TestDoubles\StubDeviceIdentity.cs" Link="Shared\TestDoubles\StubDeviceIdentity.cs" />

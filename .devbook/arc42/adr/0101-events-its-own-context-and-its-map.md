@@ -192,7 +192,7 @@ sets. It reaches another context, and another reaches it, only through `.Abstrac
 | --- | --- | --- |
 | Events files and reads tasks | `IEventTaskTarget` | `EventsTaskTarget` in Events' adapters, over Work's abstractions |
 | Events reads and writes Brain notes | `IEventBrainNotes`, `IEventTalkNotes` | `EventsBrainNotes`, `EventsTalkNotes` in `Backlog.Modules.Brain.Adapters` |
-| The Calendar draws the events layer | `ICalendarEvents`, over `IKnowledgeEventReader` | `EventsCalendarEvents` in `Backlog.Modules.Calendar.Adapters` |
+| The Calendar draws the events layer | `ICalendarEventReads`, over `ListDecidedEvents` | `EventsCalendarEvents` in `Backlog.Modules.Calendar/FileSystem/` |
 | Sync replicates events | Sync's participant port | Events' adapters, per [ADR 0085 §11](0085-solution-structure-modules-use-case-files-and-contracts.md#11-sync-stays-apart-and-its-ports-carry-the-owners-decisions) |
 
 The Calendar owns the events layer's port, as it owns every layer (ADR 0099).

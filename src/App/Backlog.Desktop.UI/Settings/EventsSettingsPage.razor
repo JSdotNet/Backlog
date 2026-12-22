@@ -15,8 +15,9 @@
 *@
 @namespace Backlog.Desktop.UI.Shell
 @inherits SettingsPageBase
-@using Backlog.Modules.Events.Adapters.AzureMaps
-@using Backlog.Modules.Events.Abstractions
+@using Backlog.Modules.Events.AzureMaps
+@using Backlog.Modules.Events.Contracts
+@using Backlog.Modules.Events.UI
 @implements IDisposable
 @inject AzureMapsSettingsStore AzureMaps
 @* Read off rather than injected, so a host that composes no Events pane can
@@ -156,7 +157,7 @@
     /// </summary>
     private void StartPendingPass()
     {
-        if (Services.GetService<IEventsPane>() is not { } pane) return;
+        if (Services.GetService<EventsDesktopState>() is not { } pane) return;
 
         Follow(Pass.Start(() => pane.LookUpPendingAsync()));
     }

@@ -1,4 +1,4 @@
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Notifications.Domain.Rules;

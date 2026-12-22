@@ -1,7 +1,7 @@
 using Backlog.Modules.Factory.Adapters.Gates;
 using Backlog.Modules.Factory.Adapters.Sessions;
 using Backlog.Modules.Factory.Sequencing;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Repositories.Contracts;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Contracts.Goals;

@@ -1,8 +1,8 @@
 using Backlog.Infrastructure.Sqlite.Changes;
-using Backlog.Modules.Events.Adapters.Sqlite;
+using Backlog.Modules.Events.Storage;
 using Backlog.Modules.Inbox.Storage;
 using Backlog.Modules.Events;
-using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Events.Domain;
 using Backlog.Modules.Events.Extensions;
 using Backlog.Modules.Inbox;
@@ -304,15 +304,20 @@ public sealed class SqliteChangeRestoreInboxAndEventsTests : IDisposable
     public async Task An_agents_add_whose_address_was_looked_up_restores_with_no_conflict()
     {
         var services = new ServiceCollection();
+        var series = new SqliteEventSeriesRepository(_temp.Path);
         services.AddSingleton<IKnowledgeEventRepository>(_events);
-        services.AddSingleton<IEventSeriesRepository>(new SqliteEventSeriesRepository(_temp.Path));
+        services.AddSingleton<Backlog.Modules.Events.IKnowledgeEventReads>(_events);
+        services.AddSingleton<IEventSeriesRepository>(series);
+        services.AddSingleton<Backlog.Modules.Events.IEventSeriesReads>(series);
         services.AddScoped<IEventTaskTarget, NoEventTasks>();
         services.AddSingleton<IEventBrainNotes, NoBrainNotes>();
         services.AddSingleton<IAddressGeocoder, PlacingGeocoder>();
         services.AddEventsModule();
+        services.AddScoped(Backlog.Modules.Events.UI.EventsDesktopHandlers.From);
+        services.AddScoped<Backlog.Modules.Events.UI.EventsDesktopState>();
         await using var provider = services.BuildServiceProvider();
         await using var scope = provider.CreateAsyncScope();
-        var pane = scope.ServiceProvider.GetRequiredService<IEventsPane>();
+        var pane = scope.ServiceProvider.GetRequiredService<Backlog.Modules.Events.UI.EventsDesktopState>();
 
         var address = new AddressDto("Groenendaallaan 394", "2030", "Antwerpen", "Belgium");
         Guid id = default;

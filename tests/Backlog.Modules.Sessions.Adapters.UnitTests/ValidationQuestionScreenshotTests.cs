@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json.Nodes;
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Notifications.Adapters.FileSystem;
+using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Notifications.FileSystem;
 using Backlog.Modules.Notifications.Domain;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects.Notifications;

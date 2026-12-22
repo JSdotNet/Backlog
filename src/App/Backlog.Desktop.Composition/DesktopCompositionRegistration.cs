@@ -5,7 +5,7 @@ using Backlog.Desktop.UI.PullRequests;
 using Backlog.Desktop.UI.Review;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Desktop.UI.ShellGoals;
-using Backlog.Modules.Events.Adapters.AzureMaps;
+using Backlog.Modules.Events.AzureMaps;
 using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.Copilot;
@@ -14,9 +14,8 @@ using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Modules.Devbook.Adapters.Remarks;
 using Backlog.Modules.Devbook.Adapters.Sync;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Calendar.Adapters;
 using Backlog.Modules.DevPc.Adapters;
-using Backlog.Modules.Events.Adapters;
+using Backlog.Modules.Events.Extensions;
 using Backlog.Modules.Factory.Adapters;
 using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.Modules.Work.Goals.FileSystem;
@@ -28,12 +27,12 @@ using Backlog.Modules.Sessions.Adapters;
 using Backlog.Modules.Work.SpecManager;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Infrastructure.Sqlite.Mcp;
-using Backlog.Modules.Events.Adapters.Sqlite;
+using Backlog.Modules.Events.Storage;
 using Backlog.Modules.Work.Goals.Storage;
 using Backlog.Modules.Inbox.Storage;
-using Backlog.Modules.Notifications.Adapters.Mcp;
-using Backlog.Modules.Notifications.Adapters.Sqlite;
-using Backlog.Modules.Notifications.Adapters.Sync;
+using Backlog.Modules.Notifications.Mcp;
+using Backlog.Modules.Notifications.Storage;
+using Backlog.Modules.Notifications.Sync;
 using Backlog.Modules.Sessions.Adapters.Sqlite;
 using Backlog.Modules.Work.Plans.Storage;
 using Backlog.Modules.Work.Storage;
@@ -41,7 +40,7 @@ using Backlog.Modules.Work.Tasks.Storage;
 using Backlog.Modules.Work.Sync;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.Extensions;
-using Backlog.Modules.Calendar.Abstractions.Services;
+using Backlog.Modules.Calendar.Contracts.Services;
 using Backlog.Modules.Calendar.Extensions;
 using Backlog.Modules.Calendar.UI;
 using Backlog.Modules.Capture.Extensions;
@@ -51,18 +50,17 @@ using Backlog.Modules.Insights.Extensions;
 using Backlog.Modules.Repositories.Extensions;
 using Backlog.Modules.Repositories.Sync;
 using Backlog.Modules.Inbox.Sync;
-using Backlog.Modules.Events.Adapters.Sync;
+using Backlog.Modules.Events.Sync;
 using Backlog.Modules.Sessions.Adapters.Sync;
 using Backlog.Modules.Insights.UI.Extensions;
 using Backlog.Modules.Brain.Abstractions;
 using Backlog.Modules.Brain.UI.Extensions;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.DevPc.UI;
-using Backlog.Modules.Events.Extensions;
 using Backlog.Modules.Events.UI;
 using Backlog.Modules.Factory.UI;
 using Backlog.Modules.Inbox.UI;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.Extensions;
 using Backlog.Modules.Notifications.UI;
 using Backlog.Modules.Repositories.Contracts.Services;
@@ -228,16 +226,16 @@ public static partial class DesktopCompositionRegistration
         services.AddNotificationSubjectProbe<PairingSubjectProbe>();
         services.AddSingleton(sp => new PullRequestSubjects(
             () => sp.GetService<IPullRequests>(),
-            sp.GetService<INotifications>,
+            sp.GetService<NotificationPublishing>,
             sp.GetService<ILogger<PullRequestSubjects>>()));
         services.AddSingleton<ISessionPullRequestStates>(sp => sp.GetRequiredService<PullRequestSubjects>());
         // And while the app runs: an open Personal Validation question closes once its run's
         // pull request merged or closed, or every session of the run is archived, through the
         // same Sessions probe. The heads resolve it once, as they do the relay's timer.
         services.AddSingleton(sp => new RunSubjectWatch(
-            sp.GetService<INotificationSnapshots>,
+            sp.GetService<NotificationSnapshotReads>,
             sp.GetServices<INotificationSubjectProbe>().First(probe => probe is SessionSubjectProbe),
-            sp.GetService<INotifications>,
+            sp.GetService<NotificationPublishing>,
             sp.GetService<TimeProvider>(),
             sp.GetService<ILogger<RunSubjectWatch>>()));
         // The MCP ask tool's questions: the asking session polls get_answer, so its handler
@@ -260,7 +258,7 @@ public static partial class DesktopCompositionRegistration
 
         // Events (local ADR 0101): the module's one registration point. Its two stores are
         // the events_knowledge_events and events_series tables AddSqlite registered above.
-        // It publishes IKnowledgeEvents, which the Inbox's To Event route reaches through
+        // It publishes SpotKnowledgeEvent, which the Inbox's To Event route reaches through
         // the adapter AddInboxAdapters registers, offered while the `events`
         // feature is on. Its pane is the Events takeover AddEventsSurface registers below,
         // behind the same feature; it has no settings section yet.
@@ -597,7 +595,7 @@ public static partial class DesktopCompositionRegistration
                 sp.GetRequiredService<IWaitingQuestionStore>(),
                 sp.GetService<IPresence>(),
                 () => settings.Presence.NotifyAfter,
-                sp.GetService<INotifications>,
+                sp.GetService<NotificationPublishing>,
                 sp.GetService<TimeProvider>(),
                 sp.GetService<ILogger<QuestionRelay>>(),
                 () => sp.GetService<IAppFeatureSettings>()?.IsEnabled(NotificationsFeatures.Notifications) ?? true,
@@ -629,14 +627,14 @@ public static partial class DesktopCompositionRegistration
             sp.GetService<IScheduleRegister>(),
             sp.GetService<ILoopRegister>(),
             sp.GetService<IAgentSessionSource>(),
-            sp.GetService<INotifications>,
-            sp.GetService<INotificationCentre>,
+            sp.GetService<NotificationPublishing>,
+            sp.GetService<NotificationScreen>,
             () => sp.GetService<IAppFeatureSettings>()?.IsEnabled(SessionFeatures.Sessions) ?? true,
             sp.GetService<ISessionRequestStore>(),
             sp.GetService<IWaitingQuestionStore>(),
             sp.GetService<TimeProvider>(),
             sp.GetService<ILogger<SessionAlertPublisher>>(),
-            sp.GetService<INotificationSnapshots>));
+            sp.GetService<NotificationSnapshotReads>));
         // "Attach to goal" on the screens outside Work — the pull requests pane and the
         // shared plan shelf and work links. Work's own screens draw it in process, and
         // the plan rail reads impediments in process too (local ADR 0097 §1).
@@ -856,7 +854,7 @@ public static partial class DesktopCompositionRegistration
         services.AddSingleton<IDevbookAnnotationStore>(sp =>
             new RemarkNotificationStore(
                 sp.GetRequiredService<DevbookAnnotationStore>(),
-                sp.GetService<INotifications>,
+                sp.GetService<NotificationPublishing>,
                 sp.GetService<ILogger<RemarkNotificationStore>>()));
         // Devbook's rule for a remark another device changed (local ADR 0085 §10): the
         // annotation exchange hands each copy here, and it is written through the store above

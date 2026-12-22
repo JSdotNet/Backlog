@@ -1,4 +1,5 @@
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.SharedKernel.Handlers;
+using Backlog.Modules.Notifications.Contracts;
 
 namespace Backlog.Modules.Work.UnitTests.SpecManager;
 
@@ -9,7 +10,7 @@ namespace Backlog.Modules.Work.UnitTests.SpecManager;
 /// id changes nothing, and closing a settled or unknown one is refused.
 /// </summary>
 // Differs from RecordingNotifications: keeps by draft id, publishes once and replays answers.
-internal sealed class NotificationLedger : INotifications, INotificationSnapshots, INotificationAnswerReplay
+internal sealed class NotificationLedger : IPublishingDouble, ISnapshotsDouble, ICommandHandler<ReplayNotificationAnswers.Command, ReplayNotificationAnswers.Response>
 {
     private readonly Lock _gate = new();
     private readonly Dictionary<Guid, Entry> _entries = [];
@@ -94,6 +95,9 @@ internal sealed class NotificationLedger : INotifications, INotificationSnapshot
             return Task.FromResult(_entries.TryGetValue(notificationId, out var entry) ? Snapshot(notificationId, entry) : null);
         }
     }
+
+    public async Task<ReplayNotificationAnswers.Response> Handle(ReplayNotificationAnswers.Command command, CancellationToken cancellationToken = default) =>
+        new(await ReplayAsync(cancellationToken).ConfigureAwait(false));
 
     public Task<int> ReplayAsync(CancellationToken cancellationToken = default)
     {

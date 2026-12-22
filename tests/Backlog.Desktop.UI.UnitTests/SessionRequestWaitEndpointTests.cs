@@ -371,8 +371,8 @@ public class SessionRequestWaitEndpointTests
         new(questions, new Away(), () => TimeSpan.FromMinutes(15), () => notifications);
 
     /// <summary>The phone's answer to the <paramref name="index"/>th notification of <paramref name="question"/>.</summary>
-    private static Backlog.Modules.Notifications.Abstractions.NotificationAnswer Phone(WaitingQuestion question, int index, IReadOnlyList<string> choices, string? text = null) =>
-        new(question.NotificationIds[index], new Backlog.Modules.Notifications.Abstractions.NotificationSource("sessions", question.Id.ToString("D")), Guid.NewGuid(), Guid.NewGuid(), choices, text, DateTimeOffset.UtcNow);
+    private static Backlog.Modules.Notifications.Contracts.NotificationAnswer Phone(WaitingQuestion question, int index, IReadOnlyList<string> choices, string? text = null) =>
+        new(question.NotificationIds[index], new Backlog.Modules.Notifications.Contracts.NotificationSource("sessions", question.Id.ToString("D")), Guid.NewGuid(), Guid.NewGuid(), choices, text, DateTimeOffset.UtcNow);
 
     [Fact]
     public async Task A_prose_question_answered_on_the_phone()

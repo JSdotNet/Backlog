@@ -12,7 +12,7 @@ using Backlog.Modules.Brain.Abstractions;
 using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
-using Backlog.Modules.Events.Adapters.AzureMaps;
+using Backlog.Modules.Events.AzureMaps;
 using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.Copilot;
@@ -244,7 +244,7 @@ public static partial class MauiProgram
             sp.GetRequiredService<IUserConsent>(),
             TimeProvider.System,
             sp.GetRequiredService<IAgentRequestWindows>(),
-            sp.GetService<Backlog.Modules.Notifications.Abstractions.INotifications>(),
+            sp.GetService<Backlog.Modules.Notifications.Contracts.NotificationPublishing>(),
             sp.GetService<ILogger<McpAccessDesk>>(),
             sp.GetService<IMcpAuditLog>()));
         builder.Services.TryAddSingleton<IAgentAccessRequests>(sp => sp.GetRequiredService<McpAccessDesk>());

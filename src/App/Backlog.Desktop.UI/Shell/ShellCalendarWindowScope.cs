@@ -1,5 +1,5 @@
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Modules.Calendar.Abstractions.Services;
+using Backlog.Modules.Calendar.Contracts.Services;
 
 namespace Backlog.Desktop.UI.Shell;
 

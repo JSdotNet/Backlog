@@ -1,6 +1,6 @@
 using System.Reflection;
 
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.Domain.Rules;
 
 namespace Backlog.Modules.Notifications.UnitTests;

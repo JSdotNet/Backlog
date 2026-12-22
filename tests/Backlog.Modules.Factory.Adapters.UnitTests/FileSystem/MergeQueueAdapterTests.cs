@@ -1,7 +1,7 @@
 using Backlog.Modules.Factory.Adapters.FileSystem;
 using Backlog.Modules.Factory.Adapters.Notifications;
 using Backlog.Modules.Factory.Shipping;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 
 namespace Backlog.Modules.Factory.Adapters.UnitTests.FileSystem;
 
@@ -102,7 +102,7 @@ public sealed class MergeQueueAdapterTests : IDisposable
     public async Task A_spot_check_is_a_question_with_Looks_right_and_Revert_read_back_from_the_answer()
     {
         var notifications = new AnsweringNotifications();
-        var notices = new MergeQueueNotices(() => notifications);
+        var notices = new MergeQueueNotices(() => notifications.AsPublishing());
         var merge = new MergeNotice("JSdotNet/Example", 41, "https://github.com/JSdotNet/Example/pull/41", "main", "run-41");
 
         var handle = await notices.SpotCheckAsync(merge, Cancellation);
@@ -122,7 +122,7 @@ public sealed class MergeQueueAdapterTests : IDisposable
     public async Task A_red_target_is_a_critical_alert_that_says_the_repository_is_paused()
     {
         var notifications = new AnsweringNotifications();
-        var notices = new MergeQueueNotices(() => notifications);
+        var notices = new MergeQueueNotices(() => notifications.AsPublishing());
 
         var merge = new MergeNotice("JSdotNet/Example", 41, null, "main", "run-41");
         await notices.PausedAsync(merge, "main turned red.", PauseCause.TargetRed, Cancellation);
@@ -140,7 +140,7 @@ public sealed class MergeQueueAdapterTests : IDisposable
     public async Task A_pause_after_failures_in_a_row_is_a_critical_alert_that_says_the_person_resumes_it()
     {
         var notifications = new AnsweringNotifications();
-        var notices = new MergeQueueNotices(() => notifications);
+        var notices = new MergeQueueNotices(() => notifications.AsPublishing());
         var pause = new RepositoryPause("JSdotNet/Example", "main", 0, "Its last 3 runs stopped blocked.", DateTimeOffset.UnixEpoch, PauseCause.FailuresInARow);
 
         await notices.FailuresPausedAsync(pause, Cancellation);
@@ -155,7 +155,7 @@ public sealed class MergeQueueAdapterTests : IDisposable
     }
 
     // Differs from RecordingNotifications: answers a question with the choice the test sets.
-    private sealed class AnsweringNotifications : INotifications
+    private sealed class AnsweringNotifications : IPublishingDouble
     {
         public List<NotificationDraft> Published { get; } = [];
 

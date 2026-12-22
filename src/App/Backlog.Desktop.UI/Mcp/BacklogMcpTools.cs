@@ -1,11 +1,11 @@
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Brain.Adapters.Mcp;
 using Backlog.Modules.Devbook.Adapters.Mcp;
-using Backlog.Modules.Events.Adapters.Mcp;
+using Backlog.Modules.Events.Mcp;
 using Backlog.Modules.Factory.Adapters.Mcp;
 using Backlog.Modules.Work.Goals.Mcp;
 using Backlog.Modules.Inbox.Mcp;
-using Backlog.Modules.Notifications.Adapters.Mcp;
+using Backlog.Modules.Notifications.Mcp;
 using Backlog.Modules.Repositories.Mcp;
 using Backlog.Modules.Sessions.Adapters.Mcp;
 using Backlog.Modules.Work.Mcp;

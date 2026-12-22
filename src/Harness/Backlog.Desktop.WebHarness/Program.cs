@@ -5,7 +5,7 @@ using Backlog.Desktop.UI.Mcp;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Desktop.WebHarness;
 using Backlog.Desktop.WebHarness.Components;
-using Backlog.Modules.Events.Adapters.AzureMaps;
+using Backlog.Modules.Events.AzureMaps;
 using Backlog.Modules.Brain.Adapters;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.FileSystem;
@@ -183,7 +183,7 @@ var fakeEventMap = builder.Configuration.GetValue<bool>(HarnessAddressGeocoder.C
 if (fakeEventMap)
 {
     builder.Services.Replace(ServiceDescriptor.Transient<Backlog.Modules.Events.IAddressGeocoder, HarnessAddressGeocoder>());
-    builder.Services.Replace(ServiceDescriptor.Singleton<Backlog.Modules.Events.Abstractions.IEventMapTiles, HarnessEventMapTiles>());
+    builder.Services.Replace(ServiceDescriptor.Singleton<Backlog.Modules.Events.Contracts.IEventMapTiles, HarnessEventMapTiles>());
 }
 
 // A connector of this harness's own, so the linked-task screens can be driven

@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 using System.Text.Json.Nodes;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel.Storage;
@@ -59,7 +59,7 @@ internal static partial class ValidationQuestions
         IReadOnlyList<DeliveryStageLink>? links,
         string worktree,
         string runId,
-        Func<INotifications?>? notifications,
+        Func<NotificationPublishing?>? notifications,
         ILogger logger,
         ISessionRepositoryResolver? repositories = null,
         Func<ISessionPullRequestStates?>? pullRequests = null,
@@ -136,7 +136,7 @@ internal static partial class ValidationQuestions
                 }
 
                 var sizes = await PullRequestSizesAsync(run, shown, pullRequests, clock ?? TimeProvider.System, logger, runId, cancellationToken).ConfigureAwait(false);
-                var published = await port.PublishAsync(Draft(run, runId, worktree, handoff, shown, repositories, sizes), cancellationToken).ConfigureAwait(false);
+                var published = await port.Publish.Handle(new PublishNotification.Command(Draft(run, runId, worktree, handoff, shown, repositories, sizes)), cancellationToken).ToIdAsync().ConfigureAwait(false);
 
                 // Nothing follows in this branch, so a refusal that leaves the run as it was ends
                 // the step as the early return it replaces did.
@@ -175,7 +175,7 @@ internal static partial class ValidationQuestions
 
                 if (!settled && Guid.TryParse(Text(asked!, "notificationId"), out var open))
                 {
-                    var closed = await port.CloseAsync(open, DecidedReason(run), cancellationToken).ConfigureAwait(false);
+                    var closed = await port.Close.Handle(new CloseNotification.Command(open, DecidedReason(run)), cancellationToken).ConfigureAwait(false);
 
                     if (closed is Failure { Error: var firstError })
                     {
@@ -220,7 +220,7 @@ internal static partial class ValidationQuestions
         JsonObject run,
         string worktree,
         string runId,
-        Func<INotifications?>? notifications,
+        Func<NotificationPublishing?>? notifications,
         ILogger logger,
         ISessionRepositoryResolver? repositories = null,
         Func<ISessionPullRequestStates?>? pullRequests = null,

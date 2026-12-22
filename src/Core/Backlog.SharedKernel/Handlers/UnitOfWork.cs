@@ -64,11 +64,13 @@ public abstract partial class UnitOfWork : IAsyncDisposable
 
     /// <summary>
     /// Runs <paramref name="announce"/> once the current unit of work commits, after the writes queued
-    /// before it, once and never when it rolls back; at once when none is current. For a change
+    /// before it, once and never when it rolls back. With none current it runs at once, except from an
+    /// event handler of a command in no unit of work: there it runs once every event of the command has
+    /// been handed on, so an announcement taken from several events reads the last of them. For a change
     /// signal: a listener that reads on hearing it must find the write committed.
     /// </summary>
-    /// <param name="announce">What to run. Queued, an exception it throws is logged and does not undo
-    /// the commit; run at once, it reaches the caller.</param>
+    /// <param name="announce">What to run. Queued on a unit of work, an exception it throws is logged and
+    /// does not undo the commit; otherwise it reaches the caller.</param>
     public static void AfterCommit(Action announce)
     {
         ArgumentNullException.ThrowIfNull(announce);
@@ -82,6 +84,8 @@ public abstract partial class UnitOfWork : IAsyncDisposable
             }, Retried: false));
             return;
         }
+
+        if (TrackedAggregates.Current is { } tracked && tracked.QueueAfterHandedOn(announce)) return;
 
         announce();
     }
@@ -294,6 +298,44 @@ public sealed class TrackedAggregates : IReadOnlyCollection<TrackedAggregate>
         }
 
         return events;
+    }
+
+    private List<Action>? _afterHandedOn;
+    private bool _handingOn;
+
+    /// <summary>Marks this set's events as being handed on; false when they already are, by an outer call.</summary>
+    internal bool BeginHandingOn()
+    {
+        lock (_gate)
+        {
+            if (_handingOn) return false;
+            _handingOn = true;
+            return true;
+        }
+    }
+
+    /// <summary>Queues <paramref name="announce"/> for <see cref="EndHandingOn"/>, while the events are
+    /// being handed on; false otherwise.</summary>
+    internal bool QueueAfterHandedOn(Action announce)
+    {
+        lock (_gate)
+        {
+            if (!_handingOn) return false;
+            (_afterHandedOn ??= []).Add(announce);
+            return true;
+        }
+    }
+
+    /// <summary>Ends <see cref="BeginHandingOn"/> and answers what was queued meanwhile, in order.</summary>
+    internal IReadOnlyList<Action> EndHandingOn()
+    {
+        lock (_gate)
+        {
+            _handingOn = false;
+            var queued = _afterHandedOn ?? [];
+            _afterHandedOn = null;
+            return queued;
+        }
     }
 
     /// <summary>True the first time <paramref name="reaction"/> is asked about in this command, false

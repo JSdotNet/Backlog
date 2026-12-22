@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Security.Claims;
 
 using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.SharedKernel.Mcp;
 
 using Microsoft.Extensions.Logging;
@@ -338,7 +338,7 @@ public sealed partial class McpAccessDesk : IAgentGrants
 
         try
         {
-            var published = await _notifications.PublishAsync(draft, cancellationToken).ConfigureAwait(false);
+            var published = await _notifications.Publish.Handle(new PublishNotification.Command(draft), cancellationToken).ToIdAsync().ConfigureAwait(false);
             if (published is Failure { Error: var firstError }) LogDelegationNotificationNotPublished(_log, what, target.Id, firstError.Code);
         }
 #pragma warning disable CA1031 // The grant stands without its notification; the page shows it.

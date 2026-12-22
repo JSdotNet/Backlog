@@ -405,10 +405,10 @@ related: [.devbook/arc42/05-building-block-view.md]
 | Dev PC Management | `.devbook/domain/dev-pc-management/domain.md#machinestatuschanged`, `.devbook/domain/dev-pc-management/domain.md#complianceupdated` | Insights (not built) |
 | Repositories | The pull request contract (`.devbook/domain/repositories/domain.md#pull-request-status`, `.devbook/domain/repositories/domain.md#readiness-verdict`, `.devbook/domain/repositories/domain.md#merge-command`), through `IPullRequests` in `Backlog.Modules.Repositories.Contracts` (local ADR 0102) | Work through adapters, Sessions through the shell |
 | Work | `ITaskLookup` in `Backlog.Modules.Work.Contracts` (local ADR 0102 §11), from a session id or a pull request to its task | The desktop shell, for Repositories' and Sessions' screens |
-| Notifications | `INotifications`, `INotificationAnswerHandler` and `NotificationDraft` in `Backlog.Modules.Notifications.Abstractions`, under `.devbook/domain/notifications/domain.md#notification` | Sessions, Sync, Devbook, Work |
+| Notifications | `PublishNotification`, `CloseNotificationsForSubject`, `INotificationAnswerHandler` and `NotificationDraft` in `Backlog.Modules.Notifications.Contracts`, under `.devbook/domain/notifications/domain.md#notification` | Sessions, Sync, Devbook, Work |
 | Work | `ListTasks`, `GetTask`, `SetTaskDue`, `SetPlannedHours`, `TaskView`, `ITaskStore` and `ITaskChangeSignal` in `Backlog.Modules.Work.Contracts`: four use cases, their read record and the change signal (local ADR 0099 §2, local ADR 0085 §6) | The Calendar, through an adapter, for its Tasks layer |
-| Events | The events read contract: `IKnowledgeEventReader` in `Backlog.Modules.Events.Abstractions`, which answers the decided events and their key dates, under `.devbook/domain/events/domain.md#knowledge-event` (local ADR 0101) | The Calendar, through an adapter, for its Events layer |
-| Events | `IKnowledgeEventReplication` and `IEventAttachmentRequests` in `Backlog.Modules.Events.Abstractions`, under `.devbook/domain/events/domain.md#knowledge-event` and `.devbook/domain/events/domain.md#attachment-request` (local ADR 0101) | Sync, through `Backlog.Modules.Sync.Adapters` |
+| Events | The events read contract: `ListDecidedEvents` in `Backlog.Modules.Events.Contracts`, which answers the decided events and their key dates, under `.devbook/domain/events/domain.md#knowledge-event` (local ADR 0101) | The Calendar, through an adapter, for its Events layer |
+| Events | `IKnowledgeEventReplication` in `Backlog.Modules.Events.Contracts`, which answers Sync's `IEventReplication` from the module's `Sync/` with the events and the phone's attachment requests, under `.devbook/domain/events/domain.md#knowledge-event` and `.devbook/domain/events/domain.md#attachment-request` (local ADR 0101) | Sync, through `Backlog.Modules.Sync.Adapters` |
 | Sync | The replica protocol: the routes and DTOs in `Backlog.Modules.Sync.Contracts` (`SyncRoutes`, `DataTransferObjects`), under `.devbook/domain/sync/domain.md#change-precedence` | Work, Sessions, Devbook, Inbox, Events |
 
 ## Strategic rules
@@ -538,10 +538,10 @@ related: [.devbook/arc42/05-building-block-view.md]
 - `Notifications` is downstream of `Sync` and upstream of every context that
   publishes (local ADR 0039). It conforms to the replica protocol for its
   `notifications` container, as Work, Sessions and Devbook do for theirs. The
-  contexts that publish depend on `Backlog.Modules.Notifications.Abstractions`, the
-  way they depend on `Tasks.Abstractions`, and never on its module. Notifications
+  contexts that publish depend on `Backlog.Modules.Notifications.Contracts`, the
+  way they depend on `Work.Contracts`, and never on its module. Notifications
   reads no publisher's data: the context that owns a subject reports the end
-  through `CloseForSubjectAsync`, and answers a probe at startup. The pairing
+  through `CloseNotificationsForSubject`, and answers a probe at startup. The pairing
   question makes `Sync` both its supplier and a publisher. The two edges run
   through different parts: the desktop sync client carries the documents, and the
   pairing flow publishes the question.

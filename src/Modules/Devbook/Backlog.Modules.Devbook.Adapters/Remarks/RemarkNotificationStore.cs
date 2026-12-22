@@ -1,6 +1,6 @@
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Devbook.Remarks;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -18,7 +18,7 @@ namespace Backlog.Modules.Devbook.Adapters.Remarks;
 /// </summary>
 public sealed partial class RemarkNotificationStore(
     IDevbookAnnotationStore inner,
-    Func<INotifications?> notifications,
+    Func<NotificationPublishing?> notifications,
     ILogger<RemarkNotificationStore>? logger = null,
     TimeProvider? time = null) : IDevbookAnnotationStore
 {
@@ -26,7 +26,7 @@ public sealed partial class RemarkNotificationStore(
     private const int MaxSummaryLength = 180;
 
     private readonly IDevbookAnnotationStore _inner = inner ?? throw new ArgumentNullException(nameof(inner));
-    private readonly Func<INotifications?> _notifications = notifications ?? throw new ArgumentNullException(nameof(notifications));
+    private readonly Func<NotificationPublishing?> _notifications = notifications ?? throw new ArgumentNullException(nameof(notifications));
     private readonly ILogger _logger = (ILogger?)logger ?? NullLogger.Instance;
     private readonly TimeProvider _time = time ?? TimeProvider.System;
 
@@ -110,7 +110,7 @@ public sealed partial class RemarkNotificationStore(
         {
             if (_notifications() is not { } notifications) return;
 
-            var published = await notifications.PublishAsync(Draft(remark)).ConfigureAwait(false);
+            var published = await notifications.Publish.Handle(new PublishNotification.Command(Draft(remark))).ToIdAsync().ConfigureAwait(false);
             if (published is Failure { Error: var firstError }) AlertNotRaised(_logger, remark.Id, firstError.Message);
         }
         catch (Exception exception)
@@ -151,7 +151,7 @@ public sealed partial class RemarkNotificationStore(
         {
             if (_notifications() is not { } notifications) return;
 
-            var closed = await notifications.CloseForSubjectAsync(Subject(id), DevbookNotificationSubjects.ResolvedReason).ConfigureAwait(false);
+            var closed = await notifications.CloseForSubject.Handle(new CloseNotificationsForSubject.Command(Subject(id), DevbookNotificationSubjects.ResolvedReason)).ToCountAsync().ConfigureAwait(false);
             if (closed is Failure { Error: var firstError }) NotificationsNotClosed(_logger, id, firstError.Message);
         }
         catch (Exception exception)

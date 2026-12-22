@@ -1,7 +1,7 @@
 using System.Net;
 using System.Threading.Channels;
 
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.SharedKernel;

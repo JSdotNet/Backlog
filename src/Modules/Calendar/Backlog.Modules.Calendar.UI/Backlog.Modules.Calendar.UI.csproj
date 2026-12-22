@@ -23,7 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.UI.Components\Backlog.UI.Components.csproj" />
-    <ProjectReference Include="..\Backlog.Modules.Calendar.Abstractions\Backlog.Modules.Calendar.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Calendar.Contracts\Backlog.Modules.Calendar.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

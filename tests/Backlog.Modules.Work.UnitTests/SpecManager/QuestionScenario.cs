@@ -35,8 +35,8 @@ internal sealed class QuestionScenario : IDisposable
             Connector.Client,
             Connector.SignIn,
             Connector.Targets,
-            Ledger,
-            Ledger,
+            Ledger.AsPublishing(),
+            Ledger.AsSnapshots(),
             Linked,
             Connector.Time,
             defaultInstallation: false);

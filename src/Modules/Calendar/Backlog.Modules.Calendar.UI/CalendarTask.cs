@@ -1,4 +1,4 @@
-using global::Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
+using global::Backlog.Modules.Calendar.Contracts.DataTransferObjects;
 using global::Backlog.SharedKernel;
 
 namespace Backlog.Modules.Calendar.UI;

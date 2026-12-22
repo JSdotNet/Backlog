@@ -1,6 +1,6 @@
 using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Services;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Modules.Sync.Contracts;

@@ -1,7 +1,12 @@
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.Abstractions.DataTransferObjects;
+using System.Text.Json;
+
+using Backlog.Infrastructure.Sqlite;
+using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Events.Contracts.DataTransferObjects;
 using Backlog.Modules.Events.Domain;
-using Backlog.Modules.Events.Services;
+using Backlog.Modules.Events.Storage;
+
+using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Events.UnitTests;
 
@@ -12,11 +17,17 @@ namespace Backlog.Modules.Events.UnitTests;
 /// nothing reaches the Calendar unasked
 /// (<c>.devbook/domain/events/requirements.md#events-on-the-calendar</c>, "Spotted stays off").
 /// <para>
-/// Over an in-memory repository: the port is the module's own boundary to storage.
+/// Sent as <see cref="ListDecidedEvents"/> over the store's own read port, which projects the stored
+/// documents without loading an aggregate; every read is held to the same events read off the
+/// aggregates (<see cref="DecidedEvents"/>), so the two cannot drift apart.
 /// </para>
 /// </summary>
-public sealed class KnowledgeEventReaderTests
+public sealed class KnowledgeEventReaderTests : IDisposable
 {
+    private static readonly DateTimeOffset Noon = new(2026, 11, 10, 12, 0, 0, TimeSpan.Zero);
+
+    private readonly List<TemporaryDirectory> _stores = [];
+
     [Fact]
     public async Task Only_decided_events_are_read_in_the_order_they_were_saved()
     {
@@ -147,7 +158,109 @@ public sealed class KnowledgeEventReaderTests
     private static Place AtAddress(string? venue, Address address) =>
         Assert.IsType<Ok<Place>>(Place.Create(venue, online: false, address, AddressLookup.NotLookedUpYet, point: null).Value).Value;
 
-    private static KnowledgeEventReader ReaderOver(params KnowledgeEvent[] events) => new(new InMemoryEvents(events));
+    private Reader ReaderOver(params KnowledgeEvent[] events)
+    {
+        var store = new TemporaryDirectory("knowledge-event-reads");
+        _stores.Add(store);
+        return new Reader(store.Path, events);
+    }
+
+    /// <summary>The order "as first saved", whatever the ids: each event is saved a second after the one
+    /// before it, and an event saved again keeps its first stamp.</summary>
+    [Fact]
+    public async Task The_stored_projection_reads_as_the_aggregate_does()
+    {
+        var reader = ReaderOver(
+            Event("Later id saved first", KnowledgeEventState.Going, id: Guid.Parse("ffffffff-0000-0000-0000-000000000001"),
+                start: new DateOnly(2026, 11, 18), end: new DateOnly(2026, 11, 19),
+                place: AtAddress("Kinepolis", Nieuwegein),
+                keyDates: [Assert.IsType<Ok<KeyDate>>(KeyDate.Create(new DateOnly(2026, 10, 1), "CFP closes").Value).Value]),
+            Event("Removed decided", KnowledgeEventState.Considering, removed: true),
+            Event("Earlier id saved second", KnowledgeEventState.Attended, id: Guid.Parse("00000000-0000-0000-0000-000000000001"),
+                place: Assert.IsType<Ok<Place>>(Place.Create(null, online: true).Value).Value),
+            Event("Spotted", KnowledgeEventState.Spotted));
+
+        var read = await reader.ListDecidedAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal(["Later id saved first", "Earlier id saved second"], read.Select(knowledgeEvent => knowledgeEvent.Title));
+    }
+
+    /// <summary>A stored document that parses but does not read as an event — a null in one of its lists
+    /// — is skipped by the store's own reads, so the decided projection skips it too.</summary>
+    [Theory]
+    [InlineData("keyDates")]
+    [InlineData("notes")]
+    [InlineData("tasks")]
+    public async Task A_document_the_store_cannot_read_as_an_event_is_off_the_decided_events(string list)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var directory = new TemporaryDirectory("knowledge-event-reads");
+        _stores.Add(directory);
+        var store = new SqliteKnowledgeEventRepository(directory.Path, new FakeTimeProvider(Noon));
+        var kept = Event("Kept", KnowledgeEventState.Going);
+        var broken = Event("Broken", KnowledgeEventState.Going);
+        await store.SaveAsync(kept, token);
+        await store.SaveAsync(broken, token);
+
+        await using (var connection = new Microsoft.Data.Sqlite.SqliteConnection($"Data Source={store.DatabasePath}"))
+        {
+            await connection.OpenAsync(token);
+            await using var read = connection.CreateCommand();
+            read.CommandText = "SELECT document FROM events_knowledge_events WHERE id = $id;";
+            read.Parameters.AddWithValue("$id", broken.Id.ToString("D"));
+            var document = System.Text.Json.Nodes.JsonNode.Parse((string)(await read.ExecuteScalarAsync(token))!)!.AsObject();
+            document[list] = new System.Text.Json.Nodes.JsonArray((System.Text.Json.Nodes.JsonNode?)null);
+
+            await using var write = connection.CreateCommand();
+            write.CommandText = "UPDATE events_knowledge_events SET document = $document WHERE id = $id;";
+            write.Parameters.AddWithValue("$document", document.ToJsonString());
+            write.Parameters.AddWithValue("$id", broken.Id.ToString("D"));
+            await write.ExecuteNonQueryAsync(token);
+        }
+
+        Assert.Equal([kept.Id], (await store.ListAsync(token)).Select(e => e.Id));
+        Assert.Equal([kept.Id], (await store.ListDecidedAsync(token)).Select(e => e.Id));
+        Assert.Equal([kept.Id], (await store.ListListedAsync(token)).Select(e => e.Id));
+    }
+
+    /// <summary>The pane's list reads, over the store's read port, what it read off the aggregates: each
+    /// event not removed, in the order first saved, with its series, its days and its place.</summary>
+    [Fact]
+    public async Task The_listed_events_read_as_the_aggregates_do()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var directory = new TemporaryDirectory("knowledge-event-reads");
+        _stores.Add(directory);
+        var clock = new FakeTimeProvider(Noon);
+        var store = new SqliteKnowledgeEventRepository(directory.Path, clock);
+        KnowledgeEvent[] events =
+        [
+            Event("Techorama", KnowledgeEventState.Going, start: new DateOnly(2026, 5, 12), end: new DateOnly(2026, 5, 14), place: AtAddress("Kinepolis", Nieuwegein)),
+            Event("Removed", KnowledgeEventState.Considering, removed: true),
+            Event("Skipped webinar", KnowledgeEventState.Skipped, place: Place.Online),
+            Event("Undated", KnowledgeEventState.Spotted)
+        ];
+        foreach (var knowledgeEvent in events)
+        {
+            await store.SaveAsync(knowledgeEvent, token);
+            clock.Advance(TimeSpan.FromSeconds(1));
+        }
+
+        var listed = await store.ListListedAsync(token);
+
+        Assert.Equal(
+            JsonSerializer.Serialize(events.Where(e => !e.IsRemoved).Select(Services.KnowledgeEventViews.Listed)),
+            JsonSerializer.Serialize(listed));
+    }
+
+    public void Dispose()
+    {
+        foreach (var store in _stores)
+        {
+            SqliteDatabaseFile.ReleasePool(SqliteDatabaseFile.PathFor(store.Path));
+            store.Dispose();
+        }
+    }
 
     private static KnowledgeEvent Event(
         string title,
@@ -156,7 +269,8 @@ public sealed class KnowledgeEventReaderTests
         DateOnly? start = null,
         DateOnly? end = null,
         Place? place = null,
-        IEnumerable<KeyDate>? keyDates = null) =>
+        IEnumerable<KeyDate>? keyDates = null,
+        bool removed = false) =>
         KnowledgeEvent.Restore(
             id ?? Guid.NewGuid(),
             title,
@@ -174,17 +288,30 @@ public sealed class KnowledgeEventReaderTests
             cost: null,
             notes: [],
             tasks: [],
-            verdict: null);
+            verdict: null,
+            removed: removed);
 
-    private sealed class InMemoryEvents(IReadOnlyList<KnowledgeEvent> events) : IKnowledgeEventRepository
+    /// <summary>
+    /// The events saved, in the order given, to a store of their own, and read back by sending
+    /// <see cref="ListDecidedEvents"/> to its handler over the store's read port; each read is checked
+    /// against the same events read off the aggregates before it is answered.
+    /// </summary>
+    private sealed class Reader(string directory, IReadOnlyList<KnowledgeEvent> events)
     {
-        public Task<KnowledgeEvent?> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
-            Task.FromResult(events.FirstOrDefault(knowledgeEvent => knowledgeEvent.Id == id));
+        public async Task<IReadOnlyList<DecidedEventDto>> ListDecidedAsync(CancellationToken cancellationToken)
+        {
+            var clock = new FakeTimeProvider(Noon);
+            var store = new SqliteKnowledgeEventRepository(directory, clock);
+            foreach (var knowledgeEvent in events)
+            {
+                await store.SaveAsync(knowledgeEvent, cancellationToken);
+                clock.Advance(TimeSpan.FromSeconds(1));
+            }
 
-        public Task<IReadOnlyList<KnowledgeEvent>> ListAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult(events);
+            var read = (await new ListDecidedEventsHandler(store).Handle(new ListDecidedEvents.Query(), cancellationToken)).Events;
 
-        public Task SaveAsync(KnowledgeEvent knowledgeEvent, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException("The reader writes nothing.");
+            Assert.Equal(JsonSerializer.Serialize(DecidedEvents.Of(events)), JsonSerializer.Serialize(read));
+            return read;
+        }
     }
 }

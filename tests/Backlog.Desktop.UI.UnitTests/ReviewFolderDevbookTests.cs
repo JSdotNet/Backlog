@@ -94,8 +94,8 @@ public sealed class ReviewFolderDevbookTests : IDisposable
         component.InvokeAsync(() => component.Find("[data-testid='markdown-comment-0']").Click());
         component.WaitForAssertion(() => Assert.Single(annotations.List(AppDefaults, "defaults/guides/setup.md")));
         var editor = $"[data-testid='markdown-comment-editor-{annotations.List(AppDefaults, "defaults/guides/setup.md")[0].Id}']";
-        component.Find(editor).Input("Check the setup order.");
-        component.Find(editor).KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
+        component.WaitForElement(editor).Input("Check the setup order.");
+        component.WaitForElement(editor).KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
 
         // Then: the remark is kept for defaults/guides/setup.md, and it shows there on every device.
         component.WaitForAssertion(() => Assert.Equal("Check the setup order.", Assert.Single(annotations.List(AppDefaults, "defaults/guides/setup.md")).Body));
@@ -129,8 +129,8 @@ public sealed class ReviewFolderDevbookTests : IDisposable
 
         component.Find(start).Click();
         var box = $"[data-testid='markdown-comment-reply-editor-{remark.Id:D}']";
-        component.Find(box).Input("Done in that order.");
-        component.Find(box).KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
+        component.WaitForElement(box).Input("Done in that order.");
+        component.WaitForElement(box).KeyDown(new Microsoft.AspNetCore.Components.Web.KeyboardEventArgs { Key = "Enter" });
 
         component.WaitForAssertion(() => Assert.Equal(
             "You",

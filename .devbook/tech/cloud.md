@@ -152,7 +152,7 @@ alternatives: ["MapTiler", "OpenStreetMap tiles and Nominatim", "OpenFreeMap"]
 ```
 
 The map service behind the Events map, on the EU endpoint, called from the Events
-adapters, `Backlog.Modules.Events.Adapters/AzureMaps/`. Built; the account is not yet provisioned.
+module's `AzureMaps/` folder, `Backlog.Modules.Events/AzureMaps/`. Built; the account is not yet provisioned.
 
 - **Used for** — two calls the desktop makes itself, with the key it stores:
   - **Render**, Get Map Tile: the raster road tiles the map shows.

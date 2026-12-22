@@ -44,7 +44,7 @@
     <ProjectReference Include="..\..\Inbox\Backlog.Modules.Inbox.Contracts\Backlog.Modules.Inbox.Contracts.csproj" />
     <!-- Events' IEventBrainNotes port, answered over the Brain's folder and
          database: which notes an event links are there, and their titles. -->
-    <ProjectReference Include="..\..\Events\Backlog.Modules.Events.Abstractions\Backlog.Modules.Events.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Events\Backlog.Modules.Events.Contracts\Backlog.Modules.Events.Contracts.csproj" />
     <!-- Roadmap's IRoadmapBrainNotes port, answered over the Brain's database: a
          roadmap item's #brain: refs and its tag reach the owner's notes (local ADR
          0092 §13). -->

@@ -231,7 +231,9 @@ internal sealed class UnitOfWorkDecorator<TCommand>(object inner, IServiceProvid
 /// so the unit of work rolls back and the events go with it. A command that runs in no unit of work
 /// still has its events handled, after its writes. A command sent inside another leaves the draining to
 /// the outer command's step when it tracks into the outer's set, so each event is handed on once, when
-/// the outer handler has answered; one that begins its own unit of work drains its own.
+/// the outer handler has answered; one that begins its own unit of work drains its own. A command in no
+/// unit of work that fails or throws has its events handed on all the same, since its writes are stored
+/// as it made them.
 /// </summary>
 /// <remarks>Decision: local ADR 0086 §6</remarks>
 internal sealed class EventsDecorator<TRequest, TResult>(object inner, IServiceProvider services)
@@ -242,8 +244,23 @@ internal sealed class EventsDecorator<TRequest, TResult>(object inner, IServiceP
         if (HandlerEvents.IsDraining) return await Next(request, cancellationToken).ConfigureAwait(false);
 
         var tracked = HandlerEvents.Begin();
-        var result = await Next(request, cancellationToken).ConfigureAwait(false);
-        if (ResultShape<TResult>.FailureOf(result) is not null) return result;
+        var committedAsItGoes = UnitOfWork.Current is null;
+        TResult result;
+        try
+        {
+            result = await Next(request, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception) when (committedAsItGoes)
+        {
+            await HandlerEvents.HandOnCommittedAsync(tracked, services).ConfigureAwait(false);
+            throw;
+        }
+
+        if (ResultShape<TResult>.FailureOf(result) is not null)
+        {
+            if (committedAsItGoes) await HandlerEvents.HandOnCommittedAsync(tracked, services).ConfigureAwait(false);
+            return result;
+        }
 
         if (await DomainEventDispatcher.DispatchAsync(tracked, services, cancellationToken).ConfigureAwait(false) is not { } refused)
         {
@@ -269,7 +286,16 @@ internal sealed class EventsDecorator<TCommand>(object inner, IServiceProvider s
         }
 
         var tracked = HandlerEvents.Begin();
-        await Next(command, cancellationToken).ConfigureAwait(false);
+        var committedAsItGoes = UnitOfWork.Current is null;
+        try
+        {
+            await Next(command, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception) when (committedAsItGoes)
+        {
+            await HandlerEvents.HandOnCommittedAsync(tracked, services).ConfigureAwait(false);
+            throw;
+        }
 
         if (await DomainEventDispatcher.DispatchAsync(tracked, services, cancellationToken).ConfigureAwait(false) is { } refused)
         {
@@ -298,6 +324,24 @@ internal static class HandlerEvents
         var tracked = TrackedAggregates.Current ?? TrackedAggregates.BeginWithoutUnitOfWork();
         s_draining.Value = tracked;
         return tracked;
+    }
+
+    /// <summary>
+    /// Hands on the events of a command that ran in no unit of work and ended in a failure or an
+    /// exception: its writes are stored as it made them, so what they raised is still handed on, as a
+    /// success's would be. Nothing here may change how the command ended, so a refusal or an exception
+    /// of an event handler is dropped, and the caller's cancellation does not stop it.
+    /// </summary>
+    public static async Task HandOnCommittedAsync(TrackedAggregates tracked, IServiceProvider services)
+    {
+        try
+        {
+            _ = await DomainEventDispatcher.DispatchAsync(tracked, services, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception exception) when (exception is not OutOfMemoryException)
+        {
+            // The command's own ending is the one the caller reads; see the summary.
+        }
     }
 }
 

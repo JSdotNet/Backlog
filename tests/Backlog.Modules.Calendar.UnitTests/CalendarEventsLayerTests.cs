@@ -1,5 +1,5 @@
-using Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
-using Backlog.Modules.Calendar.Abstractions.Services;
+using Backlog.Modules.Calendar.Contracts.DataTransferObjects;
+using Backlog.Modules.Calendar.Contracts.Services;
 using Backlog.Modules.Calendar.Extensions;
 using Backlog.Modules.Calendar.Services;
 using Backlog.SharedKernel;
@@ -22,7 +22,7 @@ public sealed class CalendarEventsLayerTests
     [Fact]
     public async Task Without_a_port_nothing_is_offered_or_read()
     {
-        using var layer = new CalendarEventsLayer(null, null);
+        using var layer = new CalendarEventsLayer(null, null, null);
 
         Assert.False(layer.Offered);
         Assert.False(layer.Available);
@@ -37,7 +37,7 @@ public sealed class CalendarEventsLayerTests
     [Fact]
     public void Before_the_first_read_the_layer_is_off()
     {
-        using var layer = new CalendarEventsLayer(new FakeEvents(), null);
+        using var layer = Layer(new FakeEvents(), null);
 
         Assert.True(layer.Offered);
         Assert.Same(CalendarEventsDto.Off, layer.Events);
@@ -48,7 +48,7 @@ public sealed class CalendarEventsLayerTests
     public async Task The_first_read_is_owed_and_the_same_day_reads_once()
     {
         var port = new FakeEvents();
-        using var layer = new CalendarEventsLayer(port, null);
+        using var layer = Layer(port, null);
 
         await layer.ReadIfOwedAsync(Today, Ct);
         await layer.ReadIfOwedAsync(Today, Ct);
@@ -62,7 +62,7 @@ public sealed class CalendarEventsLayerTests
     public async Task A_new_day_reads_again()
     {
         var port = new FakeEvents();
-        using var layer = new CalendarEventsLayer(port, null);
+        using var layer = Layer(port, null);
         await layer.ReadIfOwedAsync(Today, Ct);
 
         await layer.ReadIfOwedAsync(Today.AddDays(1), Ct);
@@ -74,7 +74,7 @@ public sealed class CalendarEventsLayerTests
     public async Task Arriving_reads_again_whatever_was_read_before()
     {
         var port = new FakeEvents();
-        using var layer = new CalendarEventsLayer(port, null);
+        using var layer = Layer(port, null);
         await layer.ReadIfOwedAsync(Today, Ct);
 
         layer.Arrive();
@@ -90,7 +90,7 @@ public sealed class CalendarEventsLayerTests
     public async Task Arriving_offers_no_events_until_its_own_read_lands()
     {
         var port = new FakeEvents();
-        using var layer = new CalendarEventsLayer(port, null);
+        using var layer = Layer(port, null);
         await layer.ReadIfOwedAsync(Today, Ct);
         Assert.True(layer.Available);
 
@@ -111,7 +111,7 @@ public sealed class CalendarEventsLayerTests
     {
         var port = new FakeEvents();
         var features = new FakeFeatures();
-        using var layer = new CalendarEventsLayer(port, features);
+        using var layer = Layer(port, features);
         await layer.ReadIfOwedAsync(Today, Ct);
         var said = 0;
         layer.Changed += () => said++;
@@ -127,7 +127,7 @@ public sealed class CalendarEventsLayerTests
     public async Task Reading_now_reads_whether_or_not_one_is_owed()
     {
         var port = new FakeEvents();
-        using var layer = new CalendarEventsLayer(port, null);
+        using var layer = Layer(port, null);
         await layer.ReadIfOwedAsync(Today, Ct);
 
         await layer.ReadAsync(Today, Ct);
@@ -139,7 +139,7 @@ public sealed class CalendarEventsLayerTests
     public async Task With_the_events_area_off_the_layer_offers_no_events()
     {
         var port = new FakeEvents { Answer = CalendarEventsDto.Off };
-        using var layer = new CalendarEventsLayer(port, null);
+        using var layer = Layer(port, null);
 
         await layer.ReadIfOwedAsync(Today, Ct);
 
@@ -155,7 +155,7 @@ public sealed class CalendarEventsLayerTests
     public async Task A_read_that_fails_leaves_the_events_empty_and_still_available()
     {
         var port = new FakeEvents();
-        using var layer = new CalendarEventsLayer(port, null);
+        using var layer = Layer(port, null);
         await layer.ReadIfOwedAsync(Today, Ct);
 
         port.Failure = new IOException("The events could not be read.");
@@ -169,7 +169,7 @@ public sealed class CalendarEventsLayerTests
     public async Task A_cancelled_read_is_not_swallowed()
     {
         var port = new FakeEvents { Failure = new OperationCanceledException() };
-        using var layer = new CalendarEventsLayer(port, null);
+        using var layer = Layer(port, null);
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => layer.ReadAsync(Today, Ct));
     }
@@ -178,7 +178,7 @@ public sealed class CalendarEventsLayerTests
     public void Disposing_stops_listening()
     {
         var features = new FakeFeatures();
-        var layer = new CalendarEventsLayer(new FakeEvents(), features);
+        var layer = Layer(new FakeEvents(), features);
 
         layer.Dispose();
 
@@ -195,7 +195,7 @@ public sealed class CalendarEventsLayerTests
         services.AddCalendarModule();
         Assert.Equal(once, services.Count);
 
-        services.AddSingleton<ICalendarEvents, FakeEvents>();
+        services.AddSingleton<ICalendarEventReads, FakeEvents>();
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
         using var first = provider.CreateScope();
         using var second = provider.CreateScope();
@@ -217,7 +217,11 @@ public sealed class CalendarEventsLayerTests
         Assert.False(scope.ServiceProvider.GetRequiredService<ICalendarEventsLayer>().Offered);
     }
 
-    private sealed class FakeEvents : ICalendarEvents
+    /// <summary>The layer over <paramref name="port"/>, reading through the module's own query handler.</summary>
+    private static CalendarEventsLayer Layer(FakeEvents port, IAppFeatureSettings? features) =>
+        new(port, new GetCalendarEvents.Handler(port), features);
+
+    private sealed class FakeEvents : ICalendarEventReads
     {
         public int Reads { get; private set; }
 

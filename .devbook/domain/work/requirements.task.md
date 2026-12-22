@@ -2696,7 +2696,7 @@ The system SHALL set a task's due date to the day it is dropped on in the Calend
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.TasksCalendarTasksTests.An_archived_task]
+tests: [seam:dotnet:Backlog.Modules.Calendar.UnitTests.FileSystem.TasksCalendarTasksTests.An_archived_task]
 ```
 
 The system SHALL leave an archived task off the Calendar's Tasks layer.
@@ -2711,7 +2711,7 @@ The system SHALL leave an archived task off the Calendar's Tasks layer.
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Calendar.Adapters.UnitTests.FileSystem.TasksCalendarTasksTests.A_weekly_task]
+tests: [seam:dotnet:Backlog.Modules.Calendar.UnitTests.FileSystem.TasksCalendarTasksTests.A_weekly_task]
 ```
 
 The system SHALL draw a recurring task on the Calendar on its due date only, and no later occurrence before it is spawned.

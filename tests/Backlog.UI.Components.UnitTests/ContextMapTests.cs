@@ -775,9 +775,9 @@ public sealed class ContextMapTests
              "MachineStatusChanged", "ComplianceUpdated",
              "The pull request contract",
              "ITaskLookup", "Backlog.Modules.Work.Contracts",
-             "INotifications", "INotificationAnswerHandler", "NotificationDraft", "Backlog.Modules.Notifications.Abstractions",
+             "PublishNotification", "CloseNotificationsForSubject", "INotificationAnswerHandler", "NotificationDraft", "Backlog.Modules.Notifications.Contracts",
              "ListTasks", "GetTask", "SetTaskDue", "SetPlannedHours", "TaskView", "ITaskStore", "ITaskChangeSignal", "Backlog.Modules.Work.Contracts",
-             "The events read contract", "IKnowledgeEventReplication", "IEventAttachmentRequests", "Backlog.Modules.Events.Abstractions", "The replica protocol"],
+             "The events read contract", "IKnowledgeEventReplication", "Backlog.Modules.Events.Contracts", "IEventReplication", "The replica protocol"],
             map.Contracts.SelectMany(c => c.Names).Select(n => n.Name),
             // An event's casing came from the retired map's Mermaid labels; without
             // them a name is spelled from its anchor.

@@ -14,7 +14,7 @@ public sealed class EventsStepTests
 {
     private static readonly Error Refused = Error.Validation("test.refused", "Refused.");
 
-    public sealed record Touch(bool Fail = false);
+    public sealed record Touch(bool Fail = false, bool Throw = false, bool Twice = false);
 
     public sealed record Touched(Guid Id) : IDomainEvent;
 
@@ -36,10 +36,19 @@ public sealed class EventsStepTests
     {
         public Thing Thing { get; } = new();
 
+        public Thing Other { get; } = new();
+
         public Task<Result<string>> Handle(Touch command, CancellationToken cancellationToken = default)
         {
             _ = Thing.Touch();
             UnitOfWork.Track(Thing, "thing", Thing.Id.ToString());
+            if (command.Twice)
+            {
+                _ = Other.Touch();
+                UnitOfWork.Track(Other, "thing", Other.Id.ToString());
+            }
+
+            if (command.Throw) throw new InvalidOperationException("Thrown after the write.");
             return Task.FromResult<Result<string>>(command.Fail ? Refused : "touched");
         }
     }
@@ -60,6 +69,17 @@ public sealed class EventsStepTests
         {
             seen.Calls.Add((domainEvent, UnitOfWork.Current is not null, factory.Commits));
             UnitOfWork.AfterCommit(() => seen.AfterCommit++);
+            return Task.FromResult(Result.Success());
+        }
+    }
+
+    /// <summary>Announces once per command, after its writes, how many events it had heard by then.</summary>
+    private sealed class AnnouncesOnce(Seen seen) : IDomainEventHandler<Touched>
+    {
+        public Task<Result> Handle(Touched domainEvent, CancellationToken cancellationToken)
+        {
+            seen.Calls.Add((domainEvent, UnitOfWork.Current is not null, 0));
+            if (TrackedAggregates.Current!.FirstFor(seen)) UnitOfWork.AfterCommit(() => seen.HeardBeforeOuterAnswered = seen.Calls.Count);
             return Task.FromResult(Result.Success());
         }
     }
@@ -169,6 +189,56 @@ public sealed class EventsStepTests
         var answer = await provider.GetRequiredService<ICommandHandler<Touch, Result<string>>>().Handle(new Touch(Fail: true), Token);
 
         Assert.Equal("test.refused", Assert.IsType<Failure>(answer.Value).Error.Code);
+        Assert.Empty(seen.Calls);
+        Assert.Equal((0, 1), (factory.Commits, factory.Rollbacks));
+    }
+
+    /// <summary>A command in no unit of work has stored its writes as it made them, so a failure or an
+    /// exception after a write still hands that write's events on, and the command ends as it ended: its
+    /// refusal, or the errors step's <c>app.unexpected</c> for the exception.</summary>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task A_command_in_no_unit_of_work_that_fails_or_throws_still_hands_on_what_it_wrote(bool fail, bool thrown)
+    {
+        var (provider, handler, seen, _) = Compose(withUnitOfWork: false, events => events
+            .AddScoped<IDomainEventHandler<Touched>, Reacts>()
+            .AddScoped<IDomainEventHandler<Touched>, RefusesEvent>());
+        await using var _ = provider;
+        var touch = provider.GetRequiredService<ICommandHandler<Touch, Result<string>>>();
+
+        var answer = await touch.Handle(new Touch(Fail: fail, Throw: thrown), Token);
+
+        Assert.Equal(thrown ? "app.unexpected" : "test.refused", Assert.IsType<Failure>(answer.Value).Error.Code);
+
+        Assert.Equal([(new Touched(handler.Thing.Id), false, 0)], seen.Calls);
+        Assert.Equal(1, seen.AfterCommit);
+    }
+
+    /// <summary>With no unit of work, what an event handler queues for after the commit runs once every
+    /// event of the command has been handed on, so a once-per-command announcement reads the last.</summary>
+    [Fact]
+    public async Task A_command_in_no_unit_of_work_announces_after_all_its_events_are_handed_on()
+    {
+        var (provider, _, seen, _) = Compose(withUnitOfWork: false, events => events.AddScoped<IDomainEventHandler<Touched>, AnnouncesOnce>());
+        await using var _ = provider;
+
+        await provider.GetRequiredService<ICommandHandler<Touch, Result<string>>>().Handle(new Touch(Twice: true), Token);
+
+        Assert.Equal(2, seen.Calls.Count);
+        Assert.Equal(2, seen.HeardBeforeOuterAnswered);
+    }
+
+    /// <summary>In a unit of work an exception rolls the writes back, and their events go with them.</summary>
+    [Fact]
+    public async Task A_command_that_throws_in_a_unit_of_work_hands_no_event_on()
+    {
+        var (provider, _, seen, factory) = Compose(withUnitOfWork: true, events => events.AddScoped<IDomainEventHandler<Touched>, Reacts>());
+        await using var _ = provider;
+
+        var answer = await provider.GetRequiredService<ICommandHandler<Touch, Result<string>>>().Handle(new Touch(Throw: true), Token);
+
+        Assert.Equal("app.unexpected", Assert.IsType<Failure>(answer.Value).Error.Code);
         Assert.Empty(seen.Calls);
         Assert.Equal((0, 1), (factory.Commits, factory.Rollbacks));
     }

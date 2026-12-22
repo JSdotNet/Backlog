@@ -1,8 +1,8 @@
 using Backlog.Desktop.UI.Changes;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Notifications.Adapters.Mcp;
+using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Notifications.Mcp;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
 

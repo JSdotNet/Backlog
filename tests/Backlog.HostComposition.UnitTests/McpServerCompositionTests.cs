@@ -2,8 +2,7 @@ extern alias DesktopHarness;
 
 using Backlog.Desktop.UI.Mcp;
 using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.Adapters.Mcp;
+using Backlog.Modules.Events.Contracts;
 using Backlog.SharedKernel;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -108,11 +107,11 @@ public class McpServerCompositionTests
         using var harness = new Harness<DesktopHarness::Program>();
         using var window = harness.Services.CreateScope();
         using var request = harness.Services.CreateScope();
-        var pane = window.ServiceProvider.GetRequiredService<IEventsPane>();
+        var pane = window.ServiceProvider.GetRequiredService<Backlog.Modules.Events.UI.EventsDesktopState>();
         var heard = 0;
         pane.Changed += () => Interlocked.Increment(ref heard);
 
-        var tools = ActivatorUtilities.CreateInstance<EventTools>(request.ServiceProvider);
+        var tools = ActivatorUtilities.CreateInstance<Backlog.Modules.Events.AddKnowledgeEventForAgent.Tool>(request.ServiceProvider);
         var added = await tools.AddAsync("dotNET Friday, 27 November", start: "2026-11-27T16:30+01:00", cancellationToken: ct);
 
         Assert.Equal(1, Volatile.Read(ref heard));

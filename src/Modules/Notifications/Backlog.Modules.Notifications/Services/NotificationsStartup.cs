@@ -1,5 +1,6 @@
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -9,7 +10,9 @@ namespace Backlog.Modules.Notifications.Services;
 /// <summary>
 /// What the owner instance does once at startup: closes each open notification whose subject
 /// its context's <see cref="INotificationSubjectProbe"/> reports ended, then hands over every
-/// stored answer no handler has taken. A subject with no probe, or whose probe throws, stays open.
+/// stored answer no handler has taken. Each write is a command of its own -
+/// <see cref="CloseNotificationsForSubject"/> per ended subject, then <see cref="ReplayNotificationAnswers"/> -
+/// so every notification it closes or marks delivered is announced. A subject with no probe, or whose probe throws, stays open.
 /// </summary>
 /// <remarks>
 /// Term: .devbook/domain/notifications/domain.md#subject
@@ -22,9 +25,9 @@ public sealed partial class NotificationsStartup
     public const string SubjectEndedReason = "Subject ended";
 
     private readonly INotificationRepository _repository;
-    private readonly INotifications _notifications;
+    private readonly ICommandHandler<CloseNotificationsForSubject.Command, Result<CloseNotificationsForSubject.Response>> _close;
     private readonly IDeviceIdentitySource _device;
-    private readonly AnswerDelivery _delivery;
+    private readonly ICommandHandler<ReplayNotificationAnswers.Command, ReplayNotificationAnswers.Response> _replay;
     private readonly IReadOnlyList<INotificationSubjectProbe> _probes;
     private readonly ILogger _logger;
     private readonly Lock _startLock = new();
@@ -32,16 +35,16 @@ public sealed partial class NotificationsStartup
 
     internal NotificationsStartup(
         INotificationRepository repository,
-        INotifications notifications,
+        ICommandHandler<CloseNotificationsForSubject.Command, Result<CloseNotificationsForSubject.Response>> close,
         IDeviceIdentitySource device,
-        AnswerDelivery delivery,
+        ICommandHandler<ReplayNotificationAnswers.Command, ReplayNotificationAnswers.Response> replay,
         IEnumerable<INotificationSubjectProbe> probes,
         ILogger<NotificationsStartup>? logger = null)
     {
         _repository = repository;
-        _notifications = notifications;
+        _close = close;
         _device = device;
-        _delivery = delivery;
+        _replay = replay;
         _probes = [.. probes];
         _logger = logger ?? NullLogger<NotificationsStartup>.Instance;
     }
@@ -62,7 +65,7 @@ public sealed partial class NotificationsStartup
         try
         {
             await CloseEndedSubjectsAsync(cancellationToken).ConfigureAwait(false);
-            await _delivery.ReplayAsync(cancellationToken).ConfigureAwait(false);
+            await _replay.Handle(new ReplayNotificationAnswers.Command(), cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -103,8 +106,8 @@ public sealed partial class NotificationsStartup
             if (live) continue;
 
             var reason = await EndReasonAsync(probe, subject, cancellationToken).ConfigureAwait(false);
-            var result = await _notifications.CloseForSubjectAsync(subject, reason, cancellationToken).ConfigureAwait(false);
-            if (result is Ok<int>(var count)) closed += count;
+            var result = await _close.Handle(new CloseNotificationsForSubject.Command(subject, reason), cancellationToken).ConfigureAwait(false);
+            if (result is Ok<CloseNotificationsForSubject.Response>(var count)) closed += count.Closed;
         }
 
         return closed;

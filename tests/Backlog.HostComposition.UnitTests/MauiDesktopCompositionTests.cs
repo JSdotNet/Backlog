@@ -134,7 +134,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             typeof(Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseRefresher),
             typeof(BrainFolderWatch),
             typeof(Backlog.Modules.Notifications.UI.NotificationCentreRequests),
-            typeof(Backlog.Modules.Notifications.Abstractions.INotificationCentre),
+            typeof(Backlog.Modules.Notifications.Contracts.NotificationScreen),
             typeof(Backlog.Modules.Sessions.Abstractions.ISessionsSurfaceActivator),
             typeof(IMcpEndpointSource)
         ];
@@ -295,14 +295,14 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         // The Calendar's layers (local ADR 0099): the Plans port and its read policy are a
         // window's, as the roadmap ports they read are; the working week is the process's.
         Assert.NotSame(
-            first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarPlans>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarPlans>());
+            first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.ICalendarPlanReads>(),
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.ICalendarPlanReads>());
         Assert.NotSame(
-            first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarPlansLayer>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarPlansLayer>());
+            first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarPlansLayer>(),
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarPlansLayer>());
         Assert.Same(
-            first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarCapacity>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Abstractions.Services.ICalendarCapacity>());
+            first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarCapacity>(),
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarCapacity>());
         Assert.NotNull(first.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.UI.ICalendarViewPreferences>());
         Assert.IsType<ShellFactoryViewPreferences>(first.ServiceProvider.GetRequiredService<Backlog.Modules.Factory.UI.IFactoryViewPreferences>());
 
@@ -529,16 +529,16 @@ public sealed class MauiDesktopCompositionTests : IDisposable
 
         var ct = TestContext.Current.CancellationToken;
         using var provider = BuildMauiShaped(validateScopes: false);
-        var spotted = await provider.GetRequiredService<Backlog.Modules.Events.Abstractions.IKnowledgeEvents>()
-            .SpotAsync(new Backlog.Modules.Events.Abstractions.SpotKnowledgeEventDto("Techorama 2026", null, null, null, null, null, null), ct);
+        var spotted = await provider.GetRequiredService<Backlog.SharedKernel.Handlers.ICommandHandler<Backlog.Modules.Events.Contracts.SpotKnowledgeEvent.Command, JSdotNet.Results.Result<Backlog.Modules.Events.Contracts.SpotKnowledgeEvent.Response>>>()
+            .Handle(new Backlog.Modules.Events.Contracts.SpotKnowledgeEvent.Command("Techorama 2026", null, null, null, null, null, null), ct);
         var noteId = Guid.NewGuid();
         var change = Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents.EventAttachmentReplicaDocuments.ToChange(
-            new Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents.EventAttachmentRequestDto(Guid.NewGuid(), Assert.IsType<JSdotNet.Results.Ok<Backlog.Modules.Events.Abstractions.SpottedKnowledgeEventDto>>(spotted.Value).Value.EventId, noteId, "Keynote"),
+            new Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents.EventAttachmentRequestDto(Guid.NewGuid(), Assert.IsType<JSdotNet.Results.Ok<Backlog.Modules.Events.Contracts.SpotKnowledgeEvent.Response>>(spotted.Value).Value.EventId, noteId, "Keynote"),
             new DateTimeOffset(2026, 10, 27, 9, 40, 0, TimeSpan.Zero));
         var record = new Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskChangeRecord(change, Guid.NewGuid(), 1);
 
         var features = provider.GetRequiredService<Backlog.SharedKernel.IAppFeatureSettings>();
-        Assert.Null(features.SetEnabled(Backlog.Modules.Events.Abstractions.EventsFeatures.Events, false));
+        Assert.Null(features.SetEnabled(Backlog.Modules.Events.Contracts.EventsFeatures.Events, false));
         var held = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync([record], ct);
 
         // Kept in the head's per-installation folder, so a restart before the area is on again
@@ -547,22 +547,22 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         Assert.Equal(change.Id, Assert.Single(store.ReadAll()).Id);
         Assert.True(File.Exists(_temp.Combine("held-attachment-requests.json")));
 
-        Assert.Null(features.SetEnabled(Backlog.Modules.Events.Abstractions.EventsFeatures.Events, true));
+        Assert.Null(features.SetEnabled(Backlog.Modules.Events.Contracts.EventsFeatures.Events, true));
         var merged = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync([record], ct);
 
         Assert.Equal(0, held.Applied);
         Assert.Equal(1, merged.Applied);
         Assert.Empty(store.ReadAll());
-        var copy = Assert.Single(await provider.GetRequiredService<Backlog.Modules.Events.Abstractions.Services.IKnowledgeEventReplication>()
+        var copy = Assert.Single(await provider.GetRequiredService<Backlog.Modules.Events.Contracts.Services.IKnowledgeEventReplication>()
             .ListEventsChangedSinceAsync(DateTimeOffset.MinValue, ct));
         var link = Assert.Single(copy.Notes);
-        Assert.Equal((Backlog.Modules.Events.Abstractions.NoteLinkKind.Talk, noteId.ToString("D"), "Keynote"), (link.Kind, link.Reference, link.Title));
+        Assert.Equal((Backlog.Modules.Events.Contracts.NoteLinkKind.Talk, noteId.ToString("D"), "Keynote"), (link.Kind, link.Reference, link.Title));
         Assert.Equal(change.Id, Assert.Single(provider.GetRequiredService<PhoneRequestRetirements>().Waiting()).Id);
     }
 
     /// <summary>
-    /// <c>add_knowledge_event</c> in this head: <c>EventTools</c> is built out of a scope the way
-    /// the MCP listener's forwarding builds it, from <c>IEventsPane</c> and the clock, and the
+    /// <c>add_knowledge_event</c> in this head: its tool is built out of a scope the way
+    /// the MCP listener's forwarding builds it, from its own use case's handler, and the
     /// event it adds reaches an Events pane open in another scope, a window's, on that pane's
     /// <c>Changed</c> — the one notice an MCP write has to reach an open page by.
     /// </summary>
@@ -579,11 +579,11 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         using var provider = BuildMauiShaped(validateScopes: true);
         using var window = provider.CreateScope();
         using var request = provider.CreateScope();
-        var pane = window.ServiceProvider.GetRequiredService<Backlog.Modules.Events.Abstractions.IEventsPane>();
+        var pane = window.ServiceProvider.GetRequiredService<Backlog.Modules.Events.UI.EventsDesktopState>();
         var heard = 0;
         pane.Changed += () => Interlocked.Increment(ref heard);
 
-        var tools = ActivatorUtilities.CreateInstance<Backlog.Modules.Events.Adapters.Mcp.EventTools>(request.ServiceProvider);
+        var tools = ActivatorUtilities.CreateInstance<Backlog.Modules.Events.AddKnowledgeEventForAgent.Tool>(request.ServiceProvider);
         var added = await tools.AddAsync("Techorama Belgium 2027", series: "Techorama", start: "2027-05-18", cancellationToken: ct);
 
         Assert.Equal(1, Volatile.Read(ref heard));
@@ -792,7 +792,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             GitHubSettings = root => new GitHubSettingsStore(Path.Combine(appData, "github.settings.json"), root),
             PullRequestPins = _ => new PullRequestPinsStore(Path.Combine(appData, "pull-request-pins.json")),
             ClaudeSettings = _ => new ClaudeSettingsStore(Path.Combine(appData, "claude.settings.json")),
-            AzureMapsSettings = _ => new Backlog.Modules.Events.Adapters.AzureMaps.AzureMapsSettingsStore(Path.Combine(appData, "azure-maps.json")),
+            AzureMapsSettings = _ => new Backlog.Modules.Events.AzureMaps.AzureMapsSettingsStore(Path.Combine(appData, "azure-maps.json")),
             BrainSettings = _ => new BrainSettingsStore(Path.Combine(appData, BrainSettingsStore.FileName)),
             FolderEditorLauncher = _ => new VsCodeFolderEditorLauncher(),
             // MsixAppUpdateService is the head's and compiled for Windows only.

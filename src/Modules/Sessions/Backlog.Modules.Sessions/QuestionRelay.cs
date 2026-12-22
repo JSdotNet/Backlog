@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Sessions.Abstractions;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
@@ -15,7 +15,7 @@ namespace Backlog.Modules.Sessions;
 /// <summary>
 /// The Sessions context's question relay: registers the questions a session asks as
 /// <see cref="WaitingQuestion"/>s, routes each by <see cref="IPresence"/>, publishes it
-/// through <see cref="INotifications"/> and turns every answer accepted in Backlog into a
+/// through <see cref="NotificationPublishing"/> and turns every answer accepted in Backlog into a
 /// delivery for the Manager. It keeps only the waiting question; the rest is Notifications'.
 /// </summary>
 /// <remarks>Term: .devbook/domain/sessions/domain.md#question-relay (local ADR 0094 §8)</remarks>
@@ -38,7 +38,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
     private readonly IWaitingQuestionStore _store;
     private readonly IPresence? _presence;
     private readonly Func<TimeSpan> _notifyAfter;
-    private readonly Func<INotifications?> _notifications;
+    private readonly Func<NotificationPublishing?> _notifications;
     private readonly Func<bool> _available;
     private readonly TimeProvider _clock;
     private readonly ILogger _logger;
@@ -81,7 +81,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
         IWaitingQuestionStore store,
         IPresence? presence,
         Func<TimeSpan> notifyAfter,
-        Func<INotifications?> notifications,
+        Func<NotificationPublishing?> notifications,
         TimeProvider? clock = null,
         ILogger<QuestionRelay>? logger = null,
         Func<bool>? available = null,
@@ -382,7 +382,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
     /// <summary>
     /// Closes an open question with <paramref name="reason"/> — answered in the session with
     /// <paramref name="answers"/>, one per question; timed out; or session ended — and closes
-    /// each of its notifications through <see cref="INotifications.CloseAsync"/>, with the
+    /// each of its notifications through <see cref="NotificationPublishing.Close"/>, with the
     /// answer given in the session as the reason. On a question Backlog answered first whose
     /// delivery is not yet sent, it withdraws the delivery and closes no notification.
     /// </summary>
@@ -743,7 +743,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
 
             for (var i = 0; i < question.Questions.Count; i++)
             {
-                var published = await notifications.PublishAsync(Draft(question, i, session), cancellationToken).ConfigureAwait(false);
+                var published = await notifications.Publish.Handle(new PublishNotification.Command(Draft(question, i, session)), cancellationToken).ToIdAsync().ConfigureAwait(false);
 
                 Error? failure = published switch
                 {
@@ -835,7 +835,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
 
         for (var i = 0; i < question.NotificationIds.Count; i++)
         {
-            var closed = await notifications.CloseAsync(question.NotificationIds[i], CloseReasonFor(question, i), cancellationToken).ConfigureAwait(false);
+            var closed = await notifications.Close.Handle(new CloseNotification.Command(question.NotificationIds[i], CloseReasonFor(question, i)), cancellationToken).ConfigureAwait(false);
 
             // One already answered in Backlog is settled, and stays as it was answered.
             if (closed is Failure { Error: var firstError })
@@ -845,11 +845,11 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
         }
     }
 
-    private async Task CloseAllAsync(INotifications notifications, IEnumerable<Guid> ids, string reason, CancellationToken cancellationToken)
+    private async Task CloseAllAsync(NotificationPublishing notifications, IEnumerable<Guid> ids, string reason, CancellationToken cancellationToken)
     {
         foreach (var notificationId in ids)
         {
-            var closed = await notifications.CloseAsync(notificationId, reason, cancellationToken).ConfigureAwait(false);
+            var closed = await notifications.Close.Handle(new CloseNotification.Command(notificationId, reason), cancellationToken).ConfigureAwait(false);
             if (closed is Failure { Error: var firstError }) NotificationNotClosed(_logger, notificationId, firstError.Message);
         }
     }

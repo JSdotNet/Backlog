@@ -1,8 +1,8 @@
 using System.Net;
 using System.Text.Json;
 
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Notifications.Adapters.Sync;
+using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Notifications.Sync;
 using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Modules.Sync.Contracts;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
@@ -752,24 +752,24 @@ public sealed class NotificationSyncTests
     private static NotificationSnapshot Alert(Guid id) =>
         Question(id) with { Kind = NotificationKind.Alert, AnswerSpec = null, Subject = null };
 
-    private sealed class FakeReplication : INotificationSnapshots
+    private sealed class FakeReplication : SnapshotReadsDouble
     {
         public List<NotificationSnapshot> Open { get; } = [];
 
         public Dictionary<Guid, NotificationSnapshot> Held { get; } = [];
 
-        public Task<IReadOnlyList<NotificationSnapshot>> ListOpenAsync(CancellationToken cancellationToken = default) =>
+        public override Task<IReadOnlyList<NotificationSnapshot>> ListOpenAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<NotificationSnapshot>>([.. Open]);
 
-        public Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
+        public override Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
             Task.FromResult(Held.TryGetValue(notificationId, out var held) ? held : Open.FirstOrDefault(snapshot => snapshot.Id == notificationId));
     }
 
-    private sealed class FakeReplies : INotificationReplies
+    private sealed class FakeReplies : RepliesDouble
     {
         public List<NotificationReply> Accepted { get; } = [];
 
-        public Task<Result<NotificationAnswer>> AcceptReplyAsync(NotificationReply reply, CancellationToken cancellationToken = default)
+        public override Task<Result<NotificationAnswer>> AcceptReplyAsync(NotificationReply reply, CancellationToken cancellationToken = default)
         {
             Accepted.Add(reply);
             return Task.FromResult(Result.Success(new NotificationAnswer(
@@ -781,7 +781,7 @@ public sealed class NotificationSyncTests
 
         public List<NotificationReply> Acknowledged { get; } = [];
 
-        public Task<Result> AcknowledgeAsync(NotificationReply acknowledgement, CancellationToken cancellationToken = default)
+        public override Task<Result> AcknowledgeAsync(NotificationReply acknowledgement, CancellationToken cancellationToken = default)
         {
             Acknowledged.Add(acknowledgement);
             return Task.FromResult(Result.Success());
@@ -966,7 +966,7 @@ public sealed class NotificationSyncTests
             IMcpAuditLog? audit = null) =>
             new(
                 new NotificationSyncClient(_http),
-                new NotificationReplication(Replication, Replies, repositories: repositories),
+                ExchangeDoubles.Replication(Replication, Replies, repositories: repositories),
                 State,
                 Credentials,
                 new StubDeviceIdentity(new(Instance, "WORKSHOP-PC")),

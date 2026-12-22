@@ -1,4 +1,4 @@
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.Domain;
 
 using static Backlog.Modules.Notifications.UnitTests.Drafts;
@@ -50,7 +50,7 @@ public sealed class NotificationInvariantTests
         var alert = Published(Alert());
 
         Refusal.Is(NotificationRuleIds.OnlyTheOwnerChangesIt, "notification.not_owner", Assert.IsType<Failure>(alert.Acknowledge(Phone, Now).Value).Error);
-        Refusal.Is(NotificationRuleIds.OnlyTheOwnerChangesIt, "notification.not_owner", Assert.IsType<Failure>(alert.CloseForSubject(Session, "gone", Phone, Now).Value).Error);
+        Refusal.Is(NotificationRuleIds.OnlyTheOwnerChangesIt, "notification.not_owner", Assert.IsType<Failure>(alert.CloseForSubject(new CloseNotificationsForSubject.Command(Session, "gone"), Phone, Now).Value).Error);
     }
 
     // --- A question has an answer spec and a subject -------------------------------------
@@ -291,7 +291,7 @@ public sealed class NotificationInvariantTests
         Assert.Equal("Run finished", notification.CloseReason);
 
         Refusal.Is(NotificationRuleIds.StateMovesOnceFromOpen, "notification.already_settled", Assert.IsType<Failure>(notification.Close(Owner, "again", Now).Value).Error);
-        Refusal.Is(NotificationRuleIds.StateMovesOnceFromOpen, "notification.already_settled", Assert.IsType<Failure>(notification.CloseForSubject(Session, "again", Owner, Now).Value).Error);
+        Refusal.Is(NotificationRuleIds.StateMovesOnceFromOpen, "notification.already_settled", Assert.IsType<Failure>(notification.CloseForSubject(new CloseNotificationsForSubject.Command(Session, "again"), Owner, Now).Value).Error);
     }
 
     [Fact]
@@ -309,8 +309,8 @@ public sealed class NotificationInvariantTests
     {
         var notification = Published();
 
-        Assert.Equal("notification.other_subject", Assert.IsType<Failure>(notification.CloseForSubject(new("tasks", "task", "T-1"), "Task done", Owner, Now).Value).Error.Code);
-        Assert.IsType<Ok>(notification.CloseForSubject(Session, "Session archived", Owner, Now).Value);
+        Assert.Equal("notification.other_subject", Assert.IsType<Failure>(notification.CloseForSubject(new CloseNotificationsForSubject.Command(new("tasks", "task", "T-1"), "Task done"), Owner, Now).Value).Error.Code);
+        Assert.IsType<Ok>(notification.CloseForSubject(new CloseNotificationsForSubject.Command(Session, "Session archived"), Owner, Now).Value);
         Assert.Equal("Session archived", notification.CloseReason);
     }
 

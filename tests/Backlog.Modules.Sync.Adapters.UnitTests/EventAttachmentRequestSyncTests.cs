@@ -1,12 +1,14 @@
 using System.Text.Json;
 using Backlog.Modules.Work.Sync;
 
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.Abstractions.DataTransferObjects;
-using Backlog.Modules.Events.Abstractions.Services;
-using Backlog.Modules.Events.Adapters.Sync;
+using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Events.Contracts.DataTransferObjects;
+using Backlog.Modules.Events.Contracts.Services;
+using Backlog.Modules.Events.Sync;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Events;
+using Backlog.SharedKernel.Handlers;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -15,18 +17,18 @@ using EventAttachmentReplicaDocuments = Backlog.Modules.Sync.Contracts.DataTrans
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
-/// <summary>Events' attachment port, answering whatever the test said and keeping what it was
+/// <summary>Events' attachment use case, answering whatever the test said and keeping what it was
 /// offered.</summary>
-internal sealed class RecordingEventAttachments : IEventAttachmentRequests
+internal sealed class RecordingEventAttachments : ICommandHandler<ApplyAttachmentRequest.Command, ApplyAttachmentRequest.Response>
 {
     public List<EventAttachmentRequestDto> Offered { get; } = [];
 
     public EventAttachmentOutcome Answer { get; set; } = EventAttachmentOutcome.Attached;
 
-    public Task<EventAttachmentOutcome> ApplyAsync(EventAttachmentRequestDto request, CancellationToken cancellationToken = default)
+    public Task<ApplyAttachmentRequest.Response> Handle(ApplyAttachmentRequest.Command command, CancellationToken cancellationToken = default)
     {
-        Offered.Add(request);
-        return Task.FromResult(Answer);
+        Offered.Add(command.Request);
+        return Task.FromResult(new ApplyAttachmentRequest.Response(Answer));
     }
 }
 
@@ -51,7 +53,7 @@ public sealed class EventAttachmentRequestSyncTests
 
     private static TaskFeedMerge Merge(
         InMemoryTaskStore tasks,
-        IEventAttachmentRequests? attachments,
+        ICommandHandler<ApplyAttachmentRequest.Command, ApplyAttachmentRequest.Response>? attachments,
         PhoneRequestRetirements retirements,
         bool eventsOn = true,
         SyncActivityLog? activity = null,

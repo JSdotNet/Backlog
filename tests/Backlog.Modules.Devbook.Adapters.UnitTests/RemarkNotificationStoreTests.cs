@@ -1,5 +1,5 @@
 using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Tests;
 using Microsoft.Extensions.Time.Testing;
 

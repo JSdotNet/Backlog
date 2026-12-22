@@ -1,13 +1,14 @@
-using Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
-using Backlog.Modules.Calendar.Abstractions.Services;
+using Backlog.Modules.Calendar.Contracts.DataTransferObjects;
+using Backlog.Modules.Calendar.Contracts.Services;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Calendar.Services;
 
 /// <summary>
-/// The Events layer's read policy (local ADR 0099 §4): the last read of
-/// <see cref="ICalendarEvents"/>, and when the next one is owed. Without a port nothing is
-/// offered or read.
+/// The Events layer's read policy (local ADR 0099 §4): the last read, through
+/// <see cref="GetCalendarEvents"/>, of <see cref="ICalendarEventReads"/>, and when the next one
+/// is owed. Without a port nothing is offered or read.
 /// </summary>
 /// <remarks>
 /// Read on arriving, after a feature switch and on a new day, never per render. Each arrival
@@ -16,14 +17,24 @@ namespace Backlog.Modules.Calendar.Services;
 /// </remarks>
 internal sealed class CalendarEventsLayer : ICalendarEventsLayer, IDisposable
 {
-    private readonly ICalendarEvents? _events;
+    private readonly ICalendarEventReads? _events;
+    private readonly IQueryHandler<GetCalendarEvents.Query, CalendarEventsDto>? _read;
     private readonly IAppFeatureSettings? _features;
     private bool _owed = true;
     private DateOnly? _readOn;
 
-    public CalendarEventsLayer(ICalendarEvents? events, IAppFeatureSettings? features)
+    /// <param name="events">The read port; null in a host composed without one.</param>
+    /// <param name="read">The query a read is sent as; given with <paramref name="events"/>.</param>
+    /// <param name="features">The feature switches, whose change owes a read.</param>
+    public CalendarEventsLayer(
+        ICalendarEventReads? events,
+        IQueryHandler<GetCalendarEvents.Query, CalendarEventsDto>? read,
+        IAppFeatureSettings? features)
     {
+        if (events is not null) ArgumentNullException.ThrowIfNull(read);
+
         _events = events;
+        _read = read;
         _features = features;
         if (_features is not null) _features.Changed += OnOwed;
     }
@@ -50,7 +61,7 @@ internal sealed class CalendarEventsLayer : ICalendarEventsLayer, IDisposable
 
     public async Task ReadAsync(DateOnly today, CancellationToken cancellationToken = default)
     {
-        if (_events is null) return;
+        if (_events is null || _read is null) return;
 
         // Settled before the await, so a second caller arriving while this read is out
         // does not read again.
@@ -59,7 +70,7 @@ internal sealed class CalendarEventsLayer : ICalendarEventsLayer, IDisposable
 
         try
         {
-            Events = await _events.ReadAsync(cancellationToken);
+            Events = await _read.Handle(new GetCalendarEvents.Query(), cancellationToken);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {

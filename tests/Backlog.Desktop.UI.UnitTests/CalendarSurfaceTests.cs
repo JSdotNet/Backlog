@@ -1,6 +1,7 @@
+using Backlog.Modules.Calendar;
 using System.Globalization;
-using Backlog.Modules.Calendar.Abstractions.DataTransferObjects;
-using Backlog.Modules.Calendar.Abstractions.Services;
+using Backlog.Modules.Calendar.Contracts.DataTransferObjects;
+using Backlog.Modules.Calendar.Contracts.Services;
 using Backlog.Modules.Calendar.UI;
 using Backlog.UI.Components.Tasks;
 using Bunit;
@@ -47,7 +48,7 @@ public sealed class CalendarSurfaceTests
     {
         using var host = await TasksPaneHost.CreateAsync();
         var plans = new FakeCalendarPlans(Today);
-        host.Context.Services.AddSingleton<ICalendarPlans>(plans);
+        host.Context.Services.AddSingleton<ICalendarPlanReads>(plans);
 
         var surface = host.WithCalendarSurface().RenderCalendarSurface();
 
@@ -69,7 +70,7 @@ public sealed class CalendarSurfaceTests
     {
         using var host = await TasksPaneHost.CreateAsync();
         var plans = new FakeCalendarPlans(Today);
-        host.Context.Services.AddSingleton<ICalendarPlans>(plans);
+        host.Context.Services.AddSingleton<ICalendarPlanReads>(plans);
         host.WithCalendarSurface();
 
         var surface = host.RenderCalendarSurface();
@@ -96,7 +97,7 @@ public sealed class CalendarSurfaceTests
         var clock = new FakeTimeProvider(DateTimeOffset.Now);
         var plans = new FakeCalendarPlans(Today);
         host.Context.Services.AddSingleton<TimeProvider>(clock);
-        host.Context.Services.AddSingleton<ICalendarPlans>(plans);
+        host.Context.Services.AddSingleton<ICalendarPlanReads>(plans);
 
         var surface = host.WithCalendarSurface().RenderCalendarSurface();
         surface.WaitForAssertion(() => Assert.Equal(1, plans.Reads));
@@ -111,7 +112,7 @@ public sealed class CalendarSurfaceTests
     public async Task Unticking_show_plans_is_remembered_in_the_calendars_view_choices_and_hides_the_plans()
     {
         using var host = await TasksPaneHost.CreateAsync();
-        host.Context.Services.AddSingleton<ICalendarPlans>(new FakeCalendarPlans(Today));
+        host.Context.Services.AddSingleton<ICalendarPlanReads>(new FakeCalendarPlans(Today));
         var preferences = new FakeCalendarViewPreferences();
 
         var surface = host.WithCalendarSurface(preferences).RenderCalendarSurface();
@@ -131,7 +132,7 @@ public sealed class CalendarSurfaceTests
     {
         using var file = new TempShellNavigationFile();
         using var host = await TasksPaneHost.CreateAsync();
-        host.Context.Services.AddSingleton<ICalendarPlans>(new FakeCalendarPlans(Today));
+        host.Context.Services.AddSingleton<ICalendarPlanReads>(new FakeCalendarPlans(Today));
 
         var surface = host.WithCalendarSurface(new ShellCalendarViewPreferences(new ShellNavigationStore(file.Path)))
             .RenderCalendarSurface();
@@ -156,7 +157,7 @@ public sealed class CalendarSurfaceTests
         using var file = new TempShellNavigationFile();
         File.WriteAllText(file.Path, stored);
         using var host = await TasksPaneHost.CreateAsync();
-        host.Context.Services.AddSingleton<ICalendarPlans>(new FakeCalendarPlans(Today));
+        host.Context.Services.AddSingleton<ICalendarPlanReads>(new FakeCalendarPlans(Today));
 
         var surface = host.WithCalendarSurface(new ShellCalendarViewPreferences(new ShellNavigationStore(file.Path)))
             .RenderCalendarSurface();
@@ -200,7 +201,7 @@ public sealed class CalendarSurfaceTests
     {
         using var host = await TasksPaneHost.CreateAsync();
         var plans = new FakeCalendarPlans(Today);
-        host.Context.Services.AddSingleton<ICalendarPlans>(plans);
+        host.Context.Services.AddSingleton<ICalendarPlanReads>(plans);
         var day = Today.Day <= 15 ? Today.AddDays(3) : Today.AddDays(-3);
 
         var surface = host.WithCalendarSurface().RenderCalendarSurface();
@@ -222,7 +223,7 @@ public sealed class CalendarSurfaceTests
     public async Task A_refused_shelf_drop_is_said_in_a_toast_and_the_plan_stays_on_the_shelf()
     {
         using var host = await TasksPaneHost.CreateAsync();
-        host.Context.Services.AddSingleton<ICalendarPlans>(new FakeCalendarPlans(Today) { Refusal = "a cycle" });
+        host.Context.Services.AddSingleton<ICalendarPlanReads>(new FakeCalendarPlans(Today) { Refusal = "a cycle" });
 
         var surface = host.WithCalendarSurface().RenderCalendarSurface();
         surface.WaitForAssertion(() => Assert.NotEmpty(surface.FindAll("[data-testid='task-calendar-shelf-release-q4']")));
@@ -246,8 +247,8 @@ public sealed class CalendarSurfaceTests
     public async Task Show_plans_and_show_events_are_ticked_apart()
     {
         using var host = await TasksPaneHost.CreateAsync();
-        host.Context.Services.AddSingleton<ICalendarPlans>(new FakeCalendarPlans(Today));
-        host.Context.Services.AddSingleton<ICalendarEvents>(new FakeCalendarEvents(Today));
+        host.Context.Services.AddSingleton<ICalendarPlanReads>(new FakeCalendarPlans(Today));
+        host.Context.Services.AddSingleton<ICalendarEventReads>(new FakeCalendarEvents(Today));
         var preferences = new FakeCalendarViewPreferences { EventsShown = true };
 
         var surface = host.WithCalendarSurface(preferences).RenderCalendarSurface();
@@ -284,7 +285,7 @@ public sealed class CalendarSurfaceTests
     {
         using var host = await TasksPaneHost.CreateAsync();
         var events = new FakeCalendarEvents(Today) { Available = false };
-        host.Context.Services.AddSingleton<ICalendarEvents>(events);
+        host.Context.Services.AddSingleton<ICalendarEventReads>(events);
 
         var surface = host.WithCalendarSurface(new FakeCalendarViewPreferences { EventsShown = true }).RenderCalendarSurface();
 
@@ -299,7 +300,7 @@ public sealed class CalendarSurfaceTests
     {
         using var host = await TasksPaneHost.CreateAsync();
         var events = new FakeCalendarEvents(Today);
-        host.Context.Services.AddSingleton<ICalendarEvents>(events);
+        host.Context.Services.AddSingleton<ICalendarEventReads>(events);
 
         var surface = host.WithCalendarSurface(new FakeCalendarViewPreferences { EventsShown = true }).RenderCalendarSurface();
 
@@ -324,7 +325,7 @@ public sealed class CalendarSurfaceTests
     {
         using var host = await TasksPaneHost.CreateAsync();
         var events = new FakeCalendarEvents(Today) { Available = false };
-        host.Context.Services.AddSingleton<ICalendarEvents>(events);
+        host.Context.Services.AddSingleton<ICalendarEventReads>(events);
         host.WithCalendarSurface();
 
         var surface = host.RenderCalendarSurface();
@@ -356,7 +357,7 @@ public sealed class CalendarSurfaceTests
     {
         using var settings = new TempShellNavigationFile();
         using var host = await TasksPaneHost.CreateAsync();
-        host.Context.Services.AddSingleton<ICalendarEvents>(new FakeCalendarEvents(Today));
+        host.Context.Services.AddSingleton<ICalendarEventReads>(new FakeCalendarEvents(Today));
 
         var surface = host.WithCalendarSurface(new ShellCalendarViewPreferences(new ShellNavigationStore(settings.Path)))
             .RenderCalendarSurface();
@@ -392,7 +393,7 @@ public sealed class CalendarSurfaceTests
         using var host = await TasksPaneHost.CreateAsync();
         var gate = new TaskCompletionSource();
         var events = new FakeCalendarEvents(Today) { Gate = gate };
-        host.Context.Services.AddSingleton<ICalendarEvents>(events);
+        host.Context.Services.AddSingleton<ICalendarEventReads>(events);
 
         var surface = host.WithCalendarSurface().RenderCalendarSurface();
 
@@ -414,7 +415,7 @@ public sealed class CalendarSurfaceTests
     {
         using var host = await TasksPaneHost.CreateAsync();
         var events = new FakeCalendarEvents(Today);
-        host.Context.Services.AddSingleton<ICalendarEvents>(events);
+        host.Context.Services.AddSingleton<ICalendarEventReads>(events);
         host.WithCalendarSurface();
 
         var surface = host.RenderCalendarSurface();
@@ -449,7 +450,7 @@ public sealed class CalendarSurfaceTests
         var clock = new FakeTimeProvider(DateTimeOffset.Now);
         var events = new FakeCalendarEvents(Today);
         host.Context.Services.AddSingleton<TimeProvider>(clock);
-        host.Context.Services.AddSingleton<ICalendarEvents>(events);
+        host.Context.Services.AddSingleton<ICalendarEventReads>(events);
 
         var surface = host.WithCalendarSurface().RenderCalendarSurface();
         surface.WaitForAssertion(() => Assert.Equal(1, events.Reads));
@@ -468,7 +469,7 @@ public sealed class CalendarSurfaceTests
         using var host = await TasksPaneHost.CreateAsync();
         OneTask(host);
         var plans = new FakeCalendarPlans(Today) { Failure = new IOException("The roadmap could not be read.") };
-        host.Context.Services.AddSingleton<ICalendarPlans>(plans);
+        host.Context.Services.AddSingleton<ICalendarPlanReads>(plans);
 
         var surface = host.WithCalendarSurface().RenderCalendarSurface();
 
@@ -484,7 +485,7 @@ public sealed class CalendarSurfaceTests
         using var host = await TasksPaneHost.CreateAsync();
         OneTask(host);
         var events = new FakeCalendarEvents(Today) { Fails = true };
-        host.Context.Services.AddSingleton<ICalendarEvents>(events);
+        host.Context.Services.AddSingleton<ICalendarEventReads>(events);
 
         var surface = host.WithCalendarSurface(new FakeCalendarViewPreferences { EventsShown = true }).RenderCalendarSurface();
 
@@ -514,7 +515,7 @@ public sealed class CalendarSurfaceTests
         var tasks = new FakeCalendarTasks();
         tasks.Tasks.Add(new CalendarTaskDto(ShipId, "Ship the calendar", Today, CalendarTaskStatus.Ready, false, ["backlog"]));
         tasks.Hours.Add(new CalendarHoursBlockDto(ShipId, "Ship the calendar", Day, 3m, ["backlog"]));
-        host.Context.Services.AddSingleton<ICalendarTasks>(tasks);
+        host.Context.Services.AddSingleton<ICalendarTaskReads>(tasks);
         return tasks;
     }
 
@@ -585,9 +586,9 @@ public sealed class CalendarSurfaceTests
     public async Task Without_tasks_the_calendar_draws_the_plans_and_events_and_offers_no_show_tasks()
     {
         using var host = await TasksPaneHost.CreateAsync();
-        host.Context.Services.AddSingleton<ICalendarTasks>(new FakeCalendarTasks { Off = true });
-        host.Context.Services.AddSingleton<ICalendarPlans>(new FakeCalendarPlans(Today));
-        host.Context.Services.AddSingleton<ICalendarEvents>(new FakeCalendarEvents(Today));
+        host.Context.Services.AddSingleton<ICalendarTaskReads>(new FakeCalendarTasks { Off = true });
+        host.Context.Services.AddSingleton<ICalendarPlanReads>(new FakeCalendarPlans(Today));
+        host.Context.Services.AddSingleton<ICalendarEventReads>(new FakeCalendarEvents(Today));
 
         var surface = host.WithCalendarSurface(new FakeCalendarViewPreferences { EventsShown = true }).RenderCalendarSurface();
 
@@ -606,7 +607,7 @@ public sealed class CalendarSurfaceTests
         using var host = await TasksPaneHost.CreateAsync();
         var tasks = OneTask(host);
         tasks.Failure = new IOException("The task list could not be read.");
-        host.Context.Services.AddSingleton<ICalendarPlans>(new FakeCalendarPlans(Today));
+        host.Context.Services.AddSingleton<ICalendarPlanReads>(new FakeCalendarPlans(Today));
 
         var surface = host.WithCalendarSurface().RenderCalendarSurface();
 
@@ -701,7 +702,7 @@ public sealed class CalendarSurfaceTests
     {
         using var host = await TasksPaneHost.CreateAsync();
         OneTask(host);
-        host.Context.Services.AddSingleton<ICalendarPlans>(new FakeCalendarPlans(Today));
+        host.Context.Services.AddSingleton<ICalendarPlanReads>(new FakeCalendarPlans(Today));
         var scope = new FakeCalendarWindowScope();
         host.Context.Services.AddSingleton<ICalendarWindowScope>(scope);
 
@@ -730,7 +731,7 @@ public sealed class CalendarSurfaceTests
     public async Task A_bar_wears_its_repository_colour_only_while_the_windows_colours_are_showing()
     {
         using var host = await TasksPaneHost.CreateAsync("backlog = JSdotNet/Backlog");
-        host.Context.Services.AddSingleton<ICalendarPlans>(new FakeCalendarPlans(Today));
+        host.Context.Services.AddSingleton<ICalendarPlanReads>(new FakeCalendarPlans(Today));
         host.Context.Services.AddSingleton<ICalendarWindowScope>(new ShellCalendarWindowScope(host.State));
 
         var surface = host.WithCalendarSurface().RenderCalendarSurface();
@@ -754,7 +755,7 @@ public sealed class CalendarSurfaceTests
         using var host = await TasksPaneHost.CreateAsync();
         var tasks = new FakeCalendarTasks();
         tasks.Tasks.Add(new CalendarTaskDto(ShipId, "Ship the calendar", tuesday, CalendarTaskStatus.Ready, false, ["backlog"]));
-        host.Context.Services.AddSingleton<ICalendarTasks>(tasks);
+        host.Context.Services.AddSingleton<ICalendarTaskReads>(tasks);
         var surface = host.WithCalendarSurface().RenderCalendarSurface();
         surface.WaitForAssertion(() =>
             Assert.NotNull(surface.Find($"[data-calendar-day='{Iso(tuesday)}']").QuerySelector($"[data-testid='{ChipTestId(ShipId)}']")));
@@ -785,7 +786,7 @@ public sealed class CalendarSurfaceTests
         using var host = await TasksPaneHost.CreateAsync();
         var tasks = new FakeCalendarTasks();
         tasks.Tasks.Add(new CalendarTaskDto(ShipId, "Ship the calendar", monday, CalendarTaskStatus.Ready, false, ["backlog"]));
-        host.Context.Services.AddSingleton<ICalendarTasks>(tasks);
+        host.Context.Services.AddSingleton<ICalendarTaskReads>(tasks);
         var surface = host.WithCalendarSurface().RenderCalendarSurface();
         surface.WaitForAssertion(() =>
             Assert.NotNull(surface.Find($"[data-calendar-day='{Iso(monday)}']").QuerySelector($"[data-testid='{ChipTestId(ShipId)}']")));
@@ -906,7 +907,7 @@ public sealed class CalendarSurfaceTests
         var tasks = new FakeCalendarTasks();
         tasks.Tasks.Add(new CalendarTaskDto(ShipId, "Late one", Today.AddDays(-1), CalendarTaskStatus.Ready, false, []));
         tasks.Tasks.Add(new CalendarTaskDto(DocsId, "Finished one", Today.AddDays(-1), CalendarTaskStatus.Done, false, []));
-        host.Context.Services.AddSingleton<ICalendarTasks>(tasks);
+        host.Context.Services.AddSingleton<ICalendarTaskReads>(tasks);
 
         // When the Calendar shows yesterday
         var surface = host.WithCalendarSurface().RenderCalendarSurface();

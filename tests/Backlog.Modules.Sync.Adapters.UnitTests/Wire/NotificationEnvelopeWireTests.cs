@@ -12,7 +12,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests.Wire;
 /// documents read through <see cref="NotificationPayloadJson"/> with the notification left as
 /// the owner wrote it, and go out unchanged — the rejections, the owner's name, the repository
 /// and the Brain kept apart from "not known". The owner's mapping proves its half against the same
-/// recordings (<c>Notifications.Adapters.UnitTests</c>, <c>NotificationWireTests</c>). The reasons,
+/// recordings (<c>Notifications.UnitTests</c>, <c>NotificationWireTests</c>). The reasons,
 /// the attachment scheme and the body bound are pinned as literals.
 /// </summary>
 public sealed class NotificationEnvelopeWireTests

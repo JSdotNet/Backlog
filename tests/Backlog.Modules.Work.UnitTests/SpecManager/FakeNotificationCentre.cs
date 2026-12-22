@@ -1,11 +1,11 @@
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Work.UnitTests.SpecManager;
 
 /// <summary>The owner's notification centre as far as a listener sees it: the stored
 /// changes it raises, which the test raises itself.</summary>
-internal sealed class FakeNotificationCentre : INotificationCentre
+internal sealed class FakeNotificationCentre : IScreenDouble
 {
     public event EventHandler<NotificationChanged>? Changed;
 

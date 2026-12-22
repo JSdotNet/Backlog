@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text;
-using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Events.Contracts;
 
 namespace Backlog.Desktop.WebHarness;
 

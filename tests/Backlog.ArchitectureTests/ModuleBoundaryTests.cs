@@ -626,18 +626,19 @@ public class ModuleBoundaryTests
     }
 
     /// <summary>
-    /// Events is one module trio (local ADR 0101 §7): <c>Backlog.Modules.Events</c>, its
-    /// <c>.Abstractions</c> and its <c>.UI</c>. The implementation references nothing under
-    /// <c>src/Modules</c> but its own Abstractions — another context's <c>.Abstractions</c> is the
-    /// most ADR 0101 Verification 6 would allow it, and it needs none yet — and no other project
-    /// under <c>src/Modules</c> references the implementation. The generic rules above hold the
-    /// rest; this pins the trio, and its place in the solution and the filter CI builds.
+    /// Events is one module trio (local ADR 0101 §7, local ADR 0085 §5): <c>Backlog.Modules.Events</c>,
+    /// its <c>.Contracts</c> and its <c>.UI</c>, its adapters folded into the module (local ADR 0085
+    /// §8). The implementation references nothing under <c>src/Modules</c> but its own Contracts and
+    /// the published surfaces its joins read — Tasks' contracts, for the task target, and Sync's,
+    /// for the exchange's wire copies — and no other project under <c>src/Modules</c> references the
+    /// implementation, nor does an <c>.Adapters</c> project come back. The generic rules above hold
+    /// the rest; this pins the trio, and its place in the solution and the filter CI builds.
     /// </summary>
     [Fact]
     public void Backlog_Modules_Events_is_one_trio_that_no_other_module_references()
     {
         const string module = "Backlog.Modules.Events";
-        const string abstractions = "Backlog.Modules.Events.Abstractions";
+        const string abstractions = "Backlog.Modules.Events.Contracts";
         const string ui = "Backlog.Modules.Events.UI";
         const string tests = "Backlog.Modules.Events.UnitTests";
 
@@ -650,23 +651,26 @@ public class ModuleBoundaryTests
             Assert.Equal("Events", modules[name].Directory!.Parent!.Name);
         }
 
+        Assert.False(modules.ContainsKey(module + ".Adapters"), $"{module}.Adapters is folded into {module} (local ADR 0085 §8).");
+
         var reachedFromTheModule = Repository.ReferencedProjectNames(modules[module])
             .Where(modules.ContainsKey)
+            .Order(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        Assert.Equal([abstractions], reachedFromTheModule, StringComparer.OrdinalIgnoreCase);
+        Assert.Equal(
+            [abstractions, "Backlog.Modules.Sync.Contracts", "Backlog.Modules.Work.Contracts"],
+            reachedFromTheModule,
+            StringComparer.OrdinalIgnoreCase);
 
-        // Events' own adapters answer the module's ports, so they reference it (local ADR
-        // 0085 §8); no other project under src/Modules may.
         var referencingTheModule = modules.Values
-            .Where(project => !Path.GetFileNameWithoutExtension(project.Name).Equals(module + ".Adapters", StringComparison.OrdinalIgnoreCase))
             .Where(project => Repository.ReferencedProjectNames(project).Contains(module, StringComparer.OrdinalIgnoreCase))
             .Select(project => project.Name)
             .ToList();
 
         Assert.True(
             referencingTheModule.Count == 0,
-            $"{module} is referenced from inside src/Modules; another context reads Events through its .Abstractions: "
+            $"{module} is referenced from inside src/Modules; another context reads Events through its .Contracts: "
             + string.Join(", ", referencingTheModule));
 
         var solution = Repository.SolutionProjects();
@@ -680,23 +684,22 @@ public class ModuleBoundaryTests
     }
 
     /// <summary>
-    /// Calendar is one module trio (local ADR 0099, after local ADR 0099): <c>Backlog.Modules.Calendar</c>, its
-    /// <c>.Abstractions</c> and its <c>.UI</c>, on the Events precedent above. It reads every
-    /// layer through a port it owns, so the core and the UI reach nothing under
-    /// <c>src/Modules</c> but the Calendar's own Abstractions, and the Abstractions reach
-    /// nothing there at all — no Tasks, Roadmap or Events project. And no project under
-    /// <c>src/Modules</c> outside the Calendar's folder references any of the three: the
-    /// sources do not know the Calendar draws them; Tasks, Roadmap and Events are each read
-    /// by the Calendar's own adapters over their published port.
+    /// Calendar is one module trio (local ADR 0099): <c>Backlog.Modules.Calendar</c>, its
+    /// <c>.Contracts</c> and its <c>.UI</c>. Its adapters folded into the module (local ADR 0085
+    /// §8), so the module reaches, under <c>src/Modules</c>, its own Contracts and the published
+    /// surfaces it draws from — Work's and Events' contracts, never their implementations — while
+    /// the UI reaches only the Calendar's own Contracts, and the Contracts reach nothing there at
+    /// all. And no project under <c>src/Modules</c> outside the Calendar's folder references any of
+    /// the three: the sources do not know the Calendar draws them.
     /// </summary>
     [Fact]
     public void Backlog_Modules_Calendar_is_one_trio_that_no_other_module_references()
     {
         const string module = "Backlog.Modules.Calendar";
-        const string abstractions = "Backlog.Modules.Calendar.Abstractions";
+        const string contracts = "Backlog.Modules.Calendar.Contracts";
         const string ui = "Backlog.Modules.Calendar.UI";
         const string tests = "Backlog.Modules.Calendar.UnitTests";
-        string[] trio = [module, abstractions, ui];
+        string[] trio = [module, contracts, ui];
 
         var modules = Repository.ProjectsUnder("src", "Modules")
             .ToDictionary(project => Path.GetFileNameWithoutExtension(project.Name), StringComparer.OrdinalIgnoreCase);
@@ -707,16 +710,16 @@ public class ModuleBoundaryTests
             Assert.Equal("Calendar", modules[name].Directory!.Parent!.Name);
         }
 
-        foreach (var name in new[] { module, ui })
-        {
-            var reached = Repository.ReferencedProjectNames(modules[name])
-                .Where(modules.ContainsKey)
-                .ToList();
+        Assert.False(modules.ContainsKey("Backlog.Modules.Calendar.Adapters"), "Backlog.Modules.Calendar.Adapters is back; the Calendar's adapters sit in the module (local ADR 0085 §8).");
 
-            Assert.Equal([abstractions], reached, StringComparer.OrdinalIgnoreCase);
-        }
+        Assert.Equal(
+            [contracts, EventsContracts, "Backlog.Modules.Work.Contracts"],
+            Repository.ReferencedProjectNames(modules[module]).Where(modules.ContainsKey).Order(StringComparer.OrdinalIgnoreCase),
+            StringComparer.OrdinalIgnoreCase);
 
-        Assert.DoesNotContain(Repository.ReferencedProjectNames(modules[abstractions]), modules.ContainsKey);
+        Assert.Equal([contracts], Repository.ReferencedProjectNames(modules[ui]).Where(modules.ContainsKey), StringComparer.OrdinalIgnoreCase);
+
+        Assert.DoesNotContain(Repository.ReferencedProjectNames(modules[contracts]), modules.ContainsKey);
 
         var referencingTheTrio = modules.Values
             .Where(project => project.Directory!.Parent!.Name != "Calendar")
@@ -732,7 +735,7 @@ public class ModuleBoundaryTests
         var solution = Repository.SolutionProjects();
         var filter = File.ReadAllText(Path.Combine(Repository.Root.FullName, "Backlog.WithoutAppHeads.slnf"));
 
-        foreach (var name in new[] { module, abstractions, ui, tests })
+        foreach (var name in new[] { module, contracts, ui, tests })
         {
             Assert.Contains($"\\{name}.csproj\"", solution, StringComparison.Ordinal);
             Assert.Contains($"\\\\{name}.csproj\"", filter, StringComparison.Ordinal);
@@ -784,27 +787,27 @@ public class ModuleBoundaryTests
     }
 
     /// <summary>
-    /// Events' cross-context joins are answered in its own <c>Backlog.Modules.Events.Adapters</c>,
+    /// Events' cross-context joins are answered in its own module,
     /// under <c>FileSystem/</c> (local ADR 0085 §8), through Tasks' <em>published</em> surface and
     /// Events' own ports (local ADR 0101 §3). The Calendar's Events layer is the Calendar's own
-    /// join, in its adapters; the Calendar scan below holds it there.
+    /// join, in its own module; the Calendar scan below holds it there.
     ///
-    /// <para>A project-reference rule does not draw this line on its own: the adapters reference
-    /// the Events module, so <c>KnowledgeEvent</c> and <c>IKnowledgeEventRepository</c> compile
+    /// <para>A project-reference rule does not draw this line on its own: the joins sit in the
+    /// Events module, so <c>KnowledgeEvent</c> and <c>IKnowledgeEventRepository</c> compile
     /// inside <c>FileSystem/</c>. The joins have no business with either — a task target that
     /// reached for the repository would be a second writer of an event behind Events' rules. So
-    /// this reads the compiled adapters assembly: no type in that namespace names a type of the
-    /// <c>Backlog.Modules.Events</c> assembly in its base type, interfaces, fields, properties, or
-    /// method and constructor signatures. The assembly is read from where its own build put it,
+    /// this reads the compiled module assembly: no type in that namespace names a type of the
+    /// <c>Backlog.Modules.Events</c> assembly outside <c>FileSystem/</c> in its base type, interfaces,
+    /// fields, properties, or method and constructor signatures. The assembly is read from where its own build put it,
     /// as <see cref="ModuleAssemblyReferenceTests"/> reads the modules; a missing one fails and
     /// says to build first.</para>
     /// </summary>
     [Fact]
-    public void Backlog_Modules_Events_Adapters_answers_its_joins_through_the_events_published_surface()
+    public void The_events_joins_answer_through_the_events_published_surface()
     {
         var reached = TypesNamedFrom(
-            "Backlog.Modules.Events.Adapters",
-            "Backlog.Modules.Events.Adapters.FileSystem",
+            "Backlog.Modules.Events",
+            "Backlog.Modules.Events.FileSystem",
             out var scanned);
 
         Assert.Contains("EventsTaskTarget", scanned);
@@ -815,21 +818,24 @@ public class ModuleBoundaryTests
             entry.Assembly.Equals(EventsAbstractions, StringComparison.OrdinalIgnoreCase)
             && entry.Type.EndsWith(".IEventTaskTarget", StringComparison.Ordinal));
 
+        // A type of the assembly being read is named with no assembly: the module's own, which a
+        // join may name only when it is another join of FileSystem/.
         var offenders = reached
-            .Where(entry => entry.Assembly.Equals(EventsImplementation, StringComparison.OrdinalIgnoreCase))
+            .Where(entry => entry.Assembly.Length == 0
+                && !entry.Type.StartsWith("Backlog.Modules.Events.FileSystem.", StringComparison.Ordinal))
             .Select(entry => $"{entry.Member} names {entry.Type}")
             .Distinct(StringComparer.Ordinal)
             .ToList();
 
         Assert.True(
             offenders.Count == 0,
-            $"Backlog.Modules.Events.Adapters.FileSystem reads the Events implementation; it reads {EventsAbstractions} only:\n"
+            $"Backlog.Modules.Events.FileSystem reads the Events implementation; it reads {EventsAbstractions} only:\n"
             + string.Join('\n', offenders));
     }
 
     /// <summary>
     /// The scan above is only as good as its reach: one that read no signature would pass on
-    /// any adapter. The SQLite repository behind Events, in Events' own adapters (local ADR
+    /// any adapter. The SQLite repository behind Events, in Events' own <c>Storage/</c> (local ADR
     /// 0085 §8), is the one place that must name the Events implementation, so the same scan
     /// over it has to find it.
     /// </summary>
@@ -837,30 +843,30 @@ public class ModuleBoundaryTests
     public void The_events_surface_scan_finds_the_implementation_where_it_is_named()
     {
         var reached = TypesNamedFrom(
-            "Backlog.Modules.Events.Adapters",
-            "Backlog.Modules.Events.Adapters.Sqlite",
+            "Backlog.Modules.Events",
+            "Backlog.Modules.Events.Storage",
             out var scanned);
 
         Assert.Contains("SqliteKnowledgeEventRepository", scanned);
         Assert.Contains(reached, entry =>
-            entry.Assembly.Equals(EventsImplementation, StringComparison.OrdinalIgnoreCase)
+            entry.Assembly.Length == 0
             && entry.Type.EndsWith(".IKnowledgeEventRepository", StringComparison.Ordinal));
     }
 
     /// <summary>
     /// The Calendar's Plans layer, working week, Events layer and Tasks layer are answered in its
-    /// own <c>Backlog.Modules.Calendar.Adapters</c>, under <c>FileSystem/</c> (local ADR 0085 §8),
-    /// through the Calendar's own ports and the <em>published</em> surfaces of Roadmap, Events and
+    /// own module, under <c>FileSystem/</c> (local ADR 0085 §8),
+    /// through the Calendar's own read ports and the <em>published</em> surfaces of Roadmap, Events and
     /// Tasks (local ADR 0099 §2, local ADR 0099 §2) — never their implementations. The same
     /// compiled-assembly scan as the events joins above: a reference that brought an
     /// implementation in transitively would compile without a csproj line of its own.
     /// </summary>
     [Fact]
-    public void Backlog_Modules_Calendar_Adapters_answers_the_calendars_layers_through_published_surfaces()
+    public void The_calendars_joins_answer_its_layers_through_published_surfaces()
     {
         var reached = TypesNamedFrom(
-            "Backlog.Modules.Calendar.Adapters",
-            "Backlog.Modules.Calendar.Adapters.FileSystem",
+            "Backlog.Modules.Calendar",
+            "Backlog.Modules.Calendar.FileSystem",
             out var scanned);
 
         Assert.Contains("RoadmapCalendarPlans", scanned);
@@ -868,21 +874,23 @@ public class ModuleBoundaryTests
         Assert.Contains("EventsCalendarEvents", scanned);
         Assert.Contains("TasksCalendarTasks", scanned);
 
-        // The adapters do answer the Calendar: through its own ports.
-        Assert.Contains(reached, entry =>
-            entry.Assembly.Equals("Backlog.Modules.Calendar.Abstractions", StringComparison.OrdinalIgnoreCase)
-            && entry.Type.EndsWith(".ICalendarPlans", StringComparison.Ordinal));
-        Assert.Contains(reached, entry =>
-            entry.Assembly.Equals("Backlog.Modules.Calendar.Abstractions", StringComparison.OrdinalIgnoreCase)
-            && entry.Type.EndsWith(".ICalendarEvents", StringComparison.Ordinal));
-        Assert.Contains(reached, entry =>
-            entry.Assembly.Equals("Backlog.Modules.Calendar.Abstractions", StringComparison.OrdinalIgnoreCase)
-            && entry.Type.EndsWith(".ICalendarTasks", StringComparison.Ordinal));
+        // The joins do answer the Calendar: through its own read ports, declared in the module
+        // beside the use cases that read through them (a type of the assembly being read is
+        // named with no assembly).
+        foreach (var port in new[] { ".ICalendarPlanReads", ".ICalendarEventReads", ".ICalendarTaskReads" })
+        {
+            Assert.Contains(reached, entry =>
+                entry.Member.EndsWith(".(interface)", StringComparison.Ordinal)
+                && entry.Assembly.Length == 0
+                && entry.Type.EndsWith(port, StringComparison.Ordinal));
+        }
 
-        // The events adapter reads Events through its published reader.
+        // The events adapter reads Events through its published use case's handler, which answers
+        // the published read record. (A signature names a nested request by its namespace and its
+        // own name alone, so the record is what the scan can tell apart.)
         Assert.Contains(reached, entry =>
             entry.Assembly.Equals(EventsAbstractions, StringComparison.OrdinalIgnoreCase)
-            && entry.Type.EndsWith(".IKnowledgeEventReader", StringComparison.Ordinal));
+            && entry.Type.EndsWith(".DecidedEventDto", StringComparison.Ordinal));
 
         // The tasks adapter reads Tasks through the published use cases' handlers, which answer
         // the published read record. (A signature names a nested request by its namespace and
@@ -900,14 +908,50 @@ public class ModuleBoundaryTests
 
         Assert.True(
             offenders.Count == 0,
-            "Backlog.Modules.Calendar.Adapters.FileSystem reads Work's or Events' implementation; it reads the "
+            "Backlog.Modules.Calendar.FileSystem reads Work's or Events' implementation; it reads the "
             + "Calendar's ports and the published surfaces of Work and Events only:\n"
+            + string.Join('\n', offenders));
+    }
+
+    /// <summary>
+    /// The Calendar's write handlers, in the module's own namespace, send the owning context's
+    /// <em>published</em> commands — Work's due-date, planned-hours and plan-import use cases —
+    /// and never reach Work's or Events' implementation (local ADR 0085 §7, local ADR 0099 §2).
+    /// </summary>
+    [Fact]
+    public void The_calendars_handlers_send_only_published_commands()
+    {
+        var reached = TypesNamedFrom(
+            "Backlog.Modules.Calendar",
+            "Backlog.Modules.Calendar",
+            out var scanned);
+
+        Assert.Contains("StartShelfPlanHandler", scanned);
+        Assert.Contains("MoveTaskDueHandler", scanned);
+        Assert.Contains("SetDayHoursHandler", scanned);
+        Assert.Contains(reached, entry =>
+            entry.Assembly.Equals("Backlog.Modules.Work.Contracts", StringComparison.OrdinalIgnoreCase)
+            && entry.Type.EndsWith(".Tasks.TaskView", StringComparison.Ordinal));
+
+        string[] forbidden = ["Backlog.Modules.Work", EventsImplementation];
+        var offenders = reached
+            .Where(entry => forbidden.Contains(entry.Assembly, StringComparer.OrdinalIgnoreCase))
+            .Select(entry => $"{entry.Member} names {entry.Type}")
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.True(
+            offenders.Count == 0,
+            "A Calendar use case reads Work's or Events' implementation; it sends their published use cases only:\n"
             + string.Join('\n', offenders));
     }
 
     private const string EventsImplementation = "Backlog.Modules.Events";
 
-    private const string EventsAbstractions = "Backlog.Modules.Events.Abstractions";
+    private const string EventsAbstractions = "Backlog.Modules.Events.Contracts";
+
+    /// <summary>The contracts project the Calendar reads Events through.</summary>
+    private const string EventsContracts = EventsAbstractions;
 
     /// <summary>
     /// Every type the types of <paramref name="ns"/> (and the types nested in them) name in

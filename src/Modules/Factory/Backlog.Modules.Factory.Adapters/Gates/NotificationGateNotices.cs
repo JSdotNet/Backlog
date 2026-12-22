@@ -1,6 +1,6 @@
 using System.Globalization;
 using Backlog.Modules.Factory.Sequencing;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Sessions.Abstractions;
 
 namespace Backlog.Modules.Factory.Adapters.Gates;
@@ -16,7 +16,7 @@ namespace Backlog.Modules.Factory.Adapters.Gates;
 /// <param name="relay">The question relay, or null on a host that composes none.</param>
 /// <param name="surface">The delivery surface, read for the run's session.</param>
 public sealed class NotificationGateNotices(
-    Func<INotifications?> notifications,
+    Func<NotificationPublishing?> notifications,
     Func<IQuestionRelay?> relay,
     IDeliverySurfaceLifecycle? surface) : IGateNotices
 {
@@ -57,9 +57,7 @@ public sealed class NotificationGateNotices(
 
         if (notifications() is not { } owner) return;
 
-        _ = await owner.PublishAsync(
-            Draft(notice, NotificationKind.Alert, NotificationSeverity.Info, notice.Text, answer: null),
-            cancellationToken).ConfigureAwait(false);
+        _ = await owner.Publish.Handle(new PublishNotification.Command(Draft(notice, NotificationKind.Alert, NotificationSeverity.Info, notice.Text, answer: null)), cancellationToken).ToIdAsync().ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -163,7 +161,7 @@ public sealed class NotificationGateNotices(
 
         if (Parse(handle, NotificationHandle) is { } notificationId && notifications() is { } owner)
         {
-            _ = await owner.CloseAsync(notificationId, reason, cancellationToken).ConfigureAwait(false);
+            _ = await owner.Close.Handle(new CloseNotification.Command(notificationId, reason), cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -171,7 +169,7 @@ public sealed class NotificationGateNotices(
     {
         if (notifications() is not { } owner) return null;
 
-        return await owner.PublishAsync(draft, cancellationToken).ConfigureAwait(false) is Ok<Guid> { Value: var id }
+        return await owner.Publish.Handle(new PublishNotification.Command(draft), cancellationToken).ToIdAsync().ConfigureAwait(false) is Ok<Guid> { Value: var id }
             ? NotificationHandle + id.ToString("D")
             : null;
     }
@@ -180,7 +178,7 @@ public sealed class NotificationGateNotices(
     {
         if (Parse(handle, NotificationHandle) is not { } notificationId || notifications() is not { } owner) return null;
 
-        return await owner.GetAnswerAsync(notificationId, cancellationToken).ConfigureAwait(false) is Ok<NotificationAnswer?> { Value: { } answer }
+        return await owner.GetAnswer.Handle(new GetNotificationAnswer.Query(notificationId), cancellationToken).ConfigureAwait(false) is Ok<NotificationAnswer?> { Value: { } answer }
             ? answer
             : null;
     }

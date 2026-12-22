@@ -1,4 +1,4 @@
-using global::Backlog.Modules.Notifications.Abstractions;
+using global::Backlog.Modules.Notifications.Contracts;
 using global::Backlog.SharedKernel;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -10,7 +10,7 @@ namespace Backlog.Modules.Notifications.UI;
 /// <see cref="ShellSurface"/> (local ADR 0098 §2), offered behind
 /// <see cref="NotificationsFeatures.Notifications"/>, the flag its header option has
 /// always gated on. It accepts <see cref="NotificationKey"/>, the notification to open
-/// on (§6). The centre reads <see cref="INotificationCentre"/>, which only an owner
+/// on (§6). The centre reads <see cref="NotificationScreen"/>, which only an owner
 /// instance registers, so a host calls this where it calls <c>AddNotificationsModule()</c>
 /// as the owner. On the precedent of <c>AddDevbookSurface</c>; safe to call twice.
 /// </summary>

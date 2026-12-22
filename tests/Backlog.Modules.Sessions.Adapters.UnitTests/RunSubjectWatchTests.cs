@@ -1,4 +1,4 @@
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Tests;
 using Microsoft.Extensions.Time.Testing;
 
@@ -144,7 +144,7 @@ public sealed class RunSubjectWatchTests : IDisposable
     public void Dispose() => _temp.Dispose();
 
     private RunSubjectWatch Watch(OpenQuestions open) =>
-        new(() => open, Probe(), () => _notifications, _clock);
+        new(() => open.AsSnapshots(), Probe(), () => _notifications, _clock);
 
     private SessionSubjectProbe Probe() =>
         new(new StubSessionSource(), new LocalDeliveryRunSource(_home, "machine", "Workshop PC"), _pulls, _clock);
@@ -183,7 +183,7 @@ public sealed class RunSubjectWatchTests : IDisposable
 
     /// <summary>The owner's open notifications at their boundary: what it was given, less
     /// every one whose subject has been closed since, and a listing that can be held.</summary>
-    private sealed class OpenQuestions(RecordingNotifications closes, params NotificationSnapshot[] open) : INotificationSnapshots
+    private sealed class OpenQuestions(RecordingNotifications closes, params NotificationSnapshot[] open) : ISnapshotsDouble
     {
         public int Listings { get; private set; }
 

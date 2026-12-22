@@ -1,4 +1,4 @@
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Sessions.Abstractions;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -22,9 +22,9 @@ public sealed partial class RunSubjectWatch : IDisposable
     /// <summary>How long one tick waits on its readings, all of them together.</summary>
     public static readonly TimeSpan ReadBound = TimeSpan.FromMinutes(1);
 
-    private readonly Func<INotificationSnapshots?> _open;
+    private readonly Func<NotificationSnapshotReads?> _open;
     private readonly INotificationSubjectProbe _probe;
-    private readonly Func<INotifications?> _notifications;
+    private readonly Func<NotificationPublishing?> _notifications;
     private readonly ILogger _logger;
     private readonly TimeProvider _clock;
     private readonly ITimer _timer;
@@ -35,9 +35,9 @@ public sealed partial class RunSubjectWatch : IDisposable
     /// <param name="probe">The Sessions context's subject probe.</param>
     /// <param name="notifications">Where a moot question is closed; null on a host with none.</param>
     public RunSubjectWatch(
-        Func<INotificationSnapshots?> open,
+        Func<NotificationSnapshotReads?> open,
         INotificationSubjectProbe probe,
-        Func<INotifications?> notifications,
+        Func<NotificationPublishing?> notifications,
         TimeProvider? clock = null,
         ILogger<RunSubjectWatch>? logger = null)
     {
@@ -82,7 +82,7 @@ public sealed partial class RunSubjectWatch : IDisposable
         {
             if (_open() is not { } open) return;
 
-            var runs = (await open.ListOpenAsync(bound.Token).ConfigureAwait(false))
+            var runs = (await open.ListOpen.Handle(new ListOpenNotifications.Query(), bound.Token).ConfigureAwait(false))
                 .Where(IsValidationQuestion)
                 .Select(notification => notification.Subject!)
                 .Distinct()
