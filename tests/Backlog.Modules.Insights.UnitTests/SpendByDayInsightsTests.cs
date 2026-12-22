@@ -223,12 +223,6 @@ public sealed class SpendByDayInsightsTests
 
     private sealed class FixedBudgets : Dictionary<SpendProvider, decimal>, ISpendBudgetSettings
     {
-        public event Action? Changed
-        {
-            add { }
-            remove { }
-        }
-
         public string SettingsPath => "in memory";
 
         public decimal? BudgetFor(SpendProvider provider) => TryGetValue(provider, out var amount) ? amount : null;

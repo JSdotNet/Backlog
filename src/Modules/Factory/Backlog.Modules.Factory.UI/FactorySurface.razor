@@ -2049,7 +2049,7 @@
             }
 
             <AppButton Variant="@(action is LevelAction.Lower or LevelAction.Raise ? ButtonVariant.Primary : ButtonVariant.Secondary)"
-                       Disabled="@(SendRaise is null || _changing || action is not (LevelAction.Lower or LevelAction.Raise))"
+                       Disabled="@(SendRaise is null || SendLower is null || _changing || action is not (LevelAction.Lower or LevelAction.Raise))"
                        OnClick="@ApplyLevelAsync" TestId="factory-apply-level">@label</AppButton>
             <p class="factory-panel__hint" data-testid="factory-apply-note">@note</p>
             @if (_autonomyMessage is { } message)

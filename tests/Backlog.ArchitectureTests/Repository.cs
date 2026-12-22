@@ -164,8 +164,8 @@ internal static class Repository
         new HashSet<string>(StringComparer.Ordinal) { "Work", "Inbox", "Sync", "Repositories", "Capture", "Calendar", "Events", "Notifications", "Sessions", "Brain", "Devbook", "DevPc", "Insights", "Factory" };
 
     /// <summary>The suffixes a module's one contract project ends in: <c>.Contracts</c>, the name
-    /// of local ADR 0085 §7, and <c>.Abstractions</c>, which the modules not in
-    /// <see cref="ContractsModules"/> still carry. A module has no other contract project: no
+    /// of local ADR 0085 §7, and <c>.Abstractions</c>, the name every module renamed, kept so a
+    /// project that comes back under it is still read as a contract project. A module has no other contract project: no
     /// <c>.Contracts.*</c> project (<c>ModuleSurfaceTests</c>).</summary>
     public static IReadOnlyList<string> ContractSuffixes { get; } = [".Contracts", ".Abstractions"];
 

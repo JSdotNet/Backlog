@@ -176,8 +176,6 @@ public class SpendProjectionTests
 
     private sealed class FixedBudgets : Dictionary<SpendProvider, decimal>, ISpendBudgetSettings
     {
-        public event Action? Changed;
-
         public string SettingsPath => "in memory";
 
         public decimal? BudgetFor(SpendProvider provider) => TryGetValue(provider, out var amount) ? amount : null;
@@ -187,7 +185,6 @@ public class SpendProjectionTests
             if (amount is { } value) this[provider] = value;
             else Remove(provider);
 
-            Changed?.Invoke();
             return null;
         }
     }
