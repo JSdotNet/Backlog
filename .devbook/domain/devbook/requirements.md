@@ -3688,6 +3688,62 @@ The system SHALL show on a feature's detail and on each requirement the tasks wh
 - **Then** the held task shows as a gold chip reading its title
 - **And** the other is a dashed chip reading *not in this backlog*
 
+### Requirement: A card carries the remarks of its chapter
+
+```meta
+type: requirement
+related: [.devbook/domain/devbook/domain.md#remark, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter, .devbook/domain/repositories/requirements.md#requirement-remarks-are-not-written-into-an-archived-devbook]
+```
+
+The system SHALL show on each card drawn from a chapter the remarks on all its blocks and their open count, to leave, read, reply to, edit, resolve and delete, storing a new one on the chapter's heading.
+
+#### Scenario: Leaving a remark on a card
+
+- **Given** the chapter *Capture* in `features.md` has no remark
+- **When** the reader leaves the remark "Still true?" on Capture's card on Features
+- **Then** the card shows it and its remark count reads 1
+- **And** As written shows it beside Capture's heading
+
+#### Scenario: A remark left in As written on the heading
+
+- **Given** a remark left in As written on Capture's heading
+- **When** the reader opens Features in Unit view
+- **Then** Capture's card shows that remark
+
+#### Scenario: A remark on a paragraph inside the chapter
+
+- **Given** an open remark on the second paragraph of *Capture*
+- **When** the reader opens Features
+- **Then** Capture's card counts 1 and shows the remark
+
+#### Scenario: Replying to and resolving a remark from the card
+
+- **Given** Capture's card shows two open remarks
+- **When** the reader replies "Agreed." to one and resolves it there
+- **Then** the reply shows under it, by "You"
+- **And** the card's remark count reads 1
+
+#### Scenario: Editing and deleting a remark from the card
+
+- **Given** Capture's card shows the reader's remarks "Is this right?" and "Drop this"
+- **When** the reader edits the first to "Right?" and deletes the second
+- **Then** As written shows "Right?" beside Capture's heading
+- **And** "Drop this" shows on neither
+
+#### Scenario: A remark left on a named branch
+
+- **Given** Capture's chapter has one remark left on the default branch and one on `feature/remark-kinds`
+- **When** the reader opens Features from `feature/remark-kinds`
+- **Then** Capture's card shows only the remark left on `feature/remark-kinds`
+- **And** a remark left on the card is kept under that branch
+
+#### Scenario: An archived repository
+
+- **Given** `budgetbeheer` is archived and its chapter *Capture* has an open remark
+- **When** the reader opens Features
+- **Then** Capture's card shows the remark and its count
+- **And** offers no way to leave, reply to, edit, resolve or delete a remark
+
 ### Requirement: An enum row reads the words before its values
 
 ```meta
