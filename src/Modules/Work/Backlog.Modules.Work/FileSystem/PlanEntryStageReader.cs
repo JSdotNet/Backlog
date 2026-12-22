@@ -1,5 +1,5 @@
 using System.Globalization;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Microsoft.Extensions.Logging;
 

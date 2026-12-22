@@ -3,7 +3,7 @@ using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.Mcp;
 using Backlog.Modules.Notifications.Services;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel.Handlers;
 using JSdotNet.Results;
 using ModelContextProtocol.Server;

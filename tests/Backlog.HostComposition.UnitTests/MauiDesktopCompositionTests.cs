@@ -16,7 +16,7 @@ using Backlog.Modules.Inbox.FileSystem;
 using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Insights.Abstractions.Services;
 using Backlog.Modules.Insights.Adapters.FileSystem;
-using Backlog.Modules.Sessions.Adapters.GitHub;
+using Backlog.Modules.Sessions.GitHub;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
@@ -135,7 +135,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             typeof(BrainFolderWatch),
             typeof(Backlog.Modules.Notifications.UI.NotificationCentreRequests),
             typeof(Backlog.Modules.Notifications.Contracts.NotificationScreen),
-            typeof(Backlog.Modules.Sessions.Abstractions.ISessionsSurfaceActivator),
+            typeof(Backlog.Modules.Sessions.Contracts.ISessionsSurfaceActivator),
             typeof(IMcpEndpointSource)
         ];
 
@@ -287,11 +287,11 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         // So is the delivery run change signal: the MCP listener raises it from the root,
         // and the Sessions pane in every window listens on the same one.
         Assert.Same(
-            provider.GetRequiredService<Backlog.Modules.Sessions.Abstractions.IDeliveryRunChangeSignal>(),
-            first.ServiceProvider.GetRequiredService<Backlog.Modules.Sessions.Abstractions.IDeliveryRunChangeSignal>());
+            provider.GetRequiredService<Backlog.Modules.Sessions.Contracts.IDeliveryRunChangeSignal>(),
+            first.ServiceProvider.GetRequiredService<Backlog.Modules.Sessions.Contracts.IDeliveryRunChangeSignal>());
         Assert.Same(
-            first.ServiceProvider.GetRequiredService<Backlog.Modules.Sessions.Abstractions.IDeliveryRunChangeSignal>(),
-            second.ServiceProvider.GetRequiredService<Backlog.Modules.Sessions.Abstractions.IDeliveryRunChangeSignal>());
+            first.ServiceProvider.GetRequiredService<Backlog.Modules.Sessions.Contracts.IDeliveryRunChangeSignal>(),
+            second.ServiceProvider.GetRequiredService<Backlog.Modules.Sessions.Contracts.IDeliveryRunChangeSignal>());
         // The Calendar's layers (local ADR 0099): the Plans port and its read policy are a
         // window's, as the roadmap ports they read are; the working week is the process's.
         Assert.NotSame(

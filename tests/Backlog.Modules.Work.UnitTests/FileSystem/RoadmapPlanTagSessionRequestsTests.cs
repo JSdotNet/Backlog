@@ -10,7 +10,7 @@ using Backlog.Modules.Work.UnitTests.Storage;
 using Backlog.Modules.Work.UnitTests.Tasks.Storage;
 using Backlog.Modules.Work.Services;
 using Backlog.Modules.Work.FileSystem;
-using Backlog.Modules.Sessions.Adapters.Sqlite;
+using Backlog.Modules.Sessions.Storage;
 using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 

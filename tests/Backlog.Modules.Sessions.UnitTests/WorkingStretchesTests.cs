@@ -1,5 +1,5 @@
-using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
+using Backlog.Modules.Sessions.Contracts;
 
 namespace Backlog.Modules.Sessions.UnitTests;
 

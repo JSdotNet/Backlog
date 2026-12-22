@@ -20,7 +20,7 @@ related: [.devbook/domain/sessions/domain.session-log.md#session-log]
 ```meta
 type: invariant
 rule: sessions.session-log.a-session-appears-once
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.A_local_reading_wins_over_the_record_of_the_same_session, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.One_session_filed_under_two_folders_is_one_row_not_two, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.Two_live_files_claiming_one_session_are_one_row, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_session_that_is_both_live_and_transcribed_is_listed_once_as_live, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.CompositeAgentSessionSourceTests.A_local_reading_wins_over_the_record_of_the_same_session]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.A_local_reading_wins_over_the_record_of_the_same_session, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.One_session_filed_under_two_folders_is_one_row_not_two, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.Two_live_files_claiming_one_session_are_one_row, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.A_session_that_is_both_live_and_transcribed_is_listed_once_as_live, unit:dotnet:Backlog.Modules.Sessions.UnitTests.CompositeAgentSessionSourceTests.A_local_reading_wins_over_the_record_of_the_same_session]
 ```
 
 A session appears once in the log, however many records the environment holds for it.
@@ -33,7 +33,7 @@ Enforced at: `CompositeAgentSessionSource.ASessionAppearsOnce` (`sessions.sessio
 ```meta
 type: invariant
 rule: sessions.session-log.the-latest-record-describes-the-session
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.Two_live_files_claiming_one_session_are_one_row, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_live_session_with_two_transcripts_is_still_one_row]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.Two_live_files_claiming_one_session_are_one_row, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.A_live_session_with_two_transcripts_is_still_one_row]
 ```
 
 Within one reading, when several records describe one session, the one the agent wrote most recently describes it, because it is the one the agent went on writing.
@@ -45,7 +45,7 @@ Enforced at: `ClaudeSessionReader.TheLatestRecordDescribesTheSession` (`sessions
 ```meta
 type: invariant
 rule: sessions.session-log.duplicates-collapse-before-counting
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.The_dropped_record_leaves_the_count, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_duplicate_transcript_does_not_take_up_a_place_under_the_cap]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.The_dropped_record_leaves_the_count, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.A_duplicate_transcript_does_not_take_up_a_place_under_the_cap]
 ```
 
 Records of one session collapse before anything is counted or capped, so the number a reading reports is of sessions, never of files.
@@ -57,7 +57,7 @@ Enforced at: `CompositeAgentSessionSource.DuplicatesCollapseBeforeCounting` (`se
 ```meta
 type: invariant
 rule: sessions.session-log.state-is-derived-never-carried
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.A_record_answers_as_a_finished_session, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sync.ReplicatedAgentSessionSourceTests.State_is_derived_from_the_timestamp_and_goes_stale_on_its_own, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_live_file_that_has_gone_quiet_is_stalled]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.A_record_answers_as_a_finished_session, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Sync.ReplicatedAgentSessionSourceTests.State_is_derived_from_the_timestamp_and_goes_stale_on_its_own, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.A_live_file_that_has_gone_quiet_is_stalled]
 ```
 
 A session's `Session State` is worked out from the evidence on every reading, and is never stored or sent.
@@ -69,7 +69,7 @@ Enforced at: `RecordedAgentSessionSource.StateIsDerivedNeverCarried` (`sessions.
 ```meta
 type: invariant
 rule: sessions.session-log.live-states-need-evidence-of-life
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.An_old_copilot_descriptor_is_finished, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_transcript_becomes_a_finished_session_with_the_folder_it_states, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_copilot_session_updated_moments_ago_is_running, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.An_open_session_keeps_the_state_its_liveness_evidence_gives_it]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.An_old_copilot_descriptor_is_finished, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.A_transcript_becomes_a_finished_session_with_the_folder_it_states, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.A_copilot_session_updated_moments_ago_is_running, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.An_open_session_keeps_the_state_its_liveness_evidence_gives_it]
 ```
 
 A session reads Running or Stalled only on evidence that it is live, recent activity counting as that evidence, and reads Finished without it.
@@ -104,20 +104,20 @@ Enforced at: `WaitingQuestions.AnOpenWaitingQuestionMakesALiveSessionWaiting` (`
 
 ```meta
 type: invariant
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_copilot_session_has_no_turn_count, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_live_session_with_no_transcript_yet_has_no_turn_count_or_branch, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionToolsTests.A_recorded_repository_and_a_resolved_one_stay_apart]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.A_copilot_session_has_no_turn_count, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.A_live_session_with_no_transcript_yet_has_no_turn_count_or_branch, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.SessionToolsTests.A_recorded_repository_and_a_resolved_one_stay_apart]
 ```
 
 A fact the agent did not record is absent from the log, never inferred.
 A repository guessed from a folder path looks exactly like a recorded one, and is wrong.
 
-Enforced at: structure — each reader, with no single point: `CopilotSessionReader` and `ClaudeSessionReader` leave an unrecorded turn count or branch empty, and `SessionTools` keeps a resolved repository beside the recorded one
+Enforced at: structure — each reader, with no single point: `CopilotSessionReader` and `ClaudeSessionReader` leave an unrecorded turn count or branch empty, and `ListSessions` keeps a resolved repository beside the recorded one
 
 ### Invariant: The log says how complete it is
 
 ```meta
 type: invariant
 rule: sessions.session-log.the-log-says-how-complete-it-is
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.A_capped_list_stays_capped, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionToolsTests.A_capped_list_carries_what_it_dropped_and_what_it_could_not_read, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.Only_the_most_recent_claude_sessions_are_read_and_the_rest_are_counted, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_list_that_fits_is_not_reported_as_capped, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.A_capped_subtitle_names_the_older_open_sessions_apart]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.A_capped_list_stays_capped, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.SessionToolsTests.A_capped_list_carries_what_it_dropped_and_what_it_could_not_read, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.Only_the_most_recent_claude_sessions_are_read_and_the_rest_are_counted, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.A_list_that_fits_is_not_reported_as_capped, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.A_capped_subtitle_names_the_older_open_sessions_apart]
 ```
 
 A reading that describes fewer sessions than exist says how many exist.
@@ -130,20 +130,20 @@ Enforced at: `AgentSessionCatalog.TheLogSaysHowCompleteItIs` (`sessions.session-
 ```meta
 type: invariant
 rule: sessions.session-log.completeness-ignores-the-view
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.A_filtered_list_still_reports_the_catalogs_own_truncation, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionToolsTests.A_filtered_list_still_reports_the_catalog_s_own_truncation, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.A_capped_list_names_both_numbers]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.A_filtered_list_still_reports_the_catalogs_own_truncation, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.SessionToolsTests.A_filtered_list_still_reports_the_catalog_s_own_truncation, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.A_capped_list_names_both_numbers]
 ```
 
 The log's completeness counts only what the reading dropped, never the rows the reader's `Session View` removes.
 One number for both would have the log confess to a shortfall the reader asked for.
 
-Enforced at: `SessionTools.CompletenessIgnoresTheView` (`sessions.session-log.completeness-ignores-the-view`), in `SessionTools.ListSessionsAsync()`; also held at `AgentSessionCatalog`, whose rows `AgentSessionViews.Of()` narrows only after it has answered
+Enforced at: `SessionTools.CompletenessIgnoresTheView` (`sessions.session-log.completeness-ignores-the-view`), in `ListSessions.Handler`; also held at `AgentSessionCatalog`, whose rows `AgentSessionViews.Of()` narrows only after it has answered
 
 ### Invariant: A session is identified by agent and session id together
 
 ```meta
 type: invariant
 rule: sessions.session-log.a-session-is-identified-by-agent-and-session-id
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.Two_agents_with_one_session_id_are_two_records, unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.Two_agents_reporting_one_session_id_keep_two_records, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.FileSystem.AgentSessionRecordStoreTests.Two_agents_with_one_session_id_are_two_records, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.Activity_is_matched_on_the_agent_and_the_id_together]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.Two_agents_with_one_session_id_are_two_records, unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.Two_agents_reporting_one_session_id_keep_two_records, unit:dotnet:Backlog.Modules.Sessions.UnitTests.FileSystem.AgentSessionRecordStoreTests.Two_agents_with_one_session_id_are_two_records, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.Activity_is_matched_on_the_agent_and_the_id_together]
 ```
 
 A session is identified by its agent and its session id together, never by the session id alone.
@@ -156,7 +156,7 @@ Enforced at: `AgentSessionRecordStore.ASessionIsIdentifiedByAgentAndSessionId` (
 ```meta
 type: invariant
 rule: sessions.session-log.only-the-gathering-environment-writes-a-session-record
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.A_replicated_session_is_never_listed, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sync.SessionReplicationTests.A_replicated_session_is_never_listed, unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.An_appended_record_is_stamped_with_the_scopes_machine, unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.Two_machines_reporting_one_session_id_keep_two_records, unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.Re_appending_a_session_replaces_that_machines_record, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.The_pushed_body_names_no_machine_id, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.A_replicated_session_is_never_pushed]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.A_replicated_session_is_never_listed, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Sync.SessionReplicationTests.A_replicated_session_is_never_listed, unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.An_appended_record_is_stamped_with_the_scopes_machine, unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.Two_machines_reporting_one_session_id_keep_two_records, unit:dotnet:Backlog.Modules.Sync.UnitTests.InMemorySessionReplicaTests.Re_appending_a_session_replaces_that_machines_record, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.The_pushed_body_names_no_machine_id, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.A_replicated_session_is_never_pushed]
 ```
 
 A session record is written only by the environment that gathered it, and a record that arrived through sync is never pushed again.
@@ -181,7 +181,7 @@ Enforced at: structure — the `SessionRecord` wire contract, which only `Sessio
 ```meta
 type: invariant
 rule: sessions.session-log.the-desktop-records-facts-never-travel
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.Only_a_local_answer_carries_the_desktop_record, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.The_desktop_record_facts_never_change_the_pushed_record, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Sync.SessionRecordMappingTests.The_sidebar_title_never_reaches_the_mapped_record, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.FileSystem.AgentSessionRecordStoreTests.A_record_keeps_no_desktop_record_facts, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.CompositeAgentSessionSourceTests.Only_a_local_answer_carries_the_desktop_record]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.Only_a_local_answer_carries_the_desktop_record, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.SessionSyncSessionTests.The_desktop_record_facts_never_change_the_pushed_record, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Sync.SessionRecordMappingTests.The_sidebar_title_never_reaches_the_mapped_record, unit:dotnet:Backlog.Modules.Sessions.UnitTests.FileSystem.AgentSessionRecordStoreTests.A_record_keeps_no_desktop_record_facts, unit:dotnet:Backlog.Modules.Sessions.UnitTests.CompositeAgentSessionSourceTests.Only_a_local_answer_carries_the_desktop_record]
 ```
 
 A session's archived flag, scheduled task and sidebar title never leave the machine, are never kept on its session record, and are never carried by a Recorded or Replicated answer.
@@ -194,7 +194,7 @@ Enforced at: `CompositeAgentSessionSource.TheDesktopRecordsFactsNeverTravel` (`s
 ```meta
 type: invariant
 rule: sessions.session-log.a-session-row-is-called-what-the-desktop-app-calls-it
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionLogRuleProofs.A_session_row_takes_the_sidebar_title_over_the_display_title, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.A_session_the_desktop_app_names_is_called_by_its_sidebar_name, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.AgentSessionAssistantSessionSourceTests.A_session_the_desktop_app_names_arrives_under_its_sidebar_name, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.ClaudeDesktopSessionReaderTests.The_sidebar_title_is_read_from_the_records_top_level, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_session_with_no_desktop_record_is_neither_archived_nor_open]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionLogRuleProofs.A_session_row_takes_the_sidebar_title_over_the_display_title, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.A_session_the_desktop_app_names_is_called_by_its_sidebar_name, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.AgentSessionAssistantSessionSourceTests.A_session_the_desktop_app_names_arrives_under_its_sidebar_name, unit:dotnet:Backlog.Modules.Sessions.UnitTests.ClaudeDesktopSessionReaderTests.The_sidebar_title_is_read_from_the_records_top_level, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.A_session_with_no_desktop_record_is_neither_archived_nor_open]
 ```
 
 A session row's title is the session's sidebar title where its desktop record names one, and the session's own display title otherwise.
@@ -248,7 +248,7 @@ Enforced at: `SessionTitles.PlanTagsMatchIgnoringCaseAndTheLeadingPlus` (`sessio
 ```meta
 type: invariant
 rule: sessions.session-log.a-session-record-is-added-to-and-never-taken-from
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.A_reading_that_knows_less_takes_nothing_from_the_record, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.SessionRecordsTests.A_reading_that_knows_less_takes_nothing_from_the_record, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.SessionRecordsTests.Activity_is_kept_before_the_reading_and_hits_are_a_union, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.SessionRecordsTests.Human_turns_are_a_union, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.SessionRecordsTests.A_reading_without_activity_keeps_the_records, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.FileSystem.AgentSessionRecordStoreTests.A_second_reading_amends_the_record, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.FileSystem.AgentSessionRecordStoreTests.An_unreadable_record_is_never_overwritten]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.A_reading_that_knows_less_takes_nothing_from_the_record, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRecordsTests.A_reading_that_knows_less_takes_nothing_from_the_record, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRecordsTests.Activity_is_kept_before_the_reading_and_hits_are_a_union, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRecordsTests.Human_turns_are_a_union, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionRecordsTests.A_reading_without_activity_keeps_the_records, unit:dotnet:Backlog.Modules.Sessions.UnitTests.FileSystem.AgentSessionRecordStoreTests.A_second_reading_amends_the_record, unit:dotnet:Backlog.Modules.Sessions.UnitTests.FileSystem.AgentSessionRecordStoreTests.An_unreadable_record_is_never_overwritten]
 ```
 
 A reading amends a session record and takes nothing from it: a value it lacks keeps the recorded one, activity before its first instant stays, and limit hits and human turns are a union.
@@ -261,7 +261,7 @@ Enforced at: `AgentSessionRecords.ASessionRecordIsAddedToAndNeverTakenFrom` (`se
 ```meta
 type: invariant
 rule: sessions.session-log.a-resolved-repository-sits-beside-the-recorded-one
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.A_session_under_a_registered_clone_carries_the_resolved_repository, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_session_under_a_registered_clone_carries_the_resolved_repository_beside_the_recorded_one, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_session_outside_every_registered_clone_is_placed_nowhere, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SessionToolsTests.A_recorded_repository_and_a_resolved_one_stay_apart]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.A_session_under_a_registered_clone_carries_the_resolved_repository, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.A_session_under_a_registered_clone_carries_the_resolved_repository_beside_the_recorded_one, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.A_session_outside_every_registered_clone_is_placed_nowhere, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.SessionToolsTests.A_recorded_repository_and_a_resolved_one_stay_apart]
 ```
 
 The repository this product places a session in is held beside the repository the agent recorded, never written in its place, and is absent where no registered clone contains the session's folder.
@@ -286,7 +286,7 @@ Enforced at: structure — `AgentSession` (`LastActivityAt` is required, `Starte
 ```meta
 type: invariant
 rule: sessions.session-log.a-reading-since-a-horizon-is-never-capped
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.A_reading_since_a_horizon_is_every_claude_session_inside_it, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_reading_since_a_horizon_is_every_claude_session_inside_it_and_not_the_newest_hundred, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_reading_since_a_horizon_is_every_copilot_session_inside_it_and_not_the_newest_hundred]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.A_reading_since_a_horizon_is_every_claude_session_inside_it, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.A_reading_since_a_horizon_is_every_claude_session_inside_it_and_not_the_newest_hundred, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.A_reading_since_a_horizon_is_every_copilot_session_inside_it_and_not_the_newest_hundred]
 ```
 
 A reading since a horizon describes every session active at or after it, however many there are.
@@ -299,7 +299,7 @@ Enforced at: `AgentSessionQuery.AReadingSinceAHorizonIsNeverCapped` (`sessions.s
 ```meta
 type: invariant
 rule: sessions.session-log.an-open-session-is-never-dropped-by-the-session-limit
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.An_open_session_beyond_the_cap_is_still_listed, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.An_open_session_beyond_the_cap_is_still_listed_and_an_archived_one_is_not, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_timestamps_reading_lists_the_same_sessions_open_ones_included, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.The_catalog_counts_the_open_sessions_listed_only_because_they_are_open, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.CompositeAgentSessionSourceTests.The_open_sessions_past_the_cap_are_still_counted_after_the_merge]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.An_open_session_beyond_the_cap_is_still_listed, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.An_open_session_beyond_the_cap_is_still_listed_and_an_archived_one_is_not, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.A_timestamps_reading_lists_the_same_sessions_open_ones_included, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.The_catalog_counts_the_open_sessions_listed_only_because_they_are_open, unit:dotnet:Backlog.Modules.Sessions.UnitTests.CompositeAgentSessionSourceTests.The_open_sessions_past_the_cap_are_still_counted_after_the_merge]
 ```
 
 A list reading describes every Claude session the desktop app holds open, however far down the newest sessions it sits.
@@ -312,7 +312,7 @@ Enforced at: `ClaudeSessionReader.AnOpenSessionIsNeverDroppedByTheSessionLimit` 
 ```meta
 type: invariant
 rule: sessions.session-log.unknown-is-never-open
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Rules.SessionsRuleProofs.A_record_without_the_flag_reads_null_not_false, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.ClaudeDesktopSessionReaderTests.A_record_without_the_flag_reads_null_not_false, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.AgentSessionSourceTests.A_session_with_no_desktop_record_is_neither_archived_nor_open, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.CompositeAgentSessionSourceTests.Only_a_local_answer_carries_the_desktop_record, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionViewTests.The_open_view_never_keeps_an_archived_unknown_or_run_only_row]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.A_record_without_the_flag_reads_null_not_false, unit:dotnet:Backlog.Modules.Sessions.UnitTests.ClaudeDesktopSessionReaderTests.A_record_without_the_flag_reads_null_not_false, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionSourceTests.A_session_with_no_desktop_record_is_neither_archived_nor_open, unit:dotnet:Backlog.Modules.Sessions.UnitTests.CompositeAgentSessionSourceTests.Only_a_local_answer_carries_the_desktop_record, unit:dotnet:Backlog.Modules.Sessions.UnitTests.AgentSessionViewTests.The_open_view_never_keeps_an_archived_unknown_or_run_only_row]
 ```
 
 A session's archived flag is read from its desktop record and never derived from its state, and a session with no desktop record, or a record that states no flag, has none.
@@ -335,7 +335,7 @@ Enforced at: structure — `AgentSessionActivity.HumanTurns`, a list of instants
 
 ```meta
 type: invariant
-tests: unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunReaderTests.A_run_s_status_is_read_verbatim_however_unusual_the_word
+tests: unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunReaderTests.A_run_s_status_is_read_verbatim_however_unusual_the_word
 ```
 
 A delivery run's status is the status word its file states, kept verbatim and never mapped onto a smaller set.
@@ -348,7 +348,7 @@ Enforced at: structure — `DeliveryRun.Status`, a string the `DeliveryRunReader
 ```meta
 type: invariant
 rule: sessions.session-log.a-run-that-names-no-trigger-was-attended
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionLogRuleProofs.A_run_that_names_no_trigger_is_not_scheduled, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_run_that_says_nothing_about_its_start_reads_as_attended_and_writes_no_field]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionLogRuleProofs.A_run_that_names_no_trigger_is_not_scheduled, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliverySurfaceLifecycleTests.A_run_that_says_nothing_about_its_start_reads_as_attended_and_writes_no_field]
 ```
 
 A delivery run counts as fired by a schedule only when its trigger says `scheduled`; a run that names no trigger reads as attended.
@@ -360,7 +360,7 @@ Enforced at: `DeliveryRun.ARunThatNamesNoTriggerWasAttended` (`sessions.session-
 ```meta
 type: invariant
 rule: sessions.session-log.two-surfaces-reports-of-one-run-are-one-run
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionLogRuleProofs.Two_dashboards_files_of_one_run_merge_into_one, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.Two_surfaces_reports_of_one_run_are_one_run, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.Two_files_from_one_surface_are_two_runs, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.A_different_skill_is_a_different_run, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.A_different_worktree_is_a_different_run_and_letter_case_is_not_a_difference, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.Different_folders_pair_only_on_a_shared_session, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.Starts_further_apart_than_the_window_are_two_runs, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.An_undated_start_never_pairs, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.Session_ids_must_agree_and_none_on_either_side_is_agreement, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.A_partner_that_never_arrived_does_not_take_the_next_runs_file, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunReaderTests.One_run_reported_to_two_surfaces_is_read_as_one]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionLogRuleProofs.Two_dashboards_files_of_one_run_merge_into_one, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.Two_surfaces_reports_of_one_run_are_one_run, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.Two_files_from_one_surface_are_two_runs, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.A_different_skill_is_a_different_run, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.A_different_worktree_is_a_different_run_and_letter_case_is_not_a_difference, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.Different_folders_pair_only_on_a_shared_session, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.Starts_further_apart_than_the_window_are_two_runs, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.An_undated_start_never_pairs, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.Session_ids_must_agree_and_none_on_either_side_is_agreement, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.A_partner_that_never_arrived_does_not_take_the_next_runs_file, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunReaderTests.One_run_reported_to_two_surfaces_is_read_as_one]
 ```
 
 Two dashboards' files are one delivery run when they name one skill, start within five minutes, and agree on the session: one worktree key with compatible session ids, or two folders naming one session id.
@@ -386,7 +386,7 @@ Enforced at: `DeliveryRunMerging.ThePreferredSurfacesFileIsAMergedRunsRecord` (`
 ```meta
 type: invariant
 rule: sessions.session-log.a-merged-run-stays-in-the-worktree-the-flow-named
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionLogRuleProofs.A_merged_run_keeps_the_backlog_files_folder, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.A_dashboard_copy_filed_under_the_main_checkout_folds_into_the_worktrees_run, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_run_the_dashboard_filed_under_the_main_checkout_is_still_this_worktrees_and_answers_to_its_own_id]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionLogRuleProofs.A_merged_run_keeps_the_backlog_files_folder, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunMergingTests.A_dashboard_copy_filed_under_the_main_checkout_folds_into_the_worktrees_run, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliverySurfaceLifecycleTests.A_run_the_dashboard_filed_under_the_main_checkout_is_still_this_worktrees_and_answers_to_its_own_id]
 ```
 
 A merged run keeps the folder of its `backlog` file, whichever file is its record.

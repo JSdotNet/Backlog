@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 using Backlog.UI.Components.Feedback;
 

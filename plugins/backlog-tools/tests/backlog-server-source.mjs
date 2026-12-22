@@ -58,7 +58,7 @@ export const sources = [
 ];
 
 /** Where the run surface's tools take their names from: SurfaceTools aliases its constants, name for name. */
-const SURFACE = path.join(MODULES, "Sessions", "Backlog.Modules.Sessions.Abstractions", "DeliverySurface.cs");
+const SURFACE = path.join(MODULES, "Sessions", "Backlog.Modules.Sessions.Contracts", "DeliverySurface.cs");
 
 const constantsIn = (source) => new Map([...source.matchAll(/const string (\w+) = "([a-z_]+)"/g)].map((match) => [match[1], match[2]]));
 

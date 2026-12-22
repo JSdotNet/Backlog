@@ -4,7 +4,7 @@ using Backlog.Modules.Repositories.Contracts;
 using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
 using Backlog.Modules.Repositories.Contracts.Services;
 using Backlog.Modules.Repositories.Extensions;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.UI.Components.Feedback;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;

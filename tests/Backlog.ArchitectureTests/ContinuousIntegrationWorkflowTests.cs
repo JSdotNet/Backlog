@@ -221,7 +221,7 @@ public class ContinuousIntegrationWorkflowTests
 
         var read = declaring.Concat(
         [
-            RepositoryRoot.File("src", "Modules", "Sessions", "Backlog.Modules.Sessions.Abstractions", "DeliverySurface.cs"),
+            RepositoryRoot.File("src", "Modules", "Sessions", "Backlog.Modules.Sessions.Contracts", "DeliverySurface.cs"),
             RepositoryRoot.File("src", "Modules", "Work", "Backlog.Modules.Work.UI", "Goals", "WeeklyReview", "WeeklyReviewChecklistBuilder.cs"),
         ]);
         var missed = read

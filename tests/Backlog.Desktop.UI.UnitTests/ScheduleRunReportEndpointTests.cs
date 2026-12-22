@@ -3,7 +3,7 @@ using System.Text.Json;
 
 using Backlog.Desktop.UI.Mcp;
 using Backlog.Desktop.UI.Shell;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 using Backlog.Tests;
 

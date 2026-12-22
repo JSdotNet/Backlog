@@ -1,6 +1,6 @@
 using Backlog.Modules.Factory.Abstractions;
 using Backlog.Modules.Factory.Sequencing;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Factory.Adapters.Sessions;

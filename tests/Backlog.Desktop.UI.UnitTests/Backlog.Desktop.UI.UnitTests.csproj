@@ -41,8 +41,8 @@
     <!-- Sessions publishes the session port, the DTOs behind it, the stale
          threshold and the grouping. Same shape as Dev PC Management above: a context
          that never had a folder in Backlog.Desktop.UI, so its types say
-         Backlog.Modules.Sessions.Abstractions. -->
-    <Using Include="Backlog.Modules.Sessions.Abstractions" />
+         Backlog.Modules.Sessions.Contracts. -->
+    <Using Include="Backlog.Modules.Sessions.Contracts" />
     <!-- Devbook publishes the devbook-folder port, the configured-folder
          format and the location it resolves to. Like Dev PC Management it never
          had a folder in Backlog.Desktop.UI, so its types say
@@ -139,13 +139,13 @@
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work.UI\Backlog.Modules.Work.UI.csproj" />
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.UI\Backlog.Modules.Devbook.UI.csproj" />
     <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.UI\Backlog.Modules.Sessions.UI.csproj" />
     <!-- The Sessions readers, for the tests here that drive the telemetry through
          the shell's MCP tools; the pane's tests over them are
          Backlog.Modules.Sessions.UnitTests and the readers' own are
-         Backlog.Modules.Sessions.Adapters.UnitTests. -->
-    <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
+         Backlog.Modules.Sessions.UnitTests. -->
+    <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions\Backlog.Modules.Sessions.csproj" />
     <!-- The proof kit (local ADR 0079 §4): the two Claude API Request Log rules the shell's OTLP
          receiver declares are proved here (Rules/), and the coverage gate fails one without a proof. -->
     <PackageReference Include="JSdotNet.Domain.Testing" />

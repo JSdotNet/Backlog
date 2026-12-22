@@ -1,5 +1,5 @@
 using System.ComponentModel;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using ModelContextProtocol.Protocol;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Notifications.Contracts;

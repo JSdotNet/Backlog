@@ -12,7 +12,7 @@ using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Insights.Abstractions.Services;
 using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.Inbox.Contracts.Services;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;

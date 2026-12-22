@@ -10,7 +10,7 @@ using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 using Backlog.Modules.Brain.Abstractions;
 using Backlog.Modules.DevPc.Abstractions;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Events.AzureMaps;
 using Backlog.Modules.Brain.Adapters;
@@ -20,7 +20,7 @@ using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Work.Goals.FileSystem;
 using Backlog.Infrastructure.FileSystem.Logging;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Sessions.Adapters.GitHub;
+using Backlog.Modules.Sessions.GitHub;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Devbook.Adapters.Sqlite;
 using Backlog.Modules.DevPc.Adapters;
@@ -36,7 +36,7 @@ using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.Inbox.FileSystem;
 using Backlog.Modules.Insights.Adapters.FileSystem;
 using Backlog.Modules.Work.FileSystem;
-using Backlog.Modules.Sessions.Adapters.FileSystem;
+using Backlog.Modules.Sessions.FileSystem;
 
 namespace Backlog.Desktop;
 
@@ -444,7 +444,7 @@ public static partial class MauiProgram
 
         // And the run subject watch: an open Personal Validation question closes once its run's
         // pull request merged or closed, or its sessions are all archived, while the app runs.
-        _ = app.Services.GetRequiredService<Backlog.Modules.Sessions.Adapters.RunSubjectWatch>();
+        _ = app.Services.GetRequiredService<Backlog.Modules.Sessions.DeliveryRuns.RunSubjectWatch>();
 
         // And the ship flow's watch (local ADR 0094 §2): behind the factory flag, a run at Dark
         // that opened its pull request has its failing checks, stale branch and trusted review

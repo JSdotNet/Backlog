@@ -1,5 +1,5 @@
 using Backlog.Modules.Work.FileSystem;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 
 namespace Backlog.Modules.Work.UnitTests.FileSystem;
 

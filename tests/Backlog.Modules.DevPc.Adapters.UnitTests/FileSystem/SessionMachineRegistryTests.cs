@@ -1,6 +1,6 @@
 using Backlog.Modules.DevPc.Adapters.FileSystem;
 using Backlog.Modules.DevPc.Abstractions;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 
 namespace Backlog.Modules.DevPc.Adapters.UnitTests.FileSystem;

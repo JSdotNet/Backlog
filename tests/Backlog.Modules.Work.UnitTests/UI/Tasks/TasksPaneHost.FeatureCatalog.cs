@@ -8,7 +8,7 @@ internal sealed partial class TasksPaneHost
     private static partial IReadOnlyList<AppFeatureDefinition> FeatureCatalog { get => field; } =
     [
         new(
-            Backlog.Modules.Sessions.Abstractions.SessionFeatures.SessionRequests,
+            Backlog.Modules.Sessions.Contracts.SessionFeatures.SessionRequests,
             "Session requests",
             "Start a Claude session on a prompt entry or a plan with one click.",
             EnabledByDefault: false,

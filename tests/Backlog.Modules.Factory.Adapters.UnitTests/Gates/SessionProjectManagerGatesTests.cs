@@ -1,6 +1,6 @@
 using Backlog.Modules.Factory.Adapters.Gates;
 using Backlog.Modules.Factory.Sequencing;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;

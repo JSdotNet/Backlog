@@ -3,7 +3,7 @@ using Backlog.Modules.Factory.Adapters.Sessions;
 using Backlog.Modules.Factory.Sequencing;
 using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Repositories.Contracts;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Work.Contracts.Goals;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks;

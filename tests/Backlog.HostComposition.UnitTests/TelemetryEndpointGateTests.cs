@@ -5,7 +5,7 @@ using System.Text;
 
 using Backlog.Desktop.UI.Mcp;
 using Backlog.Desktop.UI.Shell;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 
 using Microsoft.AspNetCore.Hosting;

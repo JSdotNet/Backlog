@@ -94,6 +94,7 @@ internal static class Repository
             ["Calendar"] = ["FileSystem"],
             ["Events"] = ["Storage", "Mcp", "Sync", "FileSystem", "AzureMaps"],
             ["Notifications"] = ["Storage", "Mcp", "Sync", "FileSystem"],
+            ["Sessions"] = ["Storage", "Mcp", "Sync", "FileSystem", "GitHub", "Transcripts", "DeliveryRuns", "Subjects"],
         };
 
     /// <summary>
@@ -108,6 +109,7 @@ internal static class Repository
             ["Repositories"] = "GitHub holds a pull request; its rules — the verdict, the stack, the merge offer — are pure functions published in Repositories.Contracts (local ADR 0085 §7, ADR 0102), and the environments' rules sit in Services/.",
             ["Capture"] = "A run's rules are its handler's, over ports; Capture keeps no aggregate, and its vocabulary is published in Capture.Contracts.",
             ["Calendar"] = "The Calendar owns no data (local ADR 0099 §3): it draws layers its sources answer, and keeps only its view choices, which the host stores.",
+            ["Sessions"] = "Sessions records what agents did — session files read off the disk, delivery runs, queued requests, waiting questions — and its rules are pure functions over those records or its relay over ports; it keeps no aggregate whose invariants a domain folder would hold.",
         };
 
     /// <summary>The implementation project of a module in <see cref="FoldedModules"/>:
@@ -149,7 +151,7 @@ internal static class Repository
     /// <c>.Abstractions</c> suffix goes from <see cref="ContractSuffixes"/>.</para>
     /// </summary>
     public static IReadOnlySet<string> ContractsModules { get; } =
-        new HashSet<string>(StringComparer.Ordinal) { "Work", "Inbox", "Sync", "Repositories", "Capture", "Calendar", "Events", "Notifications" };
+        new HashSet<string>(StringComparer.Ordinal) { "Work", "Inbox", "Sync", "Repositories", "Capture", "Calendar", "Events", "Notifications", "Sessions" };
 
     /// <summary>The suffixes a module's one contract project ends in: <c>.Contracts</c>, the name
     /// of local ADR 0085 §7, and <c>.Abstractions</c>, which the modules not in
@@ -235,7 +237,7 @@ internal static class Repository
             ("Inbox", "Inbox", "Backlog.Modules.Inbox", "Storage"),
             ("Notifications", "Notifications", "Backlog.Modules.Notifications", "Storage"),
             ("Events", "Events", "Backlog.Modules.Events", "Storage"),
-            ("Sessions", "Sessions", "Backlog.Modules.Sessions.Adapters", "Sqlite"),
+            ("Sessions", "Sessions", "Backlog.Modules.Sessions", "Storage"),
         })
         {
             var registration = Path.Combine(

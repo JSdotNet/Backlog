@@ -1,5 +1,5 @@
 using Backlog.Modules.Insights.Abstractions.Services;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Insights.Adapters.FileSystem;

@@ -14,7 +14,7 @@ using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.UI;
 using Backlog.Modules.Repositories.Contracts;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.UI;
 using Microsoft.Extensions.DependencyInjection;
 

@@ -427,7 +427,7 @@ latest sweep verdict.
 ```meta
 type: sub-feature
 related: [.devbook/domain/sessions/domain.md#delivery-run-recording, .devbook/domain/work/features.task.md#acceptance-from-scenario-parts, .devbook/domain/sessions/requirements.md#scenario-evidence-from-a-verify-stage, .devbook/domain/devbook/scenarios.md#read-a-journeys-published-evidence, .devbook/domain/repositories/features.md#repository-devbook-folder-settings]
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SurfaceToolsTests.Update_stage_passes_the_verify_evidence_through_per_part, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_verify_stage_keeps_its_scenario_evidence_per_part, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunReaderTests.A_stage_s_scenario_evidence_is_read_per_part, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunTests.A_verify_stage_shows_its_scenario_evidence_per_part, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunTests.A_run_with_no_evidence_draws_no_evidence_list, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunReaderTests.A_stage_s_scenarios_are_read_with_their_screenshots, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunReaderTests.A_stage_s_links_are_read_as_recorded, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunReaderTests.A_stage_link_that_is_not_http_https_or_file_is_left_out, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_s_scenarios_list_their_screenshots_in_its_panel, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_s_links_are_drawn_in_its_panel, e2e:dotnet:Backlog.EndToEndTests.ScenarioEvidenceTests.A_verify_stage_shows_its_scenario_evidence_and_screenshots]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.SurfaceToolsTests.Update_stage_passes_the_verify_evidence_through_per_part, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliverySurfaceLifecycleTests.A_verify_stage_keeps_its_scenario_evidence_per_part, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunReaderTests.A_stage_s_scenario_evidence_is_read_per_part, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunTests.A_verify_stage_shows_its_scenario_evidence_per_part, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneRunTests.A_run_with_no_evidence_draws_no_evidence_list, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunReaderTests.A_stage_s_scenarios_are_read_with_their_screenshots, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunReaderTests.A_stage_s_links_are_read_as_recorded, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunReaderTests.A_stage_link_that_is_not_http_https_or_file_is_left_out, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_s_scenarios_list_their_screenshots_in_its_panel, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunStagesTests.A_stage_s_links_are_drawn_in_its_panel, e2e:dotnet:Backlog.EndToEndTests.ScenarioEvidenceTests.A_verify_stage_shows_its_scenario_evidence_and_screenshots]
 ```
 
 A verify stage can report which scenario parts it ran, the scenarios it exercised with
@@ -452,7 +452,7 @@ run lacks them ([requirements](requirements.md#what-a-run-cost-reported-by-the-s
 ```meta
 type: sub-feature
 related: [.devbook/domain/sessions/features.md#what-a-run-cost-reported-by-the-session-itself, .devbook/domain/sessions/features.md#cost-as-claude-code-reports-it, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/sessions/context.md]
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.UsageToolsTests.The_default_window_is_the_last_seven_days_by_start, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.UsageToolsTests.A_run_carries_its_totals_and_its_uncached_figure, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.UsageToolsTests.Models_are_read_from_the_requests_claude_code_reported_while_the_run_was_open, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.UsageToolsTests.A_request_belongs_to_one_run_and_an_abandoned_run_ends_where_the_next_began, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.UsageToolsTests.Runs_are_placed_in_a_repository_by_what_named_one]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.UsageToolsTests.The_default_window_is_the_last_seven_days_by_start, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.UsageToolsTests.A_run_carries_its_totals_and_its_uncached_figure, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.UsageToolsTests.Models_are_read_from_the_requests_claude_code_reported_while_the_run_was_open, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.UsageToolsTests.A_request_belongs_to_one_run_and_an_abandoned_run_ends_where_the_next_began, unit:dotnet:Backlog.Modules.Sessions.UnitTests.Mcp.UsageToolsTests.Runs_are_placed_in_a_repository_by_what_named_one]
 ```
 
 A report about many runs, such as the weekly cost analysis, reads every run on this
@@ -575,7 +575,7 @@ any scenario evidence.
 type: feature
 depends-on: [.devbook/domain/sessions/features.md#how-each-stage-of-a-run-ran]
 related: [.devbook/domain/sessions/features.md#what-a-run-cost-reported-by-the-session-itself, .devbook/domain/sessions/domain.md#delivery-run-telemetry, .devbook/domain/insights/features.md#what-the-sessions-cost-and-shipped]
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunCostsTests, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunBaselinesTests, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.WeeklyUsageTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.ClaudeCodeOtlpLogsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.ModelPriceSettingsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunCostsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunBaselinesTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WeeklyUsageTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.ClaudeCodeOtlpLogsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.ModelPriceSettingsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests]
 ```
 
 A run and each of its stages show what they cost in money, and whether that was usual. A
@@ -592,7 +592,7 @@ zero.
 ```meta
 type: sub-feature
 related: [.devbook/domain/sessions/domain.md#delivery-run-telemetry, .devbook/domain/sessions/domain.md#claude-api-request-log, .devbook/domain/sessions/domain.md#cost-attribution, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/sessions/context.md]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.ClaudeCodeOtlpLogsTests, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunCostsTests]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.ClaudeCodeOtlpLogsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunCostsTests]
 ```
 
 ```mermaid
@@ -614,7 +614,7 @@ a session's reporting on.
 ```meta
 type: sub-feature
 related: [.devbook/domain/sessions/domain.session-log.md#model-price-table, .devbook/domain/sessions/domain.md#cost-attribution, .devbook/domain/sessions/requirements.md#a-price-table-for-runs-without-telemetry]
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.ModelPriceSettingsTests, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunCostsTests]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.ModelPriceSettingsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunCostsTests]
 ```
 
 For runs that sent no telemetry, the person can enter a price per model under **Model
@@ -627,7 +627,7 @@ estimate is marked as one, so a reader comparing runs can tell it from a reporte
 ```meta
 type: sub-feature
 related: [.devbook/domain/sessions/features.md#delivery-economics, .devbook/domain/sessions/domain.md#cost-baseline]
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryRunBaselinesTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests.A_finished_run_reads_its_cost_against_the_usual_run_of_its_flow, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests.A_finished_runs_insight_line_opens_delivery_economics_on_its_flow]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunBaselinesTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests.A_finished_run_reads_its_cost_against_the_usual_run_of_its_flow, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests.A_finished_runs_insight_line_opens_delivery_economics_on_its_flow]
 ```
 
 Each stage row shows its cost, its share of the run and its ratio to its
@@ -641,7 +641,7 @@ on that flow.
 ```meta
 type: sub-feature
 related: [.devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/sessions/domain.md#weekly-usage, .devbook/domain/sessions/domain.md#cost-attribution, .devbook/domain/sessions/requirements.md#share-of-the-week-and-the-weekly-limit]
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.WeeklyUsageTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests.The_panel_and_the_run_show_their_share_of_the_week, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests.After_a_weekly_refusal_the_share_carries_an_estimate_of_the_limit]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.WeeklyUsageTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests.The_panel_and_the_run_show_their_share_of_the_week, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests.After_a_weekly_refusal_the_share_carries_an_estimate_of_the_limit]
 ```
 
 **Where the week ends**
@@ -665,7 +665,7 @@ size; it learns it only from a refusal ([Weekly Usage](domain.md#weekly-usage)).
 type: feature
 depends-on: [.devbook/domain/sessions/features.md#the-cost-of-a-run-and-its-stages]
 related: [.devbook/domain/sessions/features.md#how-each-stage-of-a-run-ran, .devbook/domain/sessions/domain.session-log.md#delivery-run, .devbook/design/effort-and-mode-chips.md#effort-chips, .devbook/design/effort-and-mode-chips.md#mode-chips, .devbook/domain/sessions/domain.md#delivery-economics]
-tests: [unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliveryEconomicsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryEconomicsPageTests]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryEconomicsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryEconomicsPageTests]
 ```
 
 A page under Sessions compares how the flows' configurations perform, so a person can
