@@ -1023,7 +1023,7 @@ public sealed partial class McpServerWorker : IDisposable
             .Append(typeof(Backlog.SharedKernel.IUserConsent))
             .Append(typeof(ILoopRegister))
             .Append(typeof(DispatcherContact))
-            // The routes beside /mcp read these too. A Sessions tool's constructor named them until
+            // The routes and call filters beside /mcp read these too. A Sessions tool's constructor named them until
             // its use case took them in its handler, which resolves in the head's own container.
             .Append(typeof(IScheduleRegister))
             .Append(typeof(IRepositoryDirectory))

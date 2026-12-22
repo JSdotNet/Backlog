@@ -134,7 +134,7 @@ Agents reach this context through the [MCP channel](../../arc42/05-building-bloc
 
 Every other tool is behind the [`sessions`](#sessions-area) flag.
 
-No use case is published: only an agent sends them. The other contexts reach Sessions through the ports `Backlog.Modules.Sessions.Contracts` publishes — `IDeliverySurfaceLifecycle`, the `delivery.surface.lifecycle@1` capability Factory and the validation answers write runs through, and `IQuestionRelay`, which holds a session's open waits in memory — written exceptions to "no façade" (local ADR 0085 §7). Every command runs in no unit of work, since each port commits its own write. `link_session`, a [Work](../work/context.md#over-mcp) tool, composes the two contexts: it tells this context's request queue that a session picked an entry up.
+No use case is published: only an agent sends them. The other contexts reach Sessions through the ports `Backlog.Modules.Sessions.Contracts` publishes — `IDeliverySurfaceLifecycle`, the `delivery.surface.lifecycle@1` capability Factory and the validation answers write runs through; `IQuestionRelay`, which holds a session's open waits in memory; `ISessionRequestStore`, which Work's queue actions and `link_session` write through; and the session and question read ports Work and Insights read — written exceptions to "no façade" (local ADR 0085 §7). Every command runs in no unit of work, since each port commits its own write. `link_session`, a [Work](../work/context.md#over-mcp) tool, composes the two contexts: it tells this context's request queue that a session picked an entry up.
 
 **Reading an environment.**
 

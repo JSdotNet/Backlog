@@ -134,13 +134,15 @@ public sealed class UseCaseFileTests
     /// <summary>
     /// Why Sessions' area publishes no use case, its written exception to the published-use-case rule
     /// (local ADR 0085 §13). Its use cases are its MCP tools', which only an agent sends. The callers
-    /// beside the tools reach Sessions through the two ports its Contracts publish and keep: the
-    /// delivery surface's <c>IDeliverySurfaceLifecycle</c> — the <c>delivery.surface.lifecycle@1</c>
-    /// capability, sent by Factory's run records and gates and by the validation answers — and the
-    /// <c>IQuestionRelay</c>, which holds a session's open waits in memory for Notifications and Factory.
+    /// beside the tools reach Sessions through the ports its Contracts publish and keep: the delivery
+    /// surface's <c>IDeliverySurfaceLifecycle</c> — the <c>delivery.surface.lifecycle@1</c> capability,
+    /// sent by Factory's run records and gates and by the validation answers — the
+    /// <c>IQuestionRelay</c>, which holds a session's open waits in memory for Notifications and Factory,
+    /// the <c>ISessionRequestStore</c> Work queues, moves, cancels and links requests through, and the
+    /// read ports Work and Insights read sessions and waiting questions through.
     /// </summary>
     private const string SessionsPublishesNoUseCase =
-        "Sessions' use cases are its MCP tools, which only an agent sends; Factory, Notifications and the validation answers reach it through IDeliverySurfaceLifecycle and IQuestionRelay, the ports its Contracts publish.";
+        "Sessions' use cases are its MCP tools, which only an agent sends; the other contexts reach it through the ports its Contracts publish: IDeliverySurfaceLifecycle, IQuestionRelay, the ISessionRequestStore Work writes the queue through, and the session and question read ports.";
 
     /// <summary>The areas whose use cases no other code sends, each with its reason.</summary>
     private static readonly IReadOnlyDictionary<string, string> PublishesNoUseCase = new Dictionary<string, string>(StringComparer.Ordinal)
