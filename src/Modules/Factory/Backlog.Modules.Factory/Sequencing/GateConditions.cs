@@ -80,7 +80,11 @@ public static class GateConditions
     /// everything else is literal. Case-sensitive, as git is. A leading <c>/</c> on either side is
     /// ignored, and a backslash in the value reads as a folder separator.
     /// </summary>
-    public static bool Matches(string glob, string value)
+    /// <param name="glob">The pattern.</param>
+    /// <param name="value">The branch name or path.</param>
+    /// <param name="whenUnsure">The answer for a value too costly to match: true holds a gate or
+    /// protects a path; a glob that exempts a path passes false.</param>
+    public static bool Matches(string glob, string value, bool whenUnsure = true)
     {
         ArgumentNullException.ThrowIfNull(glob);
         ArgumentNullException.ThrowIfNull(value);
@@ -93,9 +97,7 @@ public static class GateConditions
         }
         catch (RegexMatchTimeoutException)
         {
-            // A pathological value counts as a match: a gate then holds and a protected path
-            // goes to the person, never the other way round.
-            return true;
+            return whenUnsure;
         }
     }
 
