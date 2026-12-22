@@ -101,6 +101,13 @@
       depends on a patched version itself.
     -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <!--
+      Lifted from the 18.1.0 the Aspire hosting packages depend on, which carries a
+      high-severity advisory (GHSA-r5w3-c3gf-w53h, recursive node hashing exhausts the
+      stack). Never referenced directly: transitive pinning lifts it in the AppHost and
+      the Aspire end-to-end tests. Drop the pin once Aspire depends on 18.1.2 or later.
+    -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
 
     <!--
       The domain packages (local ADR 0079), published from JSdotNet/app-defaults at one

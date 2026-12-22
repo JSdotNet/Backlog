@@ -246,14 +246,25 @@ public partial class BuildPolicyTests
         Assert.Equal("Backlog.slnx", filter.RootElement.GetProperty("solution").GetProperty("path").GetString());
     }
 
+    /// <summary>
+    /// No project references YamlDotNet since the markdown task store retired (local ADR 0086), so
+    /// Central Package Management declares it only to lift the copy Aspire brings in past a security
+    /// advisory, and the comment above the entry names that advisory.
+    /// </summary>
     [Fact]
-    public void Central_package_management_declares_no_unreferenced_yaml_version()
+    public void Central_package_management_declares_yaml_only_to_lift_it_past_an_advisory()
     {
         var packages = XDocument.Load(RepositoryRoot.File("Directory.Packages.props"));
 
-        Assert.DoesNotContain(
-            packages.Descendants("PackageVersion"),
-            p => string.Equals((string?)p.Attribute("Include"), "YamlDotNet", StringComparison.OrdinalIgnoreCase));
+        foreach (var yaml in packages.Descendants("PackageVersion")
+            .Where(p => string.Equals((string?)p.Attribute("Include"), "YamlDotNet", StringComparison.OrdinalIgnoreCase)))
+        {
+            var reason = yaml.NodesBeforeSelf().OfType<XComment>().LastOrDefault();
+
+            Assert.True(
+                reason is not null && reason.NextNode is XElement next && next == yaml && reason.Value.Contains("GHSA-", StringComparison.Ordinal),
+                "YamlDotNet is declared without the security advisory it lifts past named in the comment above it.");
+        }
     }
 
     /// <summary>The two MAUI heads, the only solution projects without a lock
