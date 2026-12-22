@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Markdown;
 using Backlog.SharedKernel.Metadata;
 using Backlog.UI.Components.Devbook;

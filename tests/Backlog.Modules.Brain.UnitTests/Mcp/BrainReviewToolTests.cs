@@ -1,5 +1,5 @@
 using Backlog.Modules.Brain.Contracts;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Contracts.Tasks.Services;

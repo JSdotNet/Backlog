@@ -216,6 +216,7 @@
     /// from the provider, like the other optional stores, rather than a dictionary
     /// on the component.</summary>
     private IDevbookAnnotationStore _annotations = null!;
+    private DevbookWrites _writes = null!;
 
     /// <summary>The open chapter's remarks as the read view draws them, mapped
     /// once per change rather than on every render.</summary>
@@ -436,6 +437,7 @@
             ?? _subjects as IDevbookSyncDirectionStore
             ?? new SessionDevbookSubjectStateStore();
         _directions.Changed += OnDirectionsChanged;
+        _writes = DevbookWrites.For(Services, _annotations, _subjects, _directions);
 
         // Optional, like the annotation store: a host that keeps no sync verdicts
         // draws the chapters without them.
@@ -838,15 +840,15 @@
     /// rebuilds the scope (<see cref="OnDirectionsChanged"/>), as it does for any
     /// other writer; a refusal lands in the alert a failed save does.
     /// </summary>
-    private Task ChangeSyncAsync(string itemPath, string? direction)
+    private async Task ChangeSyncAsync(string itemPath, string? direction)
     {
         var hadError = _chapterSaveError is not null;
         _chapterSaveError = null;
-        if (RepositoryArchived) return Task.CompletedTask;
+        if (RepositoryArchived) return;
 
         try
         {
-            _directions.Set(RepositoryAlias, DevbookSync.Address(DevbookFolder.Arc42, itemPath), direction, DevbookLocalAuthor.Name);
+            await _writes.SetSyncDirection!.Handle(new SetSyncDirection.Command(RepositoryAlias, DevbookSync.Address(DevbookFolder.Arc42, itemPath), direction, DevbookLocalAuthor.Name));
         }
         catch (ArgumentException ex)
         {
@@ -859,7 +861,6 @@
         // drawn.
         if (hadError) StateHasChanged();
 
-        return Task.CompletedTask;
     }
 
     /// <summary>Reads the open chapter's sync state again, from the map as it is
@@ -1017,7 +1018,7 @@
     /// opens a fresh one straight into its own textarea rather than asking a
     /// reader to find the Edit button first. The empty body is exactly the signal
     /// that tells it to, and the store keeps it as a draft until it is typed into.</summary>
-    private void AddChapterComment(MarkdownCommentStart start)
+    private async Task AddChapterComment(MarkdownCommentStart start)
     {
         if (_chapterDocument is not { } document || RepositoryArchived) return;
 
@@ -1028,14 +1029,14 @@
         // decision record's parts are the body the file view parses nothing, and the
         // remark came from the parts view's Remarks, whose index is already mapped
         // onto the whole file's blocks the panel parsed with the parts.
-        _annotations.Add(
+        await _writes.AddRemark.Handle(new AddRemark.Command(
             RepositoryAlias,
             document.Path,
             blockIndex,
             DevbookAnnotationComments.LocalAuthor,
             DecisionBodyShown ? MdBlockDigest.Of(_decisionFileBlocks, blockIndex) : _chapterView?.BlockDigestAt(blockIndex),
-            branch: RemarkBranch,
-            quote: start.Quote);
+            Branch: RemarkBranch,
+            Quote: start.Quote));
 
         RefreshChapterComments();
     }
@@ -1044,54 +1045,54 @@
     /// it does is usually in the remark that got it there. See
     /// <see cref="DeleteChapterComment"/> for the remark that should not stick
     /// around at all.</summary>
-    private void ResolveChapterComment(string id)
+    private async Task ResolveChapterComment(string id)
     {
         if (RepositoryArchived || DevbookAnnotationComments.AnnotationId(id) is not { } annotationId) return;
         if (_annotations.Find(annotationId) is not { } annotation) return;
 
-        _annotations.SetResolved(annotationId, !annotation.Resolved);
+        await _writes.SetRemarkResolved.Handle(new SetRemarkResolved.Command(annotationId, !annotation.Resolved));
         RefreshChapterComments();
     }
 
     /// <summary>The view edits the note's own text; the replies folded below it
     /// are re-folded under the new text, so an edit never drops the thread.</summary>
-    private void EditChapterComment(MarkdownComment edited)
+    private async Task EditChapterComment(MarkdownComment edited)
     {
         if (RepositoryArchived || DevbookAnnotationComments.AnnotationId(edited.Id) is not { } annotationId) return;
         if (_annotations.Find(annotationId) is not { } annotation) return;
 
-        _annotations.Edit(annotationId, DevbookNoteReplies.WithNote(annotation.Body, edited.Body));
+        await _writes.EditRemark.Handle(new EditRemark.Command(annotationId, DevbookNoteReplies.WithNote(annotation.Body, edited.Body)));
         RefreshChapterComments();
     }
 
     /// <summary>The person's reply folded under the remark it answers, the remark
     /// otherwise as it was.</summary>
-    private void ReplyToChapterComment(MarkdownCommentReplied reply)
+    private async Task ReplyToChapterComment(MarkdownCommentReplied reply)
     {
         if (RepositoryArchived) return;
 
-        DevbookAnnotationComments.PostReply(_annotations, reply, Services.GetService<TimeProvider>());
+        await DevbookAnnotationComments.PostReplyAsync(_writes.ReplyToRemark, reply, Services.GetService<TimeProvider>());
         RefreshChapterComments();
     }
 
     /// <summary>Every resolved remark on the open chapter, in this panel's branch,
     /// removed at once — each a tombstone, as a single delete is.</summary>
-    private void RemoveResolvedChapterComments()
+    private async Task RemoveResolvedChapterComments()
     {
         if (RepositoryArchived || _chapterDocument is not { } document) return;
 
-        DevbookResolvedRemarks.Remove(_annotations, _annotations.List(RepositoryAlias, document.Path, RemarkBranch));
+        await _writes.RemoveResolvedRemarks.Handle(new RemoveResolvedRemarks.Command(_annotations.List(RepositoryAlias, document.Path, RemarkBranch)));
         RefreshChapterComments();
     }
 
     /// <summary>Taken away outright — a stray double-press, or a fresh draft
     /// Cancel is abandoning rather than saving. The store decides whether that
     /// leaves a tombstone behind for the other devices.</summary>
-    private void DeleteChapterComment(string id)
+    private async Task DeleteChapterComment(string id)
     {
         if (RepositoryArchived || DevbookAnnotationComments.AnnotationId(id) is not { } annotationId) return;
 
-        _annotations.Delete(annotationId);
+        await _writes.DeleteRemark.Handle(new DeleteRemark.Command(annotationId));
         RefreshChapterComments();
     }
 
@@ -1603,14 +1604,14 @@
     /// is the panel's attempt that failed and nothing the file says. The panel
     /// redraws from the store when the callback returns.
     /// </summary>
-    private void ChangeSubjectState(string state)
+    private async Task ChangeSubjectState(string state)
     {
         if (_selected is not { } document || RepositoryArchived) return;
 
         var path = DocumentPath(document);
         if (SubjectKind(path) is not DevbookSubjectKind.Debt) return;
 
-        var outcome = Devbook.SetSubjectState(_subjects, RepositoryAlias, DevbookSubject.Debt(path), state);
+        var outcome = await Devbook.SetSubjectStateAsync(_writes.SetSubjectState!, RepositoryAlias, DevbookSubject.Debt(path), state);
         _chapterSaveError = outcome.IsRefused ? outcome.Message : null;
     }
 

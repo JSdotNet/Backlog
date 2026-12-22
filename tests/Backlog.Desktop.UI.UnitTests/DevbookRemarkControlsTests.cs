@@ -8,7 +8,7 @@ public sealed class DevbookRemarkControlsTests
 {
     private static DevbookRemarkCallbacks For(bool archived) => DevbookRemarkControls.For(
         new object(), archived,
-        add: _ => { }, resolve: _ => { }, edit: _ => { }, reply: _ => { }, delete: _ => { }, removeResolved: () => { });
+        add: _ => Task.CompletedTask, resolve: _ => Task.CompletedTask, edit: _ => Task.CompletedTask, reply: _ => Task.CompletedTask, delete: _ => Task.CompletedTask, removeResolved: () => Task.CompletedTask);
 
     [Fact]
     public void An_active_repository_binds_reply_with_the_other_remark_controls()

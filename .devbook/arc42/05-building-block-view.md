@@ -92,7 +92,7 @@ flowchart TB
   InboxQueue -->|To Brain| BrainSvc
   InboxQueue -->|To Event| EventsSvc
   WorkSvc <-->|task links by id| BrainSvc
-  DevbookSvc -->|"reader, viewer, search;\npane via Devbook.Contracts.UI"| BrainSvc
+  DevbookSvc -->|"reader, viewer, search;\npane via Devbook.UI"| BrainSvc
   DevbookSvc -->|chapters by tag| WorkSvc
   WorkSvc -->|prep and harvest tasks| EventsSvc
   EventsSvc -.->|harvested Talk notes| BrainSvc
@@ -140,16 +140,15 @@ Every container is composed from the same kinds of project. Infrastructure is or
 | `Backlog.Infrastructure.<Technology>`, under `src/Infrastructure/`: Claude, Copilot, Cosmos, FileSystem, GitHub, Mcp, Sqlite, Web | Context-free code: clients and connections, the SQLite open and bootstrap runner, file-store primitives, readers that return the technology's own model. It answers no module port, and no folder or namespace in it names a context. | `Backlog.SharedKernel`, other technology projects |
 | `Backlog.Modules.<C>` | The context's rules. | its `.Abstractions`, other modules' `.Abstractions` |
 | `Backlog.Modules.<C>.Abstractions` | The ports and contracts other projects see. | `Backlog.SharedKernel` |
-| `Backlog.Modules.<C>.Contracts.*` | A surface published beyond the ports: screens to embed, a database reader. | its own context's projects, technology projects |
-| `Backlog.Modules.<C>.Adapters` | The adapters that answer the module's ports, its joins over other modules' published surfaces, its MCP tool group, its persisted mappings and bootstrap DDL, and one registration extension. Its folders are named by technology: `Sqlite/`, `FileSystem/`, `GitHub/`, `Mcp/`, `Sync/`. | its module and `.Abstractions`, other modules' `.Abstractions` and `.Contracts.*`, technology projects |
-| `Backlog.Modules.<C>.UI` | The context's screens (local ADR 0085 §5). | its module, `.Abstractions` and `.Adapters`, other modules' `.Abstractions` and `.Contracts.*`, technology projects |
+| `Backlog.Modules.<C>.Adapters` | The adapters that answer the module's ports, its joins over other modules' published surfaces, its MCP tool group, its persisted mappings and bootstrap DDL, and one registration extension. Its folders are named by technology: `Sqlite/`, `FileSystem/`, `GitHub/`, `Mcp/`, `Sync/`. | its module and `.Abstractions`, other modules' `.Abstractions` or `.Contracts`, technology projects |
+| `Backlog.Modules.<C>.UI` | The context's screens (local ADR 0085 §5). | its module, `.Abstractions` and `.Adapters`, other modules' `.Abstractions` or `.Contracts`, technology projects |
 | composition roots | The desktop, phone, service and harness heads. | every `.Adapters` they register |
 
 `tests/Backlog.ArchitectureTests/InfrastructureKnowsNoContextTests.cs` holds the table with no exceptions: no infrastructure project references a module or names a context, an adapters project references only its module and published surfaces, and a module references neither its adapters nor a technology until its adapters fold into it; then nothing under its `Domain/` folders uses a technology (local ADR 0085 §8), as Work's do. `ModuleBoundaryTests` keeps a module UI off another module's implementation, and `InfrastructureGraphTests` keeps the infrastructure graph acyclic.
 
-- **A technology one context alone uses has no project.** It is a folder of that context's adapters: Roslyn in `Backlog.Modules.Devbook.Adapters/Roslyn/`, Azure Maps in `Backlog.Modules.Events/AzureMaps/`, Spec Manager in `Backlog.Modules.Work/SpecManager/`, and Blob Storage, Notification Hubs and Web PubSub in `Backlog.Modules.Sync.Api.Adapters`.
+- **A technology one context alone uses has no project.** It is a folder of that context's adapters: Roslyn in `Backlog.Modules.Devbook/Roslyn/`, Azure Maps in `Backlog.Modules.Events/AzureMaps/`, Spec Manager in `Backlog.Modules.Work/SpecManager/`, and Blob Storage, Notification Hubs and Web PubSub in `Backlog.Modules.Sync.Api.Adapters`.
 - **Sync has two deployables**, so two adapters projects: `Backlog.Modules.Sync.Adapters`, the client on the desktop and the phone, and `Backlog.Modules.Sync.Api.Adapters`, the service's stores and channels.
-- **Devbook publishes two contracts.** `Backlog.Modules.Devbook.Contracts.UI` holds the pane, atlas and Lobes other contexts' screens embed. `Backlog.Modules.Devbook.Contracts.Database` holds the devbook database's reader: `DevbookDatabase`, `DevbookDatabaseLocation`, the row records and `IDevbookDatabaseRefresher`. The Brain's and Work's adapters read the database through it; the builder and the refresher stay in `Backlog.Modules.Devbook.Adapters`.
+- **Devbook publishes one contract project.** `Backlog.Modules.Devbook.Contracts` holds, under `Database/`, the devbook database's reader: `DevbookDatabase`, `DevbookDatabaseLocation`, the row records and `IDevbookDatabaseRefresher`. The Brain and Work read the database through it; the builder and the refresher sit in the module's `Storage/`. The pane, atlas and Lobes the Brain's screens embed are published by `Backlog.Modules.Devbook.UI`.
 - **Values a technology project carries for a context** live in the shared kernel: the GitHub settings hold each repository's devbook folders as `DevbookFolderSetting` and `DevbookSourceKind`, from `Backlog.SharedKernel.Devbook`.
 
 ## Desktop App
@@ -172,8 +171,7 @@ graph TB
     subgraph "Module UIs"
       WorkUI["Backlog.Modules.Work.UI\n(Tasks pane, Roadmap view,\nGoals view, weekly review)"]
       InboxUI["Backlog.Modules.Inbox.UI"]
-      DevbookUI["Backlog.Modules.Devbook.UI"]
-      DevbookContractsUI["Backlog.Modules.Devbook.Contracts.UI\n(pane mode, atlas, Lobes, scope,\nchapter content, editor, parser)"]
+      DevbookUI["Backlog.Modules.Devbook.UI\n(panes; publishes the pane mode, atlas,\nLobes, scope, chapter content, editor, parser)"]
       BrainUI["Backlog.Modules.Brain.UI"]
       InsightsUI["Backlog.Modules.Insights.UI"]
       CaptureUI["Backlog.Modules.Capture.UI"]
@@ -208,8 +206,8 @@ graph TB
 
     subgraph "Context adapters (Backlog.Modules.*.Adapters)"
       BrainInfra["Modules.Brain\n(Brain folder, EventsBrainNotes)"]
-      DevbookInfra["Modules.Devbook.Adapters\n(devbook database builder,\nfolder readers, Roslyn)"]
-      DevbookDb["Modules.Devbook.Contracts.Database\n(devbook database reader)"]
+      DevbookInfra["Modules.Devbook\n(Storage/ devbook database builder,\nFileSystem/ folder readers, Roslyn/)"]
+      DevbookDb["Modules.Devbook.Contracts\n(Database/ devbook database reader)"]
       SyncClient["Modules.Sync.Adapters\n(Sync Client, optional)"]
       FactoryInfra["Modules.Factory.Adapters\n(factory-configurations (cache, drafts),\nfactory-autonomy, factory-runs,\nfactory-ship, factory-merge-queue\nfolders, autonomy exchange,\nsequencer MCP tools, ship watch)"]
       CaptureInfra["Modules.Capture adapter folders\n(YouTube, Website / Feeds, Import\n→ InboxCaptureDelivery)"]
@@ -248,8 +246,7 @@ graph TB
 
   WorkUI --> Copilot & GitHubInfra
   DevbookUI --> DevbookInfra & Copilot & GitHubInfra
-  DevbookUI -->|publishes the pane to a mode| DevbookContractsUI
-  BrainUI -->|IDevbookPaneMode| DevbookContractsUI
+  BrainUI -->|IDevbookPaneMode| DevbookUI
   BrainUI & BrainInfra -->|reads the Brain database| DevbookDb
   DevbookInfra -->|builds| DevbookDb
   FactoryInfra -->|implements store port| Factory
@@ -293,7 +290,7 @@ graph TB
 
 Capture sources and background workers run inside the desktop process, so external credentials stay on the machine. `MauiProgram` starts the sync, backup and MCP workers at launch.
 
-**Local task store** is the one `backlog.db` (local ADR 0086 §1). `Backlog.Infrastructure.Sqlite` holds the file, the open and its per-owner stamp (local ADR 0086 §4), the bootstrap runner and the change journal, and references no module (local ADR 0085 §9). The tables [SQLite](../tech/shared.md#sqlite) lists and the repositories over them live in each context's `Backlog.Modules.<Context>.Adapters/Sqlite` — Inbox, Notifications, Events and Sessions — or, for Work, whose adapters folded into the module, in `Tasks/Storage/`, `Plans/Storage/` and `Goals/Storage/` of `Backlog.Modules.Work`. Each registers its setup as a `SqliteBootstrap`, which the runner sets up in one order when a host starts, and its journalled kinds, through which the shared journal reads and restores a row it does not own.
+**Local task store** is the one `backlog.db` (local ADR 0086 §1). `Backlog.Infrastructure.Sqlite` holds the file, the open and its per-owner stamp (local ADR 0086 §4), the bootstrap runner and the change journal, and references no module (local ADR 0085 §9). The tables [SQLite](../tech/shared.md#sqlite) lists and the repositories over them live in each context's module, in `Storage/` — Inbox, Notifications, Events and Sessions — or, for Work, in `Tasks/Storage/`, `Plans/Storage/` and `Goals/Storage/` of `Backlog.Modules.Work`. Each registers its setup as a `SqliteBootstrap`, which the runner sets up in one order when a host starts, and its journalled kinds, through which the shared journal reads and restores a row it does not own.
 
 Their `RootedSqlite*` repositories bind the tables to the person's workspace root, so the desktop head and the web harness open the same database the same way. Each adapter creates only its own tables. Settings and feature flags stay JSON files beside the database, per device on purpose.
 
@@ -321,8 +318,8 @@ flowchart LR
   end
 
   subgraph Adapters["Each context's .Adapters/Mcp"]
-    Single["One context each\nWork's use-case tools: Tasks · Plans · Goals\nInboxTools · DevbookTools\nEvents' and Notifications' use-case tools\nSessions' and the Brain's use-case tools"]
-    Composed["Two contexts each\nLinkSession.Tool (Work + Sessions)\nDecisionTools, SyncDirectionTools (Devbook + Work)"]
+    Single["One context each\nWork's use-case tools: Tasks · Plans · Goals\nInboxTools · Devbook's chapter use-case tools\nEvents' and Notifications' use-case tools\nSessions' and the Brain's use-case tools"]
+    Composed["Two contexts each\nLinkSession.Tool (Work + Sessions)\nDevbook's decision and sync-direction\nuse-case tools (Devbook + Work)"]
   end
 
   Agents -->|"HTTP on 127.0.0.1 / ::1"| Own
@@ -334,15 +331,15 @@ flowchart LR
 
 - **The channel's own groups** stay in `Backlog.Infrastructure.Mcp`. `GrantTools` (`list_agent_requests`, `grant_agent`, `edit_agent_scopes`, `revoke_agent`) and `AccessTools` (`request_access`) decide which agent may call which scope, over `SharedKernel.Mcp` (local ADR 0093 §10 to §13). `WindowTools` (`open_window`) opens a registered surface (local ADR 0098 §10). None of them is a context's.
 - **The change journal's tools.** `ChangeTools` (`list_change_sets`, `propose_restore`) reads the change journal and publishes a restore proposal as an ask, so it ships from Notifications' adapters (local ADR 0086 §10).
-- **The composing groups** only combine calls. `LinkSession`'s tool writes the entry through Work and tells Sessions' request queue a session picked it up. `DecisionTools` and `SyncDirectionTools` answer Devbook's state, notes and directions for a repository resolved through Work. A rule either context holds stays there.
+- **The composing groups** only combine calls. `LinkSession`'s tool writes the entry through Work and tells Sessions' request queue a session picked it up. Devbook's decision, note and sync-direction use cases answer its state, notes and directions for a repository resolved through Work, over `DecisionNotes` and `SyncDirectionAnswers` in its `Mcp/`. A rule either context holds stays there.
 - **Work's goal and impediment tools**, always listed, each the `Tool` of its own Goals use case: the goals' `list_goals`, `read_iterations`, `create_goal`, `update_goal`, `attach_to_goal`, `detach_from_goal` and `delete_goal`, and the impediments' `raise_impediment`, `set_impediment_state`, `link_to_impediment` and `unlink_from_impediment`.
-- **The Brain** is a `#brain` scope on `DevbookTools`, read through Devbook's personal source. Its own two tools, `capture_note` and `list_brain_reviews`, are the nested `Tool`s of the `CaptureNote` and `ListBrainReviews` use cases in `Backlog.Modules.Brain`, so the Devbook names no Brain concept (local ADR 0092 §8).
+- **The Brain** is a `#brain` scope on Devbook's chapter tools, read through Devbook's personal source. Its own two tools, `capture_note` and `list_brain_reviews`, are the nested `Tool`s of the `CaptureNote` and `ListBrainReviews` use cases in `Backlog.Modules.Brain`, so the Devbook names no Brain concept (local ADR 0092 §8).
 - **Repositories' group** is `ListRepositories.Tool` (`list_repositories`), a use case of the module over its `IRepositoryReads` port: each configured repository's owner/name, alias, local clone folder and archived flag, never a token. It serves `backlog-herdr` mods installed before 0.55.0 (local ADR 0093 §11); later ones keep their own repository list in herdr's app home.
 - **The contexts with no group** are Insights, Dev PC Management, Capture, Sync and Calendar. Every group that takes a `repository` argument resolves it through Work's `RepositoryScope` over `IRepositoryDirectory` and never registers one.
 
 **Work** is `Backlog.Modules.Work` and its `.Abstractions` (local ADR 0085 §1): the Task under `Backlog.Modules.Work.Tasks` and the Plan under `Backlog.Modules.Work.Plans`, each with its own slices and port. Where the two meet is the module's own, under `Backlog.Modules.Work.Services` and composed by `AddWorkJoins`. It holds the plan's tags in the task picker, Import's plan entries laid out on the plan, the shelf of imported plans, the finished work a measured pace counts, the task writes the plan hears, and the plan filter chip's queue. Its screens are `Backlog.Modules.Work.UI`: the Tasks pane under `Backlog.Modules.Work.UI.Tasks` and the Roadmap view under `Backlog.Modules.Work.UI.Roadmap`, which also carries the working week's settings page. `Backlog.Modules.Work/FileSystem/` keeps the joins with the world outside Work: a plan item's rollup of devbook chapters and Brain notes, a finished plan's project note, the pace file, and the roadmap's view choices. The rollup's and the actual hours' rules, `RoadmapItemRollupBuilder` and `RoadmapActualHours`, are the module's own, under `Backlog.Modules.Work/Plans` (local ADR 0085 §10).
 
-Module UI projects reference technology projects directly where a pane needs one: Work.UI and Devbook.UI reference Copilot and GitHub, and Devbook.UI references its own `Backlog.Modules.Devbook.Adapters` (local ADR 0089 §6). `ModuleBoundaryTests` permits a module UI to take an adapter and forbids another module's implementation. `PullRequestStateBoundaryTests` forbids a module UI calling a pull-request member of the GitHub adapter (local ADR 0102 §11).
+Module UI projects reference technology projects directly where a pane needs one: Work.UI and Devbook.UI reference Copilot and GitHub, and Devbook.UI references its own module, `Backlog.Modules.Devbook` (local ADR 0089 §6). `ModuleBoundaryTests` permits a module UI to take an adapter and forbids another module's implementation. `PullRequestStateBoundaryTests` forbids a module UI calling a pull-request member of the GitHub adapter (local ADR 0102 §11).
 
 **Repositories** is `Backlog.Modules.Repositories` and its `.Contracts`: the pull-request state of the registered repositories, with one status, one readiness verdict and one cache (local ADR 0102). It has no `.UI` project; the pull requests pane and session card stay in the shell and read `IPullRequests`. Its use cases are one file each, built by the one `PullRequests` over its cache, the queries through `IPullRequestReads` (local ADR 0085 §6, §13). Its folded adapters (local ADR 0085 §8) answer its source ports under `GitHub/`, over `Backlog.Infrastructure.GitHub`, and keep its settled pull requests under `FileSystem/`. Work translates its contract in its own adapter folders (local ADR 0085 §8): `ILinkedPullRequestStates` under `FileSystem/` for its tasks and, under `Goals/`, `IGoalPullRequestReader` for its goals. Work.UI keeps its GitHub reference for issues, settings and the registered repositories only.
 
@@ -365,7 +362,7 @@ The Sync Client's `KnowledgeEventSyncWorker` replicates the events through Sync'
 - `RoadmapCalendarPlans` and `RoadmapCalendarCapacity` answer `ICalendarPlanReads`, `ICalendarPlanChanges` and `ICalendarCapacity` over Work's plan ports; `StartShelfPlan` sends Work's `ImportPlanItems`. They are the Calendar's adapters: their other end is the Calendar, not Work.
 - `EventsCalendarEvents` answers `ICalendarEventReads` over Events' published `ListDecidedEvents`. With the `events` area off it reads nothing, and the Calendar offers no events.
 
-**Devbook database** is two projects: the C# builder and its refresher, under `Backlog.Modules.Devbook.Adapters/Sqlite/`, which index a repository's devbook folders, and the read-only reader over the result, `DevbookDatabase` in `Backlog.Modules.Devbook.Contracts.Database`. The builder indexes:
+**Devbook database** is two parts: the C# builder and its refresher, under `Backlog.Modules.Devbook/Storage/`, which index a repository's devbook folders, and the read-only reader over the result, `DevbookDatabase` in `Backlog.Modules.Devbook.Contracts`, `Database/`. The builder indexes:
 
 - the chapters;
 - the reference graph;
@@ -375,13 +372,13 @@ The Sync Client's `KnowledgeEventSyncWorker` replicates the events through Sync'
 
 `DevbookC4Workspace` reads the arc42 folder's `workspace.dsl`, and `DevbookC4Graph` adds an `element` node per element and a `view` node per view. The edges are `contains` and `relationship`. A section that embeds a view adds an `embeds` edge, and an element an arc42 or domain chapter's metadata names adds a `c4` or `c4-touches` edge.
 
-The `demo` and `demo_link` tables (schema 5) pair each `*.demo.html` with its page by name and with every chapter whose `demo` field names it. `DevbookReadingConvention`, in the Devbook module's Abstractions, holds the pairing rule that the builder, the MCP chapter read and the Domain devbook pane share. Each identifier a chapter's `tests` field names is a `tests` row of `node_attribute` (schema 6), read through `DevbookDatabase.Attributes("tests")`, so the Domain view can tell a proved requirement from one no test is linked to (local ADR 0090 §4). The rule id an invariant chapter's `rule` field names is a `rule` row of the same table (schema 8, local ADR 0079 §6), so a rule id finds its chapter. `tools/devbook/build-database.mjs` writes the same tables, and `DevbookBuilderParityTests` compares the two writers.
+The `demo` and `demo_link` tables (schema 5) pair each `*.demo.html` with its page by name and with every chapter whose `demo` field names it. `DevbookReadingConvention`, in Devbook's Contracts, holds the pairing rule that the builder, the MCP chapter read and the Domain devbook pane share. Each identifier a chapter's `tests` field names is a `tests` row of `node_attribute` (schema 6), read through `DevbookDatabase.Attributes("tests")`, so the Domain view can tell a proved requirement from one no test is linked to (local ADR 0090 §4). The rule id an invariant chapter's `rule` field names is a `rule` row of the same table (schema 8, local ADR 0079 §6), so a rule id finds its chapter. `tools/devbook/build-database.mjs` writes the same tables, and `DevbookBuilderParityTests` compares the two writers.
 
-`Backlog.Modules.Devbook.Adapters` also reads the Code level of the C4 zoom surface (local ADR 0090 §3). `Roslyn/CSharpCodeReader` parses every `*.cs` under a component's folder, `bin/` and `obj/` left out, with Roslyn syntax trees and never a compilation. It returns the types with their public members and the members of every accessibility, and the uses between types it can see by name. Each use is classed as inherits (named in the base list), holds (named in a field's, property's or record parameter's declared type) or references (named anywhere else). It merges a partial type by name. It reads on demand, keeps each folder's model while every file keeps its path, size and modification time, and writes nothing to the devbook database.
+`Backlog.Modules.Devbook` also reads the Code level of the C4 zoom surface (local ADR 0090 §3). `Roslyn/CSharpCodeReader` parses every `*.cs` under a component's folder, `bin/` and `obj/` left out, with Roslyn syntax trees and never a compilation. It returns the types with their public members and the members of every accessibility, and the uses between types it can see by name. Each use is classed as inherits (named in the base list), holds (named in a field's, property's or record parameter's declared type) or references (named anywhere else). It merges a partial type by name. It reads on demand, keeps each folder's model while every file keeps its path, size and modification time, and writes nothing to the devbook database.
 
 Devbook.UI's `C4DevbookCode` hands it the folders a building block names in `code`, spelled from the repository root. It maps the model for `C4CodeView` in the component library, tagging each type with its namespace, its visibility and the domain role its base list names — aggregate root, entity or value object. `C4CodeLens` groups the types into the tabs of the Domain, Application and Everything lenses; `C4CodeView` draws a tab as class boxes laid out by `C4LayoutEngine`, beside a type panel with the component's decision records. A component no building block names code for stops at level 3, and a branch snapshot carries no source to read. The Devbook component's own block, [`building-blocks/devbook.md`](../domain/devbook/context.md), names its code folder; the [building-blocks index](building-blocks/README.md) lists every block.
 
-The same builder reads the Brain (local ADR 0092 §1) under `BrainCorpusProfile`, which `Backlog.Modules.Brain`'s `Storage/` derives from the Devbook Abstractions' `DevbookCorpusProfile`:
+The same builder reads the Brain (local ADR 0092 §1) under `BrainCorpusProfile`, which `Backlog.Modules.Brain`'s `Storage/` derives from Devbook's Contracts' `DevbookCorpusProfile`:
 
 ```mermaid
 flowchart LR
@@ -405,9 +402,9 @@ flowchart LR
 ```
 
 - **Areas, not devbook folders.** The builder indexes the areas `BrainConventions` (Brain Contracts) resolves (local ADR 0092 §2): those the Brain's `CONVENTIONS.md` declares, or the PARA set. Every other top folder holding a note follows. The `Ignore` section of `CONVENTIONS.md` comes off the whole list. No devbook folder convention applies. `para`, `repos` and `tasks` become node attributes, and a `repo:` link in `related` or prose is stored as an edge whose target is no node.
-- **A port of its own.** `BrainFolderSource`, in `Backlog.Modules.Brain`'s `FileSystem/`, resolves the Brain as one local, editable folder keyed `brain`, beside `DevbookFolderSource` in Devbook's adapters. The pane reads it through `IBrainFolderSource` in the Brain Contracts, beside `IDevbookFolderSource` in the Devbook Abstractions. The repository source stays the one registration every search, reference and annotation reader resolves. `AddBrainAdapters` builds the source over `IBrainSettings.BrainFolder`.
+- **A port of its own.** `BrainFolderSource`, in `Backlog.Modules.Brain`'s `FileSystem/`, resolves the Brain as one local, editable folder keyed `brain`, beside `DevbookFolderSource` in Devbook's `FileSystem/`. The pane reads it through `IBrainFolderSource` in the Brain Contracts, beside `IDevbookFolderSource` in the Devbook Abstractions. The repository source stays the one registration every search, reference and annotation reader resolves. `AddBrainAdapters` builds the source over `IBrainSettings.BrainFolder`.
 - **The watch.** Both heads resolve `BrainFolderWatch` after `Build()` and call `Start()`. It raises the source's `Changed` after a setting change or a Brain rebuild.
-- **Its own root.** `BrainDatabaseLocation`, in `Backlog.Modules.Brain`'s `Storage/`, records the folder in `DevbookDatabaseLocation`'s corpus registry (`Devbook.Contracts.Database`), so it gets its own database in app storage. `BrainConflictCopies` (Brain Contracts) finds OneDrive conflict pairs from note names alone.
+- **Its own root.** `BrainDatabaseLocation`, in `Backlog.Modules.Brain`'s `Storage/`, records the folder in `DevbookDatabaseLocation`'s corpus registry (`Devbook.Contracts`), so it gets its own database in app storage. `BrainConflictCopies` (Brain Contracts) finds OneDrive conflict pairs from note names alone.
 - **Parity.** `tools/devbook/brain.mjs` is the Node side of the same convention, compared on a Brain fixture.
 
 The `repo:` edges are read back by four readers (local ADR 0092 §10):
@@ -438,7 +435,7 @@ flowchart LR
 - **The atlas.** `DevbookAtlasReader.ReadBrain` gives every `repo:` target a node and each link a `repo-link` edge labelled with the alias, dashed where it does not resolve. `GraphAtlas` draws an edge's optional `label` and `dashed`.
 - **The Lobes atlas.** `DevbookAtlasService.ReadLobesAsync` reads the Brain's database and the devbook database of every repository alias it is handed, nothing else. `DevbookLobesReader` gives each node a scope, a region and a kind by the mappings of [Lobes atlas](../domain/brain/features.md#lobes-atlas). A `repo:` link resolves through `BrainRepoLinkResolver` to that devbook's chapter node, both spellings folded. An unfollowable link is a ghost chapter; an alias not handed in is a ghost scope. Each scope counts its nodes per region and the Brain notes linking into it.
 
-Devbook's adapters also read scenarios files outside the database. `FileSystem/Scenarios/` ports devbook's scenarios-file parser and journey signature (each `##` journey of a `scenarios.md` or `scenarios.<name>.md` with its `###` parts), held to devbook's shared vector by `ScenarioSignatureVectorTests`. It also reads each journey's committed `run.json` in all three versions and devbook's `_meta/scenarios.json` register at schema 2, with the disk reads behind them.
+Devbook's module also reads scenarios files outside the database. `FileSystem/Scenarios/` ports devbook's scenarios-file parser and journey signature (each `##` journey of a `scenarios.md` or `scenarios.<name>.md` with its `###` parts), held to devbook's shared vector by `ScenarioSignatureVectorTests`. It also reads each journey's committed `run.json` in all three versions and devbook's `_meta/scenarios.json` register at schema 2, with the disk reads behind them.
 
 The Devbook UI's `DevbookScenarioStore` keeps one catalog per repository from those reads. The menu, the Domain panel, every chapter's `scenario:` images and a task entry's text draw from it; the Tasks pane may not reach it directly. The shell answers the pane's `DevbookImagesFor` parameter from `DevbookScenarioImageSources`, one `IDevbookImageSource` per repository over the same store. `IDevbookImageSource` lives in the component library, so Work.UI references no Devbook project. Outside a devbook document, `MarkdownView` asks that source about images only.
 
@@ -568,7 +565,7 @@ A module never references another module, so each subject context reaches the No
 | Sessions | `Backlog.Modules.Sessions`, `Subjects/` | the session reading, `finish_run`, and a look every five minutes at the runs an open validation question is about |
 | Sessions (pull requests) | `Backlog.Desktop.UI` | the session card's pull request reading |
 | Tasks | `Backlog.Modules.Work`, `Tasks/Storage/` | the task store, which the sync merge also writes through |
-| Devbook | `Backlog.Modules.Devbook.Adapters` | a decorator over the remark store |
+| Devbook | `Backlog.Modules.Devbook`, `Remarks/` | a decorator over the remark store |
 | Sync | `Backlog.Modules.Sync.Adapters` | the answer to the pairing question, and the code's expiry |
 
 - **Answer handlers.** Sessions registers `SessionValidationAnswers`, which records the decision on the run file; Sync registers `PairingAnswers`.

@@ -2,7 +2,7 @@ using Backlog.Desktop.UI.Devbook;
 using Backlog.Modules.Brain.Extensions;
 using Backlog.Modules.Brain.FileSystem;
 using Backlog.Modules.Brain.Storage;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel;
 
 using Microsoft.Extensions.DependencyInjection;

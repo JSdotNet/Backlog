@@ -5,7 +5,7 @@ using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Capture.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

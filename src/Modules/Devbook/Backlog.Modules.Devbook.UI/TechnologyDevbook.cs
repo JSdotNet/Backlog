@@ -1,9 +1,9 @@
 using System.Text.Json;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
-using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Devbook.FileSystem.Chapters;
+using Backlog.Modules.Devbook.Storage;
 using Backlog.Modules.Devbook.Contracts.Database;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
 using Backlog.UI.Components.Devbook;
 using Backlog.UI.Components.Markdown;

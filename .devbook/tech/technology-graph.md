@@ -449,9 +449,8 @@ Full authoring rules: `.agents/rules/devbook-tech.md`.
 - Mobile's shape has no ADR. `Backlog.Mobile` is .NET MAUI with Blazor Hybrid: its
   `MainPage` hosts a `BlazorWebView` over `Backlog.Mobile.UI`. Desktop's shape is
   in [ADR 0098 §1](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md).
-- `YamlDotNet` has no central pin: no project references it, and it arrives
-  only transitively, so transitive pinning
-  ([Central Package Management](tooling.md#central-package-management)) does not
-  reach it.
+- `YamlDotNet` has a central pin for a security advisory alone: no project
+  references it, it arrives only transitively, and transitive pinning
+  ([Central Package Management](tooling.md#central-package-management)) lifts it.
 - The Visual Studio channel has no project yet, so `Visual Studio Extensibility`
   and `WPF` remain named intentions.

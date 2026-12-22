@@ -9,7 +9,7 @@ using Backlog.Modules.Sessions.Sync;
 using Backlog.Modules.Sessions.Transcripts;
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Sessions.DeliveryRuns;

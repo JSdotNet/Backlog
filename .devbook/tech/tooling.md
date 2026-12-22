@@ -134,8 +134,9 @@ One file declaring every package version in the solution.
   - A declared version below what a dependency asks for fails restore with
     NU1109; raise the entry rather than turning pinning off. `Polly.Core` stays
     at 8.7.0 or later for that reason, the version `Aspire.Hosting.AppHost` asks for.
-  - A package the file does not declare, such as `YamlDotNet`, still resolves
-    where the graph lands it.
+  - A package the file does not declare still resolves where the graph lands
+    it. A transitive one with an advisory, such as `YamlDotNet`, is declared to
+    lift it past the vulnerable version.
   - Each package's chapter carries its current version in its `version` field.
 
 ## npm
@@ -405,7 +406,7 @@ related: [".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-index
 ```
 
 The two writers of the generated devbook database: the desktop app's C# builder
-in `Backlog.Modules.Devbook.Adapters` and the repo-native Node writer it is held to.
+in `Backlog.Modules.Devbook` and the repo-native Node writer it is held to.
 Where the database lives, what it holds, how the writers stay in step and why the
 app builds it are [Devbook Database](../domain/devbook/context.md).
 

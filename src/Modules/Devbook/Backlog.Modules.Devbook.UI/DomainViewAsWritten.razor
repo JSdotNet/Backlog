@@ -127,6 +127,7 @@
     private IGitFileHistoryService? _history;
     private IDevbookAnnotationStore _annotations = null!;
     private IDevbookSyncDirectionStore _directions = null!;
+    private DevbookWrites _writes = null!;
     private IDevbookSyncVerdicts? _syncVerdicts;
     private DevbookTraceStore? _traces;
     private DevbookViewerSwitches _switches = null!;
@@ -198,6 +199,7 @@
 
         _directions = Services.GetService<IDevbookSyncDirectionStore>() ?? new SessionDevbookSubjectStateStore();
         _directions.Changed += OnDirectionsChanged;
+        _writes = DevbookWrites.For(Services, _annotations, directions: _directions);
 
         _syncVerdicts = Services.GetService<IDevbookSyncVerdicts>();
         if (_syncVerdicts is not null) _syncVerdicts.Changed += OnSyncVerdictsChanged;
@@ -495,63 +497,63 @@
 
     /// <summary>An empty remark where it was asked for: the read view opens it
     /// straight into its own textarea.</summary>
-    private void AddComment(MarkdownCommentStart start)
+    private async Task AddComment(MarkdownCommentStart start)
     {
         if (_shownPath is null || RepositoryArchived) return;
 
-        _annotations.Add(
+        await _writes.AddRemark.Handle(new AddRemark.Command(
             RepositoryAlias,
             DocumentPath,
             start.BlockIndex,
             DevbookAnnotationComments.LocalAuthor,
             _chapterView?.BlockDigestAt(start.BlockIndex),
-            branch: RemarkBranch,
-            quote: start.Quote);
+            Branch: RemarkBranch,
+            Quote: start.Quote));
         RefreshComments();
     }
 
-    private void ResolveComment(string id)
+    private async Task ResolveComment(string id)
     {
         if (RepositoryArchived || DevbookAnnotationComments.AnnotationId(id) is not { } annotationId) return;
         if (_annotations.Find(annotationId) is not { } annotation) return;
 
-        _annotations.SetResolved(annotationId, !annotation.Resolved);
+        await _writes.SetRemarkResolved.Handle(new SetRemarkResolved.Command(annotationId, !annotation.Resolved));
         RefreshComments();
     }
 
     /// <summary>The note's own text replaced, its replies re-folded below it.</summary>
-    private void EditComment(MarkdownComment edited)
+    private async Task EditComment(MarkdownComment edited)
     {
         if (RepositoryArchived || DevbookAnnotationComments.AnnotationId(edited.Id) is not { } annotationId) return;
         if (_annotations.Find(annotationId) is not { } annotation) return;
 
-        _annotations.Edit(annotationId, DevbookNoteReplies.WithNote(annotation.Body, edited.Body));
+        await _writes.EditRemark.Handle(new EditRemark.Command(annotationId, DevbookNoteReplies.WithNote(annotation.Body, edited.Body)));
         RefreshComments();
     }
 
     /// <summary>The person's reply folded under the remark it answers.</summary>
-    private void ReplyToComment(MarkdownCommentReplied reply)
+    private async Task ReplyToComment(MarkdownCommentReplied reply)
     {
         if (RepositoryArchived) return;
 
-        DevbookAnnotationComments.PostReply(_annotations, reply, Services.GetService<TimeProvider>());
+        await DevbookAnnotationComments.PostReplyAsync(_writes.ReplyToRemark, reply, Services.GetService<TimeProvider>());
         RefreshComments();
     }
 
     /// <summary>Every resolved remark on the shown file, in this view's branch.</summary>
-    private void RemoveResolvedComments()
+    private async Task RemoveResolvedComments()
     {
         if (_shownPath is null || RepositoryArchived) return;
 
-        DevbookResolvedRemarks.Remove(_annotations, _annotations.List(RepositoryAlias, DocumentPath, RemarkBranch));
+        await _writes.RemoveResolvedRemarks.Handle(new RemoveResolvedRemarks.Command(_annotations.List(RepositoryAlias, DocumentPath, RemarkBranch)));
         RefreshComments();
     }
 
-    private void DeleteComment(string id)
+    private async Task DeleteComment(string id)
     {
         if (RepositoryArchived || DevbookAnnotationComments.AnnotationId(id) is not { } annotationId) return;
 
-        _annotations.Delete(annotationId);
+        await _writes.DeleteRemark.Handle(new DeleteRemark.Command(annotationId));
         RefreshComments();
     }
 
@@ -567,15 +569,15 @@
 
     /// <summary>A direction picked in the file, stated in the repository's direction
     /// map; no file is written. The map's own event rebuilds the scope.</summary>
-    private Task ChangeSyncAsync(string itemPath, string? direction)
+    private async Task ChangeSyncAsync(string itemPath, string? direction)
     {
         var hadError = _syncError is not null;
         _syncError = null;
-        if (RepositoryArchived) return Task.CompletedTask;
+        if (RepositoryArchived) return;
 
         try
         {
-            _directions.Set(RepositoryAlias, DevbookSync.Address(DevbookFolder.Domain, itemPath), direction, DevbookLocalAuthor.Name);
+            await _writes.SetSyncDirection!.Handle(new SetSyncDirection.Command(RepositoryAlias, DevbookSync.Address(DevbookFolder.Domain, itemPath), direction, DevbookLocalAuthor.Name));
         }
         catch (ArgumentException ex)
         {
@@ -585,7 +587,6 @@
 
         // The pick re-renders the record that raised it, not this view.
         if (hadError) StateHasChanged();
-        return Task.CompletedTask;
     }
 
     private void OnDirectionsChanged()

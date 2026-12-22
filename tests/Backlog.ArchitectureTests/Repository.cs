@@ -96,6 +96,7 @@ internal static class Repository
             ["Notifications"] = ["Storage", "Mcp", "Sync", "FileSystem"],
             ["Sessions"] = ["Storage", "Mcp", "Sync", "FileSystem", "GitHub", "Transcripts", "DeliveryRuns", "Subjects"],
             ["Brain"] = ["Storage", "Mcp", "FileSystem"],
+            ["Devbook"] = ["Storage", "Mcp", "FileSystem", "Roslyn", "Sync"],
         };
 
     /// <summary>
@@ -112,6 +113,7 @@ internal static class Repository
             ["Calendar"] = "The Calendar owns no data (local ADR 0099 §3): it draws layers its sources answer, and keeps only its view choices, which the host stores.",
             ["Sessions"] = "Sessions records what agents did — session files read off the disk, delivery runs, queued requests, waiting questions — and its rules are pure functions over those records or its relay over ports; it keeps no aggregate whose invariants a domain folder would hold.",
             ["Brain"] = "A Brain note is a file the person owns, edited outside the app as much as in it: the Brain's rules are pure functions over a note's text and the folder's conventions, published in Brain.Contracts, and it keeps no aggregate whose invariants a domain folder would hold.",
+            ["Devbook"] = "A devbook is a folder of chapters the repository owns, and devbook.db a build output rebuilt from it: the chapter format and its rules are pure functions in Chapters/, Quality/ and Remarks/, and the two records Backlog keeps of its own — the remark and the subject state — are published with their rules in Devbook.Contracts, since the Brain, Sessions, Work and the sync exchange read and write them; no aggregate is left for a domain folder to hold.",
         };
 
     /// <summary>The implementation project of a module in <see cref="FoldedModules"/>:
@@ -153,12 +155,12 @@ internal static class Repository
     /// <c>.Abstractions</c> suffix goes from <see cref="ContractSuffixes"/>.</para>
     /// </summary>
     public static IReadOnlySet<string> ContractsModules { get; } =
-        new HashSet<string>(StringComparer.Ordinal) { "Work", "Inbox", "Sync", "Repositories", "Capture", "Calendar", "Events", "Notifications", "Sessions", "Brain" };
+        new HashSet<string>(StringComparer.Ordinal) { "Work", "Inbox", "Sync", "Repositories", "Capture", "Calendar", "Events", "Notifications", "Sessions", "Brain", "Devbook" };
 
     /// <summary>The suffixes a module's one contract project ends in: <c>.Contracts</c>, the name
     /// of local ADR 0085 §7, and <c>.Abstractions</c>, which the modules not in
-    /// <see cref="ContractsModules"/> still carry. A <c>.Contracts.*</c> project, such as
-    /// <c>Backlog.Modules.Devbook.Contracts.Database</c>, is a further surface and not this.</summary>
+    /// <see cref="ContractsModules"/> still carry. A module has no other contract project: no
+    /// <c>.Contracts.*</c> project (<c>ModuleSurfaceTests</c>).</summary>
     public static IReadOnlyList<string> ContractSuffixes { get; } = [".Contracts", ".Abstractions"];
 
     /// <summary>Whether <paramref name="projectName"/> is a module's contract project: it ends in

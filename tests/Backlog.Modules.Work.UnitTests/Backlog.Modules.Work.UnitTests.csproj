@@ -37,6 +37,8 @@
     <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.Contracts\Backlog.Modules.Events.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions\Backlog.Modules.Sessions.csproj" />
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain\Backlog.Modules.Brain.csproj" />
+    <!-- Devbook's module, which UseCaseFileTests holds to the use-case shape as one more area. -->
+    <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook\Backlog.Modules.Devbook.csproj" />
     <!-- Sync's service module, which UseCaseFileTests holds to the use-case shape as one more area. -->
     <ProjectReference Include="..\..\src\Modules\Sync\Backlog.Modules.Sync\Backlog.Modules.Sync.csproj" />
     <!-- Capture's module, which UseCaseFileTests holds to the use-case shape as one more area, as it

@@ -20,7 +20,6 @@ public sealed partial class DevbookModuleRegistrationTests
 {
     private const string DevbookUi = "src/Modules/Devbook/Backlog.Modules.Devbook.UI";
     private const string DevbookModule = "src/Modules/Devbook/Backlog.Modules.Devbook";
-    private const string DevbookAdapters = "src/Modules/Devbook/Backlog.Modules.Devbook.Adapters";
 
     private static readonly string[] Heads =
     [
@@ -121,7 +120,7 @@ public sealed partial class DevbookModuleRegistrationTests
             "A Devbook panel has a path helper of its own again; use DevbookPath instead:\n" + string.Join('\n', copies));
 
         var helper = Path.Combine(
-            Repository.Root.FullName, "src", "Modules", "Devbook", "Backlog.Modules.Devbook.Abstractions", "DevbookPath.cs");
+            Repository.Root.FullName, "src", "Modules", "Devbook", "Backlog.Modules.Devbook.Contracts", "DevbookPath.cs");
 
         Assert.True(File.Exists(helper), $"{helper} is not where the shared path helper lives.");
         Assert.Matches(@"public\s+static\s+class\s+DevbookPath\b", File.ReadAllText(helper));
@@ -154,25 +153,25 @@ public sealed partial class DevbookModuleRegistrationTests
     [InlineData(DevbookModule, "Chapters/DevbookSyncMarkdownImport.cs")]
     [InlineData(DevbookModule, "Chapters/DevbookWriteGuard.cs")]
     [InlineData(DevbookModule, "Remarks/RemarkAlertRules.cs")]
-    [InlineData(DevbookAdapters, "Remarks/RemarkNotificationStore.cs")]
-    [InlineData(DevbookAdapters, "Remarks/RemarkSubjectProbe.cs")]
-    [InlineData(DevbookAdapters, "Sqlite/DevbookDatabaseBuilder.cs")]
-    [InlineData(DevbookAdapters, "Sqlite/DevbookDatabaseRefresher.cs")]
-    [InlineData(DevbookAdapters, "Sqlite/DevbookIndexReader.cs")]
-    [InlineData(DevbookAdapters, "Roslyn/CSharpCodeReader.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/DevbookFileCache.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Chapters/DevbookChapterResolver.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Chapters/DevbookChapterFileReader.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Chapters/DevbookChapterWriter.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Chapters/DevbookMarkdownRatingWriter.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Documents/DocumentDevbook.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Documents/DocumentDevbookFolder.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Instructions/InstructionSourceDiscovery.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Instructions/InstructionFileWalk.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Instructions/InstructionPathTree.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Instructions/UserContextSources.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Fingerprints/DevbookFingerprint.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Scenarios/ScenarioPage.cs")]
+    [InlineData(DevbookModule, "Remarks/RemarkNotificationStore.cs")]
+    [InlineData(DevbookModule, "Remarks/RemarkSubjectProbe.cs")]
+    [InlineData(DevbookModule, "Storage/DevbookDatabaseBuilder.cs")]
+    [InlineData(DevbookModule, "Storage/DevbookDatabaseRefresher.cs")]
+    [InlineData(DevbookModule, "Storage/DevbookIndexReader.cs")]
+    [InlineData(DevbookModule, "Roslyn/CSharpCodeReader.cs")]
+    [InlineData(DevbookModule, "FileSystem/DevbookFileCache.cs")]
+    [InlineData(DevbookModule, "FileSystem/Chapters/DevbookChapterResolver.cs")]
+    [InlineData(DevbookModule, "FileSystem/Chapters/DevbookChapterFileReader.cs")]
+    [InlineData(DevbookModule, "FileSystem/Chapters/DevbookChapterWriter.cs")]
+    [InlineData(DevbookModule, "FileSystem/Chapters/DevbookMarkdownRatingWriter.cs")]
+    [InlineData(DevbookModule, "FileSystem/Documents/DocumentDevbook.cs")]
+    [InlineData(DevbookModule, "FileSystem/Documents/DocumentDevbookFolder.cs")]
+    [InlineData(DevbookModule, "FileSystem/Instructions/InstructionSourceDiscovery.cs")]
+    [InlineData(DevbookModule, "FileSystem/Instructions/InstructionFileWalk.cs")]
+    [InlineData(DevbookModule, "FileSystem/Instructions/InstructionPathTree.cs")]
+    [InlineData(DevbookModule, "FileSystem/Instructions/UserContextSources.cs")]
+    [InlineData(DevbookModule, "FileSystem/Fingerprints/DevbookFingerprint.cs")]
+    [InlineData(DevbookModule, "FileSystem/Scenarios/ScenarioPage.cs")]
     public void Each_piece_the_devbook_ui_gave_up_lives_in_the_module_or_its_adapters(string project, string relativePath)
     {
         var name = relativePath.Split('/')[^1];
@@ -206,7 +205,6 @@ public sealed partial class DevbookModuleRegistrationTests
     /// </summary>
     [Theory]
     [InlineData(DevbookModule)]
-    [InlineData(DevbookAdapters)]
     public void The_devbook_module_and_adapters_name_no_ui_namespace(string project)
     {
         var offenders = SourceFiles(project, "*.cs")
@@ -220,6 +218,59 @@ public sealed partial class DevbookModuleRegistrationTests
             $"{project} names a UI namespace; keep that code in the Devbook UI project:\n"
             + string.Join('\n', offenders));
     }
+
+    /// <summary>
+    /// The Devbook's screens, and the Brain's pane that keeps remarks in the same store, send the
+    /// Devbook's use cases (local ADR 0085 §6): a remark, a subject's workflow state or a sync
+    /// direction the person writes goes through its handler and the pipeline, never straight to the
+    /// store the handler writes through, which the Contracts still publish for the handlers, the
+    /// replication and the reads. <c>DevbookWrites</c> resolves the handlers; the session stores a
+    /// panel falls back on are stores themselves.
+    /// </summary>
+    [Fact]
+    public void The_devbook_screens_send_the_use_cases_rather_than_write_the_stores()
+    {
+        string[] screens = [DevbookUi, "src/Modules/Brain/Backlog.Modules.Brain.UI"];
+
+        var offenders = screens
+            .SelectMany(root => SourceFiles(root, "*.cs").Concat(SourceFiles(root, "*.razor")))
+            .SelectMany(file => file.Text.Split('\n')
+                .Select((line, index) => (line, index))
+                .Where(row => StoreWrite().IsMatch(row.line) && !row.line.Contains(".Add(new ", StringComparison.Ordinal))
+                .Where(_ => !ScreenWritesNotYetUseCases.Contains(Path.GetFileName(file.RelativePath)))
+                .Select(row => $"{file.RelativePath}:{row.index + 1}: {row.line.Trim()}"))
+            .ToList();
+
+        Assert.True(
+            offenders.Count == 0,
+            "A Devbook screen writes a store directly; send the write's use case through DevbookWrites instead:\n"
+            + string.Join('\n', offenders));
+    }
+
+    /// <summary>
+    /// The files that still write a Devbook store outside a use case, each with its written reason
+    /// in local ADR 0085's wave3-devbook history row: the import worker seeds the stores from a
+    /// repository's committed notes in the background, no person's write behind it.
+    /// </summary>
+    private static readonly HashSet<string> ScreenWritesNotYetUseCases = new(StringComparer.Ordinal)
+    {
+        "DevbookImportWorker.cs",
+    };
+
+    [Theory]
+    [InlineData("        _annotations.Add(alias, path, 0, author);", true)]
+    [InlineData("        Annotations?.Add(alias, path, 0, author);", true)]
+    [InlineData("        _remarkStore.Delete(id);", true)]
+    [InlineData("        store.SetResolved(id, true);", true)]
+    [InlineData("        _remarks.ImportIfAbsent(remarks);", true)]
+    [InlineData("        _subjects.ImportIfAbsent(states);", true)]
+    [InlineData("        _subjects.SetState(alias, subject, state, by);", true)]
+    [InlineData("        _directions.Set(alias, address, direction, by);", true)]
+    [InlineData("        DevbookResolvedRemarks.Remove(_annotations, held);", true)]
+    [InlineData("        await _writes.SetRemarkResolved.Handle(new SetRemarkResolved.Command(id, true));", false)]
+    [InlineData("        _annotations.List(alias, path, branch);", false)]
+    public void A_store_write_is_told_from_a_read_and_a_sent_use_case(string line, bool write) =>
+        Assert.Equal(write, StoreWrite().IsMatch(line));
 
     private static IEnumerable<(string RelativePath, string Text)> SourceFiles(string root, string pattern)
     {
@@ -236,6 +287,9 @@ public sealed partial class DevbookModuleRegistrationTests
                 File.ReadAllText(file.FullName));
         }
     }
+
+    [GeneratedRegex(@"\b\w*(?:[Aa]nnotations|[Ss]ubjects|[Dd]irections|[Rr]emarks|[Ss]tore)\??\.(?:Add|Edit|SetResolved|Delete|SetState|Approve|Accept|Set|ImportIfAbsent|MarkImported)\(|DevbookResolvedRemarks\.Remove\(|DevbookRemarkReplies\.Append\(|DevbookProposalDecision\.(?:Approve|Accept)\(")]
+    private static partial Regex StoreWrite();
 
     [GeneratedRegex(@"public\s+static\s+IServiceCollection\s+AddDevbookModule\s*\(\s*this\s+IServiceCollection\s+services\s*,[^)]*\)")]
     private static partial Regex ModuleDefinition();

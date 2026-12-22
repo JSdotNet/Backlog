@@ -1,4 +1,4 @@
-using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Storage;
 using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Sync.Contracts.Services;

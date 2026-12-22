@@ -138,15 +138,15 @@ background into its own storage and never into a repository (local ADR 0089 §1 
 `%LOCALAPPDATA%\Backlog.Debug\devbook-cache\_databases\` for a debug build and the
 harness. The Devbook panels read it and degrade to the Markdown, then to scanning the
 folder, so browsing always works; search alone needs the database.
-`Backlog.Modules.Devbook.Contracts.Database` publishes the reader, its rows and the
-refresher port other contexts read through; `Backlog.Modules.Devbook.Adapters` holds the
+`Backlog.Modules.Devbook.Contracts`, under `Database/`, publishes the reader, its rows and the
+refresher port other contexts read through; `Backlog.Modules.Devbook`'s `Storage/` holds the
 builder and the refresher (local ADR 0085 §8). The
 product reads `.devbook/<name>` first and a root-level `.<name>` as the legacy fallback.
 
 `tools/devbook/build-database.mjs` is the reference the C# builder is held to:
 `DevbookBuilderParityTests` builds `.devbook/` both ways and compares the tables (Node
 22.5+). A devbook release that changes the parse fails it; port the change into the parser in
-`Backlog.Modules.Devbook/Chapters/` or the rows in `Backlog.Modules.Devbook.Adapters/Sqlite/Building/`
+`Backlog.Modules.Devbook/Chapters/` or the rows in `Backlog.Modules.Devbook/Storage/Building/`
 in the same pull request.
 `tools/devbook/check-metadata.mjs` is the repo-native metadata half of the gate, run by
 `.github/workflows/devbook-metadata.yml` beside the installed `devbook-meta.yml`.

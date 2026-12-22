@@ -8,7 +8,7 @@ using Backlog.Modules.Sessions.Storage;
 using Backlog.Modules.Sessions.Subjects;
 using Backlog.Modules.Sessions.Sync;
 using Backlog.Modules.Sessions.Transcripts;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Markdown;
 
 namespace Backlog.Modules.Sessions.UnitTests;

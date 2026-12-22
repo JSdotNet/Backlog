@@ -1,6 +1,6 @@
 using Backlog.Desktop.UI.Devbook.Extensions;
 using Backlog.Desktop.UI.PullRequests;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Insights.Abstractions;
 using Backlog.Modules.Insights.UI.Extensions;
 using Backlog.Modules.DevPc.Abstractions;

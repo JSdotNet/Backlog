@@ -301,7 +301,7 @@ public sealed partial class DevbookSubjectSyncSession
     /// <c>kind:key</c>, and <c>#pr</c> after a decision record's — so the warning
     /// names it as it did when it read the stored record.</summary>
     private static string CanonicalKey(DevbookSubjectPayload subject) =>
-        // Spelled as DevbookSubject.CanonicalKey (Backlog.Modules.Devbook.Abstractions) spells
+        // Spelled as DevbookSubject.CanonicalKey (Backlog.Modules.Devbook.Contracts) spells
         // it, switching on the kind: a decision record always carries the '#', a null pull
         // request included.
         string.Equals(subject.Kind, "decision", StringComparison.Ordinal)

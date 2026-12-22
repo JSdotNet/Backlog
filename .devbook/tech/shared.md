@@ -382,8 +382,8 @@ depends-on: [".devbook/tech/shared.md#sqlite", ".devbook/tech/shared.md#net-runt
 
 The ADO.NET provider the SQLite adapter is written against.
 
-- **Used for** — `Backlog.Infrastructure.Sqlite`, `Backlog.Modules.Devbook.Adapters`,
-  `Backlog.Modules.Devbook.Contracts.Database` and `Backlog.Mobile.UI`, the only four
+- **Used for** — `Backlog.Infrastructure.Sqlite`, `Backlog.Modules.Devbook`,
+  `Backlog.Modules.Devbook.Contracts` and `Backlog.Mobile.UI`, the only four
   projects that reference it. The contexts'
   `.Adapters` projects that keep tables in `backlog.db` write against it through
   `Backlog.Infrastructure.Sqlite`; everything else reaches a store through a port.
@@ -534,16 +534,18 @@ Five packages from `JSdotNet/app-defaults` on nuget.org, released at one shared 
 ```meta
 rating: hold
 type: package
+version: "18.1.2"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
 related: [".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md"]
 alternatives: ["Markdig", "hand-written meta-block parser"]
 ```
 
-A YAML serializer that no project pins or references.
+A YAML serializer that no project references.
 
 - **Used for** — nothing directly. It reaches the build transitively through the
-  Aspire AppHost, at whatever version that resolution lands on.
-  `Directory.Packages.props` carries no `PackageVersion` entry for it.
+  Aspire AppHost and the Aspire end-to-end tests. `Directory.Packages.props` pins
+  it at 18.1.2, above the 18.1.0 Aspire asks for, which carries a high-severity
+  advisory (GHSA-r5w3-c3gf-w53h); drop the pin once Aspire depends on a patched one.
 - **Why `hold`** — it was the frontmatter serializer for the markdown task store
   that `.devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md`
   retired, which names its round-trip repair pass as a reason. Kept because the

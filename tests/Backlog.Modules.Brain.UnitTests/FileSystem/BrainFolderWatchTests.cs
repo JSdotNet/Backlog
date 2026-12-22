@@ -1,5 +1,5 @@
 using System.Globalization;
-using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Storage;
 using Backlog.Infrastructure.FileSystem;
 
 using Microsoft.Extensions.Time.Testing;

@@ -22,7 +22,7 @@ using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.SharedKernel;
 
 using Backlog.Modules.Capture.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 

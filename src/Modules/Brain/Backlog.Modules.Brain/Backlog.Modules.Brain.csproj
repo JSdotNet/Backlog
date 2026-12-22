@@ -21,8 +21,8 @@
     aggregate - a note is a file the person owns - so it has no Domain/ folder.
 
     The edge runs from here to Devbook and never back: Devbook publishes the hooks (the corpus
-    profile, the personal source) in its Abstractions and the database's read surface in its
-    Contracts.Database, this module plugs the Brain into them, and nothing in Devbook names a
+    profile, the personal source) and the database's read surface in its one contract project,
+    Backlog.Modules.Devbook.Contracts, this module plugs the Brain into them, and nothing in Devbook names a
     Brain project.
   -->
   <PropertyGroup>
@@ -43,7 +43,7 @@
     <InternalsVisibleTo Include="Backlog.Infrastructure.FileSystem.UnitTests" />
     <!-- BrainBacklinkTests and BrainTaskLinkTests (the readers' database seam and
          their queries over an open database), beside the Brain database they read. -->
-    <InternalsVisibleTo Include="Backlog.Modules.Devbook.Adapters.UnitTests" />
+    <InternalsVisibleTo Include="Backlog.Modules.Devbook.UnitTests" />
     <!-- The composed-catalog checks read the tool names. -->
     <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />
   </ItemGroup>
@@ -54,11 +54,10 @@
     <!-- Devbook's published hooks the Brain plugs into: the corpus profile the
          builder reads the Brain under, the personal source the folder source also
          answers, and the folder setting it reports. -->
-    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Contracts\Backlog.Modules.Devbook.Contracts.csproj" />
     <!-- Devbook's published database read surface: the corpus registry and the
          reader, for the database location and the readers over the Brain's
          database (Storage/), and the refresher port the folder watch asks. -->
-    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Contracts.Database\Backlog.Modules.Devbook.Contracts.Database.csproj" />
     <!-- The Inbox's IInboxBrainTarget and IInboxJournalSink ports, and the handlers the
          journal's send and the Talk notes' archive go through. -->
     <ProjectReference Include="..\..\Inbox\Backlog.Modules.Inbox.Contracts\Backlog.Modules.Inbox.Contracts.csproj" />

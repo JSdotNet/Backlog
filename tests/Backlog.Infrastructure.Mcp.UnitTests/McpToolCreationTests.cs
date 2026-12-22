@@ -1,3 +1,4 @@
+using Backlog.Modules.Devbook;
 using Backlog.Modules.Events;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -44,14 +45,14 @@ public class McpToolCreationTests
         ChangeTools.ListChangeSets,
         GetPlannedWork.Tool.Name,
         GetRoadmap.Tool.Name,
-        DevbookTools.ListContexts,
-        DevbookTools.ListChapters,
-        DevbookTools.ReadChapter,
-        DevbookTools.ListAnnotations,
+        ListContexts.Tool.Name,
+        ListChapters.Tool.Name,
+        ReadChapter.Tool.Name,
+        ListAnnotations.Tool.Name,
         ListBrainReviews.Tool.Name,
-        DecisionTools.GetState,
-        SyncDirectionTools.ListSyncDirections,
-        DecisionTools.ListNotes,
+        GetDecisionState.Tool.Name,
+        ListSyncDirections.Tool.Name,
+        ListNotes.Tool.Name,
         SessionTools.ListSessions,
         SurfaceTools.ListRuns,
         SurfaceTools.GetRun,
@@ -78,7 +79,7 @@ public class McpToolCreationTests
         DeleteGoalForAgent.Tool.Name,
         GrantTools.RevokeAgent,
         ClearTools.ClearNotifications,
-        DecisionTools.RemoveResolvedNotes
+        RemoveResolvedNotes.Tool.Name
     ];
 
     /// <summary>
@@ -170,10 +171,10 @@ public class McpToolCreationTests
                 CreateItem.Tool.Name,
                 DeleteGoalForAgent.Tool.Name,
                 DetachFromGoalForAgent.Tool.Name,
-                DecisionTools.PostNote,
-                DecisionTools.RemoveResolvedNotes,
-                DecisionTools.ResolveNote,
-                DecisionTools.SetState,
+                PostNote.Tool.Name,
+                RemoveResolvedNotes.Tool.Name,
+                ResolveNote.Tool.Name,
+                SetDecisionState.Tool.Name,
                 GrantTools.EditAgentScopes,
                 SurfaceTools.FinishRun,
                 NotificationTools.GetAnswer,
@@ -192,7 +193,7 @@ public class McpToolCreationTests
                 SurfaceTools.RecordPrompt,
                 ScheduleTools.ReportScheduleRun,
                 AccessTools.RequestAccess,
-                DevbookTools.ResolveAnnotation,
+                ResolveAnnotation.Tool.Name,
                 AgentLimitTools.ResumeRepository,
                 GrantTools.RevokeAgent,
                 SetItemBlocked.Tool.Name,
@@ -345,7 +346,7 @@ public class McpToolCreationTests
         Assert.Equal(["repository", "id", "sessionId"], schemas["devbook_resolve_note"]);
         Assert.Equal(["repository", "address", "sessionId"], schemas["devbook_remove_resolved_notes"]);
         Assert.All(
-            [DecisionTools.GetState, DecisionTools.SetState],
+            [GetDecisionState.Tool.Name, SetDecisionState.Tool.Name],
             name =>
             {
                 var tool = Tools().Single(candidate => candidate.ProtocolTool.Name == name);

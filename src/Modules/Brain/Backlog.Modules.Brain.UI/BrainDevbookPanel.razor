@@ -159,6 +159,7 @@
     /// session-scoped one when the host composed none — the arrangement the
     /// repository panels have.</summary>
     private IDevbookAnnotationStore _annotations = null!;
+    private DevbookWrites _writes = null!;
 
     /// <summary>The open note's remarks as the read view draws them.</summary>
     private IReadOnlyList<MarkdownComment> _noteComments = [];
@@ -191,6 +192,7 @@
                 ? RepoLinkChipFor(target, string.Equals(target, text, StringComparison.Ordinal) ? null : text)
                 : null;
         _annotations = Services.GetService<IDevbookAnnotationStore>() ?? new SessionDevbookAnnotationStore();
+        _writes = DevbookWrites.For(Services, _annotations);
         _taskLinks = Services.GetService<IBrainTaskLinks>();
         _pickup = Services.GetService<IBrainPickup>();
         _annotations.Changed += OnAnnotationsChanged;
@@ -616,63 +618,63 @@
 
     /// <summary>A fresh, empty remark on the block, which the read view opens
     /// straight into its textarea — as the repository panels do.</summary>
-    private void AddNoteComment(MarkdownCommentStart start)
+    private async Task AddNoteComment(MarkdownCommentStart start)
     {
         if (NotePath is not { } path) return;
 
-        _annotations.Add(
+        await _writes.AddRemark.Handle(new AddRemark.Command(
             BrainScope.Value,
             path,
             start.BlockIndex,
             DevbookAnnotationComments.LocalAuthor,
             MdBlockDigest.Of(_blocks, start.BlockIndex),
-            branch: null,
-            quote: start.Quote);
+            Branch: null,
+            Quote: start.Quote));
 
         RefreshNoteComments();
     }
 
-    private void ResolveNoteComment(string id)
+    private async Task ResolveNoteComment(string id)
     {
         if (DevbookAnnotationComments.AnnotationId(id) is not { } annotationId) return;
         if (_annotations.Find(annotationId) is not { } annotation) return;
 
-        _annotations.SetResolved(annotationId, !annotation.Resolved);
+        await _writes.SetRemarkResolved.Handle(new SetRemarkResolved.Command(annotationId, !annotation.Resolved));
         RefreshNoteComments();
     }
 
     /// <summary>The note's own text replaced, its replies re-folded below it.</summary>
-    private void EditNoteComment(MarkdownComment edited)
+    private async Task EditNoteComment(MarkdownComment edited)
     {
         if (DevbookAnnotationComments.AnnotationId(edited.Id) is not { } annotationId) return;
         if (_annotations.Find(annotationId) is not { } annotation) return;
 
-        _annotations.Edit(annotationId, DevbookNoteReplies.WithNote(annotation.Body, edited.Body));
+        await _writes.EditRemark.Handle(new EditRemark.Command(annotationId, DevbookNoteReplies.WithNote(annotation.Body, edited.Body)));
         RefreshNoteComments();
     }
 
     /// <summary>The person's reply folded under the remark it answers.</summary>
-    private void ReplyToNoteComment(MarkdownCommentReplied reply)
+    private async Task ReplyToNoteComment(MarkdownCommentReplied reply)
     {
-        DevbookAnnotationComments.PostReply(_annotations, reply, Services.GetService<TimeProvider>());
+        await DevbookAnnotationComments.PostReplyAsync(_writes.ReplyToRemark, reply, Services.GetService<TimeProvider>());
         RefreshNoteComments();
     }
 
     /// <summary>Every resolved remark on the open note. The Brain is a folder,
     /// never a branch, so these are its default-branch remarks.</summary>
-    private void RemoveResolvedNoteComments()
+    private async Task RemoveResolvedNoteComments()
     {
         if (NotePath is not { } path) return;
 
-        DevbookResolvedRemarks.Remove(_annotations, _annotations.List(BrainScope.Value, path, branch: null));
+        await _writes.RemoveResolvedRemarks.Handle(new RemoveResolvedRemarks.Command(_annotations.List(BrainScope.Value, path, branch: null)));
         RefreshNoteComments();
     }
 
-    private void DeleteNoteComment(string id)
+    private async Task DeleteNoteComment(string id)
     {
         if (DevbookAnnotationComments.AnnotationId(id) is not { } annotationId) return;
 
-        _annotations.Delete(annotationId);
+        await _writes.DeleteRemark.Handle(new DeleteRemark.Command(annotationId));
         RefreshNoteComments();
     }
 

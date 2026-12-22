@@ -115,7 +115,7 @@ public sealed class PaneResizerScopeTests
         .Replace("\r\n", "\n");
 
     private static string PaneCss() => File.ReadAllText(
-        RepositoryRoot.File("src", "Modules", "Devbook", "Backlog.Modules.Devbook.Contracts.UI", "wwwroot", "devbook-pane.css"))
+        RepositoryRoot.File("src", "Modules", "Devbook", "Backlog.Modules.Devbook.UI", "wwwroot", "devbook-pane.css"))
         .Replace("\r\n", "\n");
 
     /// <summary>Every <c>@media</c> block in the sheet, braces matched so a nested

@@ -37,6 +37,8 @@ public sealed partial class ModuleHandlerRegistrationTests
             ["Backlog.Modules.Brain"] = (typeof(BrainUseCaseRegistration).Assembly, services => services.AddBrainUseCases()),
             ["Backlog.Modules.Calendar"] = (typeof(CalendarModuleRegistration).Assembly, services => services.AddCalendarModule()),
             ["Backlog.Modules.Capture"] = (typeof(CaptureModuleRegistration).Assembly, services => services.AddCaptureModule()),
+            ["Backlog.Modules.Devbook"] = (typeof(Backlog.Modules.Devbook.Extensions.DevbookUseCaseRegistration).Assembly, services =>
+                Backlog.Modules.Devbook.Extensions.DevbookUseCaseRegistration.AddDevbookUseCases(services)),
             ["Backlog.Modules.Events"] = (typeof(Backlog.Modules.Events.Extensions.EventsModuleRegistration).Assembly, services => services.AddEventsModule()),
             ["Backlog.Modules.Inbox"] = (typeof(InboxModuleRegistration).Assembly, services => services.AddInboxModule()),
             ["Backlog.Modules.Notifications"] = (typeof(Backlog.Modules.Notifications.Extensions.NotificationsModuleRegistration).Assembly, services =>

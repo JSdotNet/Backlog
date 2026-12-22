@@ -170,8 +170,8 @@ public class ModuleStylesheetTests
             ]),
         new(
             "DevbookPane",
-            "src/Modules/Devbook/Backlog.Modules.Devbook.Contracts.UI/wwwroot/devbook-pane.css",
-            "_content/Backlog.Modules.Devbook.Contracts.UI/devbook-pane.css",
+            "src/Modules/Devbook/Backlog.Modules.Devbook.UI/wwwroot/devbook-pane.css",
+            "_content/Backlog.Modules.Devbook.UI/devbook-pane.css",
             // The pane's chrome that Devbook's panels and the Brain's mode both draw
             // on, and the chapter editor the pane publishes; neither module owns it
             // alone, so it ships with the pane's published surface (local ADR 0092 §8).

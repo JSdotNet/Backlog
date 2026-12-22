@@ -11,10 +11,10 @@ using Backlog.Modules.Brain.FileSystem;
 using Backlog.Modules.Brain.Storage;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.Copilot;
-using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Storage;
 using Backlog.Modules.Devbook.Contracts.Database;
-using Backlog.Modules.Devbook.Adapters.Remarks;
-using Backlog.Modules.Devbook.Adapters.Sync;
+using Backlog.Modules.Devbook.Remarks;
+using Backlog.Modules.Devbook.Sync;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.DevPc.Adapters;
 using Backlog.Modules.Events.Extensions;
@@ -63,7 +63,7 @@ using Backlog.Modules.Events.Sync;
 using Backlog.Modules.Insights.UI.Extensions;
 using Backlog.Modules.Brain.Contracts;
 using Backlog.Modules.Brain.UI.Extensions;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.DevPc.UI;
 using Backlog.Modules.Events.UI;
 using Backlog.Modules.Factory.UI;
@@ -92,7 +92,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
 using Backlog.Modules.DevPc.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 using Backlog.Modules.Repositories.FileSystem;
 using Backlog.Modules.Insights.Adapters.FileSystem;
 using Backlog.Modules.Work.FileSystem;
@@ -676,7 +676,7 @@ public static partial class DesktopCompositionRegistration
             new ToolsViewPreferences(sp.GetService<ShellNavigationStore>()));
         // The Devbook pane's view choices that outlive it — the C4 zoom navigation's dismissed
         // hint — kept in the same per-device navigation file.
-        services.AddSingleton<Backlog.Modules.Devbook.Abstractions.IDevbookViewPreferences>(sp =>
+        services.AddSingleton<Backlog.Modules.Devbook.Contracts.IDevbookViewPreferences>(sp =>
             new DevbookViewPreferences(sp.GetService<ShellNavigationStore>()));
         // The iteration the Goals view and the stand-up read in (local ADR 0088 §10): one
         // store behind the screens' port and the replication port the sync client takes

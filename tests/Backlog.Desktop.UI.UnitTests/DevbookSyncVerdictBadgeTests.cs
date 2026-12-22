@@ -1,5 +1,5 @@
 using Backlog.Desktop.UI.Devbook;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.UI.Components.Layout;
 using Bunit;
 using Backlog.SharedKernel.Devbook;

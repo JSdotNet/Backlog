@@ -51,10 +51,10 @@ public class DesktopDomainBoundaryTests
             project => Repository.RelativePath(project.Directory!),
             StringComparer.Ordinal);
 
-    /// <summary>Every UI project folder of each context: its screens and, for
-    /// Devbook, the pane's published surface (<c>Backlog.Modules.Devbook.Contracts.UI</c>,
-    /// local ADR 0085 §3), which is the same context's code and is read by the same
-    /// rules.</summary>
+    /// <summary>Every UI project folder of each context: its screens. A context has
+    /// one since proposal R21 folded Devbook's published pane surface into
+    /// <c>Backlog.Modules.Devbook.UI</c> (local ADR 0085 §3); a second would be the same
+    /// context's code and read by the same rules.</summary>
     private static readonly Dictionary<string, string[]> ContextFolders = Repository.ProjectsUnder("src", "Modules")
         .Where(Repository.IsUserInterface)
         .GroupBy(project => project.Directory!.Parent!.Name, StringComparer.Ordinal)
@@ -379,9 +379,8 @@ public class DesktopDomainBoundaryTests
 
     /// <summary>Each context's screens: the <c>Backlog.Modules.&lt;Folder&gt;.UI</c>
     /// project of its module folder, which names the context and its namespace. A
-    /// second UI project in the folder, such as Devbook's published pane surface
-    /// (<c>Backlog.Modules.Devbook.Contracts.UI</c>, local ADR 0085 §3), is the same
-    /// context's: <see cref="ContextFolders"/> holds it, and the rules read it too.</summary>
+    /// second UI project in the folder would be the same context's:
+    /// <see cref="ContextFolders"/> holds it, and the rules read it too.</summary>
     private static IEnumerable<FileInfo> ModuleUiProjects() =>
         Repository.ProjectsUnder("src", "Modules")
             .Where(Repository.IsUserInterface)

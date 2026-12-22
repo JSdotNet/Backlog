@@ -9,7 +9,7 @@ using Backlog.Modules.Inbox.Contracts.Services;
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 using Backlog.Modules.Inbox.FileSystem;
 using Backlog.Modules.Insights.Adapters.FileSystem;
 

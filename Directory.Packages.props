@@ -101,6 +101,13 @@
       depends on a patched version itself.
     -->
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
+    <!--
+      Lifted from the 18.1.0 the Aspire hosting packages depend on, which carries a
+      high-severity advisory (GHSA-r5w3-c3gf-w53h, recursive node hashing exhausts the
+      stack). Never referenced directly: transitive pinning lifts it in the AppHost and
+      the Aspire end-to-end tests. Drop the pin once Aspire depends on 18.1.2 or later.
+    -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.2" />
 
     <!--
       The domain packages (local ADR 0079), published from JSdotNet/app-defaults at one
@@ -160,7 +167,7 @@
     <PackageVersion Include="Microsoft.Azure.Cosmos" Version="3.63.2" />
     <!--
       Syntax trees only, for the C4 zoom tab's Code level (local ADR 0090 §3):
-      Backlog.Modules.Devbook.Adapters (Roslyn/) parses a component's C# files with
+      Backlog.Modules.Devbook (Roslyn/) parses a component's C# files with
       CSharpSyntaxTree.ParseText and never creates a compilation, so nothing
       here has to match the SDK's own compiler version.
     -->

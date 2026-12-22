@@ -86,11 +86,10 @@ main project has `<C4Tags>` ([0014](0014-generated-c4-model.md)).
 | No `I…Spec` interface exists; handlers unpack their command | The command is the spec | `r5-status-through-aggregate`, then the use-case steps |
 | Callers of a module not yet stepped go through its façade; Tasks' callers inject its handlers since `pilot-tasks-drop-facades`, the Inbox's since `wave3-inbox` | They inject the handler interface | Each `wave3-*` step |
 | Use cases outside Tasks and the Inbox share `DataTransferObjects/` and mappers; Tasks' answer a `Response` each since `pilot-tasks-drop-facades`, the Inbox's since `wave3-inbox` | A `Response` per use case | Each `wave3-*` step |
-| Brain, Calendar, DevPc, Devbook, Events, Factory, Insights, Notifications and Sessions have no handlers | Every write is a use case with a handler | Their `wave3-*` steps |
+| Brain, Calendar, DevPc, Events, Factory, Insights, Notifications and Sessions have no handlers | Every write is a use case with a handler | Their `wave3-*` steps |
 | The sync service's host sits in the module | The refactor's own choice: a host under `src/App/` | `r19-sync-api-host` |
 
-**Gap no step names.** Seven production projects have a `<Description>` and `<C4Tags>`: the main
-projects of Events, Factory, Inbox, Notifications, Sync and Work, and `Backlog.Modules.Devbook.Adapters`.
+**Gap no step names.** Only each module's main project has a `<Description>` and `<C4Tags>`.
 Every other one has neither.
 
 **Another gap no step names.** Repositories' pull-request handlers are not registered by `AddRepositoriesModule`:

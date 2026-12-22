@@ -59,10 +59,7 @@
   </Folder>
   <Folder Name="/src/Modules/Devbook/">
     <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook/Backlog.Modules.Devbook.csproj" />
-    <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook.Abstractions/Backlog.Modules.Devbook.Abstractions.csproj" />
-    <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook.Adapters/Backlog.Modules.Devbook.Adapters.csproj" />
-    <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook.Contracts.Database/Backlog.Modules.Devbook.Contracts.Database.csproj" />
-    <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook.Contracts.UI/Backlog.Modules.Devbook.Contracts.UI.csproj" />
+    <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook.Contracts/Backlog.Modules.Devbook.Contracts.csproj" />
     <Project Path="src/Modules/Devbook/Backlog.Modules.Devbook.UI/Backlog.Modules.Devbook.UI.csproj" />
   </Folder>
   <Folder Name="/src/Modules/DevPc/">
@@ -135,7 +132,6 @@
     <Project Path="tests/Backlog.Modules.Calendar.UnitTests/Backlog.Modules.Calendar.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Capture.UnitTests/Backlog.Modules.Capture.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Insights.UnitTests/Backlog.Modules.Insights.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Modules.Devbook.Adapters.UnitTests/Backlog.Modules.Devbook.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Devbook.UnitTests/Backlog.Modules.Devbook.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Insights.Adapters.UnitTests/Backlog.Modules.Insights.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.DevPc.Adapters.UnitTests/Backlog.Modules.DevPc.Adapters.UnitTests.csproj" />

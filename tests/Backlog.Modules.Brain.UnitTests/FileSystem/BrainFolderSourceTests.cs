@@ -1,6 +1,6 @@
 using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Brain.UnitTests.FileSystem;

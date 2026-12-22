@@ -28,13 +28,11 @@ public sealed partial class BrainModuleBoundaryTests
 {
     private const string BrainModules = "src/Modules/Brain";
     private const string BrainModule = "src/Modules/Brain/Backlog.Modules.Brain";
-    private const string DevbookAbstractions = "src/Modules/Devbook/Backlog.Modules.Devbook.Abstractions";
+    private const string DevbookContracts = "src/Modules/Devbook/Backlog.Modules.Devbook.Contracts";
     private const string DevbookUi = "src/Modules/Devbook/Backlog.Modules.Devbook.UI";
-    private const string DevbookContractsUi = "src/Modules/Devbook/Backlog.Modules.Devbook.Contracts.UI";
     private const string DevbookModule = "src/Modules/Devbook/Backlog.Modules.Devbook";
-    private const string DevbookAdapter = "src/Modules/Devbook/Backlog.Modules.Devbook.Adapters";
 
-    private static readonly string[] DevbookProjects = [DevbookAbstractions, DevbookModule, DevbookUi, DevbookContractsUi, DevbookAdapter];
+    private static readonly string[] DevbookProjects = [DevbookContracts, DevbookModule, DevbookUi];
 
     /// <summary>
     /// Where "capture" means a screenshot a scenario run took, not the Brain's
@@ -46,7 +44,7 @@ public sealed partial class BrainModuleBoundaryTests
     [
         ($"{DevbookUi}/DevbookScenarioShot.razor", "a scenario screenshot the run captured"),
         ($"{DevbookUi}/DevbookScenarioStore.cs", "a scenario screenshot the run captured"),
-        ($"{DevbookAdapter}/FileSystem/Scenarios/", "a scenario screenshot the run captured"),
+        ($"{DevbookModule}/FileSystem/Scenarios/", "a scenario screenshot the run captured"),
     ];
 
     /// <summary>
@@ -61,10 +59,10 @@ public sealed partial class BrainModuleBoundaryTests
         { "ShowsBrainChanged", $"{DevbookUi}/DevbookPane.razor" },
         { "BrainMode", $"{DevbookUi}/DevbookPane.razor" },
         { "OnOpenRepositoryChapter", $"{DevbookUi}/DevbookPane.razor" },
-        { "BrainOffered", $"{DevbookContractsUi}/DevbookScope.cs" },
-        { "IsBrain", $"{DevbookContractsUi}/DevbookAtlas.cs" },
+        { "BrainOffered", $"{DevbookUi}/DevbookScope.cs" },
+        { "IsBrain", $"{DevbookUi}/DevbookAtlas.cs" },
         { "IsBrain", $"{DevbookUi}/DevbookSearchMerge.cs" },
-        { "ForBrainNote", $"{DevbookContractsUi}/DevbookChapterLink.cs" },
+        { "ForBrainNote", $"{DevbookUi}/DevbookChapterLink.cs" },
         { "LoadBrainAsync", $"{DevbookUi}/DevbookMenu.cs" },
         { "devbook-stack--brain", $"{DevbookUi}/DevbookPane.razor" },
         { "devbook-stack__brain-", $"{DevbookUi}/DevbookPane.razor" },
@@ -167,8 +165,8 @@ public sealed partial class BrainModuleBoundaryTests
     /// <summary>
     /// The Brain's rules, its use cases and, folded in, its adapters sit in its module (local
     /// ADR 0085 §5, §8 and §10): the module reaches other contexts through their contract
-    /// projects, technology through Infrastructure and Devbook's published database read surface,
-    /// and no screen.
+    /// projects — Devbook's, which publishes the database read surface, among them — technology
+    /// through Infrastructure, and no screen.
     /// </summary>
     [Fact]
     public void The_brain_module_holds_the_rules_and_its_adapters_and_sees_no_screen()
@@ -180,14 +178,13 @@ public sealed partial class BrainModuleBoundaryTests
         var beyond = module
             .Where(name => name != "Backlog.SharedKernel"
                 && !Repository.IsContractProject(name)
-                && !name.StartsWith("Backlog.Infrastructure.", StringComparison.Ordinal)
-                && name != "Backlog.Modules.Devbook.Contracts.Database")
+                && !name.StartsWith("Backlog.Infrastructure.", StringComparison.Ordinal))
             .ToList();
 
         Assert.True(
             beyond.Count == 0,
-            "Backlog.Modules.Brain references only the shared kernel, contract projects, Infrastructure and Devbook's "
-            + "published database read surface (local ADR 0085 §5, §8):\n"
+            "Backlog.Modules.Brain references only the shared kernel, contract projects and Infrastructure "
+            + "(local ADR 0085 §5, §8):\n"
             + string.Join('\n', beyond));
 
         foreach (var file in new[] { "BrainPickup.cs", "InboxBrainTarget.cs" })
@@ -203,21 +200,20 @@ public sealed partial class BrainModuleBoundaryTests
     {
         var module = References(ProjectFile(BrainModule));
 
-        Assert.Contains("Backlog.Modules.Devbook.Abstractions", module);
+        Assert.Contains("Backlog.Modules.Devbook.Contracts", module);
         Assert.DoesNotContain(module, name => name.EndsWith(".UI", StringComparison.Ordinal));
         Assert.DoesNotContain("Backlog.Modules.Devbook", module);
-        Assert.DoesNotContain("Backlog.Modules.Devbook.Adapters", module);
 
         // The corpus profile is Devbook's published hook: the Brain's profile derives
-        // from it through .Abstractions, never through Devbook's adapters.
+        // from it through .Contracts, never through Devbook's module.
         var profile = File.ReadAllText(Path.Combine(Folder(BrainModule).FullName, "Storage", "BrainCorpusProfile.cs"));
 
-        Assert.Contains("using Backlog.Modules.Devbook.Abstractions;", profile, StringComparison.Ordinal);
-        Assert.DoesNotContain("Backlog.Modules.Devbook.Adapters", profile, StringComparison.Ordinal);
+        Assert.Contains("using Backlog.Modules.Devbook.Contracts;", profile, StringComparison.Ordinal);
+        Assert.DoesNotMatch(@"Backlog\.Modules\.Devbook(?!\.Contracts\b)", profile);
         Assert.True(
-            File.Exists(Path.Combine(Folder(DevbookAbstractions).FullName, "DevbookCorpusProfile.cs")),
+            File.Exists(Path.Combine(Folder(DevbookContracts).FullName, "DevbookCorpusProfile.cs")),
             "DevbookCorpusProfile is the hook Devbook publishes for another corpus; it belongs in "
-            + DevbookAbstractions + ".");
+            + DevbookContracts + ".");
     }
 
     [Fact]
@@ -229,7 +225,7 @@ public sealed partial class BrainModuleBoundaryTests
             "Backlog.Infrastructure.Brain is back; the Brain's adapters are folded into Backlog.Modules.Brain "
             + "(local ADR 0085 §8).");
 
-        foreach (var project in new[] { "src/Infrastructure/Backlog.Infrastructure.FileSystem", DevbookModule, DevbookAdapter })
+        foreach (var project in new[] { "src/Infrastructure/Backlog.Infrastructure.FileSystem", DevbookModule })
         {
             var references = References(ProjectFile(project));
 

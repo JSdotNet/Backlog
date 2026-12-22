@@ -9,7 +9,7 @@
     the corpus profile Devbook's builder reads the Brain under, the Brain's side of the corpus
     registry and the readers over the Brain's database; Mcp/ the review tool; Rules/ the proofs.
     The devbook tools' Brain scope and capture_note are tested with the devbook tools, in
-    Modules.Devbook.Adapters.UnitTests, which Devbook's internals open to.
+    Backlog.Modules.Devbook.UnitTests, which Devbook's internals open to.
   -->
   <ItemGroup>
     <!-- BrainFolderSource, BrainNoteLinkWriter and BrainNoteWriter, the real Brain the
@@ -21,7 +21,7 @@
     <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <!-- DevbookDatabaseBuilder, which builds the Brain databases the readers are
          tested over. -->
-    <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook\Backlog.Modules.Devbook.csproj" />
     <!-- The proof kit (local ADR 0079 §4): each Brain rule's [ProofFact] (Rules/) runs with the
          rule on and knocked out, and the coverage gates fail a rule without one. -->
     <PackageReference Include="JSdotNet.Domain.Testing" />
@@ -35,10 +35,10 @@
     <Using Include="Backlog.Modules.Brain.Storage" />
     <Using Include="Backlog.Modules.Brain.Extensions" />
     <Using Include="Backlog.Modules.Brain.Mcp" />
-    <Using Include="Backlog.Modules.Devbook.Abstractions" />
-    <Using Include="Backlog.Modules.Devbook.Adapters.Sqlite" />
+    <Using Include="Backlog.Modules.Devbook.Contracts" />
+    <Using Include="Backlog.Modules.Devbook.Storage" />
     <Using Include="Backlog.Modules.Devbook.Contracts.Database" />
-    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem" />
+    <Using Include="Backlog.Modules.Devbook.FileSystem" />
     <Using Include="Backlog.Modules.Devbook.Chapters" />
     <Using Include="Backlog.Infrastructure.Mcp" />
   </ItemGroup>

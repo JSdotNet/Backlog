@@ -7,12 +7,12 @@
    Backlog.Modules.
 
    No Devbook pane namespace is named here: the components that take the pane's
-   published surface (Backlog.Modules.Devbook.Contracts.UI, local ADR 0085 §3) -
+   published surface (Backlog.Modules.Devbook.UI, local ADR 0085 §3) -
    its mode extension point, editor, atlas and Lobes - import it in their own
    file, so the declared edge stays visible where it is taken. The viewer itself,
    DevbookMarkdownView, is the shared library's (Backlog.UI.Components.Devbook). *@
 @using global::Backlog.Modules.Brain.Contracts
-@using global::Backlog.Modules.Devbook.Abstractions
+@using global::Backlog.Modules.Devbook.Contracts
 @using global::Backlog.SharedKernel
 @using global::Backlog.SharedKernel.Handlers
 @using global::Backlog.SharedKernel.Markdown

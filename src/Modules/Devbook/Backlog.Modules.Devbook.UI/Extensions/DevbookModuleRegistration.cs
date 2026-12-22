@@ -1,10 +1,11 @@
 using Backlog.Infrastructure.Copilot;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Documents;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Instructions;
-using Backlog.Modules.Devbook.Adapters.Roslyn;
+using Backlog.Modules.Devbook.FileSystem.Chapters;
+using Backlog.Modules.Devbook.FileSystem.Documents;
+using Backlog.Modules.Devbook.FileSystem.Instructions;
+using Backlog.Modules.Devbook.Roslyn;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.Extensions;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -35,6 +36,9 @@ public static class DevbookModuleRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(copilotCliLauncher);
+
+        // The writes the panes send and the MCP tools' handlers, each in its pipeline.
+        services.AddDevbookUseCases();
 
         services.AddSingleton<DesignDevbookProvider>();
         services.AddSingleton<AiDevbookProvider>();

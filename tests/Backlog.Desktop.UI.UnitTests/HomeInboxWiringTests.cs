@@ -6,7 +6,7 @@ using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.Capture.Extensions;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 using Backlog.Modules.Inbox;
 using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Contracts.DataTransferObjects;

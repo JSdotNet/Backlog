@@ -78,10 +78,9 @@
     <!-- The joins under FileSystem/: the rollup's sessions, devbook chapters and pace file, the
          linked sessions, pull requests and session queue, over Sessions', Devbook's and
          Repositories' published surfaces and the workspace's settings stores. The rollup reads
-         the devbook database's nodes through Devbook's published read surface,
-         Contracts.Database. -->
-    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
-    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Contracts.Database\Backlog.Modules.Devbook.Contracts.Database.csproj" />
+         the devbook database's nodes through the read surface Devbook.Contracts
+         publishes under Database/. -->
+    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Contracts\Backlog.Modules.Devbook.Contracts.csproj" />
     <ProjectReference Include="..\..\Repositories\Backlog.Modules.Repositories.Contracts\Backlog.Modules.Repositories.Contracts.csproj" />
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
     <!-- GitHub/: GitHubConnector answers ITaskConnector (local ADR 0096) from the GitHub

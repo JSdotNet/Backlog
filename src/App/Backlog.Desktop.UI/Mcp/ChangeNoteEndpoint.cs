@@ -1,8 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Devbook.Adapters.Mcp;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.Mcp;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using JSdotNet.Results;
 

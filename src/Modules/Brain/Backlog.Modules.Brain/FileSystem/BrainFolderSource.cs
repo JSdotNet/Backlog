@@ -1,7 +1,7 @@
 using Backlog.Modules.Brain.Storage;
 using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Modules.Brain.Contracts;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Brain.FileSystem;

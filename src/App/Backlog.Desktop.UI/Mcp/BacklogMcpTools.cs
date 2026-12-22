@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Brain.Mcp;
-using Backlog.Modules.Devbook.Adapters.Mcp;
+using Backlog.Modules.Devbook.Mcp;
 using Backlog.Modules.Events.Mcp;
 using Backlog.Modules.Factory.Adapters.Mcp;
 using Backlog.Modules.Work.Goals.Mcp;
