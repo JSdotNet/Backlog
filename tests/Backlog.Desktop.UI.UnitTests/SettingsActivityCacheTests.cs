@@ -8,6 +8,8 @@ using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Repositories.UI;
+using Backlog.Modules.Repositories.Contracts.Services;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -142,6 +144,10 @@ public sealed class SettingsActivityCacheTests
         context.Services.AddSingleton<IPullRequestDetailCache>(cache);
         var listings = new RecordingListingCache();
         context.Services.AddSingleton<IActivityListingCache>(listings);
+
+        context.Services.AddRepositoriesSettings();
+
+        context.Services.AddTransient<IRepositoryFollowers>(sp => new ShellRepositoryFollowers(sp));
 
         return new SettingsRenderContext(temp, context, context.Render<Settings>(), cache, listings);
     }

@@ -18,6 +18,8 @@ using Microsoft.Extensions.DependencyInjection;
 using InboxRenameRepository = Backlog.Modules.Inbox.Contracts.RenameRepository;
 using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Repositories.UI;
+using Backlog.Modules.Repositories.Contracts.Services;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -512,6 +514,10 @@ public sealed class SettingsRepositoryRenameTests
         context.Services.AddSingleton(new DevbookSourceSelection(githubSettings, new StubBranchCatalog()));
         tasks.RegisterIn(context.Services);
         context.Services.AddSingleton<ICommandHandler<InboxRenameRepository.Command, Result<InboxRenameRepository.Response>>>(inbox);
+
+        context.Services.AddRepositoriesSettings();
+
+        context.Services.AddTransient<IRepositoryFollowers>(sp => new ShellRepositoryFollowers(sp));
 
         return new SettingsRenderContext(temp, context, context.Render<Settings>(), githubSettings, tasks, inbox);
     }

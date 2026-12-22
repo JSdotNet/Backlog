@@ -4,37 +4,29 @@
     the headline and the panel this is drawn in; what is on the page, and what it
     writes, is here.
 
-    The namespace is the screen's rather than the folder's, and this folder has
-    no _Imports.razor, for the reason the note at the top of Settings.razor
-    gives.
+    The namespace is the project's root rather than the folder's, on the Sync
+    UI's precedent: a ...UI.Settings namespace would shadow the settings
+    screen's own component.
 *@
-@namespace Backlog.Desktop.UI.Shell
-@inherits SettingsPageBase
-@using Backlog.SharedKernel
-@using Backlog.SharedKernel.Changes
-@using Backlog.SharedKernel.Devbook
-@using Backlog.SharedKernel.Handlers
-@using Backlog.Modules.Work.Contracts.Tasks
-@using Backlog.Modules.Work.Contracts.Tasks.Services
-@using Backlog.Modules.Inbox.Contracts.Services
-@using InboxRenameRepository = Backlog.Modules.Inbox.Contracts.RenameRepository
-@using Backlog.Modules.Devbook.Contracts
-@* Said in writing, which is the rule this project's _Imports.razor states for
-   reaching into a context. The devbook-source control is Devbook's, and
-   this page offers the same one its pane does rather than a second copy. *@
-@using Backlog.Desktop.UI.Devbook
-@* SelectField draws the account binding; written here because this folder
-   cannot have an _Imports of its own. *@
-@using Backlog.UI.Components.Selects
+@namespace Backlog.Modules.Repositories.UI
+@inherits GitHubSettingsPageBase
+@using global::Backlog.SharedKernel
+@using global::Backlog.SharedKernel.Changes
+@using global::Backlog.SharedKernel.Devbook
+@using global::Backlog.Modules.Repositories.Contracts.Services
+@using global::Backlog.Modules.Devbook.Contracts
+@* The devbook-source control is Devbook's, and this page offers the same one
+   its pane does rather than a second copy (local ADR 0085 §5). *@
+@using global::Backlog.Desktop.UI.Devbook
+@using global::Backlog.UI.Components.Selects
 @* The repositories table is the library's DataTable. *@
-@using Backlog.UI.Components.Data
-@using Backlog.Modules.Repositories.Contracts.Environments
+@using global::Backlog.UI.Components.Data
+@using global::Backlog.Modules.Repositories.Contracts.Environments
 @inject GitHubIntegration GitHub
-@inject IAppFeatureSettings Features
 @inject ILocalGitRepositoryService LocalGit
 @inject IDevbookFolderSource DevbookFolders
 @inject DevbookSourceSelection DevbookSource
-@* The optional collaborators - the activity caches and the modules a rename
+@* The optional collaborators - the activity caches and the followers a rename
    is carried into - are read off this rather than injected, so a host that
    composes none of them can still render the page. *@
 @inject IServiceProvider Services
@@ -69,7 +61,7 @@
           AutoGrow="false"
           GrowCssClass=""
           LabelCssClass="setting__label"
-          InputCssClass="@($"{SettingsScreenContext.SettingInputClass(_repoError)} setting__input--multiline")"
+          InputCssClass="@($"{SettingsInput.ClassFor(_repoError)} setting__input--multiline")"
           Label="@RepositoryInputLabel"
           Id="github-repos"
           data-testid="github-repos-input"
@@ -278,7 +270,7 @@
                            Id="@($"archive-status-{activeRepo.Alias}")"
                            TestId="repo-archive-status"
                            Message="Archived. Backlog keeps its settings and tasks, no longer reads it from GitHub, and hides it unless show archived is on." />
-                    @if (Services.GetService<ICommandHandler<RefileRepositoryTasks.Command, Result<RefileRepositoryTasks.Response>>>() is not null)
+                    @if (_followers?.CanRefile == true)
                     {
                         <div class="setting__actions">
                             <AppButton Variant="ButtonVariant.None"
@@ -331,7 +323,7 @@
                 <div class="repo-card__section" data-testid="repo-rename">
                     <TextField Bare="true"
                                LabelCssClass="setting__label"
-                               InputCssClass="@SettingsScreenContext.SettingInputClass(_renameError)"
+                               InputCssClass="@SettingsInput.ClassFor(_renameError)"
                                Label="@($"New name for {activeRepo.FullName}")"
                                Id="@($"rename-{activeRepo.Alias}")"
                                data-testid="repo-rename-input"
@@ -435,7 +427,7 @@
                be seen to be chosen; an account is a name from a list, which
                is the shape the library already draws - and its empty option
                carries the unbound state, so nothing has to be reset. *@
-            @if (Features.IsEnabled(TasksFeatures.GitHubIntegration))
+            @if (Screen.IntegrationEnabled)
             {
                 <div class="repo-card__section" data-testid="repo-account">
                     <h4 class="devbook-folders__title">Account</h4>
@@ -462,7 +454,7 @@
                         @{ var binding = Screen.RepositoryBinding(activeRepo); }
                         @if (binding.IsUnsatisfied)
                         {
-                            <span class="setting__status--error">@SettingsScreenContext.BindingProblem(binding)</span>
+                            <span class="setting__status--error">@GitHubSettingsState.BindingProblem(binding)</span>
                         }
                         else
                         {
@@ -532,7 +524,7 @@
                         <h4 class="devbook-folders__title">Pull requests</h4>
                         <TextField Bare="true"
                                    LabelCssClass="setting__label"
-                                   InputCssClass="@SettingsScreenContext.SettingInputClass(PullRequestLabelsError(activeRepo))"
+                                   InputCssClass="@SettingsInput.ClassFor(PullRequestLabelsError(activeRepo))"
                                    Label="Pull request labels"
                                    Id="@($"pull-request-labels-{activeRepo.Alias}")"
                                    data-testid="repo-pull-request-labels-input"
@@ -601,7 +593,7 @@
                         <h4 class="devbook-folders__title">Evidence source</h4>
                         <TextField Bare="true"
                                    LabelCssClass="setting__label"
-                                   InputCssClass="@SettingsScreenContext.SettingInputClass(EvidenceSourceError(activeRepo))"
+                                   InputCssClass="@SettingsInput.ClassFor(EvidenceSourceError(activeRepo))"
                                    Label="Evidence ref"
                                    Id="@($"evidence-ref-{activeRepo.Alias}")"
                                    data-testid="repo-evidence-ref-input"
@@ -613,7 +605,7 @@
                                    @onchange="() => ApplyEvidenceSource(activeRepo)" />
                         <TextField Bare="true"
                                    LabelCssClass="setting__label"
-                                   InputCssClass="@SettingsScreenContext.SettingInputClass(EvidenceSourceError(activeRepo))"
+                                   InputCssClass="@SettingsInput.ClassFor(EvidenceSourceError(activeRepo))"
                                    Label="Evidence folder"
                                    Id="@($"evidence-prefix-{activeRepo.Alias}")"
                                    data-testid="repo-evidence-prefix-input"
@@ -658,7 +650,7 @@
                         </div>
                     }
 
-                    @if (Features.IsEnabled(TasksFeatures.GitHubIntegration))
+                    @if (Screen.IntegrationEnabled)
                     {
                         <div class="repo-card__section" data-testid="repo-github-access">
                             <h4 class="devbook-folders__title">GitHub access</h4>
@@ -863,7 +855,7 @@
                        add the folder twice and then refuse it as already listed. *@
                     <TextField Bare="true"
                                LabelCssClass="setting__label"
-                               InputCssClass="@SettingsScreenContext.SettingInputClass(ReviewFolderError(activeRepo))"
+                               InputCssClass="@SettingsInput.ClassFor(ReviewFolderError(activeRepo))"
                                Label="Add a review folder"
                                Id="@($"review-folder-{activeRepo.Alias}")"
                                data-testid="review-folder-input"
@@ -1039,6 +1031,7 @@
     {
         _activityCache = Services.GetService<IPullRequestDetailCache>();
         _listingCache = Services.GetService<IActivityListingCache>();
+        _followers = Services.GetService<IRepositoryFollowers>();
 
         _draftRepos = RepositorySettingsText();
         SyncRepositoryDrafts();
@@ -1055,7 +1048,7 @@
     /// answer.</summary>
     protected override async Task OnInitializedAsync()
     {
-        if (!Features.IsEnabled(TasksFeatures.GitHubIntegration) || GitHub.ActiveRepositories.Count == 0) return;
+        if (!Screen.IntegrationEnabled || GitHub.ActiveRepositories.Count == 0) return;
 
         try
         {
@@ -1100,6 +1093,10 @@
     private sealed record OpenTasksOffer(GitHubRepositoryRef Repository, int OpenTasks, bool Archiving);
 
     private OpenTasksOffer? _offer;
+
+    /// <summary>The other contexts that file under a repository, or null in a host that
+    /// composes none: then nothing follows a rename and no open task is counted.</summary>
+    private IRepositoryFollowers? _followers;
     private string? _moveToId;
     private string? _offerError;
     private bool _offerRunning;
@@ -1232,16 +1229,16 @@
     {
         if (_offer is not { } offer || _offerRunning) return;
         if (!drop && _moveToId is null) return;
-        if (Services.GetService<ICommandHandler<RefileRepositoryTasks.Command, Result<RefileRepositoryTasks.Response>>>() is not { } refile) return;
+        if (_followers is not { CanRefile: true } followers) return;
 
         _offerRunning = true;
         try
         {
             var moveTo = drop ? null : _moveToId;
-            var result = await refile.Handle(new RefileRepositoryTasks.Command(offer.Repository.FullName, moveTo, drop));
+            var result = await followers.RefileOpenTasksAsync(offer.Repository.FullName, moveTo, drop);
             var done = result switch
             {
-                Ok<RefileRepositoryTasks.Response>({ Changed: var refiled }) => Done(refiled),
+                Ok<int>(var refiled) => Done(refiled),
                 Failure { Error: var error } => Refused(error),
             };
             if (done is null) return;
@@ -1269,17 +1266,10 @@
         }
     }
 
-    /// <summary>How many open tasks (Draft, Ready, In progress) name the
-    /// repository; nought for a host that composes no Work module.</summary>
-    private async Task<int> CountOpenTasksAsync(GitHubRepositoryRef repository)
-    {
-        if (Services.GetService<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>() is not { } tasks) return 0;
-
-        var entries = await tasks.Handle(new ListTasks.Query());
-        return entries.Count(entry =>
-            entry.Status is EntryStatus.Draft or EntryStatus.Ready or EntryStatus.InProgress
-            && (entry.RepoIds ?? []).Any(id => string.Equals(id, repository.FullName, StringComparison.OrdinalIgnoreCase)));
-    }
+    /// <summary>How many open tasks name the repository; nought for a host that
+    /// composes no follower.</summary>
+    private Task<int> CountOpenTasksAsync(GitHubRepositoryRef repository) =>
+        _followers?.CountOpenTasksAsync(repository.FullName) ?? Task.FromResult(0);
 
     private string OfferTitle => _offer is { Archiving: true } offer
         ? $"Archive {offer.Repository.FullName}"
@@ -1570,63 +1560,42 @@
 
     /// <summary>
     /// Re-points the entries and inbox items that named the renamed repository by its
-    /// previous id, and words what happened for the card; a module that refuses is reported,
-    /// not swallowed.
-    /// <para>
-    /// Each module is resolved rather than injected: a host that composes Settings without
-    /// them (the storybook, a unit test) has nothing to carry.
-    /// </para>
+    /// previous id, and words what happened for the card; a follower that refuses is
+    /// reported, not swallowed. A host that composes no followers (the storybook, a unit
+    /// test) has nothing to carry.
     /// </summary>
     private async Task<string> FollowRenameAsync(RepositoryRename rename, bool merged, string? relabelledTo)
     {
-        var tasks = Services.GetService<ICommandHandler<RenameRepository.Command, Result<RenameRepository.Response>>>();
-        var inbox = Services.GetService<ICommandHandler<InboxRenameRepository.Command, Result<InboxRenameRepository.Response>>>();
-
         // One rename is one change set (local ADR 0086 §7), every entry and inbox
         // item it moves included: the one ApplyRenameAsync opened when it is current.
         using var change = ChangeContext.BeginIfNone(ChangeActor.Person, $"renaming {rename.OldId} to {rename.NewId}");
 
-        var entries = tasks is null ? 0 : await CountOrReport(Changed(tasks.Handle(new RenameRepository.Command(rename.OldId, rename.NewId))), "Entries");
-        var items = inbox is null ? 0 : await CountOrReport(InboxChanged(inbox.Handle(new InboxRenameRepository.Command(rename.OldId, rename.NewId))), "Inbox items");
+        var followed = _followers is null
+            ? new RepositoryRenameFollowed(0, 0)
+            : await _followers.FollowRenameAsync(rename.OldId, rename.NewId);
+        var entries = CountOrReport(followed.Tasks, "Entries");
+        var items = CountOrReport(followed.InboxItems, "Inbox items");
 
         // A plain rename that moved the alias says so in the same sentence: the
         // area tag the person types changed with it (local ADR 0102 §3).
-        var followed = $"{Plural(entries, "entry", "entries")} and {Plural(items, "inbox item", "inbox items")} followed it.";
+        var sentence = $"{Plural(entries, "entry", "entries")} and {Plural(items, "inbox item", "inbox items")} followed it.";
         return merged
-            ? $"Merged {rename.OldId} into {rename.NewId}; {followed}"
+            ? $"Merged {rename.OldId} into {rename.NewId}; {sentence}"
             : relabelledTo is null
-                ? $"Renamed {rename.OldId} to {rename.NewId}; {followed}"
-                : $"Renamed {rename.OldId} to {rename.NewId}; it now answers to @{relabelledTo}, and {followed}";
+                ? $"Renamed {rename.OldId} to {rename.NewId}; {sentence}"
+                : $"Renamed {rename.OldId} to {rename.NewId}; it now answers to @{relabelledTo}, and {sentence}";
 
-        static async Task<Result<int>> Changed(Task<Result<RenameRepository.Response>> rename) =>
-            (await rename) switch
-            {
-                Ok<RenameRepository.Response>({ Changed: var changed }) => changed,
-                Failure { Error: var error } => error,
-            };
-
-        static async Task<Result<int>> InboxChanged(Task<Result<InboxRenameRepository.Response>> rename) =>
-            (await rename) switch
-            {
-                Ok<InboxRenameRepository.Response>({ Changed: var changed }) => changed,
-                Failure { Error: var error } => error,
-            };
-
-        async Task<int> CountOrReport(Task<Result<int>> rewrite, string what)
+        int CountOrReport(Result<int> result, string what) => result switch
         {
-            var result = await rewrite;
-            return result switch
-            {
-                Ok<int>(var count) => count,
-                Failure { Error: var error } => Reported(error),
-            };
+            Ok<int>(var count) => count,
+            Failure { Error: var error } => Reported(error, what),
+        };
 
-            int Reported(Error error)
-            {
-                var message = $"{what} could not follow the rename: {error.Message}";
-                _repoError = _repoError is null ? message : $"{_repoError} {message}";
-                return 0;
-            }
+        int Reported(Error error, string what)
+        {
+            var message = $"{what} could not follow the rename: {error.Message}";
+            _repoError = _repoError is null ? message : $"{_repoError} {message}";
+            return 0;
         }
 
         static string Plural(int count, string one, string many) => $"{count} {(count == 1 ? one : many)}";

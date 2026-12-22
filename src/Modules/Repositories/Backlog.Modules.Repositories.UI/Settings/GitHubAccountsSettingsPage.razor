@@ -4,15 +4,13 @@
     the headline and the panel this is drawn in; what is on the page, and what it
     writes, is here.
 
-    The namespace is the screen's rather than the folder's, and this folder has
-    no _Imports.razor, for the reason the note at the top of Settings.razor
-    gives.
+    The namespace is the project's root rather than the folder's, on the Sync
+    UI's precedent: a ...UI.Settings namespace would shadow the settings
+    screen's own component.
 *@
-@namespace Backlog.Desktop.UI.Shell
-@inherits SettingsPageBase
-@* SelectField draws the credential choice; written here because this folder
-   cannot have an _Imports of its own. *@
-@using Backlog.UI.Components.Selects
+@namespace Backlog.Modules.Repositories.UI
+@inherits GitHubSettingsPageBase
+@using global::Backlog.UI.Components.Selects
 @inject GitHubIntegration GitHub
 @inject IJSRuntime JS
 
@@ -272,7 +270,7 @@
 
         <TextField Bare="true"
                    LabelCssClass="setting__label"
-                   InputCssClass="@SettingsScreenContext.SettingInputClass(_accountMessage)"
+                   InputCssClass="@SettingsInput.ClassFor(_accountMessage)"
                    Label="GitHub login"
                    Id="account-login"
                    data-testid="add-account-login-input"
@@ -617,6 +615,6 @@
         .. GitHub.Repositories
             .Select(Screen.RepositoryBinding)
             .Where(binding => binding.IsUnsatisfied)
-            .Select(SettingsScreenContext.BindingProblem)
+            .Select(GitHubSettingsState.BindingProblem)
     ];
 }

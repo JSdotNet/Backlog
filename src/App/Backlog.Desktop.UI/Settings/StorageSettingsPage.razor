@@ -89,7 +89,7 @@
         <div class="storage-folder">
             <TextField Bare="true"
                        LabelCssClass="setting__label"
-                       InputCssClass="@($"{SettingsScreenContext.SettingInputClass(_error)} setting__input--mono")"
+                       InputCssClass="@($"{SettingsInput.ClassFor(_error)} setting__input--mono")"
                        Label="Folder"
                        Id="storage-path"
                        data-testid="storage-path-input"
@@ -195,7 +195,7 @@
             </p>
             <TextField Bare="true"
                        LabelCssClass="setting__label"
-                       InputCssClass="@($"{SettingsScreenContext.SettingInputClass(_devbookCacheError)} setting__input--mono")"
+                       InputCssClass="@($"{SettingsInput.ClassFor(_devbookCacheError)} setting__input--mono")"
                        Label="Snapshot folder"
                        Id="devbook-cache-directory"
                        data-testid="devbook-cache-directory-input"
@@ -281,7 +281,7 @@
 
         <TextField Bare="true"
                    LabelCssClass="setting__label"
-                   InputCssClass="@SettingsScreenContext.SettingInputClass(_storageRepositoryError)"
+                   InputCssClass="@SettingsInput.ClassFor(_storageRepositoryError)"
                    Label="Repository"
                    Id="storage-repository"
                    data-testid="storage-repository-input"
@@ -345,7 +345,7 @@
                events while a time is half typed. *@
             <TextField Bare="true"
                        LabelCssClass="setting__label"
-                       InputCssClass="@SettingsScreenContext.SettingInputClass(_backupScheduleError)"
+                       InputCssClass="@SettingsInput.ClassFor(_backupScheduleError)"
                        Label="At"
                        Id="storage-backup-time"
                        data-testid="storage-backup-time"

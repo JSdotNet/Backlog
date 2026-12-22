@@ -45,6 +45,7 @@
       "src\\Modules\\Work\\Backlog.Modules.Work\\Backlog.Modules.Work.csproj",
       "src\\Modules\\Repositories\\Backlog.Modules.Repositories.Contracts\\Backlog.Modules.Repositories.Contracts.csproj",
       "src\\Modules\\Repositories\\Backlog.Modules.Repositories\\Backlog.Modules.Repositories.csproj",
+      "src\\Modules\\Repositories\\Backlog.Modules.Repositories.UI\\Backlog.Modules.Repositories.UI.csproj",
       "src\\Modules\\Notifications\\Backlog.Modules.Notifications.Contracts\\Backlog.Modules.Notifications.Contracts.csproj",
       "src\\Modules\\Notifications\\Backlog.Modules.Notifications.UI\\Backlog.Modules.Notifications.UI.csproj",
       "src\\Modules\\Notifications\\Backlog.Modules.Notifications\\Backlog.Modules.Notifications.csproj",

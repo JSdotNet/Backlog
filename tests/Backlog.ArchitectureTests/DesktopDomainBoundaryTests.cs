@@ -104,16 +104,18 @@ public class DesktopDomainBoundaryTests
         new(ContextNamespaces.Append(new("Shell", ShellNamespace)), StringComparer.Ordinal);
 
     /// <summary>
-    /// The one context that names another in its source, with the relationship
-    /// that lets it: the Brain's screens render on the Devbook pane, so Brain.UI
+    /// The contexts that name another in their source, with the relationship
+    /// that lets each: the Brain's screens render on the Devbook pane, so Brain.UI
     /// implements the pane's mode extension point and edits its notes with the
     /// pane's editor, both from the pane's published surface. The reverse pair stays forbidden, and the Brain's own
     /// <c>_Imports.razor</c> still names no Devbook namespace — each file that
-    /// takes the edge says so itself.
+    /// takes the edge says so itself. Repositories' card offers Devbook's folder source
+    /// and source control the same way.
     /// </summary>
     private static readonly (string Context, string Named, string Relationship)[] AllowedNaming =
     [
         ("Brain", "Devbook", "Customer/Supplier: the Brain's screens render on the Devbook pane through its mode extension point (local ADR 0092 §8; .devbook/domain/context-map.md)"),
+        ("Repositories", "Devbook", "Customer/Supplier: the repository card's devbook part takes Devbook's folder source and source control (local ADR 0085 §5; .devbook/domain/repositories/dependencies.md)"),
     ];
 
     /// <summary>Every ordered pair of two different contexts.</summary>
