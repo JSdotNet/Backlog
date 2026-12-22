@@ -58,6 +58,7 @@ using Backlog.Modules.Inbox.Extensions;
 using Backlog.Modules.Insights.Extensions;
 using Backlog.Modules.Repositories.Extensions;
 using Backlog.Modules.Repositories.Sync;
+using Backlog.Modules.Repositories.UI;
 using Backlog.Modules.Inbox.Sync;
 using Backlog.Modules.Events.Sync;
 using Backlog.Modules.Insights.UI.Extensions;
@@ -568,6 +569,12 @@ public static partial class DesktopCompositionRegistration
         // The Inbox's page on the settings screen: the routing rules. The shell draws
         // it only because it is registered here, and holds no copy of its own.
         services.AddInboxSettings();
+        // Repositories' pages on the settings screen: the repositories and the GitHub
+        // accounts, and the tasks and inbox items that follow a repository through them,
+        // answered by the shell with Work's and the Inbox's handlers (local ADR 0085 §5).
+        // Transient, so the handlers come from the window that asks.
+        services.AddRepositoriesSettings();
+        services.AddTransient<IRepositoryFollowers>(sp => new ShellRepositoryFollowers(sp));
         // The Claude Code page: where this app receives Claude Code's telemetry and
         // the settings block that sends it there (local ADR 0093 §8).
         services.AddSessionsSettings();

@@ -14,12 +14,12 @@
     An environment keeps its name, type and launch link for life, so there is no
     edit; one that changed is removed and added again.
 *@
-@namespace Backlog.Desktop.UI.Shell
+@namespace Backlog.Modules.Repositories.UI
 @inherits ComponentBase
-@using Backlog.SharedKernel
-@using Backlog.Modules.Repositories.Contracts.Environments
-@using Backlog.Modules.Repositories.Contracts.Services
-@using Backlog.UI.Components.Selects
+@using global::Backlog.SharedKernel
+@using global::Backlog.Modules.Repositories.Contracts.Environments
+@using global::Backlog.Modules.Repositories.Contracts.Services
+@using global::Backlog.UI.Components.Selects
 @inject IServiceProvider Services
 @implements IDisposable
 

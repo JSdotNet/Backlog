@@ -1,3 +1,4 @@
+using Backlog.Modules.Repositories.UI;
 using Backlog.SharedKernel;
 using Backlog.UI.Components.Settings;
 
@@ -23,9 +24,11 @@ public static class SettingsPages
 
     public const string Storage = "storage";
 
-    public const string Accounts = "accounts";
+    /// <summary>The GitHub accounts page, Repositories' (<see cref="RepositoriesSettingsRegistration"/>).</summary>
+    public const string Accounts = RepositoriesSettingsRegistration.AccountsPageId;
 
-    public const string Repositories = "repositories";
+    /// <summary>The Repositories page, Repositories' own.</summary>
+    public const string Repositories = RepositoriesSettingsRegistration.RepositoriesPageId;
 
     /// <summary>This machine's own MCP server: whether it listens, where, its port
     /// and its token. Offered whatever any feature says - the server is always on
@@ -39,8 +42,9 @@ public static class SettingsPages
     public const string Events = "events";
 
     /// <summary>The app-wide pages, in the order each group lists them. The
-    /// <see cref="SettingsSection.Order"/> here is only the page's place among the
-    /// built-in pages of its group; built-in pages always precede registered ones.</summary>
+    /// <see cref="SettingsSection.Order"/> here is the page's place among the built-in
+    /// pages of its group, which precede registered ones, except in Workspace, where it
+    /// is merged with the registered pages' (<see cref="InMenuOrder"/>).</summary>
     public static IReadOnlyList<SettingsSection> BuiltIn { get; } =
     [
         new(Features, "Features", 0, typeof(FeaturesSettingsPage),
@@ -49,12 +53,6 @@ public static class SettingsPages
         new(Storage, "Storage & backup", 1, typeof(StorageSettingsPage),
             Group: SettingsGroup.Workspace,
             CardTitles: ["Where the backlog is stored", "Branch snapshot folder", "Backup", "Checkpoints", "Change history", "Brain"]),
-        new(Repositories, "Repositories", 2, typeof(RepositoriesSettingsPage),
-            Group: SettingsGroup.Workspace,
-            CardTitles: ["Repositories"]),
-        new(Accounts, "GitHub accounts", 3, typeof(GitHubAccountsSettingsPage),
-            Group: SettingsGroup.Workspace,
-            CardTitles: ["GitHub accounts", "Signed in with the GitHub CLI", "Add an account by login"]),
         new(McpServer, "MCP server", 4, typeof(McpServerSettingsPage),
             Group: SettingsGroup.Workspace,
             CardTitles: [McpServerSettingsPage.EndpointCardTitle, McpServerSettingsPage.AgentsCardTitle, McpServerSettingsPage.RemoteConnectorCardTitle, McpServerSettingsPage.ActivityCardTitle, McpServerSettingsPage.BackgroundCardTitle]),
@@ -91,6 +89,22 @@ public static class SettingsPages
     public static bool IsBuiltIn(string id) =>
         BuiltIn.Any(page => string.Equals(page.Id, id, StringComparison.OrdinalIgnoreCase));
 
+    /// <summary>The Workspace pages a module registers, by id, with the component that
+    /// owns the id: a section another module registers under one of them is left out.</summary>
+    /// <remarks>Rule: .devbook/design/settings-pages.md#addresses</remarks>
+    private static readonly IReadOnlyDictionary<string, Type> ReservedModulePages =
+        new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase)
+        {
+            [Repositories] = RepositoriesSettingsRegistration.RepositoriesPage.Component,
+            [Accounts] = RepositoriesSettingsRegistration.AccountsPage.Component,
+        };
+
+    /// <summary>Whether the menu may offer the registered <paramref name="section"/>: not
+    /// where it takes an app-wide page's id, nor a reserved id another page owns.</summary>
+    public static bool IsOfferable(SettingsSection section) =>
+        !IsBuiltIn(section.Id)
+        && (!ReservedModulePages.TryGetValue(section.Id, out var owner) || owner == section.Component);
+
     /// <summary>A page's address, relative to the app's base.</summary>
     public static string Href(string id) => "settings/" + id;
 
@@ -125,24 +139,33 @@ public static class SettingsPages
     /// <summary>
     /// Every page the menu lists, in menu order: by group, and within a group the
     /// app-wide pages first, in <paramref name="builtIn"/>'s order, then the
-    /// registered sections by their <see cref="SettingsSection.Order"/>. A
-    /// registered section that takes an app-wide page's id is left out.
+    /// registered sections by their <see cref="SettingsSection.Order"/>. Workspace
+    /// instead merges the two by <see cref="SettingsSection.Order"/>, the app-wide
+    /// page first on a tie. A registered section <see cref="IsOfferable"/> refuses
+    /// is left out.
     /// </summary>
+    /// <remarks>Rule: .devbook/design/settings-pages.md#menu-groups</remarks>
     public static IReadOnlyList<SettingsSection> InMenuOrder(
         IEnumerable<SettingsSection> builtIn,
         IEnumerable<SettingsSection> registered)
     {
         var builtInPages = builtIn.ToList();
         var registeredPages = registered
-            .Where(section => !IsBuiltIn(section.Id))
+            .Where(IsOfferable)
             .OrderBy(section => section.Order)
             .ThenBy(section => section.Id, StringComparer.Ordinal)
             .ToList();
 
         return
         [
-            .. Enum.GetValues<SettingsGroup>().SelectMany(group =>
-                builtInPages.Where(page => page.Group == group)
+            .. Enum.GetValues<SettingsGroup>().SelectMany(group => group == SettingsGroup.Workspace
+                ? builtInPages.Where(page => page.Group == group).Select((page, index) => (Page: page, Registered: false, Index: index))
+                    .Concat(registeredPages.Where(page => page.Group == group).Select((page, index) => (Page: page, Registered: true, Index: index)))
+                    .OrderBy(entry => entry.Page.Order)
+                    .ThenBy(entry => entry.Registered)
+                    .ThenBy(entry => entry.Index)
+                    .Select(entry => entry.Page)
+                : builtInPages.Where(page => page.Group == group)
                     .Concat(registeredPages.Where(page => page.Group == group)))
         ];
     }

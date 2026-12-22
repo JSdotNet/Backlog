@@ -9,6 +9,8 @@ using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Repositories.UI;
+using Backlog.Modules.Repositories.Contracts.Services;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -829,6 +831,10 @@ public sealed class SettingsAccountsTests
         context.Services.AddSingleton<ILocalGitRepositoryService, LocalGitRepositoryService>();
         context.Services.AddSingleton<IDevbookFolderSource>(new DevbookFolderSource(githubSettings, store));
         context.Services.AddSingleton(new DevbookSourceSelection(githubSettings, new StubBranchCatalog()));
+
+        context.Services.AddRepositoriesSettings();
+
+        context.Services.AddTransient<IRepositoryFollowers>(sp => new ShellRepositoryFollowers(sp));
 
         return new SettingsRenderContext(temp, context, context.Render<Settings>(), githubSettings);
     }

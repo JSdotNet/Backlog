@@ -63,8 +63,8 @@ public sealed class SettingsBackupTests
 
         var page = settings.Component.Find("section[aria-label='Storage settings']");
 
-        Assert.Null(page.QuerySelector("[data-testid='github-settings']"));
-        Assert.Null(page.QuerySelector("[data-testid='github-accounts-settings']"));
+        Assert.Null(page.QuerySelector("[data-testid='repositories-card']"));
+        Assert.Null(page.QuerySelector("[data-testid='github-accounts-card']"));
         Assert.DoesNotContain("Signed in with the GitHub CLI", page.TextContent, StringComparison.Ordinal);
     }
 

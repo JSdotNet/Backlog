@@ -10,6 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.Devbook.FileSystem;
 using Backlog.Modules.Inbox.FileSystem;
+using Backlog.Modules.Repositories.UI;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -229,6 +230,7 @@ public sealed class SettingsInboxRoutingRulesTests
         context.Services.AddSingleton(new DevbookSourceSelection(githubSettings, new StubBranchCatalog()));
         context.Services.AddSingleton<IInboxRoutingRules>(rules);
         if (registerSection) context.Services.AddInboxSettings();
+        context.Services.AddRepositoriesSettings();
 
         return new SettingsRenderContext(temp, context, context.Render<Settings>(), rules);
     }

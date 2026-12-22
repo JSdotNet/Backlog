@@ -11,6 +11,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.Devbook.FileSystem;
 using Backlog.Modules.Inbox.FileSystem;
+using Backlog.Modules.Repositories.UI;
+using Backlog.Modules.Repositories.Contracts.Services;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -446,12 +448,48 @@ public sealed class SettingsSectionRenderingTests
         Assert.Equal("Say what this page is for in one sentence.", Headline(settings.Component));
     }
 
+    /// <summary>Workspace merges the shell's pages and the module pages by their order, the
+    /// shell's page first on a tie (.devbook/design/settings-pages.md#menu-groups).</summary>
+    [Fact]
+    public void Workspace_merges_the_shells_pages_and_the_module_pages_by_order_the_shells_first_on_a_tie()
+    {
+        var pages = SettingsPages.InMenuOrder(
+            SettingsPages.BuiltIn,
+            [
+                new SettingsSection("first", "First", 0, typeof(SoonerSection), Group: SettingsGroup.Workspace),
+                new SettingsSection("between", "Between", 3, typeof(SoonerSection), Group: SettingsGroup.Workspace),
+            ]);
+
+        Assert.Equal(
+            ["Features", "First", "Storage & backup", "Between", "MCP server"],
+            pages.Where(page => page.Group == SettingsGroup.Workspace).Select(page => page.Title));
+    }
+
+    /// <summary>The repositories and accounts addresses are Repositories' own: another
+    /// module's page that takes one is left out, as one that takes an app-wide page's is.</summary>
+    [Fact]
+    public void A_module_page_taking_a_reserved_id_is_left_out_and_the_owners_page_is_kept()
+    {
+        var impostor = new SettingsSection(SettingsPages.Accounts, "Impostor", 3, typeof(SoonerSection), Group: SettingsGroup.Workspace);
+
+        var pages = SettingsPages.InMenuOrder(
+            SettingsPages.BuiltIn,
+            [impostor, RepositoriesSettingsRegistration.AccountsPage, RepositoriesSettingsRegistration.RepositoriesPage]);
+
+        Assert.False(SettingsPages.IsOfferable(impostor));
+        Assert.True(SettingsPages.IsOfferable(RepositoriesSettingsRegistration.AccountsPage));
+        Assert.Equal(
+            ["Features", "Storage & backup", "Repositories", "GitHub accounts", "MCP server"],
+            pages.Where(page => page.Group == SettingsGroup.Workspace).Select(page => page.Title));
+    }
+
     [Fact]
     public void The_product_menu_lists_every_page_in_its_group_and_order()
     {
         var services = new ServiceCollection();
         services.AddTaskConnectorSettings();
         services.AddInboxSettings();
+        services.AddRepositoriesSettings();
         Backlog.Modules.Sessions.UI.Extensions.SessionsSettingsRegistration.AddSessionsSettings(services);
         Backlog.Modules.Sync.UI.SyncSettingsRegistration.AddSyncSettings(services);
         Backlog.Modules.Insights.UI.Extensions.InsightsSettingsRegistration.AddInsightsSettings(services);
@@ -628,6 +666,9 @@ public sealed class SettingsSectionRenderingTests
         context.Services.AddSingleton<ILocalGitRepositoryService, LocalGitRepositoryService>();
         context.Services.AddSingleton<IDevbookFolderSource>(new DevbookFolderSource(githubSettings, store));
         context.Services.AddSingleton(new DevbookSourceSelection(githubSettings, new StubBranchCatalog()));
+        // Repositories' two Workspace pages, as every desktop host composes them.
+        context.Services.AddRepositoriesSettings();
+        context.Services.AddTransient<IRepositoryFollowers>(sp => new ShellRepositoryFollowers(sp));
         foreach (var section in sections) context.Services.AddSingleton(section);
         services?.Invoke(context.Services);
 

@@ -340,7 +340,7 @@
                Listed here so the whole picture is on one card; edited on the
                account's own card, because the endpoint is a fact about the
                account rather than about usage reporting. *@
-            @foreach (var account in Screen.ConfiguredAccounts)
+            @foreach (var account in Screen.GitHub.ConfiguredAccounts)
             {
                 <p class="setting__status" data-testid="github-usage-account-endpoint" role="status">
                     <span>
@@ -557,7 +557,7 @@
     private IReadOnlyList<SetupStep> GitHubUsageSetupSteps =>
     [
         new("Sign in with the GitHub CLI, or add an account on the Accounts tab",
-            Screen.Connection?.IsConnected == true || Screen.ConfiguredAccounts.Count > 0,
+            Screen.GitHub.Connection?.IsConnected == true || Screen.GitHub.ConfiguredAccounts.Count > 0,
             "Copilot metrics are organization-scoped and owner-only, so the identity has to be an owner of the organization."),
         new("Name the organization API endpoint for a GitHub Enterprise Server",
             !string.Equals(GitHub.Settings.Current.ApiEndpoint, GitHubSettings.DefaultApiEndpoint, StringComparison.OrdinalIgnoreCase),
@@ -577,10 +577,10 @@
         try
         {
             var connection = await GitHub.DescribeConnectionAsync();
-            Screen.ReportConnection(connection);
+            Screen.GitHub.ReportConnection(connection);
             lines.Add(new GitHubUsageCheckLine("This machine", connection.IsConnected, connection.Summary));
 
-            foreach (var account in Screen.ConfiguredAccounts)
+            foreach (var account in Screen.GitHub.ConfiguredAccounts)
             {
                 var check = await GitHub.CheckAccountAsync(account);
                 lines.Add(new GitHubUsageCheckLine(account.Login, check.Passed, check.Summary));
@@ -698,9 +698,9 @@
 
                 // Usage is read as every configured account, or as this machine's
                 // own sign-in when there is none.
-                var identities = Screen.ConfiguredAccounts.Count > 0
-                    ? Screen.ConfiguredAccounts.Count
-                    : Screen.Connection?.IsConnected == true ? 1 : 0;
+                var identities = Screen.GitHub.ConfiguredAccounts.Count > 0
+                    ? Screen.GitHub.ConfiguredAccounts.Count
+                    : Screen.GitHub.Connection?.IsConnected == true ? 1 : 0;
                 providers.Add(new AiProviderState(
                     AiProvider.GitHub,
                     identities > 0,

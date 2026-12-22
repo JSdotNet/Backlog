@@ -75,6 +75,10 @@
     <!-- Sync has no pane, only the Devices page on the settings screen, which the
          settings screen draws as the section AddSyncSettings() registers. -->
     <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.UI\Backlog.Modules.Sync.UI.csproj" />
+    <!-- Repositories' Repositories and GitHub accounts pages, which the settings screen draws
+         as the sections AddRepositoriesSettings() registers, and the GitHubSettingsState the
+         screen holds for them and for its AI page. -->
+    <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories.UI\Backlog.Modules.Repositories.UI.csproj" />
     <!-- Four published surfaces, for the feature catalog and nothing else. The
          catalog gathers keys that belong to the contexts they are features of,
          so the shell that renders the list of switches names them where they are
@@ -114,12 +118,12 @@
     <!-- Repositories' published surface (local ADR 0102): the status
          every pull request reader draws, its one verdict, its stacks and merge
          offer, and the pull-requests feature key. The pull requests pane is that
-         context's screen, kept in the shell until the module has a UI project. -->
+         context's screen, kept in the shell because it reads Sessions and Work.UI
+         (local ADR 0085 §5). -->
     <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories.Contracts\Backlog.Modules.Repositories.Contracts.csproj" />
     <!-- Settings and the home page speak to these adapters directly: the
-         Claude usage report, and
-         the GitHub repository/devbook-folder settings plus the local clone
-         status the settings screen shows. -->
+         Claude usage report, and the GitHub connection, accounts and registry the
+         settings screen, its AI page and its badges read. -->
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Claude\Backlog.Infrastructure.Claude.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
     <!-- The settings screen edits the workspace settings file itself: which

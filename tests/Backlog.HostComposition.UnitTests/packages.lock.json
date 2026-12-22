@@ -773,6 +773,7 @@
           "Backlog.Modules.Notifications.UI": "[1.0.0, )",
           "Backlog.Modules.Repositories": "[1.0.0, )",
           "Backlog.Modules.Repositories.Contracts": "[1.0.0, )",
+          "Backlog.Modules.Repositories.UI": "[1.0.0, )",
           "Backlog.Modules.Sessions": "[1.0.0, )",
           "Backlog.Modules.Sessions.Contracts": "[1.0.0, )",
           "Backlog.Modules.Sessions.UI": "[1.0.0, )",
@@ -1260,6 +1261,20 @@
           "Backlog.SharedKernel": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )"
+        }
+      },
+      "backlog.modules.repositories.ui": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Infrastructure.GitHub": "[1.0.0, )",
+          "Backlog.Modules.Devbook.Contracts": "[1.0.0, )",
+          "Backlog.Modules.Devbook.UI": "[1.0.0, )",
+          "Backlog.Modules.Repositories.Contracts": "[1.0.0, )",
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "Backlog.UI.Components": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
+          "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
         }
       },
       "backlog.modules.sessions": {
