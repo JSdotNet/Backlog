@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Adapters.FileSystem;
 using Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios;
 using Backlog.SharedKernel.Devbook;
 
@@ -130,23 +131,7 @@ public sealed class DevbookQualityStore : IDisposable
                 : string.Create(CultureInfo.InvariantCulture, $"{trace.EvidenceRef}|{trace.Commit}|{trace.RanAt:O}|{trace.TestingLevel}|{trace.Rows.Count}|{trace.Manifest?.Items.Count}"))
             .Append('\n');
 
-        foreach (var path in DevbookQualityReading.Sources(view))
-        {
-            stamp.Append(path).Append('|');
-            try
-            {
-                var file = new FileInfo(path);
-                stamp.Append(file.Exists ? string.Create(CultureInfo.InvariantCulture, $"{file.Length}|{file.LastWriteTimeUtc.Ticks}") : "-");
-            }
-            catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or ArgumentException)
-            {
-                // Unstampable is unlike any stamp, so the reading is read again next time.
-                stamp.Append(Guid.NewGuid());
-            }
-
-            stamp.Append('\n');
-        }
-
+        stamp.Append(DevbookFileStamp.Of(DevbookQualityReading.Sources(view)));
         return stamp.ToString();
     }
 
