@@ -16,8 +16,8 @@ namespace Backlog.Modules.Notifications.Mcp;
 /// </summary>
 internal static class ChangeTools
 {
-    internal const string ListChangeSets = "list_change_sets";
-    internal const string ProposeRestore = "propose_restore";
+    internal const string ListChangeSets = global::Backlog.Modules.Notifications.ListChangeSets.Tool.Name;
+    internal const string ProposeRestore = global::Backlog.Modules.Notifications.ProposeRestore.Tool.Name;
 
     /// <summary>The most change sets one <c>list_change_sets</c> answers.</summary>
     internal const int MaxLimit = 200;

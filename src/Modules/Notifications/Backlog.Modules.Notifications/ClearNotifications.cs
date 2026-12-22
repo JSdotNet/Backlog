@@ -145,7 +145,7 @@ public static class ClearNotifications
     [McpServerToolType]
     public sealed class Tool(ICommandHandler<Command, ClearNotificationsPayload> handler)
     {
-        public const string Name = ClearTools.ClearNotifications;
+        public const string Name = "clear_notifications";
 
         [McpServerTool(Name = Name, Title = "Clear older notifications", ReadOnly = false, Idempotent = true, Destructive = true, OpenWorld = false)]
         [Description(

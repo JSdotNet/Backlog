@@ -20,10 +20,10 @@ namespace Backlog.Modules.Notifications.Mcp;
 /// <see cref="AskPerson"/>, <see cref="GetAgentAnswer"/> and <see cref="CloseForAgent"/>.</remarks>
 internal static class NotificationTools
 {
-    internal const string Notify = "notify";
-    internal const string Ask = "ask";
-    internal const string GetAnswer = "get_answer";
-    internal const string Close = "close";
+    internal const string Notify = global::Backlog.Modules.Notifications.NotifyPerson.Tool.Name;
+    internal const string Ask = global::Backlog.Modules.Notifications.AskPerson.Tool.Name;
+    internal const string GetAnswer = global::Backlog.Modules.Notifications.GetAgentAnswer.Tool.Name;
+    internal const string Close = global::Backlog.Modules.Notifications.CloseForAgent.Tool.Name;
 
     /// <summary>The source context every notification published here names.</summary>
     internal const string SourceContext = "mcp";

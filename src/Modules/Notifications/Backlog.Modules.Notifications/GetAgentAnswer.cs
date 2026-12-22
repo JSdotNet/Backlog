@@ -48,7 +48,7 @@ public static class GetAgentAnswer
     [McpServerToolType]
     public sealed class Tool(ICommandHandler<Command, NotificationAnswerPayload> handler)
     {
-        public const string Name = NotificationTools.GetAnswer;
+        public const string Name = "get_answer";
 
         [McpServerTool(Name = Name, Title = "Read the answer to a question", ReadOnly = false, Idempotent = true, Destructive = false, OpenWorld = false)]
         [Description(

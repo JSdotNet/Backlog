@@ -47,7 +47,7 @@ public static class ListChangeSets
     [McpServerToolType]
     public sealed class Tool(IQueryHandler<Query, ChangeSetListPayload> handler)
     {
-        public const string Name = ChangeTools.ListChangeSets;
+        public const string Name = "list_change_sets";
 
         [McpServerTool(Name = Name, Title = "List the change sets", ReadOnly = true, Idempotent = true, OpenWorld = false)]
         [Description(

@@ -12,7 +12,7 @@ namespace Backlog.Modules.Notifications.Mcp;
 /// <remarks>The constants <see cref="Backlog.Modules.Notifications.ClearNotifications"/> answers with.</remarks>
 public static class ClearTools
 {
-    internal const string ClearNotifications = "clear_notifications";
+    internal const string ClearNotifications = global::Backlog.Modules.Notifications.ClearNotifications.Tool.Name;
 
     /// <summary>The cutoff a call that names none takes: the week a settled notification stays in
     /// the centre (<see cref="NotificationView.SettledWindow"/>).</summary>

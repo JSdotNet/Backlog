@@ -48,7 +48,7 @@ public static class CloseForAgent
     [McpServerToolType]
     public sealed class Tool(ICommandHandler<Command, NotificationAnswerPayload> handler)
     {
-        public const string Name = NotificationTools.Close;
+        public const string Name = "close";
 
         [McpServerTool(Name = Name, Title = "Withdraw a notification", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
         [Description(

@@ -78,7 +78,7 @@ public static class ProposeRestore
     [McpServerToolType]
     public sealed class Tool(ICommandHandler<Command, NotificationPublishedPayload> handler)
     {
-        public const string Name = ChangeTools.ProposeRestore;
+        public const string Name = "propose_restore";
 
         [McpServerTool(Name = Name, Title = "Propose restoring a change set", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
         [Description(

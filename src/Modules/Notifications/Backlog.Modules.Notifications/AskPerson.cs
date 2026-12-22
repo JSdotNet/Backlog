@@ -84,7 +84,7 @@ public static class AskPerson
     [McpServerToolType]
     public sealed class Tool(ICommandHandler<Command, NotificationPublishedPayload> handler)
     {
-        public const string Name = NotificationTools.Ask;
+        public const string Name = "ask";
 
         [McpServerTool(Name = Name, Title = "Ask the person a question", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
         [Description(

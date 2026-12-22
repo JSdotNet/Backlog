@@ -15,8 +15,8 @@ namespace Backlog.Modules.Notifications.Mcp;
 /// Not the <c>notify:ask</c> tools: no delegated, tokenless or shared-token caller holds the scope.</summary>
 internal static class NeedsYouTools
 {
-    internal const string ListNeedsYou = "list_needs_you";
-    internal const string AnswerQuestion = "answer_question";
+    internal const string ListNeedsYou = global::Backlog.Modules.Notifications.ListNeedsYou.Tool.Name;
+    internal const string AnswerQuestion = global::Backlog.Modules.Notifications.AnswerQuestion.Tool.Name;
 
     /// <summary>Whether <paramref name="caller"/> is a project manager's grant: one bound to a
     /// repository (local ADR 0094 §16).</summary>

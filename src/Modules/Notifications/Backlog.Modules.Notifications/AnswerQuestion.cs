@@ -73,7 +73,7 @@ public static class AnswerQuestion
     [McpServerToolType]
     public sealed class Tool(ICommandHandler<Command, NeedsYouAnswerPayload> handler)
     {
-        public const string Name = NeedsYouTools.AnswerQuestion;
+        public const string Name = "answer_question";
 
         [McpServerTool(Name = Name, Title = "Answer a question waiting on the person", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
         [Description(

@@ -57,7 +57,7 @@ public static class NotifyPerson
     [McpServerToolType]
     public sealed class Tool(ICommandHandler<Command, NotificationPublishedPayload> handler)
     {
-        public const string Name = NotificationTools.Notify;
+        public const string Name = "notify";
 
         [McpServerTool(Name = Name, Title = "Tell the person something", ReadOnly = false, Idempotent = false, Destructive = false, OpenWorld = false)]
         [Description(

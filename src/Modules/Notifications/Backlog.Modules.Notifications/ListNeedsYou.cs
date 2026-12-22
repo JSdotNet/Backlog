@@ -110,7 +110,7 @@ public static class ListNeedsYou
     [McpServerToolType]
     public sealed class Tool(IQueryHandler<Query, NeedsYouListPayload> handler)
     {
-        public const string Name = NeedsYouTools.ListNeedsYou;
+        public const string Name = "list_needs_you";
 
         [McpServerTool(Name = Name, Title = "List the questions waiting on the person", ReadOnly = true, Idempotent = true, OpenWorld = false)]
         [Description(
