@@ -1,7 +1,7 @@
 # ADR 0094: Agent sessions: requests, dispatch, questions, loops and limits
 
 ```meta
-date: 2026-12-20
+date: 2026-12-21
 related: [".devbook/arc42/01-introduction-and-goals.md", ".devbook/arc42/02-constraints.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/10-quality-requirements.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/design/interaction-guidelines.md#drag-and-drop-reordering", ".devbook/domain/notifications/context.md", ".devbook/domain/notifications/features.md#asking-from-the-contexts", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/sessions/context.md#sessions-area", ".devbook/domain/sessions/domain.invariants.md#question-relay", ".devbook/domain/sessions/domain.md#loop-register", ".devbook/domain/sessions/domain.md#presence", ".devbook/domain/sessions/domain.md#question-relay", ".devbook/domain/sessions/domain.md#schedule-register", ".devbook/domain/sessions/domain.md#session-request", ".devbook/domain/sessions/domain.md#session-request-queue", ".devbook/domain/sessions/domain.md#waiting-question", ".devbook/domain/sessions/domain.md#weekly-usage", ".devbook/domain/sessions/domain.session-log.md#session-state", ".devbook/domain/sessions/domain.session-log.md#session-title-reading", ".devbook/domain/sessions/features.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/features.md#loop-sessions", ".devbook/domain/sessions/features.md#schedules-and-their-runs", ".devbook/domain/sessions/features.md#start-a-session-from-an-entry", ".devbook/domain/sessions/requirements.md#answer-a-sessions-question-from-elsewhere", ".devbook/domain/sessions/requirements.md#loop-sessions", ".devbook/domain/sessions/requirements.md#schedules-and-their-runs", ".devbook/domain/work/features.task.md#copy-as-a-runnable-paste", ".devbook/domain/work/features.task.md#filing-a-follow-up-after-an-entry"]
 c4: [backlog.desktop.sessions, backlog.desktop.factory]
 c4-touches: [backlog.desktop.mcp, backlog.desktop.notifications, backlog.desktop.repositories, backlog.desktop.sync, backlog.desktop.shell, backlog.cloud.syncService]
@@ -202,7 +202,8 @@ session only through five operations:
 | Deliver | Sends one message, and starts a turn in an idle session |
 
 Each host is an **adapter** behind the port. Host skills ship in a plugin per host,
-`backlog-desktop` and `backlog-herdr`, beside the shared `backlog-tools`. A person starts the
+`backlog-desktop` and `backlog-herdr`, beside the shared `backlog-tools`; in herdr the mods and the
+launcher are the `herdr-ide` plugin's, and the skills stay in `backlog-herdr`. A person starts the
 dispatcher by hand in a long-running session, one per machine, and it holds nothing a restart would
 lose.
 
@@ -614,9 +615,9 @@ that is set:
 | A plan entry | The plan repository's account; the plan session's own; the entry sessions'; Default |
 | New session | The account picked on its chip; else as a dispatched session |
 
-The launcher takes the account as an argument, keeps it in the resume command, and refuses a folder
-that does not exist. Setting a folder up is the person's: the login, the plugins, the `backlog` server
-and the telemetry settings (ADR 0093 §8), so its spend counts against §18.
+The launcher, in `herdr-ide`, takes the account as an argument, keeps it in the resume command, and
+refuses a folder that does not exist. Setting a folder up is the person's: the login, the plugins,
+the `backlog` server and the telemetry settings (ADR 0093 §8), so its spend counts against §18.
 
 ### 22. The repository commits its factory configuration, and Backlog keeps the autonomy record
 
@@ -887,6 +888,7 @@ The factory:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | §4 and §21 name `herdr-ide` for the herdr mods and the launcher; the skills stay in `backlog-herdr`. No decision changes (carried from ADR 0080 as amended on `main`, `739bd4d8c`). | The herdr plugin was split into the IDE and Backlog's skills. |
 | 2026-12-21 | Carried from ADRs 0038, 0080 and 0081 as amended on `main` (`9b1fe650e`) after this record merged them. §6: behind is read from GitHub's compare, and a session watches a pull request only in its own repository. §15: a usage-limit stop resumes under its recorded account, and no plan's child is resumed; `execute-plan` labels its children with their worktree. §16: the project manager releases `execute-plan`'s children from their own records. §17: a held Personal Validation's notification is sent once if the hold ends undecided; a request naming the Claude Desktop session id matches; a herdr run's target is its `gh-merge-base`. §22: that target is read again at approval when unknown. §28: an operation on a run Backlog holds is relayed whatever the heartbeat. | GitHub reported behind pull requests as `BLOCKED`; herdr's worktrees have no upstream; a run whose project manager went quiet answered unavailable mid-run. Plan `orchestrator-pm-roles`'s fourth final check, merged into plan `backlog-solution-refactor` entry 18. |
 | 2026-12-20 | One record for agent sessions, merging ADRs 0038, 0041, 0051, 0080 and 0081. | Plan `backlog-solution-refactor`. |
 | 2026-12-20 | §17: a pull request whose Personal Validation a project manager approved leaves draft, and this repository's auto-merge workflow may merge it into `main` without the person; every other merge stays the person's, and no agent merges. §26: a gate in `.devbook/config.json` stays the engine's. §27: the auto-merge workflow is not the merge queue. §28 names a host without the plugin. Status: this repository binds the sequencer and commits `.devbook/factory.json`. Carried from ADRs 0080 and 0081 as amended on `main`. | The person chose auto-merge for what a project manager approved, in their words "Start with auto-merge". Plan `orchestrator-pm-roles`, item `bind-backlog-sequencer`. |
