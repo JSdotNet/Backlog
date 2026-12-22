@@ -36,8 +36,7 @@
           "next": {
             "built": "review",
             "revise-scope": "scope"
-          },
-          "agent": "architecture:architect"
+          }
         },
         "review": {
           "phase": "phase-review",
