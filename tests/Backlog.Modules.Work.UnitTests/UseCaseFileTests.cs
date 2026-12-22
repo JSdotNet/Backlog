@@ -587,11 +587,6 @@ public sealed class UseCaseFileTests
         [typeof(Backlog.Modules.Sessions.ListDigest.Handler)] = SessionsReadsItsPorts,
     };
 
-    /// <summary>
-    /// The Brain's query handler, which reads the review dates over the Brain's database and the
-    /// finished plans' project notes rather than an <c>I…Reads</c> port (local ADR 0085 §13). The Brain
-    /// keeps no aggregate: its notes are files, and the review dates are a read of Devbook's index.
-    /// </summary>
     /// <summary>As <see cref="TasksSharedAnswers"/>, for the Devbook: a pane write answers the record its
     /// store answers, which the panes and the replication already read, and a tool the payload
     /// tools/list publishes.</summary>
@@ -632,6 +627,11 @@ public sealed class UseCaseFileTests
         [typeof(Backlog.Modules.Devbook.ListSyncDirections.Handler)] = DevbookReadsItsFilesAndStores,
     };
 
+    /// <summary>
+    /// The Brain's query handler, which reads the review dates over the Brain's database and the
+    /// finished plans' project notes rather than an <c>I…Reads</c> port (local ADR 0085 §13). The Brain
+    /// keeps no aggregate: its notes are files, and the review dates are a read of Devbook's index.
+    /// </summary>
     private static readonly IReadOnlyDictionary<Type, string> BrainQueriesWithoutAReadPort = new Dictionary<Type, string>
     {
         [typeof(Backlog.Modules.Brain.ListBrainReviews.Handler)] =

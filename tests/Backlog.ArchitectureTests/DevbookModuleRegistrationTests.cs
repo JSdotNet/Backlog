@@ -237,6 +237,7 @@ public sealed partial class DevbookModuleRegistrationTests
             .SelectMany(file => file.Text.Split('\n')
                 .Select((line, index) => (line, index))
                 .Where(row => StoreWrite().IsMatch(row.line) && !row.line.Contains(".Add(new ", StringComparison.Ordinal))
+                .Where(_ => !ScreenWritesNotYetUseCases.Contains(Path.GetFileName(file.RelativePath)))
                 .Select(row => $"{file.RelativePath}:{row.index + 1}: {row.line.Trim()}"))
             .ToList();
 
@@ -246,8 +247,23 @@ public sealed partial class DevbookModuleRegistrationTests
             + string.Join('\n', offenders));
     }
 
+    /// <summary>
+    /// The files that still write a Devbook store outside a use case, each with its written reason
+    /// in local ADR 0085's wave3-devbook history row: the import worker seeds the stores from a
+    /// repository's committed notes in the background, no person's write behind it.
+    /// </summary>
+    private static readonly HashSet<string> ScreenWritesNotYetUseCases = new(StringComparer.Ordinal)
+    {
+        "DevbookImportWorker.cs",
+    };
+
     [Theory]
     [InlineData("        _annotations.Add(alias, path, 0, author);", true)]
+    [InlineData("        Annotations?.Add(alias, path, 0, author);", true)]
+    [InlineData("        _remarkStore.Delete(id);", true)]
+    [InlineData("        store.SetResolved(id, true);", true)]
+    [InlineData("        _remarks.ImportIfAbsent(remarks);", true)]
+    [InlineData("        _subjects.ImportIfAbsent(states);", true)]
     [InlineData("        _subjects.SetState(alias, subject, state, by);", true)]
     [InlineData("        _directions.Set(alias, address, direction, by);", true)]
     [InlineData("        DevbookResolvedRemarks.Remove(_annotations, held);", true)]
@@ -272,7 +288,7 @@ public sealed partial class DevbookModuleRegistrationTests
         }
     }
 
-    [GeneratedRegex(@"\b_?(?:annotations|subjects|directions|Annotations|Subjects|Directions)\.(?:Add|Edit|SetResolved|Delete|SetState|Approve|Accept|Set)\(|DevbookResolvedRemarks\.Remove\(|DevbookRemarkReplies\.Append\(|DevbookProposalDecision\.(?:Approve|Accept)\(")]
+    [GeneratedRegex(@"\b\w*(?:[Aa]nnotations|[Ss]ubjects|[Dd]irections|[Rr]emarks|[Ss]tore)\??\.(?:Add|Edit|SetResolved|Delete|SetState|Approve|Accept|Set|ImportIfAbsent|MarkImported)\(|DevbookResolvedRemarks\.Remove\(|DevbookRemarkReplies\.Append\(|DevbookProposalDecision\.(?:Approve|Accept)\(")]
     private static partial Regex StoreWrite();
 
     [GeneratedRegex(@"public\s+static\s+IServiceCollection\s+AddDevbookModule\s*\(\s*this\s+IServiceCollection\s+services\s*,[^)]*\)")]

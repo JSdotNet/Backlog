@@ -10,28 +10,37 @@ namespace Backlog.Desktop.UI.Devbook;
 /// The use cases a Devbook pane sends (local ADR 0085 §6): each handler as the host composed it,
 /// wrapped in its pipeline — or, where the host composed none (the storybook, a unit test that
 /// renders a panel with the handful of services it asks for), the module's handler over the store
-/// the panel already fell back on, so a pane never writes a store directly.
+/// the panel already fell back on, so a pane never writes a store directly. The host's handler is
+/// taken only where the store the pane reads is the one the host composed, so a write always lands
+/// in the store the pane reads back.
 /// </summary>
 public sealed class DevbookWrites
 {
     private DevbookWrites(IServiceProvider services, IDevbookAnnotationStore annotations, IDevbookSubjectStateStore? subjects, IDevbookSyncDirectionStore? directions)
     {
-        AddRemark = services.GetService<ICommandHandler<AddRemark.Command, DevbookAnnotation>>() ?? new AddRemarkHandler(annotations);
-        EditRemark = services.GetService<ICommandHandler<EditRemark.Command>>() ?? new EditRemarkHandler(annotations);
-        SetRemarkResolved = services.GetService<ICommandHandler<SetRemarkResolved.Command>>() ?? new SetRemarkResolvedHandler(annotations);
-        DeleteRemark = services.GetService<ICommandHandler<DeleteRemark.Command>>() ?? new DeleteRemarkHandler(annotations);
-        ReplyToRemark = services.GetService<ICommandHandler<ReplyToRemark.Command, DevbookAnnotation?>>() ?? new ReplyToRemarkHandler(annotations);
-        RemoveResolvedRemarks = services.GetService<ICommandHandler<RemoveResolvedRemarks.Command, IReadOnlyList<Guid>>>() ?? new RemoveResolvedRemarksHandler(annotations);
+        var remarksComposed = ReferenceEquals(services.GetService<IDevbookAnnotationStore>(), annotations);
+        var subjectsComposed = subjects is not null && ReferenceEquals(services.GetService<IDevbookSubjectStateStore>(), subjects);
+
+        AddRemark = Composed<ICommandHandler<AddRemark.Command, DevbookAnnotation>>(services, remarksComposed) ?? new AddRemarkHandler(annotations);
+        EditRemark = Composed<ICommandHandler<EditRemark.Command>>(services, remarksComposed) ?? new EditRemarkHandler(annotations);
+        SetRemarkResolved = Composed<ICommandHandler<SetRemarkResolved.Command>>(services, remarksComposed) ?? new SetRemarkResolvedHandler(annotations);
+        DeleteRemark = Composed<ICommandHandler<DeleteRemark.Command>>(services, remarksComposed) ?? new DeleteRemarkHandler(annotations);
+        ReplyToRemark = Composed<ICommandHandler<ReplyToRemark.Command, DevbookAnnotation?>>(services, remarksComposed) ?? new ReplyToRemarkHandler(annotations);
+        RemoveResolvedRemarks = Composed<ICommandHandler<RemoveResolvedRemarks.Command, IReadOnlyList<Guid>>>(services, remarksComposed) ?? new RemoveResolvedRemarksHandler(annotations);
 
         if (subjects is not null)
         {
-            SetSubjectState = services.GetService<ICommandHandler<SetSubjectState.Command, DevbookSubjectOutcome>>() ?? new SetSubjectStateHandler(subjects);
-            ApproveSubject = services.GetService<ICommandHandler<ApproveSubject.Command, DevbookSubjectOutcome>>() ?? new ApproveSubjectHandler(subjects, annotations);
-            AcceptSubject = services.GetService<ICommandHandler<AcceptSubject.Command, DevbookSubjectOutcome>>() ?? new AcceptSubjectHandler(subjects, annotations);
+            SetSubjectState = Composed<ICommandHandler<SetSubjectState.Command, DevbookSubjectOutcome>>(services, subjectsComposed) ?? new SetSubjectStateHandler(subjects);
+            ApproveSubject = Composed<ICommandHandler<ApproveSubject.Command, DevbookSubjectOutcome>>(services, subjectsComposed && remarksComposed) ?? new ApproveSubjectHandler(subjects, annotations);
+            AcceptSubject = Composed<ICommandHandler<AcceptSubject.Command, DevbookSubjectOutcome>>(services, subjectsComposed && remarksComposed) ?? new AcceptSubjectHandler(subjects, annotations);
         }
 
         if (directions is not null) SetSyncDirection = SyncDirection(services, directions);
     }
+
+    private static T? Composed<T>(IServiceProvider services, bool storeComposed)
+        where T : class =>
+        storeComposed ? services.GetService<T>() : null;
 
     /// <summary>The sync-direction write alone, for a pane that keeps no remarks.</summary>
     /// <param name="services">The host's services, asked for the handler.</param>
@@ -41,7 +50,7 @@ public sealed class DevbookWrites
         ArgumentNullException.ThrowIfNull(services);
         ArgumentNullException.ThrowIfNull(directions);
 
-        return services.GetService<ICommandHandler<SetSyncDirection.Command, DevbookSyncStatement?>>() ?? new SetSyncDirectionHandler(directions);
+        return Composed<ICommandHandler<SetSyncDirection.Command, DevbookSyncStatement?>>(services, ReferenceEquals(services.GetService<IDevbookSyncDirectionStore>(), directions)) ?? new SetSyncDirectionHandler(directions);
     }
 
     /// <summary>The pane's writes, over the stores it reads.</summary>
