@@ -14,7 +14,7 @@ namespace Backlog.Modules.Sync.UnitTests.Rules;
 /// <c>[ProofFact]</c> runs twice: as written, and with its rule knocked out, where it has to fail
 /// on an assertion for the rule to read PROVEN. The id is the invariant chapter's <c>rule:</c> in
 /// <c>.devbook/domain/sync/domain.invariants.md</c>. The rules the sync service holds at its edge
-/// are proved in <c>Backlog.Modules.Sync.Api.UnitTests</c>.
+/// are proved in <c>Backlog.Sync.Api.UnitTests</c>.
 /// </summary>
 public sealed class SyncRuleProofs : IDisposable
 {

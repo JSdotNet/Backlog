@@ -175,13 +175,12 @@ public class ModuleAssemblyReferenceTests
     }
 
     /// <summary>The projects that own a decision: everything under
-    /// <c>src/Modules</c> but the <c>.UI</c> screens, the <c>.Api</c> host and the
+    /// <c>src/Modules</c> but the <c>.UI</c> screens and the
     /// <c>.Adapters</c> (local ADR 0085 §8) — the same set
     /// <see cref="ModuleBoundaryTests"/> holds to its csproj rule.</summary>
     private static IEnumerable<FileInfo> DomainProjects() =>
         Repository.ProjectsUnder("src", "Modules")
             .Where(project => !Repository.IsUserInterface(project)
-                           && !project.Name.EndsWith(".Api.csproj", StringComparison.OrdinalIgnoreCase)
                            && !project.Name.EndsWith(".Adapters.csproj", StringComparison.OrdinalIgnoreCase));
 
     private static DirectoryInfo BuildOutputOf(FileInfo project) =>

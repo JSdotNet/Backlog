@@ -3,7 +3,7 @@
   <!--
     Sync's adapters on the client (local ADR 0085 §8): the client half of the sync
     exchange (ADR 0087 §11). The service side lives in Backlog.Modules.Sync and
-    Backlog.Modules.Sync.Api; this project is what every head — desktop, mobile
+    Backlog.Sync.Api; this project is what every head — desktop, mobile
     and the two browser harnesses — puts in front of it:
       IDeviceKeyStore           the device key that signs each token request
                                 (local ADR 0093 §16)

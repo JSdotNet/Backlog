@@ -133,7 +133,7 @@ public class McpServerRegistrationTests
         [
             "src/App/Backlog.Desktop/Backlog.Desktop.csproj",
             "src/Harness/Backlog.Desktop.WebHarness/Backlog.Desktop.WebHarness.csproj",
-            "src/Modules/Sync/Backlog.Modules.Sync.Api/Backlog.Modules.Sync.Api.csproj"
+            "src/App/Backlog.Sync.Api/Backlog.Sync.Api.csproj"
         ];
 
         var offenders = ProjectFiles()

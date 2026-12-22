@@ -98,7 +98,7 @@ related: [.devbook/domain/capture/features.md#offline-first-sync, .devbook/domai
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.DeviceOutboxTests.A_retried_capture_sends_the_same_id, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.InboxCaptureEndpointTests.A_retry_with_the_same_id_answers_the_stored_capture_and_writes_nothing]
+tests: [seam:dotnet:Backlog.Mobile.UI.UnitTests.DeviceOutboxTests.A_retried_capture_sends_the_same_id, integration:dotnet:Backlog.Sync.Api.UnitTests.InboxCaptureEndpointTests.A_retry_with_the_same_id_answers_the_stored_capture_and_writes_nothing]
 ```
 
 The sync service SHALL answer a capture resent under an id it already holds with the capture it holds, and store nothing new.

@@ -12,6 +12,7 @@
     <Project Path="src/App/Backlog.Desktop/Backlog.Desktop.csproj" />
     <Project Path="src/App/Backlog.Mobile.UI/Backlog.Mobile.UI.csproj" />
     <Project Path="src/App/Backlog.Mobile/Backlog.Mobile.csproj" />
+    <Project Path="src/App/Backlog.Sync.Api/Backlog.Sync.Api.csproj" />
   </Folder>
   <Folder Name="/src/Aspire/">
     <Project Path="src/Aspire/Backlog.Aspire.AppHost/Backlog.Aspire.AppHost.csproj" />
@@ -99,8 +100,6 @@
   </Folder>
   <Folder Name="/src/Modules/Sync/">
     <Project Path="src/Modules/Sync/Backlog.Modules.Sync.Adapters/Backlog.Modules.Sync.Adapters.csproj" />
-    <Project Path="src/Modules/Sync/Backlog.Modules.Sync.Api.Adapters/Backlog.Modules.Sync.Api.Adapters.csproj" />
-    <Project Path="src/Modules/Sync/Backlog.Modules.Sync.Api/Backlog.Modules.Sync.Api.csproj" />
     <Project Path="src/Modules/Sync/Backlog.Modules.Sync.Contracts/Backlog.Modules.Sync.Contracts.csproj" />
     <Project Path="src/Modules/Sync/Backlog.Modules.Sync.UI/Backlog.Modules.Sync.UI.csproj" />
     <Project Path="src/Modules/Sync/Backlog.Modules.Sync/Backlog.Modules.Sync.csproj" />
@@ -139,11 +138,10 @@
     <Project Path="tests/Backlog.Modules.Notifications.UnitTests/Backlog.Modules.Notifications.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Repositories.UnitTests/Backlog.Modules.Repositories.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Sessions.UnitTests/Backlog.Modules.Sessions.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Modules.Sync.Api.Adapters.UnitTests/Backlog.Modules.Sync.Api.Adapters.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Modules.Sync.Api.UnitTests/Backlog.Modules.Sync.Api.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Sync.UnitTests/Backlog.Modules.Sync.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Work.UnitTests/Backlog.Modules.Work.UnitTests.csproj" />
     <Project Path="tests/Backlog.SharedKernel.UnitTests/Backlog.SharedKernel.UnitTests.csproj" />
+    <Project Path="tests/Backlog.Sync.Api.UnitTests/Backlog.Sync.Api.UnitTests.csproj" />
     <Project Path="tests/Backlog.UI.Components.UnitTests/Backlog.UI.Components.UnitTests.csproj" />
   </Folder>
 </Solution>

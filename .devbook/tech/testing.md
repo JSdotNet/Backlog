@@ -148,7 +148,7 @@ depends-on: [".devbook/tech/shared.md#aspnet-core", ".devbook/tech/testing.md#xu
 
 In-memory hosting of an ASP.NET Core app under test.
 
-- **Used for** — `WebApplicationFactory` in `Backlog.Modules.Sync.Api.UnitTests`
+- **Used for** — `WebApplicationFactory` in `Backlog.Sync.Api.UnitTests`
   and `Backlog.HostComposition.UnitTests`, which exercise the real pipeline
   (authentication, routing, filters) without a socket.
 - **Why** — the first-party test host. An endpoint test crosses the same

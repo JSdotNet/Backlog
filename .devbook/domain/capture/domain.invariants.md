@@ -30,7 +30,7 @@ Enforced at: `CaptureInboxItem.Handler.AttachmentsNamedAreStored` (`capture.capt
 ```meta
 type: invariant
 rule: capture.capture.metadata-travels-bytes-do-not
-tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.CaptureRuleProofs.A_capture_naming_an_uploaded_file_carries_its_metadata_on_its_document, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.AttachmentSyncEndpointTests.A_capture_naming_an_uploaded_attachment_carries_its_metadata_to_the_pull_and_the_list]
+tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.CaptureRuleProofs.A_capture_naming_an_uploaded_file_carries_its_metadata_on_its_document, unit:dotnet:Backlog.Sync.Api.UnitTests.AttachmentSyncEndpointTests.A_capture_naming_an_uploaded_attachment_carries_its_metadata_to_the_pull_and_the_list]
 ```
 
 A capture carries its attachments' metadata and never their bytes.

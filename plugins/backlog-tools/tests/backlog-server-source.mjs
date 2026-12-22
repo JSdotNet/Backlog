@@ -2,7 +2,7 @@
 // the host project, and every Mcp folder of each module's Adapters project or, where the adapters
 // folded into the module (local ADR 0085 §8), of the module project itself — plus, in those
 // projects, every use-case file that holds a tool beside its handler (local ADR 0085 §6). The sync
-// service's remote MCP endpoint (Backlog.Modules.Sync.Api) is another server and stays out.
+// service's remote MCP endpoint (Backlog.Sync.Api) is another server and stays out.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

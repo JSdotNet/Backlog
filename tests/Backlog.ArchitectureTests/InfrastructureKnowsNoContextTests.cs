@@ -276,7 +276,7 @@ public class InfrastructureKnowsNoContextTests
     [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.Devbook.Contracts.Search", true)]
     [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Infrastructure.Sqlite", true)]
     [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.SharedKernel", true)]
-    [InlineData("Backlog.Modules.Sync.Api.Adapters", "Backlog.Modules.Sync", true)]
+    [InlineData("Backlog.Modules.Sync.Adapters", "Backlog.Modules.Sync", true)]
     [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.Work", false)]
     [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.DevPc.Adapters", false)]
     [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.Factory.UI", false)]
@@ -537,12 +537,11 @@ public class InfrastructureKnowsNoContextTests
     private static bool IsAdapters(FileInfo project) =>
         project.Name.EndsWith(".Adapters.csproj", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>A module and its published contract — not its screens, its host,
-    /// or its adapters.</summary>
+    /// <summary>A module and its published contract — not its screens or its
+    /// adapters.</summary>
     private static bool IsModule(FileInfo project) =>
         !Repository.IsUserInterface(project)
-        && !IsAdapters(project)
-        && !project.Name.EndsWith(".Api.csproj", StringComparison.OrdinalIgnoreCase);
+        && !IsAdapters(project);
 
     private static string Name(FileInfo project) => Path.GetFileNameWithoutExtension(project.Name);
 

@@ -4,7 +4,7 @@
 type: invariants
 ```
 
-Rules of the types on [`domain.md`](domain.md). The tests are in `Backlog.Modules.Sync.UnitTests` and, for the rules held at the service's endpoints, `Backlog.Modules.Sync.Api.UnitTests`.
+Rules of the types on [`domain.md`](domain.md). The tests are in `Backlog.Modules.Sync.UnitTests` and, for the rules held at the service's endpoints, `Backlog.Sync.Api.UnitTests`.
 
 ## Device
 
@@ -18,7 +18,7 @@ related: [.devbook/domain/sync/domain.md#device]
 ```meta
 type: invariant
 rule: sync.device.secret-compared-in-constant-time
-tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncRuleProofs.A_credential_that_is_not_the_one_on_file_does_not_match, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevicePairingTests.A_wrong_credential_gets_no_token, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevicePairingTests.A_credential_belonging_to_another_device_gets_no_token, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.SyncCursorCodecTests.A_tampered_signature_is_malformed]
+tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncRuleProofs.A_credential_that_is_not_the_one_on_file_does_not_match, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevicePairingTests.A_wrong_credential_gets_no_token, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevicePairingTests.A_credential_belonging_to_another_device_gets_no_token, unit:dotnet:Backlog.Sync.Api.UnitTests.SyncCursorCodecTests.A_tampered_signature_is_malformed]
 ```
 
 A registration credential is checked against its stored hash, and a cursor against its signature, by a comparison whose time does not depend on how much of the secret was right (`device.credential_invalid`, `sync.cursor_malformed`).
@@ -222,7 +222,7 @@ Enforced at: structure — `KnowledgeEventChangePrecedence.Supersedes()`, a comp
 ```meta
 type: invariant
 rule: sync.change-precedence.push-over-the-cap-refused-whole
-tests: [unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.Rules.SyncServiceRuleProofs.A_push_over_the_cap_is_a_validation_problem_and_stores_nothing, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.TaskSyncEndpointTests.A_push_of_more_tasks_than_the_cap_is_refused, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.SessionSyncEndpointTests.A_push_of_more_records_than_the_cap_is_refused, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.AnnotationSyncEndpointTests.A_push_of_more_annotations_than_the_cap_is_refused_whole, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.DevbookSubjectSyncEndpointTests.A_push_of_more_changes_than_the_cap_is_refused_whole]
+tests: [unit:dotnet:Backlog.Sync.Api.UnitTests.Rules.SyncServiceRuleProofs.A_push_over_the_cap_is_a_validation_problem_and_stores_nothing, unit:dotnet:Backlog.Sync.Api.UnitTests.TaskSyncEndpointTests.A_push_of_more_tasks_than_the_cap_is_refused, unit:dotnet:Backlog.Sync.Api.UnitTests.SessionSyncEndpointTests.A_push_of_more_records_than_the_cap_is_refused, unit:dotnet:Backlog.Sync.Api.UnitTests.AnnotationSyncEndpointTests.A_push_of_more_annotations_than_the_cap_is_refused_whole, unit:dotnet:Backlog.Sync.Api.UnitTests.DevbookSubjectSyncEndpointTests.A_push_of_more_changes_than_the_cap_is_refused_whole]
 ```
 
 A push carrying more documents than its feed's cap stores none of them (`sync.push_batch_too_large`, `sync.session_batch_too_large`, `sync.annotation_batch_too_large`, `sync.devbook_subject_batch_too_large`).
@@ -235,7 +235,7 @@ Enforced at: `SyncRequestLimits.PushOverTheCapRefusedWhole` (`sync.change-preced
 ```meta
 type: invariant
 rule: sync.change-precedence.devbook-subject-unstorable-refuses-push
-tests: [unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.Rules.SyncServiceRuleProofs.A_decision_on_a_debt_refuses_the_whole_push, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.DevbookSubjectSyncEndpointTests.A_state_outside_its_kinds_row_is_refused_with_the_whole_batch, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevbookSubjectRecordLimitsTests.A_change_the_service_would_not_store_is_refused_with_a_reason, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevbookSubjectRecordLimitsTests.A_refusal_names_the_field_and_never_echoes_the_value]
+tests: [unit:dotnet:Backlog.Sync.Api.UnitTests.Rules.SyncServiceRuleProofs.A_decision_on_a_debt_refuses_the_whole_push, unit:dotnet:Backlog.Sync.Api.UnitTests.DevbookSubjectSyncEndpointTests.A_state_outside_its_kinds_row_is_refused_with_the_whole_batch, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevbookSubjectRecordLimitsTests.A_change_the_service_would_not_store_is_refused_with_a_reason, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevbookSubjectRecordLimitsTests.A_refusal_names_the_field_and_never_echoes_the_value]
 ```
 
 A push stores nothing when one subject state has no repository alias, a kind or state `devbook.decision@1` lacks, a decision on anything but a proposal, or a field past its bound (`sync.devbook_subject_invalid`).
@@ -255,7 +255,7 @@ related: [.devbook/domain/sync/domain.md#shared-value-objects]
 ```meta
 type: invariant
 rule: sync.cursor.carries-its-owner
-tests: [unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.Rules.SyncServiceRuleProofs.A_cursor_minted_for_another_owner_is_not_yours, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.SyncCursorCodecTests.A_cursor_minted_for_another_owner_is_refused_by_its_own_code, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.SyncCursorCodecTests.A_payload_rewritten_to_another_owner_is_malformed, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.SyncCursorOwnerEndpointTests.A_cursor_minted_for_another_owner_is_refused]
+tests: [unit:dotnet:Backlog.Sync.Api.UnitTests.Rules.SyncServiceRuleProofs.A_cursor_minted_for_another_owner_is_not_yours, unit:dotnet:Backlog.Sync.Api.UnitTests.SyncCursorCodecTests.A_cursor_minted_for_another_owner_is_refused_by_its_own_code, unit:dotnet:Backlog.Sync.Api.UnitTests.SyncCursorCodecTests.A_payload_rewritten_to_another_owner_is_malformed, unit:dotnet:Backlog.Sync.Api.UnitTests.SyncCursorOwnerEndpointTests.A_cursor_minted_for_another_owner_is_refused]
 ```
 
 A replica cursor names the owner it was minted for, and a cursor naming another owner than the caller's is refused (`sync.cursor_not_yours`).

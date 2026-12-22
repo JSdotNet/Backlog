@@ -61,8 +61,8 @@ main project has `<C4Tags>` ([0014](0014-generated-c4-model.md)).
 
 - **Sync keeps `Backlog.Modules.Sync.Adapters` as a project of its own.** One module serves two kinds
   of host. `Sync.Adapters` is the client half, for the desktop and phone: it calls the sync service
-  and references only Sync's contracts and the shared kernel. `Sync.Api.Adapters` is the cloud half,
-  on Cosmos DB. One project would make each host carry the other's providers (local ADR 0085 §11).
+  and references only Sync's contracts and the shared kernel. The cloud half, on Cosmos DB, sits in
+  the service's host, `src/App/Backlog.Sync.Api`, the only project that uses it. One project would make each host carry the other's providers (local ADR 0085 §11).
 - **Each module carries a `.UI` project**, Repositories excepted
   ([local ADR 0085 §5](../0085-solution-structure-modules-use-case-files-and-contracts.md)).
   Module screens render in the desktop process, so a module publishes its Razor components and shell

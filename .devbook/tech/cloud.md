@@ -24,13 +24,13 @@ alternatives: ["Azure Functions", "Controller-based ASP.NET Core"]
 
 The HTTP surface of the cloud service.
 
-- **Used for** — `Backlog.Modules.Sync.Api`, which serves two groups of endpoints.
+- **Used for** — `Backlog.Sync.Api`, which serves two groups of endpoints.
   `/api/sync/devices/*` handles registration, pairing-code, pairing, and token.
   The bearer-protected `/api/sync/inbox` handles capture, list, edit, and acknowledge.
   Webhook intake, push dispatch, and the remote PC registry are to follow.
 - **Why** — the organization's governed .NET stack for services; minimal APIs fit
   a handful of endpoints. The API head sits over the `Backlog.Modules.Sync`
-  module, with its stores and Azure channels in `Backlog.Modules.Sync.Api.Adapters`
+  module, with its stores and Azure channels folded into it
   (the Cosmos stores over `Backlog.Infrastructure.Cosmos`).
 
 ## Microsoft.AspNetCore.Authentication.JwtBearer
@@ -45,7 +45,7 @@ related: [".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/domain/syn
 
 Validates the device token on every sync request.
 
-- **Used for** — `Backlog.Modules.Sync.Api`'s authentication pipeline. On every
+- **Used for** — `Backlog.Sync.Api`'s authentication pipeline. On every
   request, with no server-side session, it checks issuer, audience, lifetime,
   signature, and a pinned signing algorithm, ahead of the owner-scoping
   authorization filter.
@@ -83,7 +83,7 @@ depends-on: [".devbook/tech/shared.md#aspnet-core"]
 Generates the OpenAPI document for the sync API.
 
 - **Used for** — `AddOpenApi()` and an anonymous `MapOpenApi()` in
-  `Backlog.Modules.Sync.Api`.
+  `Backlog.Sync.Api`.
 - **Why** — the first-party generator for minimal APIs, with no Swashbuckle
   dependency.
 
@@ -99,7 +99,7 @@ related: [".devbook/domain/sync/context.md#interfaces"]
 
 Renders the sync API's OpenAPI document as an interactive API reference.
 
-- **Used for** — `MapScalarApiReference()` at `/scalar` in `Backlog.Modules.Sync.Api`, in
+- **Used for** — `MapScalarApiReference()` at `/scalar` in `Backlog.Sync.Api`, in
   Development only, beside `MapOpenApi()`.
 - **Why** — the API reference org ADR 0007 names; it reads the
   first-party document and adds no generator of its own.
@@ -116,7 +116,7 @@ related: [".devbook/tech/cloud.md#azure-web-pubsub"]
 
 Microsoft Entra token credentials.
 
-- **Used for** — `Backlog.Modules.Sync.Api.Adapters/WebPubSub` reaches the hub
+- **Used for** — `Backlog.Sync.Api/WebPubSub` reaches the hub
   through `Aspire.Azure.Messaging.WebPubSub`, which registers the service client
   with `DefaultAzureCredential`. In Azure that resolves to the sync service's
   managed identity.
@@ -192,7 +192,7 @@ related: [".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-a
 
 The attachment store beside the Cosmos replica, provisioned as
 [Cloud Deployment](../arc42/07-deployment-view.md#cloud-deployment-azure) describes.
-`Backlog.Modules.Sync.Api.Adapters/BlobStorage` uses `Azure.Storage.Blobs` through the
+`Backlog.Sync.Api/BlobStorage` uses `Azure.Storage.Blobs` through the
 `Aspire.Azure.Storage.Blobs` client integration; locally the AppHost runs Azurite.
 
 - **Why** — a capture carries metadata only, and a device holds no storage
@@ -256,7 +256,7 @@ The realtime channel to the desktops (local ADR 0039).
   resource with local auth off and a `notifications` hub that refuses anonymous
   connects. The sync service reaches it with its managed identity, which holds
   the Web PubSub Service Owner role. The service-side client is
-  `Aspire.Azure.Messaging.WebPubSub`, in `Backlog.Modules.Sync.Api.Adapters` alone.
+  `Aspire.Azure.Messaging.WebPubSub`, in `Backlog.Sync.Api` alone.
   A desktop holds a plain `ClientWebSocket` on the URL that negotiate hands it.
   There is no emulator, so the Aspire run has no hub and polls.
 - **Rating** — `candidate`: built and deployed on 2026-11-04, but not yet used
@@ -286,7 +286,7 @@ ADR 0039).
   [Cloud Deployment](../arc42/07-deployment-view.md#cloud-deployment-azure) describes.
   The service-side client is
   `Microsoft.Azure.NotificationHubs` 4.2.0, in
-  `Backlog.Modules.Sync.Api.Adapters` alone. It keeps one FCM v1
+  `Backlog.Sync.Api` alone. It keeps one FCM v1
   installation per phone and sends to the owner's tag. There is no emulator, so
   the Aspire run has no hub and pushes nothing.
 - **Rating** — `candidate`: built and deployed on 2026-11-04, but not yet used

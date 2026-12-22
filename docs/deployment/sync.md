@@ -630,7 +630,7 @@ own job:
 
 | Field | Comes from | What reads it |
 | --- | --- | --- |
-| `version` | `<Version>` in `Backlog.Modules.Sync.Api.csproj` (`0.1.0`) | every desktop and phone: the compatibility check below |
+| `version` | `<Version>` in `Backlog.Sync.Api.csproj` (`0.1.0`) | every desktop and phone: the compatibility check below |
 | `release` | the release number Release All deployed the build under (`0.1.123`), `null` when none did | Release All's post-deploy check, and anyone asking which release is live |
 | `commit` | the sha the build was cut from | `build/Get-SyncServiceVersion.ps1` and the System tools row: is a deploy due |
 
@@ -811,7 +811,7 @@ lookups:
   `-Endpoint <url>` in the `args` to skip that and make the check a single unauthenticated
   request.
 - **`-Side wanted`** asks the repository: the newest `origin/main` commit touching what
-  the image is built from (`src/Modules/Sync`, `infra/sync`, `azure.yaml`, the service
+  the image is built from (`src/App/Backlog.Sync.Api`, `src/Modules/Sync`, `infra/sync`, `azure.yaml`, the service
   defaults, the props files). When that commit is already in the deployed build's
   history it prints the deployed sha back, so a merge that touched nothing the service
   ships does not read as an update due.

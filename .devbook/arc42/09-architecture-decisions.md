@@ -23,7 +23,7 @@ The *alignment* column reads intent, not compliance; each linked document's own 
 | Decision | Current alignment for the sync service |
 |---|---|
 | **[0002 — Aspire, configuration and infrastructure](adr/guidelines/0002-aspire-configuration-and-infrastructure.md)** | The service is the Aspire resource `sync` and binds validated options. It deploys from hand-written Bicep (local ADR 0087 §4). |
-| **[0003 — Solution structure](adr/guidelines/0003-solution-structure.md)** | The service is the Sync module's own `.Api` project. Its Cosmos stores sit in `Backlog.Modules.Sync.Api.Adapters`. |
+| **[0003 — Solution structure](adr/guidelines/0003-solution-structure.md)** | The service is a host under `src/App`, `Backlog.Sync.Api`, with its Cosmos stores folded in. |
 | **[0004 — Observability and resilience](adr/guidelines/0004-observability-and-resilience.md)** | Wired through ServiceDefaults (local ADR 0082), with an `ActivitySource` and counters of Sync's own. |
 | **[0005 — Persistence and messaging](adr/guidelines/0005-persistence-and-messaging.md)** | Each replica writes through the Cosmos SDK, without EF Core (local ADR 0086 §3). |
 | **[0006 — Application layer](adr/guidelines/0006-application-layer.md)** | Every sync route calls a command or query handler, wrapped in tracing, validation and errors (local ADR 0085 §12). |

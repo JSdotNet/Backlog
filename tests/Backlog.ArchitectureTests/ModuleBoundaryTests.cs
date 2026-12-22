@@ -90,8 +90,8 @@ public class ModuleBoundaryTests
     /// <c>Backlog.Modules.Sync</c> is the one domain two hosts share — the desktop and the phone
     /// through Sync's contracts, the cloud host on Cosmos DB — so it never folds and references no
     /// <c>Backlog.Infrastructure.*</c> project, nor compiles in one of their files: the client half's
-    /// technology stays in <c>Sync.Adapters</c> and the cloud's in <c>Sync.Api.Adapters</c> (local ADR
-    /// 0085 §11). The general rule above skips a folded module; this one names Sync and fails if
+    /// technology stays in <c>Sync.Adapters</c> and the cloud's in the <c>Backlog.Sync.Api</c> host
+    /// under <c>src/App</c> (local ADR 0085 §11). The general rule above skips a folded module; this one names Sync and fails if
     /// <see cref="Repository.FoldedModules"/> ever lists it.
     /// </summary>
     [Fact]
@@ -118,6 +118,53 @@ public class ModuleBoundaryTests
             infrastructure.Count == 0 && linked.Count == 0,
             "Backlog.Modules.Sync is shared by the desktop's and the cloud's halves and sees no technology project: "
             + string.Join(", ", infrastructure.Concat(linked)));
+    }
+
+    /// <summary>
+    /// A host lives under <c>src/App</c>, never under <c>src/Modules</c>: no module project uses the
+    /// Web SDK. The sync service is <c>src/App/Backlog.Sync.Api</c>, with the Cosmos adapters only
+    /// it uses.
+    /// </summary>
+    [Fact]
+    public void No_project_under_the_modules_uses_the_web_sdk()
+    {
+        var projects = Repository.ProjectsUnder("src", "Modules").ToList();
+        Assert.NotEmpty(projects);
+
+        var offenders = projects
+            .Where(project => UsesWebSdk(XDocument.Load(project.FullName)))
+            .Select(project => project.Name)
+            .ToList();
+
+        Assert.True(
+            offenders.Count == 0,
+            "A web host is an app head and lives under src/App, not under src/Modules: " + string.Join(", ", offenders));
+    }
+
+    [Theory]
+    [InlineData("""<Project Sdk="Microsoft.NET.Sdk.Web" />""", true)]
+    [InlineData("""<Project><Sdk Name="Microsoft.NET.Sdk.Web" /></Project>""", true)]
+    [InlineData("""<Project Sdk="Microsoft.NET.Sdk.Web/11.0.100" />""", true)]
+    [InlineData("""<Project><Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.Web" /></Project>""", true)]
+    [InlineData("""<Project Sdk="Microsoft.NET.Sdk" />""", false)]
+    [InlineData("""<Project Sdk="Microsoft.NET.Sdk.Razor" />""", false)]
+    public void The_web_sdk_is_found_in_either_spelling(string project, bool web)
+    {
+        Assert.Equal(web, UsesWebSdk(XDocument.Parse(project)));
+    }
+
+    /// <summary>Whether the project names the Web SDK, on its root's <c>Sdk</c> attribute (a
+    /// version after a slash allowed, several separated by <c>;</c>), on an <c>Sdk</c> element, or
+    /// on an <c>Import</c>'s <c>Sdk</c> attribute.</summary>
+    private static bool UsesWebSdk(XDocument project)
+    {
+        static bool IsWeb(string? sdk) =>
+            sdk?.Split('/')[0].Trim().Equals("Microsoft.NET.Sdk.Web", StringComparison.OrdinalIgnoreCase) == true;
+
+        var root = project.Root!;
+        return ((string?)root.Attribute("Sdk") ?? string.Empty).Split(';').Any(IsWeb)
+            || root.Descendants("Sdk").Any(sdk => IsWeb((string?)sdk.Attribute("Name")))
+            || root.Descendants("Import").Any(import => IsWeb((string?)import.Attribute("Sdk")));
     }
 
     /// <summary>
@@ -1148,21 +1195,10 @@ public class ModuleBoundaryTests
     /// <summary>
     /// The projects that own the decision: the module library and its published
     /// contract. Everything the module rules were written for.
-    ///
-    /// <para>A module folder holds a third kind of project as well as those two
-    /// and the <c>.UI</c> one. <c>Backlog.Modules.Sync.Api</c> is a host — it
-    /// owns a token signing key, a middleware pipeline, and the mapping from a
-    /// Result to a status code, and it composes the module rather than being
-    /// part of it. Picking an adapter for a port is exactly what a host does, so
-    /// it is excluded here for the same reason a <c>.UI</c> project is: the rule
-    /// below is about a module reaching for an implementation, and a composition
-    /// root reaching for one is the rule working rather than being broken. It
-    /// sits under <c>src/Modules</c> because that is the context it serves, not
-    /// because it is a module.</para>
     /// </summary>
     private static IEnumerable<FileInfo> DomainProjects() =>
         Repository.ProjectsUnder("src", "Modules")
-            .Where(project => !Repository.IsUserInterface(project) && !IsHost(project) && !IsAdapters(project));
+            .Where(project => !Repository.IsUserInterface(project) && !IsAdapters(project));
 
     /// <summary>A context's adapters: it answers the module's ports over a
     /// technology, so it is not a domain project. What it may reference is local
@@ -1176,11 +1212,6 @@ public class ModuleBoundaryTests
     private static bool IsPublishedSurface(string reference) =>
         Repository.IsContractProject(reference)
         || reference.Contains(".Contracts.", StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>A composition root: it hosts one context's surface rather than
-    /// owning a decision.</summary>
-    private static bool IsHost(FileInfo project) =>
-        project.Name.EndsWith(".Api.csproj", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The projects that render one context's screens.</summary>
     private static IEnumerable<FileInfo> PresentationProjects() =>

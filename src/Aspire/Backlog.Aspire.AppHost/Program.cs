@@ -88,7 +88,7 @@ var attachments = builder.AddAzureStorage("storage")
 // No Web PubSub, on purpose (local ADR 0039 §4). There is no emulator for it, and the nudge
 // holds no data: with no hub configured the sync service's negotiate hands out no URL, and
 // every desktop harness stays on its two-minute reply poll.
-var sync = builder.AddDotnetProject("sync", "..\\..\\Modules\\Sync\\Backlog.Modules.Sync.Api\\Backlog.Modules.Sync.Api.csproj")
+var sync = builder.AddDotnetProject("sync", "..\\..\\App\\Backlog.Sync.Api\\Backlog.Sync.Api.csproj")
     .WithReference(cosmosDatabase)
     .WithReference(attachments);
 

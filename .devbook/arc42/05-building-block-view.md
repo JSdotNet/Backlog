@@ -146,8 +146,8 @@ Every container is composed from the same kinds of project. Infrastructure is or
 
 `tests/Backlog.ArchitectureTests/InfrastructureKnowsNoContextTests.cs` holds the table with no exceptions: no infrastructure project references a module or names a context, an adapters project references only its module and published surfaces, and a module references neither its adapters nor a technology until its adapters fold into it; then nothing under its `Domain/` folders uses a technology (local ADR 0085 §8), as Work's do. `ModuleBoundaryTests` keeps a module UI off another module's implementation, and `InfrastructureGraphTests` keeps the infrastructure graph acyclic.
 
-- **A technology one context alone uses has no project.** It is a folder of that context's adapters: Roslyn in `Backlog.Modules.Devbook/Roslyn/`, Azure Maps in `Backlog.Modules.Events/AzureMaps/`, Spec Manager in `Backlog.Modules.Work/SpecManager/`, and Blob Storage, Notification Hubs and Web PubSub in `Backlog.Modules.Sync.Api.Adapters`.
-- **Sync has two deployables**, so two adapters projects: `Backlog.Modules.Sync.Adapters`, the client on the desktop and the phone, and `Backlog.Modules.Sync.Api.Adapters`, the service's stores and channels.
+- **A technology one context alone uses has no project.** It is a folder of that context's adapters: Roslyn in `Backlog.Modules.Devbook/Roslyn/`, Azure Maps in `Backlog.Modules.Events/AzureMaps/`, Spec Manager in `Backlog.Modules.Work/SpecManager/`; Blob Storage, Notification Hubs and Web PubSub, which only the sync service uses, are folders of its host, `Backlog.Sync.Api`.
+- **Sync has two deployables.** The client's adapters are a project, `Backlog.Modules.Sync.Adapters`, on the desktop and the phone; the service's stores and channels sit in its host, `src/App/Backlog.Sync.Api`, the only project that uses them.
 - **Devbook publishes one contract project.** `Backlog.Modules.Devbook.Contracts` holds, under `Database/`, the devbook database's reader: `DevbookDatabase`, `DevbookDatabaseLocation`, the row records and `IDevbookDatabaseRefresher`. The Brain and Work read the database through it; the builder and the refresher sit in the module's `Storage/`. The pane, atlas and Lobes the Brain's screens embed are published by `Backlog.Modules.Devbook.UI`.
 - **Values a technology project carries for a context** live in the shared kernel: the GitHub settings hold each repository's devbook folders as `DevbookFolderSetting` and `DevbookSourceKind`, from `Backlog.SharedKernel.Devbook`.
 
@@ -548,7 +548,7 @@ related: [".devbook/domain/sync/context.md", ".devbook/domain/sync/domain.md#pai
 
 - **The switch.** Sync's feature key is `SyncFeatures.Sync` in `Backlog.Modules.Sync.Contracts`. The settings screen lists it from the catalog in `AppFeatures.cs`, and a person's choice is kept in `features.json`.
 - **The pairing code.** `PairingCodeFormat`, in `Backlog.Modules.Sync.Contracts`, holds the alphabet and the `XXXX-XXXX` spelling.
-- **The cursor.** `HmacSyncCursorCodec`, in `Backlog.Modules.Sync.Api/Security`, checks a cursor's signature and owner before it produces a `SyncCursor`.
+- **The cursor.** `HmacSyncCursorCodec`, in `Backlog.Sync.Api/Security`, checks a cursor's signature and owner before it produces a `SyncCursor`.
 - **The published language.** The documents each context exchanges through Sync are types in `Backlog.Modules.Sync.Contracts`:
 
 | Context | Contract types |
@@ -1078,26 +1078,24 @@ related: [".devbook/arc42/06-runtime-view.md#state-sync-and-webhook-forwarding",
 
 The cloud service is the glossary's *Thin cloud* (`.devbook/arc42/12-glossary.md#terms`), deliberately not the backbone. It persists only sync-oriented state, much of it TTL-based, and never canonical domain data or external credentials (local ADR 0087).
 
-"Cloud Service" names where this container runs; the code is `src/Modules/Sync/Backlog.Modules.Sync.Api`, the `sync` resource in the Aspire app model. The Sync Service and Notification Service components below are built, their Azure resources first provisioned on 2026-11-04. No push reaches a phone until the hub has its FCM credential (local ADR 0039). The webhook receiver and PC registry are not built.
+"Cloud Service" names where this container runs; the code is `src/App/Backlog.Sync.Api`, the `sync` resource in the Aspire app model. The Sync Service and Notification Service components below are built, their Azure resources first provisioned on 2026-11-04. No push reaches a phone until the hub has its FCM credential (local ADR 0039). The webhook receiver and PC registry are not built.
 
-The sync service is five projects:
+The sync service is four projects:
 
 ```mermaid
 flowchart LR
-  Api["Backlog.Modules.Sync.Api\n(HTTP, JWT bearer, owner-scope filter)"]
+  Api["Backlog.Sync.Api\n(HTTP, JWT bearer, owner-scope filter)\nCosmos/: replica ports, device registry\nBlobStorage/: IAttachmentStore\nWebPubSub/: INotificationNudgeChannel\nNotificationHubs/: INotificationPushChannel"]
   Module["Backlog.Modules.Sync\n(device identity; ports and\nin-memory adapters)"]
   Abs["Backlog.Modules.Sync.Contracts\n(contracts, error codes)"]
-  Stores["Backlog.Modules.Sync.Api.Adapters\nCosmos/: replica ports, device registry\nBlobStorage/: IAttachmentStore\nWebPubSub/: INotificationNudgeChannel\nNotificationHubs/: INotificationPushChannel"]
   Cosmos["Backlog.Infrastructure.Cosmos\n(client, containers)"]
 
   Api --> Module
   Api --> Abs
   Module --> Abs
-  Stores -->|implements ports| Module
-  Stores --> Cosmos
+  Api --> Cosmos
 ```
 
-Among the service's projects, each Azure SDK is referenced by one: Cosmos by `Backlog.Infrastructure.Cosmos`, the other three by `Backlog.Modules.Sync.Api.Adapters`, which alone uses them (local ADR 0085 §9). The Azure resources behind them are in [Cloud Deployment (Azure)](07-deployment-view.md#cloud-deployment-azure).
+Among the service's projects, each Azure SDK is referenced by one: Cosmos by `Backlog.Infrastructure.Cosmos`, the other three by `Backlog.Sync.Api`, which alone uses them (local ADR 0085 §9). The Azure resources behind them are in [Cloud Deployment (Azure)](07-deployment-view.md#cloud-deployment-azure).
 
 - `Backlog.Modules.Sync.Contracts` carries the contracts and error codes both sides reference.
 - `Backlog.Modules.Sync` holds the domain logic behind ports: device registration, pairing-code issuance and redemption, and device-token issuance. Its `Ports` declare these:
@@ -1112,15 +1110,15 @@ Among the service's projects, each Azure SDK is referenced by one: Cosmos by `Ba
   - `INotificationPushChannel`
 
   Its `Adapters` hold an in-memory stand-in for each store, for endpoint tests and runs with no Cosmos. They also hold no-op channels (`NoNotificationNudgeChannel`, `NoNotificationPushChannel`) for runs with no hub, Aspire included.
-- `Backlog.Modules.Sync.Api` wires the module to HTTP, JWT-bearer authentication,
+- `Backlog.Sync.Api`, under `src/App/`, wires the module to HTTP, JWT-bearer authentication,
   and the owner-scoping filter.
-- `Backlog.Modules.Sync.Api.Adapters` holds Sync's stores on the service (local ADR 0085 §8). Under `Cosmos/` it implements the replica ports against the
+- It also holds Sync's stores on the service (local ADR 0085 §8). Under `Cosmos/` it implements the replica ports against the
   `tasks`, `sessions`, `annotations`, `devbookSubjects`, `factoryConfigurations`, `knowledgeEvents`,
   `notifications` and `notificationReplies` containers (local ADRs 0087, 0039, 0089 §14, 0101 and
   0094 §22). It
   serves the device registry and pairing-code store from `devices` and `pairingCodes`, so a registration survives a restart. It serves the remote connector's credentials from `connectorCredentials` and the spent-assertion store from `assertionReplays` (local ADR 0093 §16 and §19). `AddCosmosReplicas` registers them all.
 - `Backlog.Infrastructure.Cosmos` is the technology and knows no context (local ADR 0085 §9). It holds the account's one client and its registration, `CosmosOptions` with the database and container names, the readiness gate, the container handle and the documents' JSON contract. It is the only project referencing the Cosmos SDK.
-- Under `BlobStorage/`, `Backlog.Modules.Sync.Api.Adapters` implements `IAttachmentStore`
+- Under `BlobStorage/`, `Backlog.Sync.Api` implements `IAttachmentStore`
   against the `attachments` blob container (local ADR 0087 §9).
 - Under `WebPubSub/`, it implements `INotificationNudgeChannel`: it hands a desktop
   its socket URL and publishes "pull now" to an owner's group.

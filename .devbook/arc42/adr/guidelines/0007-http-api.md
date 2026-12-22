@@ -33,7 +33,7 @@ renders it in development. Authorization, rate limits and tags are set on the ro
 
 ## How Backlog applies it
 
-- `Backlog.Modules.Sync.Api` is the only HTTP API, one route group under `/api/sync`. There is no
+- `Backlog.Sync.Api` is the only HTTP API, one route group under `/api/sync`. There is no
   controller in the solution.
 - An endpoint maps its payload onto a command or query and calls the injected handler. Endpoint filters
   on the group do the shared work: `OwnerScopeFilter` resolves whose data a request is about, and
