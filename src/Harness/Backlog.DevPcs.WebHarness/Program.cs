@@ -80,6 +80,21 @@ builder.Services.AddSingleton<IDiskSpace>(sp =>
     return sp.GetRequiredService<DevPcsComposition>().DiskSpace(simulated, simulated, simulated, time);
 });
 
+// Docker simulated beside the worktrees (local ADR 0103 §1): a developer's images, containers, volumes and
+// build cache, so the Docker card can be tried without a Docker daemon; a clean-up only changes the simulation.
+// Harness:Docker:State is Ready, NotInstalled or NotResponding; Harness:Docker:DelayMilliseconds is how long a
+// read or a step takes.
+builder.Services.AddSingleton<IDockerSpace>(sp =>
+{
+    var time = sp.GetRequiredService<TimeProvider>();
+    var simulated = SimulatedDocker.Sample(
+        time,
+        TimeSpan.FromMilliseconds(builder.Configuration.GetValue("Harness:Docker:DelayMilliseconds", 900)),
+        builder.Configuration.GetValue("Harness:Docker:State", DockerState.Ready));
+
+    return sp.GetRequiredService<DevPcsComposition>().DockerSpace(simulated, time);
+});
+
 var app = builder.Build();
 
 app.Services.GetRequiredService<IDiskSpace>().Start();

@@ -666,6 +666,25 @@
     overflow-wrap: anywhere;
 }
 
+/* Docker's clean-up choices: a box per target and what it may free, without a fieldset's frame. */
+.devpcs-docker__picks {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.devpcs-docker__picks > .devpcs-item {
+    align-items: center;
+}
+
+.devpcs-docker__pick {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    min-height: 44px;
+    cursor: pointer;
+}
+
 /* The confirmation's and the done screen's rows: a path or a name, and its size. */
 .devpcs-items {
     gap: 0;

@@ -1080,3 +1080,75 @@ On a host that only reads the catalog, the system tools pane SHALL refuse an Upd
 - **Given** a host that only reads the catalog
 - **When** the reader starts Update all
 - **Then** Last run reads Failed with no tool steps
+
+## Docker data
+
+```meta
+type: requirements
+related: [.devbook/domain/dev-pc-management/features.md#docker-data]
+```
+
+> The requirements of Docker's card on the Disk space screen.
+
+### Requirement: Docker shows beside the worktrees
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.Docker_beside_the_worktrees, seam:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.Disk.DockerCliTests.A_read_gives_each_kind_its_count_size_and_reclaimable_space_and_the_dangling_images]
+```
+
+The Disk space screen SHALL show Docker below the worktrees: each kind of data with its count, size and reclaimable space, and what each clean-up may free.
+
+#### Scenario: Docker beside the worktrees
+
+- **Given** a Docker holding 41.7 GB
+- **When** the person opens the Disk space screen
+- **Then** Docker reads 41.7 GB below the worktrees, with a row per kind
+
+### Requirement: Nothing in Docker is cleaned up but what the confirmation listed
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.Nothing_is_cleaned_up_before_the_confirmation, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.Only_what_was_confirmed_is_cleaned_up, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.A_stopped_container_added_after_the_confirmation_is_not_cleaned_up, seam:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.Disk.DockerCliTests.A_clean_up_runs_the_one_prune_of_its_target_and_never_all_or_a_volume]
+```
+
+The app SHALL clean up in Docker only the targets the person ticked and then confirmed on a list of them, SHALL never remove a volume, and SHALL show what Docker freed.
+
+#### Scenario: Nothing is cleaned up before the confirmation
+
+- **Given** the three clean-ups ticked
+- **When** the person opens the confirmation and keeps them
+- **Then** Docker was not asked to clean up anything
+
+#### Scenario: Only what was confirmed is cleaned up
+
+- **Given** the build cache unticked
+- **When** the person confirms the clean-up
+- **Then** the card reads Docker freed 9.4 GB from stopped containers and untagged images alone
+
+#### Scenario: A stopped container added after the confirmation is not cleaned up
+
+- **Given** a container that stopped after the person confirmed
+- **When** the clean-up runs
+- **Then** stopped containers are left with a request to look at the list again
+
+### Requirement: A Docker that is missing or silent is said so and offers nothing
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.A_docker_that_is_missing_or_silent_offers_nothing, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.A_docker_that_stopped_after_the_read_cleans_up_nothing, seam:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.Disk.DockerCliTests.A_docker_that_does_not_answer_is_stopped_at_the_deadline_and_reported, seam:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.Disk.DockerCliTests.Without_the_docker_command_docker_is_not_installed]
+```
+
+Every call to Docker SHALL end within its deadline, and a Docker that is missing, silent or stopped SHALL be named on the card with nothing offered, the worktrees working as before.
+
+#### Scenario: A docker that is missing or silent offers nothing
+
+- **Given** Docker Desktop that does not answer
+- **When** the person opens the Disk space screen
+- **Then** the card says why with no clean-up offered
+
+#### Scenario: A docker that stopped after the read cleans up nothing
+
+- **Given** a Docker that stopped after the screen read it
+- **When** the person confirms a clean-up
+- **Then** every step is reported not done

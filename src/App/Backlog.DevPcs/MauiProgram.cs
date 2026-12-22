@@ -111,6 +111,12 @@ public static class MauiProgram
             SessionLogTimes.ForCurrentUser(),
             sp.GetRequiredService<TimeProvider>()));
 
+        // Docker through its own command, so the app carries no Docker client library; a Docker that does not
+        // answer shows as a command past its deadline (.devbook/domain/dev-pc-management/features.md#docker-data).
+        services.AddSingleton<IDockerSpace>(sp => sp.GetRequiredService<DevPcsComposition>().DockerSpace(
+            new DockerCli(),
+            sp.GetRequiredService<TimeProvider>()));
+
         return services;
     }
 
