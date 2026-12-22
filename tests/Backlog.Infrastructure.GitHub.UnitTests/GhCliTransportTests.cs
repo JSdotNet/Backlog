@@ -2,6 +2,8 @@ using System.Text.Json;
 
 using Backlog.Infrastructure.GitHub;
 
+using Microsoft.Extensions.Time.Testing;
+
 namespace Backlog.Infrastructure.GitHub.UnitTests;
 
 /// <summary>
@@ -114,6 +116,64 @@ public sealed class GhCliTransportTests
         using var gh = new GhStub().Answers("this is not json");
 
         Assert.False(await gh.Transport().IsAvailableAsync(TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>A probe cancelled part-way says nothing about gh, so the caller sees the
+    /// cancellation and the next probe asks gh again instead of reading "unavailable"
+    /// until the app restarts.</summary>
+    [Fact]
+    public async Task A_cancelled_probe_is_not_remembered_as_unavailable()
+    {
+        using var gh = new GhStub().Answers("""{"login":"octocat"}""").Hangs();
+        var transport = gh.Transport();
+        using var cancellation = new CancellationTokenSource();
+
+        var probe = transport.IsAvailableAsync(cancellation.Token);
+        gh.WaitUntilHanging();
+        cancellation.Cancel();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => probe);
+        Assert.True(gh.HasLetGo(TimeSpan.FromSeconds(15)), "gh was still running after the probe was cancelled");
+
+        gh.StopsHanging();
+        Assert.True(await transport.IsAvailableAsync(TestContext.Current.CancellationToken));
+        Assert.Equal("octocat", transport.Account);
+    }
+
+    /// <summary>A gh that is absent or signed out stays that way for a while, so a
+    /// screen full of reads costs one probe, not a process each.</summary>
+    [Fact]
+    public async Task An_unavailable_answer_is_remembered_for_a_while()
+    {
+        using var gh = new GhStub().Fails(1, "gh: To get started with GitHub CLI, please run: gh auth login");
+        var time = new FakeTimeProvider();
+        var transport = gh.Transport(time);
+
+        Assert.False(await transport.IsAvailableAsync(TestContext.Current.CancellationToken));
+        time.Advance(GhCliTransport.UnavailableRecheck - TimeSpan.FromSeconds(1));
+        Assert.False(await transport.IsAvailableAsync(TestContext.Current.CancellationToken));
+
+        Assert.Single(gh.Calls);
+    }
+
+    /// <summary>A probe that failed once — gh slow to start, the network not up yet —
+    /// is asked again once the unavailable answer has expired, with no restart and no
+    /// <see cref="GhCliTransport.Invalidate"/>.</summary>
+    [Fact]
+    public async Task An_unavailable_answer_expires_and_gh_is_asked_again()
+    {
+        using var gh = new GhStub().Fails(1, "gh: could not connect");
+        var time = new FakeTimeProvider();
+        var transport = gh.Transport(time);
+
+        Assert.False(await transport.IsAvailableAsync(TestContext.Current.CancellationToken));
+
+        gh.Answers("""{"login":"octocat"}""").Fails(0);
+        time.Advance(GhCliTransport.UnavailableRecheck);
+
+        Assert.True(await transport.IsAvailableAsync(TestContext.Current.CancellationToken));
+        Assert.Equal("octocat", transport.Account);
+        Assert.Equal(2, gh.Calls.Count);
     }
 
     /// <summary>Both fields, because Settings shows the account beside the connection
