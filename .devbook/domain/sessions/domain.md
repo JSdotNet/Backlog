@@ -788,8 +788,9 @@ related: [.devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loo
 ```
 
 What the person allows the orchestrating agents on this machine, and how much of it is left
-(local [ADR 0094 §18–§20](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#18-backlog-holds-a-daily-token-budget-and-a-per-item-cap)). The person sets four things, in Settings, *Agent limits*, or a herdr mod under the Herdr
-mods grant; no agent sets any of them:
+(local [ADR 0094 §18–§20](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#18-backlog-and-the-herdr-ide-each-hold-a-budget-and-a-cap-and-the-stricter-holds)). The person sets four things, in Settings, *Agent limits*, the kill switch also on the
+phone; no agent sets any of them. The herdr IDE keeps its own quotas beside them, set in herdr, and
+the stricter of the two holds:
 
 - a **daily budget**, in tokens, and a **per-item cap**, in tokens — each a whole number above
   zero, or none;

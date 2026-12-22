@@ -31,7 +31,6 @@ the Feature lane's Review reading each slice while Implement builds the next.
 | Gate approval needs the `factory` flag on in the app; it is off by default, and without it Backlog holds no gate | §17, §22 |
 | A delegated approval needs delivery 1.47.0 on the machine that runs the session; with an older plugin the run parks below Factory | §26 |
 | Nothing has run live from end to end; unit, component and script tests are the only proof | §15 to §21 |
-| The herdr IDE's `quotas.json`, its Agents tab fields, its spend from transcripts and its top bar on its own quotas | §18, §20 |
 | The Delivery tab's Plan view and Projects reading only the plan file | §29 |
 | A requirement or invariant chapter passing the path check: plan `proof-of-intent`, item `standin-specs` | §17, §26 |
 | The judge reading the specs the change touched with their proof, and naming them in the approval's note: plan `proof-of-intent`, item `judge-proof` | §17 |
@@ -643,7 +642,7 @@ in the Agents tab of the herdr Backlog settings (§21), and the IDE keeps them i
 | `stopAll` | The IDE's Stop all (§20) | Off |
 
 The IDE counts the spend itself, from the transcripts of the sessions it started — those labelled
-`backlog.entry` or `backlog.agent` — over the UTC day. An entry's spend is the sum over the sessions
+`backlog.entry`, `backlog.agent` or `backlog.request` — over the UTC day. An entry's spend is the sum over the sessions
 labelled with its id.
 
 The orchestrator and every project manager merge the file into Backlog's limits, and the stricter
@@ -1063,6 +1062,7 @@ The factory:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-22 | Carried from ADR 0080 as amended on `main` (`e51c23ac1`, PR #2827, landed by `79218cd89`). §18's spend also counts the sessions labelled `backlog.request`, the orchestrator's dispatched ones, toward the day; an entry's spend stays the sessions labelled with its id. Status: the IDE's `quotas.json`, its Agents tab fields, the spend from transcripts and the top bar's budget meter and Stop all on the IDE's quotas (§18, §20) are built in the `backlog-area` and `backlog-topbar` herdr mods, `herdr-ide` 0.62.0. | The orchestrator labels a dispatched session `backlog.request`, not `backlog.entry`, so counting only the other two would leave most of what the IDE picks up out of its budget. |
 | 2026-12-22 | Carried from ADR 0080 as amended on `main` (PR #2826, landed by `b11c8c2fe`). §29: `backlog-herdr`'s `execute-plan` writes the plan file at each plan read, built in `assets/write-plan-file.mjs`; the Status row keeps only the IDE's reading of it. No decision changes. | `execute-plan` writes it at each plan read. |
 | 2026-12-22 | Carried from ADR 0080 as amended on `main` (`f690062fc`, PR #2829, landed by `b67e13b7e`). §18 and §20 built in the `orchestrator` and `project-manager` skills: both read `quotas.json` at every step and the stricter limit holds, each hold naming whose. The IDE's budget and cap are held against Backlog's count of the spend — the check-in's spend today, and an entry's from `list_run_usage`, which the orchestrator asks for only when the IDE's cap is the stricter — so the IDE's own meter may show another figure; a spend Backlog does not answer holds nothing more. Stop all stops both as the kill switch does. No decision changes. | The quotas the IDE keeps hold Backlog's agents too, with no spend written by the IDE. |
 | 2026-12-22 | Carried from ADRs 0038, 0080 and 0081 as amended on `main` (`b80401551`, PR #2800). §16 and §17 say a project manager approves Personal Validation, from an effective Assisted up, where they still said a step's gate. §15: a project manager counts as checked in for the pace its heartbeat declares plus 10 minutes, where the orchestrator assumed 30; the idle notification's title is fitted to Backlog's 80 characters and recorded only once it was sent. §28: a heartbeat is fresh for the declared pace plus 10 minutes, where it was 40 minutes for every pace. Consequences: a fixer counts against the session limit while it works, not until the person archives it. No decision changes. | Plan `orchestrator-pm-roles`'s fifth final check found the text wider than the 2026-12-20 decision and what is built, freshness fixed at 40 minutes for a pace of 1 to 1440, and a long title refused and never retried. |
