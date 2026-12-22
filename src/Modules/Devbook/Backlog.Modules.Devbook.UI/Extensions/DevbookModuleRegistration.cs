@@ -95,6 +95,16 @@ public static class DevbookModuleRegistration
             typeof(DomainDevbookStore),
             sp => new DomainDevbookStore(sp.GetRequiredService<IDevbookFolderSource>()),
             domainStoreLifetime));
+        // The Quality tab's reading of each repository, kept while its trace and files
+        // stand. As long-lived as the domain store it reads through.
+        services.Add(new ServiceDescriptor(
+            typeof(DevbookQualityStore),
+            sp => new DevbookQualityStore(
+                sp.GetRequiredService<DomainDevbookStore>(),
+                sp.GetService<DevbookTraceStore>(),
+                sp.GetService<DevbookScenarioStore>(),
+                sp.GetService<IDevbookFolderSource>()),
+            domainStoreLifetime));
 
         return services;
     }

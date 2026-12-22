@@ -336,12 +336,19 @@ public sealed class DomainDevbookStore : IDisposable
     /// excerpts: the Domain view's Domain page (local ADR 0090 §4). Read from the
     /// folder the view was prepared from, so a branch snapshot reads the branch.
     /// </summary>
-    public static string ReadText(DomainDevbookView view, DomainDevbookDocument document)
+    public static string ReadText(DomainDevbookView view, DomainDevbookDocument document) =>
+        File.ReadAllText(FullPath(view, document));
+
+    /// <summary>Where <paramref name="document"/> sits on disk under <paramref name="view"/>'s folder.</summary>
+    public static string FullPath(DomainDevbookView view, DomainDevbookDocument document)
     {
+        ArgumentNullException.ThrowIfNull(view);
+        ArgumentNullException.ThrowIfNull(document);
+
         var within = document.Path.StartsWith(".domain/", StringComparison.OrdinalIgnoreCase)
             ? document.Path[".domain/".Length..]
             : document.Path;
-        return File.ReadAllText(Path.Combine(view.RootPath, within.Replace('/', Path.DirectorySeparatorChar)));
+        return Path.Combine(view.RootPath, within.Replace('/', Path.DirectorySeparatorChar));
     }
 
     /// <summary>
@@ -354,16 +361,26 @@ public sealed class DomainDevbookStore : IDisposable
     /// </summary>
     public static (string Path, string Text)? ReadArchitectureChapter(DomainDevbookView view, string fileName)
     {
-        if (string.IsNullOrEmpty(view.RootPath)) return null;
-        var full = Path.GetFullPath(view.RootPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        if (Path.GetDirectoryName(full) is not { } parent) return null;
-
-        foreach (var (folder, path) in (ReadOnlySpan<(string, string)>)[("arc42", $".devbook/arc42/{fileName}"), (".arc42", $".arc42/{fileName}")])
+        var candidates = ArchitectureChapterCandidates(view, fileName);
+        string[] paths = [$".devbook/arc42/{fileName}", $".arc42/{fileName}"];
+        for (var i = 0; i < candidates.Count; i++)
         {
-            var file = Path.Combine(parent, folder, fileName);
-            if (File.Exists(file)) return (path, File.ReadAllText(file));
+            if (File.Exists(candidates[i])) return (paths[i], File.ReadAllText(candidates[i]));
         }
         return null;
+    }
+
+    /// <summary>Every place <see cref="ReadArchitectureChapter"/> looks for <paramref name="fileName"/>,
+    /// in the order it looks — <c>.devbook/arc42/</c>, then <c>.arc42/</c>; none when the view has no folder.</summary>
+    public static IReadOnlyList<string> ArchitectureChapterCandidates(DomainDevbookView view, string fileName)
+    {
+        ArgumentNullException.ThrowIfNull(view);
+
+        if (string.IsNullOrEmpty(view.RootPath)) return [];
+        var full = Path.GetFullPath(view.RootPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+        return Path.GetDirectoryName(full) is { } parent
+            ? [Path.Combine(parent, "arc42", fileName), Path.Combine(parent, ".arc42", fileName)]
+            : [];
     }
 
     /// <summary>
