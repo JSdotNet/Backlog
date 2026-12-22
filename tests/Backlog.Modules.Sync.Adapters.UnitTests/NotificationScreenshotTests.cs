@@ -444,6 +444,9 @@ public sealed class NotificationScreenshotTests : IDisposable
 
         public Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
             Task.FromResult(notificationId == question.Id ? question : null);
+
+        public Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<Guid>>([]);
     }
 
     private sealed class NoReplies : INotificationReplies

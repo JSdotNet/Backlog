@@ -67,6 +67,9 @@ public sealed class NotificationReplication : INotificationReplication
             ? new SnapshotNotification(snapshot)
             : null;
 
+    public Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) =>
+        _snapshots.ListSettledIdsSinceAsync(settledSince, cancellationToken);
+
     public async Task<IReadOnlyDictionary<Guid, PublishedRepository>> RepositoriesOfAsync(
         IReadOnlyList<Guid> notificationIds,
         CancellationToken cancellationToken = default)

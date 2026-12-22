@@ -26,6 +26,9 @@ internal sealed class ObservedNotificationRepository(INotificationRepository inn
     public Task<IReadOnlyList<Notification>> ListOpenOrSettledSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) =>
         inner.ListOpenOrSettledSinceAsync(settledSince, cancellationToken);
 
+    public Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) =>
+        inner.ListSettledIdsSinceAsync(settledSince, cancellationToken);
+
     public Task<IReadOnlyList<Notification>> ListAwaitingDeliveryAsync(CancellationToken cancellationToken = default) =>
         inner.ListAwaitingDeliveryAsync(cancellationToken);
 

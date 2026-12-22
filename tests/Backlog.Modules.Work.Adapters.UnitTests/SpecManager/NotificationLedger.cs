@@ -95,6 +95,9 @@ internal sealed class NotificationLedger : INotifications, INotificationSnapshot
         }
     }
 
+    public Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<Guid>>([]);
+
     public Task<int> ReplayAsync(CancellationToken cancellationToken = default)
     {
         lock (_gate) Replays++;

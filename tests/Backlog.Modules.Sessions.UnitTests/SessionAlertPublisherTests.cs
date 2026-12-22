@@ -695,6 +695,9 @@ public sealed class SessionAlertPublisherTests
         public Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
             Task.FromResult(_views.Where(view => view.Id == notificationId).Select(Snapshot).FirstOrDefault());
 
+        public Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<Guid>>([.. _views.Where(view => !view.IsOpen && view.SettledAt >= settledSince).Select(view => view.Id)]);
+
         private static NotificationSnapshot Snapshot(NotificationView view) =>
             new(view.Id, view.OwnerInstanceId, view.Source, view.Subject, view.Kind, view.Severity, view.Title, view.Summary, view.BodyMarkdown,
                 view.AnswerSpec, view.DeepLink, view.IsPrivate, view.CreatedAt, view.State, view.SettledAt, view.CloseReason, view.Answer, view.Origin);

@@ -200,6 +200,9 @@ public sealed class RunSubjectWatchTests : IDisposable
 
         public Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
             Task.FromResult(open.FirstOrDefault(notification => notification.Id == notificationId));
+
+        public Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<Guid>>([]);
     }
 
     /// <summary>GitHub at its boundary: one state for every pull request, or a failure.</summary>
