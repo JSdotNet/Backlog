@@ -1,7 +1,7 @@
 # ADR 0080: An orchestrator and one project manager per repository run the agents, inside Backlog's limits
 
 ```meta
-date: 2026-12-21
+date: 2026-12-22
 related: [".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md", ".devbook/arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md", ".devbook/arc42/01-introduction-and-goals.md", ".devbook/arc42/02-constraints.md", ".devbook/arc42/10-quality-requirements.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts"]
 ```
 
@@ -13,9 +13,11 @@ steers them, approves a step's gate inside work the person queued when every che
 the repository's pull requests, moves merged entries to Done and releases what its finished
 sessions used. It plans and queues nothing.
 Backlog holds the limits every start is checked against: a daily token budget, a per-item cap, a
-repository paused after three failed sessions in a row, and one kill switch. Each agent and
-session runs under the Claude account the person set for it or its repository, never one picked
-by remaining limits.
+repository paused after three failed sessions in a row, and one kill switch. The herdr IDE keeps
+its own quotas on how much it picks up — a budget, a cap, sessions and plans at once, and Stop
+all — and the stricter of the two holds. Each agent and session runs under the Claude account the
+person set for it or its repository, never one picked by remaining limits. Plans reach the IDE
+through a plan file it defines.
 
 ## Status
 
@@ -27,8 +29,9 @@ the `herdr-ide` plan. Amended 2026-12-15, proposed, by the flow-spec run `run-mx
 `amend-adrs` item of the `orchestrator-pm-roles` plan, and since then as [History](#history) lists.
 Both runs were unattended, so the record stays *proposed* until a person accepts it.
 
-Every section is built and merged to `main`. The skills named below are in the `backlog-herdr`
-plugin, the herdr mods and the launcher in `herdr-ide`.
+Every section is built and merged to `main` but the herdr IDE's quotas (§4, §6) and the plan file
+(§8), decided on 2026-12-22. The skills named below are in the `backlog-herdr` plugin, the herdr
+mods and the launcher in `herdr-ide`.
 
 | Section | What is built | Where |
 | --- | --- | --- |
@@ -55,8 +58,12 @@ plugin, the herdr mods and the launcher in `herdr-ide`.
 | §3 | A plan's entries wait at their gates while a project manager is checked in | `execute-plan` skill (#2560) |
 | §4–§6 | Budget, cap, failure pause and kill switch, held on every claim and the wait | App, [Agent Limits](../../domain/sessions/domain.md#agent-limits) |
 | §4–§6 | Budget meter, Stop all agents, paused repositories | `backlog-topbar` and `backlog-queue` herdr mods |
+| §4, §6 | The IDE's `quotas.json`, its Agents tab fields, the spend from transcripts, the top bar on the IDE's quotas | Not built |
+| §4, §6 | The orchestrator and project managers merge `quotas.json` into Backlog's limits | Not built |
 | §5 | A session stopped on a usage limit counts neither way | App (#2667) |
 | §7 | The accounts, the Account chip, the launcher's two arguments | `herdr-ide` plugin |
+| §8 | `execute-plan` writes the plan file | Not built |
+| §8 | The Delivery tab's Plan view and Projects read only the plan file | Not built |
 
 This repository is set up for gate approval since 2026-12-20: it binds `backlog-herdr:sequencer`
 and commits `.devbook/factory.json` (ADR 0081 §8). Three limits remain:
@@ -99,6 +106,11 @@ a repository whose sessions all fail the same way.
 **Stopping everything takes several moves.** Pausing the queue (ADR 0038 §4) stops claims but not
 the loops that steer, answer and deliver.
 
+**The herdr IDE is to leave this repository.** Its top bar reads and sets Backlog's limits
+(`get_agent_limits`, `set_kill_switch`), and its Plan view and Projects read a plan from
+`get_plan_items`. So the IDE cannot limit what it picks up by itself, and cannot show a plan that
+does not come from Backlog.
+
 **The goal already lives in two places.** Backlog holds goals (ADR 0075), and every repository's
 devbook holds its goals, constraints and quality requirements in arc42 chapters 1, 2 and 10. A
 third, generated "vision file" would drift from both.
@@ -112,13 +124,17 @@ third, generated "vision file" would drift from both.
 flowchart LR
   Person([Person])
   Backlog[(Backlog: goals, queue,<br/>budget, pauses, kill switch)]
+  Quotas[(herdr IDE: quotas.json)]
   Orch[Orchestrator<br/>dispatcher]
   PMA[Project manager<br/>repository A]
   PMB[Project manager<br/>repository B]
   SA[Sessions in A]
   SB[Sessions in B]
   Person -- queue request --> Backlog
+  Person -- set quotas, Stop all --> Quotas
   Orch -- claim, check limits --> Backlog
+  Orch -- check quotas --> Quotas
+  PMA -- check quotas --> Quotas
   Orch -- start, claim, resume --> SA
   Orch -- start, claim, resume --> SB
   PMA -- steer, answer, approve gate, release --> SA
@@ -142,7 +158,7 @@ pull requests. It adds three duties:
 
 - **Routing.** It takes the requests and questions that cross repositories: a budget or cap
   reached, capacity held, a paused repository, and a plan that spans repositories (ADR 0038 §7).
-  It answers what Backlog's limits settle and sends the rest to the person.
+  It answers what the limits of §4–§6 settle and sends the rest to the person.
 - **Housekeeping.** Each tick:
   - **A red default branch comes first.** While a repository's default branch has failing checks,
     it starts none of that repository's requests and starts the branch's fixer before anything
@@ -186,7 +202,7 @@ person queues, by a click, and it starts no session. Each tick it:
 
 1. **Checks in** with its repository under a loop kind of its own (ADR 0051), so Backlog shows a
    stalled project manager and §3 knows one is running. The answer carries the kill switch and
-   the repository's pause (§5–§6).
+   the repository's pause (§5–§6); it reads the IDE's quotas beside it (§4).
 2. **Answers** its sessions' questions first (§3). It reads Backlog's goals and the repository's
    arc42 chapters 1, 2 and 10, beside the entry and its plan, only to answer them; there is no
    separate vision file.
@@ -214,7 +230,8 @@ person queues, by a click, and it starts no session. Each tick it:
    network by name once no container uses it, and the devcontainer when it carries the label.
    An unlabelled container whose compose or devcontainer folder lies inside the worktree is
    warned about, never removed. It reads the kill switch and the limits by a check-in of its own
-   when it releases, and releases nothing while the switch is on or they cannot be read. It never
+   when it releases, and releases nothing while the switch or the IDE's Stop all is on (§6) or the
+   limits cannot be read. It never
    touches a resumed session until the orchestrator has recorded its new terminal. It keeps what
    it released in its own state and only reads the records the orchestrator and `execute-plan`
    keep. It skips a worktree with
@@ -265,7 +282,7 @@ project manager approves a step's gate only when every check passes:
 - its evidence is present: tests, QA captures, and its review findings closed;
 - its checks are green;
 - it touches no protected path and no decision record;
-- its spend is within the daily budget and the item's cap (§4).
+- its spend is within the daily budget and the item's cap, Backlog's and the IDE's (§4).
 
 The approval is recorded as delegated, naming the project manager and the queueing it rests on:
 the request the run was started from — the one whose session runs it, or for a plan's entry the
@@ -316,30 +333,69 @@ its judge started in a fresh context: Backlog sees only which session decided. `
 records the provider and model that judged the gate, and refuses any decision that leaves them
 unknown (ADR 0081 §5).
 
-### 4. Backlog holds a daily token budget and a per-item cap, the orchestrator how many run
+### 4. Backlog and the herdr IDE each hold a budget and a cap, and the stricter holds
 
 ```meta
 ```
 
-The person sets both in Backlog. The orchestrator checks them before **every** start: a request,
-a fixer, a plan's hand-off, a resume.
+The person sets Backlog's in Backlog, and the IDE's quotas in herdr. The orchestrator checks both
+before **every** start: a request, a fixer, a plan's hand-off, a resume.
 
 - **Daily budget.** Once the tokens the day's sessions spent reach it, no session starts until
-  the next day or until the person raises it.
+  the next day or until the person raises it. Both count a UTC day.
 - **Per-item cap.** Once the sessions of one entry spent its cap, that entry gets no further
   session, and the question of what to do goes to the person.
 
 A reached limit holds starts. It stops no running session. Backlog reads the spend from the usage
 it already records (ADR 0051) and answers the room left in the check-in answer.
 
-How many run at once stays the orchestrator's own policy, two limits the person passes it when
-starting it:
+How many run at once is the orchestrator's policy, two limits the person passes it when starting
+it, and the IDE's quotas of the same names:
 
 - **`sessions`**, 10 by default: the sessions running at once, fixers included. A plan's child
   sessions, which its plan session starts itself, count toward it, so the orchestrator starts
   nothing while they fill it.
 - **`plans`**, 2 by default: the plan sessions running at once. A plan request waits while it is
   reached, and an entry request may still start.
+
+**The herdr IDE's quotas.** They limit how much the IDE picks up from Backlog's queue. The person
+sets them in the Agents tab of the herdr Backlog settings (§7), and the IDE keeps them in
+`<herdr app home>/backlog/quotas.json`:
+
+```json
+{
+  "version": 1,
+  "dailyTokens": 2000000,
+  "itemCapTokens": 400000,
+  "sessions": 6,
+  "plans": 1,
+  "stopAll": false
+}
+```
+
+| Field | Means | Absent or `null` |
+| --- | --- | --- |
+| `version` | The shape, `1`; a reader refuses a higher one | The file is unreadable |
+| `dailyTokens` | The IDE's daily budget, in uncached tokens | No IDE budget |
+| `itemCapTokens` | The IDE's per-entry cap, in uncached tokens | No IDE cap |
+| `sessions`, `plans` | The IDE's sessions and plan sessions at once | The orchestrator's own limit |
+| `stopAll` | The IDE's Stop all (§6) | Off |
+
+The IDE counts the spend itself, from the transcripts of the sessions it started — those labelled
+`backlog.entry` or `backlog.agent` — as the uncached tokens Backlog counts, over the UTC day. An
+entry's spend is the sum over the sessions labelled with its id.
+
+The orchestrator and every project manager merge the file into Backlog's limits, and the stricter
+value wins: the smaller budget, cap, `sessions` and `plans`, either budget or cap reached, either
+switch on. So Backlog's own budget, cap and kill switch keep holding, set from the app or the
+phone. A missing file limits nothing more than Backlog does. An unreadable file, a `version` the
+reader does not know, or a field of the wrong type is read as absent, and the orchestrator reports
+it each tick until it reads again; a file that sets some fields limits by those alone. Backlog's
+`decide_gate` refuses an approval on its own limits only (§3); the project manager passes a gate
+on itself when the IDE's budget or cap is spent.
+
+The IDE's top bar shows and sets the IDE's quotas and Stop all, not Backlog's
+(`get_agent_limits`, `set_kill_switch`).
 
 ### 5. A repository pauses after three failed sessions in a row
 
@@ -353,16 +409,20 @@ run `done` or `parked` at a gate, resets the count; one the person cancelled cou
 requests until the person resumes it. No agent resumes a
 repository. The pause shows on the repository's requests in the queue.
 
-### 6. One kill switch stops every orchestrating agent
+The pause stays Backlog's, with the queue and the dispatch pause (ADR 0038 §4): the IDE's quotas
+pause no repository.
+
+### 6. Backlog's kill switch and the IDE's Stop all each stop every orchestrating agent
 
 ```meta
 ```
 
-The kill switch is one Backlog flag. While it is on, the orchestrator and every project manager
-stop at their next check-in: they start, resume, steer, deliver, answer and approve nothing. Running sessions
-finish their current turn and then wait, because nothing sends them another message. Only the
-person sets or clears it, in the app or a herdr mod under the Herdr mods grant (ADR 0058 §4). It
-is stronger than pausing the queue, which stops claims alone.
+The kill switch is one Backlog flag; Stop all is the IDE's `stopAll` (§4). While either is on,
+the orchestrator and every project manager stop at their next check-in: they start, resume, steer,
+deliver, answer and approve nothing. Running sessions finish their current turn and then wait,
+because nothing sends them another message. Only the person sets or clears them: the kill switch
+in the app or on the phone, Stop all on the IDE's top bar. Either is stronger than pausing the
+queue, which stops claims alone.
 
 ### 7. Each start runs under the Claude account set for it
 
@@ -403,6 +463,59 @@ Setting up an account's folder is the person's: a login, the plugins every start
 budget. The Agents tab warns about a folder with no login or no `herdr-ide` plugin and copies
 nothing into it.
 
+### 8. A plan reaches the herdr IDE as a plan file
+
+```meta
+```
+
+```mermaid
+flowchart LR
+  Backlog[(Backlog:<br/>get_plan_items)]
+  GitHub[(GitHub issues<br/>with a status, later)]
+  EP[execute-plan<br/>backlog-herdr]
+  File[[backlog/plans/tag.json<br/>in herdr's app home]]
+  Delivery[Delivery tab: Plan view]
+  Projects[Projects]
+  EP -- reads --> Backlog
+  EP -- writes --> File
+  GitHub -. a later source writes .-> File
+  File -- reads --> Delivery
+  File -- reads --> Projects
+```
+
+The IDE defines the plan file, one per plan, at `<herdr app home>/backlog/plans/<tag>.json`:
+
+```json
+{
+  "version": 1,
+  "source": "backlog",
+  "tag": "herdr-sources",
+  "title": "The herdr IDE reads its own sources",
+  "writtenAt": "2026-12-22T09:00:00Z",
+  "entries": [
+    { "id": "…", "title": "…", "type": "prompt", "status": "in-progress", "effort": 3, "after": ["…"], "repo": "JSdotNet/Backlog" }
+  ]
+}
+```
+
+`source` names the writer, `after` the entry ids an entry waits on, `effort` its story points and
+`repo` its repository as `owner/name`. A writer replaces the whole file at once.
+
+- **Backlog's `execute-plan`** (`backlog-herdr`) writes it each time it reads `get_plan_items`, so
+  the file is as fresh as the plan session's own view.
+- **The Delivery tab's Plan view and Projects** read only the file. Between two writes a merged
+  pull request and the entry's run file still mark it done or under way. With no file, or one they
+  cannot read, they show the plan as unknown and say so.
+- **Another source** — GitHub issues with a status — may write the same file later.
+- **Claude Desktop's `execute-plan`** (`backlog-desktop`) does not write it: its plans do not run
+  in herdr.
+
+The Queue tab's progress of a plan not yet started keeps reading `get_plan_items`: the queue is
+Backlog's (§5).
+
+The file belongs in this record because `execute-plan` is one of the skills it governs (§1–§3),
+and no other record says how the IDE learns a plan.
+
 ## Amends
 
 ```meta
@@ -412,7 +525,8 @@ This record amends, without rewriting them:
 
 - **ADR 0038 §4, the dispatcher's limits.** How many sessions and plans run at once stays the
   skill's policy (§4); the daily budget, the per-item cap, a repository's failure pause and the
-  kill switch are Backlog's and bind every dispatcher.
+  kill switch are Backlog's and bind every dispatcher. The herdr IDE's quotas bind its
+  orchestrator beside them, the stricter holding.
 - **ADR 0041 §1, the first route.** While a project manager has checked in for the session's
   repository, a waiting question reaches it for one of its ticks before presence routing (§3).
 
@@ -438,6 +552,10 @@ Positive:
 - **Spend has a ceiling** per day and per entry, and a failing repository stops itself.
 - **Finished work leaves nothing running**: its worktree, tab, containers and volumes go with it.
 - **One switch stops all of it**, without cutting a session off mid-turn.
+- **The herdr IDE limits its own pickup** without Backlog's limit tools, and Backlog's limits,
+  the phone's kill switch included, still hold over it.
+- **A plan reaches the IDE from any source** that writes the plan file, and the IDE reads no plan
+  tool of Backlog's.
 
 Negative:
 
@@ -462,6 +580,11 @@ Negative:
   plugin, not the telemetry.
 - **An account at its limit still gets starts.** Nothing moves work to an account with room; the
   person reassigns.
+- **Two budgets, counted two ways.** The IDE counts only the sessions it started, from their
+  transcripts; Backlog counts the usage it records. The two meters differ, and the top bar shows
+  only the IDE's.
+- **A plan shown in the IDE is as old as its last write.** A plan no `execute-plan` in herdr runs,
+  Claude Desktop's included, shows as unknown.
 
 ## Rejected
 
@@ -504,6 +627,14 @@ Negative:
   person changes is predictable.
 - **Copying the login, plugins and settings into a new account's folder.** It would write into a
   folder Claude Code owns; the tab warns instead.
+- **The IDE's quotas replace Backlog's limits.** The phone's kill switch and the app's budget would
+  stop binding herdr's agents.
+- **The IDE takes the queue, the dispatch pause or the failure pause.** The person decided on
+  2026-12-20 that Backlog keeps the queue; the pauses act on it.
+- **The top bar shows both Backlog's limits and the IDE's quotas.** It would keep a Backlog call
+  the move removes; Backlog's limits stay in the app.
+- **The Plan view and Projects keep reading `get_plan_items`.** The IDE could then show only a
+  Backlog plan, and only while Backlog runs.
 
 ## History
 
@@ -512,6 +643,7 @@ Negative:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-22 | Proposed, not built. §4: the herdr IDE keeps its own quotas in `<herdr app home>/backlog/quotas.json`, version 1 — a daily budget counted over the UTC day from the transcripts of the sessions it started, a per-entry cap, `sessions`, `plans` and Stop all — set in its Agents tab; the orchestrator and project managers merge it into Backlog's limits and the stricter wins; a missing, unreadable or partial file limits nothing more than Backlog does; the top bar shows and sets the IDE's quotas, not Backlog's. §5: the queue and both pauses stay Backlog's. §6: Stop all stops the agents as the kill switch does, and the kill switch stays the app's and the phone's. §8 added: the plan file the IDE defines, written by `backlog-herdr`'s `execute-plan` at each `get_plan_items` read and read alone by the Plan view and Projects; other sources may write it later, Claude Desktop's `execute-plan` does not. | The herdr IDE moves to its own repository. The person's words: "Backlog keeps the queue, herdr IDE has quotas on how much it may pickup", and "Plan file can come from multiple sources"; the IDE's day is the UTC day, like Backlog's. |
 | 2026-12-21 | §7 and Status name `herdr-ide` for the mods and the launcher; the four skills stay in `backlog-herdr`. No decision changes. | The herdr plugin was split into the IDE and Backlog's skills. |
 | 2026-12-20 | §1: a session stopped on a usage limit resumes under the account recorded at its start, and the orchestrator resumes no plan's child, which the plan session's Resume reaches. §1 and §2: `execute-plan` labels its children with their worktree, and the project manager releases them from their own records under the same rules. §3: the person's Personal Validation question waits out the project manager's hold and is asked once if the hold ends undecided; a herdr run's target branch is the merge base its starter writes; a request naming the Claude Desktop session id matches. | Plan `orchestrator-pm-roles`'s fourth final check found approvals refused for an unknown target, the person asked during the hold, plan children never released, and a resume under the clone's current account. |
 | 2026-12-20 | §3 amended: a pull request whose Personal Validation a project manager approved leaves draft, and this repository's auto-merge workflow may merge it into `main` without the person. Every other merge stays the person's, and no agent merges. Status: this repository binds the sequencer and commits `.devbook/factory.json`, so gate approval is set up. | The person decided it, in their words "Start with auto-merge"; §3 sent every merge to the person, which an approved pull request leaving draft would have broken. Plan `orchestrator-pm-roles`, item `bind-backlog-sequencer`. |
