@@ -10,7 +10,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ASSETS = path.join(HERE, "..", "skills", "orchestrator", "assets");
@@ -37,6 +37,19 @@ const answers = {
 console.log(JSON.stringify(answers[tool] ?? {}));
 `;
 
+// Preloaded into the process: `hc` and `herdr-app` answer an empty herdr, so no test reads or
+// starts a real one, and a machine without herdr runs them alike.
+const STAND_IN = `
+import childProcess from "node:child_process";
+import { syncBuiltinESMExports } from "node:module";
+const real = childProcess.spawnSync;
+childProcess.spawnSync = (command, args, options) => {
+    if (command !== "hc" && command !== "herdr-app") return real(command, args, options);
+    return { status: 0, stdout: args[0] === "ls" ? JSON.stringify({ terminals: [] }) : "{}", stderr: "" };
+};
+syncBuiltinESMExports();
+`;
+
 // A scratch home and a copy of the assets with the stand-in in place; `dispatch` run with `args`.
 function dispatch(args, { limits, quotas = null, before = [], refuse = false }) {
     const root = fs.mkdtempSync(path.join(os.tmpdir(), "herdr-call-dispatch-"));
@@ -52,7 +65,9 @@ function dispatch(args, { limits, quotas = null, before = [], refuse = false }) 
     const limitsFile = path.join(root, "limits.json");
     fs.writeFileSync(limitsFile, JSON.stringify(limits));
     const log = path.join(root, "backlog-calls.jsonl");
-    const result = spawnSync(process.execPath, [path.join(assets, "herdr-call.mjs"), "--limits", limitsFile, ...before, "dispatch", REQUEST, ...args(root)], {
+    const standIn = path.join(root, "stand-in.mjs");
+    fs.writeFileSync(standIn, STAND_IN);
+    const result = spawnSync(process.execPath, ["--import", pathToFileURL(standIn).href, path.join(assets, "herdr-call.mjs"), "--limits", limitsFile, ...before, "dispatch", REQUEST, ...args(root)], {
         encoding: "utf8",
         env: { ...process.env, HOME: home, USERPROFILE: home, HERDR_APP_HOME: "", FAKE_REFUSE: refuse ? "1" : "", FAKE_BACKLOG_LOG: log, BACKLOG_HERDR_WORKTREES: path.join(root, "worktrees") },
     });
