@@ -84,7 +84,7 @@ h1, h2, h3 {
   parent and collapses. The viewport is the only honest reference at this level.
 
   `overflow: hidden` is here for the same reason `.shell` has always had it, and it
-  is safe to have: the two dialogs rendered from the footer are `position: fixed`,
+  is safe to have: the dialogs rendered from the footer are `position: fixed`,
   and an untransformed ancestor's overflow does not clip a fixed descendant. What
   would clip them is this element becoming their containing block — see the warning
   on `.app-footer` below, which applies to any ancestor on this chain.
@@ -165,8 +165,8 @@ h1, h2, h3 {
 
   Nothing in this block may ever grow a `transform`, `filter`, `backdrop-filter`,
   `contain`, `perspective` or `will-change`. Any one of them makes this element the
-  containing block for `position: fixed` descendants, and the update window and the
-  feedback dialog are both fixed Modals rendered from inside here — they would be
+  containing block for `position: fixed` descendants, and the feedback dialog and
+  the Sync activity window are fixed Modals rendered from inside here — they would be
   clipped from the whole viewport down to the height of this band.
 */
 .app-footer {
@@ -206,7 +206,7 @@ h1, h2, h3 {
    content-driven and was just changed.
 
    It is a sibling of the footer rather than a child of it, and that is not a
-   preference. The update window and the feedback dialog are `position: fixed`
+   preference. The feedback dialog and the Sync activity window are `position: fixed`
    Modals rendered from inside `.app-footer`, and a positioned ancestor of a fixed
    element becomes its containing block — see the warning on `.app-footer` above.
    `position: relative` is safe here because nothing fixed is inside this element,

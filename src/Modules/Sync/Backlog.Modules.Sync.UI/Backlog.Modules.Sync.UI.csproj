@@ -3,10 +3,11 @@
   <!--
     The Sync context's UI: the Devices page on the settings screen - registering
     this device, pairing it with another, where the sync service is, and the task
-    and session loops a paired device runs. It was a tab of the desktop shell's
-    own; it lives here so that a change to how a device is set up touches the Sync
-    module and not the shell, which draws it only as the SettingsSection
-    AddSyncSettings() registers.
+    and session loops a paired device runs - and, under Footer/, the status phrase
+    on the desktop footer band with the Sync activity window it opens. They live
+    here so that a change to how a device is set up or how sync reports touches the
+    Sync module and not the shell, which draws them only as the SettingsSection
+    AddSyncSettings() registers and the ShellFooterItem AddSyncFooter() registers.
 
     It sees its own module's published surface and the shared control library,
     and takes the adapters it drives the way the shell did: the sync clients in
@@ -30,7 +31,8 @@
          the pairing-code alphabet and display, shared rather than restated. -->
     <ProjectReference Include="..\Backlog.Modules.Sync.Contracts\Backlog.Modules.Sync.Contracts.csproj" />
     <!-- The pairing client, the credential store, the service address and the two
-         loops the page drives. -->
+         loops the page drives; and the loops, the activity log and the
+         compatibility verdict the footer's status phrase reads. -->
     <ProjectReference Include="..\..\..\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
     <!-- AppLogLocation, so the Sync tasks card can say where an unplanned failure
          was written out in full. -->

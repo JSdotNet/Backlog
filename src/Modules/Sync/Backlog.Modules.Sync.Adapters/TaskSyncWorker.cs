@@ -19,7 +19,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// constructed, not started. Holding a session would pin one <see cref="HttpClient"/>
 /// handler chain for the process.
 /// </remarks>
-public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
+public sealed partial class TaskSyncWorker : ITaskFeedTrigger, ITaskSyncCycles, IDisposable
 {
     /// <summary>
     /// How long after the loop starts the first cycle runs.
@@ -178,6 +178,12 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, IDisposable
 
     /// <summary>True while a cycle is in flight, for a button to show busy.</summary>
     public bool IsSyncing => Volatile.Read(ref _cycleInFlight) == 1;
+
+    /// <inheritdoc/>
+    TaskSyncCycle? ITaskSyncCycles.LastCycle => LastSummary is { } summary ? new TaskSyncCycle(summary.At, summary.Applied) : null;
+
+    /// <inheritdoc/>
+    bool ITaskSyncCycles.LastFailed => LastError is not null;
 
     /// <summary>Where this device's progress is kept, for a settings screen to
     /// show. Passed through rather than making the screen resolve a second

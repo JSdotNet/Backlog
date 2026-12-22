@@ -57,6 +57,7 @@ public sealed partial class DesktopCompositionTests
         "AddAgentActivitySource",
         "AddInboxSettings",
         "AddSyncSettings",
+        "AddSyncFooter",
         "AddSyncClient",
         "AddTaskSyncClient",
         "AddSessionSyncClient",
