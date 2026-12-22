@@ -534,16 +534,19 @@ Five packages from `JSdotNet/app-defaults` on nuget.org, released at one shared 
 ```meta
 rating: hold
 type: package
+version: "18.1.2"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md"]
+related: [".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/guidelines/0002-central-package-management.md"]
 alternatives: ["Markdig", "hand-written meta-block parser"]
 ```
 
-A YAML serializer that no project pins or references.
+A YAML serializer that no project references, pinned only past an advisory.
 
 - **Used for** — nothing directly. It reaches the build transitively through the
-  Aspire AppHost, at whatever version that resolution lands on.
-  `Directory.Packages.props` carries no `PackageVersion` entry for it.
+  Aspire AppHost and its end-to-end tests. `Directory.Packages.props` pins it at
+  18.1.2 as an advisory pin: the 18.1.0 that Aspire.Hosting brings carries
+  GHSA-r5w3-c3gf-w53h, and transitive pinning lifts it. Drop the pin once
+  Aspire.Hosting asks for a patched version itself.
 - **Why `hold`** — it was the frontmatter serializer for the markdown task store
   that `.devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md`
   retired, which names its round-trip repair pass as a reason. Kept because the

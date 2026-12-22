@@ -134,8 +134,10 @@ One file declaring every package version in the solution.
   - A declared version below what a dependency asks for fails restore with
     NU1109; raise the entry rather than turning pinning off. `Polly.Core` stays
     at 8.7.0 or later for that reason, the version `Aspire.Hosting.AppHost` asks for.
-  - A package the file does not declare, such as `YamlDotNet`, still resolves
-    where the graph lands it.
+  - A package the file does not declare still resolves where the graph lands
+    it. One no project references is declared only as an advisory pin, whose
+    comment names the advisory and when to drop it — `YamlDotNet` 18.1.2, for
+    GHSA-r5w3-c3gf-w53h.
   - Each package's chapter carries its current version in its `version` field.
 
 ## npm

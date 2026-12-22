@@ -1,4 +1,5 @@
 {
+  "$schema": "../factory.schema.json",
   "start": [
     "update-base",
     "scope"
@@ -40,7 +41,6 @@
         "review": {
           "phase": "phase-review",
           "budget": 3,
-          "withPrevious": "sliced",
           "next": {
             "clean": "build-test",
             "next-slice": "implement",
@@ -57,7 +57,9 @@
         },
         "spec-check": {
           "phase": "phase-spec-check",
-          "next": "ready"
+          "next": "ready",
+          "model": "opus",
+          "effort": "medium"
         },
         "ready": {
           "check": "ready",

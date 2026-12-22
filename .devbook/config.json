@@ -111,7 +111,7 @@
   ],
   "components": {
     "delivery": {
-      "pluginVersion": "1.46.0"
+      "pluginVersion": "1.47.0"
     },
     "devbook": {
       "pluginVersion": "1.46.0",
