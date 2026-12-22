@@ -16,7 +16,8 @@ using Backlog.Modules.Devbook.Contracts.Database;
 using Backlog.Modules.Devbook.Remarks;
 using Backlog.Modules.Devbook.Sync;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.DevPc.Adapters;
+using Backlog.Modules.DevPc.Cli;
+using Backlog.Modules.DevPc.Extensions;
 using Backlog.Modules.Events.Extensions;
 using Backlog.Modules.Factory.Adapters;
 using Backlog.Modules.Work.Goals.Extensions;
@@ -91,7 +92,7 @@ using Backlog.UI.Components.Feedback;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
-using Backlog.Modules.DevPc.Adapters.FileSystem;
+using Backlog.Modules.DevPc.FileSystem;
 using Backlog.Modules.Devbook.FileSystem;
 using Backlog.Modules.Repositories.FileSystem;
 using Backlog.Modules.Insights.Adapters.FileSystem;
@@ -749,7 +750,7 @@ public static partial class DesktopCompositionRegistration
 
         // Dev PCs' machines: this device and the machines Sessions' records name, read by
         // the Insights filter and, for this device, by the tools pane (local ADR 0085 §3).
-        services.AddDevPcAdapters();
+        services.AddDevPcModule();
 
         return services;
     }

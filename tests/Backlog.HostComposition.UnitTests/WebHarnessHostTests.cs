@@ -290,7 +290,7 @@ public class WebHarnessHostTests
 
         AssertSingleton<Backlog.Modules.Insights.Contracts.Services.IRepositoryDirectory>(harness.Services);
         AssertSingleton<Backlog.Modules.DevPc.Contracts.IMachineRegistry>(harness.Services);
-        Assert.IsType<Backlog.Modules.DevPc.Adapters.FileSystem.SessionMachineRegistry>(
+        Assert.IsType<Backlog.Modules.DevPc.FileSystem.SessionMachineRegistry>(
             harness.Services.GetRequiredService<Backlog.Modules.DevPc.Contracts.IMachineRegistry>());
         AssertSingleton<Backlog.Modules.Insights.Contracts.Services.IActivitySource>(harness.Services);
         AssertSingleton<Backlog.Modules.Insights.Contracts.Services.IActivityBaselineSource>(harness.Services);

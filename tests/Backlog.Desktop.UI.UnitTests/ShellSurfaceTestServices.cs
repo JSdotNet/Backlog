@@ -49,6 +49,8 @@ internal static class ShellSurfaceTestServices
         services.AddInsightsSurface();
         services.AddNotificationsSurface();
         services.AddToolsSurface();
+        // The use cases the tools pane sends (AddDevPcModule registers them in the composition).
+        services.AddDevPcUseCases();
         services.AddAtlasSurface();
         services.AddScoped<ITasksViewPreferences>(sp => new ShellTasksViewPreferences(sp.GetRequiredService<ShellNavigationStore>()));
         services.AddSingleton<ICalendarViewPreferences>(sp => new ShellCalendarViewPreferences(sp.GetRequiredService<ShellNavigationStore>()));

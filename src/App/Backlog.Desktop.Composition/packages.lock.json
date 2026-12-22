@@ -545,7 +545,10 @@
       "backlog.modules.devpc": {
         "type": "Project",
         "dependencies": {
+          "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
           "Backlog.Modules.DevPc.Contracts": "[1.0.0, )",
+          "Backlog.Modules.Sessions.Contracts": "[1.0.0, )",
+          "Backlog.Modules.Work.Contracts": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )"
@@ -555,18 +558,6 @@
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )"
-        }
-      },
-      "backlog.modules.devpc.adapters": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
-          "Backlog.Modules.DevPc": "[1.0.0, )",
-          "Backlog.Modules.DevPc.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Sessions.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Work.Contracts": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )"
         }
@@ -625,14 +616,6 @@
           "JSdotNet.Results": "[1.0.23, )"
         }
       },
-      "backlog.modules.factory.contracts": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )"
-        }
-      },
       "backlog.modules.factory.adapters": {
         "type": "Project",
         "dependencies": {
@@ -644,6 +627,14 @@
           "Backlog.Modules.Sessions.Contracts": "[1.0.0, )",
           "Backlog.Modules.Sync.Contracts": "[1.0.0, )",
           "Backlog.Modules.Work.Contracts": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
+        }
+      },
+      "backlog.modules.factory.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.SharedKernel": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )"
         }
@@ -703,14 +694,6 @@
           "JSdotNet.Results": "[1.0.23, )"
         }
       },
-      "backlog.modules.insights.contracts": {
-        "type": "Project",
-        "dependencies": {
-          "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )"
-        }
-      },
       "backlog.modules.insights.adapters": {
         "type": "Project",
         "dependencies": {
@@ -721,6 +704,14 @@
           "Backlog.Modules.Insights.Contracts": "[1.0.0, )",
           "Backlog.Modules.Sessions.Contracts": "[1.0.0, )",
           "Backlog.Modules.Work.Contracts": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
+        }
+      },
+      "backlog.modules.insights.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.SharedKernel": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
           "JSdotNet.Results": "[1.0.23, )"
         }

@@ -13,48 +13,53 @@ namespace Backlog.ArchitectureTests;
 /// catalog seed, the command lines and refresh ordering, what an "Update all"
 /// runs and the last-run record it keeps, and a row's status wording — in
 /// <c>Backlog.Modules.DevPc</c>, and the code that starts processes and reads
-/// the CLIs' answers in <c>Backlog.Modules.DevPc.Adapters</c>. Both hosts compose
-/// that one adapter, and the contract project holds contracts: the catalog types,
-/// the port, its null object and the records a caller receives.</para>
+/// the CLIs' answers in its <c>Cli/</c> folder, since the adapters folded into the
+/// module (local ADR 0085 §8). Both hosts compose that one adapter, and the contract
+/// project holds contracts: the catalog types, the port, its null object and the
+/// records a caller receives.</para>
 /// </summary>
 public class DevPcAdapterTests
 {
     private const string Module = "Backlog.Modules.DevPc";
-    private const string Adapter = "Backlog.Modules.DevPc.Adapters";
-    private const string AdapterTests = "Backlog.Modules.DevPc.Adapters.UnitTests";
+    private const string FoldedAdapter = "Backlog.Modules.DevPc.Adapters";
+
+    /// <summary>The folder of the module that starts the processes and reads the CLIs' answers.</summary>
+    private const string Cli = "Cli";
+    private const string AdapterTests = "Backlog.Modules.DevPc.UnitTests";
     private const string Abstractions = "Backlog.Modules.DevPc.Contracts";
     private const string FormerAdapter = "Backlog.Infrastructure.DevPc";
 
-    /// <summary>The only projects the adapter may see: the rules it applies, the
-    /// port it answers, the task store whose root the per-PC config resolves
-    /// from, and nothing that renders a screen or hosts one.</summary>
-    private static readonly string[] AllowedAdapterReferences =
+    /// <summary>The only projects the module may see: its contracts and the kernel, the
+    /// task store whose root the per-PC config resolves from, Sessions' records the
+    /// machine registry reads, the workspace settings store the tools view preferences
+    /// are kept in (local ADR 0085 §8), and nothing that renders a screen or hosts one.</summary>
+    private static readonly string[] AllowedModuleReferences =
         [
-            Module, Abstractions, "Backlog.Modules.Work.Contracts", "Backlog.Modules.Sessions.Contracts",
-            // The workspace settings store the tools view preferences are kept in (local ADR 0085 §8).
+            Abstractions, "Backlog.SharedKernel", "Backlog.Modules.Work.Contracts", "Backlog.Modules.Sessions.Contracts",
             "Backlog.Infrastructure.FileSystem"
         ];
-
-    /// <summary>The only projects the module may see (local ADR 0085 §5).</summary>
-    private static readonly string[] AllowedModuleReferences = [Abstractions, "Backlog.SharedKernel"];
 
     [Fact]
     public void The_infrastructure_project_named_after_the_context_is_gone()
     {
         Assert.False(
             Directory.Exists(PathOf("src", "Infrastructure", FormerAdapter)),
-            $"src/Infrastructure/{FormerAdapter} is back; its rules belong in {Module} and its process calls in {Adapter}.");
+            $"src/Infrastructure/{FormerAdapter} is back; its rules belong in {Module} and its process calls in its {Cli}/ folder.");
         Assert.False(
             Directory.Exists(PathOf("tests", FormerAdapter + ".UnitTests")),
             $"tests/{FormerAdapter}.UnitTests is back; the adapter's tests are {AdapterTests}.");
     }
 
     [Fact]
-    public void The_tools_adapter_sits_beside_the_module_and_not_in_the_desktop_head()
+    public void The_tools_adapter_sits_in_the_module_and_not_in_the_desktop_head()
     {
         Assert.True(
-            File.Exists(PathOf("src", "Modules", "DevPc", Adapter, "DevToolService.cs")),
-            $"DevToolService.cs is not in src/Modules/DevPc/{Adapter}.");
+            File.Exists(PathOf("src", "Modules", "DevPc", Module, Cli, "DevToolService.cs")),
+            $"DevToolService.cs is not in src/Modules/DevPc/{Module}/{Cli}.");
+
+        Assert.False(
+            Directory.Exists(PathOf("src", "Modules", "DevPc", FoldedAdapter)),
+            $"src/Modules/DevPc/{FoldedAdapter} is back; its adapters folded into {Module} (local ADR 0085 §8).");
 
         Assert.False(
             File.Exists(PathOf("src", "App", "Backlog.Desktop", "Services", "DevToolService.cs")),
@@ -77,7 +82,7 @@ public class DevPcAdapterTests
         Assert.True(File.Exists(path), $"{file} is not in src/Modules/DevPc/{Module}.");
         Assert.Contains(declaration, File.ReadAllText(path), StringComparison.Ordinal);
 
-        Assert.DoesNotContain(declaration, SourceOf(Adapter), StringComparison.Ordinal);
+        Assert.DoesNotContain(declaration, AdapterSource(), StringComparison.Ordinal);
     }
 
     /// <summary>The service applies the module's rules rather than keeping its own
@@ -86,7 +91,7 @@ public class DevPcAdapterTests
     [Fact]
     public void The_service_keeps_no_private_copy_of_a_rule()
     {
-        var service = File.ReadAllText(PathOf("src", "Modules", "DevPc", Adapter, "DevToolService.cs"));
+        var service = File.ReadAllText(PathOf("src", "Modules", "DevPc", Module, Cli, "DevToolService.cs"));
 
         foreach (var moved in new[] { "string DescribeStatus(", "string AggregateStatus(", "string HostLabel(", "DevToolRunQueueItem.InUpdateAll" })
         {
@@ -96,15 +101,17 @@ public class DevPcAdapterTests
         Assert.Contains("DevToolUpdateAll.RunAsync(", service, StringComparison.Ordinal);
         Assert.Contains("DevToolStatus.", service, StringComparison.Ordinal);
 
-        var store = File.ReadAllText(PathOf("src", "Modules", "DevPc", Adapter, "DevToolLastRunStore.cs"));
+        var store = File.ReadAllText(PathOf("src", "Modules", "DevPc", Module, "FileSystem", "DevToolLastRunStore.cs"));
         Assert.Contains("DevToolLastRunRecord.IsWhole(", store, StringComparison.Ordinal);
         Assert.Contains("DevToolLastRunRecord.Redacted(", store, StringComparison.Ordinal);
     }
 
+    /// <summary>Only the module's <c>Cli/</c> folder starts a process or asks the gallery: its
+    /// rules, use cases and file stores do not.</summary>
     [Fact]
-    public void The_module_starts_no_process()
+    public void Only_the_cli_folder_starts_a_process()
     {
-        var source = SourceOf(Module);
+        var source = RulesSource();
 
         Assert.DoesNotContain("System.Diagnostics.Process", source, StringComparison.Ordinal);
         Assert.DoesNotContain("ProcessStartInfo", source, StringComparison.Ordinal);
@@ -112,17 +119,11 @@ public class DevPcAdapterTests
     }
 
     [Fact]
-    public void The_module_references_only_its_abstractions_and_the_kernel()
+    public void The_module_references_only_the_ports_it_answers_and_the_file_store()
     {
-        AssertReferencesOnly(ProjectOf(Module), AllowedModuleReferences, Abstractions);
-    }
+        var project = ProjectOf(Module);
 
-    [Fact]
-    public void The_tools_adapter_references_only_the_rules_and_ports_it_answers()
-    {
-        var project = ProjectOf(Adapter);
-
-        AssertReferencesOnly(project, AllowedAdapterReferences, Module);
+        AssertReferencesOnly(project, AllowedModuleReferences, Abstractions);
 
         var packages = XDocument.Load(project.FullName)
             .Descendants("PackageReference")
@@ -142,7 +143,6 @@ public class DevPcAdapterTests
     /// and the root.</summary>
     [Theory]
     [InlineData(Module)]
-    [InlineData(Adapter)]
     public void The_project_fails_the_build_on_an_unhandled_enum_member(string name)
     {
         var root = XDocument.Load(PathOf("Directory.Build.props"));
@@ -179,13 +179,14 @@ public class DevPcAdapterTests
         Assert.True(
             implementations.Count == 0,
             "The web harness declares its own IDevToolService. Compose the shared DevToolService from "
-            + $"{Adapter} in its catalog-only configuration instead:\n" + string.Join('\n', implementations));
+            + $"{Module} in its catalog-only configuration instead:\n" + string.Join('\n', implementations));
 
         var program = File.ReadAllText(Path.Combine(harness.FullName, "Program.cs"));
         Assert.Contains("DevToolService.CatalogOnly(", program, StringComparison.Ordinal);
 
         var references = Repository.ReferencedProjectNames(new FileInfo(Path.Combine(harness.FullName, "Backlog.Desktop.WebHarness.csproj")));
-        Assert.Contains(Adapter, references, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains(Module, references, StringComparer.OrdinalIgnoreCase);
+        Assert.DoesNotContain(FoldedAdapter, references, StringComparer.OrdinalIgnoreCase);
     }
 
     [Fact]
@@ -224,7 +225,7 @@ public class DevPcAdapterTests
     }
 
     /// <summary>The endpoint placeholders stay internal to the contract, and the
-    /// one assembly that expands them is the adapter, not the desktop head.</summary>
+    /// one assembly that expands them is the module, whose adapter does, not the desktop head.</summary>
     [Fact]
     public void The_endpoint_placeholders_are_granted_to_the_adapter_and_not_the_desktop_head()
     {
@@ -233,7 +234,8 @@ public class DevPcAdapterTests
             .Select(grant => (string?)grant.Attribute("Include") ?? string.Empty)
             .ToList();
 
-        Assert.Contains(Adapter, granted);
+        Assert.Contains(Module, granted);
+        Assert.DoesNotContain(FoldedAdapter, granted);
         Assert.DoesNotContain(FormerAdapter, granted);
         Assert.DoesNotContain("Backlog.Desktop", granted);
     }
@@ -247,7 +249,6 @@ public class DevPcAdapterTests
         foreach (var path in new[]
                  {
                      $@"src\Modules\DevPc\{Module}\{Module}.csproj",
-                     $@"src\Modules\DevPc\{Adapter}\{Adapter}.csproj",
                      $@"tests\{AdapterTests}\{AdapterTests}.csproj"
                  })
         {
@@ -257,12 +258,55 @@ public class DevPcAdapterTests
 
         Assert.DoesNotContain(FormerAdapter, solution, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(FormerAdapter, filter, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(FoldedAdapter, solution, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(FoldedAdapter, filter, StringComparison.OrdinalIgnoreCase);
 
         Assert.False(
             File.Exists(PathOf("tests", "Backlog.Desktop.UI.UnitTests", "DevToolTests.cs")),
             $"DevToolTests.cs belongs in tests/{AdapterTests} beside the code it covers.");
         Assert.True(File.Exists(PathOf("tests", AdapterTests, "DevToolTests.cs")));
     }
+
+    /// <summary>
+    /// The Dev PC screens send the module's use cases (local ADR 0085 §6) rather than call the tools
+    /// port: a screen that injects <c>IDevToolService</c> reads only its <c>Changed</c> event, so
+    /// every list, read and write goes through a handler and its pipeline.
+    /// </summary>
+    [Fact]
+    public void The_dev_pc_screens_send_the_use_cases_rather_than_call_the_port()
+    {
+        var screens = new DirectoryInfo(PathOf("src", "Modules", "DevPc", "Backlog.Modules.DevPc.UI"));
+        var offenders = new List<string>();
+        var sending = 0;
+
+        foreach (var file in Repository.SourceFilesUnder(screens, ".razor", ".cs"))
+        {
+            var text = File.ReadAllText(file.FullName);
+            sending += SendsAUseCase.Matches(text).Count;
+
+            foreach (Match injected in InjectsThePort.Matches(text))
+            {
+                var name = injected.Groups["name"].Value;
+                foreach (Match call in new Regex($@"\b{name}\s*\??\.\s*(?<member>\w+)").Matches(text))
+                {
+                    if (call.Groups["member"].Value != "Changed")
+                        offenders.Add($"{Repository.RelativePath(file)}: {name}.{call.Groups["member"].Value}");
+                }
+            }
+        }
+
+        Assert.True(sending >= 15, $"Only {sending} Dev PC use cases are sent from the screens; the rule would pass on nothing.");
+        Assert.True(
+            offenders.Count == 0,
+            "A Dev PC screen calls the tools port; send the use case from Backlog.Modules.DevPc.Contracts instead:\n"
+            + string.Join('\n', offenders));
+    }
+
+    /// <summary>An injection of the tools port, in a component or a constructor.</summary>
+    private static readonly Regex InjectsThePort = new(@"@inject\s+IDevToolService\s+(?<name>\w+)|IDevToolService\s+(?<name>\w+)\s*[,)]", RegexOptions.Compiled);
+
+    /// <summary>An injected handler of one of the module's use cases.</summary>
+    private static readonly Regex SendsAUseCase = new(@"@inject\s+(ICommandHandler|IQueryHandler)<", RegexOptions.Compiled);
 
     /// <summary>A type declaration whose base list names the port.</summary>
     private static readonly Regex Implements = new(
@@ -296,6 +340,27 @@ public class DevPcAdapterTests
             '\n',
             folder.EnumerateFiles("*.cs", SearchOption.AllDirectories)
                 .Where(file => !IsBuildOutput(file))
+                .Select(file => File.ReadAllText(file.FullName)));
+    }
+
+    /// <summary>The module's adapter folders, <c>Cli/</c> and <c>FileSystem/</c>, read as one text.</summary>
+    private static string AdapterSource() => SourceOf(Module, file => InFolder(file, Cli) || InFolder(file, "FileSystem"));
+
+    /// <summary>The module outside its <c>Cli/</c> folder: its rules, use cases and file stores.</summary>
+    private static string RulesSource() => SourceOf(Module, file => !InFolder(file, Cli));
+
+    private static bool InFolder(FileInfo file, string folder) =>
+        Path.GetRelativePath(PathOf("src", "Modules", "DevPc", Module), file.DirectoryName!)
+            .Split(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+            .Contains(folder, StringComparer.Ordinal);
+
+    private static string SourceOf(string name, Func<FileInfo, bool> include)
+    {
+        var folder = new DirectoryInfo(PathOf("src", "Modules", "DevPc", name));
+        return string.Join(
+            '\n',
+            folder.EnumerateFiles("*.cs", SearchOption.AllDirectories)
+                .Where(file => !IsBuildOutput(file) && include(file))
                 .Select(file => File.ReadAllText(file.FullName)));
     }
 

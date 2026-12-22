@@ -65,7 +65,6 @@
   <Folder Name="/src/Modules/DevPc/">
     <Project Path="src/Modules/DevPc/Backlog.Modules.DevPc/Backlog.Modules.DevPc.csproj" />
     <Project Path="src/Modules/DevPc/Backlog.Modules.DevPc.Contracts/Backlog.Modules.DevPc.Contracts.csproj" />
-    <Project Path="src/Modules/DevPc/Backlog.Modules.DevPc.Adapters/Backlog.Modules.DevPc.Adapters.csproj" />
     <Project Path="src/Modules/DevPc/Backlog.Modules.DevPc.UI/Backlog.Modules.DevPc.UI.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Events/">
@@ -134,7 +133,6 @@
     <Project Path="tests/Backlog.Modules.Insights.UnitTests/Backlog.Modules.Insights.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Devbook.UnitTests/Backlog.Modules.Devbook.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Insights.Adapters.UnitTests/Backlog.Modules.Insights.Adapters.UnitTests.csproj" />
-    <Project Path="tests/Backlog.Modules.DevPc.Adapters.UnitTests/Backlog.Modules.DevPc.Adapters.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.DevPc.UnitTests/Backlog.Modules.DevPc.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Events.UnitTests/Backlog.Modules.Events.UnitTests.csproj" />
     <Project Path="tests/Backlog.Modules.Factory.UnitTests/Backlog.Modules.Factory.UnitTests.csproj" />

@@ -12,7 +12,7 @@ namespace Backlog.Modules.Work.UnitTests;
 
 /// <summary>
 /// The shape of a use case (local ADR 0085 §6), in each of Work's three areas — Tasks, Plans and
-/// Goals — and in the Inbox, Sync, Repositories, Capture, Calendar, Events, Notifications, Sessions, Brain and Devbook, each one area in its module's own namespace: one <c>public static class</c>
+/// Goals — and in the Inbox, Sync, Repositories, Capture, Calendar, Events, Notifications, Sessions, Brain, Devbook and DevPc, each one area in its module's own namespace: one <c>public static class</c>
 /// in its area holding its request, its answer, at most
 /// one handler and, when an agent reaches it, the MCP <c>Tool</c> that only maps its arguments to
 /// the request — so a tool calls exactly one handler — and an aggregate behaviour that takes its
@@ -67,6 +67,10 @@ public sealed class UseCaseFileTests
     private static Assembly DevbookModule => typeof(Backlog.Modules.Devbook.ReadChapter).Assembly;
 
     private static Assembly DevbookContracts => typeof(Backlog.Modules.Devbook.Contracts.AddRemark).Assembly;
+
+    private static Assembly DevPcModule => typeof(Backlog.Modules.DevPc.ListDevToolsHandler).Assembly;
+
+    private static Assembly DevPcContracts => typeof(Backlog.Modules.DevPc.Contracts.ListDevTools).Assembly;
 
     /// <summary>One area of a module that follows the shape — Work's Tasks, Plans and Goals, and the
     /// Inbox and Sync, each one area in its module's own namespace — and the least of each kind the rules must find
@@ -123,6 +127,10 @@ public sealed class UseCaseFileTests
         // Brain's pane send are published in its Contracts; its twelve MCP tools are the module's own.
         ["Devbook"] = new("Devbook", DevbookModule, DevbookContracts, "Backlog.Modules.Devbook", "Backlog.Modules.Devbook.Contracts",
             Tools: 12, CommandHandlers: 12, QueryHandlers: 7),
+        // DevPc: one area. Every read and write the tools pane sends is published in its Contracts,
+        // each handled over IDevToolService; it has no MCP tool.
+        ["DevPc"] = new("DevPc", DevPcModule, DevPcContracts, "Backlog.Modules.DevPc", "Backlog.Modules.DevPc.Contracts",
+            Tools: 0, CommandHandlers: 12, QueryHandlers: 2),
     };
 
     /// <summary>
@@ -516,6 +524,7 @@ public sealed class UseCaseFileTests
         "Sessions" => SessionsSharedAnswers,
         "Brain" => BrainSharedAnswers,
         "Devbook" => DevbookSharedAnswers,
+        "DevPc" => DevPcSharedAnswers,
         _ => NoSharedAnswers,
     };
 
@@ -607,6 +616,41 @@ public sealed class UseCaseFileTests
         [typeof(Backlog.Modules.Devbook.PostNote.Handler)] = NotificationToolPayload,
         [typeof(Backlog.Modules.Devbook.ResolveNote.Handler)] = NotificationToolPayload,
         [typeof(Backlog.Modules.Devbook.RemoveResolvedNotes.Handler)] = NotificationToolPayload,
+    };
+
+    /// <summary>As <see cref="TasksSharedAnswers"/>, for Dev PC Management: every tools-pane write answers
+    /// the <c>DevToolActionResult</c> the port answers - whether it worked and the sentence the pane shows.</summary>
+    private const string DevPcAnswersThePortsResult =
+        "The DevToolActionResult the tools port answers - whether the step worked and the sentence the pane shows - shared by every write, since the pane reports each the same way and re-reads the catalog when one worked.";
+
+    private static readonly IReadOnlyDictionary<Type, string> DevPcSharedAnswers = new Dictionary<Type, string>
+    {
+        [typeof(Backlog.Modules.DevPc.UpdateDevToolHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.UpdateAllDevToolsHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.EnableDevToolHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.DisableDevToolHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.AcknowledgeDevToolHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.CreateDevToolCatalogHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.CreateDevToolCatalogFromMachineHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.AddDevToolHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.RemoveDevToolHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.ImportDevToolsHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.RemoveCachedDevToolVersionHandler)] = DevPcAnswersThePortsResult,
+        [typeof(Backlog.Modules.DevPc.RemoveStaleDevToolCacheHandler)] = DevPcAnswersThePortsResult,
+    };
+
+    private const string DevPcReadsItsPort =
+        "Reads IDevToolService, the one port over this PC's catalog file, its CLIs and its last-run record, and answers the record the tools pane renders; Dev PC Management builds no aggregate to load and keeps no I...Reads port.";
+
+    /// <summary>
+    /// Dev PC Management's two query handlers, which read the tools port rather than an <c>I…Reads</c>
+    /// port (local ADR 0085 §13): the catalog is a file on this PC overlaid by its own config, read with
+    /// the CLIs' answers, and no table holds it.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<Type, string> DevPcQueriesWithoutAReadPort = new Dictionary<Type, string>
+    {
+        [typeof(Backlog.Modules.DevPc.ListDevToolsHandler)] = DevPcReadsItsPort,
+        [typeof(Backlog.Modules.DevPc.ReadDevToolLastRunHandler)] = DevPcReadsItsPort,
     };
 
     private const string DevbookReadsItsFilesAndStores =
@@ -732,6 +776,7 @@ public sealed class UseCaseFileTests
 
             if (!SyncQueriesWithoutAReadPort.ContainsKey(handler) && !SessionsQueriesWithoutAReadPort.ContainsKey(handler)
                 && !BrainQueriesWithoutAReadPort.ContainsKey(handler) && !DevbookQueriesWithoutAReadPort.ContainsKey(handler)
+                && !DevPcQueriesWithoutAReadPort.ContainsKey(handler)
                 && !parameters.Any(parameter => IsReadPortOf(area, parameter)))
                 offenders.Add($"{handler.FullName} does not read through a read port of {name} (an I…Reads in {area.Namespace})");
         }

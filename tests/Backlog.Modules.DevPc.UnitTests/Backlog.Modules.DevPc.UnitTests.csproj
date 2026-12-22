@@ -5,28 +5,32 @@
     <!-- FakeTimeProvider: the pane's run log stamps each run and the design
          tests pin the clock it reads. -->
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <!-- The proof kit (local ADR 0079 §4): each Dev PC Management rule's [ProofFact] (Rules/) runs
+         with the rule on and knocked out, and the coverage gates fail a rule without one. -->
+    <PackageReference Include="JSdotNet.Domain.Testing" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- Dev PC Management publishes the tool port, the DTOs behind it and the
-         .tools catalog format under its abstractions' namespace, which almost
+         .tools catalog format under its contracts' namespace, which almost
          every file here speaks. -->
     <Using Include="Backlog.Modules.DevPc.Contracts" />
-    <!-- And the module's and its adapter's namespaces: the Claude desktop
-         config and the command lines the application tests check, and
-         DevToolService in its catalog-only configuration. -->
+    <!-- And the module's namespaces: the Claude desktop config and the command
+         lines the application tests check, DevToolService (Cli/) and its
+         file stores (FileSystem/), whose own tests moved here when the
+         adapters folded into the module (local ADR 0085 §8). -->
     <Using Include="Backlog.Modules.DevPc" />
-    <Using Include="Backlog.Modules.DevPc.Adapters" />
+    <Using Include="Backlog.Modules.DevPc.Cli" />
+    <Using Include="Backlog.Modules.DevPc.FileSystem" />
+    <Using Include="Backlog.Modules.DevPc.Extensions" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc.UI\Backlog.Modules.DevPc.UI.csproj" />
-    <!-- The tools adapter, for the pane and Ask AI tests that read a real catalog
-         through it and the application tests over its command lines; the
-         adapter's own tests are Backlog.Modules.DevPc.Adapters.UnitTests. -->
+    <!-- The module: its rules, its use cases and the tools adapter the pane and
+         Ask AI tests read a real catalog through. -->
     <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc\Backlog.Modules.DevPc.csproj" />
-    <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc.Adapters\Backlog.Modules.DevPc.Adapters.csproj" />
     <!-- The workspace task store a tools test builds its pane over. -->
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
     <!-- The workspace settings and task stores the catalog-only configuration
@@ -43,6 +47,8 @@
   <ItemGroup>
     <Compile Include="..\Shared\PaneHeaderAssertions.cs" Link="Shared\PaneHeaderAssertions.cs" />
     <Compile Include="..\Shared\BunitWaitTimeout.cs" Link="Shared\BunitWaitTimeout.cs" />
+    <Compile Include="..\Shared\TestDoubles\StubDeviceIdentity.cs" Link="Shared\TestDoubles\StubDeviceIdentity.cs" />
+    <Compile Include="..\Shared\TestDoubles\StubSessionSource.cs" Link="Shared\TestDoubles\StubSessionSource.cs" />
   </ItemGroup>
 
 </Project>

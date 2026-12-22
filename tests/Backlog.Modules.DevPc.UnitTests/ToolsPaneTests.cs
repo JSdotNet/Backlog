@@ -1901,6 +1901,8 @@ public sealed class ToolsPaneTests
         // The modal moves focus into itself when it opens, which is a JS call.
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddSingleton(service);
+        // The use cases the pane sends, each a handler over the port above (local ADR 0085 §6).
+        context.Services.AddDevPcUseCases();
         return context;
     }
 

@@ -9,7 +9,7 @@ using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.DevPc.Contracts;
-using Backlog.Modules.DevPc.Adapters;
+using Backlog.Modules.DevPc.Cli;
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Devbook.FileSystem;
 using Backlog.Modules.Inbox.FileSystem;

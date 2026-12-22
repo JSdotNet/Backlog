@@ -3,7 +3,7 @@
   <!--
     The Insights context's UI: the full-screen surface, its eight parts and the Ask
     AI source over what the pane shows. The machine filter reads Dev PCs' machine
-    registry, whose adapter lives in Backlog.Modules.DevPc.Adapters.
+    registry, whose adapter lives in Backlog.Modules.DevPc (FileSystem/).
 
     The provider adapters are not here. They live in Backlog.Modules.Insights.Adapters,
     one folder per technology, beside the joins that answer the assistant-session facts
@@ -42,7 +42,7 @@
     <ProjectReference Include="..\Backlog.Modules.Insights.Contracts\Backlog.Modules.Insights.Contracts.csproj" />
     <!-- Dev PCs' published surface, for the Machine alone: Dev PCs owns it and
          Insights reads it (Customer/Supplier, local ADR 0085 §3; .devbook/domain/context-map.md).
-         The registry's adapter is in Backlog.Modules.DevPc.Adapters. -->
+         The registry's adapter is in Backlog.Modules.DevPc (FileSystem/). -->
     <ProjectReference Include="..\..\DevPc\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
   </ItemGroup>
 

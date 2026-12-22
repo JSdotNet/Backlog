@@ -25,7 +25,7 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sessions.GitHub;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Devbook.Storage;
-using Backlog.Modules.DevPc.Adapters;
+using Backlog.Modules.DevPc.Cli;
 using Backlog.Modules.Work.SpecManager;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.Annotations;
