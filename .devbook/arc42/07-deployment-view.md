@@ -256,7 +256,7 @@ A `service` run provisions nothing, so a release that needs a new resource follo
 
 **The service version is a release decision.** Every desktop and phone stops syncing while the service reports a version above its own (local ADR 0087 §14). So:
 
-- `<Version>` in `Backlog.Modules.Sync.Api.csproj` is raised only on purpose, in the change that breaks older clients.
+- `<Version>` in `Backlog.Sync.Api.csproj` is raised only on purpose, in the change that breaks older clients.
 - The service is deployed at `0.1.0` before any desktop or phone release that
   carries the check. A service built before `<Version>` was set reports the SDK default `1.0.0`, above every released client, so a client carrying the check would stop syncing on every device. After that first deploy, order does not matter until `<Version>` is raised.
 

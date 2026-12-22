@@ -52,7 +52,7 @@ Inherited from the organization's app-defaults ADR 0005 (as of 2026-12-20,
   the bootstrap runner and the change journal (local ADR 0086 §3).
 - Repository ports stay in the module, such as `ITaskRepository`. Domain types carry no persistence
   attribute.
-- **The sync service's replica stores** are Sync's, in `Backlog.Modules.Sync.Api.Adapters/Cosmos/`.
+- **The sync service's replica stores** are Sync's, in `Backlog.Sync.Api/Cosmos/`, the service's host.
   They hold sync state, never canonical data.
 - A task write refuses a stale version through `TaskItem.RequireLoadedAt` and answers
   `tasks.stale_write`. A goal is updated only while its `updated_at` is the one that was read. Every
@@ -64,8 +64,8 @@ Inherited from the organization's app-defaults ADR 0005 (as of 2026-12-20,
 
 - **Backlog writes hand-written SQLite, with no EF Core** (local ADR 0086 §3). `Microsoft.Data.Sqlite`
   serves the devices and the Cosmos SDK serves the sync service.
-- **`Backlog.Modules.Sync.Adapters` stays a project of its own**, beside
-  `Backlog.Modules.Sync.Api.Adapters`. The module serves two kinds of host: devices that call the
+- **`Backlog.Modules.Sync.Adapters` stays a project of its own**, apart from
+  the service's Cosmos stores in `Backlog.Sync.Api`. The module serves two kinds of host: devices that call the
   sync service, and the cloud service on Cosmos DB ([0003](0003-solution-structure.md#deviations-and-gaps)).
 - **There is no migration runner.** The desktop and the phone bring their own file up to date when
   they start, by additive, idempotent steps (local ADR 0086 §4). A destructive migration at start-up

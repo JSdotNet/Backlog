@@ -141,7 +141,7 @@ jobs:
           $releasePaths = @(
             & ./build/Get-ReleasePaths.ps1 -HeadProject 'src/App/Backlog.Desktop/Backlog.Desktop.csproj' -Extra $extras
             & ./build/Get-ReleasePaths.ps1 -HeadProject 'src/App/Backlog.Mobile/Backlog.Mobile.csproj'
-            & ./build/Get-ReleasePaths.ps1 -HeadProject 'src/Modules/Sync/Backlog.Modules.Sync.Api/Backlog.Modules.Sync.Api.csproj'
+            & ./build/Get-ReleasePaths.ps1 -HeadProject 'src/App/Backlog.Sync.Api/Backlog.Sync.Api.csproj'
           ) | Sort-Object -Unique
           Write-Output "Release gate watches $($releasePaths.Count) paths."
           if (-not $releasePaths) {

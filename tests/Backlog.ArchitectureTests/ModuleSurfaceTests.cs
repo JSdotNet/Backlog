@@ -16,12 +16,10 @@ public class ModuleSurfaceTests
     private const string InboxModule = "Backlog.Modules.Inbox";
 
     /// <summary>
-    /// A module library exists to be called, so it has to publish a contract. An
-    /// <c>.Api</c> project is the opposite: a host that exposes the module over HTTP
-    /// and that nothing in the solution references, so it has no surface to publish.
-    /// A <c>.UI</c> project is the same shape for a different reason: it renders one
-    /// context's screens and is consumed by the shell that composes it, not called
-    /// across a boundary, so there is no contract for it to publish either.
+    /// A module library exists to be called, so it has to publish a contract. A
+    /// <c>.UI</c> project does not: it renders one context's screens and is consumed
+    /// by the shell that composes it, not called across a boundary, so there is no
+    /// contract for it to publish.
     ///
     /// <para>Read what is left carefully: this asks that a module <em>that exists</em>
     /// publishes a contract, not that every context folder holds a module. Devbook,
@@ -47,7 +45,6 @@ public class ModuleSurfaceTests
             .Where(project => !Repository.IsUserInterface(project))
             .Select(project => Path.GetFileNameWithoutExtension(project.Name))
             .Where(name => !Repository.IsContractProject(name))
-            .Where(name => !name.EndsWith(".Api", StringComparison.Ordinal))
             // A context's adapters answer its module's ports; they publish nothing
             // of their own (local ADR 0085 §8).
             .Where(name => !name.EndsWith(".Adapters", StringComparison.Ordinal))

@@ -231,7 +231,7 @@ Enforced at: `ReplyRules.OwnerOnlyQuestionTakesOwnersReply` (`notifications.repl
 ```meta
 type: invariant
 rule: notifications.reply.comes-from-the-same-owner
-tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationReplicationRuleProofs.A_reply_stamped_with_another_owner_is_refused_as_a_foreign_owner, unit:dotnet:Backlog.Modules.Notifications.UnitTests.Sync.NotificationSyncReplicationTests.A_reply_stamped_with_another_owner_is_refused_as_a_foreign_owner, integration:dotnet:Backlog.Modules.Sync.Api.UnitTests.NotificationSyncEndpointTests.A_reply_from_a_device_under_another_owner_is_refused, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.NotificationSyncTests.A_reply_stamped_with_another_owner_is_rejected_and_never_reaches_the_gate]
+tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationReplicationRuleProofs.A_reply_stamped_with_another_owner_is_refused_as_a_foreign_owner, unit:dotnet:Backlog.Modules.Notifications.UnitTests.Sync.NotificationSyncReplicationTests.A_reply_stamped_with_another_owner_is_refused_as_a_foreign_owner, integration:dotnet:Backlog.Sync.Api.UnitTests.NotificationSyncEndpointTests.A_reply_from_a_device_under_another_owner_is_refused, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.NotificationSyncTests.A_reply_stamped_with_another_owner_is_rejected_and_never_reaches_the_gate]
 ```
 
 A reply, an acknowledgement included, is accepted only from a device under the same owner as the notification (`reply.foreign_owner`). The sync service checks it first, and the owner instance checks it again.

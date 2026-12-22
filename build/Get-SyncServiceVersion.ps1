@@ -24,7 +24,7 @@
       wanted     Asks the repository. Not the tip of origin/main — a deploy after
                  every unrelated merge would be a row that is never current — but
                  the newest origin/main commit that touches what the deployed
-                 image is built from: the Sync module, infra/sync, azure.yaml,
+                 image is built from: the service host, the Sync module, infra/sync, azure.yaml,
                  the service defaults and the props files. The deploy is built
                  at some later HEAD, so when that commit is already an ancestor
                  of the deployed one the deployed sha is printed back, and the
@@ -88,6 +88,7 @@ $repositoryRoot = Split-Path -Parent $PSScriptRoot
 # What the deployed image is built from. The same set the Deploy Sync workflow's
 # parked push trigger filtered on; a commit outside it does not change the image.
 $syncPaths = @(
+    'src/App/Backlog.Sync.Api',
     'src/Modules/Sync',
     'infra/sync',
     'azure.yaml',

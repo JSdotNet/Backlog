@@ -176,7 +176,7 @@ Session records replicate through the same service and the same pairing identity
 into the `sessions` container. They reconcile on different terms, as a consequence
 of who writes them.
 
-`Backlog.Modules.Sync.Api` serves two session operations (local ADR 0087 §6), over the
+`Backlog.Sync.Api` serves two session operations (local ADR 0087 §6), over the
 `sessions` container that the AppHost and `infra/sync/main.bicep` declare:
 
 - `POST /api/sync/sessions` pushes the records a machine has read since its
@@ -325,8 +325,7 @@ client branches on. A handler's error is a `Result`'s `Error`, from the
 | --- | --- |
 | `Backlog.Modules.Sync.Contracts` | The wire contracts, routes and error codes both halves share, and the participant ports each owner answers |
 | `Backlog.Modules.Sync` | The service's aggregates, its ports, its in-memory adapters and one file per use case |
-| `Backlog.Modules.Sync.Api` | The sync service's HTTP host, with the connector's OAuth and `/mcp` endpoints |
-| `Backlog.Modules.Sync.Api.Adapters` | The service's Cosmos, Blob Storage, Web PubSub and Notification Hubs adapters |
+| `Backlog.Sync.Api` | The sync service's HTTP host under `src/App`, with the connector's OAuth and `/mcp` endpoints and the service's Cosmos, Blob Storage, Web PubSub and Notification Hubs adapters |
 | `Backlog.Modules.Sync.Adapters` | The sync client: pairing, the device's keys, and the push and pull loops |
 | `Backlog.Modules.Sync.UI` | The Devices settings |
 

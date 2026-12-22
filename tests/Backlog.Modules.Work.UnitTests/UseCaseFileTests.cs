@@ -154,7 +154,7 @@ public sealed class UseCaseFileTests
     /// <summary>
     /// Why Sync's area has no published use case and no tool, its written exception to the
     /// published-use-case and tool rules (local ADR 0085 §13). Its one caller is its own cloud host,
-    /// <c>Backlog.Modules.Sync.Api</c>, which maps the HTTP routes to the handlers; every request takes
+    /// <c>Backlog.Sync.Api</c>, which maps the HTTP routes to the handlers; every request takes
     /// a domain type such as the <c>OwnerScope</c> a verified token names, which <c>.Contracts</c> cannot carry; and
     /// the remote connector's <c>capture_to_inbox</c> is that host's tool, read off the access token,
     /// not an agent tool of the desktop's surface.

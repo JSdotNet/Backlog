@@ -251,7 +251,7 @@ says how each principal is proven today.
   The owner signs in with GitHub, matched by numeric user id, to enrol the first
   device and to recover (local ADR 0093 §15). Every sync call after that carries a
   30-minute device JWT. The device gets it by signing a `private_key_jwt` assertion
-  with its non-exportable key (§16). `Backlog.Modules.Sync.Api` implements it:
+  with its non-exportable key (§16). `Backlog.Sync.Api` implements it:
   - every sync request is bearer-only;
   - the service validates the JWT's issuer, audience and lifetime, plus its signature and algorithm;
   - a fallback-deny policy covers any endpoint not explicitly opened;

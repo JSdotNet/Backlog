@@ -229,7 +229,7 @@ The provision-and-deploy driver for the cloud sync tier.
 
 - **Used for** — `azure.yaml` and `.github/workflows/deploy-sync.yml`, which
   provision `infra/sync/main.bicep` and then build, push, and deploy
-  `Backlog.Modules.Sync.Api` as a container app.
+  `Backlog.Sync.Api` as a container app.
 - **Why** — the Azure CLI deploys a template but does not build and push a
   container image. `azd` does both from one service definition, so the workflow
   needs no hand-rolled build, tag, push, and update sequence.
