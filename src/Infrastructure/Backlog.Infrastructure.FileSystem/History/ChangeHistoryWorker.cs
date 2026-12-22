@@ -1,4 +1,5 @@
 using Backlog.Infrastructure.Sqlite.Changes;
+using Backlog.SharedKernel.Storage;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -13,7 +14,7 @@ namespace Backlog.Infrastructure.FileSystem;
 /// host; the first prune waits <see cref="StartDelay"/> so it does not race the app
 /// opening the database.
 /// </summary>
-public sealed partial class ChangeHistoryWorker : IDisposable
+public sealed partial class ChangeHistoryWorker : IChangeHistoryCleanup, IDisposable
 {
     /// <summary>How long after start, or after the period changes, the next prune runs.</summary>
     internal static readonly TimeSpan StartDelay = TimeSpan.FromSeconds(30);

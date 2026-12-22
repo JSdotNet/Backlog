@@ -28,7 +28,7 @@
 *@
 @namespace Backlog.Desktop.UI.Shell
 @inherits SettingsPageBase
-@using Backlog.Infrastructure.FileSystem
+@using Backlog.SharedKernel.Storage
 @using Backlog.Modules.DevPc.Contracts
 @using Backlog.SharedKernel
 @using Backlog.SharedKernel.Mcp
@@ -532,7 +532,7 @@
 
     /// <summary>The per-machine settings the tray switch writes, or null in a host
     /// without them.</summary>
-    private WorkspaceSettingsStore? _settings;
+    private IDesktopHostSettings? _settings;
 
     /// <summary>What Windows last said about starting at sign-in; null until it answered.</summary>
     private StartupRegistrationState? _startupState;
@@ -691,7 +691,7 @@
         _audit = Services.GetService<IMcpAuditLog>();
         if (_audit is not null) _audit.Changed += OnAuditChanged;
         _startup = Services.GetService<IStartupRegistration>();
-        _settings = _startup is null ? null : Services.GetService<WorkspaceSettingsStore>();
+        _settings = _startup is null ? null : Services.GetService<IDesktopHostSettings>();
         if (_settings is not null) _settings.TrayChanged += OnTrayChanged;
 
         StartSource();
@@ -783,7 +783,7 @@
 
     /// <summary>The workspace settings holding the Unauthenticated row's scopes, or null in a host
     /// that keeps no grants or composes no workspace settings - then the row is not drawn.</summary>
-    private WorkspaceSettingsStore? _workspace;
+    private IDesktopHostSettings? _workspace;
 
     /// <summary>Whether the Unauthenticated row's switches are open. One editor at a time, so
     /// opening it closes a grant's, and the other way round.</summary>
@@ -829,7 +829,7 @@
     /// <summary>Whether this is a Debug build, whose broker answers on a pipe of its own, so a
     /// registration written here must ask the helper for it.</summary>
     private static readonly bool DebugBroker =
-        !string.Equals(Backlog.Infrastructure.FileSystem.WorkspaceSettingsStore.DefaultAppDataFolderName, "Backlog", StringComparison.Ordinal);
+        !string.Equals(AppDataPaths.HeadFolderName, "Backlog", StringComparison.Ordinal);
 
     /// <summary>The headline while the listener holds its port and this host keeps grants: how
     /// many agents can reach Backlog, which is the list the Agents card draws.</summary>
@@ -860,7 +860,7 @@
 
         // The Unauthenticated row's scopes live in the workspace settings, never in the grants
         // file, so the broker can never mint a token for them (local ADR 0093 §13).
-        _workspace = Services.GetService<WorkspaceSettingsStore>();
+        _workspace = Services.GetService<IDesktopHostSettings>();
 
         // The row follows a change made anywhere, on any thread: the store announces it.
         if (_workspace is not null) _workspace.McpChanged += OnWorkspaceMcpChanged;

@@ -37,7 +37,7 @@ public sealed record BrainConventionsResult(
 /// <remarks><see cref="Inspect"/> reuses <see cref="SyncedFolderDetector"/> with the opposite reading: a synced folder is the Brain's expected home (local ADR 0092 §1).
 /// <see cref="CreateConventions"/> never overwrites (<see cref="FileMode.CreateNew"/>) and takes the area folders from the <c>CONVENTIONS.md</c> the folder
 /// ends up with (.devbook/domain/brain/requirements.md#requirement-create-conventions-scaffolds-without-overwriting).</remarks>
-public sealed class BrainFolderSetup
+public sealed class BrainFolderSetup : IBrainFolderCard
 {
     private readonly Func<string, SyncedFolderMatch?> _detectSyncedFolder;
 
@@ -167,5 +167,19 @@ public sealed class BrainFolderSetup
             // Information, never a fault: a probe that cannot answer says nothing.
             return null;
         }
+    }
+
+    /// <inheritdoc />
+    BrainFolderReading IBrainFolderCard.Inspect(string folder)
+    {
+        var status = Inspect(folder);
+        return new BrainFolderReading(status.SyncedBy?.ProviderName, status.HasReadme, status.HasConventions);
+    }
+
+    /// <inheritdoc />
+    BrainConventionsWritten IBrainFolderCard.CreateConventions(string folder)
+    {
+        var result = CreateConventions(folder);
+        return new BrainConventionsWritten(result.Written, result.Kept, result.Error);
     }
 }

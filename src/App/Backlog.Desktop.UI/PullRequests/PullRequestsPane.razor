@@ -305,10 +305,10 @@
     private static readonly PullRequestLane[] Lanes = Enum.GetValues<PullRequestLane>();
 
     private IPullRequests? _pullRequests;
-    private GitHubIntegration? _gitHub;
+    private IPullRequestRepositories? _registry;
     private IAgentSessionSource? _sessionSource;
     private IToastChannel? _toasts;
-    private PullRequestPinsStore? _pins;
+    private IPullRequestPins? _pins;
     private TimeProvider _clock = TimeProvider.System;
 
     private PullRequestListing _listing = PullRequestListing.Empty;
@@ -541,10 +541,10 @@
         // inline line. The GitHub adapter is still asked for the registry's aliases,
         // colours and label filters, which are no pull request's.
         _pullRequests = Services.GetService<IPullRequests>();
-        _gitHub = Services.GetService<GitHubIntegration>();
+        _registry = Services.GetService<IPullRequestRepositories>();
         _sessionSource = Services.GetService<IAgentSessionSource>();
         _toasts = Services.GetService<IToastChannel>();
-        _pins = Services.GetService<PullRequestPinsStore>();
+        _pins = Services.GetService<IPullRequestPins>();
         _clock = Services.GetService<TimeProvider>() ?? TimeProvider.System;
 
         // A pin or a label filter changed — here or in Settings — redraws the rows
@@ -552,7 +552,7 @@
         // acted on elsewhere — merged from a task's row — redraws its repository's rows
         // from what that act's re-read left in the cache.
         if (_pins is not null) _pins.Changed += OnPinsChanged;
-        if (_gitHub is not null) _gitHub.Settings.Changed += OnSettingsChanged;
+        if (_registry is not null) _registry.Changed += OnSettingsChanged;
         if (_pullRequests is not null) _pullRequests.Changed += OnPullRequestsChanged;
 
         await ReadOpenAsync(PullRequestReadOptions.Default);
@@ -561,7 +561,7 @@
     public void Dispose()
     {
         if (_pins is not null) _pins.Changed -= OnPinsChanged;
-        if (_gitHub is not null) _gitHub.Settings.Changed -= OnSettingsChanged;
+        if (_registry is not null) _registry.Changed -= OnSettingsChanged;
         if (_pullRequests is not null) _pullRequests.Changed -= OnPullRequestsChanged;
     }
 
@@ -645,7 +645,7 @@
         // On the pool for the reason the open list's read is: the CLI transport
         // starts gh before its first await. The pins are taken here, on the
         // dispatcher, and the caller's generation check stays there too.
-        PullRequestReference[] asked = [.. pins.Pins.Select(pin => new PullRequestReference(pin.RepositoryFullName, pin.Number))];
+        PullRequestReference[] asked = [.. pins.Pins];
         return await Task.Run(() => pullRequests.ReadAsync(asked, options));
     }
 
@@ -991,7 +991,7 @@
         if (string.IsNullOrWhiteSpace(repository)) return null;
 
         return RepositoryAlias?.Invoke(repository)
-            ?? _gitHub?.Repositories.FirstOrDefault(candidate =>
+            ?? _registry?.Registered.FirstOrDefault(candidate =>
                 string.Equals(candidate.FullName, repository, StringComparison.OrdinalIgnoreCase)
                 || string.Equals(candidate.Alias, repository, StringComparison.OrdinalIgnoreCase))?.Alias;
     }
@@ -1008,7 +1008,7 @@
     /// <summary>A repository's label filter, empty for none — read from the registry on
     /// every render, so a filter changed in Settings narrows the rows already read.</summary>
     private IReadOnlyList<string> LabelFilterOf(string repositoryFullName) =>
-        _gitHub?.Repositories.FirstOrDefault(candidate =>
+        _registry?.Registered.FirstOrDefault(candidate =>
             string.Equals(candidate.FullName, repositoryFullName, StringComparison.OrdinalIgnoreCase))?.PullRequestLabels ?? [];
 
     private bool PassesLabels(string repositoryFullName, IReadOnlyList<string> labels) =>
@@ -1017,9 +1017,9 @@
     /// <summary>The in-scope repositories with a label filter, by alias, each with the
     /// labels it lets through.</summary>
     private IReadOnlyList<(string Repository, IReadOnlyList<string> Labels)> LabelFiltered =>
-        _gitHub is null
+        _registry is null
             ? []
-            : [.. _gitHub.Repositories
+            : [.. _registry.Registered
                 .Where(repository => repository.PullRequestLabels.Count > 0 && InScope(repository.FullName))
                 .Select(repository => (RepositoryLabel(repository.FullName), repository.PullRequestLabels))];
 
@@ -1191,9 +1191,9 @@
             : [.. _listing.Failures.Concat(_pinned.Failures).Concat(_focused.Failures)
                 .DistinctBy(failure => (failure.RepositoryFullName.ToUpperInvariant(), failure.Message))];
 
-    /// <summary>The window in words, from the adapter's own constant so the sentence
-    /// cannot drift from what was read.</summary>
-    private static string Window => $"the last {GitHubIntegration.RecentlyMergedWindow.TotalDays:0} days";
+    /// <summary>The window in words, from Repositories' constant, which a test holds equal
+    /// to the client's own so the sentence cannot drift from what was read.</summary>
+    private static string Window => $"the last {PullRequestWindows.RecentlyMerged.TotalDays:0} days";
 
     private string CountLabel
     {
@@ -1281,7 +1281,7 @@
         + " Every other repository below is complete.";
 
     private static string TruncatedMessage(IReadOnlyList<string> repositories) =>
-        $"Only the {GitHubClient.MergedPageSize * GitHubClient.MergedPageCap} most recently updated merged pull requests "
+        $"Only the {PullRequestWindows.MergedReadCap} most recently updated merged pull requests "
         + $"of {string.Join(", ", repositories)} were read, so some of what merged there in {Window} is missing.";
 
     // --- The board ----------------------------------------------------------------
@@ -1394,7 +1394,7 @@
 
         IReadOnlyList<BoardGroup> groups = rows.Count == 0
             ? []
-            : [new BoardGroup("merged", $"Last {GitHubIntegration.RecentlyMergedWindow.TotalDays:0} days", rows)];
+            : [new BoardGroup("merged", $"Last {PullRequestWindows.RecentlyMerged.TotalDays:0} days", rows)];
 
         return new Board(groups, [], SelectedOf(groups));
     }

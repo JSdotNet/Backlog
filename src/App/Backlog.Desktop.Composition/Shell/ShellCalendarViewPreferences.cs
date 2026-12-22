@@ -1,7 +1,7 @@
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Calendar.UI;
 
-namespace Backlog.Desktop.UI.Shell;
+namespace Backlog.Desktop.Composition.Shell;
 
 /// <summary>
 /// The Calendar's range and its Show tasks, Show plans and Show events choices, kept per

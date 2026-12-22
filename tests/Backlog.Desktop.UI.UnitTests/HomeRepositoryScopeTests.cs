@@ -1,3 +1,5 @@
+using Backlog.Desktop.Composition;
+using Backlog.Modules.Repositories.GitHub;
 using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Capture.Extensions;
 using Backlog.Infrastructure.Copilot;
@@ -2104,6 +2106,7 @@ public sealed class HomeRepositoryScopeTests
         var devbookFolderSource = new DevbookFolderSource(gitHubSettings, store);
 
         var context = new BunitContext();
+        context.Services.AddShellStorePorts();
         if (brain is not null) context.Services.AddSingleton(brain);
 
         // The Brain the Devbook pane reads, over the setting above, the way the
@@ -2126,7 +2129,7 @@ public sealed class HomeRepositoryScopeTests
             new ShowArchivedRepositories(sp.GetRequiredService<ShellNavigationStore>()));
         context.Services.AddSingleton(gitHubSettings);
         context.Services.AddSingleton(gitHub);
-        context.Services.AddSingleton(new FeedbackReporter(gitHub));
+        context.Services.AddSingleton(new FeedbackReporter(new GitHubIssueFiling(gitHub)));
         context.Services.AddSingleton<IDevToolService, UnsupportedDevToolService>();
 
         // The sessions takeover, with nothing on the machine behind it. A shell test

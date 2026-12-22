@@ -15,11 +15,10 @@
 *@
 @namespace Backlog.Desktop.UI.Shell
 @inherits SettingsPageBase
-@using Backlog.Modules.Events.AzureMaps
 @using Backlog.Modules.Events.Contracts
 @using Backlog.Modules.Events.UI
 @implements IDisposable
-@inject AzureMapsSettingsStore AzureMaps
+@inject IEventMapKey AzureMaps
 @* Read off rather than injected, so a host that composes no Events pane can
    still render the page; without one the key-first pass has nothing to run. *@
 @inject IServiceProvider Services
@@ -41,7 +40,7 @@
                    Type="password"
                    spellcheck="false"
                    autocomplete="off"
-                   Placeholder="@(AzureMaps.Current.IsConfigured ? StoredHidden : "key")"
+                   Placeholder="@(AzureMaps.IsConfigured ? StoredHidden : "key")"
                    Value="@_draftKey"
                    ValueChanged="value => _draftKey = value"
                    @onchange="ApplyKey"
@@ -63,7 +62,7 @@
         <div class="setting__actions">
             <AppButton Variant="ButtonVariant.None"
                        data-testid="azure-maps-clear-key-button"
-                       Disabled="@(!AzureMaps.Current.IsConfigured)"
+                       Disabled="@(!AzureMaps.IsConfigured)"
                        OnClick="ClearKey">
                 Forget key
             </AppButton>
@@ -97,12 +96,12 @@
 
     private bool _disposed;
 
-    private string Headline => AzureMaps.Current.IsConfigured
+    private string Headline => AzureMaps.IsConfigured
         ? "The Events map draws from Azure Maps."
         : "The Events map needs an Azure Maps key.";
 
     /// <summary>The key's status line: what the last change answered, else the key's state.</summary>
-    private string KeyStatusLine => _message ?? (AzureMaps.Current.IsConfigured
+    private string KeyStatusLine => _message ?? (AzureMaps.IsConfigured
         ? "The Events map draws its tiles and looks up addresses with this key."
         : "Without a key the Events map shows no tiles, and no address is looked up.");
 
@@ -124,7 +123,7 @@
         // so the second finds nothing to store.
         if (string.IsNullOrWhiteSpace(_draftKey)) return;
 
-        var hadKey = AzureMaps.Current.IsConfigured;
+        var hadKey = AzureMaps.IsConfigured;
         var error = AzureMaps.SetApiKey(_draftKey);
         _message = error ?? "Azure Maps key stored.";
         _draftKey = string.Empty;
@@ -132,7 +131,7 @@
         // The key's first save looks up each address saved before it, once
         // (.devbook/domain/events/domain.md#address-lookup). A replaced key is not
         // a first save, so it starts nothing.
-        if (!hadKey && AzureMaps.Current.IsConfigured) StartPendingPass();
+        if (!hadKey && AzureMaps.IsConfigured) StartPendingPass();
     }
 
     private void ClearKey()

@@ -25,6 +25,12 @@ public static class RepositoriesAdaptersRegistration
             new GitHubPullRequestSource(sp.GetRequiredService<GitHubIntegration>())));
         services.Replace(ServiceDescriptor.Singleton<IRegisteredRepositories>(sp =>
             new GitHubRegisteredRepositories(sp.GetRequiredService<GitHubSettingsStore>())));
+        // What the shell's screens read and send through Repositories rather than the GitHub
+        // adapter (local ADR 0085 §5): the registry as the pull requests pane reads it, and the
+        // issue the feedback report files.
+        services.TryAddSingleton<IPullRequestRepositories>(sp =>
+            new GitHubPullRequestRepositories(sp.GetRequiredService<GitHubIntegration>()));
+        services.TryAddSingleton<IIssueFiling>(sp => new GitHubIssueFiling(sp.GetRequiredService<GitHubIntegration>()));
         // Who the repository trusts said something on a pull request, and when: what a ship
         // flow reads as a review comment (local ADR 0094 §2).
         services.Replace(ServiceDescriptor.Singleton<IPullRequestReviewActivity>(sp =>

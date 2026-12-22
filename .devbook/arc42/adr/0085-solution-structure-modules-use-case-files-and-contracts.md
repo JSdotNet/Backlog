@@ -27,7 +27,6 @@ built. The module's new inside is decided and arrives step by step:
 | Section | Today | Plan step that changes it |
 | --- | --- | --- |
 | §5 | Work's screen tests under `UI/` still declare `Backlog.Modules.Work.UI.UnitTests` | No step yet (`r2-test-namespaces` moved Tasks and Plans only) |
-| §5 | `Backlog.Desktop.UI` still references module implementations and `Backlog.Infrastructure.*` projects: Repositories' and the GitHub accounts' settings pages and the shell's file stores sit in it, and Repositories has no `.UI` project yet | `r18d-repositories-ui` (`Backlog.Modules.Repositories.UI`, `IRepositoryFollowers`, `GitHubSettingsState` and the two Devbook allow-list rows), `r18e-shell-store-ports` (the stores behind ports) |
 | §5 | The pull requests pane sits in `Backlog.Desktop.UI` and reads Sessions and Work.UI | No step yet |
 | §8 | `BacklogMcpTools`, `BacklogMcpServerRegistration`, `McpToolScopes` and `McpAccessDesk` still sit in `Backlog.Desktop.UI`; `Backlog.Channel.Mcp` does not exist yet | `r18b-mcp-channel-project` |
 | §6 | Only Work's, the Inbox's, Repositories', Events', Notifications' and the Calendar's queries project through a read port (Repositories' through `IPullRequestReads`, the one cache, and `IRepositoryReads`, the registry's rows, since GitHub holds a pull request and the module has no aggregate to load; Events' through `IKnowledgeEventReads` and `IEventSeriesReads`; Notifications' through `INotificationReads`; the Calendar's through `ICalendarPlanReads`, `ICalendarTaskReads` and `ICalendarEventReads`, answered by its joins over the owners' published queries, since it owns no data); the Inbox's `InboxReads` maps the aggregates its repositories load rather than selecting columns, and `Suggest`, `SuggestMany`, `Related` and `ProposeBatch` keep the repository as written exceptions, as do Events' `GetKnowledgeEvent`, `ListPendingAddressLookups`, `GeocodeEventAddress` and `ListBrainNoteCandidates` and Notifications' `ListNeedsYou` and `ListChangeSets`; Sync's fifteen queries read the exchange's own stores, whose documents are the wire records, Sessions' eight project the records of the Contracts ports its pane reads too, since it holds no aggregate, the Brain's `ListBrainReviews` reads the review dates over the Brain's database, the Devbook's seven read the devbook folders, the chapter files and its own stores, since it builds no aggregate, Dev PCs' two read `IDevToolService`, the one port over this PC's catalog file and its CLIs, Insights' fourteen read the derivation that computes each figure, since it owns no data, and the Factory's seven read its configurations, autonomy record, pauses and sequencer, over a committed file and this device's JSON files, as written exceptions; no module's query handler loads its aggregate through the write repository any more | — |
@@ -197,8 +196,22 @@ screen reads and writes no file and starts no process; an adapter does.
 composes the modules' `.UI` projects. A module's settings page sits in that module's `.UI`, as
 Repositories' and the GitHub accounts' pages do in `Backlog.Modules.Repositories.UI`. A file the
 shell reads or writes sits behind a port, and its adapter in the port's owner, or in
-`Backlog.Infrastructure.*` when it is pure technology, registered by the composition root. Which
-port and owner each store gets is decided store by store in plan entry `r18e-shell-store-ports`.
+`Backlog.Infrastructure.*` when it is pure technology, registered by the composition root
+(`AddShellStorePorts`). The shell references no `Backlog.Infrastructure.*`, `.Adapters` or module
+implementation project and names none of their namespaces; `DesktopUiReferenceRatchetTests`
+holds it. Each store's port and owner:
+
+| Store | Port | Owner of port and adapter |
+| --- | --- | --- |
+| Workspace settings file: root folder, backup repository and schedule, devbook cache, change history; the tray and MCP server settings | `IWorkspaceStorage`, `IDesktopHostSettings` in `Backlog.SharedKernel.Storage` | `Backlog.Infrastructure.FileSystem`, pure technology |
+| Backup, change history's Clear, agent checkpoints | `IStorageBackup`, `IChangeHistoryCleanup`, `IAgentCheckpoints` in `Backlog.SharedKernel.Storage` | `Backlog.Infrastructure.FileSystem` |
+| The shell's navigation file and remembered windows | `IShellNavigation`, `IRememberedSurfaceWindow` in `Backlog.SharedKernel` | `Backlog.Infrastructure.FileSystem` |
+| Calendar, Factory, notification centre and Tasks view preferences | Each module `.UI`'s own port | The composition root, `Backlog.Desktop.Composition.Shell` |
+| Claude accounts and their check | `IClaudeAccounts` in Insights' `.Contracts` | Insights (`Claude/ClaudeAccounts`) |
+| Azure Maps key | `IEventMapKey` in Events' `.Contracts` | Events (`AzureMaps/`) |
+| Brain folder card | `IBrainFolderCard` in the Brain's `.Contracts` | The Brain (`FileSystem/BrainFolderSetup`) |
+| Pull request pins, the registry the pane reads, the feedback report's issue | `IPullRequestPins`, `IPullRequestRepositories`, `IIssueFiling` in Repositories' `.Contracts` | Repositories (`GitHub/`) |
+| The GitHub connection, accounts and usage endpoint on Settings and the AI page | `GitHubSettingsState` in `Backlog.Modules.Repositories.UI` | Repositories |
 
 **What Repositories' pages reach.** `Backlog.Modules.Repositories.UI` references neither Work nor
 the Inbox, which sit downstream of Repositories on the context map:

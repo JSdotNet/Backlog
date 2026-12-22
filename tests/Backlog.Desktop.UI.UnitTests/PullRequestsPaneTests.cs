@@ -1,3 +1,4 @@
+using Backlog.Desktop.Composition;
 using Backlog.Desktop.UI.PullRequests;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Repositories.Contracts;
@@ -287,7 +288,7 @@ public sealed class PullRequestsPaneTests : IDisposable
     public void A_host_without_the_github_adapter_is_the_not_configured_state()
     {
         using var context = new BunitContext();
-
+        context.Services.AddShellStorePorts();
         var pane = context.Render<PullRequestsPane>();
 
         pane.WaitForAssertion(() => Assert.NotEmpty(pane.FindAll("[data-testid='pull-requests-not-configured']")));
@@ -3484,6 +3485,7 @@ public sealed class PullRequestsPaneTests : IDisposable
         }
 
         var context = new BunitContext();
+        context.Services.AddShellStorePorts();
         // One clock for the adapter's window and the pane's "2h ago", stopped at noon.
         var clock = new FakeTimeProvider(Noon);
         context.Services.AddSingleton<TimeProvider>(clock);

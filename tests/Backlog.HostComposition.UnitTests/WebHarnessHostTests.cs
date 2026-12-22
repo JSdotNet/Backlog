@@ -600,7 +600,7 @@ public class WebHarnessHostTests
         Assert.NotSame(
             services.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarPlansLayer>(),
             second.ServiceProvider.GetRequiredService<Backlog.Modules.Calendar.Contracts.Services.ICalendarPlansLayer>());
-        Assert.IsType<Backlog.Desktop.UI.Shell.ShellCalendarViewPreferences>(
+        Assert.IsType<Backlog.Desktop.Composition.Shell.ShellCalendarViewPreferences>(
             services.GetRequiredService<Backlog.Modules.Calendar.UI.ICalendarViewPreferences>());
         Assert.IsType<Backlog.Modules.Calendar.FileSystem.EventsCalendarEvents>(
             services.GetRequiredService<Backlog.Modules.Calendar.ICalendarEventReads>());

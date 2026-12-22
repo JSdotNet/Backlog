@@ -1,6 +1,5 @@
 @page "/"
 @implements IAsyncDisposable
-@using Backlog.Infrastructure.FileSystem
 @using Backlog.Modules.Sync.Contracts.Services
 @using Backlog.Modules.Inbox.Contracts.DataTransferObjects
 @using Backlog.SharedKernel
@@ -18,7 +17,7 @@
    being asked to show one (§3). *@
 @inject ISurfaceCatalog Catalog
 @inject ISurfaceNavigator Navigator
-@inject ShellNavigationStore ShellNavigation
+@inject IShellNavigation ShellNavigation
 
 @*
     This page. It owns the header and decides which surface sits below it.
@@ -267,11 +266,11 @@
                         @* An archived repository is only here while show archived is on,
                            and then says so in words, not by a shade alone (local ADR 0102). *@
                         <ToggleButton BaseClass="chip chip--scope"
-                                      CssClass="@RepositoryScopeChipClass(repository, anchor)"
+                                      CssClass="@RepositoryScopeChipClass(repository.Alias, repository.Archived, anchor)"
                                       PressedCssClass="chip--active"
                                       Pressed="selected"
                                       TestId="repository-filter-option"
-                                      Title="@RepositoryScopeChipTitle(repository, selected, anchor)"
+                                      Title="@RepositoryScopeChipTitle(repository.FullName, repository.Archived, selected, anchor)"
                                       aria-current="@(anchor ? "true" : null)"
                                       data-archived="@(repository.Archived ? "true" : null)"
                                       OnClick="args => ScopeRepository(repository.Alias, args)">
@@ -2465,13 +2464,13 @@
     /// <summary>The identity mark, plus the anchor's own class while there is a
     /// second chip for it to be distinct from, and the archived one while an archived
     /// repository is offered.</summary>
-    private string? RepositoryScopeChipClass(GitHubRepositoryRef repository, bool anchor)
+    private string? RepositoryScopeChipClass(string alias, bool archived, bool anchor)
     {
         string?[] classes =
         [
-            RepositoryMarkClass(repository.Alias),
+            RepositoryMarkClass(alias),
             anchor ? "chip--anchor" : null,
-            repository.Archived ? "chip--archived" : null
+            archived ? "chip--archived" : null
         ];
 
         var joined = string.Join(' ', classes.OfType<string>());
@@ -2480,21 +2479,21 @@
 
     /// <summary>What the chip does next, since the modifier is the one thing about
     /// the strip nothing on screen shows.</summary>
-    private string RepositoryScopeChipTitle(GitHubRepositoryRef repository, bool selected, bool anchor) =>
-        repository.Archived
-            ? $"Archived. {ScopeChipTitle(repository, selected, anchor)}"
-            : ScopeChipTitle(repository, selected, anchor);
+    private string RepositoryScopeChipTitle(string fullName, bool archived, bool selected, bool anchor) =>
+        archived
+            ? $"Archived. {ScopeChipTitle(fullName, selected, anchor)}"
+            : ScopeChipTitle(fullName, selected, anchor);
 
-    private string ScopeChipTitle(GitHubRepositoryRef repository, bool selected, bool anchor)
+    private string ScopeChipTitle(string fullName, bool selected, bool anchor)
     {
         // Nothing to show several in, no modifier to name: the chip says what a
         // single select says.
-        if (!RepositoryScopeTakesSeveral) return selected ? $"Deselect {repository.FullName}" : repository.FullName;
+        if (!RepositoryScopeTakesSeveral) return selected ? $"Deselect {fullName}" : fullName;
 
-        if (!selected) return $"{repository.FullName}. Ctrl+click to add it to the scope";
-        if (State.SelectedRepositoryAliases.Count == 1) return $"Deselect {repository.FullName}";
+        if (!selected) return $"{fullName}. Ctrl+click to add it to the scope";
+        if (State.SelectedRepositoryAliases.Count == 1) return $"Deselect {fullName}";
 
-        var name = anchor ? $"{repository.FullName} — Devbook follows this one" : repository.FullName;
+        var name = anchor ? $"{fullName} — Devbook follows this one" : fullName;
         return $"{name}. Click to scope to it alone, Ctrl+click to remove it from the scope";
     }
 

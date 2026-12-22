@@ -1,3 +1,5 @@
+using Backlog.SharedKernel;
+
 namespace Backlog.Infrastructure.FileSystem;
 
 /// <summary>
@@ -9,4 +11,4 @@ public sealed record RememberedShellWindow(
     string Key,
     string SurfaceId,
     IReadOnlyDictionary<string, string> Query,
-    ShellWindowBounds? Bounds);
+    ShellWindowBounds? Bounds) : IRememberedSurfaceWindow;

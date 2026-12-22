@@ -1,3 +1,4 @@
+using Backlog.Modules.Repositories.GitHub;
 using Backlog.Modules.Work.Extensions;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
@@ -1921,7 +1922,7 @@ public sealed class GitHubPushFlowTests : IDisposable
     public async Task Feedback_reports_upload_the_screenshot_and_link_the_real_url_in_the_issue()
     {
         var harness = Build("someone/else");
-        var screenshot = new GitHubFeedbackScreenshot(
+        var screenshot = new FeedbackScreenshot(
             "data:image/jpeg;base64,AAAA",
             "image/jpeg",
             800,
@@ -1941,7 +1942,7 @@ public sealed class GitHubPushFlowTests : IDisposable
         Assert.Contains("The pane is blank.", harness.Client.CreatedBody);
         Assert.Contains($"![Screenshot]({FakeGitHubClient.UploadedDownloadUrl})", harness.Client.CreatedBody);
         Assert.DoesNotContain("data:image", harness.Client.CreatedBody);
-        Assert.Equal("JSdotNet/Backlog", link.RepoFullName);
+        Assert.Equal("JSdotNet/Backlog", link.RepositoryFullName);
     }
 
     [Fact]
@@ -1984,7 +1985,7 @@ public sealed class GitHubPushFlowTests : IDisposable
     public async Task The_body_does_not_call_a_pasted_image_a_capture()
     {
         var harness = Build("JSdotNet/Backlog");
-        var screenshot = new GitHubFeedbackScreenshot("data:image/png;base64,AAAA", "image/png", 640, 480, 24);
+        var screenshot = new FeedbackScreenshot("data:image/png;base64,AAAA", "image/png", 640, 480, 24);
 
         await harness.Feedback.ReportAsync("Broken view", null, screenshot, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -2003,11 +2004,11 @@ public sealed class GitHubPushFlowTests : IDisposable
     {
         var harness = Build("JSdotNet/Backlog");
         harness.Client.UploadFailure = new GitHubException("GitHub refused the request — the token may lack repo scope.");
-        var screenshot = new GitHubFeedbackScreenshot($"data:{mediaType};base64,AAAA", mediaType, 800, 600, 42);
+        var screenshot = new FeedbackScreenshot($"data:{mediaType};base64,AAAA", mediaType, 800, 600, 42);
 
         var link = await harness.Feedback.ReportAsync("Broken view", "The pane is blank.", screenshot, cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal("JSdotNet/Backlog", link.RepoFullName);
+        Assert.Equal("JSdotNet/Backlog", link.RepositoryFullName);
         Assert.Contains("Screenshot upload failed:", harness.Client.CreatedBody);
         // Once, not wrapped in a second sentence about a capture that succeeded.
         Assert.DoesNotContain("Screenshot capture failed", harness.Client.CreatedBody);
@@ -2028,7 +2029,7 @@ public sealed class GitHubPushFlowTests : IDisposable
     public async Task The_committed_file_takes_its_extension_from_the_media_type(string mediaType, string extension)
     {
         var harness = Build("JSdotNet/Backlog");
-        var screenshot = new GitHubFeedbackScreenshot($"data:{mediaType};base64,AAAA", mediaType, 640, 480, 24);
+        var screenshot = new FeedbackScreenshot($"data:{mediaType};base64,AAAA", mediaType, 640, 480, 24);
 
         await harness.Feedback.ReportAsync("Broken view", null, screenshot, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -2120,7 +2121,7 @@ public sealed class GitHubPushFlowTests : IDisposable
         var integration = new GitHubIntegration(settings, client, new StubProbe(new GitHubConnection(true, "Connected.")));
         var toasts = new ToastChannel();
 
-        return new Harness(StateFor(store, integration, toasts, clock, storeCalls), client, store, integration, new FeedbackReporter(integration), toasts, settings);
+        return new Harness(StateFor(store, integration, toasts, clock, storeCalls), client, store, integration, new FeedbackReporter(new GitHubIssueFiling(integration)), toasts, settings);
     }
 
     /// <summary>As <see cref="Build(TimeProvider?, string[])"/>, with Repository

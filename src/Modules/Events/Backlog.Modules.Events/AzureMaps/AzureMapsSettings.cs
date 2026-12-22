@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.Json;
 using Backlog.Infrastructure;
+using Backlog.Modules.Events.Contracts;
 using Backlog.SharedKernel.Storage;
 
 namespace Backlog.Modules.Events.AzureMaps;
@@ -48,7 +49,7 @@ public sealed class AzureMapsSettings
 /// </summary>
 // Not on JsonFileStore<T>: the key is sealed with DPAPI on write and opened on read, and a
 // CryptographicException is a refused write too — as ClaudeSettingsStore.
-public sealed class AzureMapsSettingsStore
+public sealed class AzureMapsSettingsStore : IEventMapKey
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -81,6 +82,9 @@ public sealed class AzureMapsSettingsStore
     public AzureMapsSettings Current { get; private set; }
 
     public string SettingsPath => _path;
+
+    /// <inheritdoc />
+    public bool IsConfigured => Current.IsConfigured;
 
     /// <summary>Sets the key; blank clears it. Null when it was saved, else the message to show:
     /// the key is still in use for this session, but not kept for the next.</summary>

@@ -1,5 +1,8 @@
-﻿using Bunit;
+﻿using Backlog.Desktop.Composition;
+using Bunit;
 using Backlog.Infrastructure.Claude;
+using ClaudeAccountCheck = Backlog.Infrastructure.Claude.ClaudeAccountCheck;
+using ClaudeAccountCheckStep = Backlog.Infrastructure.Claude.ClaudeAccountCheckStep;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Insights.Contracts.Services;
@@ -856,6 +859,7 @@ public sealed class SettingsAiUsageTests
         var github = new GitHubIntegration(githubSettings, new StubGitHubClient(), new StubProbe(connection), accountProbe: gitHubAccountProbe);
 
         var testContext = new BunitContext();
+        testContext.Services.AddShellStorePorts();
         testContext.Services.AddSingleton(store);
         testContext.Services.AddSingleton<IAppFeatureSettings>(features);
         testContext.Services.AddSingleton<IWorkingHoursSettings>(

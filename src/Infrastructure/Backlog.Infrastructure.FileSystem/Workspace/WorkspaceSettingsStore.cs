@@ -19,7 +19,7 @@ namespace Backlog.Infrastructure.FileSystem;
 /// a settings file still carries are ignored.
 /// </summary>
 /// <remarks>Decision: local ADR 0102 §4 (the backup repository follows a relabel)</remarks>
-public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
+public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore, IWorkspaceStorage, IDesktopHostSettings
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -1308,11 +1308,11 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
 
             var at = TimeOnly.TryParseExact(At, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
                 ? parsed
-                : FileSystem.BackupSchedule.Off.At;
+                : SharedKernel.Storage.BackupSchedule.Off.At;
 
             var day = Enum.TryParse<DayOfWeek>(Day, ignoreCase: true, out var parsedDay)
                 ? parsedDay
-                : FileSystem.BackupSchedule.Off.Day;
+                : SharedKernel.Storage.BackupSchedule.Off.Day;
 
             return new BackupSchedule(cadence, at, day);
         }
@@ -1460,4 +1460,29 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
             return new GitHubRepositoryRef(GitHubRepositoryRef.NormalizeAlias(alias), Owner, Name);
         }
     }
+
+    // ---- The Storage and MCP server settings pages' ports (local ADR 0085 §5) ----
+
+    string? IWorkspaceStorage.SyncedRootProvider => SyncedRoot?.ProviderName;
+
+    IPreparedWorkspaceRoot IWorkspaceStorage.PrepareUseRoot(string? path) => PrepareUseRoot(path);
+
+    IPreparedWorkspaceRoot IWorkspaceStorage.PrepareMoveRoot(string? path) => PrepareMoveRoot(path);
+
+    WorkspaceRootChange IWorkspaceStorage.CommitRoot(IPreparedWorkspaceRoot prepared)
+    {
+        var outcome = CommitRoot(prepared as PreparedRoot
+            ?? throw new ArgumentException("A folder change is committed by the store that prepared it.", nameof(prepared)));
+        return new WorkspaceRootChange(outcome.Moved, outcome.CopiedData, outcome.Error);
+    }
+
+    string? IWorkspaceStorage.BackupRepositoryName => RootRepository?.FullName;
+
+    string? IWorkspaceStorage.BackupRepositoryLine => RootRepository?.ToLine();
+
+    string? IWorkspaceStorage.TrySetBackupRepository(string? repository) => TrySetRepository(repository);
+
+    string? IWorkspaceStorage.ClearBackupRepository() => ClearRepository();
+
+    IReadOnlyList<int> IWorkspaceStorage.OfferedChangeHistoryDays => ChangeHistoryRetention.Offered;
 }

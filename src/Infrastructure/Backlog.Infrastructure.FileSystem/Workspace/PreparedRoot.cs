@@ -1,3 +1,5 @@
+using Backlog.SharedKernel.Storage;
+
 namespace Backlog.Infrastructure.FileSystem;
 
 /// <summary>
@@ -12,7 +14,7 @@ namespace Backlog.Infrastructure.FileSystem;
 /// repoint - a refusal, or the folder the app is already in.</param>
 /// <param name="Outcome">What the change comes to once committed: a refusal as
 /// it stands, or the success the repoint completes.</param>
-public sealed record PreparedRoot(string Source, string? Target, RootMove Outcome)
+public sealed record PreparedRoot(string Source, string? Target, RootMove Outcome) : IPreparedWorkspaceRoot
 {
     /// <summary>A preparation with nothing left to commit.</summary>
     internal static PreparedRoot Done(string source, RootMove outcome) => new(source, null, outcome);

@@ -1,3 +1,4 @@
+using Backlog.Desktop.Composition;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Capture.Contracts.Services;
@@ -186,6 +187,7 @@ public sealed class SettingsBrainFolderTests
         var brain = new BrainSettingsStore(Path.Combine(storeAppData, BrainSettingsStore.FileName));
 
         var context = new BunitContext();
+        context.Services.AddShellStorePorts();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddSingleton(store);
         context.Services.AddSingleton<IAppFeatureSettings>(features);

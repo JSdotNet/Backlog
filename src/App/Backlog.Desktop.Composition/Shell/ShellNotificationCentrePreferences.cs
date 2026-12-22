@@ -1,7 +1,7 @@
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Notifications.UI;
 
-namespace Backlog.Desktop.UI.Shell;
+namespace Backlog.Desktop.Composition.Shell;
 
 /// <summary>
 /// The notification centre's Group by, filters and Show settled switch, kept per device in the shell's own

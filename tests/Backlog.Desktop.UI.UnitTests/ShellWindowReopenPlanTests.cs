@@ -17,7 +17,7 @@ public sealed class ShellWindowReopenPlanTests
     [Fact]
     public void Nothing_remembered_opens_nothing_and_drops_nothing()
     {
-        var plan = ShellWindowReopenPlan.For([], new Catalog("devbook"));
+        var plan = ShellWindowReopenPlan.For<RememberedShellWindow>([], new Catalog("devbook"));
 
         Assert.Empty(plan.Open);
         Assert.Empty(plan.Drop);

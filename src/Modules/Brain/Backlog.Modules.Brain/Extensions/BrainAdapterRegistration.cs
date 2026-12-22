@@ -48,6 +48,7 @@ public static class BrainAdapterRegistration
         services.AddSingleton(settings);
         services.AddSingleton<IBrainSettings>(sp => sp.GetRequiredService<BrainSettingsStore>());
         services.AddSingleton(_ => new BrainFolderSetup());
+        services.AddSingleton<IBrainFolderCard>(sp => sp.GetRequiredService<BrainFolderSetup>());
 
         // The Brain setup popover on the pane's tab row: the templates, the
         // convention, the collections and the hidden folders, and Create

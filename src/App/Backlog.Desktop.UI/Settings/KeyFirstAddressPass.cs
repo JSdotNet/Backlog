@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 
-using Backlog.Modules.Events.AzureMaps;
 using Backlog.Modules.Events.Contracts;
 
 // The component's published namespace, not the folder's: see the note at the top
@@ -18,7 +17,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// <remarks>Term: .devbook/domain/events/domain.md#address-lookup; local ADR 0101 §10</remarks>
 public sealed class KeyFirstAddressPass
 {
-    private static readonly ConditionalWeakTable<AzureMapsSettingsStore, KeyFirstAddressPass> PerStore = new();
+    private static readonly ConditionalWeakTable<IEventMapKey, KeyFirstAddressPass> PerStore = new();
 
     private readonly Lock _gate = new();
 
@@ -29,7 +28,7 @@ public sealed class KeyFirstAddressPass
     }
 
     /// <summary>The pass of the app that keeps its key in <paramref name="store"/>.</summary>
-    public static KeyFirstAddressPass For(AzureMapsSettingsStore store) => PerStore.GetValue(store, _ => new KeyFirstAddressPass());
+    public static KeyFirstAddressPass For(IEventMapKey store) => PerStore.GetValue(store, _ => new KeyFirstAddressPass());
 
     /// <summary>The pass still running, or null when none is.</summary>
     public Task<AddressLookupPassDto>? Running

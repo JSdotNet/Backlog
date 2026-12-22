@@ -1,3 +1,4 @@
+using Backlog.Desktop.Composition;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Capture.Contracts.Services;
@@ -190,6 +191,7 @@ public sealed class SettingsInboxRoutingRulesTests
         if (existing is not null) Assert.Null(rules.SetRules(existing));
 
         var context = new BunitContext();
+        context.Services.AddShellStorePorts();
         context.Services.AddSingleton<IAppFeatureSettings>(features);
         if (withRules) context.Services.AddSingleton<IInboxRoutingRules>(rules);
 
@@ -214,6 +216,7 @@ public sealed class SettingsInboxRoutingRulesTests
         var rules = new InboxRoutingRulesStore(Path.Combine(root, "inbox", "inbox-routing-rules.json"));
 
         var context = new BunitContext();
+        context.Services.AddShellStorePorts();
         context.Services.AddSingleton(store);
         context.Services.AddSingleton<IAppFeatureSettings>(features);
         context.Services.AddSingleton<IWorkingHoursSettings>(

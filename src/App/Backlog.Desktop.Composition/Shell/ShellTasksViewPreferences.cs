@@ -1,7 +1,7 @@
 using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Infrastructure.FileSystem;
 
-namespace Backlog.Desktop.UI.Shell;
+namespace Backlog.Desktop.Composition.Shell;
 
 /// <summary>
 /// The Board's columns, kept per device in the shell's own navigation file beside the

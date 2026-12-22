@@ -1,3 +1,4 @@
+using Backlog.Desktop.Composition.Shell;
 using Backlog.Desktop.UI.Changes;
 using Backlog.Desktop.UI.Devbook;
 using Backlog.Desktop.UI.Devbook.Extensions;

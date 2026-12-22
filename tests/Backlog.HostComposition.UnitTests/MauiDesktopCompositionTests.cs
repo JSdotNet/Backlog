@@ -2,6 +2,7 @@ using System.Runtime.Versioning;
 using Backlog.Aspire.ServiceDefaults;
 using Backlog.Desktop.Composition;
 using Backlog.Desktop.UI.Devbook;
+using Backlog.Desktop.Composition.Shell;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.Copilot;
@@ -142,6 +143,46 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         foreach (var service in rootResolved)
         {
             Assert.NotNull(provider.GetRequiredService(service));
+        }
+    }
+
+    /// <summary>
+    /// Every port the shell's screens read and write their stores through resolves in the
+    /// head (local ADR 0085 §5), and the ones the kernel names are answered by the very store
+    /// the head registered, so a screen and the worker beside it see one file, not two.
+    /// </summary>
+    [Fact]
+    [SupportedOSPlatform("windows")]
+    public void Every_shell_store_port_resolves_to_the_store_the_head_registered()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        using var provider = BuildMauiShaped(validateScopes: true);
+
+        Assert.Same(provider.GetRequiredService<WorkspaceSettingsStore>(), provider.GetRequiredService<Backlog.SharedKernel.Storage.IWorkspaceStorage>());
+        Assert.Same(provider.GetRequiredService<WorkspaceSettingsStore>(), provider.GetRequiredService<Backlog.SharedKernel.Storage.IDesktopHostSettings>());
+        Assert.Same(provider.GetRequiredService<ShellNavigationStore>(), provider.GetRequiredService<Backlog.SharedKernel.IShellNavigation>());
+        Assert.Same(provider.GetRequiredService<BackupWorker>(), provider.GetRequiredService<Backlog.SharedKernel.Storage.IStorageBackup>());
+        Assert.Same(provider.GetRequiredService<ChangeHistoryWorker>(), provider.GetRequiredService<Backlog.SharedKernel.Storage.IChangeHistoryCleanup>());
+        Assert.Same(provider.GetRequiredService<AgentCheckpoints>(), provider.GetRequiredService<Backlog.SharedKernel.Storage.IAgentCheckpoints>());
+
+        Type[] modulePorts =
+        [
+            typeof(IClaudeAccounts),
+            typeof(Backlog.Modules.Events.Contracts.IEventMapKey),
+            typeof(Backlog.Modules.Brain.Contracts.IBrainFolderCard),
+            typeof(Backlog.Modules.Repositories.Contracts.Services.IPullRequestPins),
+            typeof(Backlog.Modules.Repositories.Contracts.Services.IPullRequestRepositories),
+            typeof(Backlog.Modules.Repositories.Contracts.Services.IIssueFiling),
+        ];
+
+        foreach (var port in modulePorts)
+        {
+            Assert.NotNull(provider.GetRequiredService(port));
         }
     }
 

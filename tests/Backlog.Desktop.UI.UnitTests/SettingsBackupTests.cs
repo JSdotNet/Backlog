@@ -1,3 +1,5 @@
+using Backlog.Desktop.Composition;
+using Backlog.SharedKernel.Storage;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.GitHub;
@@ -466,6 +468,7 @@ public sealed class SettingsBackupTests
         var gitHub = new RecordingGitHub();
 
         var context = new BunitContext();
+        context.Services.AddShellStorePorts();
         // The change history's confirmation is a modal, which moves focus through JS.
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddSingleton(store);
