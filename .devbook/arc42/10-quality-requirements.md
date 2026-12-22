@@ -29,7 +29,7 @@ The target values are indicative and need validation against real usage.
 ## The Quality tab reopens without reading its claims
 
 ```meta
-tests: [count:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityStoreTests.A_second_open_reads_no_claim_again, count:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityStoreTests.A_chapter_that_moved_is_read_again, count:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityStoreTests.A_trace_of_another_commit_is_read_again_and_the_same_trace_is_not]
+tests: [count:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityStoreTests.A_second_open_reads_no_claim_again, count:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityStoreTests.A_chapter_that_moved_is_read_again, count:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityStoreTests.A_trace_of_another_commit_is_read_again_and_the_same_trace_is_not, count:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityStoreTests.The_folders_moving_forgets_every_reading]
 related: [.devbook/domain/devbook/features.md#the-quality-tab]
 ```
 

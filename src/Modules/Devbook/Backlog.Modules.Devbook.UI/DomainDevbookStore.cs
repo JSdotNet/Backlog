@@ -361,20 +361,17 @@ public sealed class DomainDevbookStore : IDisposable
     /// </summary>
     public static (string Path, string Text)? ReadArchitectureChapter(DomainDevbookView view, string fileName)
     {
-        if (string.IsNullOrEmpty(view.RootPath)) return null;
-        var full = Path.GetFullPath(view.RootPath).TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        if (Path.GetDirectoryName(full) is not { } parent) return null;
-
-        foreach (var (folder, path) in (ReadOnlySpan<(string, string)>)[("arc42", $".devbook/arc42/{fileName}"), (".arc42", $".arc42/{fileName}")])
+        var candidates = ArchitectureChapterCandidates(view, fileName);
+        string[] paths = [$".devbook/arc42/{fileName}", $".arc42/{fileName}"];
+        for (var i = 0; i < candidates.Count; i++)
         {
-            var file = Path.Combine(parent, folder, fileName);
-            if (File.Exists(file)) return (path, File.ReadAllText(file));
+            if (File.Exists(candidates[i])) return (paths[i], File.ReadAllText(candidates[i]));
         }
         return null;
     }
 
     /// <summary>Every place <see cref="ReadArchitectureChapter"/> looks for <paramref name="fileName"/>,
-    /// in the order it looks; none when the view has no folder.</summary>
+    /// in the order it looks — <c>.devbook/arc42/</c>, then <c>.arc42/</c>; none when the view has no folder.</summary>
     public static IReadOnlyList<string> ArchitectureChapterCandidates(DomainDevbookView view, string fileName)
     {
         ArgumentNullException.ThrowIfNull(view);

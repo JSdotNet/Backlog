@@ -120,14 +120,14 @@ public sealed class DevbookQualityStore : IDisposable
     private void OnTraceChanged() => Changed?.Invoke();
 
     /// <summary>What a kept reading stands on: the view's folder and branch, the trace's
-    /// ref, commit and run, and each source file's size and write time.</summary>
+    /// ref, commit, run and sizes, and each source file's size and write time.</summary>
     private static string Stamp(DomainDevbookView view, DevbookTraceTable? trace)
     {
         var stamp = new StringBuilder()
             .Append(view.RootPath).Append('|').Append(view.Branch).Append('|').Append(view.Error).Append('\n')
             .Append(trace is null
                 ? "no trace"
-                : string.Create(CultureInfo.InvariantCulture, $"{trace.EvidenceRef}|{trace.Commit}|{trace.RanAt:O}|{trace.TestingLevel}"))
+                : string.Create(CultureInfo.InvariantCulture, $"{trace.EvidenceRef}|{trace.Commit}|{trace.RanAt:O}|{trace.TestingLevel}|{trace.Rows.Count}|{trace.Manifest?.Items.Count}"))
             .Append('\n');
 
         foreach (var path in DevbookQualityReading.Sources(view))
