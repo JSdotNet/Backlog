@@ -58,7 +58,8 @@
         "spec-check": {
           "phase": "phase-spec-check",
           "next": "ready",
-          "model": "opus"
+          "model": "opus",
+          "effort": "medium"
         },
         "ready": {
           "check": "ready",
