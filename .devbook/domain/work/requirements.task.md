@@ -2384,7 +2384,7 @@ related: [.devbook/domain/work/features.task.md#acceptance-from-scenario-parts, 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.DevbookReferenceResolverTests.A_journey_edited_since_its_run]
+tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookReferenceResolverTests.A_journey_edited_since_its_run]
 ```
 
 The system SHALL read a scenario part a task references as passed only when its last run passed on the journey as it stands now, and show a part passed before an edit as stale.

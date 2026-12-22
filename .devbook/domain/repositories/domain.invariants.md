@@ -51,7 +51,7 @@ Enforced at: `GitHubSettingsStore.LastActiveRepositoryStays` (`repositories.repo
 ```meta
 type: invariant
 rule: repositories.repository-registry.default-repository-is-first-active
-tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.Rules.RepositoryRegistryRuleProofs.An_archived_first_entry_is_skipped_for_the_default, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryArchiveTests.The_default_repository_skips_an_archived_first_entry, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubIntegrationPullRequestListTests.The_active_repositories_leave_the_archived_ones_out, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.An_unscoped_question_falls_back_to_the_first_active_repository]
+tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.Rules.RepositoryRegistryRuleProofs.An_archived_first_entry_is_skipped_for_the_default, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryArchiveTests.The_default_repository_skips_an_archived_first_entry, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubIntegrationPullRequestListTests.The_active_repositories_leave_the_archived_ones_out, unit:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookFolderSourceBranchTests.An_unscoped_question_falls_back_to_the_first_active_repository]
 ```
 
 The default repository is the first repository in the registry's order that is not archived, never an archived one.

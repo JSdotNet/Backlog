@@ -157,7 +157,7 @@ related: [".devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md#
 
 Roslyn's C# parser, used for syntax trees and nothing else.
 
-- **Used for** — `CSharpCodeReader` in `Backlog.Modules.Devbook.Adapters` reads the
+- **Used for** — `CSharpCodeReader` in `Backlog.Modules.Devbook` reads the
   Code level of the C4 zoom surface. It parses each `*.cs` under a component's folder with
   `CSharpSyntaxTree.ParseText` and lists the types, their members, and the uses
   between types it can see by name. It reads on demand and caches by the files'

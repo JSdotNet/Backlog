@@ -56,8 +56,8 @@ What the block depends on:
 | --- | --- |
 | UI Components | Project reference; the C4 diagrams, zoom explorer and Code view are drawn there |
 | `Infrastructure.Copilot`, `Infrastructure.GitHub` | Project references from the module UI |
-| Work and Notifications abstractions | Project references from `Backlog.Modules.Devbook.Adapters` |
-| `Infrastructure.FileSystem`, `Infrastructure.Mcp` | Project references from `Backlog.Modules.Devbook.Adapters` |
+| Work, Notifications and Sync contracts | Project references from `Backlog.Modules.Devbook` |
+| `Infrastructure.FileSystem`, `Infrastructure.Mcp` | Project references from `Backlog.Modules.Devbook` |
 
 What depends on the block:
 
@@ -65,5 +65,5 @@ What depends on the block:
 | --- | --- |
 | Shell, `Backlog.Desktop.UI` | Offers the pane |
 | `Backlog.Desktop.Composition` | Registers the adapters in `AddDevbookAdapters` |
-| Brain, `Modules.Brain` and `Modules.Brain.UI` | Read the Brain's database through `Devbook.Contracts.Database` and reuse the panels through `Devbook.Contracts.UI` |
-| `Modules.Work` | Reads the devbook database through `Devbook.Contracts.Database` |
+| Brain, `Modules.Brain` and `Modules.Brain.UI` | Read the Brain's database through `Devbook.Contracts` and reuse the panels through `Devbook.UI` |
+| `Modules.Work` | Reads the devbook database through `Devbook.Contracts` |

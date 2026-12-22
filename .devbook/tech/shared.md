@@ -382,8 +382,8 @@ depends-on: [".devbook/tech/shared.md#sqlite", ".devbook/tech/shared.md#net-runt
 
 The ADO.NET provider the SQLite adapter is written against.
 
-- **Used for** — `Backlog.Infrastructure.Sqlite`, `Backlog.Modules.Devbook.Adapters`,
-  `Backlog.Modules.Devbook.Contracts.Database` and `Backlog.Mobile.UI`, the only four
+- **Used for** — `Backlog.Infrastructure.Sqlite`, `Backlog.Modules.Devbook`,
+  `Backlog.Modules.Devbook.Contracts` and `Backlog.Mobile.UI`, the only four
   projects that reference it. The contexts'
   `.Adapters` projects that keep tables in `backlog.db` write against it through
   `Backlog.Infrastructure.Sqlite`; everything else reaches a store through a port.

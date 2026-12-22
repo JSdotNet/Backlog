@@ -405,7 +405,7 @@ related: [".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-index
 ```
 
 The two writers of the generated devbook database: the desktop app's C# builder
-in `Backlog.Modules.Devbook.Adapters` and the repo-native Node writer it is held to.
+in `Backlog.Modules.Devbook` and the repo-native Node writer it is held to.
 Where the database lives, what it holds, how the writers stay in step and why the
 app builds it are [Devbook Database](../domain/devbook/context.md).
 

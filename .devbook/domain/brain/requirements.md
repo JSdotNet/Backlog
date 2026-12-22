@@ -324,7 +324,7 @@ The system SHALL show one tab per declared area in its order, or per PARA area w
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.Show_hidden_is_off_by_default_and_hides_the_hidden_folders, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.Without_show_hidden_the_hidden_folders_and_dot_entries_are_not_listed, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.An_ignored_folder_is_never_an_area_even_when_declared, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainFolderSourceTests.The_areas_are_the_declared_ones_then_the_folders_holding_a_note, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainDatabaseTests.An_ignored_folder_and_a_dot_folder_are_not_indexed]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.Show_hidden_is_off_by_default_and_hides_the_hidden_folders, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.Without_show_hidden_the_hidden_folders_and_dot_entries_are_not_listed, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainConventionsTests.An_ignored_folder_is_never_an_area_even_when_declared, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainFolderSourceTests.The_areas_are_the_declared_ones_then_the_folders_holding_a_note, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainDatabaseTests.An_ignored_folder_and_a_dot_folder_are_not_indexed]
 ```
 
 The system SHALL show no tab for a folder `CONVENTIONS.md` lists under `## Ignore`, even when it holds a note or `## Areas` declares it.
@@ -347,7 +347,7 @@ The system SHALL show no tab for a folder `CONVENTIONS.md` lists under `## Ignor
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.Without_an_ignore_section_the_templates_folder_is_hidden_not_an_area, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.No_ignore_section_ignores_the_templates_folder, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.A_written_ignore_section_replaces_the_default, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainMeetingStoreTests.Without_conventions_a_processed_original_is_still_hidden]
+tests: [unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainConventionsTests.Without_an_ignore_section_the_templates_folder_is_hidden_not_an_area, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainConventionsTests.No_ignore_section_ignores_the_templates_folder, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainConventionsTests.A_written_ignore_section_replaces_the_default, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainMeetingStoreTests.Without_conventions_a_processed_original_is_still_hidden]
 ```
 
 The system SHALL treat `_templates` and `archive/processed` as listed under `## Ignore` while the Brain has no `CONVENTIONS.md` or its `CONVENTIONS.md` has no `## Ignore` section, and ignore only what the section lists once the person writes one.
@@ -371,7 +371,7 @@ The system SHALL treat `_templates` and `archive/processed` as listed under `## 
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.Show_hidden_is_off_by_default_and_hides_the_hidden_folders, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.Show_hidden_adds_the_hidden_folders_as_tabs_after_the_rest_marked_hidden, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.Show_hidden_lists_an_area_s_dot_entries_in_the_menu_and_hides_them_again, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.A_pane_follows_the_device_s_show_hidden_choice, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.Without_show_hidden_the_hidden_folders_and_dot_entries_are_not_listed, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.Show_hidden_lists_the_hidden_folders_last_and_every_dot_entry, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainShowHiddenTests.Show_hidden_is_off_until_turned_on_and_survives_a_restart, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainShowHiddenTests.The_port_announces_only_a_change_of_its_own_choice, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.A_brain_s_hidden_folders_are_read_from_disk, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainDatabaseTests.An_ignored_folder_and_a_dot_folder_are_not_indexed]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.Show_hidden_is_off_by_default_and_hides_the_hidden_folders, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.Show_hidden_adds_the_hidden_folders_as_tabs_after_the_rest_marked_hidden, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.Show_hidden_lists_an_area_s_dot_entries_in_the_menu_and_hides_them_again, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.A_pane_follows_the_device_s_show_hidden_choice, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.Without_show_hidden_the_hidden_folders_and_dot_entries_are_not_listed, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.Show_hidden_lists_the_hidden_folders_last_and_every_dot_entry, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainShowHiddenTests.Show_hidden_is_off_until_turned_on_and_survives_a_restart, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainShowHiddenTests.The_port_announces_only_a_change_of_its_own_choice, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainConventionsTests.A_brain_s_hidden_folders_are_read_from_disk, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainDatabaseTests.An_ignored_folder_and_a_dot_folder_are_not_indexed]
 ```
 
 The system SHALL, while **Show hidden** is on, show a tab marked hidden per ignored folder and dot-folder after the others, list dot-entries in an area's menu, and leave search and the Brain database unchanged.
@@ -521,7 +521,7 @@ The system SHALL draw a Brain note's `meta` block as a Properties panel of key a
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainRemarkTests.A_remark_left_on_a_note_is_stored_under_the_brain_alias_by_the_notes_path, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainRemarkTests.A_remark_resolved_elsewhere_is_drawn_resolved_without_reopening_the_note, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainRemarkTests.A_repository_remark_on_the_same_path_is_not_the_notes, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.Listing_brain_remarks_answers_the_written_live_ones_on_the_brain]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainRemarkTests.A_remark_left_on_a_note_is_stored_under_the_brain_alias_by_the_notes_path, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainRemarkTests.A_remark_resolved_elsewhere_is_drawn_resolved_without_reopening_the_note, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainRemarkTests.A_repository_remark_on_the_same_path_is_not_the_notes, integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.Listing_brain_remarks_answers_the_written_live_ones_on_the_brain]
 ```
 
 The system SHALL let the reader leave a remark on a block of a Brain note and store it under the Brain's scope by the note's path from the Brain's root.
@@ -552,7 +552,7 @@ The system SHALL warn in the pane when the Brain folder holds a conflict copy `<
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainDatabaseTests.Nothing_derived_lands_in_the_brain_folder, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainDatabaseTests.The_brain_s_database_is_keyed_by_its_folder_and_found_from_the_folder, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainFolderWatchTests.A_rebuilt_brain_database_tells_open_panels]
+tests: [unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainDatabaseTests.Nothing_derived_lands_in_the_brain_folder, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainDatabaseTests.The_brain_s_database_is_keyed_by_its_folder_and_found_from_the_folder, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainFolderWatchTests.A_rebuilt_brain_database_tells_open_panels]
 ```
 
 The system SHALL build the Brain's database in the app's storage under the folder's absolute path and write no database file or sidecar into the Brain folder.
@@ -690,7 +690,7 @@ related: [.devbook/domain/brain/features.md#repo-links-and-backlinks]
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Following_a_repo_link_opens_the_repository_chapter_and_keeps_the_scope, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Following_a_repo_link_to_the_anchor_from_the_switch_leaves_the_brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.Following_a_gold_chip_asks_for_the_repository_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_configured_alias_with_its_section_resolves, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBacklinkTests.A_repo_link_reads_as_alias_path_and_slug, e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_repo_link_opens_the_repository_chapter_and_the_brain_chip_brings_the_brain_back]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Following_a_repo_link_opens_the_repository_chapter_and_keeps_the_scope, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Following_a_repo_link_to_the_anchor_from_the_switch_leaves_the_brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.Following_a_gold_chip_asks_for_the_repository_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_configured_alias_with_its_section_resolves, integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBacklinkTests.A_repo_link_reads_as_alias_path_and_slug, e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_repo_link_opens_the_repository_chapter_and_the_brain_chip_brings_the_brain_back]
 ```
 
 The system SHALL open the named repository's devbook at the named chapter when the reader follows a `repo:<alias>/<devbook path>#slug` link whose alias is configured.
@@ -745,7 +745,7 @@ The system SHALL render a repo link whose alias is not configured on this machin
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBacklinkTests.A_repository_chapter_lists_every_brain_note_linking_to_it_once, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBacklinkTests.Reading_backlinks_writes_nothing_into_the_brain, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBacklinkTests.The_reader_asks_the_brain_s_own_database, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_repository_chapter_shows_the_brain_notes_linking_to_it_to_its_owner, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_chapter_nothing_links_to_draws_no_box_and_the_brain_draws_none_either]
+tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBacklinkTests.A_repository_chapter_lists_every_brain_note_linking_to_it_once, integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBacklinkTests.Reading_backlinks_writes_nothing_into_the_brain, integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBacklinkTests.The_reader_asks_the_brain_s_own_database, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_repository_chapter_shows_the_brain_notes_linking_to_it_to_its_owner, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_chapter_nothing_links_to_draws_no_box_and_the_brain_draws_none_either]
 ```
 
 The system SHALL list under a repository chapter the owner's Brain notes that link to it, marked *Only you see this*, and write nothing into the repository.
@@ -787,7 +787,7 @@ related: [.devbook/domain/brain/features.md#bi-directional-linking]
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainTaskLinkTests.A_task_id_is_a_guid_in_one_spelling, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainTaskLinkTests.A_note_names_its_tasks_in_its_order_each_once_and_keeps_what_is_no_id, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainTaskLinkTests.The_reader_asks_the_brain_s_own_database, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainTaskLinkTests.A_brain_with_no_database_or_no_brain_links_no_task]
+tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainTaskLinkTests.A_task_id_is_a_guid_in_one_spelling, integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainTaskLinkTests.A_note_names_its_tasks_in_its_order_each_once_and_keeps_what_is_no_id, integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainTaskLinkTests.The_reader_asks_the_brain_s_own_database, integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainTaskLinkTests.A_brain_with_no_database_or_no_brain_links_no_task]
 ```
 
 The system SHALL read each value of a Brain note's `tasks` field from the Brain's database as a task's stored id, a GUID compared case-insensitively and with or without braces.
@@ -818,7 +818,7 @@ The system SHALL show in a Brain note's Properties panel a `tasks` row with one 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainTaskLinkTests.A_task_lists_the_notes_naming_it_in_title_order_each_once, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPaneBrainNotesTests.A_row_named_by_brain_notes_carries_a_teal_badge_counting_them, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPaneBrainNotesTests.With_no_brain_wired_no_row_carries_a_badge, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPaneBrainNotesTests.Pressing_a_one_note_badge_opens_that_note, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_badge_with_no_note_draws_nothing, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_badge_with_several_notes_lists_them_and_opens_the_one_pressed]
+tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainTaskLinkTests.A_task_lists_the_notes_naming_it_in_title_order_each_once, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPaneBrainNotesTests.A_row_named_by_brain_notes_carries_a_teal_badge_counting_them, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPaneBrainNotesTests.With_no_brain_wired_no_row_carries_a_badge, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPaneBrainNotesTests.Pressing_a_one_note_badge_opens_that_note, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_badge_with_no_note_draws_nothing, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_badge_with_several_notes_lists_them_and_opens_the_one_pressed]
 ```
 
 The system SHALL draw on a task row a teal ◆ n note badge counting the notes in the owner's own Brain that name the task, opening the note on the Devbook pane's Brain side.
@@ -1635,7 +1635,7 @@ The system SHALL write a capture's title and body as a new note with a `meta` bl
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainNoteTextTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainCaptureTests.Typed_structure_is_written_as_text, integration:dotnet:Backlog.Modules.Brain.UnitTests.InboxBrainTargetTests.A_typed_fence_in_an_inbox_note_stays_text, e2e:dotnet:Backlog.EndToEndTests.BrainTests.Capture_writes_a_note_into_the_inbox_area_and_typed_structure_stays_text]
+tests: [unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainNoteTextTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainCaptureTests.Typed_structure_is_written_as_text, integration:dotnet:Backlog.Modules.Brain.UnitTests.InboxBrainTargetTests.A_typed_fence_in_an_inbox_note_stays_text, e2e:dotnet:Backlog.EndToEndTests.BrainTests.Capture_writes_a_note_into_the_inbox_area_and_typed_structure_stays_text]
 ```
 
 The system SHALL write a capture's text so that no heading, fence or `meta` block typed into it becomes the note's structure.
@@ -1708,7 +1708,7 @@ related: [.devbook/domain/brain/features.md#mcp-brain-scope]
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.Reading_a_brain_note_answers_its_text, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.The_brain_scope_lists_the_brain_as_its_one_context, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.Listing_brain_remarks_answers_the_written_live_ones_on_the_brain, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_brain_remark_is_resolved_under_the_brain_scope, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_blank_repository_is_still_required_rather_than_read_as_the_brain]
+tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.Reading_a_brain_note_answers_its_text, integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.The_brain_scope_lists_the_brain_as_its_one_context, integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.Listing_brain_remarks_answers_the_written_live_ones_on_the_brain, integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.A_brain_remark_is_resolved_under_the_brain_scope, integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.A_blank_repository_is_still_required_rather_than_read_as_the_brain]
 ```
 
 The system SHALL answer the tools that list knowledge contexts, read a chapter, and list and resolve remarks for the Brain's reserved scope as they do for a repository alias.
@@ -1723,7 +1723,7 @@ The system SHALL answer the tools that list knowledge contexts, read a chapter, 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_capture_lands_in_the_inbox_area_and_reads_back_as_written, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_second_capture_under_the_same_title_never_overwrites_the_first]
+tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.A_capture_lands_in_the_inbox_area_and_reads_back_as_written, integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.A_second_capture_under_the_same_title_never_overwrites_the_first]
 ```
 
 The system SHALL write a note sent to the capture tool into the Brain's inbox area through the writer the pane's Capture uses.
@@ -1738,7 +1738,7 @@ The system SHALL write a note sent to the capture tool into the Brain's inbox ar
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_blank_repository_is_still_required_rather_than_read_as_the_brain]
+tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.A_blank_repository_is_still_required_rather_than_read_as_the_brain]
 ```
 
 The system SHALL refuse an empty repository argument on the knowledge tools as missing, naming both a repository's `owner/name` and `#brain`, and SHALL read no Brain note for it.
@@ -1754,7 +1754,7 @@ The system SHALL refuse an empty repository argument on the knowledge tools as m
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_path_rooted_somewhere_else_is_refused, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_note_reached_through_a_link_is_refused]
+tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.A_path_rooted_somewhere_else_is_refused, integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.A_note_reached_through_a_link_is_refused]
 ```
 
 The system SHALL read a Brain note over MCP only by its path from the Brain's root, and refuse a path under a dot-folder, a path rooted elsewhere, or a note reached through a link out of the folder.
@@ -1775,7 +1775,7 @@ The system SHALL read a Brain note over MCP only by its path from the Brain's ro
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_brain_remark_asked_under_a_repository_is_refused, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_repository_remark_asked_under_the_brain_is_refused]
+tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.A_brain_remark_asked_under_a_repository_is_refused, integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.A_repository_remark_asked_under_the_brain_is_refused]
 ```
 
 The system SHALL resolve a remark over MCP only under the scope it was left in, the Brain or its repository, and refuse it under the other.
@@ -1807,7 +1807,7 @@ related: [.devbook/domain/brain/features.md#para-organization, .devbook/domain/b
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainNoteDestinationsTests.The_para_default_set_has_six_areas_with_someday_after_resources, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainNoteDestinationsTests.A_brain_declaring_its_own_areas_gets_no_someday, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.With_no_areas_declared_the_six_para_areas_then_the_collections_are_the_tabs]
+tests: [unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainNoteDestinationsTests.The_para_default_set_has_six_areas_with_someday_after_resources, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainNoteDestinationsTests.A_brain_declaring_its_own_areas_gets_no_someday, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.With_no_areas_declared_the_six_para_areas_then_the_collections_are_the_tabs]
 ```
 
 The system SHALL show, for a Brain declaring no areas, `_inbox`, `projects`, `areas`, `resources`, `someday` and `archive` in that order, then the default collections, and add no `someday` to a Brain declaring its own.
@@ -1884,7 +1884,7 @@ related: [.devbook/domain/brain/features.md#para-organization, .devbook/domain/b
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.A_lens_folder_is_no_tab_and_merges_into_the_areas_it_names, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.A_lens_folder_lists_inside_the_areas_it_names_and_an_ignored_path_nowhere, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.Without_an_areas_tab_a_lens_folder_keeps_a_tab_of_its_own]
+tests: [unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainConventionsTests.A_lens_folder_is_no_tab_and_merges_into_the_areas_it_names, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.A_lens_folder_lists_inside_the_areas_it_names_and_an_ignored_path_nowhere, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainConventionsTests.Without_an_areas_tab_a_lens_folder_keeps_a_tab_of_its_own]
 ```
 
 The system SHALL show no tab for a lens folder, listing its subfolder named like an area's folder in that area's tab and the rest under Areas in a group named after the lens folder.
@@ -1902,7 +1902,7 @@ The system SHALL show no tab for a lens folder, listing its subfolder named like
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.BrainCollectionTabsTests.A_collection_lists_every_note_of_its_type_wherever_it_is_filed, integration:dotnet:Backlog.Modules.Brain.UnitTests.BrainCollectionTabsTests.The_collections_follow_the_areas_after_a_divider, integration:dotnet:Backlog.Modules.Brain.UnitTests.BrainCollectionTabsTests.A_folder_named_after_a_collection_is_its_folder_and_its_notes_are_not_listed_again, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.A_folder_named_after_a_collection_is_the_collection_s_not_an_area]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.BrainCollectionTabsTests.A_collection_lists_every_note_of_its_type_wherever_it_is_filed, integration:dotnet:Backlog.Modules.Brain.UnitTests.BrainCollectionTabsTests.The_collections_follow_the_areas_after_a_divider, integration:dotnet:Backlog.Modules.Brain.UnitTests.BrainCollectionTabsTests.A_folder_named_after_a_collection_is_its_folder_and_its_notes_are_not_listed_again, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainConventionsTests.A_folder_named_after_a_collection_is_the_collection_s_not_an_area]
 ```
 
 The system SHALL show, after the area tabs, one tab per declared collection, or the default five, listing every note whose `meta` block names its `type` or that sits in its top folder, leaving front-matter-only notes out.
@@ -1918,7 +1918,7 @@ The system SHALL show, after the area tabs, one tab per declared collection, or 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.A_deeper_ignored_folder_is_a_path_not_an_area_folder, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.A_lens_folder_lists_inside_the_areas_it_names_and_an_ignored_path_nowhere]
+tests: [unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainConventionsTests.A_deeper_ignored_folder_is_a_path_not_an_area_folder, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.A_lens_folder_lists_inside_the_areas_it_names_and_an_ignored_path_nowhere]
 ```
 
 The system SHALL list no note under a folder path `CONVENTIONS.md` lists under `## Ignore`, such as `archive/processed`, in any tab until Show hidden is on.
@@ -2070,7 +2070,7 @@ related: [.devbook/domain/brain/features.md#books, .devbook/domain/brain/domain.
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_books_tab_opens_on_up_next_and_read_is_the_table_in_series_order, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.The_shelf_lists_every_book_note_in_shelf_order_and_nothing_else, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.The_shelf_sorts_by_series_then_index_with_standalone_books_last, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_book_is_its_heading_its_five_fields_and_its_body]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_books_tab_opens_on_up_next_and_read_is_the_table_in_series_order, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.The_shelf_lists_every_book_note_in_shelf_order_and_nothing_else, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.The_shelf_sorts_by_series_then_index_with_standalone_books_last, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_book_is_its_heading_its_five_fields_and_its_body]
 ```
 
 The system SHALL show the Books tab as a shelf of Up next, Read and Wishlist with their counts, opening on Up next, with a table on Read and Wishlist sorted by series and `series-index`, standalone books last.
@@ -2087,7 +2087,7 @@ The system SHALL show the Books tab as a shelf of Up next, Read and Wishlist wit
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.New_in_your_series_holds_the_numbered_books_past_the_last_one_read, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_decimal_index_counts_as_a_number, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.One_book_read_says_its_one_index, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Up_next_holds_the_new_book_the_gap_and_what_is_not_started_once_each, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.An_index_that_is_not_plain_digits_is_not_a_number, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_series_is_one_series_whatever_its_case_or_spacing]
+tests: [unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.New_in_your_series_holds_the_numbered_books_past_the_last_one_read, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_decimal_index_counts_as_a_number, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.One_book_read_says_its_one_index, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Up_next_holds_the_new_book_the_gap_and_what_is_not_started_once_each, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.An_index_that_is_not_plain_digits_is_not_a_number, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_series_is_one_series_whatever_its_case_or_spacing]
 ```
 
 The system SHALL list under New in your series each wishlist book whose numeric `series-index` is past the highest read in its series, saying *You read #a–b · last YYYY-MM*.
@@ -2104,7 +2104,7 @@ The system SHALL list under New in your series each wishlist book whose numeric 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.Continue_a_series_shows_the_gap_and_never_a_book_new_already_shows, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_series_read_only_under_words_continues_with_its_first_wishlist_book, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Up_next_holds_the_new_book_the_gap_and_what_is_not_started_once_each]
+tests: [unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.Continue_a_series_shows_the_gap_and_never_a_book_new_already_shows, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_series_read_only_under_words_continues_with_its_first_wishlist_book, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Up_next_holds_the_new_book_the_gap_and_what_is_not_started_once_each]
 ```
 
 The system SHALL list under Continue a series, per series with a read book, its lowest-indexed wishlist book that New in your series does not show, showing a book in one Up next section at most.
@@ -2121,7 +2121,7 @@ The system SHALL list under Continue a series, per series with a read book, its 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.Not_started_yet_holds_unread_series_and_standalone_wishlist_books, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_not_started_chips_pick_series_standalone_and_authors_i_read, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_not_started_chip_with_nothing_under_it_keeps_the_chips_and_lets_go_on_another_list]
+tests: [unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.Not_started_yet_holds_unread_series_and_standalone_wishlist_books, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_not_started_chips_pick_series_standalone_and_authors_i_read, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_not_started_chip_with_nothing_under_it_keeps_the_chips_and_lets_go_on_another_list]
 ```
 
 The system SHALL list under Not started yet, as covers, the wishlist books of series with nothing read and the standalone ones, with chips All, Series, Standalone and By authors I read.
@@ -2139,7 +2139,7 @@ The system SHALL list under Not started yet, as covers, the wishlist books of se
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/features.md#books]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_lens_and_the_search_narrow_every_up_next_section_and_its_count, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_tab_counts_follow_the_lens_and_the_search_and_never_a_chip, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_not_started_chip_stays_under_a_lens_that_leaves_the_section_a_book, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_not_started_chip_lets_go_when_the_lens_leaves_the_section_no_book, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.Continue_a_series_shows_the_gap_and_never_a_book_new_already_shows]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_lens_and_the_search_narrow_every_up_next_section_and_its_count, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_tab_counts_follow_the_lens_and_the_search_and_never_a_chip, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_not_started_chip_stays_under_a_lens_that_leaves_the_section_a_book, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_not_started_chip_lets_go_when_the_lens_leaves_the_section_no_book, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.Continue_a_series_shows_the_gap_and_never_a_book_new_already_shows]
 ```
 
 The system SHALL work out Up next's sections from `status`, `series` and `series-index` alone, and SHALL narrow every section and its count, and Up next's count, by the life lens and the search.
@@ -2172,7 +2172,7 @@ The system SHALL offer Covers and Table on Read and on Wishlist, Table being the
 ```meta
 type: requirement
 related: [.devbook/domain/brain/domain.md#book]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_book_without_a_cover_it_can_show_draws_a_jacket_coloured_by_its_title, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_cover_is_an_http_url_or_a_path_relative_to_the_note, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_book_without_a_cover_field_or_with_an_empty_one_has_none, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_title_always_gets_the_same_cover_tone, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_beside_the_note_is_read_as_a_data_uri, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.An_http_cover_is_handed_on_unchanged, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_outside_the_brain_missing_too_large_or_not_an_image_is_refused, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_behind_a_link_is_not_followed, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_path_the_file_system_cannot_take_is_refused_not_thrown, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_is_read_again_only_when_its_file_changed, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_cover_with_a_control_character_is_none]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_book_without_a_cover_it_can_show_draws_a_jacket_coloured_by_its_title, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_cover_is_an_http_url_or_a_path_relative_to_the_note, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_book_without_a_cover_field_or_with_an_empty_one_has_none, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_title_always_gets_the_same_cover_tone, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_beside_the_note_is_read_as_a_data_uri, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.An_http_cover_is_handed_on_unchanged, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_outside_the_brain_missing_too_large_or_not_an_image_is_refused, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_behind_a_link_is_not_followed, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_path_the_file_system_cannot_take_is_refused_not_thrown, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_is_read_again_only_when_its_file_changed, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_cover_with_a_control_character_is_none]
 ```
 
 The system SHALL draw a book's `cover` when it is a showable image inside the Brain or an http(s) URL, and otherwise a placeholder of its title and author on a colour derived from the title alone.
@@ -2190,7 +2190,7 @@ The system SHALL draw a book's `cover` when it is a showable image inside the Br
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_selected_book_shows_its_cover_and_series_progress, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.Series_progress_counts_every_book_note_in_the_series]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_selected_book_shows_its_cover_and_series_progress, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.Series_progress_counts_every_book_note_in_the_series]
 ```
 
 The system SHALL show, beside the list, the selected book's cover or its placeholder and, for a book in a series, *read N of M*, where N counts the read books and M every book note of that series.
@@ -2253,7 +2253,7 @@ The system SHALL filter the shelf by a search over title, author and series, by 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_star_writes_the_rating_into_the_book, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_wishlist_book_has_no_stars_and_mark_as_read_moves_it_to_read, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_note_is_saved_into_the_body_when_the_field_is_left, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_rating_and_a_note_are_written_into_the_book_and_nowhere_else, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.Mark_as_read_sets_the_status_and_this_month, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_wishlist_book_takes_no_rating_and_a_path_outside_the_brain_is_refused, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_rating_changes_its_one_line_and_only_on_a_read_book, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.Mark_as_read_sets_the_status_and_the_month_keeping_the_line_endings, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.Reading_a_book_again_adds_the_month_to_a_list, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.The_note_is_the_body_and_the_block_above_it_is_kept, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_block_the_app_cannot_read_whole_is_not_written]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_star_writes_the_rating_into_the_book, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_wishlist_book_has_no_stars_and_mark_as_read_moves_it_to_read, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_note_is_saved_into_the_body_when_the_field_is_left, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_rating_and_a_note_are_written_into_the_book_and_nowhere_else, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.Mark_as_read_sets_the_status_and_this_month, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_wishlist_book_takes_no_rating_and_a_path_outside_the_brain_is_refused, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_rating_changes_its_one_line_and_only_on_a_read_book, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.Mark_as_read_sets_the_status_and_the_month_keeping_the_line_endings, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.Reading_a_book_again_adds_the_month_to_a_list, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.The_note_is_the_body_and_the_block_above_it_is_kept, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_block_the_app_cannot_read_whole_is_not_written]
 ```
 
 The system SHALL write a rating, a note or Mark as read into the selected book's `meta` block or body alone, Mark as read setting `status: read` and adding the current month to `read`.
@@ -2269,7 +2269,7 @@ The system SHALL write a rating, a note or Mark as read into the selected book's
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Add_book_writes_a_new_note_under_resources_books, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.Add_book_writes_a_new_note_from_the_template_and_never_overwrites, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.Add_book_without_a_template_uses_the_shipped_fields, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_new_book_comes_from_the_template_with_its_fields_set_and_no_guidance, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.An_empty_cover_line_the_template_carries_is_kept]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Add_book_writes_a_new_note_under_resources_books, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.Add_book_writes_a_new_note_from_the_template_and_never_overwrites, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.Add_book_without_a_template_uses_the_shipped_fields, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_new_book_comes_from_the_template_with_its_fields_set_and_no_guidance, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.An_empty_cover_line_the_template_carries_is_kept]
 ```
 
 The system SHALL write Add book's title, author, series, index and shelf as `resources/books/<slug>.md` from the book template, keeping an empty `cover:` it carries, and never overwrite a file.

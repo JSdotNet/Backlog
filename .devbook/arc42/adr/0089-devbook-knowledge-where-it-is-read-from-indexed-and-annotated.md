@@ -202,8 +202,8 @@ read-only, so "absent" stays a state of its own and never becomes "present and e
   the C# builder follows in the same pull request.
 - **Validation is not ported.** The builder records what it could not read or place. A broken
   reference is the devbook checker's to report.
-- **What other contexts read is published** in `Backlog.Modules.Devbook.Contracts.Database` (ADR
-  0085 §5): the reader, its rows and the refresher port.
+- **What other contexts read is published** in `Backlog.Modules.Devbook.Contracts`, under
+  `Database/` (ADR 0085 §5): the reader, its rows and the refresher port.
 
 ### 8. A refresh is never a precondition, and every reader degrades to the Markdown
 
