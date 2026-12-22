@@ -954,6 +954,135 @@ A setup run SHALL leave the step that closes programs out until the person ticks
 - **When** the step runs
 - **Then** the first two are closed and the other still runs
 
+## Tool list page
+
+```meta
+type: requirements
+related: [.devbook/domain/dev-pc-management/features.md#tool-list-page]
+```
+
+> The requirements of Dev PCs' Tool list page, and of the Overview's stale cache, Undo and last run output.
+
+### Requirement: The tool list page offers nothing that checks or updates this PC
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.The_list_alone_offers_no_check_update_or_overview, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.The_list_alone_leaves_the_stale_cache_to_the_overview]
+```
+
+The tool list page SHALL offer no check, update, install, Overview tab, run transcript, Needs action filter, attention count or stale cache.
+
+#### Scenario: The list alone offers no check update or overview
+
+- **Given** a list with a plugin behind
+- **When** the tool list page opens
+- **Then** it shows no Check for updates, Update all, Overview tab, transcript link, Needs action filter or tab count
+
+#### Scenario: The list alone leaves the stale cache to the overview
+
+- **Given** a plugin with a cached version nothing loads
+- **When** the tool list page opens
+- **Then** it shows neither the cached versions nor Clear stale cache
+
+### Requirement: A row on the tool list page is the entry and its switch
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.A_row_on_the_list_alone_has_its_switch_and_remove, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.A_row_on_the_list_alone_shows_no_version_or_action, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.Switching_a_row_off_on_the_list_alone_reaches_the_port]
+```
+
+Each row of the tool list page SHALL show the entry with its on-or-off switch for this PC and, where the list can be edited, Remove, and no version, state or action.
+
+#### Scenario: A row on the list alone has its switch and remove
+
+- **Given** a plugin in a list this PC can edit
+- **When** the tool list page opens
+- **Then** its row has the on-or-off switch and Remove
+
+#### Scenario: A row on the list alone shows no version or action
+
+- **Given** a plugin behind
+- **When** the tool list page opens
+- **Then** its row shows no Installed, Status or Update
+
+#### Scenario: Switching a row off on the list alone reaches the port
+
+- **Given** a plugin that is on
+- **When** the person switches it off
+- **Then** it is switched off for this PC
+
+### Requirement: The tool list page counts the list
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.The_list_alone_opens_on_the_first_kind_with_every_group_open_and_counts_the_list, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.A_remembered_overview_opens_the_list_alone_on_the_first_kind]
+```
+
+The tool list page SHALL open on the remembered kind, else the first, with every group open, say how many of the tab's kind the list holds, and how many are on for this PC and switched off here.
+
+#### Scenario: The list alone opens on the first kind with every group open and counts the list
+
+- **Given** three plugins, one switched off here
+- **When** the tool list page opens
+- **Then** it shows Plugins, all three rows, "Three plugins in the list" and "2 on for this PC · 1 switched off here"
+
+#### Scenario: A remembered overview opens the list alone on the first kind
+
+- **Given** a PC whose tools pane was last left on its Overview
+- **When** the tool list page opens
+- **Then** it shows Plugins
+
+### Requirement: The Overview clears the stale cache after asking
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.Clear_asks_first, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.Confirming_clears_the_stale_cache_as_the_last_run]
+```
+
+The Overview SHALL list Claude's cached versions nothing loads under Needs you and delete them only once the person confirms, keeping the clear as the last run.
+
+#### Scenario: Clear asks first
+
+- **Given** a plugin with one cached version nothing loads
+- **When** the person presses Clear under Needs you
+- **Then** nothing is deleted until the person confirms
+
+#### Scenario: Confirming clears the stale cache as the last run
+
+- **Given** the Clear the stale cache question
+- **When** the person confirms
+- **Then** the last run is a Clear stale cache
+
+### Requirement: Undo takes back a Done here
+
+```meta
+type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.Undo_takes_back_a_done_here
+```
+
+After Done here, the Overview SHALL offer Undo, which takes the confirmation back, until anything else is pressed.
+
+#### Scenario: Undo takes back a done here
+
+- **Given** a step to do by hand that Done here just confirmed
+- **When** the person presses Undo
+- **Then** the step is no longer confirmed
+
+### Requirement: The Overview shows the last run's output
+
+```meta
+type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.Show_output_opens_the_last_run_on_the_overview
+```
+
+The Overview SHALL show the last run's whole output in a dialog of its own, without leaving the Overview.
+
+#### Scenario: Show output opens the last run on the overview
+
+- **Given** a last run with output
+- **When** the person presses Show output
+- **Then** a dialog shows the output and the Overview stays open
+
 ## Local tool enablement and updates
 
 ```meta

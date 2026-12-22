@@ -6,10 +6,10 @@
 
 @*
     The Dev PCs app (local ADR 0103 §1): the first start until a list is chosen, then the setup run,
-    the overview, disk space (§7), the tools pane, the setup guide and Settings under one header. A setup run left unfinished, by a
+    the overview, disk space (§7), the tool list, the setup guide and Settings under one header. A setup run left unfinished, by a
     restart or by the app closing, opens again where it stood. The app head and its harness both render this as
-    their root, so the two show the same screens. Adding or editing an entry, a step's output, the
-    list per kind and the host filter are the tools pane's, unchanged.
+    their root, so the two show the same screens. The tool list is the tools pane with the list alone:
+    .devbook/domain/dev-pc-management/features.md#tool-list-page
 *@
 <div class="devpcs-app" data-testid="devpcs-app">
     <header class="devpcs-header">
@@ -55,7 +55,7 @@
                 <DevPcsDiskScreen OpenOverview="() => Show(View.Overview)" />
                 break;
             case View.Tools:
-                <div class="devpcs-tools"><ToolsPane /></div>
+                <div class="devpcs-tools"><ToolsPane ListOnly="true" /></div>
                 break;
             case View.Guide:
                 <DevPcsGuideScreen Heading="@_guideHeading" />

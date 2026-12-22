@@ -138,6 +138,14 @@
     align-items: center;
 }
 
+/* The Overview's status line, with Undo beside it after a Done here. */
+.devpcs-overview__message {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+    align-items: center;
+}
+
 /* A row of a list: what it is on the left, its one press on the right. */
 .devpcs-row {
     display: flex;

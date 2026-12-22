@@ -955,6 +955,12 @@
     min-width: 17.5rem;
 }
 
+/* The list alone (Dev PCs' Tool list page) places a toggle and a Remove: the
+   6rem and 4rem tracks below and the gap between them. */
+.tools-inventory__col-list-actions {
+    min-width: 10.5rem;
+}
+
 /* A row this machine has said it does not want. Quieter, not hidden: it is still
    part of the inventory, and switching it back on is a thing done from the row. */
 .tools-inventory__row--disabled {
@@ -1104,6 +1110,19 @@
 .tools-inventory__remove {
     grid-column: 3;
     justify-self: end;
+}
+
+/* The list alone has no action slot, so its switch and Remove take the first two tracks. */
+.tools-inventory__actions--list {
+    grid-template-columns: 6rem 4rem;
+}
+
+.tools-inventory__actions--list .tools-inventory__toggle {
+    grid-column: 1;
+}
+
+.tools-inventory__actions--list .tools-inventory__remove {
+    grid-column: 2;
 }
 
 .tools-inventory__action-note {
