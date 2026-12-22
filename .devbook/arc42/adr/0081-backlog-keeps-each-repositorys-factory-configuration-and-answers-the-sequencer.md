@@ -46,7 +46,9 @@ It amends local ADR 0038 §1 and §2. A **local** decision; bare ADR numbers are
 
 Amended 2026-12-15, proposed, by the `amend-adrs` item of plan `orchestrator-pm-roles`: §5's
 stand-in at Personal Validation for work the person queued is the repository's project manager
-(local ADR 0080 §3). Built; since 2026-12-20 it answers in the engine's delegated shape.
+(local ADR 0080 §3). Built; since 2026-12-20 it answers in the engine's delegated shape. Amended
+2026-12-21, proposed: §5 lets a requirement or invariant chapter pass the stand-in's path check. Not
+built: plan `proof-of-intent`, item `standin-specs`, builds it.
 
 Amended 2026-12-16, proposed, by the flow-spec run that records `backlog-herdr:sequencer`: §8 adds
 the herdr session's provider, which reaches Backlog's tools only while the repository's project
@@ -291,8 +293,22 @@ Validation from an effective Assisted up. `wait_gate` and `decide_gate` answer i
   a `notification` `ask`, or any gate at Manual. Backlog holds none of them for a project manager
   and refuses its decision with `sequencer.gate_is_the_persons`, saying to pass the gate on.
 - **Below Factory the engine leaves two checks to Backlog.** The judge is independent of the build:
-  a project manager whose session worked on the run may not approve it. A protected path or a
-  devbook change goes to the person. Local ADR 0080 §3 lists both with their codes.
+  a project manager whose session worked on the run may not approve it. A protected path, or a
+  devbook change other than a spec, goes to the person. Local ADR 0080 §3 lists both with their codes.
+
+**A spec does not send the gate to the person.** A spec is a requirement or invariant chapter in the
+domain folder. The stand-in's own path check keeps every other devbook path for the person, at every
+level a stand-in answers:
+
+| The change touches | The gate |
+| --- | --- |
+| `.devbook/domain/**/requirements*.md` or `.devbook/domain/**/*invariants*.md` | The stand-in's, with the spec's proof (local ADR 0080 §3) |
+| Any other path under `.devbook/`, a decision record above all | The person's, while the `devbookChanges` switch is on, as by default |
+| A path protected always or by the record | The person's, while the protected-areas switch is on, as by default |
+
+A run on the spec lane is the person's too while the `devbookChanges` switch is on, even when it
+touches specs alone: with no code behind it, it has no evidence to show. Below Factory no switch
+lifts the last two rows, and a spec-lane run goes to the person because it has no trace.
 
 The runner echoes the answer onto the run's record with a note opening `by: stand-in, delegated`,
 which never reads as the person's answer. An approval takes a pull request that targets `main`
@@ -474,6 +490,7 @@ Neutral:
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-12-22 | §8: a heartbeat is fresh for the pace the project manager declares plus 10 minutes, where it was 40 minutes for every pace. No decision changes. | A project manager's pace runs from 1 to 1440 minutes (local ADR 0080 §2); at a slower one the sequencer answered unavailable between ticks. |
+| 2026-12-21 | §5 amended, proposed, not built: a requirement or invariant chapter in the domain folder no longer sends the stand-in's gate to the person. Every other path under `.devbook/` still does, and a run on the spec lane too while the `devbookChanges` switch is on. | Such a chapter is proof the judge reads with its evidence, not a decision (local ADR 0080 §3). Plan `proof-of-intent`, item `judge-decision`. |
 | 2026-12-20 | §8: an operation on a run Backlog already holds is relayed whatever the project manager's heartbeat; only `get_configuration` and `start_run` answer unavailable without one. §1: the target branch is read from the branch's `gh-merge-base`, then its upstream, and read once more at approval when still unknown. | A run whose project manager went quiet answered unavailable mid-run, against the text that it keeps waiting; and herdr's worktrees have no upstream, so every approval was refused for an unknown target. Plan `orchestrator-pm-roles`'s fourth final check. |
 | 2026-12-20 | Status: §8 is built, and this repository binds the provider and commits `.devbook/factory.json`. §5 says an approval takes the pull request out of draft, and that a gate in `.devbook/config.json` stays the engine's. §7 says the repository's own auto-merge workflow is not the merge queue, and who approves below Factory. §8 names a host without the plugin. | The person chose auto-merge for what a project manager approved (local ADR 0080 §3), and the `create-pr` gate had to keep working on the lanes. Plan `orchestrator-pm-roles`, item `bind-backlog-sequencer`. |
 | 2026-12-20 | §5, proposed and built: a project manager's decision answers `by: stand-in` with `provider`, `model` and `delegated: { to, queued, at }`, and the run keeps the queueing. It decides Personal Validation alone, from an effective Assisted up; an `approval` gate, an `ask` and every gate at Manual are the person's, held for no project manager and refused with `sequencer.gate_is_the_persons`. A decision whose judge stays unknown is refused. | Delivery 1.47.0 takes a delegated answer in that shape and at that gate only, and read `by: project-manager` as no answer, so the run parked. Plan `orchestrator-pm-roles`, item `send-delegated-approval`. |

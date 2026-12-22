@@ -41,10 +41,10 @@ concurrency:
 # The herdr job checks plugins/herdr-ide and plugins/backlog-herdr, plain JavaScript
 # with no build: it parses every script as a module, holds mods.lock.json to the
 # mods/ folders, and runs every *.test.mjs. It runs when a pull request touches
-# either plugin or a file
-# its tests read -- plugins/backlog-tools' shared assets, the three Backlog sources
-# tests/backlog-contract.test.mjs holds the mods to (the herdr mods grant's tool
-# list and the run-stages text), this workflow -- by the same job-level `if`.
+# either plugin or a file its tests read -- plugins/backlog-tools' shared assets,
+# the four Backlog sources the contract tests hold the plugins to (the herdr mods
+# grant's tool list, the run-stages text and the stand-in's devbook paths), this
+# workflow -- by the same job-level `if`.
 #
 # The node-plugins job runs every *.test.mjs of plugins/backlog-tools and
 # plugins/backlog-desktop. Those tests also read the other plugins' skills and the C#
@@ -85,7 +85,7 @@ jobs:
             exit 0
           fi
           files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
-          herdr_files=$(printf '%s\n' "$files" | grep -c -E '^(plugins/herdr-ide/|plugins/backlog-herdr/|plugins/backlog-tools/|src/App/Backlog\.Desktop\.UI/Mcp/McpModAccess\.cs$|src/Core/Backlog\.UI\.Components/Feedback/RunStagesFence\.cs$|src/Modules/Sessions/Backlog\.Modules\.Sessions/ValidationQuestions\.cs$|\.github/workflows/pull-request\.yml$)' || true)
+          herdr_files=$(printf '%s\n' "$files" | grep -c -E '^(plugins/herdr-ide/|plugins/backlog-herdr/|plugins/backlog-tools/|src/App/Backlog\.Desktop\.UI/Mcp/McpModAccess\.cs$|src/Core/Backlog\.UI\.Components/Feedback/RunStagesFence\.cs$|src/Modules/Sessions/Backlog\.Modules\.Sessions/ValidationQuestions\.cs$|src/Modules/Factory/Backlog\.Modules\.Factory/Sequencing/StandIn\.cs$|\.github/workflows/pull-request\.yml$)' || true)
           if [ -z "$files" ] || [ "$herdr_files" -gt 0 ]; then
             echo "herdr=true" >> "$GITHUB_OUTPUT"
           else

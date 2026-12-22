@@ -17,10 +17,21 @@ namespace Backlog.Infrastructure.GitHub;
 /// <remarks>Decision: local ADR 0031 §3</remarks>
 public sealed partial class GhCliTransport : IGitHubTransport
 {
-    private readonly string _executable;
-    private bool? _available;
+    /// <summary>How long an unavailable answer stands before <c>gh</c> is asked
+    /// again. A signed-out or missing <c>gh</c> costs one probe per interval rather
+    /// than one per read; a probe that failed once recovers without a restart.</summary>
+    public static readonly TimeSpan UnavailableRecheck = TimeSpan.FromMinutes(1);
 
-    public GhCliTransport(string executable = "gh") => _executable = executable;
+    private readonly string _executable;
+    private readonly TimeProvider _time;
+    private bool? _available;
+    private DateTimeOffset _recheckAt;
+
+    public GhCliTransport(string executable = "gh", TimeProvider? time = null)
+    {
+        _executable = executable;
+        _time = time ?? TimeProvider.System;
+    }
 
     public string Description => "GitHub CLI";
 
@@ -41,9 +52,22 @@ public sealed partial class GhCliTransport : IGitHubTransport
         Account = null;
     }
 
+    /// <summary>Whether <c>gh</c> is installed and signed in. A yes is kept until
+    /// <see cref="Invalidate"/>; a no for <see cref="UnavailableRecheck"/>. A
+    /// cancelled probe throws and leaves nothing behind.</summary>
     public async Task<bool> IsAvailableAsync(CancellationToken cancellationToken = default)
     {
-        if (_available is { } cached) return cached;
+        if (_available is true) return true;
+        if (_available is false && _time.GetUtcNow() < _recheckAt) return false;
+
+        var available = await ProbeAsync(cancellationToken).ConfigureAwait(false);
+        _available = available;
+        if (!available) _recheckAt = _time.GetUtcNow() + UnavailableRecheck;
+        return available;
+    }
+
+    private async Task<bool> ProbeAsync(CancellationToken cancellationToken)
+    {
 
         try
         {
@@ -57,21 +81,22 @@ public sealed partial class GhCliTransport : IGitHubTransport
                 // authenticates as an app, which GitHub refuses `GET /user` by naming
                 // the integration. The credential works; it has no login, so no token
                 // is borrowed for it and every call goes through `gh api`.
-                _available = IsInstallationToken(result.StandardError);
-                return _available.Value;
+                return IsInstallationToken(result.StandardError);
             }
 
             using var document = JsonDocument.Parse(result.StandardOutput);
             Account = document.RootElement.TryGetProperty("login", out var login) ? login.GetString() : null;
-            _available = true;
+            return true;
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw;
         }
         catch (Exception)
         {
             // No gh on PATH, or it produced something that wasn't JSON.
-            _available = false;
+            return false;
         }
-
-        return _available.Value;
     }
 
     public async Task<JsonElement> SendAsync(
