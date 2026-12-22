@@ -1,7 +1,7 @@
 # ADR 0102: The repository registry: accounts, credentials, archive, renames and pull requests
 
 ```meta
-date: 2026-12-20
+date: 2026-12-21
 related: [".devbook/arc42/09-architecture-decisions.md", ".devbook/domain/repositories/context.md", ".devbook/domain/repositories/requirements.md#archiving-a-repository", ".devbook/domain/repositories/domain.invariants.md#repository-registry", ".devbook/domain/repositories/domain.invariants.md#invariant-a-rename-relabels-only-an-alias-that-is-still-its-old-name", ".devbook/domain/repositories/domain.md#repository", ".devbook/domain/repositories/domain.md#repository-registry", ".devbook/domain/repositories/domain.md#removal-record", ".devbook/domain/repositories/domain.md#repository-alias", ".devbook/domain/repositories/domain.md#rename-record", ".devbook/domain/repositories/features.md#repository-registry-configuration", ".devbook/domain/repositories/features.md#following-a-repository-rename", ".devbook/domain/repositories/features.md#github-integration", ".devbook/domain/repositories/features.md#pull-request-readiness", ".devbook/domain/repositories/features.md#one-verdict-per-pull-request", ".devbook/domain/work/features.task.md#search-filter-and-organize", ".devbook/domain/work/features.task.md#board-view", ".devbook/domain/work/features.task.md#linked-tasks", ".devbook/domain/work/features.plan.md#reading-the-plan-by-repository", ".devbook/domain/work/features.goals.md#pull-request-status", ".devbook/domain/work/dependencies.md", ".devbook/domain/devbook/features.md#area-selection-and-scope", ".devbook/domain/devbook/features.md#the-devbook-on-the-repositorys-latest-version", ".devbook/domain/sessions/context.md", ".devbook/domain/sessions/features.md#in-progress-by-task", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/domain/sync/domain.md#device-key", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/11-risks-and-technical-debt.md#architectural-risks", ".devbook/arc42/12-glossary.md#terms", ".devbook/tech/desktop.md#systemsecuritycryptographyprotecteddata", ".devbook/tech/desktop.md#github-cli", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/tdr/0004-the-side-panel-reads-sessions-outside-ilinkedsessionstates.md"]
 c4: [backlog.desktop, backlog.desktop.repositories, backlog.desktop.persistence, backlog.mobile, github, claude]
 c4-touches: [backlog.desktop.work, backlog.desktop.devbook, backlog.desktop.sessions, backlog.desktop.notifications, backlog.desktop.shell, backlog.cloud]
@@ -371,8 +371,9 @@ fact, `IPullRequestFinishMemory`.
   and `WorkInProgressReader` ask it, and read no Work screen state.
 
 Out of scope: the pull-request activity history the Dashboard and Productivity read through
-`IActivitySource`, which asks a different question from readiness, and the herdr plugin's readers,
-which ask the `gh` CLI outside the desktop app.
+`IActivitySource`, which asks a different question from readiness, and the herdr plugins' readers —
+the Reviews mode of `herdr-ide` and the project manager of `backlog-herdr` — which ask the `gh` CLI
+outside the desktop app.
 
 ## Why
 
@@ -450,6 +451,7 @@ which ask the `gh` CLI outside the desktop app.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | Out of scope names both herdr plugins: the Reviews mode is `herdr-ide`'s, the project manager `backlog-herdr`'s. The decision is unchanged (was ADR 0042, as amended on `main`, `739bd4d8c`). | The herdr plugin was split into the IDE and Backlog's skills. |
 | 2026-12-20 | One record for the repository registry, merging ADRs 0029, 0030, 0031, 0042 and 0060. The module is named `Repositories`, as built, where ADR 0042 said Repository Management; `SettledPullRequestStore` sits in the Repositories adapters. ADR 0031's "the session source still reads the two default folders" is gone: it reads the desktop app's store and herdr's folders too. Each record's verification list is left to its tests. Also left to the domain chapters: no feature switch gates archive, Remove stays the edit for a repository to forget, an unopenable envelope logs nothing, and the header scope follows a relabel at its next filter. | Plan `backlog-solution-refactor`. |
 | 2026-12-19 | Out of scope gains the herdr plugin's pull request readers (was ADR 0042). | Plan `herdr-menu-modes` added readers outside the desktop app. |
 | 2026-12-03 | Which rename relabels moved to the registry's invariants (was ADR 0060); what each pane does with an archived repository moved to the requirements (was ADR 0029); goal pull requests are read by Work's goals (was ADR 0042). | A record keeps the architecture only; Goals merged into Work (ADR 0097). |
