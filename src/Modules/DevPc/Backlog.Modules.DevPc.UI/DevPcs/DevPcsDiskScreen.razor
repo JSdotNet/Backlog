@@ -6,7 +6,8 @@
     The Disk space screen (the design's Disk, DiskConfirm and DiskDone artboards): the watched drives,
     the worktrees that can go and those that stay, the confirmation, and what came free. Nothing is
     removed but what the person confirms (.devbook/domain/dev-pc-management/features.md#disk-space,
-    local ADR 0103 §7); the worktrees in use are the service's to hold back (#worktrees-in-use).
+    local ADR 0103 §7); the worktrees in use are the service's to hold back (#worktrees-in-use). Docker
+    sits below the worktrees in its own card, with its own confirmation (#docker-data).
 *@
 @switch (_state)
 {
@@ -173,6 +174,8 @@
                     }
                 </section>
             }
+
+            <DiskDockerCard />
         </main>
         break;
 }

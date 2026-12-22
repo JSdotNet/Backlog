@@ -406,6 +406,7 @@ public sealed class DiskSpaceScreensTests : IDisposable
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddSingleton(wrap(disk));
+        context.Services.AddSingleton<IDockerSpace>(new DockerSpaceCoordinator(SimulatedDocker.Sample(_time, TimeSpan.Zero), _time));
         context.Services.AddSingleton<IDevPcsSettingsStore>(settings);
         context.Services.AddSingleton<IDevToolService>(ToolsPaneTests.FakeDevToolService.With());
         context.Services.AddSingleton<IDevPcsToolList>(new NoToolList());

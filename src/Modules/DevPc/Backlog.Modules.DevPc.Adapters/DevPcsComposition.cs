@@ -50,6 +50,11 @@ public sealed record DevPcsComposition(
     public DiskSpaceCoordinator DiskSpace(IDriveSpaceReader drives, IWorktreeScript script, ISessionLogTimes sessionLogs, TimeProvider time) =>
         new(Settings, drives, script, sessionLogs, time);
 
+    /// <summary>Docker's share of disk space; each host says what Docker is: <see cref="DockerCli"/> in the app,
+    /// a <see cref="SimulatedDocker"/> in the harness.</summary>
+    /// <remarks>Feature: .devbook/domain/dev-pc-management/features.md#docker-data</remarks>
+    public DockerSpaceCoordinator DockerSpace(IDockerEngine engine, TimeProvider time) => new(engine, time);
+
     /// <summary>The worktree script the list open now names, in its scripts folder (local ADR 0103 §3).</summary>
     public PowerShellWorktreeScript WorktreeScript() =>
         new(() => PowerShellWorktreeScript.NamedBy(ToolService.Current?.CatalogPath));

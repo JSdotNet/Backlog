@@ -335,8 +335,19 @@ depends-on: [.devbook/domain/dev-pc-management/features.md#disk-space]
 
 Leave a worktree somebody is working in off the list: one where a file, or a Claude or
 Copilot session log for that folder, changed in the last 24 hours. It shows under what stays,
-as used in the last 24 hours, and is asked again just before a removal. Caches and Docker data
-come later.
+as used in the last 24 hours, and is asked again just before a removal. Caches come later.
+
+### Docker data
+
+```meta
+type: sub-feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#disk-space]
+```
+
+See what Docker holds beside the worktrees: images, containers, volumes and build cache, each
+with its size. Clean up stopped containers, untagged images and the build cache after
+confirming the list. When Docker is missing or silent, the card says so and the worktrees
+still work.
 
 ## Security
 

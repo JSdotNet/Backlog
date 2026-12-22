@@ -126,7 +126,8 @@ registers this server with Claude from its own settings.
 Disk space is a separate feature of the app, built after the setup run works, and never a step
 of it.
 
-- **What.** Worktrees first. Caches and Docker data are later work.
+- **What.** Worktrees first, then Docker's stopped containers, untagged images and build cache;
+  never a volume. Other caches are later work.
 - **When.** It checks each drive on start and every hour while the app is open, and warns below
   15% free per drive. The limit is a first guess and can be changed in settings.
 - **Never.** It deletes nothing by itself, and never offers a worktree in use: one where a file
@@ -237,5 +238,6 @@ This record amends:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-22 | §7 widened: disk space shows Docker's usage beside the worktrees and cleans up stopped containers, untagged images and build cache the person confirmed, never a volume; each Docker call has a deadline, and the harness simulates Docker (§1). | The person, testing the harness, asked that disk space cover Docker (plan `+dev-pcs-app`). |
 | 2026-12-21 | Built: the four ties in *Context* are cut. The Machine and the machine list are in Sessions (§9), Backlog registers its MCP server and question hooks from its own Settings, and the Dev PC adapters read a catalog path instead of `ITaskStore`. The pane's preferences are in `DevPCs\settings.json` (§5). The app itself is not built. | Plan `dev-pcs-app`, entry `cut-ties`: the modules must reference no other Backlog module before a second head can reuse them. |
 | 2026-12-20 | Proposed: Dev PCs becomes a second app in this repository, sets up the whole PC from one list in `.tools/`, runs its own MCP server, adds disk space later, and releases with Backlog; the Machine moves to Sessions; amends 0073 §7 and 0041 §4. | The Dev PCs app specification the person agreed on 20 December 2026 (plan `+dev-pcs-app`, entry `record-decision`). |

@@ -111,6 +111,11 @@ public static class MauiProgram
             SessionLogTimes.ForCurrentUser(),
             sp.GetRequiredService<TimeProvider>()));
 
+        // Docker's share (.devbook/domain/dev-pc-management/features.md#docker-data): its own command, each call bounded.
+        services.AddSingleton<IDockerSpace>(sp => sp.GetRequiredService<DevPcsComposition>().DockerSpace(
+            new DockerCli(),
+            sp.GetRequiredService<TimeProvider>()));
+
         return services;
     }
 
