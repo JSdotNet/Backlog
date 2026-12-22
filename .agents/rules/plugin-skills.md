@@ -82,6 +82,8 @@ calls an `execute-plan` run makes.
   - It reviews its repository's open pull requests read only, with a verdict note on the entry and a
     proposed merge order, moves merged entries to Done, and releases the worktree, tab and labelled
     Docker resources of its repository's finished sessions.
+  - It answers a herdr note left on its own session and marks it resolved under the herdr app home,
+    or leaves it open and reports the chapter or code change it needs; it never adds a note.
 - **`sequencer`** (`backlog-herdr`) — invoked by delivery's flow-runner, once per operation, where a
   repository binds it as its `delivery.sequencer` provider; it relays the operation to Backlog — a run's
   start only while the repository's project manager is checked in, else unavailable, and every later
