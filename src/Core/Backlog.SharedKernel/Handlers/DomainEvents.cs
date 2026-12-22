@@ -113,13 +113,42 @@ internal static class DomainEventDispatcher
         IServiceProvider services,
         CancellationToken cancellationToken)
     {
-        for (var round = 0; tracked.DequeueEvents() is { Count: > 0 } events; round++)
+        var outermost = tracked.BeginHandingOn();
+        Failure? refused = null;
+        try
         {
-            if (round == MaxRounds) throw new InvalidOperationException("Event handlers kept raising events: a loop.");
-            if (await DispatchRoundAsync(events, services, cancellationToken).ConfigureAwait(false) is { } refused) return refused;
+            for (var round = 0; refused is null && tracked.DequeueEvents() is { Count: > 0 } events; round++)
+            {
+                if (round == MaxRounds) throw new InvalidOperationException("Event handlers kept raising events: a loop.");
+                refused = await DispatchRoundAsync(events, services, cancellationToken).ConfigureAwait(false);
+            }
+        }
+        finally
+        {
+            if (outermost) RunAfterHandedOn(tracked.EndHandingOn());
         }
 
-        return null;
+        return refused;
+    }
+
+    /// <summary>Runs what event handlers of a command in no unit of work queued for after its events
+    /// (<see cref="UnitOfWork.AfterCommit"/>): every one, the first exception reaching the caller after.</summary>
+    private static void RunAfterHandedOn(IReadOnlyList<Action> queued)
+    {
+        System.Runtime.ExceptionServices.ExceptionDispatchInfo? first = null;
+        foreach (var announce in queued)
+        {
+            try
+            {
+                announce();
+            }
+            catch (Exception exception)
+            {
+                first ??= System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(exception);
+            }
+        }
+
+        first?.Throw();
     }
 
     private static async Task<Failure?> DispatchRoundAsync(

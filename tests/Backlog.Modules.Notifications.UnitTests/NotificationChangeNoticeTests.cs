@@ -57,6 +57,23 @@ public sealed class NotificationChangeNoticeTests : IDisposable
         Assert.Equal(NotificationState.Answered, change.Notification.State);
     }
 
+    /// <summary>The answer is stored before it is handed on, so a reply whose hand-over is cancelled still
+    /// announces the answered notification, once, and the cancellation reaches the caller.</summary>
+    [Fact]
+    public async Task A_reply_cancelled_after_its_answer_is_stored_still_raises_one_notice()
+    {
+        var id = Assert.IsType<Ok<Guid>>((await _owner.PublishAsync(Question(), Ct)).Value).Value;
+        _heard.Clear();
+        using var caller = CancellationTokenSource.CreateLinkedTokenSource(Ct);
+        _handler.CancelsWith = caller;
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            _owner.AcceptReplyAsync(new NotificationReply(Guid.NewGuid(), id, Owner, Phone, ["yes"], null, Now), caller.Token));
+
+        var change = Assert.Single(_heard);
+        Assert.Equal((id, NotificationState.Answered, false), (change.Notification.Id, change.Notification.State, change.IsNew));
+    }
+
     [Fact]
     public async Task A_close_raises_one_notice_not_new()
     {

@@ -3,9 +3,6 @@ using Backlog.Modules.Events.Domain;
 using Backlog.Modules.Events.Services;
 using Backlog.SharedKernel.Handlers;
 
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
-
 namespace Backlog.Modules.Events;
 
 /// <summary>
@@ -13,17 +10,13 @@ namespace Backlog.Modules.Events;
 /// event behind, and a series its name would start is saved only once the event holds. One announcement for
 /// the lot, after the commit: the sync loop pushes whatever changed. The address is not looked up here.
 /// </summary>
-public sealed partial class AddDetailedKnowledgeEventHandler(
+public sealed class AddDetailedKnowledgeEventHandler(
     IKnowledgeEventRepository events,
     IEventSeriesRepository series,
     KnowledgeEventViews views,
-    TimeProvider clock,
-    KnowledgeEventChangeNotice? saved = null,
-    ILogger<AddDetailedKnowledgeEventHandler>? log = null)
+    TimeProvider clock)
     : ICommandHandler<AddDetailedKnowledgeEvent.Command, Result<KnowledgeEventDto>>
 {
-    private readonly ILogger _log = log ?? NullLogger<AddDetailedKnowledgeEventHandler>.Instance;
-
     public async Task<Result<KnowledgeEventDto>> Handle(AddDetailedKnowledgeEvent.Command command, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(command);
@@ -52,50 +45,21 @@ public sealed partial class AddDetailedKnowledgeEventHandler(
         async Task<Result<KnowledgeEventDto>> SavedAsync(KnowledgeEvent added, (EventSeries Series, bool IsNew)? seriesNamed)
         {
             // A store with no transaction keeps a series started here if the event's save then fails, and
-            // a series has no delete. It is announced either way, so the sync loop pushes it within seconds
-            // rather than on its next tick. Inside a unit of work the series rolls back with the event, and
-            // so does the announcement, which waits for a commit that never comes.
-            var startedSeries = false;
-            try
+            // a series has no delete. The pipeline's events step announces it either way, so the sync loop
+            // pushes it within seconds rather than on its next tick. Inside a unit of work the series rolls
+            // back with the event, and so does the announcement.
+            if (seriesNamed is { } named)
             {
-                if (seriesNamed is { } named)
-                {
-                    // Nothing refuses a series, so this is checked before the new one is saved.
-                    var refusedVerdict = added.SetSeries(named.Series.Id);
-                    if (refusedVerdict is Failure refusedFailure) return refusedFailure;
+                // Nothing refuses a series, so this is checked before the new one is saved.
+                var refusedVerdict = added.SetSeries(named.Series.Id);
+                if (refusedVerdict is Failure refusedFailure) return refusedFailure;
 
-                    if (named.IsNew)
-                    {
-                        await series.SaveAsync(named.Series, cancellationToken).ConfigureAwait(false);
-                        startedSeries = true;
-                    }
-                }
+                if (named.IsNew) await series.SaveAsync(named.Series, cancellationToken).ConfigureAwait(false);
+            }
 
-                await events.SaveAsync(added, cancellationToken).ConfigureAwait(false);
-            }
-            catch
-            {
-                if (startedSeries) AnnounceBestEffort();
-                throw;
-            }
+            await events.SaveAsync(added, cancellationToken).ConfigureAwait(false);
 
             return await views.ReadAsync(added, cancellationToken).ConfigureAwait(false);
-        }
-    }
-
-    /// <summary>Announces a save on the way out of a failed write. A subscriber that throws here
-    /// is logged, so the store's failure stays the one the caller sees.</summary>
-    private void AnnounceBestEffort()
-    {
-        try
-        {
-            saved?.Raise();
-        }
-#pragma warning disable CA1031 // The write's own failure is rethrown; this one must not replace it.
-        catch (Exception exception)
-#pragma warning restore CA1031
-        {
-            LogSeriesAnnouncementFailed(_log, exception);
         }
     }
 
@@ -122,7 +86,4 @@ public sealed partial class AddDetailedKnowledgeEventHandler(
             Failure failure => failure,
         };
     }
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "Announcing an event series saved before a failed event save failed.")]
-    private static partial void LogSeriesAnnouncementFailed(ILogger logger, Exception exception);
 }

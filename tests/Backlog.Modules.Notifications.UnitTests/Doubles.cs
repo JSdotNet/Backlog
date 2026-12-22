@@ -122,9 +122,17 @@ internal sealed class RecordingAnswerHandler(string source = "sessions") : INoti
 
     public bool Throws { get; set; }
 
+    /// <summary>When set, the handler cancels it and stops there, as a caller that went away would.</summary>
+    public CancellationTokenSource? CancelsWith { get; set; }
+
     public Task HandleAnswerAsync(NotificationAnswer answer, CancellationToken cancellationToken = default)
     {
         if (Throws) throw new InvalidOperationException("The handler is not ready.");
+        if (CancelsWith is { } caller)
+        {
+            caller.Cancel();
+            caller.Token.ThrowIfCancellationRequested();
+        }
 
         Received.Add(answer);
         return Task.CompletedTask;
