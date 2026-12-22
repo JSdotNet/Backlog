@@ -1,4 +1,4 @@
-using Backlog.Modules.Brain.Abstractions;
+using Backlog.Modules.Brain.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 namespace Backlog.Desktop.UI.Shell;

@@ -1,8 +1,11 @@
-using Backlog.Modules.Brain.Adapters;
+using Backlog.Modules.Brain;
+using Backlog.Modules.Brain.Extensions;
+using Backlog.Modules.Brain.FileSystem;
+using Backlog.Modules.Brain.Storage;
 using Backlog.Modules.Inbox.FileSystem;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Modules.Inbox.Storage;
-using Backlog.Modules.Brain.Abstractions;
+using Backlog.Modules.Brain.Contracts;
 using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Inbox;
 using Backlog.Modules.Inbox.Contracts;

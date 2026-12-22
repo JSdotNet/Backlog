@@ -2,6 +2,7 @@
 @using Microsoft.JSInterop
 @inject IServiceProvider Services
 @inject IJSRuntime JS
+@inject ICommandHandler<AppendJournalEntry.Command, BrainJournalAppend> SendAppend
 
 @*
     Ctrl+J, anywhere in the app (local ADR 0092 §15): a small box that appends a line
@@ -120,7 +121,7 @@
         _error = null;
         try
         {
-            var appended = await journal.AppendAsync(new BrainJournalEntry(Clock.GetLocalNow().DateTime, _draft, Lens.Life(), _isTask));
+            var appended = await SendAppend.Handle(new AppendJournalEntry.Command(new BrainJournalEntry(Clock.GetLocalNow().DateTime, _draft, Lens.Life(), _isTask)));
             if (!appended.Written)
             {
                 _error = appended.Error;

@@ -9,6 +9,7 @@
     mode, on a Brain it can read, and hears where the note went through OnCaptured
     so it can open it.
 *@
+@inject ICommandHandler<WriteNote.Command, BrainNoteWrite> SendWriteNote
 
 <AppButton BaseClass="devbook-stack__capture-toggle"
            Variant="ButtonVariant.None"
@@ -94,7 +95,7 @@
         _error = null;
         try
         {
-            var written = await Writer.WriteAsync(new BrainNoteDraft(_title, _body, BrainNoteSource.Manual));
+            var written = await SendWriteNote.Handle(new WriteNote.Command(new BrainNoteDraft(_title, _body, BrainNoteSource.Manual)));
             if (!written.Written)
             {
                 _error = written.Error;

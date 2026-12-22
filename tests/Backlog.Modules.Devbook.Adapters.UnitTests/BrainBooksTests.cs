@@ -1,5 +1,5 @@
 using Backlog.Modules.Devbook.Chapters;
-using Backlog.Modules.Brain.Abstractions;
+using Backlog.Modules.Brain.Contracts;
 
 namespace Backlog.Modules.Devbook.Adapters.UnitTests;
 

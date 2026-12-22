@@ -1,5 +1,7 @@
 using Backlog.Desktop.UI.Devbook;
-using Backlog.Modules.Brain.Adapters;
+using Backlog.Modules.Brain.Extensions;
+using Backlog.Modules.Brain.FileSystem;
+using Backlog.Modules.Brain.Storage;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.SharedKernel;
 
@@ -20,7 +22,7 @@ public static class BrainModuleRegistration
     /// <see cref="ShellOverlay"/>.</summary>
     public const string QuickJotOverlayId = "brain-quick-jot";
 
-    /// <summary>The Brain's adapters and its mode on the Devbook pane.</summary>
+    /// <summary>The Brain's adapters, its use cases and its mode on the Devbook pane.</summary>
     /// <param name="services">The host's services.</param>
     /// <param name="settings">The Brain folder setting's store, which each head
     /// places where it keeps its own settings.</param>
@@ -36,6 +38,10 @@ public static class BrainModuleRegistration
     public static IServiceCollection AddBrainPane(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        // The writes the screens send (local ADR 0085 §6), over whichever stores are registered:
+        // the adapters' in a host, a test's own otherwise. Once, however often this runs.
+        services.AddBrainUseCases();
 
         services.TryAddSingleton(sp => new BrainAtlas(sp.GetRequiredService<IDevbookFolderSource>()));
         services.TryAddSingleton<IDevbookPaneMode>(sp => new BrainPaneMode(sp, sp.GetRequiredService<IDevbookPersonalSource>()));

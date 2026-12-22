@@ -8,6 +8,7 @@
 @inject IServiceProvider Services
 @using Microsoft.JSInterop
 @inject IJSRuntime JS
+@inject ICommandHandler<CreateTaskFromNote.Command, BrainPickupResult> SendCreateTask
 
 @*
     One Brain note, read and edited the way a repository chapter is (local ADR 0092 §1,
@@ -348,7 +349,7 @@
         // makes no second task.
         Begin();
         var line = await SelectedTextAsync();
-        await PickUpAsync(path, () => pickup.CreateTaskAsync(path, line));
+        await PickUpAsync(path, () => SendCreateTask.Handle(new CreateTaskFromNote.Command(path, line)));
     }
 
     private void Begin()

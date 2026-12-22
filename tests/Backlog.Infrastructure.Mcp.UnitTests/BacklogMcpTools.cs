@@ -41,7 +41,7 @@ internal static class BacklogMcpTools
 
     public static McpToolGroup Devbook => DevbookMcpTools.Devbook;
 
-    public static McpToolGroup Brain => BrainMcpTools.Brain;
+    public static IReadOnlyList<McpToolGroup> Brain => BrainMcpTools.Brain;
 
     public static McpToolGroup Sessions => SessionsMcpTools.Sessions;
 

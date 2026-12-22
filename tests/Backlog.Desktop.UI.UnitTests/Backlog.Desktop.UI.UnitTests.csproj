@@ -50,9 +50,11 @@
     <Using Include="Backlog.Modules.Devbook.Abstractions" />
     <!-- The Brain publishes its own ports (local ADR 0092 §7), which the Brain mode
          of the Devbook pane and the shell's Brain card still read. -->
-    <Using Include="Backlog.Modules.Brain.Abstractions" />
+    <Using Include="Backlog.Modules.Brain.Contracts" />
     <!-- And its adapters, which the Brain harness composes for real. -->
-    <Using Include="Backlog.Modules.Brain.Adapters" />
+    <Using Include="Backlog.Modules.Brain.FileSystem" />
+    <Using Include="Backlog.Modules.Brain.Storage" />
+    <Using Include="Backlog.Modules.Brain.Extensions" />
     <!-- And its screens on the Devbook pane, with the registration that adds them. -->
     <Using Include="Backlog.Modules.Brain.UI" />
     <Using Include="Backlog.Modules.Brain.UI.Extensions" />
@@ -121,8 +123,8 @@
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
     <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Contracts\Backlog.Modules.Brain.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain\Backlog.Modules.Brain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.UI\Backlog.Modules.Brain.UI.csproj" />
     <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.UI\Backlog.Modules.Inbox.UI.csproj" />
     <!-- The Events takeover's registration, read by the takeover tests. -->

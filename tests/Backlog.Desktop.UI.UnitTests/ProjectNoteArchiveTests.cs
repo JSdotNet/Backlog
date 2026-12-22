@@ -1,5 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Brain.Adapters;
+using Backlog.Modules.Brain;
+using Backlog.Modules.Brain.Extensions;
+using Backlog.Modules.Brain.FileSystem;
+using Backlog.Modules.Brain.Storage;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Work.FileSystem;
 using Backlog.Modules.Work.Contracts.Plans;

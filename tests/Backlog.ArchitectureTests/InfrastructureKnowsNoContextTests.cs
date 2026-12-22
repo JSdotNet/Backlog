@@ -273,14 +273,14 @@ public class InfrastructureKnowsNoContextTests
     [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.Factory", true)]
     [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.Sessions.Contracts", true)]
     [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.Work.Contracts", true)]
-    [InlineData("Backlog.Modules.Brain.Adapters", "Backlog.Modules.Devbook.Contracts.Search", true)]
+    [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.Devbook.Contracts.Search", true)]
     [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Infrastructure.Sqlite", true)]
     [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.SharedKernel", true)]
     [InlineData("Backlog.Modules.Sync.Api.Adapters", "Backlog.Modules.Sync", true)]
     [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.Work", false)]
     [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.DevPc.Adapters", false)]
     [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.Factory.UI", false)]
-    [InlineData("Backlog.Modules.Brain.Adapters", "Backlog.Modules.Devbook.Contracts.UI", false)]
+    [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.Devbook.Contracts.UI", false)]
     [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.UI.Components", false)]
     public void An_adapters_reference_is_judged_by_the_reference_table(string adapters, string reference, bool allowed)
     {

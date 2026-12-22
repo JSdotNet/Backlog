@@ -1,5 +1,5 @@
 using Backlog.Desktop.UI.Shell;
-using Backlog.Modules.Brain.Abstractions;
+using Backlog.Modules.Brain.Contracts;
 
 #if WINDOWS
 using Microsoft.Maui.ApplicationModel;

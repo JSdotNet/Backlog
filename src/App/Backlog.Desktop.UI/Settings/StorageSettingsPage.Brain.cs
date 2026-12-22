@@ -1,6 +1,8 @@
-using Backlog.Modules.Brain.Adapters;
+using Backlog.Modules.Brain.Extensions;
+using Backlog.Modules.Brain.FileSystem;
+using Backlog.Modules.Brain.Storage;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Brain.Abstractions;
+using Backlog.Modules.Brain.Contracts;
 using Backlog.UI.Components.Brain;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;

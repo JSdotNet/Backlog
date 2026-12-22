@@ -1,3 +1,4 @@
+using Backlog.Modules.Brain;
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel;
@@ -105,7 +106,7 @@ public sealed class BrainScopeToolsTests : IDisposable
             "#brain", NotePath, review: false, TestContext.Current.CancellationToken));
         Assert.Contains("brain.unavailable", read.Message, StringComparison.Ordinal);
 
-        var capture = await Assert.ThrowsAsync<McpException>(() => new BrainTools().CaptureNoteAsync(
+        var capture = await Assert.ThrowsAsync<McpException>(() => new CaptureNote.Tool(new CaptureNote.Handler()).CaptureNoteAsync(
             "An idea", body: null, cancellationToken: TestContext.Current.CancellationToken));
         Assert.Contains("brain.unavailable", capture.Message, StringComparison.Ordinal);
     }
@@ -394,14 +395,14 @@ public sealed class BrainScopeToolsTests : IDisposable
             brain);
     }
 
-    /// <summary>The Brain's own tools over the same folder: capture_note ships from the
-    /// Brain's adapters, and the devbook tools read what it wrote under #brain.</summary>
-    private BrainTools Capture() => Capture(BrainRoot);
+    /// <summary>The Brain's own tool over the same folder: capture_note ships from the
+    /// Brain module, and the devbook tools read what it wrote under #brain.</summary>
+    private CaptureNote.Tool Capture() => Capture(BrainRoot);
 
-    private static BrainTools Capture(string? brainFolder)
+    private static CaptureNote.Tool Capture(string? brainFolder)
     {
         var brain = new BrainFolderSource(() => brainFolder);
 
-        return new BrainTools(brain, new BrainNoteWriter(brain));
+        return new CaptureNote.Tool(new CaptureNote.Handler(new BrainNoteWriter(brain)));
     }
 }

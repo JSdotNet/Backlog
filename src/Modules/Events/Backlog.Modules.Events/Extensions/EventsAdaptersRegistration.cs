@@ -28,12 +28,12 @@ public static class EventsAdaptersRegistration
         services.TryAddScoped<IEventTaskTarget, EventsTaskTarget>();
 
         // Every note missing, and said why, until a host composes the Brain —
-        // Backlog.Modules.Brain.Adapters' registration then replaces this with the reader
+        // Backlog.Modules.Brain's adapter registration then replaces this with the reader
         // over the Brain's folder and database.
         services.TryAddSingleton<IEventBrainNotes, NoEventBrainNotes>();
 
         // Every Talk note stays in the Inbox on harvest until a host composes the Brain —
-        // Backlog.Modules.Brain.Adapters' registration then replaces this with the writer that
+        // Backlog.Modules.Brain's adapter registration then replaces this with the writer that
         // files it into the Brain's inbox and archives it (local ADR 0085 §3).
         services.TryAddSingleton<IEventTalkNotes, NoEventTalkNotes>();
 

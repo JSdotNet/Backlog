@@ -40,7 +40,7 @@
 @using Backlog.Modules.Sessions.Contracts
 @* The Brain's published surface (local ADR 0092 §7): Home reads its folder,
    setup words and task links, as the shell may for every context. *@
-@using Backlog.Modules.Brain.Abstractions
+@using Backlog.Modules.Brain.Contracts
 @* Capture's published surface, and the one exception to "constants only": the
    Inbox's Capture button is answered here, by calling the module's runner and
    writing its result into a sentence for the pane. The pane itself stays free

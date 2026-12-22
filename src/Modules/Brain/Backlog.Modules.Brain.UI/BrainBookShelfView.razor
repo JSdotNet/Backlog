@@ -3,6 +3,10 @@
 @using global::Backlog.UI.Components.Data
 @using global::Backlog.UI.Components.Metrics
 @using Microsoft.Extensions.Logging
+@inject ICommandHandler<RateBook.Command, BrainBookWrite> SendRateBook
+@inject ICommandHandler<MarkBookRead.Command, BrainBookWrite> SendMarkBookRead
+@inject ICommandHandler<SetBookNote.Command, BrainBookWrite> SendSetBookNote
+@inject ICommandHandler<AddBook.Command, BrainBookWrite> SendAddBook
 
 @*
     The Books collection as a shelf (.devbook/domain/brain/features.md#books; the design canvas's artboards
@@ -845,12 +849,12 @@
 
     private async Task RateAsync(BrainBook book, int stars)
     {
-        await WriteAsync(() => Shelf.SetRatingAsync(book.Path, stars));
+        await WriteAsync(() => SendRateBook.Handle(new RateBook.Command(book.Path, stars)));
     }
 
     private async Task MarkReadAsync(BrainBook book)
     {
-        if (await WriteAsync(() => Shelf.MarkReadAsync(book.Path)))
+        if (await WriteAsync(() => SendMarkBookRead.Handle(new MarkBookRead.Command(book.Path))))
         {
             // On Up next the list stays and the book leaves it; on Wishlist the
             // book moves to Read, and the shelf follows it there.
@@ -874,7 +878,7 @@
         var draft = (_noteDraft ?? string.Empty).Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd();
         if (string.Equals(draft, book.Note.Replace("\r\n", "\n", StringComparison.Ordinal).TrimEnd(), StringComparison.Ordinal)) return;
 
-        await WriteAsync(() => Shelf.SetNoteAsync(book.Path, draft));
+        await WriteAsync(() => SendSetBookNote.Handle(new SetBookNote.Command(book.Path, draft)));
     }
 
     /// <summary>Runs one write, shows its refusal, and reads the shelf again.</summary>
@@ -937,7 +941,7 @@
         _addError = null;
         try
         {
-            var written = await Shelf.AddAsync(new BrainBookDraft(_newTitle, _newAuthor, _newSeries, _newIndex, _newStatus));
+            var written = await SendAddBook.Handle(new AddBook.Command(new BrainBookDraft(_newTitle, _newAuthor, _newSeries, _newIndex, _newStatus)));
             if (!written.Written)
             {
                 _addError = written.Error;
