@@ -310,6 +310,30 @@ Read the setup guide where a step needs it: how to do a step by hand, and what t
 step fails, else its output. A Guide page shows the whole guide, split into what the person does
 and what the app does. A heading the guide lost opens the whole guide.
 
+## Tool list page
+
+```meta
+type: feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#tool-list-format]
+related: [.devbook/domain/dev-pc-management/requirements.md#tool-list-page, .devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+```
+
+```mermaid
+flowchart LR
+    List[Tool list page] --> Entries[Add, import, remove entries]
+    List --> Switch[Switch an entry on or off here]
+    Overview[Overview] --> Check[Check again, Update all, Update, Install]
+    Overview --> Hand[Done here, Undo]
+    Overview --> Cache[Clear the stale cache]
+    Overview --> Output[Last run output]
+    Setup[Set up this PC] --> Run[Review, Install, Finish by hand]
+```
+
+Keep the list in Dev PCs on a page of its own: one tab per kind, the host and name filters, and
+per entry its hosts, notes and setup fields, its on-or-off switch for this PC and, where the list
+can be edited, Remove; Add, Import and Create sit beside it. Nothing on it checks, installs or
+updates this PC. Backlog's own tools pane keeps all of it until it leaves (local ADR 0103 §9).
+
 ## Disk space
 
 ```meta
