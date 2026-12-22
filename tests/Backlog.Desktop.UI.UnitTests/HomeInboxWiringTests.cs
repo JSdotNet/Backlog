@@ -16,6 +16,7 @@ using Backlog.Modules.Inbox.Services;
 using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Sync;
 using Backlog.Modules.Work.Tasks.Domain;
@@ -687,6 +688,8 @@ public sealed class HomeInboxWiringTests
                 new TaskSyncClient(http), new TaskFeedMerge(new TaskReplication(tasks)), new TaskReplication(tasks), syncState, credentials, TimeProvider.System));
             context.Services.AddSingleton(sp => new TaskSyncWorker(
                 sp, featureSettings, credentials, syncState, new FakeTimeProvider()));
+            // Home reads the loop through Sync's published port, as AddTaskSyncClient registers it.
+            context.Services.AddSingleton<ITaskSyncCycles>(sp => sp.GetRequiredService<TaskSyncWorker>());
         }
 
         return new Harness(temp, context, shellNavigation, entries, inbox, replica);

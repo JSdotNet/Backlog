@@ -1,6 +1,6 @@
-using Backlog.Desktop.UI.Shell;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.Sessions;
+using Backlog.Modules.Sync.UI.Footer;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

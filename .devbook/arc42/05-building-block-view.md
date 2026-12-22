@@ -229,7 +229,7 @@ graph TB
   Sources["YouTube, websites / feeds,\nimport manifests"]
 
   Shell --> WorkUI & InboxUI & DevbookUI & InsightsUI & CaptureUI & ToolsUI & SessionsUI & SyncUI & EventsUI & FactoryUI & CalendarUI
-  Shell --> Claude & GitHubInfra & FileSystem & SyncClient & Mcp
+  Shell --> Claude & GitHubInfra & FileSystem & Mcp
 
   WorkUI -->|Contracts| Work
   InboxUI -->|Abstractions| Inbox
@@ -237,7 +237,7 @@ graph TB
   CaptureUI -->|Abstractions| Capture
   ToolsUI -->|Abstractions| DevPc
   SessionsUI -->|Abstractions| Sessions
-  SyncUI -->|pairing, sync loops| SyncClient
+  SyncUI -->|pairing, sync loops, footer status| SyncClient
   EventsUI -->|Abstractions| Events
   FactoryUI -->|Abstractions| Factory
   CalendarUI -->|Abstractions| Calendar
@@ -509,6 +509,8 @@ The header's search slot holds the library's `SettingsSearch`, *Find a setting*.
 While the search has text, the menu lists only matching pages, drops an empty group, and lists each matched card under its page as a link to `settings/<page>#card-<title>`. Following one opens the page. `backlogRevealSettingsCard` scrolls the card into view and lights its border in `--color-border-focus` for a moment, without the fade under reduced motion. A search that keeps nothing says `No setting matches "<text>".` in the menu's place, and Escape clears it. At phone width the field takes its own row above the list it filters and is not drawn on a page's address.
 
 **Devices settings** belong to `Backlog.Modules.Sync.UI`, the Sync module's only UI. Its Devices page registers and pairs a device, counts down the pairing code, and forgets a device. It also holds the sync service address and drives the task and session sync loops through the Sync Client. `SyncSettingsRegistration.AddSyncSettings` registers it as a `SettingsSection` from `Backlog.SharedKernel`, and the desktop composition calls it.
+
+**The footer's sync status** belongs to `Backlog.Modules.Sync.UI` too. `SyncStatus` draws the band's phrase — *Syncing…*, *Sync failed*, *Update to sync* or *Synced ↑n ↓n · time* — and the Sync activity window it opens: each loop's last cycle, *Sync now*, and what moved, newest first. It reads the loops, the activity log and the compatibility verdict from the Sync Client, and asks the footer's update window to open through `AppUpdateWindowRequests`. `SyncFooterRegistration.AddSyncFooter` registers it as a `ShellFooterItem` from `Backlog.SharedKernel`, and the desktop composition calls it. The footer draws every registered `ShellFooterItem` after the version control and before the save state, as `MainLayout` draws every `ShellOverlay`; an item that has nothing to say draws nothing. The shell reads the task loop only through `ITaskSyncCycles` in Sync's contracts, which Home reloads the Tasks pane and the Inbox on, and the Remote connector card reads `IRemoteConnector` there too, so `Backlog.Desktop.UI` references no Sync adapter.
 
 Each group of the page is a card, and its headline says whether this device is paired. The section declares all seven card titles, both states' among them, for the settings search. The shell lists the page under Product areas and keeps it alive across moves to other pages. While the Sync feature is off, it is marked `Off`, with only the Features-page note.
 
