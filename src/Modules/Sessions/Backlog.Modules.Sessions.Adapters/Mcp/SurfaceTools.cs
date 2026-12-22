@@ -3,7 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 
 using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 
 using ModelContextProtocol;
 using ModelContextProtocol.Server;

@@ -14,7 +14,7 @@
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
     <ProjectReference Include="..\..\src\Modules\Inbox\Backlog.Modules.Inbox.Contracts\Backlog.Modules.Inbox.Contracts.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications.Contracts\Backlog.Modules.Notifications.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Modules\Events\Backlog.Modules.Events.Contracts\Backlog.Modules.Events.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />

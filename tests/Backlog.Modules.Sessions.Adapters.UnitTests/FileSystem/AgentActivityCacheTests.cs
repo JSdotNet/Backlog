@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.Adapters.FileSystem;
 
 namespace Backlog.Modules.Sessions.Adapters.UnitTests.FileSystem;

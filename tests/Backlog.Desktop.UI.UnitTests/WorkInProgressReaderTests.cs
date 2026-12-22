@@ -2,7 +2,7 @@ using Backlog.Desktop.UI.ShellGoals;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Repositories.Contracts;
 using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.UI.Components.Integrations;
 using Bunit;

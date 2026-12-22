@@ -63,7 +63,7 @@
       "src\\Modules\\Calendar\\Backlog.Modules.Calendar.Contracts\\Backlog.Modules.Calendar.Contracts.csproj",
       "src\\Modules\\Calendar\\Backlog.Modules.Calendar.UI\\Backlog.Modules.Calendar.UI.csproj",
       "src\\Modules\\Calendar\\Backlog.Modules.Calendar\\Backlog.Modules.Calendar.csproj",
-      "src\\Modules\\Sessions\\Backlog.Modules.Sessions.Abstractions\\Backlog.Modules.Sessions.Abstractions.csproj",
+      "src\\Modules\\Sessions\\Backlog.Modules.Sessions.Contracts\\Backlog.Modules.Sessions.Contracts.csproj",
       "src\\Modules\\Sessions\\Backlog.Modules.Sessions.Adapters\\Backlog.Modules.Sessions.Adapters.csproj",
       "src\\Modules\\Sessions\\Backlog.Modules.Sessions.UI\\Backlog.Modules.Sessions.UI.csproj",
       "src\\Modules\\Sessions\\Backlog.Modules.Sessions\\Backlog.Modules.Sessions.csproj",

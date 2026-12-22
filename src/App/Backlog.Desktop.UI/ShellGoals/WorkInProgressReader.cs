@@ -1,6 +1,6 @@
 using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
 using Backlog.Modules.Repositories.Contracts.Services;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 namespace Backlog.Desktop.UI.ShellGoals;

@@ -1,6 +1,6 @@
 using Backlog.Modules.Factory.Adapters.Sessions;
 using Backlog.Modules.Factory.Shipping;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Tests;
 using Microsoft.Extensions.Time.Testing;
 

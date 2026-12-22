@@ -2,7 +2,7 @@ using System.Text.Json;
 
 using Backlog.Desktop.UI.Mcp;
 using Backlog.Modules.Notifications.Contracts;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using JSdotNet.Results;
 
 using ModelContextProtocol.Protocol;

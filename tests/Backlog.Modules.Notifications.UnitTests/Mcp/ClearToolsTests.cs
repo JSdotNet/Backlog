@@ -2,7 +2,7 @@ using Backlog.Modules.Notifications.Extensions;
 using Backlog.Modules.Notifications.Services;
 using Backlog.SharedKernel.Handlers;
 using Backlog.Modules.Notifications.Contracts;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 using JSdotNet.Results;
 

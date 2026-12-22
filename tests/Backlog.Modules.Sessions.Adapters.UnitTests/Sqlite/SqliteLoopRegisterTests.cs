@@ -1,6 +1,6 @@
 using Backlog.Modules.Sessions.Adapters.Sqlite;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;

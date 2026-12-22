@@ -1,6 +1,6 @@
 using System.IO.Compression;
 
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 
 namespace Backlog.Desktop.UI.Mcp;
 

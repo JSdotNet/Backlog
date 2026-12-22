@@ -1,4 +1,4 @@
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 

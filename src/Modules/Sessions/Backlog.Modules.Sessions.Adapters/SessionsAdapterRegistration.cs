@@ -1,6 +1,6 @@
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Notifications.Contracts;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;

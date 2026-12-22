@@ -6,7 +6,7 @@ using System.Net.Http.Json;
 using Backlog.Desktop.UI.Extensions;
 using Backlog.Desktop.UI.Mcp;
 using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 

@@ -83,7 +83,7 @@
     <ProjectReference Include="..\..\Modules\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
     <ProjectReference Include="..\..\Modules\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
     <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
-    <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
     <!-- The Brain's published surface (local ADR 0092 §7): the shell sees every
          context, and Home, Settings and the Storage page's Brain card name the
          Brain's folder source, settings, setup words and task links. -->

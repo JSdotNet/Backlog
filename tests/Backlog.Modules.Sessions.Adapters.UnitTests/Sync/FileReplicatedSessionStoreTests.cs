@@ -74,7 +74,7 @@ public sealed class FileReplicatedSessionStoreTests
     /// <summary>
     /// The cap is per environment per agent, so a machine that has been busy cannot
     /// crowd a quiet one out of the list — the same argument
-    /// <see cref="Backlog.Modules.Sessions.Abstractions.AgentSessionLimits"/> makes
+    /// <see cref="Backlog.Modules.Sessions.Contracts.AgentSessionLimits"/> makes
     /// for splitting its cap per agent rather than over the merged list.
     /// </summary>
     [Fact]

@@ -10,7 +10,7 @@ using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 using Backlog.Modules.Brain.Abstractions;
 using Backlog.Modules.DevPc.Abstractions;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Events.AzureMaps;
 using Backlog.Modules.Brain.Adapters;

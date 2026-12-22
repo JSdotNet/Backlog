@@ -1,5 +1,5 @@
 using Backlog.Modules.Notifications.Contracts;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Microsoft.Extensions.Logging;
 
 namespace Backlog.Modules.Sessions.Adapters;

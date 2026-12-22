@@ -4,7 +4,7 @@ using System.Net;
 using System.Net.Http.Headers;
 
 using Backlog.Desktop.UI.Mcp;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 
 using Microsoft.AspNetCore.Hosting;

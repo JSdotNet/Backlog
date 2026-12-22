@@ -54,7 +54,7 @@
     <ProjectReference Include="..\Backlog.Modules.Sessions\Backlog.Modules.Sessions.csproj" />
     <!-- The module's published surface: the ports these answer and the DTOs they
          answer with. -->
-    <ProjectReference Include="..\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
     <!-- ITaskFollowUps: the validation answers hand a follow-up to Tasks. The published
          surface only, never the module. -->
     <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />

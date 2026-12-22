@@ -11,7 +11,7 @@
     <!-- Sessions publishes the session port, the DTOs behind it, the stale
          threshold and the grouping under its abstractions' namespace, which almost
          every file here speaks. -->
-    <Using Include="Backlog.Modules.Sessions.Abstractions" />
+    <Using Include="Backlog.Modules.Sessions.Contracts" />
     <!-- The app-wide ports and the settings-section contract the module's two
          settings pages register against. -->
     <Using Include="Backlog.SharedKernel" />
@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions.UI\Backlog.Modules.Sessions.UI.csproj" />
     <!-- The module's rules — the validation question, the question relay, the session
          alerts and the capacity reading — which these tests cover directly. -->

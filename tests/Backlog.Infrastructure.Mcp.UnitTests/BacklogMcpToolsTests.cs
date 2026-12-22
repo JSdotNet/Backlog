@@ -6,7 +6,7 @@ using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Work.Contracts.Plans;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.SharedKernel.Changes;
 

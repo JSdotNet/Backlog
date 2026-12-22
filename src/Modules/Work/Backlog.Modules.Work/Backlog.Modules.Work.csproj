@@ -56,7 +56,7 @@
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <ProjectReference Include="..\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
     <!-- Sessions' published surface: the agent activity a roadmap day's actual hours are counted from, and the request queue a finished entry or plan closes its requests in (local ADR 0085 §10). -->
-    <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -3,7 +3,7 @@ using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Repositories.Contracts;
 using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
 using Backlog.Modules.Repositories.Contracts.Services;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 

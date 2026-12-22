@@ -53,7 +53,7 @@
   <ItemGroup>
     <!-- The module's published surface and the kernel's device identity, which every
          reader here answers in and stamps with. -->
-    <Using Include="Backlog.Modules.Sessions.Abstractions" />
+    <Using Include="Backlog.Modules.Sessions.Contracts" />
     <Using Include="Backlog.SharedKernel" />
     <Using Include="Backlog.Infrastructure.Mcp" />
     <Using Include="Backlog.Modules.Sessions.Adapters.Mcp" />

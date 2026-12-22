@@ -1,7 +1,7 @@
 using System.Net;
 using Backlog.Modules.Work.Sync;
 
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.Adapters.Sync;
 using Backlog.Modules.Sync.Adapters.Annotations;
 using Backlog.Modules.Sync.Adapters.DevbookSubjects;

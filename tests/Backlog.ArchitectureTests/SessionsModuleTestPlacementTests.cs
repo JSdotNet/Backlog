@@ -9,7 +9,7 @@ namespace Backlog.ArchitectureTests;
 /// <para>They used to sit in <c>Backlog.Desktop.UI.UnitTests</c>, which also holds
 /// the shell, the other module screens and their composition, so a change to
 /// Sessions rebuilt and reran the whole of that suite. The files that test only
-/// <c>Backlog.Modules.Sessions.Abstractions</c> and <c>Backlog.Modules.Sessions.UI</c>
+/// <c>Backlog.Modules.Sessions.Contracts</c> and <c>Backlog.Modules.Sessions.UI</c>
 /// (with the rules in <c>Backlog.Modules.Sessions</c> and the readers in
 /// <c>Backlog.Modules.Sessions.Adapters</c> behind the pane) live in
 /// a test project of their own now. The Sessions tests that need the desktop shell,
@@ -131,7 +131,7 @@ public class SessionsModuleTestPlacementTests
         }
 
         var referenced = Repository.ReferencedProjectNames(project);
-        foreach (var covered in new[] { "Backlog.Modules.Sessions", "Backlog.Modules.Sessions.Abstractions", "Backlog.Modules.Sessions.UI", "Backlog.Modules.Sessions.Adapters" })
+        foreach (var covered in new[] { "Backlog.Modules.Sessions", "Backlog.Modules.Sessions.Contracts", "Backlog.Modules.Sessions.UI", "Backlog.Modules.Sessions.Adapters" })
         {
             Assert.Contains(covered, referenced, StringComparer.OrdinalIgnoreCase);
         }
@@ -144,7 +144,7 @@ public class SessionsModuleTestPlacementTests
 
     [Theory]
     [InlineData("Modules", "Sessions", "Backlog.Modules.Sessions")]
-    [InlineData("Modules", "Sessions", "Backlog.Modules.Sessions.Abstractions")]
+    [InlineData("Modules", "Sessions", "Backlog.Modules.Sessions.Contracts")]
     [InlineData("Modules", "Sessions", "Backlog.Modules.Sessions.UI")]
     public void The_sessions_project_grants_its_internals_to_the_module_tests(string area, string module, string name)
     {

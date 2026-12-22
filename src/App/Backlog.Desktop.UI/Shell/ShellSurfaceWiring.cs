@@ -7,7 +7,7 @@ using Backlog.Modules.Insights.UI;
 using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Notifications.UI;
 using Backlog.Modules.Repositories.Contracts.Services;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.UI;
 using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 using Backlog.Modules.Work.Contracts.Tasks.Services;

@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Infrastructure.FileSystem;
 
 namespace Backlog.Modules.Sessions.Adapters.FileSystem;

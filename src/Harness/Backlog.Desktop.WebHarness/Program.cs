@@ -20,7 +20,7 @@ using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sessions.Adapters.GitHub;
 using Backlog.Modules.Devbook.Adapters.Sqlite;

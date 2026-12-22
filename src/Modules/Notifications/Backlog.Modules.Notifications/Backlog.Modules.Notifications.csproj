@@ -39,7 +39,7 @@
     <!-- Its MCP tool group (Mcp/): the tool set the channel composes into its catalog (local
          ADR 0085 §8). Backlog.Infrastructure.Mcp holds the group shape and the gating. -->
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
-    <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
   </ItemGroup>
 
 

@@ -480,7 +480,7 @@ public class ModuleBoundaryTests
     /// draws, and this says so for the same reason that one does.
     ///
     /// <para>The port — <c>IAgentActivityCache</c> — is declared in
-    /// <c>Backlog.Modules.Sessions.Abstractions</c> because it is phrased in terms of
+    /// <c>Backlog.Modules.Sessions.Contracts</c> because it is phrased in terms of
     /// <c>AgentActivityRun</c>, which lives there. The half that decides where bytes
     /// land on disk is the Sessions adapters' <c>FileSystem/</c> folder, over the
     /// workspace root <c>Backlog.Infrastructure.FileSystem</c> knows (local ADR 0085
@@ -492,7 +492,7 @@ public class ModuleBoundaryTests
     [Fact]
     public void Backlog_Modules_Sessions_never_reaches_for_the_file_system_adapter()
     {
-        const string abstractions = "Backlog.Modules.Sessions.Abstractions";
+        const string abstractions = "Backlog.Modules.Sessions.Contracts";
 
         var infrastructure = InfrastructureNames();
 
@@ -603,7 +603,7 @@ public class ModuleBoundaryTests
         var references = Repository.ReferencedProjectNames(sessions[adapter]).ToList();
 
         Assert.Contains(module, references, StringComparer.OrdinalIgnoreCase);
-        Assert.Contains("Backlog.Modules.Sessions.Abstractions", references, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains("Backlog.Modules.Sessions.Contracts", references, StringComparer.OrdinalIgnoreCase);
         Assert.DoesNotContain("Backlog.Modules.Sessions.UI", references, StringComparer.OrdinalIgnoreCase);
         Assert.DoesNotContain(adapter, Repository.ReferencedProjectNames(sessions[module]), StringComparer.OrdinalIgnoreCase);
 

@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel.Mcp;
 using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Tasks;

@@ -1,6 +1,6 @@
 using System.ComponentModel;
 
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 
 using ModelContextProtocol.Server;
 

@@ -1,6 +1,6 @@
 using Backlog.Desktop.UI.ShellGoals;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
@@ -186,7 +186,7 @@ public sealed class LinkedWorkSectionTests
         Assert.IsType<Ok>(host.GitHub.Settings.SetShowRepositoryColours(true).Value);
         Assert.IsType<Ok>(host.GitHub.Settings.SetRepositoryColour("backlog", 2).Value);
         var row = await host.WriteEntryAsync(Entry);
-        host.Context.Services.AddSingleton<Backlog.Modules.Sessions.Abstractions.IAgentSessionSource>(
+        host.Context.Services.AddSingleton<Backlog.Modules.Sessions.Contracts.IAgentSessionSource>(
             new StubSessionSource(Session("work", AgentSessionState.Running, Noon.AddMinutes(-6), resolved: Repository)));
         host.Context.Services.AddSingleton<IDeliveryRunSource>(new NoRuns());
 

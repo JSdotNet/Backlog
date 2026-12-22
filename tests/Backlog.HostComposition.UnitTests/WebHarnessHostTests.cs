@@ -119,12 +119,12 @@ public class WebHarnessHostTests
     {
         using var harness = new Harness<DesktopHarness::Program>();
 
-        Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Sessions.Abstractions.IDeliverySurfaceLifecycle>());
+        Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Sessions.Contracts.IDeliverySurfaceLifecycle>());
 
         // And the shell's half of open_dashboard, which the surface takes optionally:
         // this host has a window, so it is here. A host without one composes the
         // surface alone and answers that there is nothing to bring forward.
-        Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Sessions.Abstractions.ISessionsSurfaceActivator>());
+        Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Sessions.Contracts.ISessionsSurfaceActivator>());
 
         // The same instance behind both registrations. The shell attaches to the
         // concrete type and the surface asks for the port, and two objects here
@@ -132,7 +132,7 @@ public class WebHarnessHostTests
         // the other — which looks exactly like no window being open.
         Assert.Same(
             harness.Services.GetRequiredService<Backlog.Desktop.UI.Shell.SessionsSurfaceActivator>(),
-            harness.Services.GetRequiredService<Backlog.Modules.Sessions.Abstractions.ISessionsSurfaceActivator>());
+            harness.Services.GetRequiredService<Backlog.Modules.Sessions.Contracts.ISessionsSurfaceActivator>());
     }
 
     /// <summary>
@@ -330,12 +330,12 @@ public class WebHarnessHostTests
 
         object[] adapters =
         [
-            harness.Services.GetRequiredService<Backlog.Modules.Sessions.Abstractions.IAgentSessionSource>(),
-            harness.Services.GetRequiredService<Backlog.Modules.Sessions.Abstractions.IAgentActivitySource>(),
-            harness.Services.GetRequiredService<Backlog.Modules.Sessions.Abstractions.IDeliveryRunSource>(),
-            harness.Services.GetRequiredService<Backlog.Modules.Sessions.Abstractions.IDeliverySurfaceLifecycle>(),
-            harness.Services.GetRequiredService<Backlog.Modules.Sessions.Abstractions.IDeliveryRunTelemetry>(),
-            harness.Services.GetRequiredService<Backlog.Modules.Sessions.Abstractions.ISessionRecordKeeper>(),
+            harness.Services.GetRequiredService<Backlog.Modules.Sessions.Contracts.IAgentSessionSource>(),
+            harness.Services.GetRequiredService<Backlog.Modules.Sessions.Contracts.IAgentActivitySource>(),
+            harness.Services.GetRequiredService<Backlog.Modules.Sessions.Contracts.IDeliveryRunSource>(),
+            harness.Services.GetRequiredService<Backlog.Modules.Sessions.Contracts.IDeliverySurfaceLifecycle>(),
+            harness.Services.GetRequiredService<Backlog.Modules.Sessions.Contracts.IDeliveryRunTelemetry>(),
+            harness.Services.GetRequiredService<Backlog.Modules.Sessions.Contracts.ISessionRecordKeeper>(),
         ];
 
         Assert.All(adapters, instance => Assert.Equal(adapter, instance.GetType().Assembly.GetName().Name));
@@ -358,7 +358,7 @@ public class WebHarnessHostTests
         Assert.IsType<Backlog.Modules.Devbook.Adapters.Remarks.RemarkNotificationStore>(
             harness.Services.GetRequiredService<Backlog.Modules.Devbook.Abstractions.IDevbookAnnotationStore>());
         Assert.IsType<Backlog.Desktop.UI.PullRequests.PullRequestSubjects>(
-            harness.Services.GetRequiredService<Backlog.Modules.Sessions.Abstractions.ISessionPullRequestStates>());
+            harness.Services.GetRequiredService<Backlog.Modules.Sessions.Contracts.ISessionPullRequestStates>());
         Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.PairingSubjects>());
     }
 

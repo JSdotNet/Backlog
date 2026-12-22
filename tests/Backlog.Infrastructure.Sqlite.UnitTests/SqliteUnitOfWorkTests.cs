@@ -9,7 +9,7 @@ using Backlog.Modules.Inbox.Domain;
 using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.Storage;
 using Backlog.Modules.Notifications.Domain;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.Adapters.Sqlite;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Plans.Storage;

@@ -1,4 +1,4 @@
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Sessions.Adapters.UnitTests;

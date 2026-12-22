@@ -56,7 +56,7 @@
     <!-- The module's published surface only: the IAgentSessionSource port, the DTOs
          it answers with, the grouping, and the feature key. Which host answers the
          port, and whether it reads one machine or a fleet, stays behind that line. -->
-    <ProjectReference Include="..\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

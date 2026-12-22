@@ -4,7 +4,7 @@ using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.Modules.Inbox.UI;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.UI;
 using Backlog.Modules.Sessions.UI.Extensions;
 using Backlog.Modules.Sync.UI;

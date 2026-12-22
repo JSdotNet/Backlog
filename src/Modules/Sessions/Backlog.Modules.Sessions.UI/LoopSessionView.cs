@@ -1,6 +1,6 @@
 using System.Globalization;
 
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.UI.Components.Feedback;
 
 namespace Backlog.Modules.Sessions.UI;

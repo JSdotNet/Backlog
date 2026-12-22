@@ -60,7 +60,7 @@ internal static class ForwardedPorts
             services.GetRequiredService<ISessionReplication>().GetType().Assembly.GetName().Name);
         Assert.Equal(
             "Backlog.Modules.Sessions.Adapters",
-            services.GetRequiredService<Backlog.Modules.Sessions.Abstractions.ISessionRecordPublisher>().GetType().Assembly.GetName().Name);
+            services.GetRequiredService<Backlog.Modules.Sessions.Contracts.ISessionRecordPublisher>().GetType().Assembly.GetName().Name);
         Assert.Equal(
             "Backlog.Modules.Sync.Adapters",
             services.GetRequiredService<ISessionSyncTrigger>().GetType().Assembly.GetName().Name);

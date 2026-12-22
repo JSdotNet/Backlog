@@ -271,7 +271,7 @@ public class InfrastructureKnowsNoContextTests
 
     [Theory]
     [InlineData("Backlog.Modules.Sessions.Adapters", "Backlog.Modules.Sessions", true)]
-    [InlineData("Backlog.Modules.Sessions.Adapters", "Backlog.Modules.Sessions.Abstractions", true)]
+    [InlineData("Backlog.Modules.Sessions.Adapters", "Backlog.Modules.Sessions.Contracts", true)]
     [InlineData("Backlog.Modules.Sessions.Adapters", "Backlog.Modules.Work.Contracts", true)]
     [InlineData("Backlog.Modules.Brain.Adapters", "Backlog.Modules.Devbook.Contracts.Search", true)]
     [InlineData("Backlog.Modules.Sessions.Adapters", "Backlog.Infrastructure.Sqlite", true)]

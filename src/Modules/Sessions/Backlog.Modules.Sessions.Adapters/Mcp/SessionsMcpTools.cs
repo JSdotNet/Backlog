@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel.Mcp;
 
 namespace Backlog.Modules.Sessions.Adapters.Mcp;
@@ -13,9 +13,9 @@ namespace Backlog.Modules.Sessions.Adapters.Mcp;
 public static class SessionsMcpTools
 {
     /// <summary>The notice a session-request write names: none is raised, the Tasks pane
-    /// polls (<see cref="Abstractions.SessionRequests.PolledNotice"/>, published once for every
+    /// polls (<see cref="Contracts.SessionRequests.PolledNotice"/>, published once for every
     /// tool set that writes the queue).</summary>
-    public const string SessionRequestsPolled = Abstractions.SessionRequests.PolledNotice;
+    public const string SessionRequestsPolled = Contracts.SessionRequests.PolledNotice;
 
     /// <summary>The notice a run write names: the Sessions pane reads its list on request and
     /// nothing polls (.devbook/domain/sessions/features.md#re-read-on-request). Making it live

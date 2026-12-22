@@ -98,7 +98,7 @@
     <Project Path="src/Modules/Repositories/Backlog.Modules.Repositories/Backlog.Modules.Repositories.csproj" />
   </Folder>
   <Folder Name="/src/Modules/Sessions/">
-    <Project Path="src/Modules/Sessions/Backlog.Modules.Sessions.Abstractions/Backlog.Modules.Sessions.Abstractions.csproj" />
+    <Project Path="src/Modules/Sessions/Backlog.Modules.Sessions.Contracts/Backlog.Modules.Sessions.Contracts.csproj" />
     <Project Path="src/Modules/Sessions/Backlog.Modules.Sessions.Adapters/Backlog.Modules.Sessions.Adapters.csproj" />
     <Project Path="src/Modules/Sessions/Backlog.Modules.Sessions.UI/Backlog.Modules.Sessions.UI.csproj" />
     <Project Path="src/Modules/Sessions/Backlog.Modules.Sessions/Backlog.Modules.Sessions.csproj" />

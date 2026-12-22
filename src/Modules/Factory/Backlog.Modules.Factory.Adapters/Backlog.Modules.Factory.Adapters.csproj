@@ -60,7 +60,7 @@
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
     <!-- The delivery surface's port, read for a run's stages and approval, and the start_run
          sequencing port Sessions declares (local ADR 0094 §22). -->
-    <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
     <!-- Work's published surface, through which a run moves its entry and the dependencies,
          impediments and iterations a fact gate watches are read. -->
     <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />

@@ -1,6 +1,6 @@
 using System.Text.Json;
 using Backlog.Infrastructure.Claude.Transcripts;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Sessions.Adapters;

@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.Copilot.SessionState;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 
 using JSdotNet.Domain.Rules;
 
