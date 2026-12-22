@@ -16,7 +16,7 @@
       Sequencing/    the delivery sequencer's walk, its gates and its ports
       Shipping/      the ship flow, the merge queue and the pauses, and ShipWatchTimer, the ship
                      flow's look every three minutes
-      Extensions/    AddFactoryModule(), AddFactoryAdapters() and the use-case registration
+      Extensions/    AddFactoryModule(), AddFactory() and the use-case registration
 
     Its adapters folded in from Backlog.Modules.Factory.Adapters (local ADR 0085 §8), each in a
     folder named for its technology, answering a port the module declares:

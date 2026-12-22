@@ -1,3 +1,4 @@
+using Backlog.Modules.Factory.Extensions;
 using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Autonomy;
 using Backlog.Modules.Factory.Services;
@@ -31,6 +32,7 @@ public sealed class FactoryPanelCollapseTests : IDisposable
 
     public FactoryPanelCollapseTests()
     {
+        _context.Services.AddFactoryUseCases();
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero));
         var autonomy = new FactoryAutonomy(new InMemoryAutonomyStore(), new FakeFacts(), new FakeConsent(), time);
         _context.JSInterop.Mode = JSRuntimeMode.Loose;

@@ -99,7 +99,7 @@ internal static class Repository
             ["Devbook"] = ["Storage", "Mcp", "FileSystem", "Roslyn", "Sync"],
             ["DevPc"] = ["Cli", "FileSystem"],
             ["Insights"] = ["GitHub", "Claude", "FileSystem"],
-            ["Factory"] = ["FileSystem", "Git", "GitHub", "Sync", "Sessions", "Work", "Gates", "Repositories", "Notifications"],
+            ["Factory"] = ["FileSystem", "Git", "GitHub", "Sync", "Sessions", "Work", "Gates", "Repositories", "Notifications", "Mcp"],
         };
 
     /// <summary>

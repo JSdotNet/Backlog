@@ -9,7 +9,7 @@ namespace Backlog.Modules.Factory.UnitTests.Mcp;
 
 /// <summary>
 /// The sequencer tools as a caller sees them (local ADR 0094 §25): the schema the SDK builds from
-/// each method, as <c>tools/list</c> would carry it, and the notice each write names.
+/// each use case's tool, as <c>tools/list</c> would carry it, and the notice each write names.
 /// </summary>
 public sealed class SequencerToolsTests
 {
@@ -20,7 +20,7 @@ public sealed class SequencerToolsTests
     [Fact]
     public void Get_configuration_declares_the_repository_and_an_optional_commit()
     {
-        var schema = Tool(SequencerTools.GetConfiguration).InputSchema;
+        var schema = Tool(GetConfiguration.Tool.Name).InputSchema;
 
         Assert.Equal(["repository", "commit"], schema.GetProperty("properties").EnumerateObject().Select(property => property.Name));
         Assert.Equal(["repository"], schema.GetProperty("required").EnumerateArray().Select(name => name.GetString()));
@@ -33,7 +33,7 @@ public sealed class SequencerToolsTests
     {
         var writes = FactoryMcpTools.Tools.RefreshNotices;
 
-        Assert.Equal([SequencerTools.CompleteStep, SequencerTools.DecideGate, SequencerTools.WaitGate], writes.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal([CompleteStep.Tool.Name, DecideGate.Tool.Name, WaitGate.Tool.Name], writes.Keys.Order(StringComparer.Ordinal));
         Assert.All(writes.Values, notice =>
         {
             Assert.StartsWith("None raised", notice, StringComparison.Ordinal);
@@ -51,10 +51,10 @@ public sealed class SequencerToolsTests
         var unbound = new ClaimsPrincipal(new ClaimsIdentity([new Claim("scope", "factory:sequence")], "grant"));
         var anonymous = new ClaimsPrincipal(new ClaimsIdentity([new Claim(McpGrantClaims.Repository, "JSdotNet/Backlog")]));
 
-        Assert.Equal("JSdotNet/Backlog", SequencerTools.DeciderOf(bound).ProjectManagerOf);
-        Assert.False(SequencerTools.DeciderOf(unbound).IsProjectManager);
-        Assert.False(SequencerTools.DeciderOf(anonymous).IsProjectManager);
-        Assert.False(SequencerTools.DeciderOf(null).IsProjectManager);
+        Assert.Equal("JSdotNet/Backlog", DecideGate.Tool.DeciderOf(bound).ProjectManagerOf);
+        Assert.False(DecideGate.Tool.DeciderOf(unbound).IsProjectManager);
+        Assert.False(DecideGate.Tool.DeciderOf(anonymous).IsProjectManager);
+        Assert.False(DecideGate.Tool.DeciderOf(null).IsProjectManager);
     }
 
     /// <summary><c>decide_gate</c> takes the request for its caller and never names it in its
@@ -62,8 +62,8 @@ public sealed class SequencerToolsTests
     [Fact]
     public void Decide_gate_hides_its_caller_and_list_held_gates_takes_the_repository()
     {
-        var decide = Schema(SequencerTools.DecideGate).GetProperty("properties").EnumerateObject().Select(property => property.Name);
-        var held = Schema(SequencerTools.ListHeldGates);
+        var decide = Schema(DecideGate.Tool.Name).GetProperty("properties").EnumerateObject().Select(property => property.Name);
+        var held = Schema(ListHeldGates.Tool.Name);
 
         Assert.DoesNotContain("request", decide);
         Assert.Equal(["repository"], held.GetProperty("required").EnumerateArray().Select(name => name.GetString()));
@@ -74,7 +74,7 @@ public sealed class SequencerToolsTests
     [Fact]
     public void Decide_gate_takes_an_optional_provider_and_model()
     {
-        var schema = Schema(SequencerTools.DecideGate);
+        var schema = Schema(DecideGate.Tool.Name);
 
         Assert.Equal(
             ["runId", "gate", "decision", "note", "provider", "model"],
@@ -89,21 +89,21 @@ public sealed class SequencerToolsTests
     {
         var bound = new ClaimsPrincipal(new ClaimsIdentity([new Claim(McpGrantClaims.Repository, "JSdotNet/Backlog")], "grant"));
 
-        var judged = SequencerTools.DeciderOf(bound, " openai ", "gpt-6");
+        var judged = DecideGate.Tool.DeciderOf(bound, " openai ", "gpt-6");
         Assert.Equal(("JSdotNet/Backlog", "openai", "gpt-6"), (judged.ProjectManagerOf, judged.Provider, judged.Model));
 
-        var unnamed = SequencerTools.DeciderOf(bound, null, " ");
+        var unnamed = DecideGate.Tool.DeciderOf(bound, null, " ");
         Assert.Equal(((string?)null, (string?)null), (unnamed.Provider, unnamed.Model));
 
-        var session = SequencerTools.DeciderOf(null, "openai", "gpt-6");
+        var session = DecideGate.Tool.DeciderOf(null, "openai", "gpt-6");
         Assert.Equal((false, (string?)null, (string?)null), (session.IsProjectManager, session.Provider, session.Model));
     }
 
     private static JsonElement Schema(string name) => Tool(name).InputSchema;
 
     private static ModelContextProtocol.Protocol.Tool Tool(string name) =>
-        typeof(SequencerTools)
-            .GetMethods(BindingFlags.Public | BindingFlags.Instance)
+        FactoryMcpTools.Sequencer
+            .SelectMany(group => group.ToolType.GetMethods(BindingFlags.Public | BindingFlags.Instance))
             .Where(method => method.GetCustomAttribute<McpServerToolAttribute>()?.Name == name)
             .Select(method => McpServerTool.Create(method, _ => throw new InvalidOperationException("The schema alone is read.")).ProtocolTool)
             .Single();
