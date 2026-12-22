@@ -92,7 +92,7 @@ public sealed class BrainScopeToolsTests : IDisposable
     [Fact]
     public async Task A_host_that_composed_no_brain_lists_it_unavailable_and_refuses_to_read_or_capture()
     {
-        var tools = new DevbookTools(
+        var tools = new DevbookToolsUnderTest(
             new FakeDevbookFolderSource(_root.Path, new DevbookFolderSetting(".arc42", "Architecture", ".arc42")),
             new FakeDevbookAnnotationStore(),
             new FakeRepositoryDirectory([Backlog]));
@@ -325,14 +325,14 @@ public sealed class BrainScopeToolsTests : IDisposable
     /// <summary>The Brain is never what an empty argument means, on any of the
     /// four tools: a session that forgot its repository is told so.</summary>
     [Theory]
-    [InlineData(DevbookTools.ListContexts, "")]
-    [InlineData(DevbookTools.ListContexts, "  ")]
-    [InlineData(DevbookTools.ReadChapter, "")]
-    [InlineData(DevbookTools.ReadChapter, "  ")]
-    [InlineData(DevbookTools.ListAnnotations, "")]
-    [InlineData(DevbookTools.ListAnnotations, "  ")]
-    [InlineData(DevbookTools.ResolveAnnotation, "")]
-    [InlineData(DevbookTools.ResolveAnnotation, "  ")]
+    [InlineData(ListContexts.Tool.Name, "")]
+    [InlineData(ListContexts.Tool.Name, "  ")]
+    [InlineData(ReadChapter.Tool.Name, "")]
+    [InlineData(ReadChapter.Tool.Name, "  ")]
+    [InlineData(ListAnnotations.Tool.Name, "")]
+    [InlineData(ListAnnotations.Tool.Name, "  ")]
+    [InlineData(ResolveAnnotation.Tool.Name, "")]
+    [InlineData(ResolveAnnotation.Tool.Name, "  ")]
     public async Task A_blank_repository_is_still_required_rather_than_read_as_the_brain(string tool, string repository)
     {
         var note = Notes.Note(BrainScope.Value, NotePath, blockIndex: 1);
@@ -340,11 +340,11 @@ public sealed class BrainScopeToolsTests : IDisposable
 
         Func<Task> call = tool switch
         {
-            DevbookTools.ListContexts => () => Task.FromResult(tools.ListContextsFor(repository)),
-            DevbookTools.ReadChapter => () => tools.ReadChapterAsync(
+            ListContexts.Tool.Name => () => Task.FromResult(tools.ListContextsFor(repository)),
+            ReadChapter.Tool.Name => () => tools.ReadChapterAsync(
                 repository, NotePath, review: false, TestContext.Current.CancellationToken),
-            DevbookTools.ListAnnotations => () => Task.FromResult(tools.ListAnnotationsOn(repository, NotePath)),
-            DevbookTools.ResolveAnnotation => () => Task.FromResult(tools.ResolveAnnotationFor(repository, note.Id)),
+            ListAnnotations.Tool.Name => () => Task.FromResult(tools.ListAnnotationsOn(repository, NotePath)),
+            ResolveAnnotation.Tool.Name => () => Task.FromResult(tools.ResolveAnnotationFor(repository, note.Id)),
             _ => throw new ArgumentOutOfRangeException(nameof(tool), tool, null)
         };
 
@@ -371,13 +371,13 @@ public sealed class BrainScopeToolsTests : IDisposable
         Assert.DoesNotContain(PersonalScope.Value, error.Message, StringComparison.Ordinal);
     }
 
-    private DevbookTools Tools(
+    private DevbookToolsUnderTest Tools(
         out FakeDevbookAnnotationStore store,
         out FakeRepositoryDirectory directory,
         DevbookAnnotation[]? notes = null) =>
         Tools(out store, out directory, BrainRoot, notes);
 
-    private DevbookTools Tools(
+    private DevbookToolsUnderTest Tools(
         out FakeDevbookAnnotationStore store,
         out FakeRepositoryDirectory directory,
         string? brainFolder,
@@ -388,7 +388,7 @@ public sealed class BrainScopeToolsTests : IDisposable
 
         var brain = new BrainFolderSource(() => brainFolder);
 
-        return new DevbookTools(
+        return new DevbookToolsUnderTest(
             new FakeDevbookFolderSource(_root.Path, new DevbookFolderSetting(".arc42", "Architecture", ".arc42")),
             store,
             directory,

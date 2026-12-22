@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 
@@ -7,28 +6,23 @@ using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel.Markdown;
 
-using ModelContextProtocol.Server;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Modules.Devbook.Mcp;
 
 /// <summary>
-/// Five of the seven operations of <c>devbook.decision@1</c> (state read, set to draft, list,
-/// post and resolve notes) plus <c>devbook_remove_resolved_notes</c>. Names, arguments and
-/// answers are the contract's; <c>repository</c> resolves through <see cref="RepositoryScope"/>.
-/// What the contract refuses is answered as <see cref="DevbookStatePayload"/>; what is not its
-/// question (no repository, an unknown one, the Brain, an archived one) is thrown. A note is
-/// a <see cref="DevbookAnnotation"/> on the default branch.
+/// How the <c>devbook.decision@1</c> use cases read their arguments — <see cref="GetDecisionState"/>,
+/// <see cref="SetDecisionState"/>, <see cref="ListNotes"/>, <see cref="PostNote"/>,
+/// <see cref="ResolveNote"/> and <see cref="RemoveResolvedNotes"/>: the repository a call names,
+/// the subject an argument names (or the <c>bad-state</c> answer saying why it names none), a
+/// chapter address and the notes the default branch keeps at it. What the contract refuses is
+/// answered as <see cref="DevbookStatePayload"/>; what is not its question (no repository, an
+/// unknown one, the Brain, an archived one) is thrown. A note is a <see cref="DevbookAnnotation"/>
+/// on the default branch.
 /// </summary>
 /// <remarks>Rule: local ADR 0093 §18 (approve and accept are the person's; writes are
 /// stamped <see cref="DevbookLocalAuthor.AgentViaMcp"/>); local ADR 0089 §13.</remarks>
-[McpServerToolType]
-public sealed class DecisionTools(
-    IDevbookSubjectStateStore subjects,
-    IRepositoryDirectory repositories,
-    IDevbookFolderSource folders,
-    IDevbookAnnotationStore annotations,
-    TimeProvider? clock = null)
+internal sealed class DecisionNotes(IDevbookFolderSource folders, IRepositoryDirectory repositories)
 {
     /// <summary>The architecture folder's key, as the arc42 panel resolves
     /// it.</summary>
@@ -38,15 +32,8 @@ public sealed class DecisionTools(
     /// itself, which is where a change's files are read from.</summary>
     private const string InstructionsKey = "instructions";
 
-    internal const string GetState = "devbook_get_state";
-    internal const string SetState = "devbook_set_state";
-    internal const string ListNotes = "devbook_list_notes";
-    internal const string PostNote = "devbook_post_note";
-    internal const string ResolveNote = "devbook_resolve_note";
-    internal const string RemoveResolvedNotes = "devbook_remove_resolved_notes";
-
-    /// <summary>The one state <see cref="SetStateOf"/> sets.</summary>
-    private const string Draft = "draft";
+    /// <summary>The one state <see cref="SetDecisionState"/> sets.</summary>
+    internal const string Draft = "draft";
 
     /// <summary>Why every other state is refused, as the caller reads it.</summary>
     internal const string DecisionsInTheAppMessage =
@@ -56,248 +43,23 @@ public sealed class DecisionTools(
     /// <summary>The code the refusal of the Brain carries.</summary>
     internal const string BrainCode = "brain.no_workflow_state";
 
-    /// <summary>
-    /// This class as a group, always listed as <see cref="DevbookMcpTools.Devbook"/>
-    /// is: the Devbook is not switchable. Its own group, apart from
-    /// <see cref="DevbookTools"/>, because it answers another contract.
-    /// </summary>
-    internal static McpToolGroup Group { get; } = new(
-        FeatureKey: null,
-        typeof(DecisionTools),
-        [GetState, SetState, ListNotes, PostNote, ResolveNote, RemoveResolvedNotes]);
-
-    private const string RepositoryDescription =
+    internal const string RepositoryDescription =
         "The repository in owner/name form, e.g. JSdotNet/Backlog. The Brain (" + PersonalScope.Value
         + ") keeps no workflow state and is refused.";
 
-    private const string SubjectDescription =
+    internal const string SubjectDescription =
         "The subject: { kind: proposal, name } for a change under openspec/changes/; { kind: decision, path, "
         + "pullRequest } for a decision record; { kind: debt, path } for a debt record. A path is the record's "
         + "repository path.";
 
-    // Closed: the state is Backlog's own store and nothing on this path can reach
-    // GitHub.
-    [McpServerTool(Name = GetState, Title = "Read a devbook subject's workflow state", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description(
-        "The workflow state Backlog keeps for one devbook subject (devbook.decision@1): { state }, null when none is "
-        + "kept; for a proposal also approval and acceptance, each { by, at, fingerprint } or null. A decision whose "
-        + "fingerprint differs from the change's current one has lapsed. A subject the contract cannot name answers "
-        + "{ refused: bad-state, message }. Read-only.")]
-    public DevbookStatePayload GetStateOf(
-        [Description(RepositoryDescription)]
-        string repository,
-        [Description(SubjectDescription)]
-        DevbookSubjectArgument subject)
-    {
-        var scope = Scope(repository, writes: false);
-
-        return TryName(scope, subject, out var named, out var refused)
-            ? DevbookStatePayload.Of(named, subjects.Get(scope.Alias, named))
-            : refused;
-    }
-
-    // Idempotent: setting draft on a draft leaves it as it was — the stamp moves,
-    // the state does not. Not destructive by this assembly's line, which only a
-    // delete crosses, though draft withdraws a proposal's decisions: the
-    // description says so, and the person can decide again in the app.
-    [McpServerTool(
-        Name = SetState,
-        Title = "Set a devbook subject's workflow state",
-        ReadOnly = false,
-        Idempotent = true,
-        Destructive = false,
-        OpenWorld = false)]
-    [Description(
-        "Sets a change proposal back to draft (devbook.decision@1), which withdraws its approval and acceptance. "
-        + "Decisions are made in the Backlog app: every other state, and every state of a decision or debt record, "
-        + "answers { refused: bad-state, message }. Answers the state as devbook_get_state does; a refusal writes "
-        + "nothing. Recorded by Backlog as agent via MCP, at its own clock. Refused for an archived repository.")]
-    public DevbookStatePayload SetStateOf(
-        [Description(RepositoryDescription)]
-        string repository,
-        [Description(SubjectDescription)]
-        DevbookSubjectArgument subject,
-        [Description("draft, the one state set over MCP.")]
-        string state,
-        [Description("Your Claude session id, so this write joins your session's change set. Optional.")]
-        string? sessionId = null)
-    {
-        var scope = Scope(repository, writes: true);
-
-        if (!TryName(scope, subject, out var named, out var refused)) return refused;
-
-        // Ordinal, as the rules compare a state: "Draft" is no state in any row.
-        return string.Equals(state, Draft, StringComparison.Ordinal)
-            ? DevbookStatePayload.Of(named, subjects.SetState(scope.Alias, named, state, DevbookLocalAuthor.AgentViaMcp))
-            : DevbookStatePayload.Refusal(DevbookSubjectRefusal.BadState, DecisionsInTheAppMessage);
-    }
-
-    private const string AddressDescription =
+    internal const string AddressDescription =
         "A chapter address: <path>, or <path>#<slug> for a section, the path repository-relative — in a change, "
         + "openspec/changes/<name>/proposal.md or a delta's path.";
 
     /// <summary>The block a note on a chapter as a whole is anchored to: the
     /// first, where the one-time import anchors a fence with nothing above it, and
     /// where the chapter view draws it at the top rather than as adrift.</summary>
-    private const int ChapterBlock = 0;
-
-    // Closed: the notes are Backlog's own store, and the chapter is read only from
-    // what this machine already holds.
-    [McpServerTool(Name = ListNotes, Title = "List the review notes at a devbook address", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-    [Description(
-        "The review notes Backlog keeps at one chapter address on the default branch (devbook.decision@1): { notes }, "
-        + "each { id, address, kind, status, body, by, at, replies }. A <path> answers every note on the chapter, a "
-        + "<path>#<slug> the notes in that section. kind is comment, question, suggestion or flag; status open or "
-        + "resolved; at ISO 8601 UTC. Each reply is { by, at, body } in replies, oldest first. Deleted notes and notes "
-        + "nobody has typed into are left out. Read-only.")]
-    public DevbookNotesPayload ListNotesOn(
-        [Description(RepositoryDescription)]
-        string repository,
-        [Description(AddressDescription)]
-        string address)
-    {
-        var scope = Scope(repository, writes: false);
-
-        return new DevbookNotesPayload([.. NotesAt(scope, address).Select(held => DevbookNotePayload.Of(held.Note, held.Address))]);
-    }
-
-    // Not idempotent: each call is a note of its own, or one more reply line in
-    // one. Not destructive: nothing that was there is changed but by appending.
-    [McpServerTool(
-        Name = PostNote,
-        Title = "Post a review note at a devbook address",
-        ReadOnly = false,
-        Idempotent = false,
-        Destructive = false,
-        OpenWorld = false)]
-    [Description(
-        "Posts a review note at a chapter address on the default branch (devbook.decision@1) and answers it: "
-        + "{ id, address, kind, status, body, by, at, replies }. Give kind (comment by default, question, suggestion or "
-        + "flag) for a new note, or replyTo with a note's id to reply to it — the note is answered, the reply the last "
-        + "of its replies, each { by, at, body }. A reply to a note this repository does not keep answers "
-        + "{ refused: unknown-note, message } and writes nothing. An open question under openspec/changes/<name>/ "
-        + "blocks the person's approval and acceptance of that change in the app until it is resolved. Recorded by "
-        + "Backlog as agent via MCP, at its own clock. Refused for an archived repository.")]
-    public DevbookNoteAnswer PostNoteOn(
-        [Description(RepositoryDescription)]
-        string repository,
-        [Description(AddressDescription)]
-        string address,
-        [Description("The note, or the reply, in Markdown.")]
-        string body,
-        [Description("comment (the default), question, suggestion or flag. A new note only; not with replyTo.")]
-        string? kind = null,
-        [Description("The id of the note this replies to, as devbook_list_notes reports it. Not with kind.")]
-        string? replyTo = null,
-        [Description("Your Claude session id, so this write joins your session's change set. Optional.")]
-        string? sessionId = null)
-    {
-        var scope = Scope(repository, writes: true);
-        var (path, slug) = Address(address);
-
-        if (string.IsNullOrWhiteSpace(body))
-        {
-            throw McpFailure.From(Error.Validation("note.body_required", "A note has a body."));
-        }
-
-        var said = body.Replace("\r\n", "\n", StringComparison.Ordinal).Trim();
-
-        if (replyTo is not null)
-        {
-            if (kind is not null)
-            {
-                throw McpFailure.From(Error.Validation(
-                    "note.reply_has_kind",
-                    "A reply takes its note's kind: send kind for a new note or replyTo for a reply, not both."));
-            }
-
-            return Reply(scope, path, replyTo, said);
-        }
-
-        var noteKind = DevbookAnnotationKind.Comment;
-
-        if (kind is not null && !DevbookAnnotationKinds.TryParse(kind, out noteKind))
-        {
-            throw McpFailure.From(Error.Validation(
-                "note.bad_kind",
-                $"'{kind}' is no note kind; a note is one of {string.Join(", ", DevbookAnnotationKinds.Names)}."));
-        }
-
-        var chapter = Chapter(scope.Alias, path);
-        var block = slug is null ? ChapterBlock : chapter.IndexOf(slug) ?? ChapterBlock;
-
-        // No block hash: the digest the panels anchor by is the component
-        // library's, which this assembly does not reference, so a note posted here
-        // is anchored by index alone — what a host without the parsed chapter
-        // already gets (IDevbookAnnotationStore.Add).
-        var added = annotations.Add(scope.Alias, chapter.Path, block, DevbookLocalAuthor.AgentViaMcp, blockHash: null, noteKind, branch: null);
-        annotations.Edit(added.Id, said);
-
-        return Answer(scope, annotations.Find(added.Id) ?? added with { Body = said });
-    }
-
-    // Idempotent, as resolve_annotation is: resolving a resolved note is the state
-    // it is already in. Not destructive: a resolved note stays and can be reopened
-    // in the app.
-    [McpServerTool(
-        Name = ResolveNote,
-        Title = "Resolve a review note",
-        ReadOnly = false,
-        Idempotent = true,
-        Destructive = false,
-        OpenWorld = false)]
-    [Description(
-        "Marks a review note resolved (devbook.decision@1) and answers it with status resolved. A note this "
-        + "repository does not keep on the default branch answers { refused: unknown-note, message } and writes "
-        + "nothing. Resolving a resolved note changes nothing. Refused for an archived repository.")]
-    public DevbookNoteAnswer ResolveNoteFor(
-        [Description(RepositoryDescription)]
-        string repository,
-        [Description("The note's id, as devbook_list_notes or devbook_post_note reports it.")]
-        string id,
-        [Description("Your Claude session id, so this write joins your session's change set. Optional.")]
-        string? sessionId = null)
-    {
-        var scope = Scope(repository, writes: true);
-
-        if (Held(scope, id) is not { } note) return DevbookNoteAnswer.Unknown(id);
-
-        if (!note.Resolved) annotations.SetResolved(note.Id, resolved: true);
-
-        return Answer(scope, annotations.Find(note.Id) ?? note with { Resolved = true });
-    }
-
-    // Destructive: a removed note is a tombstone, gone from every panel. Idempotent:
-    // a second call finds nothing resolved left and answers no ids. Only resolved
-    // notes go, and the removal joins the caller's change set, so a restore brings
-    // them back (local ADR 0086 §7).
-    [McpServerTool(
-        Name = RemoveResolvedNotes,
-        Title = "Remove the resolved review notes at a devbook address",
-        ReadOnly = false,
-        Idempotent = true,
-        Destructive = true,
-        OpenWorld = false)]
-    [Description(
-        "Removes every resolved review note Backlog keeps at one chapter address on the default branch and "
-        + "answers { removed }, the removed notes' ids; [] when none is resolved. A <path> "
-        + "removes the chapter's resolved notes, a <path>#<slug> only those in that section, as devbook_list_notes "
-        + "filters them. An open note, a draft and a note on a named branch are never removed. Refused for an "
-        + "archived repository.")]
-    public DevbookRemovedNotesPayload RemoveResolvedNotesOn(
-        [Description(RepositoryDescription)]
-        string repository,
-        [Description(AddressDescription)]
-        string address,
-        [Description("Your Claude session id, so this write joins your session's change set. Optional.")]
-        string? sessionId = null)
-    {
-        var scope = Scope(repository, writes: true);
-        var held = NotesAt(scope, address).Select(note => note.Note).ToList();
-
-        return new DevbookRemovedNotesPayload(
-            [.. DevbookResolvedRemarks.Remove(annotations, held).Select(id => id.ToString())]);
-    }
+    internal const int ChapterBlock = 0;
 
     /// <summary>
     /// The notes the default branch keeps at an address, each with the address
@@ -305,7 +67,7 @@ public sealed class DecisionTools(
     /// those in that section for a <c>&lt;path&gt;#&lt;slug&gt;</c>. The one
     /// reading of an address the note tools that take one share.
     /// </summary>
-    private IEnumerable<(DevbookAnnotation Note, string Address)> NotesAt(TasksRepositoryRef scope, string address)
+    internal IEnumerable<(DevbookAnnotation Note, string Address)> NotesAt(IDevbookAnnotationStore annotations, TasksRepositoryRef scope, string address)
     {
         var (path, slug) = Address(address);
         var chapter = Chapter(scope.Alias, path);
@@ -326,9 +88,9 @@ public sealed class DecisionTools(
     /// not the one the caller meant, and is <c>unknown-note</c> there.
     /// </para>
     /// </summary>
-    private DevbookNoteAnswer Reply(TasksRepositoryRef scope, string path, string replyTo, string said)
+    internal DevbookNoteAnswer Reply(IDevbookAnnotationStore annotations, TimeProvider? clock, TasksRepositoryRef scope, string path, string replyTo, string said)
     {
-        if (Held(scope, replyTo) is not { } note) return DevbookNoteAnswer.Unknown(replyTo);
+        if (Held(annotations, scope, replyTo) is not { } note) return DevbookNoteAnswer.Unknown(replyTo);
 
         var configured = folders.Folders(scope.Alias);
         var reviewFolders = folders.ReviewFolders(scope.Alias);
@@ -350,7 +112,7 @@ public sealed class DecisionTools(
 
     /// <summary>A note as the contract answers it, at the address its block
     /// lies in.</summary>
-    private DevbookNoteAnswer Answer(TasksRepositoryRef scope, DevbookAnnotation note) =>
+    internal DevbookNoteAnswer Answer(TasksRepositoryRef scope, DevbookAnnotation note) =>
         DevbookNoteAnswer.Of(DevbookNotePayload.Of(note, Chapter(scope.Alias, note.ChapterPath).AddressOf(note.BlockIndex)));
 
     /// <summary>
@@ -359,7 +121,7 @@ public sealed class DecisionTools(
     /// into, another repository's, or one left on a named branch — every one of
     /// them the contract's <c>unknown-note</c>.
     /// </summary>
-    private DevbookAnnotation? Held(TasksRepositoryRef scope, string? id) =>
+    internal DevbookAnnotation? Held(IDevbookAnnotationStore annotations, TasksRepositoryRef scope, string? id) =>
         Guid.TryParse(id, out var guid)
         && annotations.Find(guid) is { IsLive: true, IsDraft: false } note
         && DevbookAnnotation.BranchKey(note.Branch) is null
@@ -370,7 +132,7 @@ public sealed class DecisionTools(
     /// <summary>An address's chapter path and section slug — lower case, the
     /// way a heading's anchor is — or the failure of an address that names no
     /// chapter.</summary>
-    private static (string Path, string? Slug) Address(string? address)
+    internal static (string Path, string? Slug) Address(string? address)
     {
         var text = (address ?? string.Empty).Trim();
         var path = ChapterPaths.Normalize(text);
@@ -395,7 +157,7 @@ public sealed class DecisionTools(
     /// (a change's proposal or delta) is found under the repository's root; nothing is
     /// fetched, so a note on a chapter not on disk anchors to the chapter as a whole.
     /// </summary>
-    private NoteChapter Chapter(string alias, string path)
+    internal NoteChapter Chapter(string alias, string path)
     {
         var configured = folders.Folders(alias);
         var key = DevbookChapterKey.Canonical(path, configured, folders.ReviewFolders(alias));
@@ -429,7 +191,7 @@ public sealed class DecisionTools(
     /// first, as <see cref="PersonalScope"/> is), no repository, one this host does not
     /// know, and — for a write — one that is archived (local ADR 0102 §2).
     /// </summary>
-    private TasksRepositoryRef Scope(string repository, bool writes)
+    internal TasksRepositoryRef Scope(string repository, bool writes)
     {
         if (PersonalScope.Is(repository))
         {
@@ -444,7 +206,7 @@ public sealed class DecisionTools(
         if (writes && scope.IsArchived)
         {
             throw McpFailure.From(Error.Validation(
-                DevbookTools.ArchivedCode,
+                ChapterAnswers.ArchivedCode,
                 $"{scope.Id} is archived, so its devbook is read-only and its subjects' states are not set. "
                 + "Unarchive it in Backlog's Settings first."));
         }
@@ -459,7 +221,7 @@ public sealed class DecisionTools(
     /// must classify as that kind (<see cref="DevbookSubjects.Classify"/>), keyed by
     /// <see cref="RecordPath"/>, so one subject is never filed under two names.
     /// </summary>
-    private bool TryName(
+    internal bool TryName(
         TasksRepositoryRef scope,
         DevbookSubjectArgument? argument,
         [NotNullWhen(true)] out DevbookSubject? subject,
@@ -661,7 +423,7 @@ public sealed class DecisionTools(
     /// block index the parse gives it, its level and its anchor — or null when
     /// this machine holds no file to read them from.
     /// </summary>
-    private sealed record NoteChapter(string Path, IReadOnlyList<NoteHeading>? Sections)
+    internal sealed record NoteChapter(string Path, IReadOnlyList<NoteHeading>? Sections)
     {
         /// <summary>
         /// The address a note on one block has: <c>&lt;path&gt;#&lt;slug&gt;</c> of
@@ -746,5 +508,5 @@ public sealed class DecisionTools(
 
     /// <summary>One heading of a chapter: its block index, level and
     /// anchor.</summary>
-    private sealed record NoteHeading(int Index, int Level, string Slug);
+    internal sealed record NoteHeading(int Index, int Level, string Slug);
 }

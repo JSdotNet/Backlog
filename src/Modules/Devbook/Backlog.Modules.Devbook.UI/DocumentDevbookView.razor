@@ -421,6 +421,7 @@
     /// <summary>Where a component's sync direction is kept: Backlog's map, not the
     /// chapter (devbook's branch-true decision).</summary>
     private IDevbookSyncDirectionStore _directions = null!;
+    private Backlog.SharedKernel.Handlers.ICommandHandler<SetSyncDirection.Command, DevbookSyncStatement?> _setSyncDirection = null!;
 
     protected override void OnInitialized()
     {
@@ -431,6 +432,7 @@
         // as the panels fall back for remarks.
         _directions = Services.GetService<IDevbookSyncDirectionStore>() ?? new SessionDevbookSubjectStateStore();
         _directions.Changed += OnDirectionsChanged;
+        _setSyncDirection = DevbookWrites.SyncDirection(Services, _directions);
 
         // Optional both: a host that keeps no sync verdicts, or has no folder source
         // to say which repository the alias is, draws the chapters without badges.
@@ -743,15 +745,15 @@
     /// written, so an open editor is left as it is. The map's own event rebuilds
     /// the scope (<see cref="OnDirectionsChanged"/>), as it does for any other
     /// writer.</summary>
-    private Task WriteSyncAsync(string itemPath, string? direction)
+    private async Task WriteSyncAsync(string itemPath, string? direction)
     {
         var hadError = _statusError is not null;
         _statusError = null;
-        if (RepositoryArchived) return Task.CompletedTask;
+        if (RepositoryArchived) return;
 
         try
         {
-            _directions.Set(RepositoryAlias, DevbookSync.Address(Folder.Folder, itemPath), direction, DevbookLocalAuthor.Name);
+            await _setSyncDirection.Handle(new SetSyncDirection.Command(RepositoryAlias, DevbookSync.Address(Folder.Folder, itemPath), direction, DevbookLocalAuthor.Name));
         }
         catch (ArgumentException ex)
         {
@@ -763,8 +765,6 @@
         // record and not this pane — so an alert raised or cleared would never be
         // drawn.
         if (hadError) StateHasChanged();
-
-        return Task.CompletedTask;
     }
 
     /// <summary>Reads the open file's sync state again, from the map as it is now,

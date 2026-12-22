@@ -109,7 +109,7 @@ public sealed class ChapterDemoTests : IDisposable
     private Task<ChapterPayload> Read(string chapterPath) =>
         Tools().ReadChapterAsync("JSdotNet/Backlog", chapterPath, review: false, TestContext.Current.CancellationToken);
 
-    private DevbookTools Tools() =>
+    private DevbookToolsUnderTest Tools() =>
         new(
             new FakeDevbookFolderSource(_root.Path, new DevbookFolderSetting(".domain", "Domain", ".domain")),
             new FakeDevbookAnnotationStore(),

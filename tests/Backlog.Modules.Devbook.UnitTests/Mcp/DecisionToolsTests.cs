@@ -38,13 +38,13 @@ public sealed class DecisionToolsTests
     /// write out by hand.</summary>
     private static readonly DateTimeOffset Now = new(2026, 10, 30, 9, 15, 0, TimeSpan.Zero);
 
-    private static DecisionTools Tools(
+    private static DecisionToolsUnderTest Tools(
         out FakeDevbookSubjectStateStore store,
         TasksRepositoryRef? repository = null,
         IDevbookFolderSource? folders = null) =>
         Tools(out store, out _, repository, folders);
 
-    private static DecisionTools Tools(
+    private static DecisionToolsUnderTest Tools(
         out FakeDevbookSubjectStateStore store,
         out FakeDevbookAnnotationStore notes,
         TasksRepositoryRef? repository = null,
@@ -57,7 +57,7 @@ public sealed class DecisionToolsTests
         // No folder configured and none on disk: the conventional reading, keyed
         // by the path as sent, which is what a host that cannot resolve the folder
         // does.
-        return new DecisionTools(
+        return new DecisionToolsUnderTest(
             store,
             new FakeRepositoryDirectory([repository ?? Backlog]),
             folders ?? new FakeDevbookFolderSource(Path.GetTempPath()),
@@ -133,7 +133,7 @@ public sealed class DecisionToolsTests
         var answer = tools.SetStateOf(Repository, subject, state);
 
         Assert.Equal("bad-state", answer.Refused);
-        Assert.Equal(DecisionTools.DecisionsInTheAppMessage, answer.Message);
+        Assert.Equal(DecisionNotes.DecisionsInTheAppMessage, answer.Message);
         Assert.Contains("Backlog app", answer.Message, StringComparison.Ordinal);
         Assert.Empty(store.Calls);
     }
@@ -313,7 +313,7 @@ public sealed class DecisionToolsTests
 
         var failure = Assert.Throws<McpException>(() => tools.SetStateOf(Repository, Proposal(), "draft"));
 
-        Assert.Contains(DevbookTools.ArchivedCode, failure.Message, StringComparison.Ordinal);
+        Assert.Contains(ChapterAnswers.ArchivedCode, failure.Message, StringComparison.Ordinal);
         Assert.Empty(store.Written);
     }
 
@@ -328,7 +328,7 @@ public sealed class DecisionToolsTests
             Assert.Throws<McpException>(() => tools.SetStateOf("#brain", Proposal(), "draft"))
         };
 
-        Assert.All(failures, failure => Assert.Contains(DecisionTools.BrainCode, failure.Message, StringComparison.Ordinal));
+        Assert.All(failures, failure => Assert.Contains(DecisionNotes.BrainCode, failure.Message, StringComparison.Ordinal));
         Assert.Empty(store.Calls);
     }
 
@@ -362,7 +362,7 @@ public sealed class DecisionToolsTests
 
         var failure = Assert.Throws<McpException>(() => tools.SetStateOf(Repository, Proposal(), "draft"));
 
-        Assert.Contains(DevbookTools.ArchivedCode, failure.Message, StringComparison.Ordinal);
+        Assert.Contains(ChapterAnswers.ArchivedCode, failure.Message, StringComparison.Ordinal);
         Assert.Empty(store.Written);
     }
 
@@ -442,7 +442,7 @@ public sealed class DecisionToolsTests
         var answer = tools.SetStateOf(Repository, Debt(ReviewDebtPath), "planned");
 
         Assert.Equal("bad-state", answer.Refused);
-        Assert.Equal(DecisionTools.DecisionsInTheAppMessage, answer.Message);
+        Assert.Equal(DecisionNotes.DecisionsInTheAppMessage, answer.Message);
         Assert.Empty(store.Written);
     }
 
@@ -535,7 +535,7 @@ public sealed class DecisionToolsTests
 
         var failure = Assert.Throws<McpException>(() => tools.SetStateOf(Repository, Debt(ReviewDebtPath), "resolved"));
 
-        Assert.Contains(DevbookTools.ArchivedCode, failure.Message, StringComparison.Ordinal);
+        Assert.Contains(ChapterAnswers.ArchivedCode, failure.Message, StringComparison.Ordinal);
         Assert.Empty(store.Written);
     }
 
@@ -837,7 +837,7 @@ public sealed class DecisionToolsTests
                 () => tools.ResolveNoteFor(Repository, held.Id.ToString())
             },
             write => Assert.Contains(
-                DevbookTools.ArchivedCode,
+                ChapterAnswers.ArchivedCode,
                 Assert.Throws<McpException>(write).Message,
                 StringComparison.Ordinal));
 
@@ -857,7 +857,7 @@ public sealed class DecisionToolsTests
             Assert.Throws<McpException>(() => tools.ResolveNoteFor("#brain", Guid.NewGuid().ToString()))
         };
 
-        Assert.All(failures, failure => Assert.Contains(DecisionTools.BrainCode, failure.Message, StringComparison.Ordinal));
+        Assert.All(failures, failure => Assert.Contains(DecisionNotes.BrainCode, failure.Message, StringComparison.Ordinal));
         Assert.Empty(notes.All);
     }
 
@@ -939,7 +939,7 @@ public sealed class DecisionToolsTests
         var archived = Tools(out _, out var archivedNotes, Backlog with { IsArchived = true }, seeded: [resolved]);
 
         Assert.Contains(
-            DecisionTools.BrainCode,
+            DecisionNotes.BrainCode,
             Assert.Throws<McpException>(() => tools.RemoveResolvedNotesOn("#brain", "projects/plan.md")).Message,
             StringComparison.Ordinal);
         Assert.Throws<McpException>(() => tools.RemoveResolvedNotesOn("JSdotNet/Unknown", ChangeProposal));
@@ -948,7 +948,7 @@ public sealed class DecisionToolsTests
             Assert.Throws<McpException>(() => tools.RemoveResolvedNotesOn(Repository, "  ")).Message,
             StringComparison.Ordinal);
         Assert.Contains(
-            DevbookTools.ArchivedCode,
+            ChapterAnswers.ArchivedCode,
             Assert.Throws<McpException>(() => archived.RemoveResolvedNotesOn(Repository, ChangeProposal)).Message,
             StringComparison.Ordinal);
 

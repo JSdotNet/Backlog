@@ -1,6 +1,7 @@
 using Backlog.Modules.Devbook.FileSystem.Fingerprints;
 using Backlog.Modules.Devbook.Chapters;
 using Backlog.Modules.Devbook.Contracts;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Desktop.UI.Devbook;
 
@@ -63,45 +64,51 @@ public static class DevbookProposals
 
     /// <summary>The person approves <paramref name="row"/> at
     /// <paramref name="fingerprint"/>, the change's fingerprint now.</summary>
-    public static DevbookSubjectOutcome Approve(
-        IDevbookSubjectStateStore subjects,
-        IDevbookAnnotationStore annotations,
+    public static Task<DevbookSubjectOutcome> ApproveAsync(
+        ICommandHandler<ApproveSubject.Command, DevbookSubjectOutcome> send,
         string? repositoryAlias,
         bool repositoryArchived,
         DevbookProposalRow row,
-        string? fingerprint) =>
-        Decide(row, repositoryArchived, fingerprint, current =>
-            DevbookProposalDecision.Approve(subjects, annotations, repositoryAlias, row.Subject, current, DevbookLocalAuthor.Name));
+        string? fingerprint)
+    {
+        ArgumentNullException.ThrowIfNull(send);
+
+        return Decide(row, repositoryArchived, fingerprint, current =>
+            send.Handle(new ApproveSubject.Command(repositoryAlias, row.Subject, current, DevbookLocalAuthor.Name)));
+    }
 
     /// <summary>The person accepts <paramref name="row"/> at
     /// <paramref name="fingerprint"/>, the change's fingerprint now.</summary>
-    public static DevbookSubjectOutcome Accept(
-        IDevbookSubjectStateStore subjects,
-        IDevbookAnnotationStore annotations,
+    public static Task<DevbookSubjectOutcome> AcceptAsync(
+        ICommandHandler<AcceptSubject.Command, DevbookSubjectOutcome> send,
         string? repositoryAlias,
         bool repositoryArchived,
         DevbookProposalRow row,
-        string? fingerprint) =>
-        Decide(row, repositoryArchived, fingerprint, current =>
-            DevbookProposalDecision.Accept(subjects, annotations, repositoryAlias, row.Subject, current, DevbookLocalAuthor.Name));
+        string? fingerprint)
+    {
+        ArgumentNullException.ThrowIfNull(send);
 
-    private static DevbookSubjectOutcome Decide(
+        return Decide(row, repositoryArchived, fingerprint, current =>
+            send.Handle(new AcceptSubject.Command(repositoryAlias, row.Subject, current, DevbookLocalAuthor.Name)));
+    }
+
+    private static Task<DevbookSubjectOutcome> Decide(
         DevbookProposalRow row,
         bool repositoryArchived,
         string? fingerprint,
-        Func<string, DevbookSubjectOutcome> decide)
+        Func<string, Task<DevbookSubjectOutcome>> decide)
     {
         ArgumentNullException.ThrowIfNull(row);
 
         if (repositoryArchived)
         {
-            return DevbookSubjectOutcome.Archived(DevbookWriteGuard.ArchivedMessage("Proposals"));
+            return Task.FromResult(DevbookSubjectOutcome.Archived(DevbookWriteGuard.ArchivedMessage("Proposals")));
         }
 
         return fingerprint is not null
             ? decide(fingerprint)
-            : DevbookSubjectOutcome.Refuse(
+            : Task.FromResult(DevbookSubjectOutcome.Refuse(
                 DevbookSubjectRefusal.BadState,
-                $"'{row.Name}' could not be read, so there is no fingerprint to decide it at.");
+                $"'{row.Name}' could not be read, so there is no fingerprint to decide it at."));
     }
 }

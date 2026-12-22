@@ -1,3 +1,4 @@
+using Backlog.Modules.Devbook;
 using Backlog.Desktop.UI.Devbook;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Devbook.Contracts;
@@ -51,7 +52,7 @@ public sealed class DevbookReadOnlyBranchTests : IDisposable
     /// write went into the file.
     /// </summary>
     [Fact]
-    public void A_debt_records_state_is_set_on_a_branch_and_no_file_changes()
+    public async Task A_debt_records_state_is_set_on_a_branch_and_no_file_changes()
     {
         var root = WithDebtRecord();
         var record = Path.Combine(root, ".arc42", "tdr", "0001-sync-lag.md");
@@ -59,7 +60,7 @@ public sealed class DevbookReadOnlyBranchTests : IDisposable
         var subjects = new SessionDevbookSubjectStateStore();
         var debt = DevbookSubject.Debt(".arc42/tdr/0001-sync-lag.md");
 
-        var outcome = new Arc42DevbookStore(BranchSource(root)).SetSubjectState(subjects, "backlog", debt, "planned");
+        var outcome = await new Arc42DevbookStore(BranchSource(root)).SetSubjectStateAsync(new SetSubjectStateHandler(subjects), "backlog", debt, "planned");
 
         Assert.False(outcome.IsRefused);
         var stored = subjects.Get("backlog", debt);
@@ -77,13 +78,13 @@ public sealed class DevbookReadOnlyBranchTests : IDisposable
     [Theory]
     [InlineData(DevbookSourceKind.LocalFolder)]
     [InlineData(DevbookSourceKind.Branch)]
-    public void A_subject_state_on_an_archived_repository_is_refused_and_nothing_is_kept(DevbookSourceKind source)
+    public async Task A_subject_state_on_an_archived_repository_is_refused_and_nothing_is_kept(DevbookSourceKind source)
     {
         var root = WithDebtRecord();
         var subjects = new SessionDevbookSubjectStateStore();
         var store = new Arc42DevbookStore(new StubFolderSource(root, source) { Archived = true });
 
-        var outcome = store.SetSubjectState(subjects, "backlog", DevbookSubject.Debt(".arc42/tdr/0001-sync-lag.md"), "planned");
+        var outcome = await store.SetSubjectStateAsync(new SetSubjectStateHandler(subjects), "backlog", DevbookSubject.Debt(".arc42/tdr/0001-sync-lag.md"), "planned");
 
         Assert.True(outcome.IsRefused);
         Assert.True(outcome.RepositoryArchived);

@@ -51,7 +51,7 @@ public sealed class ChangeNotesTests : IDisposable
         Assert.Equal(42, saved.Line);
         Assert.Equal("new", saved.Side);
 
-        var listed = new DevbookTools(folders, store, repositories).ListAnnotationsOn("JSdotNet/Backlog", saved.ChapterPath);
+        var listed = new DevbookToolsUnderTest(folders, store, repositories).ListAnnotationsOn("JSdotNet/Backlog", saved.ChapterPath);
         var note = Assert.Single(listed.Annotations);
         Assert.Equal(saved.Note.Id, note.Id);
         Assert.Equal(42, note.BlockIndex);

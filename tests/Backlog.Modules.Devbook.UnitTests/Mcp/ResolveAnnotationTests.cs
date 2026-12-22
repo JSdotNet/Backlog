@@ -22,11 +22,11 @@ public sealed class ResolveAnnotationTests
 
     private static readonly TasksRepositoryRef Backlog = new("backlog", "JSdotNet", "Backlog");
 
-    private static DevbookTools Tools(out FakeDevbookAnnotationStore store, params DevbookAnnotation[] notes)
+    private static DevbookToolsUnderTest Tools(out FakeDevbookAnnotationStore store, params DevbookAnnotation[] notes)
     {
         store = new FakeDevbookAnnotationStore(notes);
 
-        return new DevbookTools(
+        return new DevbookToolsUnderTest(
             new FakeDevbookFolderSource(Path.GetTempPath(), new DevbookFolderSetting(".arc42", "Architecture", ".arc42")),
             store,
             new FakeRepositoryDirectory([Backlog]));
@@ -130,7 +130,7 @@ public sealed class ResolveAnnotationTests
         // contract requires, and resolving one would lose the remark.
         var note = Notes.Note(Backlog.Alias, ChapterPath, blockIndex: 2, body: "Does this still hold?");
         var store = new FakeDevbookAnnotationStore([note]);
-        var tools = new DevbookTools(
+        var tools = new DevbookToolsUnderTest(
             new FakeDevbookFolderSource(Path.GetTempPath(), new DevbookFolderSetting(".arc42", "Architecture", ".arc42")),
             store,
             new FakeRepositoryDirectory([Backlog with { IsArchived = true }]));

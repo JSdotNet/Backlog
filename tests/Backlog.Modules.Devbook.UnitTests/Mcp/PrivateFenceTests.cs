@@ -144,7 +144,7 @@ public sealed class PrivateFenceTests : IDisposable
             chapter,
             TestContext.Current.CancellationToken);
 
-        var tools = new DevbookTools(
+        var tools = new DevbookToolsUnderTest(
             new FakeDevbookFolderSource(_root.Path, new DevbookFolderSetting(".arc42", "Architecture", ".arc42")),
             new FakeDevbookAnnotationStore(),
             new FakeRepositoryDirectory([Backlog]));

@@ -36,18 +36,22 @@ public static class DevbookAnnotationComments
     /// <summary>
     /// A reply the read view raised, folded under its remark as the person's — by
     /// <see cref="LocalAuthor"/>, at <paramref name="time"/>'s now (the system clock when
-    /// null) — through <see cref="DevbookRemarkReplies.Append"/>. Answers the remark as
-    /// stored, or null when nothing was written: an id this mapping did not make, or one
+    /// null) — sent as <see cref="ReplyToRemark"/>, which folds it through
+    /// <see cref="DevbookRemarkReplies.Append"/>. Answers the remark as stored, or null when
+    /// nothing was written: an id this mapping did not make, or one
     /// <see cref="DevbookRemarkReplies.Append"/> refuses.
     /// </summary>
     /// <remarks>Rule: a panel write is the person's, an MCP write the agent's (local ADR 0093 §18).</remarks>
-    public static DevbookAnnotation? PostReply(IDevbookAnnotationStore store, MarkdownCommentReplied reply, TimeProvider? time = null)
+    public static async Task<DevbookAnnotation?> PostReplyAsync(
+        Backlog.SharedKernel.Handlers.ICommandHandler<ReplyToRemark.Command, DevbookAnnotation?> send,
+        MarkdownCommentReplied reply,
+        TimeProvider? time = null)
     {
-        ArgumentNullException.ThrowIfNull(store);
+        ArgumentNullException.ThrowIfNull(send);
         ArgumentNullException.ThrowIfNull(reply);
 
         return AnnotationId(reply.CommentId) is { } id
-            ? DevbookRemarkReplies.Append(store, id, LocalAuthor, (time ?? TimeProvider.System).GetUtcNow(), reply.Body)
+            ? await send.Handle(new ReplyToRemark.Command(id, LocalAuthor, (time ?? TimeProvider.System).GetUtcNow(), reply.Body)).ConfigureAwait(false)
             : null;
     }
 

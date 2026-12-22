@@ -19,7 +19,7 @@ public sealed class SyncDirectionToolsTests
 
     private static readonly TasksRepositoryRef Backlog = new("backlog", "JSdotNet", "Backlog");
 
-    private static SyncDirectionTools Tools(out FakeDevbookSyncDirectionStore store)
+    private static SyncDirectionToolsUnderTest Tools(out FakeDevbookSyncDirectionStore store)
     {
         store = new FakeDevbookSyncDirectionStore();
 
@@ -27,7 +27,7 @@ public sealed class SyncDirectionToolsTests
         store.Set("backlog", "domain/inbox/context.md", "pull", "markdown");
         store.Set("backlog", "domain/sessions/context.md", "push", "markdown");
 
-        return new SyncDirectionTools(store, new FakeRepositoryDirectory([Backlog]));
+        return new SyncDirectionToolsUnderTest(store, new FakeRepositoryDirectory([Backlog]));
     }
 
     [Fact]
@@ -134,7 +134,7 @@ public sealed class SyncDirectionToolsTests
 
         var refused = Assert.Throws<McpException>(() => tools.ListSyncDirectionsOf(PersonalScope.Value, [".devbook/domain/inbox/domain.md#inbox-item"]));
 
-        Assert.Contains(SyncDirectionTools.BrainCode, refused.Message, StringComparison.Ordinal);
+        Assert.Contains(SyncDirectionAnswers.BrainCode, refused.Message, StringComparison.Ordinal);
         Assert.Empty(store.AskedAliases);
     }
 

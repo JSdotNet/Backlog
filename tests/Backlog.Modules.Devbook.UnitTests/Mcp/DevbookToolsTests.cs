@@ -121,7 +121,7 @@ public sealed class DevbookToolsTests : IDisposable
     public async Task Knowledge_chapters_leave_out_the_instructions_folder()
     {
         File.WriteAllText(Path.Combine(_root.Path, "CLAUDE.md"), "# Claude\n");
-        var tools = new DevbookTools(
+        var tools = new DevbookToolsUnderTest(
             new FakeDevbookFolderSource(_root.Path, Arc42, new DevbookFolderSetting("instructions", "Instructions", string.Empty)),
             new FakeDevbookAnnotationStore(),
             new FakeRepositoryDirectory([Backlog]));
@@ -153,7 +153,7 @@ public sealed class DevbookToolsTests : IDisposable
         {
             ReviewFolderPaths = ["defaults", "docs/guides"]
         };
-        var tools = new DevbookTools(folders, new FakeDevbookAnnotationStore(), new FakeRepositoryDirectory([new TasksRepositoryRef("backlog", "JSdotNet", "Backlog")]));
+        var tools = new DevbookToolsUnderTest(folders, new FakeDevbookAnnotationStore(), new FakeRepositoryDirectory([new TasksRepositoryRef("backlog", "JSdotNet", "Backlog")]));
 
         var answer = tools.ListContextsFor("JSdotNet/Backlog");
 
@@ -345,7 +345,7 @@ public sealed class DevbookToolsTests : IDisposable
         var relocated = Arc42 with { Path = "docs/arch" };
         var folders = new FakeDevbookFolderSource(_root.Path, relocated, Domain);
         var store = new FakeDevbookAnnotationStore(note) { Folders = folders.Folders(Backlog.Alias) };
-        var tools = new DevbookTools(folders, store, new FakeRepositoryDirectory([Backlog]));
+        var tools = new DevbookToolsUnderTest(folders, store, new FakeRepositoryDirectory([Backlog]));
 
         var answer = tools.ListAnnotationsOn("JSdotNet/Backlog", askedWith);
 
@@ -388,7 +388,7 @@ public sealed class DevbookToolsTests : IDisposable
     {
         var note = Notes.Note(Backlog.Alias, ChapterPath, blockIndex: 1, body: "Still true?");
         var store = new FakeDevbookAnnotationStore(note);
-        var tools = new DevbookTools(
+        var tools = new DevbookToolsUnderTest(
             new FakeDevbookFolderSource(_root.Path, Arc42, Domain),
             store,
             new FakeRepositoryDirectory([Backlog with { IsArchived = true }]));
@@ -407,7 +407,7 @@ public sealed class DevbookToolsTests : IDisposable
     {
         var question = Notes.Note(Backlog.Alias, ChapterPath, blockIndex: 1, body: "Who owns this?") with { Kind = DevbookAnnotationKind.Question };
         var onBranch = Notes.Note(Backlog.Alias, ChapterPath, blockIndex: 1, body: "Branch only.") with { Branch = "feature/x" };
-        var tools = new DevbookTools(
+        var tools = new DevbookToolsUnderTest(
             new FakeDevbookFolderSource(_root.Path, Arc42, Domain),
             new FakeDevbookAnnotationStore(question, onBranch),
             new FakeRepositoryDirectory([Backlog]));
@@ -429,7 +429,7 @@ public sealed class DevbookToolsTests : IDisposable
         var onDefault = Notes.Note(Backlog.Alias, ChapterPath, blockIndex: 1, body: "Default only.");
         var onBranch = Notes.Note(Backlog.Alias, ChapterPath, blockIndex: 1, body: "Left on the branch.") with { Branch = "feature/x" };
         var folders = new FakeDevbookFolderSource(_root.Path, Arc42, Domain) { Branch = "feature/x" };
-        var tools = new DevbookTools(
+        var tools = new DevbookToolsUnderTest(
             folders,
             new FakeDevbookAnnotationStore(onDefault, onBranch),
             new FakeRepositoryDirectory([Backlog]));
@@ -524,7 +524,7 @@ public sealed class DevbookToolsTests : IDisposable
     {
         var directory = new FakeRepositoryDirectory([Backlog]);
         var folders = new FakeDevbookFolderSource(_root.Path, Arc42, Domain);
-        var tools = new DevbookTools(folders, new FakeDevbookAnnotationStore(), directory);
+        var tools = new DevbookToolsUnderTest(folders, new FakeDevbookAnnotationStore(), directory);
 
         await Assert.ThrowsAsync<McpException>(() => tools.ReadChapterAsync(
             "JSdotNet/Nowhere", ChapterPath, review: false, TestContext.Current.CancellationToken));
@@ -537,7 +537,7 @@ public sealed class DevbookToolsTests : IDisposable
 
     private static DevbookFolderSetting Domain => new(".domain", "Domain", ".domain");
 
-    private DevbookTools Tools(
+    private DevbookToolsUnderTest Tools(
         out FakeDevbookFolderSource folders,
         out FakeDevbookAnnotationStore store,
         params DevbookAnnotation[] annotations)
@@ -550,6 +550,6 @@ public sealed class DevbookToolsTests : IDisposable
 
         store = new FakeDevbookAnnotationStore(annotations);
 
-        return new DevbookTools(folders, store, new FakeRepositoryDirectory([Backlog]));
+        return new DevbookToolsUnderTest(folders, store, new FakeRepositoryDirectory([Backlog]));
     }
 }

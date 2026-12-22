@@ -12,7 +12,7 @@ namespace Backlog.Modules.Work.UnitTests;
 
 /// <summary>
 /// The shape of a use case (local ADR 0085 §6), in each of Work's three areas — Tasks, Plans and
-/// Goals — and in the Inbox, Sync, Repositories, Capture, Calendar, Events, Notifications, Sessions and Brain, each one area in its module's own namespace: one <c>public static class</c>
+/// Goals — and in the Inbox, Sync, Repositories, Capture, Calendar, Events, Notifications, Sessions, Brain and Devbook, each one area in its module's own namespace: one <c>public static class</c>
 /// in its area holding its request, its answer, at most
 /// one handler and, when an agent reaches it, the MCP <c>Tool</c> that only maps its arguments to
 /// the request — so a tool calls exactly one handler — and an aggregate behaviour that takes its
@@ -63,6 +63,10 @@ public sealed class UseCaseFileTests
     private static Assembly BrainModule => typeof(Backlog.Modules.Brain.WriteNoteHandler).Assembly;
 
     private static Assembly BrainContracts => typeof(Backlog.Modules.Brain.Contracts.WriteNote).Assembly;
+
+    private static Assembly DevbookModule => typeof(Backlog.Modules.Devbook.ReadChapter).Assembly;
+
+    private static Assembly DevbookContracts => typeof(Backlog.Modules.Devbook.Contracts.AddRemark).Assembly;
 
     /// <summary>One area of a module that follows the shape — Work's Tasks, Plans and Goals, and the
     /// Inbox and Sync, each one area in its module's own namespace — and the least of each kind the rules must find
@@ -115,6 +119,10 @@ public sealed class UseCaseFileTests
         // published in its Contracts; capture_note and list_brain_reviews are the module's own tools.
         ["Brain"] = new("Brain", BrainModule, BrainContracts, "Backlog.Modules.Brain", "Backlog.Modules.Brain.Contracts",
             Tools: 2, CommandHandlers: 17, QueryHandlers: 1),
+        // Devbook: one area. The remark, subject-state and sync-direction writes its panes and the
+        // Brain's pane send are published in its Contracts; its twelve MCP tools are the module's own.
+        ["Devbook"] = new("Devbook", DevbookModule, DevbookContracts, "Backlog.Modules.Devbook", "Backlog.Modules.Devbook.Contracts",
+            Tools: 12, CommandHandlers: 12, QueryHandlers: 7),
     };
 
     /// <summary>
@@ -507,6 +515,7 @@ public sealed class UseCaseFileTests
         "Notifications" => NotificationsSharedAnswers,
         "Sessions" => SessionsSharedAnswers,
         "Brain" => BrainSharedAnswers,
+        "Devbook" => DevbookSharedAnswers,
         _ => NoSharedAnswers,
     };
 
@@ -583,6 +592,46 @@ public sealed class UseCaseFileTests
     /// finished plans' project notes rather than an <c>I…Reads</c> port (local ADR 0085 §13). The Brain
     /// keeps no aggregate: its notes are files, and the review dates are a read of Devbook's index.
     /// </summary>
+    /// <summary>As <see cref="TasksSharedAnswers"/>, for the Devbook: a pane write answers the record its
+    /// store answers, which the panes and the replication already read, and a tool the payload
+    /// tools/list publishes.</summary>
+    private const string DevbookAnswersTheStoresRecord =
+        "The record the Devbook's store answers - the remark as stored, the subject's outcome, the statement in the direction map, the removed ids - which the panes and the replication read, so each screen reads one shape whichever write it sent.";
+
+    private static readonly IReadOnlyDictionary<Type, string> DevbookSharedAnswers = new Dictionary<Type, string>
+    {
+        [typeof(Backlog.Modules.Devbook.AddRemarkHandler)] = DevbookAnswersTheStoresRecord,
+        [typeof(Backlog.Modules.Devbook.ReplyToRemarkHandler)] = DevbookAnswersTheStoresRecord,
+        [typeof(Backlog.Modules.Devbook.RemoveResolvedRemarksHandler)] = DevbookAnswersTheStoresRecord,
+        [typeof(Backlog.Modules.Devbook.SetSubjectStateHandler)] = DevbookAnswersTheStoresRecord,
+        [typeof(Backlog.Modules.Devbook.ApproveSubjectHandler)] = DevbookAnswersTheStoresRecord,
+        [typeof(Backlog.Modules.Devbook.AcceptSubjectHandler)] = DevbookAnswersTheStoresRecord,
+        [typeof(Backlog.Modules.Devbook.SetSyncDirectionHandler)] = DevbookAnswersTheStoresRecord,
+        [typeof(Backlog.Modules.Devbook.ResolveAnnotation.Handler)] = NotificationToolPayload,
+        [typeof(Backlog.Modules.Devbook.SetDecisionState.Handler)] = NotificationToolPayload,
+        [typeof(Backlog.Modules.Devbook.PostNote.Handler)] = NotificationToolPayload,
+        [typeof(Backlog.Modules.Devbook.ResolveNote.Handler)] = NotificationToolPayload,
+        [typeof(Backlog.Modules.Devbook.RemoveResolvedNotes.Handler)] = NotificationToolPayload,
+    };
+
+    private const string DevbookReadsItsFilesAndStores =
+        "Reads the devbook folders, the chapter files and the Devbook's own JSON stores the panes read - remarks, subject states, the direction map - and projects them into the tool's payload; the Devbook builds no aggregate to load and keeps no I...Reads port.";
+
+    /// <summary>
+    /// The Devbook's query handlers, the seven read tools, which read the folder source, the chapter
+    /// files and the Devbook's own stores rather than an <c>I…Reads</c> port (local ADR 0085 §13).
+    /// </summary>
+    private static readonly IReadOnlyDictionary<Type, string> DevbookQueriesWithoutAReadPort = new Dictionary<Type, string>
+    {
+        [typeof(Backlog.Modules.Devbook.ListContexts.Handler)] = DevbookReadsItsFilesAndStores,
+        [typeof(Backlog.Modules.Devbook.ListChapters.Handler)] = DevbookReadsItsFilesAndStores,
+        [typeof(Backlog.Modules.Devbook.ReadChapter.Handler)] = DevbookReadsItsFilesAndStores,
+        [typeof(Backlog.Modules.Devbook.ListAnnotations.Handler)] = DevbookReadsItsFilesAndStores,
+        [typeof(Backlog.Modules.Devbook.GetDecisionState.Handler)] = DevbookReadsItsFilesAndStores,
+        [typeof(Backlog.Modules.Devbook.ListNotes.Handler)] = DevbookReadsItsFilesAndStores,
+        [typeof(Backlog.Modules.Devbook.ListSyncDirections.Handler)] = DevbookReadsItsFilesAndStores,
+    };
+
     private static readonly IReadOnlyDictionary<Type, string> BrainQueriesWithoutAReadPort = new Dictionary<Type, string>
     {
         [typeof(Backlog.Modules.Brain.ListBrainReviews.Handler)] =
@@ -682,7 +731,7 @@ public sealed class UseCaseFileTests
                 offenders.Add($"{handler.FullName} reads through another use case's handler, {parameter.GenericTypeArguments[0].FullName}");
 
             if (!SyncQueriesWithoutAReadPort.ContainsKey(handler) && !SessionsQueriesWithoutAReadPort.ContainsKey(handler)
-                && !BrainQueriesWithoutAReadPort.ContainsKey(handler)
+                && !BrainQueriesWithoutAReadPort.ContainsKey(handler) && !DevbookQueriesWithoutAReadPort.ContainsKey(handler)
                 && !parameters.Any(parameter => IsReadPortOf(area, parameter)))
                 offenders.Add($"{handler.FullName} does not read through a read port of {name} (an I…Reads in {area.Namespace})");
         }

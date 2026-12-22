@@ -7,7 +7,7 @@ using Backlog.Modules.Devbook.Contracts;
 
 namespace Backlog.Modules.Devbook.Mcp;
 
-// The arguments and answers of DecisionTools, in a file of their own rather than
+// The arguments and answers of the devbook.decision@1 use cases, in a file of their own rather than
 // in Payloads.cs: they are devbook.decision@1's shapes, owned by that contract,
 // and keeping them apart keeps a change to the contract out of the file every
 // other group's payloads share.
@@ -16,7 +16,7 @@ namespace Backlog.Modules.Devbook.Mcp;
 /// A subject as <c>devbook.decision@1</c> names one on the wire:
 /// <c>{ kind, name }</c> for a proposal, <c>{ kind, path }</c> for a debt record,
 /// <c>{ kind, path, pullRequest }</c> for a decision record. Every key but the kind
-/// is optional, as the contract writes it; <see cref="DecisionTools"/> checks which a
+/// is optional, as the contract writes it; <see cref="DecisionNotes"/> checks which a
 /// kind takes and answers <c>bad-state</c> rather than failing in the SDK's binding.
 /// </summary>
 public sealed record DevbookSubjectArgument(
@@ -89,14 +89,14 @@ public sealed record DevbookStatePayload
     /// What an operation came to, as the caller reads it: the state it left, as
     /// <c>devbook_get_state</c> answers it, or the contract's refusal. An archived
     /// repository is no refusal of the contract's: it is thrown as
-    /// <c>repository.archived</c>, as <see cref="DecisionTools"/> and every devbook tool do.
+    /// <c>repository.archived</c>, as every devbook tool does.
     /// </summary>
     internal static DevbookStatePayload Of(DevbookSubject subject, DevbookSubjectOutcome outcome)
     {
         if (outcome.RepositoryArchived)
         {
             throw McpFailure.From(Error.Validation(
-                DevbookTools.ArchivedCode,
+                ChapterAnswers.ArchivedCode,
                 outcome.Message ?? "The repository is archived, so its devbook is read-only."));
         }
 
@@ -171,7 +171,7 @@ internal sealed class DevbookStatePayloadConverter : JsonConverter<DevbookStateP
 /// <c>{ by, at, body }</c>.
 /// <para>
 /// Backlog's remark has no thread, so a reply is kept folded into its note's
-/// body (<see cref="DevbookNoteReplies"/>) — by <see cref="DecisionTools.PostNoteOn"/>
+/// body (<see cref="DevbookNoteReplies"/>) — by <see cref="PostNote"/>
 /// and by the one-time import alike — and read back out into these when the note
 /// is answered.
 /// </para>

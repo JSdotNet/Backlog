@@ -1,3 +1,4 @@
+using Backlog.Modules.Devbook.Extensions;
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel.Devbook;
@@ -15,23 +16,37 @@ public sealed class DevbookToolsCreationTests
     /// <summary>
     /// A host that composes no Brain still builds the devbook tools, the way the
     /// SDK builds them — <c>ActivatorUtilities.CreateInstance</c> over the
-    /// request's services — and answers the Brain unavailable rather than failing
+    /// request's services, each tool over its handler as <c>AddDevbookUseCases</c>
+    /// registers it — and answers the Brain unavailable rather than failing
     /// every devbook tool on its first call.
     /// </summary>
     [Fact]
-    public void A_host_without_the_brain_ports_still_builds_the_devbook_tools()
+    public async Task A_host_without_the_brain_ports_still_builds_the_devbook_tools()
     {
-        var services = new ServiceCollection()
-            .AddSingleton<IDevbookFolderSource>(
-                new FakeDevbookFolderSource(Path.GetTempPath(), new DevbookFolderSetting(".arc42", "Architecture", ".arc42")))
-            .AddSingleton<IDevbookAnnotationStore>(new FakeDevbookAnnotationStore())
-            .AddSingleton<IRepositoryDirectory>(new FakeRepositoryDirectory())
-            .BuildServiceProvider();
+        using var provider = HostWithoutTheBrain();
+        using var scope = provider.CreateScope();
 
-        var tools = ActivatorUtilities.CreateInstance<DevbookTools>(services);
+        foreach (var group in DevbookMcpTools.Tools.Groups)
+        {
+            Assert.NotNull(ActivatorUtilities.CreateInstance(scope.ServiceProvider, group.ToolType));
+        }
 
-        var context = Assert.Single(tools.ListContextsFor("#brain").Contexts);
+        var tools = ActivatorUtilities.CreateInstance<ListContexts.Tool>(scope.ServiceProvider);
+
+        var context = Assert.Single((await tools.ListContextsFor("#brain", TestContext.Current.CancellationToken)).Contexts);
         Assert.Equal(BrainConventions.FolderKey, context.Key);
         Assert.False(context.Available);
     }
+
+    private static ServiceProvider HostWithoutTheBrain() =>
+        new ServiceCollection()
+            .AddLogging()
+            .AddSingleton<IDevbookFolderSource>(
+                new FakeDevbookFolderSource(Path.GetTempPath(), new DevbookFolderSetting(".arc42", "Architecture", ".arc42")))
+            .AddSingleton<IDevbookAnnotationStore>(new FakeDevbookAnnotationStore())
+            .AddSingleton<IDevbookSubjectStateStore>(new FakeDevbookSubjectStateStore(TimeProvider.System))
+            .AddSingleton<IDevbookSyncDirectionStore>(new FakeDevbookSyncDirectionStore())
+            .AddSingleton<IRepositoryDirectory>(new FakeRepositoryDirectory())
+            .AddDevbookUseCases()
+            .BuildServiceProvider();
 }

@@ -16,12 +16,12 @@ internal static class DevbookRemarkControls
     public static DevbookRemarkCallbacks For(
         object receiver,
         bool repositoryArchived,
-        Action<MarkdownCommentStart> add,
-        Action<string> resolve,
-        Action<MarkdownComment> edit,
-        Action<MarkdownCommentReplied> reply,
-        Action<string> delete,
-        Action removeResolved) =>
+        Func<MarkdownCommentStart, Task> add,
+        Func<string, Task> resolve,
+        Func<MarkdownComment, Task> edit,
+        Func<MarkdownCommentReplied, Task> reply,
+        Func<string, Task> delete,
+        Func<Task> removeResolved) =>
         repositoryArchived
             ? default
             : new DevbookRemarkCallbacks(

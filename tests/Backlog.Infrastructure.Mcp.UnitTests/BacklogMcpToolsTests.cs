@@ -1,3 +1,4 @@
+using Backlog.Modules.Devbook;
 using Backlog.Modules.Events;
 using System.ComponentModel;
 using System.Reflection;
@@ -193,9 +194,9 @@ public class BacklogMcpToolsTests
         Assert.All(BacklogMcpTools.Work, group => Assert.Null(group.FeatureKey));
         Assert.All(BacklogMcpTools.Tracker, group => Assert.Null(group.FeatureKey));
         Assert.All(BacklogMcpTools.Roadmap, group => Assert.Null(group.FeatureKey));
-        Assert.Null(BacklogMcpTools.Devbook.FeatureKey);
-        Assert.Null(DecisionTools.Group.FeatureKey);
-        Assert.Null(SyncDirectionTools.Group.FeatureKey);
+        Assert.All(BacklogMcpTools.Devbook, group => Assert.Null(group.FeatureKey));
+        Assert.All(DevbookMcpTools.Decisions, group => Assert.Null(group.FeatureKey));
+        Assert.All(DevbookMcpTools.SyncDirections, group => Assert.Null(group.FeatureKey));
         Assert.Equal(SessionFeatures.Sessions, BacklogMcpTools.Sessions.FeatureKey);
         Assert.All(BacklogMcpTools.Surface, group => Assert.Equal(SessionFeatures.Sessions, group.FeatureKey));
         Assert.All(BacklogMcpTools.Digest, group => Assert.Equal(SessionFeatures.Sessions, group.FeatureKey));
@@ -253,9 +254,9 @@ public class BacklogMcpToolsTests
                 .. BacklogMcpTools.Tracker,
                 .. BacklogMcpTools.Roadmap,
                 .. NotificationsMcpTools.Changes,
-                BacklogMcpTools.Devbook,
-                DecisionTools.Group,
-                SyncDirectionTools.Group,
+                .. BacklogMcpTools.Devbook,
+                .. DevbookMcpTools.Decisions,
+                .. DevbookMcpTools.SyncDirections,
                 .. BacklogMcpTools.Brain,
                 .. BacklogMcpTools.Impediments,
                 .. BacklogMcpTools.Goals,
@@ -375,15 +376,15 @@ public class BacklogMcpToolsTests
     {
         string[] writers =
         [
-            DevbookTools.ResolveAnnotation,
+            ResolveAnnotation.Tool.Name,
             CaptureNote.Tool.Name,
             ArchiveInboxItem.Tool.Name,
             CaptureToInbox.Tool.Name,
             AddKnowledgeEventForAgent.Tool.Name,
-            DecisionTools.SetState,
-            DecisionTools.PostNote,
-            DecisionTools.ResolveNote,
-            DecisionTools.RemoveResolvedNotes,
+            SetDecisionState.Tool.Name,
+            PostNote.Tool.Name,
+            ResolveNote.Tool.Name,
+            RemoveResolvedNotes.Tool.Name,
             TransitionItem.Tool.Name,
             SetItemBlocked.Tool.Name,
             CommentOnItem.Tool.Name,
@@ -436,7 +437,7 @@ public class BacklogMcpToolsTests
             DeleteGoalForAgent.Tool.Name,
             GrantTools.RevokeAgent,
             ClearTools.ClearNotifications,
-            DecisionTools.RemoveResolvedNotes
+            RemoveResolvedNotes.Tool.Name
         ];
 
         // The writes a client may safely repeat, and which ones is not guessable
@@ -452,11 +453,11 @@ public class BacklogMcpToolsTests
         // reads, so it is safe to repeat.
         string[] repeatable =
         [
-            DevbookTools.ResolveAnnotation,
-            DecisionTools.SetState,
-            DecisionTools.ResolveNote,
+            ResolveAnnotation.Tool.Name,
+            SetDecisionState.Tool.Name,
+            ResolveNote.Tool.Name,
             // A second removal finds nothing resolved left and answers no ids.
-            DecisionTools.RemoveResolvedNotes,
+            RemoveResolvedNotes.Tool.Name,
             TransitionItem.Tool.Name,
             SetItemBlocked.Tool.Name,
             LinkSession.Tool.Name,
@@ -550,9 +551,9 @@ public class BacklogMcpToolsTests
     {
         string[] openWorld =
         [
-            DevbookTools.ListContexts,
-            DevbookTools.ListChapters,
-            DevbookTools.ReadChapter,
+            ListContexts.Tool.Name,
+            ListChapters.Tool.Name,
+            ReadChapter.Tool.Name,
             SetItemDevbookReferences.Tool.Name,
             ListItemDevbookReferences.Tool.Name,
             ListGoalsForAgent.Tool.Name,
@@ -611,7 +612,7 @@ public class BacklogMcpToolsTests
             BacklogMcpTools.WorkToolNames
                 .Concat(BacklogMcpTools.TrackerToolNames)
                 .Concat(BacklogMcpTools.Roadmap.SelectMany(group => group.ToolNames))
-                .Concat(BacklogMcpTools.Devbook.ToolNames)
+                .Concat(BacklogMcpTools.Devbook.SelectMany(group => group.ToolNames))
                 .Concat(BacklogMcpTools.Inbox.SelectMany(group => group.ToolNames)),
             name => Assert.True(BacklogMcpTools.IsExposed(name, features)));
         Assert.Equal(
@@ -769,7 +770,7 @@ public class BacklogMcpToolsTests
     {
         Assert.DoesNotContain(
             BacklogMcpTools.ToolNames.Where(name =>
-                name != DeleteGoalForAgent.Tool.Name && name != ArchiveInboxItem.Tool.Name && name != DecisionTools.RemoveResolvedNotes),
+                name != DeleteGoalForAgent.Tool.Name && name != ArchiveInboxItem.Tool.Name && name != RemoveResolvedNotes.Tool.Name),
             name => name.Contains("delete", StringComparison.OrdinalIgnoreCase)
                 || name.Contains("remove", StringComparison.OrdinalIgnoreCase)
                 || name.Contains("archive", StringComparison.OrdinalIgnoreCase));

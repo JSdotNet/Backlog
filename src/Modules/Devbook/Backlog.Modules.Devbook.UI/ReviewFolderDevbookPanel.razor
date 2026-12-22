@@ -90,6 +90,7 @@
 
     private IDevbookAnnotationStore _annotations = null!;
     private IDevbookSubjectStateStore _subjects = null!;
+    private DevbookWrites _writes = null!;
     private DevbookViewerSwitches _switches = null!;
 
     // Resolved once: a folder change can race disposal, and a provider already
@@ -101,13 +102,14 @@
         : "Pick a file in this review folder to read it";
 
     /// <summary>No remark control while the repository is archived (local ADR 0102 §2).</summary>
-    private DevbookRemarkCallbacks Remarks => DevbookRemarkControls.For(this, _archived, AddRemark, ResolveRemark, EditRemark, ReplyToRemark, DeleteRemark, RemoveResolvedRemarks);
+    private DevbookRemarkCallbacks Remarks => DevbookRemarkControls.For(this, _archived, AddRemarkAsync, ResolveRemarkAsync, EditRemarkAsync, ReplyToRemarkAsync, DeleteRemarkAsync, RemoveResolvedRemarksAsync);
 
     protected override void OnInitialized()
     {
         _logger = Services.GetService<ILogger<ReviewFolderDevbookPanel>>() ?? (ILogger)NullLogger<ReviewFolderDevbookPanel>.Instance;
         _annotations = Services.GetService<IDevbookAnnotationStore>() ?? new SessionDevbookAnnotationStore();
         _subjects = Services.GetService<IDevbookSubjectStateStore>() ?? new SessionDevbookSubjectStateStore();
+        _writes = DevbookWrites.For(Services, _annotations, _subjects);
         _annotations.Changed += OnStoreChanged;
         _subjects.Changed += OnStoreChanged;
         Folders.Changed += OnFoldersChanged;
@@ -228,7 +230,7 @@
     /// <summary>A state picked for an open debt record. An archived repository
     /// refuses in words, as the arc42 panel does; the store's own refusals land in
     /// the same alert.</summary>
-    private void ChangeSubjectState(string state)
+    private async Task ChangeSubjectState(string state)
     {
         if (_content is not { } content || SubjectKind(content.Path) is not DevbookSubjectKind.Debt) return;
 
@@ -238,7 +240,7 @@
             return;
         }
 
-        var outcome = _subjects.SetState(RepositoryAlias, DevbookSubject.Debt(content.Path), state, DevbookLocalAuthor.Name);
+        var outcome = await _writes.SetSubjectState!.Handle(new SetSubjectState.Command(RepositoryAlias, DevbookSubject.Debt(content.Path), state, DevbookLocalAuthor.Name));
         _stateError = outcome.IsRefused ? outcome.Message : null;
     }
 
@@ -249,63 +251,63 @@
             ? DevbookRemarkControls.Shown(DevbookAnnotationComments.Comments(_annotations.List(RepositoryAlias, content.Path, _branch)), _archived)
             : [];
 
-    private void AddRemark(MarkdownCommentStart start)
+    private async Task AddRemarkAsync(MarkdownCommentStart start)
     {
         if (_content is not { } content || _archived) return;
 
-        _annotations.Add(
+        await _writes.AddRemark.Handle(new AddRemark.Command(
             RepositoryAlias,
             content.Path,
             start.BlockIndex,
             DevbookAnnotationComments.LocalAuthor,
             _view?.BlockDigestAt(start.BlockIndex),
-            branch: _branch,
-            quote: start.Quote);
+            Branch: _branch,
+            Quote: start.Quote));
         RefreshRemarks();
     }
 
-    private void ResolveRemark(string id)
+    private async Task ResolveRemarkAsync(string id)
     {
         if (_archived || DevbookAnnotationComments.AnnotationId(id) is not { } annotationId) return;
         if (_annotations.Find(annotationId) is not { } annotation) return;
 
-        _annotations.SetResolved(annotationId, !annotation.Resolved);
+        await _writes.SetRemarkResolved.Handle(new SetRemarkResolved.Command(annotationId, !annotation.Resolved));
         RefreshRemarks();
     }
 
     /// <summary>The note's own text replaced, its replies re-folded below it.</summary>
-    private void EditRemark(MarkdownComment edited)
+    private async Task EditRemarkAsync(MarkdownComment edited)
     {
         if (_archived || DevbookAnnotationComments.AnnotationId(edited.Id) is not { } annotationId) return;
         if (_annotations.Find(annotationId) is not { } annotation) return;
 
-        _annotations.Edit(annotationId, DevbookNoteReplies.WithNote(annotation.Body, edited.Body));
+        await _writes.EditRemark.Handle(new EditRemark.Command(annotationId, DevbookNoteReplies.WithNote(annotation.Body, edited.Body)));
         RefreshRemarks();
     }
 
     /// <summary>The person's reply folded under the remark it answers.</summary>
-    private void ReplyToRemark(MarkdownCommentReplied reply)
+    private async Task ReplyToRemarkAsync(MarkdownCommentReplied reply)
     {
         if (_archived) return;
 
-        DevbookAnnotationComments.PostReply(_annotations, reply, Services.GetService<TimeProvider>());
+        await DevbookAnnotationComments.PostReplyAsync(_writes.ReplyToRemark, reply, Services.GetService<TimeProvider>());
         RefreshRemarks();
     }
 
     /// <summary>Every resolved remark on the open record, in this panel's branch.</summary>
-    private void RemoveResolvedRemarks()
+    private async Task RemoveResolvedRemarksAsync()
     {
         if (_archived || _content is not { } content) return;
 
-        DevbookResolvedRemarks.Remove(_annotations, _annotations.List(RepositoryAlias, content.Path, _branch));
+        await _writes.RemoveResolvedRemarks.Handle(new RemoveResolvedRemarks.Command(_annotations.List(RepositoryAlias, content.Path, _branch)));
         RefreshRemarks();
     }
 
-    private void DeleteRemark(string id)
+    private async Task DeleteRemarkAsync(string id)
     {
         if (_archived || DevbookAnnotationComments.AnnotationId(id) is not { } annotationId) return;
 
-        _annotations.Delete(annotationId);
+        await _writes.DeleteRemark.Handle(new DeleteRemark.Command(annotationId));
         RefreshRemarks();
     }
 

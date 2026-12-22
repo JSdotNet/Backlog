@@ -117,7 +117,7 @@ public sealed class ChapterAccessTests : IDisposable
     public async Task A_refused_path_never_reaches_the_folder_source()
     {
         var folders = Folders();
-        var tools = new DevbookTools(folders, new FakeDevbookAnnotationStore(), new FakeRepositoryDirectory([Backlog]));
+        var tools = new DevbookToolsUnderTest(folders, new FakeDevbookAnnotationStore(), new FakeRepositoryDirectory([Backlog]));
 
         await Assert.ThrowsAsync<McpException>(() => tools.ReadChapterAsync(
             "JSdotNet/Backlog", ".git/config", review: false, TestContext.Current.CancellationToken));
@@ -183,7 +183,7 @@ public sealed class ChapterAccessTests : IDisposable
     public async Task A_review_folders_file_is_prepared_by_the_folders_key()
     {
         var folders = Folders(["defaults"]);
-        var tools = new DevbookTools(folders, new FakeDevbookAnnotationStore(), new FakeRepositoryDirectory([Backlog]));
+        var tools = new DevbookToolsUnderTest(folders, new FakeDevbookAnnotationStore(), new FakeRepositoryDirectory([Backlog]));
 
         await tools.ReadChapterAsync("JSdotNet/Backlog", "defaults/guides/setup.md", review: false, TestContext.Current.CancellationToken);
 
@@ -237,7 +237,7 @@ public sealed class ChapterAccessTests : IDisposable
         {
             ReviewFolderPaths = ["design"]
         };
-        var tools = new DevbookTools(folders, new FakeDevbookAnnotationStore(), new FakeRepositoryDirectory([Backlog]));
+        var tools = new DevbookToolsUnderTest(folders, new FakeDevbookAnnotationStore(), new FakeRepositoryDirectory([Backlog]));
 
         var review = await tools.ReadChapterAsync("JSdotNet/Backlog", "design/brief.md", review: false, TestContext.Current.CancellationToken);
         var section = await tools.ReadChapterAsync("JSdotNet/Backlog", ".devbook/design/brief.md", review: false, TestContext.Current.CancellationToken);
@@ -259,14 +259,14 @@ public sealed class ChapterAccessTests : IDisposable
         {
             ReviewFolderPaths = ["defaults"]
         };
-        var tools = new DevbookTools(folders, new FakeDevbookAnnotationStore(), new FakeRepositoryDirectory([Backlog]));
+        var tools = new DevbookToolsUnderTest(folders, new FakeDevbookAnnotationStore(), new FakeRepositoryDirectory([Backlog]));
 
         await tools.ReadChapterAsync("JSdotNet/Backlog", "defaults/arc42/adr/0001-tokens.md", review: false, TestContext.Current.CancellationToken);
 
         Assert.Equal((".arc42", "adr/0001-tokens.md"), Assert.Single(folders.Prepared));
     }
 
-    private DevbookTools ReviewTools() =>
+    private DevbookToolsUnderTest ReviewTools() =>
         new(Folders(["defaults"]), new FakeDevbookAnnotationStore(), new FakeRepositoryDirectory([Backlog]));
 
     private FakeDevbookFolderSource Folders(IReadOnlyList<string>? reviewFolders = null) =>
@@ -280,7 +280,7 @@ public sealed class ChapterAccessTests : IDisposable
             ReviewFolderPaths = reviewFolders ?? []
         };
 
-    private DevbookTools Tools() =>
+    private DevbookToolsUnderTest Tools() =>
         new(Folders(), new FakeDevbookAnnotationStore(), new FakeRepositoryDirectory([Backlog]));
 
     private void Write(string relativePath, string content)

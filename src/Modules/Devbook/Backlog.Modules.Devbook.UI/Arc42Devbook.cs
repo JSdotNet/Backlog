@@ -7,6 +7,7 @@ using Backlog.SharedKernel.Metadata;
 
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Desktop.UI.Devbook;
 
@@ -71,15 +72,17 @@ public sealed class Arc42DevbookStore : IDisposable
     /// <summary>
     /// Set a decision or debt record's state in the subject store, never the chapter
     /// (local ADR 0089 §11), so a branch snapshot takes it too; an archived repository
-    /// refuses it before the store is asked (local ADR 0102 §2). The store is handed in
-    /// so the panel's own resolution is the one written to.
+    /// refuses it before the store is asked (local ADR 0102 §2). Sent as
+    /// <see cref="SetSubjectState"/> through the handler handed in, so the panel's own
+    /// resolution is the store written to.
     /// Every no is an outcome, never a throw (guideline ADR 0006):
     /// <see cref="DevbookSubjectOutcome.Refused"/> or <see cref="DevbookSubjectOutcome.Archived"/>,
     /// either making <see cref="DevbookSubjectOutcome.IsRefused"/> true.
     /// </summary>
-    public DevbookSubjectOutcome SetSubjectState(IDevbookSubjectStateStore subjects, string? repositoryAlias, DevbookSubject subject, string state)
+    public async Task<DevbookSubjectOutcome> SetSubjectStateAsync(
+        ICommandHandler<SetSubjectState.Command, DevbookSubjectOutcome> send, string? repositoryAlias, DevbookSubject subject, string state)
     {
-        ArgumentNullException.ThrowIfNull(subjects);
+        ArgumentNullException.ThrowIfNull(send);
         ArgumentNullException.ThrowIfNull(subject);
 
         if (_source.Resolve(".arc42", repositoryAlias).RepositoryArchived)
@@ -87,7 +90,7 @@ public sealed class Arc42DevbookStore : IDisposable
             return DevbookSubjectOutcome.Archived(DevbookWriteGuard.ArchivedMessage("Architecture"));
         }
 
-        return subjects.SetState(repositoryAlias, subject, state, DevbookLocalAuthor.Name);
+        return await send.Handle(new SetSubjectState.Command(repositoryAlias, subject, state, DevbookLocalAuthor.Name)).ConfigureAwait(false);
     }
 
     /// <summary>

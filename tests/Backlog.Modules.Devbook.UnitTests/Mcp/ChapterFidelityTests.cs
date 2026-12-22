@@ -421,7 +421,7 @@ public sealed class ChapterFidelityTests : IDisposable
 
     private Task<ChapterPayload> Read(bool review, params DevbookAnnotation[] notes)
     {
-        var tools = new DevbookTools(
+        var tools = new DevbookToolsUnderTest(
             new FakeDevbookFolderSource(_root.Path, new DevbookFolderSetting(".arc42", "Architecture", ".arc42")),
             new FakeDevbookAnnotationStore(notes),
             new FakeRepositoryDirectory([Backlog]));

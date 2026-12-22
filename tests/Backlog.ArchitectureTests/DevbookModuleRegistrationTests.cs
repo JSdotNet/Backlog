@@ -219,6 +219,43 @@ public sealed partial class DevbookModuleRegistrationTests
             + string.Join('\n', offenders));
     }
 
+    /// <summary>
+    /// The Devbook's screens, and the Brain's pane that keeps remarks in the same store, send the
+    /// Devbook's use cases (local ADR 0085 §6): a remark, a subject's workflow state or a sync
+    /// direction the person writes goes through its handler and the pipeline, never straight to the
+    /// store the handler writes through, which the Contracts still publish for the handlers, the
+    /// replication and the reads. <c>DevbookWrites</c> resolves the handlers; the session stores a
+    /// panel falls back on are stores themselves.
+    /// </summary>
+    [Fact]
+    public void The_devbook_screens_send_the_use_cases_rather_than_write_the_stores()
+    {
+        string[] screens = [DevbookUi, "src/Modules/Brain/Backlog.Modules.Brain.UI"];
+
+        var offenders = screens
+            .SelectMany(root => SourceFiles(root, "*.cs").Concat(SourceFiles(root, "*.razor")))
+            .SelectMany(file => file.Text.Split('\n')
+                .Select((line, index) => (line, index))
+                .Where(row => StoreWrite().IsMatch(row.line) && !row.line.Contains(".Add(new ", StringComparison.Ordinal))
+                .Select(row => $"{file.RelativePath}:{row.index + 1}: {row.line.Trim()}"))
+            .ToList();
+
+        Assert.True(
+            offenders.Count == 0,
+            "A Devbook screen writes a store directly; send the write's use case through DevbookWrites instead:\n"
+            + string.Join('\n', offenders));
+    }
+
+    [Theory]
+    [InlineData("        _annotations.Add(alias, path, 0, author);", true)]
+    [InlineData("        _subjects.SetState(alias, subject, state, by);", true)]
+    [InlineData("        _directions.Set(alias, address, direction, by);", true)]
+    [InlineData("        DevbookResolvedRemarks.Remove(_annotations, held);", true)]
+    [InlineData("        await _writes.SetRemarkResolved.Handle(new SetRemarkResolved.Command(id, true));", false)]
+    [InlineData("        _annotations.List(alias, path, branch);", false)]
+    public void A_store_write_is_told_from_a_read_and_a_sent_use_case(string line, bool write) =>
+        Assert.Equal(write, StoreWrite().IsMatch(line));
+
     private static IEnumerable<(string RelativePath, string Text)> SourceFiles(string root, string pattern)
     {
         var folder = new DirectoryInfo(Path.Combine([Repository.Root.FullName, .. root.Split('/')]));
@@ -234,6 +271,9 @@ public sealed partial class DevbookModuleRegistrationTests
                 File.ReadAllText(file.FullName));
         }
     }
+
+    [GeneratedRegex(@"\b_?(?:annotations|subjects|directions|Annotations|Subjects|Directions)\.(?:Add|Edit|SetResolved|Delete|SetState|Approve|Accept|Set)\(|DevbookResolvedRemarks\.Remove\(|DevbookRemarkReplies\.Append\(|DevbookProposalDecision\.(?:Approve|Accept)\(")]
+    private static partial Regex StoreWrite();
 
     [GeneratedRegex(@"public\s+static\s+IServiceCollection\s+AddDevbookModule\s*\(\s*this\s+IServiceCollection\s+services\s*,[^)]*\)")]
     private static partial Regex ModuleDefinition();

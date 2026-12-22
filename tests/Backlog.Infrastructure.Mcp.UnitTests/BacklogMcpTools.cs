@@ -39,7 +39,7 @@ internal static class BacklogMcpTools
 
     public static IReadOnlyList<McpToolGroup> Roadmap => WorkMcpTools.Roadmap;
 
-    public static McpToolGroup Devbook => DevbookMcpTools.Devbook;
+    public static IReadOnlyList<McpToolGroup> Devbook => DevbookMcpTools.Devbook;
 
     public static IReadOnlyList<McpToolGroup> Brain => BrainMcpTools.Brain;
 
