@@ -759,6 +759,7 @@ public class ContinuousIntegrationWorkflowTests
         Assert.Contains("herdr=false", detection, StringComparison.Ordinal);
         Assert.Contains("node_plugins=false", detection, StringComparison.Ordinal);
         Assert.Contains("plugins/backlog-herdr/", detection, StringComparison.Ordinal);
+        Assert.Contains("plugins/herdr-ide/", detection, StringComparison.Ordinal);
     }
 
     [Fact]
