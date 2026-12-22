@@ -57,7 +57,9 @@
         },
         "spec-check": {
           "phase": "phase-spec-check",
-          "next": "ready"
+          "next": "ready",
+          "model": "opus",
+          "effort": "medium"
         },
         "ready": {
           "check": "ready",
