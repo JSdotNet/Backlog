@@ -1,7 +1,7 @@
 # ADR 0085: Solution structure: modules, use-case files and contracts
 
 ```meta
-date: 2026-12-20
+date: 2026-12-22
 related: [".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/guidelines/0006-application-layer.md", ".devbook/arc42/adr/guidelines/0009-frontend.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog.desktop, backlog.mobile, backlog.desktop.work, backlog.desktop.insights, backlog.desktop.repositories, backlog.desktop.devPc, backlog.desktop.sync]
 c4-touches: [backlog.desktop.brain, backlog.desktop.devbook, backlog.desktop.events, backlog.desktop.calendar, backlog.desktop.inbox, backlog.desktop.sessions, backlog.desktop.notifications, backlog.desktop.shell, backlog.desktop.mcp]
@@ -27,6 +27,9 @@ built. The module's new inside is decided and arrives step by step:
 | Section | Today | Plan step that changes it |
 | --- | --- | --- |
 | §5 | Work's screen tests under `UI/` still declare `Backlog.Modules.Work.UI.UnitTests` | No step yet (`r2-test-namespaces` moved Tasks and Plans only) |
+| §5 | `Backlog.Desktop.UI` still references module implementations, `Backlog.Infrastructure.*` projects and `Backlog.Modules.Sync.Adapters`: the sync status footer, Repositories' and the GitHub accounts' settings pages and the shell's file stores sit in it, and Repositories has no `.UI` project yet | `r18c-sync-footer` (the footer to Sync.UI), `r18d-repositories-ui` (`Backlog.Modules.Repositories.UI`, `IRepositoryFollowers`, `GitHubSettingsState` and the two Devbook allow-list rows), `r18e-shell-store-ports` (the stores behind ports) |
+| §5 | The pull requests pane sits in `Backlog.Desktop.UI` and reads Sessions and Work.UI | No step yet |
+| §8 | `BacklogMcpTools`, `BacklogMcpServerRegistration`, `McpToolScopes` and `McpAccessDesk` still sit in `Backlog.Desktop.UI`; `Backlog.Channel.Mcp` does not exist yet | `r18b-mcp-channel-project` |
 | §6 | Only Work's, the Inbox's, Repositories', Events', Notifications' and the Calendar's queries project through a read port (Repositories' through `IPullRequestReads`, the one cache, and `IRepositoryReads`, the registry's rows, since GitHub holds a pull request and the module has no aggregate to load; Events' through `IKnowledgeEventReads` and `IEventSeriesReads`; Notifications' through `INotificationReads`; the Calendar's through `ICalendarPlanReads`, `ICalendarTaskReads` and `ICalendarEventReads`, answered by its joins over the owners' published queries, since it owns no data); the Inbox's `InboxReads` maps the aggregates its repositories load rather than selecting columns, and `Suggest`, `SuggestMany`, `Related` and `ProposeBatch` keep the repository as written exceptions, as do Events' `GetKnowledgeEvent`, `ListPendingAddressLookups`, `GeocodeEventAddress` and `ListBrainNoteCandidates` and Notifications' `ListNeedsYou` and `ListChangeSets`; Sync's fifteen queries read the exchange's own stores, whose documents are the wire records, Sessions' eight project the records of the Contracts ports its pane reads too, since it holds no aggregate, the Brain's `ListBrainReviews` reads the review dates over the Brain's database, the Devbook's seven read the devbook folders, the chapter files and its own stores, since it builds no aggregate, Dev PCs' two read `IDevToolService`, the one port over this PC's catalog file and its CLIs, Insights' fourteen read the derivation that computes each figure, since it owns no data, and the Factory's seven read its configurations, autonomy record, pauses and sequencer, over a committed file and this device's JSON files, as written exceptions; no module's query handler loads its aggregate through the write repository any more | — |
 | §6 | Dev PCs' `IDevToolService`, Insights' seven derivations (`IProductivityInsights` to `IAttentionInsights`) and the Factory's `IFactoryConfigurations`, `IFactoryAutonomy`, `IAutonomyLevelChanges` and `IFactoryPauses` stay published ports the handlers send through, written exceptions to "no façade": the tools pane reads the port's `Changed` event, a derivation caches what the providers answered for the scope, and the Factory's ports are what its sequencer, ship flow and replication read too | No step yet |
 | §6 | Repositories' pull-request handlers are built inside the one `PullRequests` over its cache, not registered, and `IPullRequests` stays its published port, a written exception to "no façade": it owns the cache's lifetime, the kept statuses and the `Changed` event every reader redraws on (ADR 0102 §10) | No step yet |
@@ -107,8 +110,9 @@ behind it is dashed.
 
 Sync, Notifications and the change journal ([ADR 0086 §7](0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#7-the-change-journal))
 are **generic**. The Calendar and the desktop shell are **compositions**, not contexts: they
-read contracts and own no state. The MCP server is a **channel**. The agent grants and scopes
-(ADR 0093 §10 to §13) belong to it and not to a context.
+read contracts and own no state. The MCP server is a **channel**, in a project of its own,
+`Backlog.Channel.Mcp` (§8). The agent grants and scopes (ADR 0093 §10 to §13) belong to it and
+not to a context.
 
 ### 3. Who owns a shared thing
 
@@ -159,7 +163,7 @@ name, and a schema resource keeps an explicit `LogicalName` in its project file.
 | --- | --- |
 | `Backlog.Modules.<C>` | The domain, the use cases, the ports, the storage and adapters, one registration |
 | `Backlog.Modules.<C>.Contracts` | What other code sends to the module (§7) |
-| `Backlog.Modules.<C>.UI` | The module's screens, as a Razor class library. Repositories has none |
+| `Backlog.Modules.<C>.UI` | The module's screens, as a Razor class library |
 
 **Areas.** An area is one aggregate with its use cases, and a module with several areas gives
 each a folder. Work has `Tasks/`, `Plans/` and `Goals/`.
@@ -189,6 +193,32 @@ heads and shells under `src/App/` compose the module libraries, and the hosts un
 meets inherited ADR 0009's rule that the UI is its own app: no UI code is in an Api project. A
 screen reads and writes no file and starts no process; an adapter does.
 
+**The desktop shell is chrome only.** `Backlog.Desktop.UI` holds the shell's own screens and
+composes the modules' `.UI` projects. A module's settings page sits in that module's `.UI`, as
+Repositories' and the GitHub accounts' pages do in `Backlog.Modules.Repositories.UI`. A file the
+shell reads or writes sits behind a port, and its adapter in the port's owner, or in
+`Backlog.Infrastructure.*` when it is pure technology, registered by the composition root. Which
+port and owner each store gets is decided store by store in plan entry `r18e-shell-store-ports`.
+
+**What Repositories' pages reach.** `Backlog.Modules.Repositories.UI` references neither Work nor
+the Inbox, which sit downstream of Repositories on the context map:
+
+- **The rename cascade, the open-task count and the refile on archive** go through a port of
+  Repositories' own in `Backlog.Modules.Repositories.Contracts`, `IRepositoryFollowers`. The
+  desktop shell answers it by sending Work's `RenameRepository`, `ListTasks` and
+  `RefileRepositoryTasks` and the Inbox's `RenameRepository`, as ADR 0102 §11 composes the
+  readers of a pull request.
+- **The repository card's devbook part** takes `Backlog.Modules.Devbook.Contracts` (the folder
+  source, `IDevbookFolderSource`) and `Backlog.Modules.Devbook.UI` (`DevbookSourceSelection`). The
+  context map has Repositories as Devbook's customer, and the architecture tests' cross-context
+  allow-list names both edges.
+- **The GitHub connection and the CLI accounts** are a `GitHubSettingsState` in
+  Repositories.UI. The Settings screen holds it and passes it to its pages, so the AI providers
+  page and the menu's badge read the same state as the GitHub accounts page.
+- **The pull requests pane stays in `Backlog.Desktop.UI` for now.** It reads Sessions and
+  Work.UI, both downstream of Repositories, and moving it needs a join like the first bullet's,
+  which no plan entry decides yet.
+
 **Who references what:**
 
 | Project | May reference | Never |
@@ -196,8 +226,10 @@ screen reads and writes no file and starts no process; an adapter does.
 | `Backlog.Infrastructure.<Technology>` | `Backlog.SharedKernel`, other technology projects | any `Backlog.Modules.*` project |
 | `Backlog.Modules.<C>` | `Backlog.SharedKernel`, its own and other modules' `.Contracts`, technology projects | another module's implementation, any `.UI` |
 | `Backlog.Modules.<C>.Contracts` | `Backlog.SharedKernel` | its own module, any technology project |
-| `Backlog.Modules.<C>.UI` | `Backlog.SharedKernel`, `Backlog.UI.Components`, its own module and `.Contracts`, other modules' `.Contracts`, technology projects | another module's implementation |
-| composition roots | every module they register | — |
+| `Backlog.Modules.<C>.UI` | `Backlog.SharedKernel`, `Backlog.UI.Components`, its own module and `.Contracts`, technology projects; another module's `.Contracts` or `.UI` only where the context map draws the relationship and the cross-context allow-list names the edge | another module's implementation |
+| `Backlog.Channel.Mcp` | `Backlog.SharedKernel`, `Backlog.Infrastructure.Mcp` and other technology projects, every module whose `McpToolSet` it lists, modules' `.Contracts` | any `.UI`, a head or a composition root |
+| `Backlog.Desktop.UI`, the shell | `Backlog.SharedKernel`, `Backlog.UI.Components`, modules' `.UI` and `.Contracts` | any module implementation, `Backlog.Channel.Mcp`, any `Backlog.Infrastructure.*` or `.Adapters` project |
+| composition roots: `Backlog.Desktop.Composition`, the heads and the harnesses | every module they register, `Backlog.Channel.Mcp` | — |
 
 Sync differs, as §11 says. While a module still has an `.Adapters` project, that project
 references its module, the published surfaces and technology, and the module references neither.
@@ -316,9 +348,12 @@ SQLite, MCP, HTTP or file-system namespace.
 - **A module's tables are declared in the module that owns them.** No code touches another
   module's table.
 - **The channel composes the MCP tools.** A module publishes its tools as one static
-  `McpToolSet`. `BacklogMcpTools` in `Backlog.Desktop.UI` lists every set once, so the desktop
-  listener and the web harness cannot list different tools. The module's registration adds no
-  tool, and `Backlog.Infrastructure.Mcp` keeps the host, the transport and the scope checks.
+  `McpToolSet`. The channel project `Backlog.Channel.Mcp`, under `src/App/`, references each
+  module whose set it lists and holds `BacklogMcpTools`, which lists every set once,
+  `BacklogMcpServerRegistration`, `McpToolScopes` and `McpAccessDesk`. The MAUI head and
+  `Backlog.Desktop.WebHarness` both reference it, so the desktop listener and the web harness
+  cannot list different tools (ADR 0093 §2). The module's registration adds no tool, and
+  `Backlog.Infrastructure.Mcp` keeps the host, the transport and the scope checks.
 - **A change signal is raised by its module after the save,** as Work's `ImpedimentChanges` does, never
   by a storage adapter, a tool or another context's adapter. Work's `SignalledTaskRepository`
   raises `ITaskChangeSignal` over the store every head composes, and the
@@ -594,6 +629,8 @@ covered with no change. An exception carries a written reason.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-22 | §5: what Repositories' pages reach. Work and the Inbox follow a rename, count open tasks and take a refile through Repositories' own port `IRepositoryFollowers`, which the desktop shell answers with their handlers; Repositories.UI may take Devbook.Contracts and Devbook.UI for the card's devbook part; a `GitHubSettingsState` in Repositories.UI holds the GitHub connection and CLI accounts, passed to its pages by the Settings screen; the pull requests pane stays in the shell. The reference table's `.UI` row allows another module's `.Contracts` or `.UI` only along an allow-listed edge of the context map, as the architecture tests already hold. Status gains the pane's row. | Plan `backlog-solution-refactor`, entry `r18d0-repositories-ui-spec`: `r18d-repositories-ui` was blocked at scope, since a plain move broke the architecture tests and the Settings menu's rule; the person accepted these four decisions on 2026-12-22. |
+| 2026-12-22 | §2, §5 and §8: the MCP channel is its own project, `Backlog.Channel.Mcp`, holding `BacklogMcpTools`, `BacklogMcpServerRegistration`, `McpToolScopes` and `McpAccessDesk`, referenced by the MAUI head and the web harness, rather than `Backlog.Desktop.UI`. Repositories gains `Backlog.Modules.Repositories.UI` like every other module, so §5's "Repositories has none" goes. `Backlog.Desktop.UI` is the shell only, referencing no module implementation, `Infrastructure.*` or `.Adapters` project, and its file stores go behind ports decided store by store. §5's reference table gains the channel and the shell. Status gains the rows the `r18b` to `r18e` entries close. | Plan `backlog-solution-refactor`, entry `r18a-adr-0085-amend`: moving the desktop UI's wiring into its composition root (`r18-desktop-ui-composition`) needed a home for the channel and the Repositories pages, since a UI project that references every module is what that step removes; a channel project keeps the composition root to wiring and lets any later host share the one tool list. |
 | 2026-12-22 | §6 to §8 carried out for Dev PCs, Insights and the Factory, the last modules: their `.Abstractions` are `.Contracts`, their `.Adapters` projects and tests are folded into the modules and their test projects — Dev PCs' in `Cli/` and `FileSystem/`, Insights' in `GitHub/`, `Claude/` and `FileSystem/`, the Factory's in `FileSystem/`, `Git/`, `GitHub/`, `Sync/`, `Sessions/`, `Work/`, `Gates/`, `Repositories/`, `Notifications/` and `Mcp/`, its ship timer in `Shipping/` — and `Repository.FoldedModules`, `FoldedModulesWithoutADomain` and `ContractsModules` list all three, so every module's contracts project is `.Contracts`. Each read and write a screen sends is a use case published in its Contracts with its `<UseCase>Handler` at the module root: the tools pane's fifteen over `IDevToolService`, the Insights parts' fourteen queries and four refreshes over the derivations, and the Factory tab's twelve over its configurations, autonomy and pauses; the screens send the handlers and the architecture tests hold them to it. The Factory's six sequencer tools are use-case files at its root, `GetConfiguration` to `ListHeldGates`, each `Tool` sending its own handler, one group per tool, and `RaiseAutonomy` and `LowerAutonomy` join the level change no MCP tool may name (ADR 0094 §24). Every command of the three runs in no unit of work. `ISpendBudgetSettings.Changed` retires, since nothing listened; the three hold no aggregate, so no spec is added, and the ports the handlers send through stay as written exceptions (Status). `WorkEntryStatus`, the Factory's status mover, has its tests. The published tool list is byte-identical. §13's rules are theories over all three. Status: the row of a history entry that sat in its table moves here. | Plan `backlog-solution-refactor`, entry `wave3-factory-insights-devpc` (proposals R11, R13, R14, R15, R16 and R25; R22 finds nothing to change). |
 | 2026-12-22 | §6 to §8 carried out for the Devbook: `Backlog.Modules.Devbook.Abstractions` is `Backlog.Modules.Devbook.Contracts`, its one contract project — `.Contracts.Database` folds into its `Database/` folder, namespace kept, and `.Contracts.UI`, the pane's extension point, into `Backlog.Modules.Devbook.UI`, so Brain.UI takes Devbook.UI and Devbook.Contracts (proposal R21) — and `Backlog.Modules.Devbook.Adapters` and its tests are folded into the module and its test project, in `Storage/`, `FileSystem/`, `Roslyn/`, `Sync/`, `Mcp/` and `Remarks/`; `Repository.FoldedModules`, `FoldedModulesWithoutADomain` and `ContractsModules` list it, and `A_module_publishes_one_contract_project` holds the one contract project. The `generatedBy` stamp in `devbook.db` is `Backlog.Modules.Devbook` (§4). The twelve MCP tools are use-case files at the module root, `ListContexts` to `ListSyncDirections`, each `Tool` sending its own handler through the pipeline, registered by `AddDevbookUseCases`; `DevbookTools`, `DecisionTools` and `SyncDirectionTools` are gone and what the tools share is in `Mcp/`. The pane writes — the six remark writes, `SetSubjectState`, `ApproveSubject`, `AcceptSubject` and `SetSyncDirection` — are published in its Contracts with their `<UseCase>Handler` in the module, and the Devbook panes and the Brain's Devbook panel send them through `DevbookWrites`. Every Devbook command runs in no unit of work: its stores are JSON files of its own and `devbook.db` a rebuildable index, never `backlog.db`. The chapter editor's save, the Technology rating write, and the import worker's seeding of the stores from committed notes (`ImportIfAbsent`) and its ledger mark are still adapter calls; the architecture test names the worker as the one screen file allowed a store write. A pane sends its writes through `DevbookWrites`, which takes the host's handler where the pane reads the store the host composed and the module's handler over the pane's session store otherwise, a written exception to §6's no-façade rule for the storybook and test hosts that compose no stores. The Devbook holds no aggregate, so no signal retires (the annotation and subject-state `Changed` events still have their panels) and no spec is added; its read tools project into their payloads already. The published tool list is byte-identical. §13's rules are theories over the Devbook too. | Plan `backlog-solution-refactor`, entry `wave3-devbook` (proposals R13, R14, R15, R16 and R21; R11, R22 and R25 find nothing to change). |
 | 2026-12-22 | §6 to §8 carried out for the Brain: `Backlog.Modules.Brain.Abstractions` is `Backlog.Modules.Brain.Contracts`, `Backlog.Modules.Brain.Adapters` and its tests are folded into the module and its test project, in `FileSystem/`, `Storage/` and `Mcp/`, and `Repository.FoldedModules`, `FoldedModulesWithoutADomain` and `ContractsModules` list it. The module had no handlers: each write the pane, the Inbox's To Brain and a harvested Talk note make is now a use case published in its Contracts — `WriteNote`, the inbox moves, the shelf's four writes, `AddMeeting`, `AddPerson`, `CreateConventions`, the two pickups, `RepointNoteTasks` and the journal's two — with its `<UseCase>Handler` at the module's root, and `capture_note` and `list_brain_reviews` are the `CaptureNote` and `ListBrainReviews` use-case files, each `Tool` sending its own handler through the pipeline, registered by `AddBrainUseCases`; the screens send the handlers. Every Brain command runs in no unit of work, since a note is a file: sent alone it writes at once and answers as before; `WriteNote` sent from inside another command's unit of work — To Brain, the Talk-note harvest — plans the note now — refusing then what it can see, the folder it cannot make among them — and writes it once that commits, in order and tried again (`UnitOfWork.AfterCommitAsync`), a name taken since moving it to the next free one and a write that still fails being logged, and the other writes, whose answer is read, refuse there. The stores keep their write methods as the ports the handlers write through, written exceptions to "no façade"; the settings-like writes stay ports. The Brain holds no aggregate, so no signal retires (the folder and journal `Changed` events still have their screens) and no spec is added. The published tool list is byte-identical. §13's rules are theories over the Brain too. | Plan `backlog-solution-refactor`, entry `wave3-brain` (proposals R13, R14, R15, R16 and R25; R11 and R22 find nothing to change). |
