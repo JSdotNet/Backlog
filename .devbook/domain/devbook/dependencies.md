@@ -65,5 +65,5 @@ What depends on the block:
 | --- | --- |
 | Shell, `Backlog.Desktop.UI` | Offers the pane |
 | `Backlog.Desktop.Composition` | Registers the adapters in `AddDevbookAdapters` |
-| Brain, `Modules.Brain.Adapters` and `Modules.Brain.UI` | Read the Brain's database through `Devbook.Contracts.Database` and reuse the panels through `Devbook.Contracts.UI` |
+| Brain, `Modules.Brain` and `Modules.Brain.UI` | Read the Brain's database through `Devbook.Contracts.Database` and reuse the panels through `Devbook.Contracts.UI` |
 | `Modules.Work` | Reads the devbook database through `Devbook.Contracts.Database` |

@@ -20,6 +20,12 @@ Outside it:
 - the work items a note links to, which [Work](../work/domain.task.md#task) answers;
 - triage, which the [Inbox](../inbox/domain.md#inbox-item) does before it routes an item **To Brain**.
 
+## Use cases
+
+Every write the Brain's screens, the Inbox's **To Brain** and a harvested Talk note make is a use case (local ADR 0085 §6): its request — `WriteNote`, `FileInboxNote`, `JournalInboxNote`, `ProcessInboxNote`, `RateBook`, `SetBookNote`, `MarkBookRead`, `AddBook`, `AddMeeting`, `AddPerson`, `CreateConventions`, `CreateTaskFromNote`, `CreateTasksFromNote`, `RepointNoteTasks`, `AppendJournalEntry`, `SendJournalTasksToInbox` — in `Backlog.Modules.Brain.Contracts`, and its `<UseCase>Handler` at the module's root. `capture_note` and `list_brain_reviews` are the module's own `CaptureNote` and `ListBrainReviews`.
+
+A note is a file, which no transaction holds, so a Brain command runs in no unit of work. Sent alone, it writes at once and answers what the write did. `WriteNote` sent from inside another command's unit of work — **To Brain**, the harvest — answers where the note will go and writes it once that unit of work commits, in the order asked, tried again; a write that still fails is logged. The other writes answer what their write did, so they are refused there. The stores the handlers write through stay in the Contracts as ports, beside the settings the person picks — the Brain folder, Show hidden, the lens, the journal's send time — which are no use case.
+
 ## Brain folder
 
 ```meta
@@ -28,7 +34,7 @@ key: brain.settings.json
 scope: user
 default: none
 related: [".devbook/domain/brain/features.md#brain-folder-setup", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/domain/brain/requirements.md#requirement-a-folder-that-cannot-hold-the-brain-is-refused"]
-tests: [unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainSettingsStoreTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainFolderWatchTests, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainFolderSourceTests, unit:dotnet:Backlog.HostComposition.UnitTests.MauiDesktopCompositionTests.The_maui_head_composes_the_brain_beside_the_repository_devbook]
+tests: [unit:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainSettingsStoreTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests, unit:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainFolderWatchTests, unit:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainFolderSourceTests, unit:dotnet:Backlog.HostComposition.UnitTests.MauiDesktopCompositionTests.The_maui_head_composes_the_brain_beside_the_repository_devbook]
 ```
 
 The folder that holds the person's Brain, chosen on the Brain card in Settings › Storage. It ships with no value, because no path suits every person. Until one is chosen, the Brain has no notes, the Brain chip still scopes tasks, and the Devbook pane on the Brain asks for a folder.
@@ -98,6 +104,6 @@ The mechanism behind each row, and the one-way rules, are [Strategic rules](../.
 |---|---|---|---|---|
 | [Inbox](../inbox/domain.md#inbox-item) | OHS + Published Language (Inbox = supplier) | Published event, `ItemTriaged` (knowledge route) | `.devbook/domain/inbox/domain.md#itemtriaged` | A Knowledge Note for each item routed **To Brain**. |
 | [Work](../work/domain.task.md#task) | Partnership | Reference read model plus bi-directional link | `.devbook/domain/brain/domain.md#cross-linking` | Counting the notes that name a task. |
-| [Events](../events/context.md) | One-way reference (Brain = supplier) | In-process write and read through adapters ([building block view](../../arc42/05-building-block-view.md#desktop-app)) | A note's path from the Brain's root; local ADR 0085 §3 | A Knowledge Note for each harvested Talk note, which never names the event. |
+| [Events](../events/context.md) | One-way reference (Brain = supplier) | In-process write through the `WriteNote` use case, and read through the module's `Storage/` ([building block view](../../arc42/05-building-block-view.md#desktop-app)) | A note's path from the Brain's root; local ADR 0085 §3 | A Knowledge Note for each harvested Talk note, which never names the event. |
 
 An item routed **To Brain** from the Inbox may be a capture or an Inbox note; the Brain treats them alike. A harvested Talk note arrives the same way, source `inbox`, its words unchanged. When `tend-brain` files it away from the inbox area, the event's link to its old path reads as missing, as any moved note's does.
