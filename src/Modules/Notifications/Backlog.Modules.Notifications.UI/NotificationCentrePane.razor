@@ -25,7 +25,7 @@
     questions the scope and the filters hide, and "Show the N outside this scope" lists
     what the scope hides until the header's scope changes.
 
-    An answer given here goes to NotificationScreen.AnswerAsync, the path a
+    An answer given here is sent as AnswerNotification (NotificationScreen.Answer), the path a
     Windows notification's answer takes too, so the owner checks it the same way
     whichever channel it came from. A refused answer keeps the card's controls and
     shows the reason under them. An alert's action — "Open run", "Open Sessions" —

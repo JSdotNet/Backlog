@@ -106,6 +106,22 @@ internal sealed record KnowledgeEventDocument(
             Removed);
     }
 
+    /// <summary>Whether this document reads as an event, by the same rules as
+    /// <see cref="ToKnowledgeEvent"/>: what a projection over the documents asks, so it skips exactly the
+    /// rows the store's own reads skip.</summary>
+    public bool ReadsAsEvent()
+    {
+        try
+        {
+            _ = ToKnowledgeEvent();
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+    }
+
     private static T Required<T>(T? value, string what) where T : class =>
         value ?? throw new JsonException($"A knowledge event document's {what} list holds no null.");
 

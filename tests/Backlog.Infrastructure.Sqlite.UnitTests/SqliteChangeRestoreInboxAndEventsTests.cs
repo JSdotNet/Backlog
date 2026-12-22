@@ -304,8 +304,11 @@ public sealed class SqliteChangeRestoreInboxAndEventsTests : IDisposable
     public async Task An_agents_add_whose_address_was_looked_up_restores_with_no_conflict()
     {
         var services = new ServiceCollection();
+        var series = new SqliteEventSeriesRepository(_temp.Path);
         services.AddSingleton<IKnowledgeEventRepository>(_events);
-        services.AddSingleton<IEventSeriesRepository>(new SqliteEventSeriesRepository(_temp.Path));
+        services.AddSingleton<Backlog.Modules.Events.IKnowledgeEventReads>(_events);
+        services.AddSingleton<IEventSeriesRepository>(series);
+        services.AddSingleton<Backlog.Modules.Events.IEventSeriesReads>(series);
         services.AddScoped<IEventTaskTarget, NoEventTasks>();
         services.AddSingleton<IEventBrainNotes, NoBrainNotes>();
         services.AddSingleton<IAddressGeocoder, PlacingGeocoder>();

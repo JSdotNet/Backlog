@@ -469,10 +469,6 @@ public sealed class Notification : AggregateRoot<Guid>
         return Result.Success();
     }
 
-    /// <summary>Why answering or closing is refused by
-    /// <see cref="NotificationRules.StateMovesOnceFromOpen"/>, or null: the wrong kind for that
-    /// move (<c>notification.wrong_kind</c>), or a notification already settled
-    /// (<c>notification.already_settled</c>). Acknowledging has its own rule.</summary>
     /// <summary>The notification as published: its one <see cref="NotificationUpdated"/>, marked as the
     /// publish.</summary>
     private static Notification Published(Notification notification)
@@ -488,6 +484,10 @@ public sealed class Notification : AggregateRoot<Guid>
         if (!DomainEvents.OfType<NotificationUpdated>().Any()) Raise(new NotificationUpdated(this, Published: false));
     }
 
+    /// <summary>Why answering or closing is refused by
+    /// <see cref="NotificationRules.StateMovesOnceFromOpen"/>, or null: the wrong kind for that
+    /// move (<c>notification.wrong_kind</c>), or a notification already settled
+    /// (<c>notification.already_settled</c>). Acknowledging has its own rule.</summary>
     private Error? RefusedMove(NotificationState target)
     {
         if (NotificationRules.StateMovesOnceFromOpen.Check((Kind, State, target))) return null;

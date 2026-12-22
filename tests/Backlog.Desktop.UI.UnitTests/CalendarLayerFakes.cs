@@ -11,7 +11,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// <summary>A roadmap with one plan through today, a milestone today, and one plan on the
 /// shelf that a start moves onto the plan — what the Calendar's Plans read port answers, and
 /// the start command's handler, which <see cref="CalendarSurfaceTestHost"/> hands the layer.</summary>
-internal sealed class FakeCalendarPlans(DateOnly today) : ICalendarPlanReads, ICommandHandler<StartShelfPlan.Command, Result>
+internal sealed class FakeCalendarPlans(DateOnly today) : ICalendarPlanReads, ICalendarPlanChanges, ICommandHandler<StartShelfPlan.Command, Result>
 {
     public static readonly Guid PlanId = Guid.Parse("6fc104a3-c9cb-47c7-96a8-64cf629121f7");
 
@@ -98,6 +98,7 @@ internal sealed class FakeCalendarEvents(DateOnly today) : ICalendarEventReads
 /// </summary>
 internal sealed class FakeCalendarTasks :
     ICalendarTaskReads,
+    ICalendarTaskChanges,
     ICommandHandler<MoveTaskDue.Command, Result>,
     ICommandHandler<SetDayHours.Command, Result>
 {

@@ -189,9 +189,10 @@ public sealed class TasksCalendarTasksTests
     [Fact]
     public async Task Without_tasks_the_calendar_reads_off_and_never_changes()
     {
-        ICalendarTaskReads calendar = new NoCalendarTasks();
+        var none = new NoCalendarTasks();
+        ICalendarTaskReads calendar = none;
         var said = 0;
-        calendar.Changed += () => said++;
+        ((ICalendarTaskChanges)none).Changed += () => said++;
 
         Assert.Same(CalendarTasksDto.Off, await calendar.ReadAsync(TheWeek, Ct));
         Assert.Equal(0, said);

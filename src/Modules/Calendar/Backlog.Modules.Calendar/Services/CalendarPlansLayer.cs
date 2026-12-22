@@ -17,18 +17,18 @@ namespace Backlog.Modules.Calendar.Services;
 /// </remarks>
 internal sealed class CalendarPlansLayer : ICalendarPlansLayer, IDisposable
 {
-    private readonly ICalendarPlanReads? _plans;
+    private readonly ICalendarPlanChanges? _plans;
     private readonly IQueryHandler<GetCalendarPlans.Query, CalendarPlansDto>? _read;
     private readonly ICommandHandler<StartShelfPlan.Command, Result>? _start;
     private bool _owed = true;
     private DateOnly? _readOn;
 
-    /// <param name="plans">The read port, whose <c>Changed</c> owes a read; null in a host
-    /// composed without one.</param>
+    /// <param name="plans">The read port's changes, whose <c>Changed</c> owes a read; null in a host
+    /// composed without the read port.</param>
     /// <param name="read">The query a read is sent as; given with <paramref name="plans"/>.</param>
     /// <param name="start">The command a start is sent as; given with <paramref name="plans"/>.</param>
     public CalendarPlansLayer(
-        ICalendarPlanReads? plans,
+        ICalendarPlanChanges? plans,
         IQueryHandler<GetCalendarPlans.Query, CalendarPlansDto>? read,
         ICommandHandler<StartShelfPlan.Command, Result>? start)
     {

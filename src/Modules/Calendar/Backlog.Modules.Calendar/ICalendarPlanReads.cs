@@ -9,10 +9,6 @@ namespace Backlog.Modules.Calendar;
 /// </summary>
 public interface ICalendarPlanReads
 {
-    /// <summary>Raised after the plan, its gathered work or the pace changed. It may arrive on
-    /// any thread.</summary>
-    event Action? Changed;
-
     /// <summary>The plans as they stand on <paramref name="today"/>.</summary>
     Task<CalendarPlansDto> ReadAsync(DateOnly today, CancellationToken cancellationToken = default);
 }

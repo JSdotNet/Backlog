@@ -6,7 +6,7 @@ namespace Backlog.Modules.Calendar.FileSystem;
 /// 0099 §2): always <see cref="CalendarTasksDto.Off"/>, so the Calendar draws its plans and
 /// events and offers no Show tasks box, and never says anything changed. Its writes are refused
 /// by their handlers, which find no Work command to send.</summary>
-internal sealed class NoCalendarTasks : ICalendarTaskReads
+internal sealed class NoCalendarTasks : ICalendarTaskReads, ICalendarTaskChanges
 {
     public event Action? Changed { add { } remove { } }
 

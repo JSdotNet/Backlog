@@ -42,10 +42,15 @@ public static class CalendarModuleRegistration
                 handlers.AddScoped<ICommandHandler<SetDayHours.Command, Result>, SetDayHoursHandler>();
             });
 
+        // Each layer's changes come from its read port's own answer, which raises them, unless the host
+        // registered them apart.
+        services.TryAddScoped<ICalendarPlanChanges>(sp => ChangesOf<ICalendarPlanChanges>(sp.GetRequiredService<ICalendarPlanReads>()));
+        services.TryAddScoped<ICalendarTaskChanges>(sp => ChangesOf<ICalendarTaskChanges>(sp.GetRequiredService<ICalendarTaskReads>()));
+
         services.TryAddScoped<ICalendarPlansLayer>(sp =>
-            sp.GetService<ICalendarPlanReads>() is { } plans
+            sp.GetService<ICalendarPlanReads>() is not null
                 ? new CalendarPlansLayer(
-                    plans,
+                    sp.GetRequiredService<ICalendarPlanChanges>(),
                     sp.GetRequiredService<IQueryHandler<GetCalendarPlans.Query, CalendarPlansDto>>(),
                     sp.GetRequiredService<ICommandHandler<StartShelfPlan.Command, Result>>())
                 : new CalendarPlansLayer(null, null, null));
@@ -59,9 +64,9 @@ public static class CalendarModuleRegistration
                 : new CalendarEventsLayer(null, null, sp.GetService<IAppFeatureSettings>()));
 
         services.TryAddScoped<ICalendarTasksLayer>(sp =>
-            sp.GetService<ICalendarTaskReads>() is { } tasks
+            sp.GetService<ICalendarTaskReads>() is not null
                 ? new CalendarTasksLayer(
-                    tasks,
+                    sp.GetRequiredService<ICalendarTaskChanges>(),
                     sp.GetRequiredService<IQueryHandler<GetCalendarTasks.Query, CalendarTasksDto>>(),
                     sp.GetRequiredService<ICommandHandler<MoveTaskDue.Command, Result>>(),
                     sp.GetRequiredService<ICommandHandler<SetDayHours.Command, Result>>())
@@ -69,4 +74,8 @@ public static class CalendarModuleRegistration
 
         return services;
     }
+
+    private static TChanges ChangesOf<TChanges>(object reads) where TChanges : class =>
+        reads as TChanges ?? throw new InvalidOperationException(
+            $"{reads.GetType().Name} raises no {typeof(TChanges).Name}: register one beside the read port.");
 }

@@ -35,8 +35,7 @@ public static class AnswerQuestion
         /// <summary><c>answer_question</c> as the caller gives it: a project manager's
         /// grant answers only a question Backlog holds for it, and is refused with
         /// <c>relay.hold_ended</c> for any other — one whose hold ended, or that was never held, has
-        /// gone to the person (local ADR 0094 §17); every other caller answers through the centre alone,
-        /// as before.</summary>
+        /// gone to the person (local ADR 0094 §17); every other caller answers through the centre alone.</summary>
         public async Task<NeedsYouAnswerPayload> Handle(Command command, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(command);

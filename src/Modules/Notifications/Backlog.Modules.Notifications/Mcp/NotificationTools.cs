@@ -15,8 +15,8 @@ namespace Backlog.Modules.Notifications.Mcp;
 /// call, each seeing only what this server published. A relay <c>ask</c> goes through
 /// <see cref="IQuestionRelay"/> (local ADR 0094 §8 and §9); images are checked by
 /// <see cref="AgentImages"/> first (local ADR 0039 §8).</summary>
-/// <remarks><c>ask</c> never blocks: a question has no deadline, so the session polls instead.</remarks>
-/// <remarks>The constants and helpers the tools' use cases share: <see cref="NotifyPerson"/>,
+/// <remarks><c>ask</c> never blocks: a question has no deadline, so the session polls instead. This class
+/// holds the constants and helpers the tools' use cases share: <see cref="NotifyPerson"/>,
 /// <see cref="AskPerson"/>, <see cref="GetAgentAnswer"/> and <see cref="CloseForAgent"/>.</remarks>
 internal static class NotificationTools
 {

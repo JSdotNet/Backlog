@@ -18,7 +18,7 @@ namespace Backlog.Modules.Calendar.Services;
 /// </remarks>
 internal sealed class CalendarTasksLayer : ICalendarTasksLayer, IDisposable
 {
-    private readonly ICalendarTaskReads? _tasks;
+    private readonly ICalendarTaskChanges? _tasks;
     private readonly IQueryHandler<GetCalendarTasks.Query, CalendarTasksDto>? _read;
     private readonly ICommandHandler<MoveTaskDue.Command, Result>? _moveDue;
     private readonly ICommandHandler<SetDayHours.Command, Result>? _setHours;
@@ -27,13 +27,13 @@ internal sealed class CalendarTasksLayer : ICalendarTasksLayer, IDisposable
     private CalendarWindow? _readWindow;
     private int _reads;
 
-    /// <param name="tasks">The read port, whose <c>Changed</c> owes a read; null in a host
-    /// composed without one.</param>
+    /// <param name="tasks">The read port's changes, whose <c>Changed</c> owes a read; null in a host
+    /// composed without the read port.</param>
     /// <param name="read">The query a read is sent as; given with <paramref name="tasks"/>.</param>
     /// <param name="moveDue">The command a due-date move is sent as; given with <paramref name="tasks"/>.</param>
     /// <param name="setHours">The command a day's hours are sent as; given with <paramref name="tasks"/>.</param>
     public CalendarTasksLayer(
-        ICalendarTaskReads? tasks,
+        ICalendarTaskChanges? tasks,
         IQueryHandler<GetCalendarTasks.Query, CalendarTasksDto>? read,
         ICommandHandler<MoveTaskDue.Command, Result>? moveDue,
         ICommandHandler<SetDayHours.Command, Result>? setHours)

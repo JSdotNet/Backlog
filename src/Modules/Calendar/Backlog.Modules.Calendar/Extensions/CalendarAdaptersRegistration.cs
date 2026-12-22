@@ -16,7 +16,7 @@ namespace Backlog.Modules.Calendar.Extensions;
 /// <summary>
 /// The joins that answer the Calendar's read ports from the contexts it draws (local
 /// ADR 0099 §2): <see cref="ICalendarPlanReads"/>, <see cref="ICalendarCapacity"/>,
-/// <see cref="ICalendarEventReads"/> and <see cref="ICalendarTaskReads"/>. The writes are the
+/// <see cref="ICalendarEventReads"/> and <see cref="ICalendarTaskReads"/>, each answer raising its layer's changes too. The writes are the
 /// module's handlers, which <c>AddCalendarModule</c> registers.
 /// </summary>
 /// <remarks>One place both hosts and the scope-validation guard call, so lifetimes cannot drift.</remarks>
@@ -46,7 +46,6 @@ public static class CalendarAdaptersRegistration
                 sp.GetRequiredService<IImportedPlanSource>(),
                 sp.GetService<IRoadmapWorkChanges>(),
                 sp.GetService<IPlanningPace>()));
-
         // The hours a Calendar day is set against: the roadmap's working week and days
         // off, read-only. A singleton over the singleton settings port. Planned hours go
         // nowhere the other way.
@@ -75,7 +74,6 @@ public static class CalendarAdaptersRegistration
                     sp.GetService<ITaskChangeSignal>(),
                     sp.GetService<ITaskStore>())
                 : new NoCalendarTasks());
-
         return services;
     }
 }

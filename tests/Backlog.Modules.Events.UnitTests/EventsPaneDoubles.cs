@@ -105,6 +105,9 @@ internal sealed class InMemoryKnowledgeEvents : IKnowledgeEventRepository, IKnow
     public async Task<IReadOnlyList<DecidedEventDto>> ListDecidedAsync(CancellationToken cancellationToken = default) =>
         DecidedEvents.Of(await ListAsync(cancellationToken).ConfigureAwait(false));
 
+    public async Task<IReadOnlyList<ListedKnowledgeEvent>> ListListedAsync(CancellationToken cancellationToken = default) =>
+        [.. (await ListAsync(cancellationToken).ConfigureAwait(false)).Select(Services.KnowledgeEventViews.Listed)];
+
     private static KnowledgeEvent Copy(KnowledgeEvent e) => KnowledgeEvent.Restore(
         e.Id, e.Title, e.Series, e.Start, e.End, e.DateSource, e.Place, e.Link, e.State, e.SkipReason?.Text,
         e.WhatToLearn, e.KeyDates, e.Ticket, e.Cost, e.Notes, e.Tasks, e.Verdict?.Text, e.IsRemoved);
@@ -146,8 +149,11 @@ internal static class DecidedEvents
 }
 
 /// <summary>The event series store, in memory.</summary>
-internal sealed class InMemoryEventSeries : IEventSeriesRepository
+internal sealed class InMemoryEventSeries : IEventSeriesRepository, IEventSeriesReads
 {
+    public Task<IReadOnlyList<EventSeriesDto>> ListSeriesAsync(CancellationToken cancellationToken = default) =>
+        Task.FromResult<IReadOnlyList<EventSeriesDto>>([.. _saved.Select(Services.KnowledgeEventViews.SeriesDto)]);
+
     private readonly List<EventSeries> _saved = [];
 
     public Task<EventSeries?> GetAsync(Guid id, CancellationToken cancellationToken = default) =>

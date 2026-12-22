@@ -38,6 +38,7 @@ public static class EventsSqliteRegistration
         services.AddSingleton(sp => new RootedSqliteEventSeriesRepository(() => rootDirectory(sp)));
         services.AddSingleton<IEventSeriesRepository>(sp => sp.GetRequiredService<RootedSqliteEventSeriesRepository>());
         services.AddSingleton<IEventSeriesReplicaStore>(sp => sp.GetRequiredService<RootedSqliteEventSeriesRepository>());
+        services.AddSingleton<IEventSeriesReads>(sp => sp.GetRequiredService<RootedSqliteEventSeriesRepository>());
 
         services.AddSingleton<SqliteJournalledKind>(new KnowledgeEventJournalledKind());
 

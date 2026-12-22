@@ -108,7 +108,8 @@ public sealed class SqliteKnowledgeEventRepository : IKnowledgeEventRepository, 
     }
 
     /// <summary>A decided event as the read contract answers it, straight from its document; null for a
-    /// removed one, one not decided, or a document that will not parse, which <see cref="ListAsync"/> skips too.</summary>
+    /// removed one, one not decided, or a document that does not read as an event, which
+    /// <see cref="ListAsync"/> skips too: the same check decides both.</summary>
     private static DecidedEventDto? DecidedOf(string document)
     {
         if (string.IsNullOrWhiteSpace(document)) return null;
@@ -123,8 +124,7 @@ public sealed class SqliteKnowledgeEventRepository : IKnowledgeEventRepository, 
             return null;
         }
 
-        if (read is not { Removed: false, Version: KnowledgeEventDocument.CurrentVersion } || read.Id == Guid.Empty || string.IsNullOrWhiteSpace(read.Title))
-            return null;
+        if (read is not { Removed: false } || !read.ReadsAsEvent()) return null;
         if (read.State is not (KnowledgeEventState.Considering or KnowledgeEventState.Going or KnowledgeEventState.Attended or KnowledgeEventState.Harvested))
             return null;
 
@@ -149,6 +149,9 @@ public sealed class SqliteKnowledgeEventRepository : IKnowledgeEventRepository, 
         postcode is null ? town : town is null ? postcode : $"{postcode} {town}";
 
     private static string? Blank(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
+
+    public async Task<IReadOnlyList<ListedKnowledgeEvent>> ListListedAsync(CancellationToken cancellationToken = default) =>
+        [.. (await ListAsync(cancellationToken).ConfigureAwait(false)).Select(Services.KnowledgeEventViews.Listed)];
 
     public async Task SaveAsync(KnowledgeEvent knowledgeEvent, CancellationToken cancellationToken = default)
     {

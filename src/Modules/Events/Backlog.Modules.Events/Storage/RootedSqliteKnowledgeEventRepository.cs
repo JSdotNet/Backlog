@@ -55,6 +55,9 @@ public sealed class RootedSqliteKnowledgeEventRepository(Func<string> currentRoo
     public Task<IReadOnlyList<DecidedEventDto>> ListDecidedAsync(CancellationToken cancellationToken = default) =>
         Current.ListDecidedAsync(cancellationToken);
 
+    public Task<IReadOnlyList<ListedKnowledgeEvent>> ListListedAsync(CancellationToken cancellationToken = default) =>
+        Current.ListListedAsync(cancellationToken);
+
     public Task SaveAsync(KnowledgeEvent knowledgeEvent, CancellationToken cancellationToken = default) =>
         Current.SaveAsync(knowledgeEvent, cancellationToken);
 

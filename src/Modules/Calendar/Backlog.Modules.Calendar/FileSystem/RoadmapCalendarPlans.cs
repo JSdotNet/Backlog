@@ -12,7 +12,7 @@ namespace Backlog.Modules.Calendar.FileSystem;
 /// handlers and abstractions. A window started on a day is the module's
 /// <see cref="StartShelfPlanHandler"/>. <see cref="Changed"/> follows the plan, its gathered work and the pace.
 /// </summary>
-public sealed class RoadmapCalendarPlans : ICalendarPlanReads, IDisposable
+public sealed class RoadmapCalendarPlans : ICalendarPlanReads, ICalendarPlanChanges, IDisposable
 {
     private readonly IQueryHandler<GetPlan.Query, RoadmapPlanDto> _getPlan;
     private readonly IPlanChangeNotice _planChanges;

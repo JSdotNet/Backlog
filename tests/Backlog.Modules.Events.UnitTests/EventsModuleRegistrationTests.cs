@@ -85,6 +85,7 @@ public sealed class EventsModuleRegistrationTests
         services.AddSingleton<IKnowledgeEventRepository>(new NoEvents());
         services.AddSingleton<IKnowledgeEventReads>(new NoEvents());
         services.AddSingleton<IEventSeriesRepository>(new NoSeries());
+        services.AddSingleton<IEventSeriesReads>(new NoSeries());
         services.AddScoped<Backlog.Modules.Events.Contracts.IEventTaskTarget, FakeEventTaskTarget>();
         services.AddSingleton<Backlog.Modules.Events.Contracts.IEventBrainNotes, FakeEventBrainNotes>();
 
@@ -148,6 +149,9 @@ public sealed class EventsModuleRegistrationTests
         public Task<IReadOnlyList<DecidedEventDto>> ListDecidedAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<DecidedEventDto>>([]);
 
+        public Task<IReadOnlyList<ListedKnowledgeEvent>> ListListedAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<ListedKnowledgeEvent>>([]);
+
         public Task<KnowledgeEvent?> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult<KnowledgeEvent?>(null);
 
@@ -158,8 +162,11 @@ public sealed class EventsModuleRegistrationTests
             Task.CompletedTask;
     }
 
-    private sealed class NoSeries : IEventSeriesRepository
+    private sealed class NoSeries : IEventSeriesRepository, IEventSeriesReads
     {
+        public Task<IReadOnlyList<Contracts.EventSeriesDto>> ListSeriesAsync(CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<Contracts.EventSeriesDto>>([]);
+
         public Task<EventSeries?> GetAsync(Guid id, CancellationToken cancellationToken = default) =>
             Task.FromResult<EventSeries?>(null);
 

@@ -382,7 +382,7 @@ public sealed partial class QuestionRelay : IQuestionRelay, IHeldQuestions
     /// <summary>
     /// Closes an open question with <paramref name="reason"/> — answered in the session with
     /// <paramref name="answers"/>, one per question; timed out; or session ended — and closes
-    /// each of its notifications through <see cref="NotificationPublishing.CloseAsync"/>, with the
+    /// each of its notifications through <see cref="NotificationPublishing.Close"/>, with the
     /// answer given in the session as the reason. On a question Backlog answered first whose
     /// delivery is not yet sent, it withdraws the delivery and closes no notification.
     /// </summary>

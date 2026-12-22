@@ -88,6 +88,7 @@ public abstract class EventsPaneFixture
             .AddSingleton<IKnowledgeEventRepository>(Store)
             .AddSingleton<IKnowledgeEventReads>(Store)
             .AddSingleton<IEventSeriesRepository>(Series)
+            .AddSingleton<IEventSeriesReads>(Series)
             .AddSingleton(Announced)
             .AddSingleton<IAddressGeocoder>(Geocoder)
             .AddSingleton<IEventTalkNotes>(TalkNotes)

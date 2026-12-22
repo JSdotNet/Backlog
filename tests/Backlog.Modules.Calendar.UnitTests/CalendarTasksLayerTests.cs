@@ -305,7 +305,7 @@ public sealed class CalendarTasksLayerTests
     /// handler and writing through the fake's own command handlers.</summary>
     private static CalendarTasksLayer Layer(FakeTasks port) => new(port, new GetCalendarTasks.Handler(port), port, port);
 
-    private sealed class FakeTasks : ICalendarTaskReads, ICommandHandler<MoveTaskDue.Command, Result>, ICommandHandler<SetDayHours.Command, Result>
+    private sealed class FakeTasks : ICalendarTaskReads, ICalendarTaskChanges, ICommandHandler<MoveTaskDue.Command, Result>, ICommandHandler<SetDayHours.Command, Result>
     {
         public event Action? Changed;
 

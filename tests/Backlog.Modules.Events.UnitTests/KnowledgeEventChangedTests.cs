@@ -26,8 +26,12 @@ public sealed class KnowledgeEventChangedTests : IDisposable
     public KnowledgeEventChangedTests()
     {
         var services = new ServiceCollection();
-        services.AddSingleton<IKnowledgeEventRepository, InMemoryKnowledgeEvents>();
-        services.AddSingleton<IEventSeriesRepository, InMemoryEventSeries>();
+        services.AddSingleton<InMemoryKnowledgeEvents>();
+        services.AddSingleton<IKnowledgeEventRepository>(sp => sp.GetRequiredService<InMemoryKnowledgeEvents>());
+        services.AddSingleton<IKnowledgeEventReads>(sp => sp.GetRequiredService<InMemoryKnowledgeEvents>());
+        services.AddSingleton<InMemoryEventSeries>();
+        services.AddSingleton<IEventSeriesRepository>(sp => sp.GetRequiredService<InMemoryEventSeries>());
+        services.AddSingleton<IEventSeriesReads>(sp => sp.GetRequiredService<InMemoryEventSeries>());
         services.AddSingleton<IKnowledgeEventReplicaStore, InMemoryKnowledgeEventReplicaStore>();
         services.AddSingleton<IEventSeriesReplicaStore, InMemoryEventSeriesReplicaStore>();
         services.AddScoped<IEventTaskTarget, FakeEventTaskTarget>();

@@ -84,6 +84,10 @@ public sealed class KnowledgeEventViews(
             PlaceDtoOf(e.Place),
             mapNumber);
 
+    /// <summary>An event as <see cref="IKnowledgeEventReads.ListListedAsync"/> answers it.</summary>
+    public static ListedKnowledgeEvent Listed(KnowledgeEvent e) =>
+        new(e.Id, e.Title, e.State, e.Series, Day(e.Start), Day(e.End), PlaceDtoOf(e.Place));
+
     public static PlaceDto? PlaceDtoOf(Place? place) =>
         place is null
             ? null

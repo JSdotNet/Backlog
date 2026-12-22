@@ -16,7 +16,7 @@ namespace Backlog.Modules.Calendar.FileSystem;
 /// <see cref="MoveTaskDueHandler"/> and <see cref="SetDayHoursHandler"/>, over Work's commands so
 /// the task signal fires; a racing pane write is not gated, a known low-risk gap.
 /// </remarks>
-public sealed class TasksCalendarTasks : ICalendarTaskReads, IDisposable
+public sealed class TasksCalendarTasks : ICalendarTaskReads, ICalendarTaskChanges, IDisposable
 {
     private readonly IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>> _list;
     private readonly ITaskChangeSignal? _signal;

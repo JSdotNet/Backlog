@@ -446,12 +446,7 @@ public sealed class UseCaseFileTests
         [typeof(Backlog.Modules.Inbox.SuggestHandler)] = "The suggestions are the classifier's reading of the item - its kind, its tags, its dismissed keys - which the aggregate holds.",
         [typeof(Backlog.Modules.Inbox.SuggestManyHandler)] = "As SuggestHandler, for many items in one read.",
         [typeof(Backlog.Modules.Inbox.RelatedHandler)] = "The relation finder compares items by their words and routing, which the aggregate holds.",
-        // Events' pane reads, carried over from the façade they replaced: each loads the aggregates and maps
-        // them as the editor reads them, the list's sections and map numbers worked out from the events'
-        // own dates. A read port per answer is follow-up work; the decided events already read through one.
-        [typeof(Backlog.Modules.Events.ListKnowledgeEventsHandler)] = EventsPaneReadsTheAggregate,
-        [typeof(Backlog.Modules.Events.GetKnowledgeEventHandler)] = EventsPaneReadsTheAggregate,
-        [typeof(Backlog.Modules.Events.ListEventSeriesHandler)] = EventsPaneReadsTheAggregate,
+        [typeof(Backlog.Modules.Events.GetKnowledgeEventHandler)] = "The editor's read answers the same KnowledgeEventDto every pane write answers, through the one KnowledgeEventViews mapping, so a read and a write's answer cannot drift; it reads RemoveOffered, a rule of the aggregate, and joins the Brain's notes and Tasks' facts, which no event row holds.",
         [typeof(Backlog.Modules.Events.ListPendingAddressLookupsHandler)] = "The addresses Not looked up yet are the aggregate's own lookup state, read as the pass is about to change it.",
         [typeof(Backlog.Modules.Events.GeocodeEventAddressHandler)] = "Reads the one event's address to send it, and asks the aggregate whether a lookup is still due; it writes nothing, so the geocoder runs outside any transaction.",
         [typeof(Backlog.Modules.Events.ListBrainNoteCandidatesHandler)] = "The note picker's candidates are the Brain's, read through Events' IEventBrainNotes port; Events stores none.",
@@ -644,9 +639,6 @@ public sealed class UseCaseFileTests
     private static readonly IReadOnlyDictionary<string, string> ImpedimentSeveralDataArguments = new Dictionary<string, string>(StringComparer.Ordinal)
     {
     };
-
-    private const string EventsPaneReadsTheAggregate =
-        "The Events pane's read, mapped from the aggregates the editor's rules read too (RemoveOffered, the lookup state); a read port for it is follow-up work.";
 
     /// <summary>As <see cref="TaskItemSeveralDataArguments"/>, for the knowledge event.</summary>
     private static readonly IReadOnlyDictionary<string, string> KnowledgeEventSeveralDataArguments = new Dictionary<string, string>(StringComparer.Ordinal)

@@ -197,7 +197,7 @@ public sealed class CalendarPlansLayerTests
         }
     }
 
-    private sealed class FakePlans : ICalendarPlanReads
+    private sealed class FakePlans : ICalendarPlanReads, ICalendarPlanChanges
     {
         public event Action? Changed;
 

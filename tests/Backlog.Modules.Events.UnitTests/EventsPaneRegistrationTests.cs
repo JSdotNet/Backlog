@@ -20,7 +20,9 @@ public sealed class EventsPaneRegistrationTests
         services.AddSingleton<InMemoryKnowledgeEvents>();
         services.AddSingleton<IKnowledgeEventRepository>(sp => sp.GetRequiredService<InMemoryKnowledgeEvents>());
         services.AddSingleton<IKnowledgeEventReads>(sp => sp.GetRequiredService<InMemoryKnowledgeEvents>());
-        services.AddSingleton<IEventSeriesRepository, InMemoryEventSeries>();
+        services.AddSingleton<InMemoryEventSeries>();
+        services.AddSingleton<IEventSeriesRepository>(sp => sp.GetRequiredService<InMemoryEventSeries>());
+        services.AddSingleton<IEventSeriesReads>(sp => sp.GetRequiredService<InMemoryEventSeries>());
         services.AddScoped<IEventTaskTarget, FakeEventTaskTarget>();
         services.AddSingleton<IEventBrainNotes, FakeEventBrainNotes>();
         services.AddEventsModule();

@@ -20,7 +20,7 @@ namespace Backlog.Modules.Events.Storage;
 /// parse is skipped. Also answers <see cref="IEventSeriesReplicaStore"/> over the same rows, as
 /// <see cref="SqliteKnowledgeEventRepository"/> does.
 /// </summary>
-public sealed class SqliteEventSeriesRepository : IEventSeriesRepository, IEventSeriesReplicaStore
+public sealed class SqliteEventSeriesRepository : IEventSeriesRepository, IEventSeriesReplicaStore, IEventSeriesReads
 {
     private readonly string _databasePath;
     private readonly TimeProvider _clock;
@@ -49,6 +49,9 @@ public sealed class SqliteEventSeriesRepository : IEventSeriesRepository, IEvent
             ? Parse(document)
             : null;
     }
+
+    public async Task<IReadOnlyList<Contracts.EventSeriesDto>> ListSeriesAsync(CancellationToken cancellationToken = default) =>
+        [.. (await ListAsync(cancellationToken).ConfigureAwait(false)).Select(Services.KnowledgeEventViews.SeriesDto)];
 
     public async Task<IReadOnlyList<EventSeries>> ListAsync(CancellationToken cancellationToken = default)
     {

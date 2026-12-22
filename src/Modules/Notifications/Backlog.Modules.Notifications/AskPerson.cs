@@ -32,7 +32,7 @@ public static class AskPerson
         Implementation? Client = null,
         string[]? Images = null);
 
-    /// <summary>Does what the tool asks, as the tool always did.</summary>
+    /// <summary>Does what the tool asks.</summary>
     public sealed class Handler(ICommandHandler<PublishNotification.Command, Result<PublishNotification.Response>> publish, IQuestionRelay? relay = null, IRegisteredClones? clones = null)
         : ICommandHandler<Command, NotificationPublishedPayload>
     {

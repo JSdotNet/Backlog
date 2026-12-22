@@ -10,10 +10,6 @@ namespace Backlog.Modules.Calendar;
 /// </summary>
 public interface ICalendarTaskReads
 {
-    /// <summary>Raised after a task was written, or the task store moved. It may arrive on
-    /// any thread.</summary>
-    event Action? Changed;
-
     /// <summary>The tasks due in <paramref name="window"/> and the hours planned in it, or
     /// <see cref="CalendarTasksDto.Off"/> in a host composed without Tasks.</summary>
     Task<CalendarTasksDto> ReadAsync(CalendarWindow window, CancellationToken cancellationToken = default);

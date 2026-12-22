@@ -20,7 +20,7 @@ public static class GetAgentAnswer
         string? SessionId = null,
         int? WaitSeconds = null);
 
-    /// <summary>Does what the tool asks, as the tool always did.</summary>
+    /// <summary>Does what the tool asks.</summary>
     public sealed class Handler(IQueryHandler<GetNotificationStatus.Query, Result<NotificationStatus>> statuses, IQuestionRelay? relay = null)
         : ICommandHandler<Command, NotificationAnswerPayload>
     {

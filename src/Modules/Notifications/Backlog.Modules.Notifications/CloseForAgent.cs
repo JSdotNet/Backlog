@@ -22,7 +22,7 @@ public static class CloseForAgent
         string? SessionId = null,
         Dictionary<string, JsonElement>? Answers = null);
 
-    /// <summary>Does what the tool asks, as the tool always did.</summary>
+    /// <summary>Does what the tool asks.</summary>
     public sealed class Handler(ICommandHandler<CloseNotification.Command, Result> close, IQueryHandler<GetNotificationStatus.Query, Result<NotificationStatus>> statuses, IQuestionRelay? relay = null)
         : ICommandHandler<Command, NotificationAnswerPayload>
     {
