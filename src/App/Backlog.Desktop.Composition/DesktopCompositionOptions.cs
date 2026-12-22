@@ -1,6 +1,8 @@
 using Backlog.UI.Components.AppUpdate;
 using Backlog.Modules.Events.AzureMaps;
-using Backlog.Modules.Brain.Adapters;
+using Backlog.Modules.Brain.Extensions;
+using Backlog.Modules.Brain.FileSystem;
+using Backlog.Modules.Brain.Storage;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.FileSystem;

@@ -95,6 +95,7 @@ internal static class Repository
             ["Events"] = ["Storage", "Mcp", "Sync", "FileSystem", "AzureMaps"],
             ["Notifications"] = ["Storage", "Mcp", "Sync", "FileSystem"],
             ["Sessions"] = ["Storage", "Mcp", "Sync", "FileSystem", "GitHub", "Transcripts", "DeliveryRuns", "Subjects"],
+            ["Brain"] = ["Storage", "Mcp", "FileSystem"],
         };
 
     /// <summary>
@@ -110,6 +111,7 @@ internal static class Repository
             ["Capture"] = "A run's rules are its handler's, over ports; Capture keeps no aggregate, and its vocabulary is published in Capture.Contracts.",
             ["Calendar"] = "The Calendar owns no data (local ADR 0099 §3): it draws layers its sources answer, and keeps only its view choices, which the host stores.",
             ["Sessions"] = "Sessions records what agents did — session files read off the disk, delivery runs, queued requests, waiting questions — and its rules are pure functions over those records or its relay over ports; it keeps no aggregate whose invariants a domain folder would hold.",
+            ["Brain"] = "A Brain note is a file the person owns, edited outside the app as much as in it: the Brain's rules are pure functions over a note's text and the folder's conventions, published in Brain.Contracts, and it keeps no aggregate whose invariants a domain folder would hold.",
         };
 
     /// <summary>The implementation project of a module in <see cref="FoldedModules"/>:
@@ -151,7 +153,7 @@ internal static class Repository
     /// <c>.Abstractions</c> suffix goes from <see cref="ContractSuffixes"/>.</para>
     /// </summary>
     public static IReadOnlySet<string> ContractsModules { get; } =
-        new HashSet<string>(StringComparer.Ordinal) { "Work", "Inbox", "Sync", "Repositories", "Capture", "Calendar", "Events", "Notifications", "Sessions" };
+        new HashSet<string>(StringComparer.Ordinal) { "Work", "Inbox", "Sync", "Repositories", "Capture", "Calendar", "Events", "Notifications", "Sessions", "Brain" };
 
     /// <summary>The suffixes a module's one contract project ends in: <c>.Contracts</c>, the name
     /// of local ADR 0085 §7, and <c>.Abstractions</c>, which the modules not in

@@ -13,10 +13,10 @@
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
     <!-- The Brain's conventions, note text and link types (local ADR 0092 §7), whose
          suites live here beside the Brain database they describe. -->
-    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Contracts\Backlog.Modules.Brain.Contracts.csproj" />
     <!-- The Brain's corpus profile, database location and readers (local ADR
          0092 §7), which the Brain database suites here build and read through. -->
-    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain\Backlog.Modules.Brain.csproj" />
     <!-- The proof kit (local ADR 0079 §4): each Devbook rule's [ProofFact] runs with the
          rule on and knocked out, and the coverage gates fail a rule without one. -->
     <PackageReference Include="JSdotNet.Domain.Testing" />
@@ -41,8 +41,10 @@
     <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios" />
     <Using Include="Backlog.Modules.Devbook.Adapters.Remarks" />
     <Using Include="Backlog.Modules.Devbook.Remarks" />
-    <Using Include="Backlog.Modules.Brain.Abstractions" />
-    <Using Include="Backlog.Modules.Brain.Adapters" />
+    <Using Include="Backlog.Modules.Brain.Contracts" />
+    <Using Include="Backlog.Modules.Brain.FileSystem" />
+    <Using Include="Backlog.Modules.Brain.Storage" />
+    <Using Include="Backlog.Modules.Brain.Extensions" />
   </ItemGroup>
 
   <ItemGroup>
@@ -65,7 +67,7 @@
     <Using Include="Backlog.Infrastructure.Mcp" />
     <Using Include="Backlog.Modules.Devbook.Adapters.Mcp" />
     <!-- capture_note, beside the devbook tools' Brain scope (BrainScopeToolsTests). -->
-    <Using Include="Backlog.Modules.Brain.Adapters.Mcp" />
+    <Using Include="Backlog.Modules.Brain.Mcp" />
   </ItemGroup>
 
 </Project>

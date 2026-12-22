@@ -1,6 +1,6 @@
 using System.Text;
 
-using Backlog.Modules.Brain.Abstractions;
+using Backlog.Modules.Brain.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks.Services;

@@ -46,10 +46,10 @@
     <ProjectReference Include="..\..\..\Core\Backlog.UI.Components\Backlog.UI.Components.csproj" />
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <!-- This context's own published surface. -->
-    <ProjectReference Include="..\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Brain.Contracts\Backlog.Modules.Brain.Contracts.csproj" />
     <!-- The Brain's adapters: AddBrainModule registers them, and the atlas asks
          where the Brain's database is. A screen may take an adapter. -->
-    <ProjectReference Include="..\..\..\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
+    <ProjectReference Include="..\..\..\Modules\Brain\Backlog.Modules.Brain\Backlog.Modules.Brain.csproj" />
     <!-- Devbook's published database read surface: the reader the Brain's atlas
          reads and the refresher port the Lobes build asks. -->
     <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Contracts.Database\Backlog.Modules.Devbook.Contracts.Database.csproj" />

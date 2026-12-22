@@ -2050,7 +2050,7 @@ public sealed class HomeWorkspaceSurfaceTests
             features => features.SetEnabled(GoalsFeatures.WeeklyReview, true),
             configureServices: services =>
             {
-                services.AddSingleton<Backlog.Modules.Brain.Abstractions.IBrainFolderSource>(brain);
+                services.AddSingleton<Backlog.Modules.Brain.Contracts.IBrainFolderSource>(brain);
                 services.AddSingleton<IRoadmapBrainNotes>(notes);
             });
         var component = Render(harness);
@@ -2076,13 +2076,13 @@ public sealed class HomeWorkspaceSurfaceTests
 
     /// <summary>A Brain folder with the PARA default areas that says it changed when the
     /// test says so.</summary>
-    private sealed class ScriptedBrain : Backlog.Modules.Brain.Abstractions.IBrainFolderSource
+    private sealed class ScriptedBrain : Backlog.Modules.Brain.Contracts.IBrainFolderSource
     {
         public string? BrainRoot => "brain";
 
         public bool BrainFolderPresent() => true;
 
-        public IReadOnlyList<Backlog.Modules.Brain.Abstractions.BrainArea> Areas() =>
+        public IReadOnlyList<Backlog.Modules.Brain.Contracts.BrainArea> Areas() =>
         [
             new("Inbox", "_inbox", 0),
             new("Projects", "projects", 1),
@@ -2091,9 +2091,9 @@ public sealed class HomeWorkspaceSurfaceTests
             new("Archive", "archive", 4),
         ];
 
-        public IReadOnlyList<Backlog.Modules.Brain.Abstractions.BrainArea> HiddenAreas() => [];
+        public IReadOnlyList<Backlog.Modules.Brain.Contracts.BrainArea> HiddenAreas() => [];
 
-        public IReadOnlyList<Backlog.Modules.Brain.Abstractions.BrainConflictCopy> ConflictCopies() => [];
+        public IReadOnlyList<Backlog.Modules.Brain.Contracts.BrainConflictCopy> ConflictCopies() => [];
 
         public event Action? Changed;
 

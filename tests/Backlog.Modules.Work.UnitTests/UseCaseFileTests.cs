@@ -12,7 +12,7 @@ namespace Backlog.Modules.Work.UnitTests;
 
 /// <summary>
 /// The shape of a use case (local ADR 0085 §6), in each of Work's three areas — Tasks, Plans and
-/// Goals — and in the Inbox, Sync, Repositories, Capture, Calendar, Events, Notifications and Sessions, each one area in its module's own namespace: one <c>public static class</c>
+/// Goals — and in the Inbox, Sync, Repositories, Capture, Calendar, Events, Notifications, Sessions and Brain, each one area in its module's own namespace: one <c>public static class</c>
 /// in its area holding its request, its answer, at most
 /// one handler and, when an agent reaches it, the MCP <c>Tool</c> that only maps its arguments to
 /// the request — so a tool calls exactly one handler — and an aggregate behaviour that takes its
@@ -59,6 +59,10 @@ public sealed class UseCaseFileTests
     private static Assembly SessionsModule => typeof(Backlog.Modules.Sessions.ListSessions).Assembly;
 
     private static Assembly SessionsContracts => typeof(Backlog.Modules.Sessions.Contracts.SessionRow).Assembly;
+
+    private static Assembly BrainModule => typeof(Backlog.Modules.Brain.WriteNoteHandler).Assembly;
+
+    private static Assembly BrainContracts => typeof(Backlog.Modules.Brain.Contracts.WriteNote).Assembly;
 
     /// <summary>One area of a module that follows the shape — Work's Tasks, Plans and Goals, and the
     /// Inbox and Sync, each one area in its module's own namespace — and the least of each kind the rules must find
@@ -107,6 +111,10 @@ public sealed class UseCaseFileTests
         // finish_run), so they are not counted as command handlers with a result.
         ["Sessions"] = new("Sessions", SessionsModule, SessionsContracts, "Backlog.Modules.Sessions", "Backlog.Modules.Sessions.Contracts",
             Tools: 24, CommandHandlers: 13, QueryHandlers: 8),
+        // Brain: one area. Every write the pane, the Inbox's To Brain and a harvested Talk note send is
+        // published in its Contracts; capture_note and list_brain_reviews are the module's own tools.
+        ["Brain"] = new("Brain", BrainModule, BrainContracts, "Backlog.Modules.Brain", "Backlog.Modules.Brain.Contracts",
+            Tools: 2, CommandHandlers: 17, QueryHandlers: 1),
     };
 
     /// <summary>
@@ -423,6 +431,30 @@ public sealed class UseCaseFileTests
         [typeof(Backlog.Modules.Sessions.RecordDigest.Handler)] = "record_digest answers the DigestEntryPayload each line of list_digest is: one wire shape for a digest line.",
     };
 
+    /// <summary>As <see cref="TasksSharedAnswers"/>, for the Brain: a write answers the outcome record its
+    /// store answered before the use case was cut, which the pane reads, and capture_note its tool's payload.</summary>
+    private const string BrainAnswersTheStoresOutcome =
+        "The outcome record the Brain's store answers and the pane reads - where the note went or why it was refused - shared by the writes of one kind, so each screen reads one shape whichever write it sent.";
+
+    private static readonly IReadOnlyDictionary<Type, string> BrainSharedAnswers = new Dictionary<Type, string>
+    {
+        [typeof(Backlog.Modules.Brain.WriteNoteHandler)] = BrainAnswersTheStoresOutcome,
+        [typeof(Backlog.Modules.Brain.FileInboxNoteHandler)] = BrainAnswersTheStoresOutcome,
+        [typeof(Backlog.Modules.Brain.JournalInboxNoteHandler)] = BrainAnswersTheStoresOutcome,
+        [typeof(Backlog.Modules.Brain.ProcessInboxNoteHandler)] = BrainAnswersTheStoresOutcome,
+        [typeof(Backlog.Modules.Brain.RateBookHandler)] = BrainAnswersTheStoresOutcome,
+        [typeof(Backlog.Modules.Brain.SetBookNoteHandler)] = BrainAnswersTheStoresOutcome,
+        [typeof(Backlog.Modules.Brain.MarkBookReadHandler)] = BrainAnswersTheStoresOutcome,
+        [typeof(Backlog.Modules.Brain.AddBookHandler)] = BrainAnswersTheStoresOutcome,
+        [typeof(Backlog.Modules.Brain.AddMeetingHandler)] = BrainAnswersTheStoresOutcome,
+        [typeof(Backlog.Modules.Brain.AddPersonHandler)] = BrainAnswersTheStoresOutcome,
+        [typeof(Backlog.Modules.Brain.CreateTaskFromNoteHandler)] = BrainAnswersTheStoresOutcome,
+        [typeof(Backlog.Modules.Brain.CreateTasksFromNoteHandler)] = BrainAnswersTheStoresOutcome,
+        [typeof(Backlog.Modules.Brain.AppendJournalEntryHandler)] = BrainAnswersTheStoresOutcome,
+        [typeof(Backlog.Modules.Brain.SendJournalTasksToInboxHandler)] = BrainAnswersTheStoresOutcome,
+        [typeof(Backlog.Modules.Brain.CaptureNote.Handler)] = NotificationToolPayload,
+    };
+
     private static readonly IReadOnlyDictionary<Type, string> EventsSharedAnswers = new Dictionary<Type, string>
     {
         [typeof(Backlog.Modules.Events.AddKnowledgeEventHandler)] = EventsAnswerTheEvent,
@@ -474,6 +506,7 @@ public sealed class UseCaseFileTests
         "Events" => EventsSharedAnswers,
         "Notifications" => NotificationsSharedAnswers,
         "Sessions" => SessionsSharedAnswers,
+        "Brain" => BrainSharedAnswers,
         _ => NoSharedAnswers,
     };
 
@@ -543,6 +576,17 @@ public sealed class UseCaseFileTests
         [typeof(Backlog.Modules.Sessions.ListDeliveries.Handler)] = SessionsReadsItsPorts,
         [typeof(Backlog.Modules.Sessions.GetAgentLimits.Handler)] = SessionsReadsItsPorts,
         [typeof(Backlog.Modules.Sessions.ListDigest.Handler)] = SessionsReadsItsPorts,
+    };
+
+    /// <summary>
+    /// The Brain's query handler, which reads the review dates over the Brain's database and the
+    /// finished plans' project notes rather than an <c>I…Reads</c> port (local ADR 0085 §13). The Brain
+    /// keeps no aggregate: its notes are files, and the review dates are a read of Devbook's index.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<Type, string> BrainQueriesWithoutAReadPort = new Dictionary<Type, string>
+    {
+        [typeof(Backlog.Modules.Brain.ListBrainReviews.Handler)] =
+            "Reads IBrainReviewDates over the Brain's database and the roadmap's project-note archive, the ports the Brain pane reads too; the Brain builds no aggregate to load.",
     };
 
     private const string SessionsReadsItsPorts =
@@ -638,6 +682,7 @@ public sealed class UseCaseFileTests
                 offenders.Add($"{handler.FullName} reads through another use case's handler, {parameter.GenericTypeArguments[0].FullName}");
 
             if (!SyncQueriesWithoutAReadPort.ContainsKey(handler) && !SessionsQueriesWithoutAReadPort.ContainsKey(handler)
+                && !BrainQueriesWithoutAReadPort.ContainsKey(handler)
                 && !parameters.Any(parameter => IsReadPortOf(area, parameter)))
                 offenders.Add($"{handler.FullName} does not read through a read port of {name} (an I…Reads in {area.Namespace})");
         }

@@ -29,7 +29,7 @@ public static class InboxAdaptersRegistration
         services.AddScoped<IInboxTaskReferences, InboxTaskReferences>();
 
         // To Brain: refused in words, and nothing written, until a host composes
-        // the Brain — Backlog.Modules.Brain.Adapters' registration then replaces
+        // the Brain — Backlog.Modules.Brain's adapter registration then replaces
         // this with the target over the Brain's note writer (local ADR 0092 §7).
         services.TryAddScoped<IInboxBrainTarget, NoBrainTarget>();
 

@@ -48,14 +48,16 @@
          composes: no desktop or phone host references it, only the cloud host does. -->
     <ProjectReference Include="..\..\src\Modules\Sync\Backlog.Modules.Sync\Backlog.Modules.Sync.csproj" />
     <!-- The Brain's ports (local ADR 0092 §7), which the composition rule resolves. -->
-    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Contracts\Backlog.Modules.Brain.Contracts.csproj" />
     <!-- And the Brain's adapters, the concrete types the composition rule checks
          it resolved. -->
-    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Brain\Backlog.Modules.Brain\Backlog.Modules.Brain.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <Using Include="Backlog.Modules.Brain.Abstractions" />
-    <Using Include="Backlog.Modules.Brain.Adapters" />
+    <Using Include="Backlog.Modules.Brain.Contracts" />
+    <Using Include="Backlog.Modules.Brain.FileSystem" />
+    <Using Include="Backlog.Modules.Brain.Storage" />
+    <Using Include="Backlog.Modules.Brain.Extensions" />
   </ItemGroup>
 
   <ItemGroup>

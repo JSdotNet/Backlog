@@ -1,5 +1,5 @@
 using Backlog.Desktop.UI.Devbook;
-using Backlog.Modules.Brain.Abstractions;
+using Backlog.Modules.Brain.Contracts;
 using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Work.Contracts.Goals;

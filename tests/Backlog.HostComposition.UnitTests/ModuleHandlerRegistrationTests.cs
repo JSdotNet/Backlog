@@ -34,6 +34,7 @@ public sealed partial class ModuleHandlerRegistrationTests
     private static readonly IReadOnlyDictionary<string, (Assembly Assembly, Action<IServiceCollection> Register)> Modules =
         new Dictionary<string, (Assembly, Action<IServiceCollection>)>(StringComparer.Ordinal)
         {
+            ["Backlog.Modules.Brain"] = (typeof(BrainUseCaseRegistration).Assembly, services => services.AddBrainUseCases()),
             ["Backlog.Modules.Calendar"] = (typeof(CalendarModuleRegistration).Assembly, services => services.AddCalendarModule()),
             ["Backlog.Modules.Capture"] = (typeof(CaptureModuleRegistration).Assembly, services => services.AddCaptureModule()),
             ["Backlog.Modules.Events"] = (typeof(Backlog.Modules.Events.Extensions.EventsModuleRegistration).Assembly, services => services.AddEventsModule()),

@@ -2,6 +2,11 @@
 @using global::Backlog.UI.Components.Badges
 @using global::Backlog.UI.Components.Menus
 @inject IServiceProvider Services
+@inject ICommandHandler<FileInboxNote.Command, BrainInboxMove> SendFile
+@inject ICommandHandler<JournalInboxNote.Command, BrainInboxMove> SendJournal
+@inject ICommandHandler<ProcessInboxNote.Command, BrainInboxMove> SendProcess
+@inject ICommandHandler<RepointNoteTasks.Command, RepointNoteTasks.Response> SendRepoint
+@inject ICommandHandler<CreateTasksFromNote.Command, BrainPickupResult> SendCreateTasks
 
 @*
     The Brain's inbox tab as a clarify queue (local ADR 0100, ADR 0092 §14,
@@ -441,7 +446,7 @@
     private Task FileAsync(string folder, string key) =>
         RunAsync(key, async path =>
         {
-            var move = await Inbox.FileAsync(path, folder);
+            var move = await SendFile.Handle(new FileInboxNote.Command(path, folder));
             return move.Moved
                 ? ($"Filed at {move.Written}. The original is in {move.Processed}.{await RepointAsync(path, move.Written!)}", false, true)
                 : (move.Error!, true, false);
@@ -450,7 +455,7 @@
     private Task JournalAsync() =>
         RunAsync("journal", async path =>
         {
-            var move = await Inbox.JournalAsync(path);
+            var move = await SendJournal.Handle(new JournalInboxNote.Command(path));
             return move.Moved
                 ? ($"Added to {move.Written}. The original is in {move.Processed}.{await RepointAsync(path, move.Processed!)}", false, true)
                 : (move.Error!, true, false);
@@ -459,7 +464,7 @@
     private Task TrashAsync() =>
         RunAsync("trash", async path =>
         {
-            var move = await Inbox.ProcessAsync(path);
+            var move = await SendProcess.Handle(new ProcessInboxNote.Command(path));
             return move.Moved
                 ? ($"Set aside in {move.Processed}.{await RepointAsync(path, move.Processed!)}", false, true)
                 : (move.Error!, true, false);
@@ -480,7 +485,7 @@
             .ToList() ?? [];
         if (_pickup is null || ids.Count == 0) return string.Empty;
 
-        var moved = await _pickup.RepointTasksAsync(ids, fromPath, toPath);
+        var moved = (await SendRepoint.Handle(new RepointNoteTasks.Command(ids, fromPath, toPath))).Repointed;
         return moved switch
         {
             0 => string.Empty,
@@ -496,12 +501,12 @@
         RunAsync("task", async path =>
         {
             var note = Selected!;
-            var move = await Inbox.ProcessAsync(path);
+            var move = await SendProcess.Handle(new ProcessInboxNote.Command(path));
             if (!move.Moved) return (move.Error!, true, false);
 
             // Tasks made earlier with Create n tasks follow the note too.
             await RepointAsync(path, move.Processed!);
-            var made = await _pickup!.CreateTasksAsync(move.Processed!, [note.Title], note.Life);
+            var made = await SendCreateTasks.Handle(new CreateTasksFromNote.Command(move.Processed!, [note.Title], note.Life));
             return made.Outcome is BrainPickupOutcome.Failed
                 ? ($"The note is in {move.Processed}, but no task was made: {made.Message}", true, true)
                 : ($"{made.Message} The original is in {move.Processed}.", made.Outcome is not BrainPickupOutcome.Linked, true);
@@ -511,7 +516,7 @@
         RunAsync("tasks", async path =>
         {
             var note = Selected!;
-            var made = await _pickup!.CreateTasksAsync(path, Ticked, note.Life);
+            var made = await SendCreateTasks.Handle(new CreateTasksFromNote.Command(path, Ticked, note.Life));
 
             // A line made into a task is unticked, so a second press makes no duplicate.
             if (made.Outcome is not BrainPickupOutcome.Failed)

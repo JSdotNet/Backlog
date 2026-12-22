@@ -1629,7 +1629,7 @@ The system SHALL refuse To Brain while no Brain folder is set up, say so, and le
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteWriterTests.Routing_the_same_item_again_reuses_the_untouched_note_it_wrote, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteWriterTests.An_edited_note_is_not_reused_and_is_left_as_it_is]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainNoteWriterTests.Routing_the_same_item_again_reuses_the_untouched_note_it_wrote, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainNoteWriterTests.An_edited_note_is_not_reused_and_is_left_as_it_is]
 ```
 
 The system SHALL reuse the note an earlier To Brain of the same item wrote while the file still holds exactly that text, and SHALL write a new note once somebody has edited it.
@@ -1898,7 +1898,7 @@ The desktop SHALL keep an item of kind journal out of the Inbox queue and out of
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalPhoneLinesTests.A_line_is_appended_once_however_often_the_note_is_handed_over, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalPhoneLinesTests.A_line_reworded_on_the_phone_after_it_arrived_is_not_appended_again, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalPhoneLinesTests.A_phone_line_edited_in_the_brain_file_is_not_appended_again, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalPhoneLinesTests.Two_identical_lines_need_two_in_the_file_and_desktop_lines_never_count, seam:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.On_start_the_last_week_s_journals_not_archived_are_handed_to_the_sink_oldest_day_first, seam:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.The_start_up_catch_up_survives_a_failing_sink_and_a_host_without_one, seam:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.Start_runs_the_catch_up_once]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalPhoneLinesTests.A_line_is_appended_once_however_often_the_note_is_handed_over, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalPhoneLinesTests.A_line_reworded_on_the_phone_after_it_arrived_is_not_appended_again, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalPhoneLinesTests.A_phone_line_edited_in_the_brain_file_is_not_appended_again, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalPhoneLinesTests.Two_identical_lines_need_two_in_the_file_and_desktop_lines_never_count, seam:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.On_start_the_last_week_s_journals_not_archived_are_handed_to_the_sink_oldest_day_first, seam:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.The_start_up_catch_up_survives_a_failing_sink_and_a_host_without_one, seam:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.Start_runs_the_catch_up_once]
 ```
 
 The desktop SHALL append to the Brain's day file, ending `#phone`, each journal line that file does not yet hold, on every pull and on start for the last week, never twice.
@@ -2392,7 +2392,7 @@ The system SHALL take Someday on **s**, Done now on **n** and Waiting for on **w
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxToBrainTests.B_twice_on_the_detail_keeps_today_s_route_into_the_inbox_area, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxToBrainTests.Choosing_a_project_files_the_item_into_its_folder, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteWriterTests.The_destinations_are_the_areas_and_the_project_notes, integration:dotnet:Backlog.Modules.Brain.UnitTests.InboxBrainTargetTests.A_route_with_a_destination_lands_in_it_and_names_its_area]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxToBrainTests.B_twice_on_the_detail_keeps_today_s_route_into_the_inbox_area, seam:dotnet:Backlog.Desktop.UI.UnitTests.InboxToBrainTests.Choosing_a_project_files_the_item_into_its_folder, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainNoteWriterTests.The_destinations_are_the_areas_and_the_project_notes, integration:dotnet:Backlog.Modules.Brain.UnitTests.InboxBrainTargetTests.A_route_with_a_destination_lands_in_it_and_names_its_area]
 ```
 
 The system SHALL offer To Brain a destination picker of the Brain's areas and active `projects` notes, starting on the inbox area, and write the note into the area or beside the project note chosen.

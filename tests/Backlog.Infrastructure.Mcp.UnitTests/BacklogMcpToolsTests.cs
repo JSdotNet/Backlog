@@ -256,7 +256,7 @@ public class BacklogMcpToolsTests
                 BacklogMcpTools.Devbook,
                 DecisionTools.Group,
                 SyncDirectionTools.Group,
-                BacklogMcpTools.Brain,
+                .. BacklogMcpTools.Brain,
                 .. BacklogMcpTools.Impediments,
                 .. BacklogMcpTools.Goals,
                 .. BacklogMcpTools.Inbox,
@@ -376,7 +376,7 @@ public class BacklogMcpToolsTests
         string[] writers =
         [
             DevbookTools.ResolveAnnotation,
-            BrainTools.CaptureNote,
+            CaptureNote.Tool.Name,
             ArchiveInboxItem.Tool.Name,
             CaptureToInbox.Tool.Name,
             AddKnowledgeEventForAgent.Tool.Name,

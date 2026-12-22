@@ -207,7 +207,7 @@ graph TB
     end
 
     subgraph "Context adapters (Backlog.Modules.*.Adapters)"
-      BrainInfra["Modules.Brain.Adapters\n(Brain folder, EventsBrainNotes)"]
+      BrainInfra["Modules.Brain\n(Brain folder, EventsBrainNotes)"]
       DevbookInfra["Modules.Devbook.Adapters\n(devbook database builder,\nfolder readers, Roslyn)"]
       DevbookDb["Modules.Devbook.Contracts.Database\n(devbook database reader)"]
       SyncClient["Modules.Sync.Adapters\n(Sync Client, optional)"]
@@ -321,7 +321,7 @@ flowchart LR
   end
 
   subgraph Adapters["Each context's .Adapters/Mcp"]
-    Single["One context each\nWork's use-case tools: Tasks · Plans · Goals\nInboxTools · DevbookTools · BrainTools\nEvents' and Notifications' use-case tools\nSessions' use-case tools"]
+    Single["One context each\nWork's use-case tools: Tasks · Plans · Goals\nInboxTools · DevbookTools\nEvents' and Notifications' use-case tools\nSessions' and the Brain's use-case tools"]
     Composed["Two contexts each\nLinkSession.Tool (Work + Sessions)\nDecisionTools, SyncDirectionTools (Devbook + Work)"]
   end
 
@@ -336,7 +336,7 @@ flowchart LR
 - **The change journal's tools.** `ChangeTools` (`list_change_sets`, `propose_restore`) reads the change journal and publishes a restore proposal as an ask, so it ships from Notifications' adapters (local ADR 0086 §10).
 - **The composing groups** only combine calls. `LinkSession`'s tool writes the entry through Work and tells Sessions' request queue a session picked it up. `DecisionTools` and `SyncDirectionTools` answer Devbook's state, notes and directions for a repository resolved through Work. A rule either context holds stays there.
 - **Work's goal and impediment tools**, always listed, each the `Tool` of its own Goals use case: the goals' `list_goals`, `read_iterations`, `create_goal`, `update_goal`, `attach_to_goal`, `detach_from_goal` and `delete_goal`, and the impediments' `raise_impediment`, `set_impediment_state`, `link_to_impediment` and `unlink_from_impediment`.
-- **The Brain** is a `#brain` scope on `DevbookTools`, read through Devbook's personal source. Its own two tools, `capture_note` and `list_brain_reviews`, are `BrainTools` in the Brain's adapters, so the Devbook names no Brain concept (local ADR 0092 §8).
+- **The Brain** is a `#brain` scope on `DevbookTools`, read through Devbook's personal source. Its own two tools, `capture_note` and `list_brain_reviews`, are the nested `Tool`s of the `CaptureNote` and `ListBrainReviews` use cases in `Backlog.Modules.Brain`, so the Devbook names no Brain concept (local ADR 0092 §8).
 - **Repositories' group** is `ListRepositories.Tool` (`list_repositories`), a use case of the module over its `IRepositoryReads` port: each configured repository's owner/name, alias, local clone folder and archived flag, never a token. It serves `backlog-herdr` mods installed before 0.55.0 (local ADR 0093 §11); later ones keep their own repository list in herdr's app home.
 - **The contexts with no group** are Insights, Dev PC Management, Capture, Sync and Calendar. Every group that takes a `repository` argument resolves it through Work's `RepositoryScope` over `IRepositoryDirectory` and never registers one.
 
@@ -353,7 +353,7 @@ Work.UI draws the Goals view and the weekly review, and its own screens read goa
 **Events** is `Backlog.Modules.Events`, with its `.Contracts` and `.UI` (local ADR 0101). Its stores are the `events_knowledge_events` and `events_series` tables in `backlog.db`. Its pane is a takeover behind the `events` feature, and its `HarvestTaskWorker` sends `FileDueHarvestTasks` after start-up and at each day turn. Each use case is one file, the published ones' handlers registered in the pipeline and the queries read through `IKnowledgeEventReads` and `IEventSeriesReads` (local ADR 0085 §6, §13). No other module sees it and it sees none, so three adapters carry its joins:
 
 - `EventsTaskTarget`, in `Backlog.Modules.Events/FileSystem/` (local ADR 0085 §8), answers `IEventTaskTarget` over Tasks' handlers: `CountTasks`, `GetTask`, `SaveTaskFromText` and `CreateTaskIfAbsent`. It is the one place a prep or harvest task becomes entry text.
-- `EventsBrainNotes`, in `Backlog.Modules.Brain.Adapters`, answers `IEventBrainNotes`: whether a note is at the path an event links, and its title. It writes nothing to the Brain.
+- `EventsBrainNotes`, in `Backlog.Modules.Brain`'s `Storage/`, answers `IEventBrainNotes`: whether a note is at the path an event links, and its title. It writes nothing to the Brain.
 - `InboxEventTarget`, in `Backlog.Modules.Inbox/FileSystem/`, answers the Inbox's `IInboxEventTarget` by sending Events' published `SpotKnowledgeEvent`, so an item routed To Event becomes a Spotted event.
 
 The Sync Client's `KnowledgeEventSyncWorker` replicates the events through Sync's `IEventReplication`, which `EventReplication` in `Backlog.Modules.Events/Sync/` answers over `IKnowledgeEventReplication`. `TaskFeedMerge` hands the phone's attachment requests to the same port, which sends the module's `ApplyAttachmentRequest`.
@@ -381,12 +381,12 @@ The `demo` and `demo_link` tables (schema 5) pair each `*.demo.html` with its pa
 
 Devbook.UI's `C4DevbookCode` hands it the folders a building block names in `code`, spelled from the repository root. It maps the model for `C4CodeView` in the component library, tagging each type with its namespace, its visibility and the domain role its base list names — aggregate root, entity or value object. `C4CodeLens` groups the types into the tabs of the Domain, Application and Everything lenses; `C4CodeView` draws a tab as class boxes laid out by `C4LayoutEngine`, beside a type panel with the component's decision records. A component no building block names code for stops at level 3, and a branch snapshot carries no source to read. The Devbook component's own block, [`building-blocks/devbook.md`](../domain/devbook/context.md), names its code folder; the [building-blocks index](building-blocks/README.md) lists every block.
 
-The same builder reads the Brain (local ADR 0092 §1) under `BrainCorpusProfile`, which `Backlog.Modules.Brain.Adapters` derives from the Devbook Abstractions' `DevbookCorpusProfile`:
+The same builder reads the Brain (local ADR 0092 §1) under `BrainCorpusProfile`, which `Backlog.Modules.Brain`'s `Storage/` derives from the Devbook Abstractions' `DevbookCorpusProfile`:
 
 ```mermaid
 flowchart LR
   Settings["IBrainSettings\n(BrainFolder)"]
-  Watch["BrainFolderWatch\n(Brain.Adapters)"]
+  Watch["BrainFolderWatch\n(Modules.Brain)"]
   Refresher["IDevbookDatabaseRefresher\n.WatchBrain"]
   Conventions["BrainConventions\n(declared areas + top folders\nholding a note, minus Ignore)"]
   Builder["Devbook builder\n(BrainCorpusProfile)"]
@@ -404,10 +404,10 @@ flowchart LR
   Source --> Pane
 ```
 
-- **Areas, not devbook folders.** The builder indexes the areas `BrainConventions` (Brain Abstractions) resolves (local ADR 0092 §2): those the Brain's `CONVENTIONS.md` declares, or the PARA set. Every other top folder holding a note follows. The `Ignore` section of `CONVENTIONS.md` comes off the whole list. No devbook folder convention applies. `para`, `repos` and `tasks` become node attributes, and a `repo:` link in `related` or prose is stored as an edge whose target is no node.
-- **A port of its own.** `BrainFolderSource`, in `Backlog.Modules.Brain.Adapters`, resolves the Brain as one local, editable folder keyed `brain`, beside `DevbookFolderSource` in Devbook's adapters. The pane reads it through `IBrainFolderSource` in the Brain Abstractions, beside `IDevbookFolderSource` in the Devbook Abstractions. The repository source stays the one registration every search, reference and annotation reader resolves. `AddBrainAdapters` builds the source over `IBrainSettings.BrainFolder`.
+- **Areas, not devbook folders.** The builder indexes the areas `BrainConventions` (Brain Contracts) resolves (local ADR 0092 §2): those the Brain's `CONVENTIONS.md` declares, or the PARA set. Every other top folder holding a note follows. The `Ignore` section of `CONVENTIONS.md` comes off the whole list. No devbook folder convention applies. `para`, `repos` and `tasks` become node attributes, and a `repo:` link in `related` or prose is stored as an edge whose target is no node.
+- **A port of its own.** `BrainFolderSource`, in `Backlog.Modules.Brain`'s `FileSystem/`, resolves the Brain as one local, editable folder keyed `brain`, beside `DevbookFolderSource` in Devbook's adapters. The pane reads it through `IBrainFolderSource` in the Brain Contracts, beside `IDevbookFolderSource` in the Devbook Abstractions. The repository source stays the one registration every search, reference and annotation reader resolves. `AddBrainAdapters` builds the source over `IBrainSettings.BrainFolder`.
 - **The watch.** Both heads resolve `BrainFolderWatch` after `Build()` and call `Start()`. It raises the source's `Changed` after a setting change or a Brain rebuild.
-- **Its own root.** `BrainDatabaseLocation`, in the Brain's adapters, records the folder in `DevbookDatabaseLocation`'s corpus registry (`Devbook.Contracts.Database`), so it gets its own database in app storage. `BrainConflictCopies` (Brain Abstractions) finds OneDrive conflict pairs from note names alone.
+- **Its own root.** `BrainDatabaseLocation`, in `Backlog.Modules.Brain`'s `Storage/`, records the folder in `DevbookDatabaseLocation`'s corpus registry (`Devbook.Contracts.Database`), so it gets its own database in app storage. `BrainConflictCopies` (Brain Contracts) finds OneDrive conflict pairs from note names alone.
 - **Parity.** `tools/devbook/brain.mjs` is the Node side of the same convention, compared on a Brain fixture.
 
 The `repo:` edges are read back by four readers (local ADR 0092 §10):
@@ -434,7 +434,7 @@ flowchart LR
 ```
 
 - **Forward links.** `BrainRepoLinkResolver`, in the Brain UI, asks whether this machine has the link's alias and section. The shell opens the chapter through the `DevbookOpenRequest` a task's reference takes.
-- **Backlinks.** `BrainBacklinkReader`, in `Backlog.Modules.Brain.Adapters`, answers `IBrainBacklinks` from the Brain's database; `BrainBacklinksBox` asks it for the chapter on screen.
+- **Backlinks.** `BrainBacklinkReader`, in `Backlog.Modules.Brain`'s `Storage/`, answers `IBrainBacklinks` from the Brain's database; `BrainBacklinksBox` asks it for the chapter on screen.
 - **The atlas.** `DevbookAtlasReader.ReadBrain` gives every `repo:` target a node and each link a `repo-link` edge labelled with the alias, dashed where it does not resolve. `GraphAtlas` draws an edge's optional `label` and `dashed`.
 - **The Lobes atlas.** `DevbookAtlasService.ReadLobesAsync` reads the Brain's database and the devbook database of every repository alias it is handed, nothing else. `DevbookLobesReader` gives each node a scope, a region and a kind by the mappings of [Lobes atlas](../domain/brain/features.md#lobes-atlas). A `repo:` link resolves through `BrainRepoLinkResolver` to that devbook's chapter node, both spellings folded. An unfollowable link is a ghost chapter; an alias not handed in is a ghost scope. Each scope counts its nodes per region and the Brain notes linking into it.
 
@@ -580,8 +580,8 @@ A module never references another module, so each subject context reaches the No
 related: [".devbook/domain/brain/context.md#brain-folder", ".devbook/domain/inbox/dependencies.md", ".devbook/domain/inbox/domain.md#itemtriaged", ".devbook/domain/insights/dependencies.md", ".devbook/domain/dev-pc-management/dependencies.md", ".devbook/domain/work/domain.md#device"]
 ```
 
-- **The Brain folder setting.** `BrainSettingsStore`, in `Backlog.Modules.Brain.Adapters`, keeps the path in `brain.settings.json`, a file of its own beside the workspace's `settings.json` in the app's per-user folder, and never as a key of `settings.json`.
-- **The Inbox's routes.** `IInboxBacklogTarget` and `IInboxBrainTarget` are declared in `Backlog.Modules.Inbox.Contracts`; neither is an async event. The Tasks route carries `InboxRouteRequestDto` and the To Brain route `InboxBrainNoteRequestDto`. `InboxBrainTarget`, the To Brain routing in `Backlog.Modules.Brain`, writes through the Brain's `IBrainNoteWriter`, the writer the Devbook pane's Capture uses, which `Backlog.Modules.Brain.Adapters` answers. Work's tags in use reach the Inbox through `IBacklogTagSource`, over the `ListTasks` handler; `InboxBacklogTagSource` in `Backlog.Modules.Inbox/FileSystem/` answers it.
+- **The Brain folder setting.** `BrainSettingsStore`, in `Backlog.Modules.Brain`'s `FileSystem/`, keeps the path in `brain.settings.json`, a file of its own beside the workspace's `settings.json` in the app's per-user folder, and never as a key of `settings.json`.
+- **The Inbox's routes.** `IInboxBacklogTarget` and `IInboxBrainTarget` are declared in `Backlog.Modules.Inbox.Contracts`; neither is an async event. The Tasks route carries `InboxRouteRequestDto` and the To Brain route `InboxBrainNoteRequestDto`. `InboxBrainTarget`, the To Brain routing in `Backlog.Modules.Brain`, sends the Brain's `WriteNote` use case, the one the Devbook pane's Capture sends, over the `IBrainNoteWriter` in the module's `FileSystem/`; sent from inside the route's unit of work, the note is written once that commits, in order and tried again. Work's tags in use reach the Inbox through `IBacklogTagSource`, over the `ListTasks` handler; `InboxBacklogTagSource` in `Backlog.Modules.Inbox/FileSystem/` answers it.
 - **Insights' sources.** Each port in `Backlog.Modules.Insights.Abstractions` is answered by an adapter in `Backlog.Modules.Insights.Adapters`:
 
 | Port | Adapter | Over |
