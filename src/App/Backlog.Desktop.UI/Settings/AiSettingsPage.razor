@@ -11,14 +11,12 @@
 @namespace Backlog.Desktop.UI.Shell
 @inherits SettingsPageBase
 @using Backlog.SharedKernel
-@using Backlog.Infrastructure.Claude
 @using Backlog.UI.Components.Metrics
 @using Backlog.Modules.Insights.Contracts.Insights
 @using Backlog.Modules.Insights.Contracts.Services
 @implements IDisposable
-@inject GitHubIntegration GitHub
 @inject IAppFeatureSettings Features
-@inject ClaudeSettingsStore Claude
+@inject IClaudeAccounts Claude
 @* The connection probes are read off this rather than injected, so a host
    that composes none of them can still render the page. *@
 @inject IServiceProvider Services
@@ -94,7 +92,7 @@
                   AriaLabel="Claude organization pages"
                   ActiveId="@ActiveClaudeAccount.Id"
                   ActiveIdChanged="ShowClaudeAccountPage">
-                @foreach (var account in Claude.Current.Accounts)
+                @foreach (var account in Claude.Accounts)
                 {
                     var claudeAccount = account;
 
@@ -331,7 +329,7 @@
                 }
                 else
                 {
-                    <span>Usage metrics calls GitHub at <code>@GitHub.Settings.Current.ApiEndpoint</code> as whichever account this machine is signed in as. Copilot metrics are organization-scoped and owner-only.</span>
+                    <span>Usage metrics calls GitHub at <code>@Screen.GitHub.UsageApiEndpoint</code> as whichever account this machine is signed in as. Copilot metrics are organization-scoped and owner-only.</span>
                 }
             </p>
 
@@ -345,7 +343,7 @@
                 <p class="setting__status" data-testid="github-usage-account-endpoint" role="status">
                     <span>
                         Usage for <code>@account.Login</code> is read at
-                        <code>@(account.ApiEndpoint ?? GitHub.Settings.Current.ApiEndpoint)</code>@(account.ApiEndpoint is null ? " - the endpoint above." : ".")
+                        <code>@(account.ApiEndpoint ?? Screen.GitHub.UsageApiEndpoint)</code>@(account.ApiEndpoint is null ? " - the endpoint above." : ".")
                     </span>
                 </p>
             }
@@ -413,24 +411,24 @@
     /// <summary>The account whose subpage is open - the chosen one while it still
     /// exists, otherwise the first. The store never leaves the list empty, so there
     /// is always a first.</summary>
-    private ClaudeAccount ActiveClaudeAccount =>
-        Claude.Current.Account(_activeClaudeAccountId) ?? Claude.Current.Accounts[0];
+    private ClaudeAccountSettings ActiveClaudeAccount =>
+        Claude.Account(_activeClaudeAccountId) ?? Claude.Accounts[0];
 
     private void ShowClaudeAccountPage(string id) => _activeClaudeAccountId = id;
 
-    private string ClaudeAccountsSummary() => Claude.Current.Accounts.Count switch
+    private string ClaudeAccountsSummary() => Claude.Accounts.Count switch
     {
         1 => "One Claude organization. Use Add organization if you also belong to a second one.",
         var count => $"{count} Claude organizations. Insights adds their spend up."
     };
 
-    private static string Draft(Dictionary<string, string> drafts, ClaudeAccount account) =>
+    private static string Draft(Dictionary<string, string> drafts, ClaudeAccountSettings account) =>
         drafts.GetValueOrDefault(account.Id) ?? string.Empty;
 
     private void AddClaudeAccount()
     {
         var error = Claude.AddAccount();
-        var added = Claude.Current.Accounts[^1];
+        var added = Claude.Accounts[^1];
 
         _activeClaudeAccountId = added.Id;
         _claudeAccountMessages[added.Id] = error;
@@ -445,15 +443,10 @@
 
     private readonly HashSet<string> _claudeAccountsTesting = new(StringComparer.Ordinal);
 
-    /// <summary>The probe, when this host registered one. Resolved rather than
-    /// injected so a host without it - the unit-test fixtures around other tabs -
-    /// still renders the page; the button then says so instead of throwing.</summary>
-    private IClaudeAccountProbe? ClaudeProbe => Services.GetService<IClaudeAccountProbe>();
-
     /// <summary>The card's checklist, derived from the account each render so it
     /// cannot disagree with the fields under it. The last step ticks on a test that
     /// passed for this account, and only until the account changes.</summary>
-    private IReadOnlyList<SetupStep> ClaudeSetupSteps(ClaudeAccount account) =>
+    private IReadOnlyList<SetupStep> ClaudeSetupSteps(ClaudeAccountSettings account) =>
     [
         new("Create an Admin API key in the Claude Console and paste it below", account.IsConfigured,
             "Only an organization admin can create one; a regular API key cannot read usage reports.",
@@ -467,12 +460,12 @@
 
     private static string ClaudeCheckStepClass(ClaudeAccountCheckStep step) => step.Outcome switch
     {
-        ClaudeCheckOutcome.Passed => "setting__check-step setting__check-step--passed",
-        ClaudeCheckOutcome.Failed => "setting__check-step setting__check-step--failed",
+        ClaudeAccountCheckOutcome.Passed => "setting__check-step setting__check-step--passed",
+        ClaudeAccountCheckOutcome.Failed => "setting__check-step setting__check-step--failed",
         _ => "setting__check-step setting__check-step--skipped"
     };
 
-    private async Task TestClaudeAccountAsync(ClaudeAccount account)
+    private async Task TestClaudeAccountAsync(ClaudeAccountSettings account)
     {
         if (!_claudeAccountsTesting.Add(account.Id)) return;
 
@@ -481,15 +474,13 @@
 
         try
         {
-            var probe = ClaudeProbe;
-            _claudeAccountChecks[account.Id] = probe is null
-                ? new ClaudeAccountCheck([new ClaudeAccountCheckStep("Admin API key", ClaudeCheckOutcome.Failed, "This host cannot test a Claude account.")])
-                : await probe.CheckAsync(account);
+            // A host that composes no probe answers that it cannot test, rather than throwing.
+            _claudeAccountChecks[account.Id] = await Claude.CheckAsync(account.Id);
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
             _claudeAccountChecks[account.Id] = new ClaudeAccountCheck(
-                [new ClaudeAccountCheckStep("Admin API key", ClaudeCheckOutcome.Failed, $"Couldn't ask Anthropic: {ex.Message}")]);
+                [new ClaudeAccountCheckStep("Admin API key", ClaudeAccountCheckOutcome.Failed, $"Couldn't ask Anthropic: {ex.Message}")]);
         }
         finally
         {
@@ -501,22 +492,22 @@
 
     /// <summary>The store keeps one account at least, so forgetting the only one blanks
     /// it - which is nothing when it is blank already.</summary>
-    private bool CanForgetClaudeAccount(ClaudeAccount account) =>
-        Claude.Current.Accounts.Count > 1 || !account.IsBlank;
+    private bool CanForgetClaudeAccount(ClaudeAccountSettings account) =>
+        Claude.Accounts.Count > 1 || !account.IsBlank;
 
-    private void RemoveClaudeAccount(ClaudeAccount account)
+    private void RemoveClaudeAccount(ClaudeAccountSettings account)
     {
         var error = Claude.RemoveAccount(account.Id);
 
         _claudeAccountMessages.Remove(account.Id);
         _draftClaudeApiKeys.Remove(account.Id);
-        if (ClaudeAccount.IsSameId(_activeClaudeAccountId, account.Id)) _activeClaudeAccountId = null;
+        if (ClaudeAccountSettings.IsSameId(_activeClaudeAccountId, account.Id)) _activeClaudeAccountId = null;
 
         if (error is not null) _claudeAccountMessages[ActiveClaudeAccount.Id] = error;
         SyncUsageEndpointDrafts();
     }
 
-    private void ApplyClaudeUsageSettings(ClaudeAccount account)
+    private void ApplyClaudeUsageSettings(ClaudeAccountSettings account)
     {
         var id = account.Id;
         _claudeAccountChecks.Remove(id);
@@ -534,7 +525,7 @@
         SyncUsageEndpointDrafts();
     }
 
-    private void OnClaudeUsageKeyDown(KeyboardEventArgs e, ClaudeAccount account)
+    private void OnClaudeUsageKeyDown(KeyboardEventArgs e, ClaudeAccountSettings account)
     {
         if (e.Key == "Enter") ApplyClaudeUsageSettings(account);
         else if (e.Key == "Escape") SyncUsageEndpointDrafts();
@@ -560,7 +551,7 @@
             Screen.GitHub.Connection?.IsConnected == true || Screen.GitHub.ConfiguredAccounts.Count > 0,
             "Copilot metrics are organization-scoped and owner-only, so the identity has to be an owner of the organization."),
         new("Name the organization API endpoint for a GitHub Enterprise Server",
-            !string.Equals(GitHub.Settings.Current.ApiEndpoint, GitHubSettings.DefaultApiEndpoint, StringComparison.OrdinalIgnoreCase),
+            !Screen.GitHub.UsesDefaultUsageApiEndpoint,
             "Leave it as it is for github.com.", Optional: true),
         new("Test the connection", _gitHubUsageCheck is { Count: > 0 } lines && lines.All(line => line.Passed),
             "Asks GitHub whom this machine is signed in as, and whether each account's credential is really that account's.")
@@ -576,13 +567,12 @@
         var lines = new List<GitHubUsageCheckLine>();
         try
         {
-            var connection = await GitHub.DescribeConnectionAsync();
-            Screen.GitHub.ReportConnection(connection);
+            var connection = await Screen.GitHub.DescribeConnectionAsync();
             lines.Add(new GitHubUsageCheckLine("This machine", connection.IsConnected, connection.Summary));
 
             foreach (var account in Screen.GitHub.ConfiguredAccounts)
             {
-                var check = await GitHub.CheckAccountAsync(account);
+                var check = await Screen.GitHub.CheckAccountAsync(account);
                 lines.Add(new GitHubUsageCheckLine(account.Login, check.Passed, check.Summary));
             }
         }
@@ -601,7 +591,7 @@
     private void ApplyGitHubUsageSettings()
     {
         _gitHubUsageCheck = null;
-        var error = GitHub.Settings.SetApiEndpoint(_draftGitHubUsageEndpoint).Refusal();
+        var error = Screen.GitHub.SetUsageApiEndpoint(_draftGitHubUsageEndpoint);
 
         _gitHubUsageMessage = string.IsNullOrWhiteSpace(error) ? "GitHub usage API settings updated." : error;
 
@@ -616,7 +606,7 @@
 
     private void SyncUsageEndpointDrafts()
     {
-        foreach (var account in Claude.Current.Accounts)
+        foreach (var account in Claude.Accounts)
         {
             _draftClaudeNames[account.Id] = account.DisplayName ?? string.Empty;
             _draftClaudeEndpoints[account.Id] = account.ApiEndpoint;
@@ -624,7 +614,7 @@
             _draftClaudeWorkspaces[account.Id] = account.WorkspaceId ?? string.Empty;
         }
 
-        _draftGitHubUsageEndpoint = GitHub.Settings.Current.ApiEndpoint;
+        _draftGitHubUsageEndpoint = Screen.GitHub.UsageApiEndpoint;
     }
 
     /// <summary>
@@ -633,13 +623,13 @@
     /// - which it refuses - looks the same. So this names the one that fails rather
     /// than claiming the key is wrong.
     /// </summary>
-    private static string? ClaudeApiKeyHint(ClaudeAccount account) =>
+    private static string? ClaudeApiKeyHint(ClaudeAccountSettings account) =>
         account.IsConfigured && !account.LooksLikeAdminKey
             ? "That isn't an Admin API key. It will still be sent - Anthropic also takes a personal or "
               + "service account key - but a key scoped to a workspace is refused."
             : null;
 
-    private void ApplyClaudeApiKey(ClaudeAccount account)
+    private void ApplyClaudeApiKey(ClaudeAccountSettings account)
     {
         // Blank never clears: that is what the button is for, and a blur on an empty
         // field is far more likely than a deliberate erasure.
@@ -653,7 +643,7 @@
         _draftClaudeApiKeys[account.Id] = string.Empty;
     }
 
-    private void ClearClaudeApiKey(ClaudeAccount account)
+    private void ClearClaudeApiKey(ClaudeAccountSettings account)
     {
         _claudeAccountChecks.Remove(account.Id);
         var error = Claude.ClearAdminApiKey(account.Id);
@@ -661,7 +651,7 @@
         _draftClaudeApiKeys[account.Id] = string.Empty;
     }
 
-    private void OnClaudeApiKeyDown(KeyboardEventArgs e, ClaudeAccount account)
+    private void OnClaudeApiKeyDown(KeyboardEventArgs e, ClaudeAccountSettings account)
     {
         if (e.Key == "Enter") ApplyClaudeApiKey(account);
         else if (e.Key == "Escape") _draftClaudeApiKeys[account.Id] = string.Empty;
@@ -689,7 +679,7 @@
 
             if (UsageMetricsEnabled)
             {
-                var organizations = Claude.Current.Accounts.Where(account => account.IsConfigured).ToList();
+                var organizations = Claude.Accounts.Where(account => account.IsConfigured).ToList();
                 providers.Add(new AiProviderState(
                     AiProvider.Claude,
                     organizations.Count > 0,

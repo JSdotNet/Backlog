@@ -1,3 +1,4 @@
+using Backlog.Desktop.Composition;
 using Backlog.SharedKernel.Mcp;
 using Backlog.UI.Components.Buttons;
 using Backlog.UI.Components.Settings;
@@ -339,6 +340,7 @@ public sealed class McpServerSettingsPageTests
     internal static BunitContext Context(FakeMcpServer? server, FakeAuditLog? audit = null, IMcpGrantStore? grants = null)
     {
         var context = new BunitContext();
+        context.Services.AddShellStorePorts();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         if (server is not null) context.Services.AddSingleton<IMcpEndpointSource>(server);
         if (audit is not null) context.Services.AddSingleton<IMcpAuditLog>(audit);

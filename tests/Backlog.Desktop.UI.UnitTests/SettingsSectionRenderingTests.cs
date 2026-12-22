@@ -1,4 +1,5 @@
-﻿using Backlog.Infrastructure.Claude;
+﻿using Backlog.Desktop.Composition;
+using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.UI.Components.Settings;
@@ -652,6 +653,7 @@ public sealed class SettingsSectionRenderingTests
         var githubSettings = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"), () => Path.Combine(root, "workspace"));
 
         var context = new BunitContext();
+        context.Services.AddShellStorePorts();
         context.Services.AddSingleton(store);
         context.Services.AddSingleton<IAppFeatureSettings>(features);
         context.Services.AddSingleton<IWorkingHoursSettings>(

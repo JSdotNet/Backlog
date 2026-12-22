@@ -1,7 +1,7 @@
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Factory.UI;
 
-namespace Backlog.Desktop.UI.Shell;
+namespace Backlog.Desktop.Composition.Shell;
 
 /// <summary>
 /// Whether the Factory tab's settings panel is collapsed, kept per device in the shell's own

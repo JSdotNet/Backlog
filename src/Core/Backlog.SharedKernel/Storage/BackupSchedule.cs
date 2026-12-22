@@ -1,4 +1,4 @@
-namespace Backlog.Infrastructure.FileSystem;
+namespace Backlog.SharedKernel.Storage;
 
 /// <summary>How often the backlog is backed up.</summary>
 public enum BackupCadence

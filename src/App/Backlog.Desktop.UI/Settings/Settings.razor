@@ -39,12 +39,10 @@
 @using Backlog.Modules.Work.Contracts.Tasks
 @using Backlog.Modules.Devbook.Contracts
 @using Backlog.Modules.Brain.Contracts
-@using Backlog.Infrastructure.Claude
 @using Backlog.Modules.DevPc.Contracts
 @using Backlog.Modules.Events.Contracts
-@using Backlog.Modules.Events.AzureMaps
+@using Backlog.Modules.Insights.Contracts.Services
 @using Backlog.Modules.Repositories.UI
-@inject GitHubIntegration GitHub
 @inject NavigationManager Navigation
 @inject IAppFeatureSettings Features
 @inject IDevbookFolderSource DevbookFolders
@@ -297,7 +295,7 @@
 
     /// <summary>Read off rather than injected, as the AI page's own stores are
     /// not in every host; without one its provider counts as not set up.</summary>
-    private ClaudeSettingsStore? _claude;
+    private IClaudeAccounts? _claude;
 
     /// <summary>This machine's MCP server, read off for the same reason: only the
     /// desktop head composes one, and without it the page draws no badge.</summary>
@@ -329,14 +327,14 @@
     private string? BadgeFor(SettingsSection page) => page.Id switch
     {
         SettingsPages.Features => SettingsBadges.Features(AppFeatures.All, Features.IsEnabled),
-        SettingsPages.Repositories => SettingsBadges.Count(GitHub.Repositories.Count),
-        SettingsPages.Accounts => SettingsBadges.Count(GitHub.Settings.Current.Accounts.Count),
+        SettingsPages.Repositories => SettingsBadges.Count(_screen.GitHub.RepositoryCount),
+        SettingsPages.Accounts => SettingsBadges.Count(_screen.GitHub.AccountCount),
         SettingsPages.Ai => SettingsBadges.AiProviders(
             usageMetrics: UsageMetricsEnabled,
-            claude: _claude?.Current.IsConfigured == true,
+            claude: _claude?.IsConfigured == true,
             // Usage is read as every configured account, or as this machine's own
             // sign-in when there is none - the AI page's own rule.
-            gitHub: GitHub.Settings.Current.Accounts.Count > 0 || _screen.GitHub.Connection?.IsConnected == true),
+            gitHub: _screen.GitHub.AccountCount > 0 || _screen.GitHub.Connection?.IsConnected == true),
         SettingsPages.Storage => null,
         SettingsPages.McpServer => SettingsBadges.McpServer(_mcp?.IsListening, failed: _mcp?.Unavailable is not null, waiting: WaitingRequests),
         _ when IsSwitchedOff(page) => SettingsBadges.Off,
@@ -354,7 +352,7 @@
 
         // The map's key is all the page holds: with Events off there is no map, and
         // a host that composes no Azure Maps store has no key to keep.
-        SettingsPages.Events => Features.IsEnabled(EventsFeatures.Events) && Services.GetService<AzureMapsSettingsStore>() is not null,
+        SettingsPages.Events => Features.IsEnabled(EventsFeatures.Events) && Services.GetService<IEventMapKey>() is not null,
         _ => false
     };
 
@@ -400,7 +398,7 @@
     protected override Task OnInitializedAsync()
     {
         _screen = new SettingsScreenContext(
-            new GitHubSettingsState(GitHub, () => Features.IsEnabled(TasksFeatures.GitHubIntegration), StateHasChanged),
+            GitHubSettingsState.From(Services, () => Features.IsEnabled(TasksFeatures.GitHubIntegration), StateHasChanged),
             () =>
             {
                 EnsureActiveSettingsPage();
@@ -424,10 +422,10 @@
 
         // Every badge in the menu follows the setting behind it, wherever that
         // setting was changed - this screen, another window, a sync.
-        _claude = Services.GetService<ClaudeSettingsStore>();
+        _claude = Services.GetService<IClaudeAccounts>();
         _mcp = Services.GetService<IMcpEndpointSource>();
         Features.Changed += OnFeaturesChanged;
-        GitHub.Settings.Changed += OnBadgeChanged;
+        _screen.GitHub.SettingsChanged += OnBadgeChanged;
         if (_claude is not null) _claude.Changed += OnBadgeChanged;
         if (_mcp is not null) _mcp.Changed += OnBadgeChanged;
         _accessRequests = Services.GetService<Backlog.SharedKernel.Mcp.IMcpAccessRequestStore>();
@@ -535,7 +533,7 @@
         DevbookFolders.Changed -= OnDevbookFoldersChanged;
         Navigation.LocationChanged -= OnLocationChanged;
         Features.Changed -= OnFeaturesChanged;
-        GitHub.Settings.Changed -= OnBadgeChanged;
+        _screen.GitHub.SettingsChanged -= OnBadgeChanged;
         if (_claude is not null) _claude.Changed -= OnBadgeChanged;
         if (_mcp is not null) _mcp.Changed -= OnBadgeChanged;
         if (_accessRequests is not null) _accessRequests.Changed -= OnBadgeChanged;

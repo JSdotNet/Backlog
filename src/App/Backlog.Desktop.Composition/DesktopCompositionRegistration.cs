@@ -5,6 +5,7 @@ using Backlog.Desktop.UI.PullRequests;
 using Backlog.Desktop.UI.Review;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Desktop.UI.ShellGoals;
+using Backlog.Desktop.Composition.Shell;
 using Backlog.Modules.Events.AzureMaps;
 using Backlog.Modules.Brain.Extensions;
 using Backlog.Modules.Brain.FileSystem;
@@ -761,6 +762,10 @@ public static partial class DesktopCompositionRegistration
         // Dev PCs' machines: this device and the machines Sessions' records name, read by
         // the Insights filter and, for this device, by the tools pane (local ADR 0085 §3).
         services.AddDevPcModule();
+
+        // The ports the shell's screens read and write its stores through (local ADR 0085 §5),
+        // over the stores registered above.
+        services.AddShellStorePorts();
 
         return services;
     }

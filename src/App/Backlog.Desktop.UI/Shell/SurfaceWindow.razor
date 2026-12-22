@@ -1,6 +1,5 @@
 @attribute [Route(SurfaceWindowRoute.Template)]
 @implements IDisposable
-@using Backlog.Infrastructure.FileSystem
 @using Backlog.Modules.Work.UI.Tasks
 @inject ISurfaceCatalog Catalog
 @inject ISurfaceNavigator Navigator
@@ -233,7 +232,7 @@
             return;
         }
 
-        if (Services.GetService<ShellNavigationStore>() is { } remembered)
+        if (Services.GetService<IShellNavigation>() is { } remembered)
             _state.RestoreRepositoryScope(remembered.RepositoryScope);
 
         // A surface that reads a scope reads the window's, when it was opened on none.

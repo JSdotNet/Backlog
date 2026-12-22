@@ -120,7 +120,6 @@ public sealed class DevbookFolderChangeRefreshTests
     {
         using var workspace = DevbookWorkspace.Create();
         using var context = workspace.CreateBunitContext();
-
         var component = context.Render<DomainView>(parameters => parameters
             .Add(parameter => parameter.RepositoryAlias, DevbookWorkspace.Alias)
             .Add(parameter => parameter.SelectedPath, "context-map.md"));
@@ -141,7 +140,6 @@ public sealed class DevbookFolderChangeRefreshTests
     {
         using var workspace = DevbookWorkspace.Create();
         using var context = workspace.CreateBunitContext();
-
         var component = context.Render<DesignDevbookView>(parameters => parameters
             .Add(parameter => parameter.RepositoryAlias, DevbookWorkspace.Alias));
 
@@ -161,7 +159,6 @@ public sealed class DevbookFolderChangeRefreshTests
     {
         using var workspace = DevbookWorkspace.Create();
         using var context = workspace.CreateBunitContext();
-
         var component = context.Render<InstructionsDevbookPanel>(parameters => parameters
             .Add(parameter => parameter.RepositoryAlias, DevbookWorkspace.Alias));
 
@@ -181,7 +178,6 @@ public sealed class DevbookFolderChangeRefreshTests
     {
         using var workspace = DevbookWorkspace.Create();
         using var context = workspace.CreateBunitContext();
-
         var component = context.Render<InstructionsDevbookPanel>(parameters => parameters
             .Add(parameter => parameter.RepositoryAlias, DevbookWorkspace.Alias));
 
@@ -220,7 +216,6 @@ public sealed class DevbookFolderChangeRefreshTests
     {
         using var workspace = DevbookWorkspace.Create();
         using var context = workspace.CreateBunitContext();
-
         var component = context.Render<InstructionsDevbookPanel>(parameters => parameters
             .Add(parameter => parameter.RepositoryAlias, DevbookWorkspace.Alias)
             .Add(parameter => parameter.SelectedPath, ".github/copilot-instructions.md"));
@@ -250,7 +245,6 @@ public sealed class DevbookFolderChangeRefreshTests
     {
         using var workspace = DevbookWorkspace.Create();
         using var context = workspace.CreateBunitContext();
-
         var component = context.Render<InstructionsDevbookPanel>(parameters => parameters
             .Add(parameter => parameter.RepositoryAlias, DevbookWorkspace.Alias)
             .Add(parameter => parameter.SelectedPath, ".github/copilot-instructions.md"));
@@ -278,7 +272,6 @@ public sealed class DevbookFolderChangeRefreshTests
         workspace.SetFolderEnabled(".arc42", false);
         workspace.SetFolderEnabled(".tech", false);
         using var context = workspace.CreateBunitContext();
-
         var component = context.Render<DevbookPane>(parameters => parameters
             .Add(parameter => parameter.RepositoryAlias, DevbookWorkspace.Alias));
 
@@ -307,7 +300,6 @@ public sealed class DevbookFolderChangeRefreshTests
         workspace.SetFolderEnabled(".arc42", false);
         workspace.SetFolderEnabled(".tech", false);
         using var context = workspace.CreateBunitContext();
-
         var component = context.Render<DevbookPane>(parameters => parameters
             .Add(parameter => parameter.RepositoryAlias, DevbookWorkspace.Alias));
 
@@ -336,7 +328,6 @@ public sealed class DevbookFolderChangeRefreshTests
         using var workspace = DevbookWorkspace.Create();
         var source = new CountingDevbookFolderSource(workspace.Folders);
         using var context = workspace.CreateBunitContext(source);
-
         context.Render<DevbookPane>(parameters => parameters
             .Add(parameter => parameter.RepositoryAlias, "no-devbook"));
 
@@ -355,7 +346,6 @@ public sealed class DevbookFolderChangeRefreshTests
         workspace.SetFolderEnabled(".tech", false);
         var source = new CountingDevbookFolderSource(workspace.Folders);
         var context = workspace.CreateBunitContext(source);
-
         context.Render<DevbookPane>(parameters => parameters
             .Add(parameter => parameter.RepositoryAlias, DevbookWorkspace.Alias));
 
@@ -390,7 +380,6 @@ public sealed class DevbookFolderChangeRefreshTests
     {
         using var workspace = DevbookWorkspace.Create();
         using var context = workspace.CreateBunitContext();
-
         var component = context.Render<DomainView>(parameters => parameters
             .Add(parameter => parameter.RepositoryAlias, DevbookWorkspace.Alias)
             .Add(parameter => parameter.SelectedPath, "context-map.md"));
@@ -422,7 +411,6 @@ public sealed class DevbookFolderChangeRefreshTests
         using var workspace = DevbookWorkspace.Create();
         var source = new CountingDevbookFolderSource(workspace.Folders);
         var context = workspace.CreateBunitContext(source);
-
         context.Render<DomainView>(parameters => parameters
             .Add(parameter => parameter.RepositoryAlias, DevbookWorkspace.Alias)
             .Add(parameter => parameter.SelectedPath, "context-map.md"));

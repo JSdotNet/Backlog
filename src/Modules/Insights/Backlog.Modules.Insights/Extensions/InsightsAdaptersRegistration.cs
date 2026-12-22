@@ -31,6 +31,11 @@ public static class InsightsAdaptersRegistration
         services.AddSingleton<ICopilotSpendSource, CopilotSpendSource>();
         services.AddSingleton<IDriftIssueSource, GitHubDriftIssueSource>();
         services.AddSingleton<IClaudeSpendSource, ClaudeSpendSource>();
+        // The AI providers page's accounts, over the same Claude settings file the spend
+        // source reads (local ADR 0085 §5); the probe is optional, as the page's Test is.
+        services.AddSingleton<IClaudeAccounts>(sp => new ClaudeAccounts(
+            sp.GetRequiredService<Backlog.Infrastructure.Claude.ClaudeSettingsStore>(),
+            sp.GetService<Backlog.Infrastructure.Claude.IClaudeAccountProbe>()));
 
         services.AddSingleton<IAssistantSessionSource, AgentSessionAssistantSessionSource>();
         services.AddSingleton<IAssistantActivitySource, AgentActivityAssistantActivitySource>();

@@ -1,3 +1,4 @@
+using Backlog.Desktop.Composition;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Capture.Contracts.Services;
@@ -229,6 +230,7 @@ public sealed class SettingsStorageCopyTests
         var githubSettings = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
 
         var context = new BunitContext();
+        context.Services.AddShellStorePorts();
         context.Services.AddSingleton(store);
         context.Services.AddSingleton<IAppFeatureSettings>(features);
         context.Services.AddSingleton<IWorkingHoursSettings>(

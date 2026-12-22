@@ -17,7 +17,7 @@ namespace Backlog.Infrastructure.FileSystem;
 /// </summary>
 /// <remarks>Decision: local ADR 0098 §4</remarks>
 // Reads through JsonFileStore<T>; writes stay queued, which that store's synchronous save is not.
-public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore
+public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNavigation
 {
     /// <summary>The prefixes of a surface or an atlas scope that name a repository by
     /// its alias: a registered devbook's and a ghost devbook's.</summary>

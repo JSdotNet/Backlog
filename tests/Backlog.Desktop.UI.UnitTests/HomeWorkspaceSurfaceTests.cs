@@ -1,3 +1,5 @@
+using Backlog.Desktop.Composition;
+using Backlog.Modules.Repositories.GitHub;
 using AngleSharp.Dom;
 using Backlog.Desktop.UI.Devbook.Extensions;
 using Backlog.Desktop.UI.PullRequests;
@@ -3640,13 +3642,14 @@ public sealed class HomeWorkspaceSurfaceTests
         var devbookFolderSource = new DevbookFolderSource(gitHubSettings);
 
         var context = new BunitContext();
+        context.Services.AddShellStorePorts();
         context.Services.AddSingleton(store);
         context.Services.AddSingleton<IAppFeatureSettings>(featureSettings);
         context.Services.AddShellSurfaces();
         context.Services.AddSingleton(shellNavigation);
         context.Services.AddSingleton(gitHubSettings);
         context.Services.AddSingleton(gitHub);
-        context.Services.AddSingleton(new FeedbackReporter(gitHub));
+        context.Services.AddSingleton(new FeedbackReporter(new GitHubIssueFiling(gitHub)));
         context.Services.AddSingleton<IDevToolService, UnsupportedDevToolService>();
 
         // The sessions takeover, with nothing on the machine behind it. A shell test

@@ -1,3 +1,4 @@
+using Backlog.Desktop.Composition.Shell;
 using Backlog.Modules.Calendar;
 using System.Globalization;
 using Backlog.Modules.Calendar.Contracts.DataTransferObjects;

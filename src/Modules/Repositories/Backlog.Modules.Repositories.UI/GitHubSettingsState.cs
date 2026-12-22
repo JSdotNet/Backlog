@@ -1,4 +1,6 @@
 using Backlog.Infrastructure.GitHub;
+using Backlog.UI.Components.Settings;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Repositories.UI;
 
@@ -29,6 +31,52 @@ public sealed class GitHubSettingsState
         _integrationEnabled = integrationEnabled;
         _redraw = redraw;
     }
+
+    /// <summary>The state over the host's GitHub registry and accounts, so the screen that
+    /// holds it names no GitHub type (local ADR 0085 §5).</summary>
+    /// <param name="services">The host's services, which hold the GitHub integration.</param>
+    /// <param name="integrationEnabled">Whether the GitHub integration feature is on now.</param>
+    /// <param name="redraw">Redraws the screen and every page it holds.</param>
+    public static GitHubSettingsState From(IServiceProvider services, Func<bool> integrationEnabled, Action redraw)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+        return new GitHubSettingsState(services.GetRequiredService<GitHubIntegration>(), integrationEnabled, redraw);
+    }
+
+    /// <summary>How many repositories are registered, for the menu's badge.</summary>
+    public int RepositoryCount => _gitHub.Repositories.Count;
+
+    /// <summary>How many GitHub accounts are configured, for the menu's badge.</summary>
+    public int AccountCount => _gitHub.Settings.Current.Accounts.Count;
+
+    /// <summary>Raised after the GitHub settings file changed: the registry or the accounts.</summary>
+    public event Action? SettingsChanged
+    {
+        add => _gitHub.Settings.Changed += value;
+        remove => _gitHub.Settings.Changed -= value;
+    }
+
+    /// <summary>The API usage metrics call as this machine's signed-in identity.</summary>
+    public string UsageApiEndpoint => _gitHub.Settings.Current.ApiEndpoint;
+
+    /// <summary>Whether that is github.com's, rather than a GitHub Enterprise Server's.</summary>
+    public bool UsesDefaultUsageApiEndpoint =>
+        string.Equals(UsageApiEndpoint, GitHubSettings.DefaultApiEndpoint, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Changes the API usage metrics call. Null when it was saved, else why not.</summary>
+    public string? SetUsageApiEndpoint(string? apiEndpoint) => _gitHub.Settings.SetApiEndpoint(apiEndpoint).Refusal();
+
+    /// <summary>Asks GitHub again how this machine reaches it, and reports the answer to every
+    /// page, as <see cref="ReportConnection"/> does.</summary>
+    public async Task<GitHubConnection> DescribeConnectionAsync()
+    {
+        var connection = await _gitHub.DescribeConnectionAsync();
+        ReportConnection(connection);
+        return connection;
+    }
+
+    /// <summary>Asks GitHub whether a configured account's credential is that account's.</summary>
+    public Task<GitHubAccountCheck> CheckAccountAsync(GitHubAccount account) => _gitHub.CheckAccountAsync(account);
 
     /// <summary>Whether the GitHub integration feature is on.</summary>
     public bool IntegrationEnabled => _integrationEnabled();

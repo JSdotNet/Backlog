@@ -31,6 +31,7 @@ public static class AzureMapsRegistration
         ArgumentNullException.ThrowIfNull(services);
 
         services.TryAddSingleton(settings ?? (_ => new AzureMapsSettingsStore()));
+        services.TryAddSingleton<IEventMapKey>(sp => sp.GetRequiredService<AzureMapsSettingsStore>());
         services.TryAddSingleton(TimeProvider.System);
 
         var geocoder = services.AddHttpClient<IAddressGeocoder, AzureMapsGeocoder>(GeocoderClientName);

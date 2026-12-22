@@ -1,3 +1,4 @@
+using Backlog.Modules.Repositories.GitHub;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Inbox.UI;
@@ -122,7 +123,6 @@ public sealed class SectionHeaderAdoptionTests
     private static BunitContext FooterContext()
     {
         var context = new BunitContext();
-
         // Both dialogs move focus into themselves when they open, which is a JS call.
         context.JSInterop.Mode = JSRuntimeMode.Loose;
 
@@ -138,7 +138,7 @@ public sealed class SectionHeaderAdoptionTests
 
         context.Services.AddSingleton<IAppUpdateService, UnsupportedAppUpdateService>();
         context.Services.AddSingleton<IAppFeatureSettings>(features);
-        context.Services.AddSingleton(new FeedbackReporter(gitHub));
+        context.Services.AddSingleton(new FeedbackReporter(new GitHubIssueFiling(gitHub)));
         context.Services.AddSingleton<FeedbackReportChannel>();
 
         return context;

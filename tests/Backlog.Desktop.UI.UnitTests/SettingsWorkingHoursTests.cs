@@ -1,3 +1,4 @@
+using Backlog.Desktop.Composition;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Capture.Contracts.Services;
@@ -323,6 +324,7 @@ public sealed class SettingsWorkingHoursTests
         var usageReset = new UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json"));
 
         var context = new BunitContext();
+        context.Services.AddShellStorePorts();
         context.Services.AddSingleton<IWorkingHoursSettings>(workingWeek);
 
         return new SectionRenderContext(temp, context, context.Render<WorkingWeekSettings>(), workingWeek, usageReset);
@@ -343,6 +345,7 @@ public sealed class SettingsWorkingHoursTests
         var githubSettings = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
 
         var context = new BunitContext();
+        context.Services.AddShellStorePorts();
         context.Services.AddSingleton(store);
         context.Services.AddSingleton<IAppFeatureSettings>(features);
         context.Services.AddSingleton<IWorkingHoursSettings>(workingWeek);

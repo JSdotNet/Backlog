@@ -1,3 +1,4 @@
+using Backlog.Modules.Repositories.GitHub;
 using System.Net;
 using System.Text;
 using System.Text.Json;
@@ -249,11 +250,11 @@ public sealed class AppFooterSyncTests
 
         context.Services.AddSingleton<IAppUpdateService>(new UnsupportedAppUpdateService(currentVersion: "1.2.3"));
         context.Services.AddSingleton<IAppFeatureSettings>(features);
-        context.Services.AddSingleton(new FeedbackReporter(
+        context.Services.AddSingleton(new FeedbackReporter(new GitHubIssueFiling(
             new GitHubIntegration(
                 new GitHubSettingsStore(Path.Combine(root, "github.json")),
                 new StubGitHubClient(),
-                new StubProbe())));
+                new StubProbe()))));
         context.Services.AddSingleton<FeedbackReportChannel>();
 
         // The footer draws Sync's phrase only as the item Sync registers, the way the

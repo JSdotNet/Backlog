@@ -1,3 +1,4 @@
+using Backlog.Modules.Repositories.GitHub;
 using Backlog.UI.Components.AppUpdate;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.GitHub;
@@ -130,7 +131,6 @@ public sealed class AppErrorBoundaryTests
     private static LayoutHost Open(bool throwOnRender = false, TimeProvider? time = null)
     {
         var context = new BunitContext();
-
         if (time is not null)
         {
             context.Services.AddSingleton(time);
@@ -147,11 +147,11 @@ public sealed class AppErrorBoundaryTests
 
         context.Services.AddSingleton<IAppUpdateService>(new UnsupportedAppUpdateService(currentVersion: "1.2.3"));
         context.Services.AddSingleton<IAppFeatureSettings>(features);
-        context.Services.AddSingleton(new FeedbackReporter(
+        context.Services.AddSingleton(new FeedbackReporter(new GitHubIssueFiling(
             new GitHubIntegration(
                 new GitHubSettingsStore(Path.Combine(root, "github.json")),
                 new StubGitHubClient(),
-                new StubProbe())));
+                new StubProbe()))));
         context.Services.AddSingleton<FeedbackReportChannel>();
 
         var layout = context.Render<MainLayout>(parameters => parameters.Add(

@@ -11,7 +11,7 @@
 @namespace Backlog.Desktop.UI.Shell
 @inherits SettingsPageBase
 @using System.Globalization
-@using Backlog.Infrastructure.FileSystem
+@using Backlog.SharedKernel.Storage
 @using Backlog.SharedKernel
 @using Backlog.Modules.Brain.Contracts
 @* SelectField draws the backup schedule; written here because this folder
@@ -28,7 +28,7 @@
 @* For the optional logger a missing backup worker is noted in, rather than
    failing the page over it. *@
 @using Microsoft.Extensions.Logging
-@inject WorkspaceSettingsStore Store
+@inject IWorkspaceStorage Store
 @* The optional collaborators - the backup worker and the Brain's setting -
    are read off this rather than injected, so a host that composes none of
    them can still render the page. *@
@@ -234,7 +234,7 @@
                        TestId="storage-backup-now"
                        Busy="@(_backup?.IsRunning ?? false)"
                        BusyLabel="Backing up"
-                       Disabled="@(_backup is null || Store.RootRepository is null)"
+                       Disabled="@(_backup is null || Store.BackupRepositoryName is null)"
                        OnClick="BackUpNow">
                 Back up now
             </AppButton>
@@ -274,7 +274,7 @@
         <p class="setting__body">
             A copy of the database is committed to a GitHub repository you name - on a
             schedule, or when you press the button. Each backup replaces the last one at
-            <code>@BackupWorker.RepositoryPath</code> and the repository's history keeps the
+            <code>@IStorageBackup.RepositoryPath</code> and the repository's history keeps the
             rest; a database that has not changed makes no commit. Nothing comes back on
             its own: restoring a backup is putting the file back by hand.
         </p>
@@ -299,9 +299,9 @@
             {
                 <span class="setting__status--error">@_storageRepositoryError</span>
             }
-            else if (Store.RootRepository is { } storageRepository)
+            else if (Store.BackupRepositoryName is { } storageRepository)
             {
-                <span>Backs up to <code>@storageRepository.FullName</code>, using the GitHub account this machine is signed in with.</span>
+                <span>Backs up to <code>@storageRepository</code>, using the GitHub account this machine is signed in with.</span>
             }
             else
             {
@@ -360,7 +360,7 @@
         <div class="setting__actions">
             <AppButton Variant="ButtonVariant.None"
                        data-testid="clear-storage-repository-button"
-                       Disabled="@(Store.RootRepository is null)"
+                       Disabled="@(Store.BackupRepositoryName is null)"
                        OnClick="ClearStorageRepository">
                 Clear backup repository
             </AppButton>
@@ -397,9 +397,9 @@
             Before an agent changes anything through the MCP server, a copy of the database, the
             devbook state and remarks, the repositories, and the GitHub account, pace, My Day,
             iteration and agent settings is kept in <code>@_checkpoints.Directory</code> - at most
-            one every @((int)AgentCheckpoints.MinimumInterval.TotalMinutes) minutes, and the newest
-            @AgentCheckpoints.Keep only. To go back to one, close Backlog and copy its files over
-            the ones in the backlog folder, and those in its <code>@AgentCheckpoints.SettingsFolderName</code>
+            one every @((int)_checkpoints.MinimumInterval.TotalMinutes) minutes, and the newest
+            @_checkpoints.Keep only. To go back to one, close Backlog and copy its files over
+            the ones in the backlog folder, and those in its <code>@_checkpoints.SettingsFolderName</code>
             folder over the ones in the app's data folders.
         </p>
 
@@ -537,9 +537,9 @@
         // button never moves.
         if (_backup is not null) _backup.Changed += OnBackupChanged;
 
-        _history = Services.GetService<ChangeHistoryWorker>();
+        _history = Services.GetService<IChangeHistoryCleanup>();
 
-        _checkpoints = Services.GetService<AgentCheckpoints>();
+        _checkpoints = Services.GetService<IAgentCheckpoints>();
         if (_checkpoints is not null)
         {
             _checkpointList = _checkpoints.List();
@@ -547,7 +547,7 @@
         }
 
         _draftPath = Store.RootDirectory;
-        _draftStorageRepository = Store.RootRepository?.ToLine() ?? string.Empty;
+        _draftStorageRepository = Store.BackupRepositoryLine ?? string.Empty;
 
         // Blank while it is the default, so the placeholder is what explains
         // where snapshots go rather than a path nobody typed.
@@ -668,7 +668,7 @@
     /// replace state the renderer reads.
     /// </para>
     /// </summary>
-    private async Task ChangeRootAsync(RootAct act, string path, Func<string?, PreparedRoot> prepare)
+    private async Task ChangeRootAsync(RootAct act, string path, Func<string?, IPreparedWorkspaceRoot> prepare)
     {
         if (_rootAct is not RootAct.None) return;
 
@@ -734,27 +734,27 @@
     private void ApplyStorageRepository()
     {
         _storageRepositoryError = string.IsNullOrWhiteSpace(_draftStorageRepository)
-            ? Store.ClearRepository()
-            : Store.TrySetRepository(_draftStorageRepository);
-        _draftStorageRepository = Store.RootRepository?.ToLine() ?? string.Empty;
+            ? Store.ClearBackupRepository()
+            : Store.TrySetBackupRepository(_draftStorageRepository);
+        _draftStorageRepository = Store.BackupRepositoryLine ?? string.Empty;
     }
 
     private void ClearStorageRepository()
     {
-        _storageRepositoryError = Store.ClearRepository();
+        _storageRepositoryError = Store.ClearBackupRepository();
         _draftStorageRepository = string.Empty;
     }
 
     private void OnStorageRepositoryKeyDown(KeyboardEventArgs e)
     {
         if (e.Key == "Enter") ApplyStorageRepository();
-        else if (e.Key == "Escape") _draftStorageRepository = Store.RootRepository?.ToLine() ?? string.Empty;
+        else if (e.Key == "Escape") _draftStorageRepository = Store.BackupRepositoryLine ?? string.Empty;
     }
 
     // ---- Backup schedule ---------------------------------------------------
 
     /// <summary>The worker, or null in a host that composes none.</summary>
-    private BackupWorker? _backup;
+    private IStorageBackup? _backup;
 
     /// <summary>Optional, like the worker: a test rendering this screen should not
     /// have to compose a logging stack to reach a page it never opens.</summary>
@@ -829,7 +829,7 @@
         {
             if (_backupScheduleError is not null) return _backupScheduleError;
             if (_backup is null) return "Backups are not available in this build.";
-            if (Store.RootRepository is null) return "Name a repository to back up to.";
+            if (Store.BackupRepositoryName is null) return "Name a repository to back up to.";
             if (_backup.IsRunning) return "Backing up…";
 
             var last = _backup.Last;
@@ -859,11 +859,11 @@
     /// with a plain <c>GetService</c>: both desktop heads compose one, a test
     /// rendering this page does not have to, and a worker that is registered but
     /// cannot be built throws rather than answering null.</summary>
-    private BackupWorker? ResolveBackup()
+    private IStorageBackup? ResolveBackup()
     {
         try
         {
-            return Services.GetService<BackupWorker>();
+            return Services.GetService<IStorageBackup>();
         }
         catch (InvalidOperationException ex)
         {
@@ -891,14 +891,14 @@
 
     /// <summary>What the store found the root to be inside, said as advice, or
     /// null when it found nothing - which renders no warning at all.</summary>
-    private string? SyncedRootWarning => Store.SyncedRoot is null
+    private string? SyncedRootWarning => Store.SyncedRootProvider is null
         ? null
-        : $"This folder is inside {Store.SyncedRoot.ProviderName}, which copies it between machines. It cannot merge the database, so entries and status edits can be lost - move the backlog to a folder on this disk.";
+        : $"This folder is inside {Store.SyncedRootProvider}, which copies it between machines. It cannot merge the database, so entries and status edits can be lost - move the backlog to a folder on this disk.";
 
     /// <summary>The status line always, and the sync warning as well while there
     /// is one. Both are things the reader needs on reaching the field, and naming
     /// an element that is not rendered would describe the field with nothing.</summary>
-    private string StoragePathDescribedBy => Store.SyncedRoot is null
+    private string StoragePathDescribedBy => Store.SyncedRootProvider is null
         ? "storage-path-status"
         : "storage-path-status storage-path-sync-warning";
 
@@ -936,14 +936,14 @@
     // ---- Change history -----------------------------------------------------
 
     /// <summary>The journal's worker, or null in a host that composes none.</summary>
-    private ChangeHistoryWorker? _history;
+    private IChangeHistoryCleanup? _history;
 
     private string? _changeHistoryError;
     private bool _changeHistoryCleared;
     private bool _confirmingClear;
 
-    private static readonly IReadOnlyList<SelectorOption> ChangeHistoryOptions =
-        [.. ChangeHistoryRetention.Offered.Select(days => new SelectorOption(
+    private IReadOnlyList<SelectorOption> ChangeHistoryOptions =>
+        [.. Store.OfferedChangeHistoryDays.Select(days => new SelectorOption(
             days.ToString(CultureInfo.InvariantCulture),
             $"{days.ToString(CultureInfo.CurrentCulture)} days"))];
 
@@ -967,19 +967,19 @@
     }
 
     /// <summary>The Backup card's warning while the last backup's encoded upload is
-    /// past <see cref="BackupUploadLimit.WarnAboveEncodedBytes"/>, else null - which
+    /// near the repository's file limit, else null - which
     /// renders nothing. The copy, not <c>backlog.db</c>: the backup leaves the change
     /// journal out (local ADR 0086 §11), so the file on disk is larger than what a
     /// backup sends, and clearing the history does not shrink a backup.</summary>
     private string? LargeDatabaseWarning =>
-        _backup?.Last.LastCopyBytes is { } bytes && BackupUploadLimit.IsNearLimit(bytes)
-            ? $"The last backup uploads as {Size(BackupUploadLimit.EncodedBytes(bytes))} of GitHub's {Size(BackupUploadLimit.GitHubFileLimitBytes)} file limit; backups fail past it."
+        _backup is { Last: { UploadBytes: { } bytes, UploadNearLimit: true } } backup
+            ? $"The last backup uploads as {Size(bytes)} of GitHub's {Size(backup.UploadLimitBytes)} file limit; backups fail past it."
             : null;
 
     // ---- Checkpoints --------------------------------------------------------
 
     /// <summary>The checkpoints, or null in a host that composes none.</summary>
-    private AgentCheckpoints? _checkpoints;
+    private IAgentCheckpoints? _checkpoints;
 
     private IReadOnlyList<AgentCheckpoint> _checkpointList = [];
 
@@ -1001,7 +1001,7 @@
     });
 
     private void ShowCheckpoint(AgentCheckpoint checkpoint) =>
-        _checkpointError = AgentCheckpoints.ShowInFolder(checkpoint);
+        _checkpointError = _checkpoints?.ShowInFolder(checkpoint);
 
     /// <summary>A size in the unit a person reads it in, in binary units: the
     /// figures divide by 1024, so they are labelled KiB and MiB.</summary>

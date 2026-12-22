@@ -1,7 +1,3 @@
-using Backlog.Modules.Brain.Extensions;
-using Backlog.Modules.Brain.FileSystem;
-using Backlog.Modules.Brain.Storage;
-using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Brain.Contracts;
 using Backlog.UI.Components.Brain;
 using Microsoft.AspNetCore.Components;
@@ -15,7 +11,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// The Brain card on Settings › Storage: the folder, what it holds, and
 /// <b>Create conventions</b>.
 /// <para>
-/// The three collaborators are read off the service provider rather than injected: a host
+/// The three collaborators, the folder card's port among them, are read off the service provider rather than injected: a host
 /// that composes no Brain setting still renders the page, and draws no card.
 /// </para>
 /// </summary>
@@ -23,7 +19,7 @@ namespace Backlog.Desktop.UI.Shell;
 public partial class StorageSettingsPage
 {
     private IBrainSettings? _brainSettings;
-    private BrainFolderSetup? _brainSetup;
+    private IBrainFolderCard? _brainSetup;
     private IBrainFolderPicker? _brainPicker;
 
     private string _draftBrainFolder = string.Empty;
@@ -35,7 +31,7 @@ public partial class StorageSettingsPage
     private void InitializeBrain()
     {
         _brainSettings = Services.GetService<IBrainSettings>();
-        _brainSetup = Services.GetService<BrainFolderSetup>();
+        _brainSetup = Services.GetService<IBrainFolderCard>();
         _brainPicker = Services.GetService<IBrainFolderPicker>();
 
         if (_brainSettings is null) return;
@@ -59,7 +55,7 @@ public partial class StorageSettingsPage
         }
 
         var status = _brainSetup.Inspect(folder);
-        _brainStatus = new BrainFolderCardStatus(status.SyncedBy?.ProviderName, status.HasReadme, status.HasConventions);
+        _brainStatus = new BrainFolderCardStatus(status.SyncedBy, status.HasReadme, status.HasConventions);
     }
 
     private void ApplyBrainFolder(string folder)
@@ -116,10 +112,10 @@ public partial class StorageSettingsPage
 
     /// <summary>What Create conventions did, in one sentence: what it wrote, and
     /// that nothing already there was changed whenever something was.</summary>
-    internal static string DescribeConventions(BrainConventionsResult result)
+    internal static string DescribeConventions(BrainConventionsWritten result)
     {
-        var templates = result.Written.Count(name => name.StartsWith(BrainConventionTemplate.NoteTemplatesFolder + "/", StringComparison.Ordinal));
-        var files = result.Written.Where(name => !name.EndsWith('/') && !name.StartsWith(BrainConventionTemplate.NoteTemplatesFolder + "/", StringComparison.Ordinal)).ToList();
+        var templates = result.Written.Count(name => name.StartsWith(BrainConventionsWritten.NoteTemplatesFolder + "/", StringComparison.Ordinal));
+        var files = result.Written.Where(name => !name.EndsWith('/') && !name.StartsWith(BrainConventionsWritten.NoteTemplatesFolder + "/", StringComparison.Ordinal)).ToList();
         var folders = result.Written.Count(name => name.EndsWith('/'));
 
         var parts = new List<string>(files);

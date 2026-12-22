@@ -1,5 +1,4 @@
 using System.Globalization;
-using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.UI.Goals;
@@ -39,7 +38,7 @@ internal static class GoalsCandidateSource
                 InScope(state.RepositoryAliasFor(pull.RepositoryFullName), aliases),
                 pull.Url))])
         {
-            Repositories = PullRequestRepositories(aliases, state.Repositories)
+            Repositories = PullRequestRepositories(aliases, [.. state.Repositories.Select(repository => (repository.Alias, repository.FullName))])
         };
     }
 
@@ -49,14 +48,13 @@ internal static class GoalsCandidateSource
     /// the one, when it names one — else every registered one. The Brain names no
     /// repository, so a scope of the Brain alone reads as none.
     /// </summary>
-    internal static IReadOnlyList<string> PullRequestRepositories(IReadOnlyList<string> scope, IReadOnlyList<GitHubRepositoryRef> registered)
+    internal static IReadOnlyList<string> PullRequestRepositories(IReadOnlyList<string> scope, IReadOnlyList<(string Alias, string FullName)> registered)
     {
         ArgumentNullException.ThrowIfNull(scope);
         ArgumentNullException.ThrowIfNull(registered);
 
         var scoped = BrainScope.Repositories(scope)
-            .Select(alias => registered.FirstOrDefault(repository => string.Equals(repository.Alias, alias, StringComparison.Ordinal)))
-            .OfType<GitHubRepositoryRef>()
+            .SelectMany(alias => registered.Where(repository => string.Equals(repository.Alias, alias, StringComparison.Ordinal)).Take(1))
             .Select(repository => repository.FullName)
             .ToList();
 

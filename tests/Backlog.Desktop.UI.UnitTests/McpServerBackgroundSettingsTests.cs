@@ -1,3 +1,4 @@
+using Backlog.Desktop.Composition;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.UI.Components.Inputs;
 
@@ -124,6 +125,7 @@ public sealed class McpServerBackgroundSettingsTests : IDisposable
     public void A_host_without_a_startup_registration_draws_the_card_with_a_note_and_no_switches()
     {
         using var context = new BunitContext();
+        context.Services.AddShellStorePorts();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
 
         var page = context.Render<McpServerSettingsPage>();
@@ -137,6 +139,7 @@ public sealed class McpServerBackgroundSettingsTests : IDisposable
         settings =new WorkspaceSettingsStore(_root, Path.Combine(_root, "settings.json"), _ => null);
 
         var context = new BunitContext();
+        context.Services.AddShellStorePorts();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddSingleton<IStartupRegistration>(startup);
         context.Services.AddSingleton(settings);

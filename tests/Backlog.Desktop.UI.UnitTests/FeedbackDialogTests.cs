@@ -1,3 +1,4 @@
+using Backlog.Modules.Repositories.GitHub;
 using Backlog.Infrastructure.GitHub;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
@@ -171,42 +172,41 @@ public sealed class FeedbackDialogTests
         var gitHub = new GitHubIntegration(new GitHubSettingsStore(temp.Combine("github.json")), client, new StubProbe());
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 3, 4, 5, 6, 7, TimeSpan.Zero));
 
-        await new FeedbackReporter(gitHub, time).ReportAsync("Broken view", null, Pasted(), cancellationToken: TestContext.Current.CancellationToken);
+        await new FeedbackReporter(new GitHubIssueFiling(gitHub), time).ReportAsync("Broken view", null, Pasted(), cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.StartsWith("feedback-screenshots/20260304-050607-", client.UploadedPath);
         Assert.EndsWith(".png", client.UploadedPath);
     }
 
-    private static GitHubFeedbackScreenshot Pasted() =>
+    private static FeedbackScreenshot Pasted() =>
         new(PastedImage, "image/png", 640, 480, 24);
 
-    private static GitHubFeedbackScreenshot Captured() =>
+    private static FeedbackScreenshot Captured() =>
         new(CapturedImage, "image/jpeg", 900, 600, 42);
 
     private static DialogHost Open(
-        GitHubFeedbackScreenshot? clipboard = null,
-        GitHubFeedbackScreenshot? capture = null,
+        FeedbackScreenshot? clipboard = null,
+        FeedbackScreenshot? capture = null,
         Exception? clipboardFailure = null)
     {
         var context = new BunitContext();
-
         // The dialog moves focus into itself when it opens, and the clipboard
         // read is answered with null when a test does not plan it.
         context.JSInterop.Mode = JSRuntimeMode.Loose;
 
         if (clipboard is not null)
         {
-            context.JSInterop.Setup<GitHubFeedbackScreenshot>("backlogReadClipboardImage").SetResult(clipboard);
+            context.JSInterop.Setup<FeedbackScreenshot>("backlogReadClipboardImage").SetResult(clipboard);
         }
 
         if (clipboardFailure is not null)
         {
-            context.JSInterop.Setup<GitHubFeedbackScreenshot>("backlogReadClipboardImage").SetException(clipboardFailure);
+            context.JSInterop.Setup<FeedbackScreenshot>("backlogReadClipboardImage").SetException(clipboardFailure);
         }
 
         if (capture is not null)
         {
-            context.JSInterop.Setup<GitHubFeedbackScreenshot>("backlogCaptureScreenshot").SetResult(capture);
+            context.JSInterop.Setup<FeedbackScreenshot>("backlogCaptureScreenshot").SetResult(capture);
         }
 
         var temp = new TemporaryDirectory("backlog-feedback-dialog");
@@ -221,7 +221,7 @@ public sealed class FeedbackDialogTests
 
         context.Services.AddSingleton<IAppUpdateService, UnsupportedAppUpdateService>();
         context.Services.AddSingleton<IAppFeatureSettings>(features);
-        context.Services.AddSingleton(new FeedbackReporter(gitHub));
+        context.Services.AddSingleton(new FeedbackReporter(new GitHubIssueFiling(gitHub)));
         context.Services.AddSingleton<FeedbackReportChannel>();
 
         var footer = context.Render<AppFooter>();

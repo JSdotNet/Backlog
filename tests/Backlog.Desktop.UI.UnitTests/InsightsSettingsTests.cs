@@ -1,3 +1,4 @@
+using Backlog.Desktop.Composition;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Insights.Contracts.Insights;
@@ -398,6 +399,7 @@ public sealed class InsightsSettingsTests
 
         var context = new BunitContext();
 
+        context.Services.AddShellStorePorts();
         context.Services.AddInsightsUseCases();
         context.JSInterop.SetupVoid("backlogFocus", _ => true);
         context.Services.AddSingleton<IUsageResetSettings>(usageReset);
@@ -421,6 +423,7 @@ public sealed class InsightsSettingsTests
 
         var context = new BunitContext();
 
+        context.Services.AddShellStorePorts();
         context.Services.AddInsightsUseCases();
         context.JSInterop.SetupVoid("backlogFocus", _ => true);
         context.Services.AddSingleton(store);

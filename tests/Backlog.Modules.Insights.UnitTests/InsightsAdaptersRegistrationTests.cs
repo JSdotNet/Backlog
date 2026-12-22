@@ -29,7 +29,10 @@ public sealed class InsightsAdaptersRegistrationTests
         AssertSingleton<ICopilotSpendSource, CopilotSpendSource>(services);
         AssertSingleton<IDriftIssueSource, GitHubDriftIssueSource>(services);
         AssertSingleton<IClaudeSpendSource, ClaudeSpendSource>(services);
-        Assert.Equal(12, services.Count);
+        // The AI providers page's accounts (local ADR 0085 §5), answered by a factory over the
+        // Claude settings file the host registers.
+        AssertLifetime<IClaudeAccounts>(services, ServiceLifetime.Singleton);
+        Assert.Equal(13, services.Count);
     }
 
     [Fact]
