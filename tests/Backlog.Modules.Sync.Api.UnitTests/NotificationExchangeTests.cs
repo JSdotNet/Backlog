@@ -435,6 +435,7 @@ public sealed class NotificationExchangeTests : IDisposable
     private static NotificationExchangeHandlers Exchange(IServiceProvider desktop, bool close) => new(
         desktop.GetRequiredService<IQueryHandler<ListOpenNotifications.Query, IReadOnlyList<NotificationSnapshot>>>(),
         desktop.GetRequiredService<IQueryHandler<GetNotificationSnapshot.Query, NotificationSnapshot?>>(),
+        desktop.GetRequiredService<IQueryHandler<ListSettledNotificationIds.Query, IReadOnlyList<Guid>>>(),
         desktop.GetRequiredService<ICommandHandler<AcceptNotificationReply.Command, Result<NotificationAnswer>>>(),
         desktop.GetRequiredService<ICommandHandler<AcknowledgeNotificationReply.Command, Result>>(),
         close ? desktop.GetRequiredService<ICommandHandler<CloseNotification.Command, Result>>() : null);

@@ -96,6 +96,7 @@ public static class NotificationsModuleRegistration
             handlers.AddTransient<IQueryHandler<ListNotifications.Query, IReadOnlyList<NotificationView>>, ListNotificationsHandler>();
             handlers.AddTransient<IQueryHandler<ListOpenNotifications.Query, IReadOnlyList<NotificationSnapshot>>, ListOpenNotificationsHandler>();
             handlers.AddTransient<IQueryHandler<GetNotificationSnapshot.Query, NotificationSnapshot?>, GetNotificationSnapshotHandler>();
+            handlers.AddTransient<IQueryHandler<ListSettledNotificationIds.Query, IReadOnlyList<Guid>>, ListSettledNotificationIdsHandler>();
             NotificationsMcpTools.AddToolHandlers(handlers);
         });
 

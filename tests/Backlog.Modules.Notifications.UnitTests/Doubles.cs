@@ -78,6 +78,11 @@ internal sealed class InMemoryNotificationRepository : INotificationRepository, 
         }
     }
 
+    public Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default)
+    {
+        lock (_lock) return Task.FromResult<IReadOnlyList<Guid>>([.. _rows.Values.Where(row => !row.IsOpen && row.SettledAt >= settledSince).Select(row => row.Id)]);
+    }
+
     public Task SaveAsync(Notification notification, CancellationToken cancellationToken = default)
     {
         lock (_lock)

@@ -444,6 +444,9 @@ public sealed class NotificationScreenshotTests : IDisposable
 
         public override Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
             Task.FromResult(notificationId == question.Id ? question : null);
+
+        public override Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) =>
+            Task.FromResult<IReadOnlyList<Guid>>([]);
     }
 
     private sealed class NoReplies : RepliesDouble

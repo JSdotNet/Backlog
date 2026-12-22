@@ -135,6 +135,7 @@ public sealed class NotificationChangeNoticeTests : IDisposable
         var replication = new NotificationReplication(new NotificationExchangeHandlers(
             _owner.Get<IQueryHandler<ListOpenNotifications.Query, IReadOnlyList<NotificationSnapshot>>>(),
             _owner.Get<IQueryHandler<GetNotificationSnapshot.Query, NotificationSnapshot?>>(),
+            _owner.Get<IQueryHandler<ListSettledNotificationIds.Query, IReadOnlyList<Guid>>>(),
             _owner.Get<ICommandHandler<AcceptNotificationReply.Command, Result<NotificationAnswer>>>(),
             _owner.Get<ICommandHandler<AcknowledgeNotificationReply.Command, Result>>()));
 

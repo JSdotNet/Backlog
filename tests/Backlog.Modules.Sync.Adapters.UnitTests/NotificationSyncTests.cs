@@ -380,6 +380,124 @@ public sealed class NotificationSyncTests
         Assert.Contains("\"ownerName\":\"Workshop PC\"", fixture.PushedBodies.Last(), StringComparison.Ordinal);
     }
 
+    /// <summary>A notification that settled here while nothing tracked it — the sync state was
+    /// lost, or started over under a new owner — is pushed settled once, so the replica stops
+    /// holding it open; the next cycle leaves it alone.</summary>
+    [Fact]
+    public async Task A_notification_settled_while_untracked_is_pushed_settled_once()
+    {
+        using var fixture = Fixture.Create(syncOn: true, notificationsOn: true, paired: true);
+        var question = Question(Guid.CreateVersion7());
+        fixture.Replication.Settle(question with { State = NotificationState.Closed, SettledAt = Noon.AddDays(-1) }, Noon.AddDays(-1));
+
+        var first = await fixture.Session().SyncAsync(Cancellation);
+        var second = await fixture.Session().SyncAsync(Cancellation);
+
+        Assert.Equal(1, Assert.IsType<Ok<NotificationSyncSummary>>(first.Value).Value.Pushed);
+        Assert.Equal("closed", PushedStateOf(Assert.Single(fixture.PushedBodies), question.Id));
+        Assert.Equal(0, Assert.IsType<Ok<NotificationSyncSummary>>(second.Value).Value.Pushed);
+        Assert.Single(fixture.PushedBodies);
+    }
+
+    /// <summary>One last written longer ago than the replica keeps a settled notification is gone
+    /// there already, so it is not pushed.</summary>
+    [Fact]
+    public async Task A_notification_last_written_before_the_retention_is_not_pushed()
+    {
+        using var fixture = Fixture.Create(syncOn: true, notificationsOn: true, paired: true);
+        var question = Question(Guid.CreateVersion7());
+        fixture.Replication.Settle(question with { State = NotificationState.Closed, SettledAt = Noon.AddDays(-31) }, Noon.AddDays(-31));
+
+        var synced = await fixture.Session().SyncAsync(Cancellation);
+
+        Assert.Equal(0, Assert.IsType<Ok<NotificationSyncSummary>>(synced.Value).Value.Pushed);
+        Assert.Empty(fixture.Handler.Requests);
+    }
+
+    /// <summary>The settled notifications are looked for once per state, not on every tick.</summary>
+    [Fact]
+    public async Task The_settled_notifications_are_listed_once_per_state()
+    {
+        using var fixture = Fixture.Create(syncOn: true, notificationsOn: true, paired: true);
+        fixture.Replication.Open.Add(Question(Guid.CreateVersion7()));
+
+        await fixture.Session().SyncAsync(Cancellation);
+        await fixture.Session().SyncAsync(Cancellation);
+
+        Assert.Equal(1, fixture.Replication.SettledListings);
+    }
+
+    /// <summary>A sweep whose push fails is not lost: what it found stays dirty and goes on the
+    /// next tick, which does not list again.</summary>
+    [Fact]
+    public async Task A_swept_notification_whose_push_failed_is_pushed_on_the_next_tick()
+    {
+        using var fixture = Fixture.Create(syncOn: true, notificationsOn: true, paired: true);
+        var question = Question(Guid.CreateVersion7());
+        fixture.Replication.Settle(question with { State = NotificationState.Closed, SettledAt = Noon.AddDays(-1) }, Noon.AddDays(-1));
+        fixture.FailingPushes = 1;
+
+        var failed = await fixture.Session().SyncAsync(Cancellation);
+        Assert.IsType<Failure>(failed.Value, exactMatch: false);
+        Assert.True(fixture.State.Current.Tracked[question.Id].Dirty);
+
+        var retried = await fixture.Session().SyncAsync(Cancellation);
+
+        Assert.Equal(1, Assert.IsType<Ok<NotificationSyncSummary>>(retried.Value).Value.Pushed);
+        Assert.Equal("closed", PushedStateOf(Assert.Single(fixture.PushedBodies), question.Id));
+        Assert.Equal(1, fixture.Replication.SettledListings);
+    }
+
+    /// <summary>A state with no owner — new, or unreadable — sweeps on its first pairing.</summary>
+    [Fact]
+    public async Task A_state_with_no_owner_sweeps_on_its_first_pairing()
+    {
+        using var fixture = Fixture.Create(syncOn: true, notificationsOn: true, paired: true);
+        var question = Question(Guid.CreateVersion7());
+        fixture.Replication.Settle(question with { State = NotificationState.Closed, SettledAt = Noon.AddDays(-1) }, Noon.AddDays(-1));
+        Assert.Null(fixture.State.Current.OwnerId);
+
+        await fixture.Session().SyncAsync(Cancellation);
+
+        Assert.Equal(1, fixture.Replication.SettledListings);
+        Assert.Equal(Paired.OwnerId, fixture.State.Current.OwnerId);
+        Assert.True(fixture.State.Current.SettledSwept);
+    }
+
+    /// <summary>Paired again under the same owner, the instance keeps its sweep: what it tracks
+    /// goes again, and nothing is listed anew.</summary>
+    [Fact]
+    public async Task Pairing_again_under_the_same_owner_does_not_list_the_settled_again()
+    {
+        using var fixture = Fixture.Create(syncOn: true, notificationsOn: true, paired: true);
+        var question = Question(Guid.CreateVersion7());
+        fixture.Replication.Settle(question with { State = NotificationState.Closed, SettledAt = Noon.AddDays(-1) }, Noon.AddDays(-1));
+        fixture.State.Save(NotificationSyncState.Nowhere with { OwnerId = Paired.OwnerId, DeviceId = Guid.CreateVersion7(), SettledSwept = true });
+
+        var synced = await fixture.Session().SyncAsync(Cancellation);
+
+        Assert.Equal(0, Assert.IsType<Ok<NotificationSyncSummary>>(synced.Value).Value.Pushed);
+        Assert.Equal(0, fixture.Replication.SettledListings);
+        Assert.Equal(Paired.DeviceId, fixture.State.Current.DeviceId);
+    }
+
+    /// <summary>Paired under another owner, the instance starts over and leaves what settled
+    /// before alone: that owner's replica never held it.</summary>
+    [Fact]
+    public async Task Pairing_under_another_owner_pushes_nothing_that_settled_before()
+    {
+        using var fixture = Fixture.Create(syncOn: true, notificationsOn: true, paired: true);
+        var question = Question(Guid.CreateVersion7());
+        fixture.Replication.Settle(question with { State = NotificationState.Closed, SettledAt = Noon.AddDays(-1) }, Noon.AddDays(-1));
+        fixture.State.Save(NotificationSyncState.Nowhere with { OwnerId = Guid.CreateVersion7(), DeviceId = Guid.CreateVersion7() });
+
+        var synced = await fixture.Session().SyncAsync(Cancellation);
+
+        Assert.Equal(0, Assert.IsType<Ok<NotificationSyncSummary>>(synced.Value).Value.Pushed);
+        Assert.Empty(fixture.Handler.Requests);
+        Assert.Equal(Paired.OwnerId, fixture.State.Current.OwnerId);
+    }
+
     /// <summary>Paired again under the same owner, the instance keeps the rejections it
     /// recorded and pushes everything again under its new device.</summary>
     [Fact]
@@ -763,6 +881,28 @@ public sealed class NotificationSyncTests
 
         public override Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
             Task.FromResult(Held.TryGetValue(notificationId, out var held) ? held : Open.FirstOrDefault(snapshot => snapshot.Id == notificationId));
+
+        /// <summary>How many times the settled notifications were listed.</summary>
+        public int SettledListings { get; private set; }
+
+        /// <summary>When each held notification was last written, the stamp the settled
+        /// listing reads, as the store's <c>updated_at</c> is.</summary>
+        public Dictionary<Guid, DateTimeOffset> Written { get; } = [];
+
+        /// <summary>Holds <paramref name="settled"/> as last written at <paramref name="writtenAt"/>.</summary>
+        public void Settle(NotificationSnapshot settled, DateTimeOffset writtenAt)
+        {
+            Held[settled.Id] = settled;
+            Written[settled.Id] = writtenAt;
+        }
+
+        public override Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default)
+        {
+            SettledListings++;
+            return Task.FromResult<IReadOnlyList<Guid>>([.. Held.Values
+                .Where(held => held.State != NotificationState.Open && Written.TryGetValue(held.Id, out var writtenAt) && writtenAt >= settledSince)
+                .Select(held => held.Id)]);
+        }
     }
 
     private sealed class FakeReplies : RepliesDouble
@@ -912,6 +1052,9 @@ public sealed class NotificationSyncTests
 
         public List<string> PushedBodies { get; } = [];
 
+        /// <summary>How many pushes from now the service answers unavailable.</summary>
+        public int FailingPushes { get; set; }
+
         public int SessionsResolved => Volatile.Read(ref _sessionsResolved);
 
         /// <summary>The change set current when the last cycle resolved its session.</summary>
@@ -935,6 +1078,12 @@ public sealed class NotificationSyncTests
 
             var handler = new StubHttpMessageHandler((request, _) =>
             {
+                if (request.Method == HttpMethod.Post && fixture!.FailingPushes > 0)
+                {
+                    fixture.FailingPushes--;
+                    return StubHttpMessageHandler.Problem(HttpStatusCode.ServiceUnavailable, SyncErrorCodes.ReplicaUnavailable, "Not yet.");
+                }
+
                 if (request.Method == HttpMethod.Post)
                 {
                     fixture!.PushedBodies.Add(request.Content!.ReadAsStringAsync().GetAwaiter().GetResult());

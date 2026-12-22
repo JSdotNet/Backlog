@@ -187,6 +187,21 @@ public sealed class SqliteNotificationRepositoryTests : IDisposable
         Assert.Equal([newer.Id, older.Id], future.Select(n => n.Id));
     }
 
+    [Fact]
+    public async Task The_settled_ids_read_names_only_the_rows_no_longer_open_and_written_since()
+    {
+        var open = Question(Now);
+        var acknowledged = Alert();
+        acknowledged.Acknowledge(Owner, Now);
+
+        await _repository.SaveAsync(open, Cancellation);
+        await _repository.SaveAsync(acknowledged, Cancellation);
+
+        // Written moments ago, so a window from an hour back holds it and one from the future does not.
+        Assert.Equal([acknowledged.Id], await _repository.ListSettledIdsSinceAsync(DateTimeOffset.UtcNow.AddHours(-1), Cancellation));
+        Assert.Empty(await _repository.ListSettledIdsSinceAsync(DateTimeOffset.UtcNow.AddHours(1), Cancellation));
+    }
+
     /// <summary>The device an alert was acknowledged on is kept with the row, so the push that
     /// follows tells each viewer whether it was this one (local ADR 0039 §2).</summary>
     [Fact]
