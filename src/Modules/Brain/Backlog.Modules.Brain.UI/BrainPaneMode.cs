@@ -1,6 +1,6 @@
 using Backlog.Desktop.UI.Devbook;
 using Backlog.Modules.Brain.Contracts;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;

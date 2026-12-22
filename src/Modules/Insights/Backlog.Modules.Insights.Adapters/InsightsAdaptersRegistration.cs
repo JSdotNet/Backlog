@@ -1,4 +1,4 @@
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Insights.Abstractions.Services;
 using Backlog.Modules.Insights.Adapters.Claude;
 using Backlog.Modules.Insights.Adapters.FileSystem;

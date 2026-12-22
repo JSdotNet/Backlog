@@ -1,5 +1,5 @@
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 
 namespace Backlog.Desktop.UI.Shell;
 

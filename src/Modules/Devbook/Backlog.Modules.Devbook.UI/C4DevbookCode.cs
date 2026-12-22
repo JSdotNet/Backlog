@@ -1,5 +1,5 @@
 using System.Text.RegularExpressions;
-using Backlog.Modules.Devbook.Adapters.Roslyn;
+using Backlog.Modules.Devbook.Roslyn;
 using Backlog.SharedKernel;
 using Backlog.UI.Components.Diagrams.C4;
 

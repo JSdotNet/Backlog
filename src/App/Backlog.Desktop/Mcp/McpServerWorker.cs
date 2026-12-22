@@ -7,7 +7,7 @@ using Backlog.Desktop.UI.Mcp;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel;

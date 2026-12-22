@@ -18,7 +18,6 @@
     <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications\Backlog.Modules.Notifications.csproj" />
     <!-- DevbookAnnotationReplication: Devbook's rule the annotation exchange hands a copy to. -->
     <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook\Backlog.Modules.Devbook.csproj" />
-    <ProjectReference Include="..\..\src\Modules\Devbook\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
     <!-- The task store every head registers, for TaskReplicaMergeSubjectTests: a task
          ended on another device closes its notifications because the merge writes
          through this store, and only the real one shows that. -->

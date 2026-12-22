@@ -1,7 +1,7 @@
-using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
+using Backlog.Modules.Devbook.FileSystem.Chapters;
 using Backlog.Infrastructure.GitHub;
 
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Devbook;
 

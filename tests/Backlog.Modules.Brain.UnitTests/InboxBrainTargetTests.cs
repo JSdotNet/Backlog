@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Inbox.Contracts.Services;

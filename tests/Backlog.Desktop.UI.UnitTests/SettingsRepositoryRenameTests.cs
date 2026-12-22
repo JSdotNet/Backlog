@@ -17,7 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 using InboxRenameRepository = Backlog.Modules.Inbox.Contracts.RenameRepository;
 using Backlog.Modules.Capture.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

@@ -1,15 +1,15 @@
 using System.Text.Json;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.Sqlite.Building;
+using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Devbook.Storage.Building;
 using Backlog.Modules.Devbook.Chapters;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.C4;
 using Backlog.SharedKernel.Markdown;
 using Backlog.UI.Components.Diagrams.C4;
 
-using DevbookC4Graph = Backlog.Modules.Devbook.Adapters.Sqlite.Building.DevbookC4Graph;
-using DevbookC4Includes = Backlog.Modules.Devbook.Adapters.Sqlite.Building.DevbookC4Includes;
+using DevbookC4Graph = Backlog.Modules.Devbook.Storage.Building.DevbookC4Graph;
+using DevbookC4Includes = Backlog.Modules.Devbook.Storage.Building.DevbookC4Includes;
 using DevbookMarkdown = Backlog.Modules.Devbook.Chapters.DevbookMarkdown;
 
 namespace Backlog.Desktop.UI.Devbook;

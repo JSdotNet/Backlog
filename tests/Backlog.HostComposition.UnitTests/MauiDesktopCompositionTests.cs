@@ -10,8 +10,8 @@ using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Capture.FileSystem;
 using Backlog.Modules.DevPc.Abstractions;
 using Backlog.Modules.DevPc.Adapters;
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.FileSystem;
 using Backlog.Modules.Inbox.FileSystem;
 using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Insights.Abstractions.Services;
@@ -131,7 +131,7 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             typeof(Backlog.Modules.Work.Tasks.Services.LinkedTaskSyncWorker),
             typeof(Backlog.Modules.Notifications.Services.NotificationsStartup),
             typeof(RepositoryAliasFollower),
-            typeof(Backlog.Modules.Devbook.Adapters.Sqlite.DevbookDatabaseRefresher),
+            typeof(Backlog.Modules.Devbook.Storage.DevbookDatabaseRefresher),
             typeof(BrainFolderWatch),
             typeof(Backlog.Modules.Notifications.UI.NotificationCentreRequests),
             typeof(Backlog.Modules.Notifications.Contracts.NotificationScreen),

@@ -22,7 +22,7 @@
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Claude\Backlog.Infrastructure.Claude.csproj" />
     <!-- The joins under FileSystem/: sessions, activity and sync verdicts over Sessions' and Devbook's published surfaces, finished tasks and plan progress over Work's. -->
     <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
-    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Contracts\Backlog.Modules.Devbook.Contracts.csproj" />
     <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
     <!-- The file-store primitives and the workspace settings store its workspace stores
          write with (local ADR 0085 §8). -->

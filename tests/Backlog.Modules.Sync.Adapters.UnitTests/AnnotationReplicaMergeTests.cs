@@ -1,5 +1,5 @@
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Devbook.Adapters.Sync;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.Sync;
 using Backlog.Modules.Sync.Adapters.Annotations;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 

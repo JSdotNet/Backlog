@@ -1,7 +1,7 @@
 extern alias DesktopHarness;
 extern alias MobileHarness;
 
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 using Backlog.Modules.Events.Storage;
 using Backlog.Modules.Work.FileSystem;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -355,8 +355,8 @@ public class WebHarnessHostTests
         var probes = harness.Services.GetServices<Backlog.Modules.Notifications.Contracts.INotificationSubjectProbe>().ToList();
 
         Assert.Equal(["devbook", "sessions", "spec-manager", "sync", "work"], probes.Select(probe => probe.Context).Order(StringComparer.Ordinal));
-        Assert.IsType<Backlog.Modules.Devbook.Adapters.Remarks.RemarkNotificationStore>(
-            harness.Services.GetRequiredService<Backlog.Modules.Devbook.Abstractions.IDevbookAnnotationStore>());
+        Assert.IsType<Backlog.Modules.Devbook.Remarks.RemarkNotificationStore>(
+            harness.Services.GetRequiredService<Backlog.Modules.Devbook.Contracts.IDevbookAnnotationStore>());
         Assert.IsType<Backlog.Desktop.UI.PullRequests.PullRequestSubjects>(
             harness.Services.GetRequiredService<Backlog.Modules.Sessions.Contracts.ISessionPullRequestStates>());
         Assert.NotNull(harness.Services.GetRequiredService<Backlog.Modules.Sync.Adapters.PairingSubjects>());
@@ -391,14 +391,14 @@ public class WebHarnessHostTests
             ],
             stores.Select(store => store.GetType().Name).Order(StringComparer.Ordinal));
         Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Modules.Work.FileSystem.PlanningVelocitySettingsStore>()));
-        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Modules.Devbook.Adapters.FileSystem.DevbookSubjectStateStore>()));
-        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Modules.Devbook.Adapters.FileSystem.DevbookAnnotationStore>()));
+        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Modules.Devbook.FileSystem.DevbookSubjectStateStore>()));
+        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Modules.Devbook.FileSystem.DevbookAnnotationStore>()));
         Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Infrastructure.FileSystem.ShellNavigationStore>()));
-        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Modules.Devbook.Adapters.FileSystem.DevbookImportLedger>()));
+        Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Modules.Devbook.FileSystem.DevbookImportLedger>()));
         Assert.Contains(stores, store => ReferenceEquals(store, services.GetRequiredService<Backlog.Infrastructure.FileSystem.WorkspaceSettingsStore>()));
         Assert.Same(
-            services.GetRequiredService<Backlog.Modules.Devbook.Adapters.FileSystem.DevbookImportLedger>(),
-            services.GetRequiredService<Backlog.Modules.Devbook.Abstractions.IDevbookImportLedger>());
+            services.GetRequiredService<Backlog.Modules.Devbook.FileSystem.DevbookImportLedger>(),
+            services.GetRequiredService<Backlog.Modules.Devbook.Contracts.IDevbookImportLedger>());
     }
 
     /// <summary>

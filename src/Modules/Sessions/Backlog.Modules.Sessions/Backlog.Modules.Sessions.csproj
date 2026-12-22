@@ -60,7 +60,7 @@
     <!-- IDevbookSyncVerdicts: finish_run carries a devbook sweep's verdicts, and the
          latest per chapter is the Devbook context's port, kept in a file beside the
          run files DeliveryRuns/ writes. -->
-    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Contracts\Backlog.Modules.Devbook.Contracts.csproj" />
     <!-- Sync's published surface (local ADR 0085 §5 and §11): Sync/ answers the
          session exchange's ISessionReplication — which sessions this machine pushes, the
          record each goes as (SessionRecordMapping), and the store the pulled records are

@@ -1,5 +1,5 @@
-using Backlog.Modules.Devbook.Adapters.Sqlite;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Storage;
+using Backlog.Modules.Devbook.Contracts;
 
 namespace Backlog.Desktop.UI.Devbook;
 

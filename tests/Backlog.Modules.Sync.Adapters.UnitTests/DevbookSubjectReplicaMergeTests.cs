@@ -1,9 +1,9 @@
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Devbook.Adapters.Sync;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.Sync;
 using Backlog.Modules.Sync.Adapters.DevbookSubjects;
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
-using SubjectNames = Backlog.Modules.Devbook.Abstractions.DevbookSubjects;
+using SubjectNames = Backlog.Modules.Devbook.Contracts.DevbookSubjects;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 

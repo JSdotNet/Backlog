@@ -4,14 +4,22 @@
     The Devbook context's UI: the Devbook menu, the panels for .arc42,
     .domain, .design, .tech and the instruction sources, and the graph views
     they render. Its own project so it can sit on the workspace without sharing
-    one with Tasks or the Shell. What the pane publishes to a mode from another
-    context is in Backlog.Modules.Devbook.Contracts.UI, and the chapter viewer
-    (DevbookMarkdownView) in Backlog.UI.Components (local ADR 0085 §3).
+    one with Tasks or the Shell.
 
-    The panels' own rules ship here too, in wwwroot/devbook.css, served at
-    _content/Backlog.Modules.Devbook.UI/devbook.css; every host that renders the
-    pane links it after the pane's chrome in devbook-pane.css and before the
-    shell's app.css.
+    It is also the pane's extension point (local ADR 0085 §3), folded in from
+    Backlog.Modules.Devbook.Contracts.UI (proposal R21): the pane mode a mode from
+    another context conforms to (IDevbookPaneMode), the atlas and Lobes models and
+    readers, the viewer switches and scope, the chapter content, link, editor and
+    remark mapping, and the chapter parser. The Brain's screens conform to them. The
+    chapter viewer itself (DevbookMarkdownView) is in Backlog.UI.Components.
+
+    The pane's shared chrome ships here in wwwroot/devbook-pane.css, served at
+    _content/Backlog.Modules.Devbook.UI/devbook-pane.css: the stack, the pane card,
+    the empty state, the chapter document and the editor, which Devbook's panels and
+    the Brain's screens both draw on. The panels' own rules are in wwwroot/devbook.css,
+    served at _content/Backlog.Modules.Devbook.UI/devbook.css. Every host that renders
+    the pane links devbook-pane.css after the library's components.css, then
+    devbook.css and brain.css, before the shell's app.css.
   -->
   <PropertyGroup>
     <!--
@@ -42,18 +50,17 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The chapter resolver, reader and writers moved into the adapter's
-         Chapters/ folder (issue #738) and took its namespace with them. The
+    <!-- The chapter resolver, reader and writers sit in the module's
+         FileSystem/Chapters/ folder (issue #738). The
          editor, the panels and the stores that stayed here all reach for them,
          so the namespace is imported once, for the .cs and .razor files alike. -->
     <Using Include="Backlog.Modules.Devbook.Chapters" />
-    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Chapters" />
-    <!-- The instruction-source readers followed them into the adapter's
-         Instructions/ folder, for the same reason and with the same reach. -->
-    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Instructions" />
+    <Using Include="Backlog.Modules.Devbook.FileSystem.Chapters" />
+    <!-- The instruction-source readers sit in its FileSystem/Instructions/ folder, for the same reason and with the same reach. -->
+    <Using Include="Backlog.Modules.Devbook.FileSystem.Instructions" />
     <!-- And the design/ai document provider into its Documents/ folder; the sync
          reader and writer it uses went into Chapters/ beside the status writer. -->
-    <Using Include="Backlog.Modules.Devbook.Adapters.FileSystem.Documents" />
+    <Using Include="Backlog.Modules.Devbook.FileSystem.Documents" />
     <!-- The chapter model the viewer draws moved into the kernel (local ADR 0085 §3). -->
     <Using Include="Backlog.SharedKernel.Devbook" />
   </ItemGroup>
@@ -65,15 +72,12 @@
          configured-folder format and the location a folder resolves to. The
          panels ask it rather than the adapter that answers it, which is what
          keeps Devbook from having to see where the backlog is stored. -->
-    <ProjectReference Include="..\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
-    <!-- The pane's published surface: the mode extension point, the atlas and Lobes,
-         the scope, the chapter content, editor and parser it draws over. -->
-    <ProjectReference Include="..\Backlog.Modules.Devbook.Contracts.UI\Backlog.Modules.Devbook.Contracts.UI.csproj" />
-    <!-- The read side of the generated devbook database (local ADR 0089 §7). A
-         screen may take an adapter - ModuleBoundaryTests says so in as many words -
-         and this is the adapter behind the outline, the atlas, the technology stats
-         and the diagram artifact lookup, all of which used to be a JSON file each. -->
-    <ProjectReference Include="..\Backlog.Modules.Devbook.Adapters\Backlog.Modules.Devbook.Adapters.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Devbook.Contracts\Backlog.Modules.Devbook.Contracts.csproj" />
+    <!-- Its own module: the use cases the panels send, and the read side of the
+         generated devbook database (local ADR 0089 §7) behind the outline, the atlas,
+         the technology stats and the diagram artifact lookup. A screen may take its
+         own module's adapters (local ADR 0085 §5). -->
+    <ProjectReference Include="..\Backlog.Modules.Devbook\Backlog.Modules.Devbook.csproj" />
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Copilot\Backlog.Infrastructure.Copilot.csproj" />
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
   </ItemGroup>

@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Text;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.UI.Components.Compare;
 using Backlog.SharedKernel.Devbook;
 

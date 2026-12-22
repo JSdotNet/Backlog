@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
 using Backlog.UI.Components.Devbook;
 using Backlog.UI.Components.Markdown;

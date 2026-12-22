@@ -1,6 +1,6 @@
-using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Storage;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Desktop.UI.Devbook;

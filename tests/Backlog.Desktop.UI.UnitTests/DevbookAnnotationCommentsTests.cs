@@ -1,6 +1,6 @@
 using System.Globalization;
 using Backlog.Desktop.UI.Devbook;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Desktop.UI.UnitTests;

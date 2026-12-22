@@ -28,7 +28,7 @@ public class StylesheetDuplicateSelectorTests
     private const string Dashboard = "src/Modules/Insights/Backlog.Modules.Insights.UI/wwwroot/dashboard.css";
     private const string DevPc = "src/Modules/DevPc/Backlog.Modules.DevPc.UI/wwwroot/devpc.css";
     private const string Inbox = "src/Modules/Inbox/Backlog.Modules.Inbox.UI/wwwroot/inbox.css";
-    private const string DevbookPane = "src/Modules/Devbook/Backlog.Modules.Devbook.Contracts.UI/wwwroot/devbook-pane.css";
+    private const string DevbookPane = "src/Modules/Devbook/Backlog.Modules.Devbook.UI/wwwroot/devbook-pane.css";
     private const string Devbook = "src/Modules/Devbook/Backlog.Modules.Devbook.UI/wwwroot/devbook.css";
     private const string Brain = "src/Modules/Brain/Backlog.Modules.Brain.UI/wwwroot/brain.css";
     private const string Sessions = "src/Modules/Sessions/Backlog.Modules.Sessions.UI/wwwroot/sessions.css";

@@ -9,7 +9,7 @@ using Backlog.Modules.Sessions.Subjects;
 using Backlog.Modules.Sessions.Sync;
 using Backlog.Modules.Sessions.Transcripts;
 using System.Text.Json.Nodes;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Sessions.Contracts;
 
 using Microsoft.Extensions.Time.Testing;

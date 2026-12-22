@@ -1,5 +1,5 @@
 
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Brain.Contracts;
 
 using JSdotNet.Domain.Rules;

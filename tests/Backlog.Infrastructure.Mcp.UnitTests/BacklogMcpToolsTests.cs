@@ -2,7 +2,7 @@ using Backlog.Modules.Events;
 using System.ComponentModel;
 using System.Reflection;
 
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Work.Contracts.Plans;

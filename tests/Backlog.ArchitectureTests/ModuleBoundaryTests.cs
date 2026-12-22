@@ -53,10 +53,10 @@ public class ModuleBoundaryTests
         // adapter under src/Infrastructure, which is where a cross-context edge
         // belongs unless a pane renders on another context's pane. The next entry
         // needs the context map's say-so in its Relationship, as these have.
-        ("Backlog.Modules.Brain.UI", "Backlog.Modules.Devbook.Contracts.UI",
-            "Customer/Supplier: the Brain conforms to the Devbook pane's mode extension point, through the pane's published surface rather than its screens (local ADR 0092 §8, ADR 0085 §3; .devbook/domain/devbook/dependencies.md)"),
-        ("Backlog.Modules.Brain.UI", "Backlog.Modules.Devbook.Abstractions",
-            "Customer/Supplier: the Brain answers Devbook's personal-source port and opens repository chapters in its published language (local ADR 0092 §8 and §10; .devbook/domain/devbook/dependencies.md)"),
+        ("Backlog.Modules.Brain.UI", "Backlog.Modules.Devbook.UI",
+            "Customer/Supplier: the Brain conforms to the Devbook pane's mode extension point, which Devbook's UI publishes since proposal R21 folded Devbook.Contracts.UI into it (local ADR 0092 §8, ADR 0085 §3; .devbook/domain/devbook/dependencies.md)"),
+        ("Backlog.Modules.Brain.UI", "Backlog.Modules.Devbook.Contracts",
+            "Customer/Supplier: the Brain answers Devbook's personal-source port, opens repository chapters in its published language and reads its database through the read surface it publishes (local ADR 0092 §8 and §10; .devbook/domain/devbook/dependencies.md)"),
         ("Backlog.Modules.Insights.UI", "Backlog.Modules.DevPc.Abstractions",
             "Customer/Supplier: Dev PCs owns the Machine and Insights' machine filter reads it through the registry port (local ADR 0085 §3; .devbook/domain/dev-pc-management/dependencies.md)"),
     ];
@@ -257,7 +257,6 @@ public class ModuleBoundaryTests
                 .Where(names.Contains)
                 .Where(reference => !reference.Equals(self, StringComparison.OrdinalIgnoreCase))
                 .Where(reference => !IsAllowedCrossContextEdge(self, reference))
-                .Where(reference => !IsOwnPublishedSurface(self, reference))
                 .Select(reference => $"{self} -> {reference}"));
         }
 
@@ -1197,14 +1196,6 @@ public class ModuleBoundaryTests
             .Select(p => Path.GetFileNameWithoutExtension(p.Name))
             .Where(name => name.Split('.').Length == 3)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>A context's screens taking the UI surface that same context publishes
-    /// to another's (<c>Backlog.Modules.Devbook.UI</c> on
-    /// <c>Backlog.Modules.Devbook.Contracts.UI</c>, local ADR 0085 §3). Only that
-    /// direction: the published surface never reaches back onto its own screens.</summary>
-    private static bool IsOwnPublishedSurface(string from, string to) =>
-        to.Equals(OwningModuleOf(from) + ".Contracts.UI", StringComparison.OrdinalIgnoreCase)
-        && from.Equals(OwningModuleOf(from) + ".UI", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsAllowedCrossContextEdge(string from, string to) =>
         AllowedCrossContextUi.Any(allowed =>

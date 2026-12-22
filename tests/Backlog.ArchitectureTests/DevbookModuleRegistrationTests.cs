@@ -20,7 +20,6 @@ public sealed partial class DevbookModuleRegistrationTests
 {
     private const string DevbookUi = "src/Modules/Devbook/Backlog.Modules.Devbook.UI";
     private const string DevbookModule = "src/Modules/Devbook/Backlog.Modules.Devbook";
-    private const string DevbookAdapters = "src/Modules/Devbook/Backlog.Modules.Devbook.Adapters";
 
     private static readonly string[] Heads =
     [
@@ -121,7 +120,7 @@ public sealed partial class DevbookModuleRegistrationTests
             "A Devbook panel has a path helper of its own again; use DevbookPath instead:\n" + string.Join('\n', copies));
 
         var helper = Path.Combine(
-            Repository.Root.FullName, "src", "Modules", "Devbook", "Backlog.Modules.Devbook.Abstractions", "DevbookPath.cs");
+            Repository.Root.FullName, "src", "Modules", "Devbook", "Backlog.Modules.Devbook.Contracts", "DevbookPath.cs");
 
         Assert.True(File.Exists(helper), $"{helper} is not where the shared path helper lives.");
         Assert.Matches(@"public\s+static\s+class\s+DevbookPath\b", File.ReadAllText(helper));
@@ -154,25 +153,25 @@ public sealed partial class DevbookModuleRegistrationTests
     [InlineData(DevbookModule, "Chapters/DevbookSyncMarkdownImport.cs")]
     [InlineData(DevbookModule, "Chapters/DevbookWriteGuard.cs")]
     [InlineData(DevbookModule, "Remarks/RemarkAlertRules.cs")]
-    [InlineData(DevbookAdapters, "Remarks/RemarkNotificationStore.cs")]
-    [InlineData(DevbookAdapters, "Remarks/RemarkSubjectProbe.cs")]
-    [InlineData(DevbookAdapters, "Sqlite/DevbookDatabaseBuilder.cs")]
-    [InlineData(DevbookAdapters, "Sqlite/DevbookDatabaseRefresher.cs")]
-    [InlineData(DevbookAdapters, "Sqlite/DevbookIndexReader.cs")]
-    [InlineData(DevbookAdapters, "Roslyn/CSharpCodeReader.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/DevbookFileCache.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Chapters/DevbookChapterResolver.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Chapters/DevbookChapterFileReader.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Chapters/DevbookChapterWriter.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Chapters/DevbookMarkdownRatingWriter.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Documents/DocumentDevbook.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Documents/DocumentDevbookFolder.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Instructions/InstructionSourceDiscovery.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Instructions/InstructionFileWalk.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Instructions/InstructionPathTree.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Instructions/UserContextSources.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Fingerprints/DevbookFingerprint.cs")]
-    [InlineData(DevbookAdapters, "FileSystem/Scenarios/ScenarioPage.cs")]
+    [InlineData(DevbookModule, "Remarks/RemarkNotificationStore.cs")]
+    [InlineData(DevbookModule, "Remarks/RemarkSubjectProbe.cs")]
+    [InlineData(DevbookModule, "Storage/DevbookDatabaseBuilder.cs")]
+    [InlineData(DevbookModule, "Storage/DevbookDatabaseRefresher.cs")]
+    [InlineData(DevbookModule, "Storage/DevbookIndexReader.cs")]
+    [InlineData(DevbookModule, "Roslyn/CSharpCodeReader.cs")]
+    [InlineData(DevbookModule, "FileSystem/DevbookFileCache.cs")]
+    [InlineData(DevbookModule, "FileSystem/Chapters/DevbookChapterResolver.cs")]
+    [InlineData(DevbookModule, "FileSystem/Chapters/DevbookChapterFileReader.cs")]
+    [InlineData(DevbookModule, "FileSystem/Chapters/DevbookChapterWriter.cs")]
+    [InlineData(DevbookModule, "FileSystem/Chapters/DevbookMarkdownRatingWriter.cs")]
+    [InlineData(DevbookModule, "FileSystem/Documents/DocumentDevbook.cs")]
+    [InlineData(DevbookModule, "FileSystem/Documents/DocumentDevbookFolder.cs")]
+    [InlineData(DevbookModule, "FileSystem/Instructions/InstructionSourceDiscovery.cs")]
+    [InlineData(DevbookModule, "FileSystem/Instructions/InstructionFileWalk.cs")]
+    [InlineData(DevbookModule, "FileSystem/Instructions/InstructionPathTree.cs")]
+    [InlineData(DevbookModule, "FileSystem/Instructions/UserContextSources.cs")]
+    [InlineData(DevbookModule, "FileSystem/Fingerprints/DevbookFingerprint.cs")]
+    [InlineData(DevbookModule, "FileSystem/Scenarios/ScenarioPage.cs")]
     public void Each_piece_the_devbook_ui_gave_up_lives_in_the_module_or_its_adapters(string project, string relativePath)
     {
         var name = relativePath.Split('/')[^1];
@@ -206,7 +205,6 @@ public sealed partial class DevbookModuleRegistrationTests
     /// </summary>
     [Theory]
     [InlineData(DevbookModule)]
-    [InlineData(DevbookAdapters)]
     public void The_devbook_module_and_adapters_name_no_ui_namespace(string project)
     {
         var offenders = SourceFiles(project, "*.cs")

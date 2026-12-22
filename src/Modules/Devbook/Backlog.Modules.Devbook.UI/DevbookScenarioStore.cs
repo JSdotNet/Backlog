@@ -1,7 +1,7 @@
 using System.Collections.Concurrent;
 using System.Globalization;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.FileSystem.Scenarios;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.UI.Components.Devbook;
 
 using Microsoft.AspNetCore.Components;

@@ -1,5 +1,5 @@
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Devbook.Abstractions.Rules;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.Contracts.Rules;
 
 namespace Backlog.Modules.Devbook.Remarks;
 

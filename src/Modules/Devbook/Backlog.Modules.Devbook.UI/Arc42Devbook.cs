@@ -1,11 +1,11 @@
 using System.Text.RegularExpressions;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Devbook.Storage;
 using Backlog.Modules.Devbook.Chapters;
 using Backlog.SharedKernel.Markdown;
 using Backlog.SharedKernel.Metadata;
 
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.Devbook;

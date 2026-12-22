@@ -51,8 +51,6 @@ public class ModuleSurfaceTests
             // A context's adapters answer its module's ports; they publish nothing
             // of their own (local ADR 0085 §8).
             .Where(name => !name.EndsWith(".Adapters", StringComparison.Ordinal))
-            // A .Contracts.* project is itself a published surface (local ADR 0085 §5).
-            .Where(name => !name.Contains(".Contracts.", StringComparison.Ordinal))
             .ToList();
 
         Assert.NotEmpty(modules);
@@ -71,6 +69,65 @@ public class ModuleSurfaceTests
                 + "so rename or delete: " + string.Join(", ", other));
         }
     }
+
+    /// <summary>
+    /// A module publishes one contract project and no other (local ADR 0085 §7, proposal R21):
+    /// no <c>.Contracts.*</c> or <c>.Abstractions.*</c> project beside it, and no second UI
+    /// project that publishes a surface. Devbook's <c>.Contracts.Database</c> and
+    /// <c>.Contracts.UI</c> were the last: the database read surface folded into
+    /// <c>Backlog.Modules.Devbook.Contracts</c> and the pane's extension point into
+    /// <c>Backlog.Modules.Devbook.UI</c>, so a consumer of either asks one project.
+    /// </summary>
+    [Fact]
+    public void A_module_publishes_one_contract_project()
+    {
+        var projects = Repository.ProjectsUnder("src", "Modules")
+            .Select(project => Path.GetFileNameWithoutExtension(project.Name))
+            .ToList();
+
+        Assert.NotEmpty(projects);
+
+        var further = projects
+            .Where(IsFurtherContractProject)
+            .ToList();
+
+        Assert.True(
+            further.Count == 0,
+            "A module publishes one contract project, its .Contracts; fold these into it, or into the module's "
+            + ".UI where it is a screen surface: " + string.Join(", ", further));
+
+        var contractsPerModule = projects
+            .Where(Repository.IsContractProject)
+            .GroupBy(name => name[..name.LastIndexOf('.')], StringComparer.OrdinalIgnoreCase)
+            .Where(group => group.Count() > 1)
+            .Select(group => string.Join(" and ", group))
+            .ToList();
+
+        Assert.True(
+            contractsPerModule.Count == 0,
+            "A module publishes one contract project: " + string.Join("; ", contractsPerModule));
+    }
+
+    /// <summary>
+    /// The scan above reads the project name, so it must tell a further contract project from
+    /// a module's own.
+    /// </summary>
+    [Theory]
+    [InlineData("Backlog.Modules.Devbook.Contracts.Database", true)]
+    [InlineData("Backlog.Modules.Devbook.Contracts.UI", true)]
+    [InlineData("Backlog.Modules.DevPc.Abstractions.Machines", true)]
+    [InlineData("Backlog.Modules.Devbook.Contracts", false)]
+    [InlineData("Backlog.Modules.Devbook.UI", false)]
+    [InlineData("Backlog.Modules.Devbook", false)]
+    public void A_further_contract_project_is_told_by_its_name(string name, bool further)
+    {
+        Assert.Equal(further, IsFurtherContractProject(name));
+    }
+
+    /// <summary>Whether <paramref name="name"/> is a contract project beside a module's own:
+    /// one of <see cref="Repository.ContractSuffixes"/> followed by a further segment.</summary>
+    private static bool IsFurtherContractProject(string name) =>
+        Repository.ContractSuffixes.Any(suffix => name.Contains(suffix + ".", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
     /// The contracts project is the module's contract, so it cannot depend on the thing

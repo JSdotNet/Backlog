@@ -74,8 +74,8 @@ public class InfrastructureKnowsNoContextTests
     ];
 
     /// <summary>The <c>.Adapters</c> references local ADR 0085 §5 forbids that a move left behind:
-    /// none, since Devbook published its database read surface
-    /// (<c>Backlog.Modules.Devbook.Contracts.Database</c>).</summary>
+    /// none, since Devbook publishes its database read surface in
+    /// <c>Backlog.Modules.Devbook.Contracts</c>.</summary>
     internal static readonly (string Project, string Reference, string Reason)[] AdapterReferenceExceptions =
     [
     ];
@@ -280,7 +280,7 @@ public class InfrastructureKnowsNoContextTests
     [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.Work", false)]
     [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.DevPc.Adapters", false)]
     [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.Factory.UI", false)]
-    [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.Devbook.Contracts.UI", false)]
+    [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.Modules.Devbook.UI", false)]
     [InlineData("Backlog.Modules.Factory.Adapters", "Backlog.UI.Components", false)]
     public void An_adapters_reference_is_judged_by_the_reference_table(string adapters, string reference, bool allowed)
     {
@@ -294,7 +294,7 @@ public class InfrastructureKnowsNoContextTests
     [InlineData("Backlog.Infrastructure.FileSystem", true)]
     [InlineData("Backlog.Modules.Work.Contracts", false)]
     [InlineData("Backlog.Modules.Notifications.Contracts", false)]
-    [InlineData("Backlog.Modules.Devbook.Contracts.Database", false)]
+    [InlineData("Backlog.Modules.Devbook.Contracts", false)]
     [InlineData("Backlog.Modules.SyncPoint.Abstractions", false)]
     [InlineData("Backlog.Desktop.Composition", false)]
     [InlineData("Backlog.Desktop.UI", false)]
