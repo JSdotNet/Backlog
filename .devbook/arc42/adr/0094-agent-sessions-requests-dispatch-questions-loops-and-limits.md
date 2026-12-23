@@ -36,7 +36,6 @@ reading each slice while Implement builds the next.
 | Gate approval needs the `factory` flag on in the app; it is off by default, and without it Backlog holds no gate | §17, §22 |
 | A delegated approval needs delivery 1.47.0 on the machine that runs the session; with an older plugin the run parks below Factory | §26 |
 | Nothing has run live from end to end; unit, component and script tests are the only proof | §15 to §21 |
-| The Delivery tab's Plan view and Projects reading only the plan file | §29 |
 | The judge reading the specs the change touched with their proof, and naming them in the approval's note: plan `proof-of-intent`, item `judge-proof` | §17 |
 
 A **local** decision. Every bare ADR number below means the local one.
@@ -1150,6 +1149,7 @@ The factory:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-23 | Carried from ADR 0080 as amended on `main` (`7dbd6eb59`, PR #2859, landed by `4d08d2a30`). Status: the Delivery tab's Plan view and Projects read only the plan file (§29), built in the `backlog-delivery` and `backlog-projects` herdr mods (`plan-file.js`), `herdr-ide` 0.63.0. §29 stays proposed: being built accepts nothing. No decision changes. | Neither calls a Backlog tool any more; the Queue still reads `get_plan_items`. |
 | 2026-12-23 | Carried from ADR 0041 §4 as amended on `main` (`8586805df`, PR #2787, landed by `2ea88ff9e`). §10: Settings › MCP server writes the `backlog` registration and the question hooks, in this person's Claude folder and each herdr account folder it lists. The Dev PC tool list holds no `backlog` row. ADR 0103, which decides it, is still proposed, so §10 is marked proposed in part. | Plan `dev-pcs-app`, entry `cut-ties`: Dev PCs must run without Backlog, and a herdr account reads its own Claude folder. |
 | 2026-12-23 | Status: accepted in part, where it said accepted and took the proposed sections over as built. Proposed added: it lists the parts no person has accepted, and each section it names says so. Not built loses the path check that lets a requirement or invariant chapter pass, built in PR #2779 and landed by PR #2780. No decision changes. | ADRs 0080 and 0081 and some amendments of ADRs 0038 and 0041 were still proposed when this record merged them. Being built is not being accepted. |
 | 2026-12-23 | Carried from ADR 0081 as amended on `main` (`cfd757d86`, PR #2836, landed by `68bfb0b6f`). §23: each device also remembers the Factory tab's Map or Grid view and the map's Horizontal or Vertical orientation, as `factoryView` and `factoryMapOrientation` in the shell's navigation file, each written only while off its default, the Map and Horizontal (`ShellFactoryViewPreferences`, `ShellNavigationStore`). The map lines its lanes up by role, a slot per role across every lane (`FactoryMapSlots`); how it reads and moves is [Factory Map](../../design/interaction-guidelines.md#factory-map). No decision changes. | The map gained a vertical orientation and role-aligned lanes on `feat/factory-map-orientation` (PR #2836), and §23 named only the settings panel among what a device remembers. |
