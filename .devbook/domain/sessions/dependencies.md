@@ -2,7 +2,7 @@
 
 ```meta
 type: dependencies
-related: [.devbook/arc42/05-building-block-view.md, .devbook/domain/sessions/domain.session-log.md#agent-session, .devbook/domain/dev-pc-management/domain.md#machine-registry, .devbook/domain/sync/context.md, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/arc42/tdr/0004-the-side-panel-reads-sessions-outside-ilinkedsessionstates.md]
+related: [.devbook/arc42/05-building-block-view.md, .devbook/domain/sessions/domain.session-log.md#agent-session, .devbook/domain/sessions/domain.md#machine-registry, .devbook/domain/sync/context.md, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/arc42/tdr/0004-the-side-panel-reads-sessions-outside-ilinkedsessionstates.md]
 ```
 
 > Dependencies this bounded context has on other bounded contexts or modules, and
@@ -15,7 +15,7 @@ related: [.devbook/arc42/05-building-block-view.md, .devbook/domain/sessions/dom
 |---|---|---|---|---|
 | Claude desktop app (session store) | Conformist (Sessions = downstream, read-only) | File read, read-only | None published. The format is the desktop app's private, undocumented one. | The open sessions and their sidebar names. **Built.** |
 | Collections MCP | ACL (Sessions = customer) | MCP call, optional | `.devbook/domain/sessions/domain.session-log.md#session-activity-stream`, `.devbook/domain/sessions/domain.md#session-activity-publishing` | Reported milestone activity over the local record. **Planned.** |
-| Dev PC Management | Customer/Supplier (Sessions = customer) | In-process lookup | `.devbook/domain/dev-pc-management/domain.md#machine` | Which registered [Machine](../dev-pc-management/domain.md#machine) an `Environment` is. **Not built.** |
+| Shared kernel device identity | Shared Kernel | Shared kernel type | `.devbook/domain/work/domain.md#device` | The device identity a [Machine](domain.md#machine) is built over. **Built.** |
 | Repositories | Conformist | None for the recorded string; an in-process lookup for the clone | `.devbook/domain/repositories/domain.md#repository-registry` | The repository's form of a `Working Location`. |
 | [Repositories](../repositories/domain.md#readiness-verdict), for pull request state | Customer/Supplier (Sessions = customer) | Composed by the desktop shell | `.devbook/domain/repositories/domain.md#readiness-verdict`, `.devbook/domain/repositories/domain.md#pull-request-status` | Each produced pull request's verdict. |
 | [Sync](../sync/context.md) | OHS + Published Language (Sync = supplier) | Replication through the sync service | `SessionRecord` and `SessionRecordEntry` in `Backlog.Modules.Sync.Contracts`; `.devbook/domain/sync/domain.md#session-record-key`; local ADR 0087 §6 | The session records of the person's other machines. |
@@ -25,8 +25,7 @@ related: [.devbook/arc42/05-building-block-view.md, .devbook/domain/sessions/dom
 - **Claude desktop app, the need:** The store alone says which sessions the desktop app holds open, which the Open view lists ([Session View](domain.md#session-view)), and what its sidebar calls each one. A session row takes that name, and the pane reads its purpose, plan tag and plan state from it ([Session Title Reading](domain.session-log.md#session-title-reading)). Without it the transcript's title is read, which seldom carries a prefix, so most rows read Other.
 - **Claude desktop app, the failures:** A missing store is ordinary: another OS, or no desktop app. An absent property reads as null, never as a default, so a record with no archived flag is never open. A format change costs the Open view, the scheduled section and the sidebar names, which fall back to the transcript's titles, but not the rest of the reading. Some running sessions, such as side sessions, have no record and are never open. The archived flag, scheduled task and sidebar title never travel: local ADR 0087's whitelist is unchanged.
 - **Collections MCP:** The activity layers over the locally read session record without making the collection authoritative for whether a session exists. Sessions owns the meaning of the stream and translates to and from the MCP's stored shape. Missing configuration is ordinary. Reporting that is configured but unreachable reads as degraded rather than failed.
-- **Dev PC Management, the gap:** The lookup would go by `EnvironmentId`, the device identity a `MachineId` is built over (local ADR 0085 §3). It is not built, because `src/` has no machine registry to ask. The shared kernel stamps a session with the product-wide device identity, its id and name. A registry lookup would only correlate that device id with a registered Machine. Local ADR 0087 sends the machine's name on the replicated record, which meets the need without discharging it. The row stays because only a registry can turn a name into a machine this product knows more about.
-- **Dev PC Management, the name:** That name is the sending machine's reading of itself when it last reported. A renamed machine reads under its old name until it reports again, and a machine that never reported has no name here. A section is keyed on the machine id, so a stale label misnames a section and never splits or merges one.
+- **Sync, the machine names:** The name on a replicated record is the sending machine's reading of itself when it last reported. A renamed machine reads under its old name until it reports again, and a machine that never reported has no name here. A section is keyed on the machine id, so a stale label misnames a section and never splits or merges one.
 - **Repositories, the recorded string:** It is the `owner/name` an agent wrote, held verbatim. The row is conformist and inert for this string: it is displayed, never resolved, so an unknown repository still reads correctly.
 - **Repositories, the resolved repository:** The one question asked of that context is which registered clone contains this folder. The port can only answer, never register.
 - **Repositories, pull request state:** A session's detail panel shows on each pull request it produced the same verdict the pull requests pane shows (local [ADR 0102 §11](../../arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#11-every-reader-goes-through-a-port-of-its-own)). A task's side panel reads its linked pull requests through the same contract and cache. Sessions holds only the pull request's number and references nothing of Repositories, so the two form no cycle. The task card beside it comes from Tasks' lookup, which the shell asks too.
@@ -42,7 +41,7 @@ related: [.devbook/arc42/05-building-block-view.md, .devbook/domain/sessions/dom
 | Work, the plan | Customer/Supplier (Sessions = supplier) | In-process read through adapters | `.devbook/domain/sessions/domain.session-log.md#activity-window`; for actual hours, `.devbook/domain/sessions/domain.md#human-turn` | A roadmap item's actual stretch and each day's actual hours. **Built.** |
 | Tasks | Customer/Supplier (Sessions = supplier) | In-process read through an adapter | `.devbook/domain/sessions/domain.session-log.md#session-state` | The state of the sessions linked to a task. **Built.** |
 | [Work, for its goals](../work/domain.goal.md#goal-attachment) | Customer/Supplier (Sessions = supplier) | In-process read | `.devbook/domain/sessions/domain.session-log.md#session-identity`, `.devbook/domain/sessions/domain.session-log.md#session-state`, `.devbook/domain/sessions/domain.session-log.md#working-location` | A session to attach to a goal. **Not built.** |
-| [Dev PC Management](../dev-pc-management/domain.md#machine) | Customer/Supplier (Sessions = supplier) | In-process read through an adapter | `.devbook/domain/sessions/domain.session-log.md#session-log` | The machines the records name. **Built.** |
+| [Insights](../insights/dependencies.md), the machine list | Customer/Supplier (Sessions = supplier) | In-process read of a published port ([Published languages](../../arc42/08-crosscutting-concepts.md#published-languages)) | `.devbook/domain/sessions/domain.md#machine-registry` | The machines its machine filter offers. **Built.** |
 | Insights | Customer/Supplier (Sessions = supplier) | In-process read | `.devbook/domain/sessions/domain.session-log.md#session-state` | What `stalled` means. **Not built.** |
 
 - **Insights, the adapters:** Two adapters map this context's session and activity sources onto Insights' own ports, named in [Brain, Inbox, Insights and Dev PC adapters](../../arc42/05-building-block-view.md#brain-inbox-insights-and-dev-pc-adapters). The read is synchronous, of session facts since a horizon ([Session History](domain.md#session-history)), not a published event. It never uses the list's capped reading, because a count over that showed the session limit as every machine's total. The session adapter supplies machine id and name, assistant, started at and last activity, the sources it could not read, and whether the read fell short of its horizon.
@@ -53,7 +52,6 @@ related: [.devbook/arc42/05-building-block-view.md, .devbook/domain/sessions/dom
 - **Tasks, the reading:** The adapter ([TDR 0004](../../arc42/tdr/0004-the-side-panel-reads-sessions-outside-ilinkedsessionstates.md)) maps the newest-per-agent reading onto Tasks' port. It reads at the timestamps [reading depth](domain.md#reading-depth) and joins on the session ids a task's projections carry. It relies on `running`, `stalled` and `finished` keeping their meaning, and on a session id being the string the task was linked with.
 - **Tasks, the badge:** `stalled` means quiet past the threshold, which the badge words as "Quiet 30 min". A finished session old enough to have left the newest-per-agent reading is absent, unless the Claude desktop app still holds it open, and its badge then draws without a state. A record replicated from another machine reads `finished` once quiet and never `stalled`, so only this machine's sessions are ever highlighted.
 - **Work, for its goals:** It reads by session identity, live and replicated records alike (local ADR 0097). It relies on `agent` plus `session_id` naming one session, and on the session id being the string a task was linked with. It also relies on the branch and resolved repository to find the pull request on the session's branch. It reads the state only to say whether the item is doing, never whether it is done.
-- **Dev PC Management, the machines:** An adapter reads the session source back to a horizon ([Sessions adapters](../../arc42/05-building-block-view.md#sessions-adapters)). The machines other than this one are the ones whose records name them (local ADR 0085 §3).
 - **Insights, the stalled alert:** Insights already reads this context for the dashboard; an alert on `stalled` is not built. A record from another machine carries no liveness marker, so it reads `finished` once quiet and never `stalled`. An alert on `stalled` would therefore fire only for sessions on the alerting machine; a consumer wanting more needs evidence for a machine it is not on.
 
 ## Notes
@@ -67,16 +65,16 @@ related: [.devbook/arc42/05-building-block-view.md, .devbook/domain/sessions/dom
 - **`Environment` here is not the Environment context's Environment.** The two terms
   collide and the concepts do not; see [Environment](domain.md#environment).
 
-- **The overlap with Dev PC Management is resolved.** Sessions models
-  every agent session, and Dev PC Management models none. Its `dependencies.md`
-  records this context as the dependent that took the subject.
+- **Dev PC Management is neither a supplier nor a dependent.** Sessions models
+  every agent session and owns the [Machine](domain.md#machine). Dev PC Management
+  models how a PC is configured, and neither module references the other.
 
 - **No dependency here crosses a boundary without a published language or an
   anti-corruption layer.** The planned Collections MCP path is an ACL, so the storage
   module never becomes the authority for session meaning. The first Repository
   Management row stays conformist because the string is held verbatim. The second
-  reads Repositories' published pull request contract, through the shell. The
-  Dev PC Management row is a future lookup. The Insights row is a direct Customer/Supplier read of the Session Log's own published shape
+  reads Repositories' published pull request contract, through the shell.
+  The first Insights row is a direct Customer/Supplier read of the Session Log's own published shape
   ([Session Log](domain.session-log.md#session-log)), so it needs no ACL.
 
 - **Replicating session records is the one Sync row above.** Local ADR 0087 carries a

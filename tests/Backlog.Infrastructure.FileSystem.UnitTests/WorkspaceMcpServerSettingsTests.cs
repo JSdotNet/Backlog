@@ -333,6 +333,55 @@ public class WorkspaceMcpServerSettingsTests : IDisposable
         Assert.Equal("g_d", store.McpServerGrants?.Delivery);
     }
 
+    /// <summary>The herdr account folders Settings writes Backlog's registration into: none until
+    /// the person names one, including in a file an older build wrote.</summary>
+    [Fact]
+    public void A_file_without_herdr_account_folders_names_none()
+    {
+        File.WriteAllText(
+            SettingsFile,
+            $$"""{ "rootDirectory": {{JsonSerializer.Serialize(_root)}}, "mcpServer": { "port": 6060 } }""");
+
+        var store = Store();
+
+        Assert.Empty(store.McpServerHerdrAccounts);
+        Assert.Empty(store.McpServerHerdrAccountFolders);
+    }
+
+    [Fact]
+    public void The_herdr_account_folders_survive_a_restart_without_blanks_and_are_announced()
+    {
+        var store = Store();
+        var raised = 0;
+        store.McpChanged += () => raised++;
+
+        Assert.Null(store.SetMcpServerHerdrAccounts([@"D:\herdr\work", "  ", "", @" D:\herdr\home "]));
+
+        Assert.Equal(1, raised);
+        Assert.Equal([@"D:\herdr\work", @"D:\herdr\home"], Store().McpServerHerdrAccounts);
+
+        using var document = JsonDocument.Parse(File.ReadAllText(SettingsFile));
+        Assert.Equal(
+            [@"D:\herdr\work", @"D:\herdr\home"],
+            document.RootElement.GetProperty("mcpServer").GetProperty("herdrAccounts").EnumerateArray().Select(folder => folder.GetString()));
+    }
+
+    /// <summary>A folder is kept as the person wrote it, so a variable in it still travels to the
+    /// next machine, and read with its variables expanded on this one.</summary>
+    [Fact]
+    public void A_folder_naming_an_environment_variable_is_kept_as_written_and_read_expanded()
+    {
+        Assert.Null(Store().SetMcpServerHerdrAccounts([@"%HERDR_HOME%\work", @"%NOT_SET%\home"]));
+
+        var store = new WorkspaceSettingsStore(_root, SettingsFile, _ => null)
+        {
+            ReadEnvironment = name => name == "HERDR_HOME" ? @"D:\herdr" : null
+        };
+
+        Assert.Equal([@"%HERDR_HOME%\work", @"%NOT_SET%\home"], store.McpServerHerdrAccounts);
+        Assert.Equal([@"D:\herdr\work", @"%NOT_SET%\home"], store.McpServerHerdrAccountFolders);
+    }
+
     public void Dispose()
     {
         GC.SuppressFinalize(this);

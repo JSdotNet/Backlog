@@ -29,15 +29,9 @@ public class DevPcAdapterTests
     private const string Abstractions = "Backlog.Modules.DevPc.Contracts";
     private const string FormerAdapter = "Backlog.Infrastructure.DevPc";
 
-    /// <summary>The only projects the module may see: its contracts and the kernel, the
-    /// task store whose root the per-PC config resolves from, Sessions' records the
-    /// machine registry reads, the workspace settings store the tools view preferences
-    /// are kept in (local ADR 0085 §8), and nothing that renders a screen or hosts one.</summary>
-    private static readonly string[] AllowedModuleReferences =
-        [
-            Abstractions, "Backlog.SharedKernel", "Backlog.Modules.Work.Contracts", "Backlog.Modules.Sessions.Contracts",
-            "Backlog.Infrastructure.FileSystem"
-        ];
+    /// <summary>The only projects the module may see: its contracts and the kernel. Paths come
+    /// from the host (local ADR 0103).</summary>
+    private static readonly string[] AllowedModuleReferences = [Abstractions, "Backlog.SharedKernel"];
 
     [Fact]
     public void The_infrastructure_project_named_after_the_context_is_gone()
@@ -107,7 +101,9 @@ public class DevPcAdapterTests
     }
 
     /// <summary>Only the module's <c>Cli/</c> folder starts a process or asks the gallery: its
-    /// rules, use cases and file stores do not.</summary>
+    /// rules, use cases and file stores do not. The one other reader of the network is the Dev PCs
+    /// app's tool list, which falls back to GitHub (local ADR 0103 §3), over the client its
+    /// composition hands it.</summary>
     [Fact]
     public void Only_the_cli_folder_starts_a_process()
     {
@@ -115,11 +111,19 @@ public class DevPcAdapterTests
 
         Assert.DoesNotContain("System.Diagnostics.Process", source, StringComparison.Ordinal);
         Assert.DoesNotContain("ProcessStartInfo", source, StringComparison.Ordinal);
-        Assert.DoesNotContain("HttpClient", source, StringComparison.Ordinal);
+
+        var networked = new DirectoryInfo(PathOf("src", "Modules", "DevPc", Module))
+            .EnumerateFiles("*.cs", SearchOption.AllDirectories)
+            .Where(file => !IsBuildOutput(file) && !InFolder(file, Cli))
+            .Where(file => File.ReadAllText(file.FullName).Contains("HttpClient", StringComparison.Ordinal))
+            .Select(file => file.Name)
+            .Order(StringComparer.Ordinal);
+
+        Assert.Equal(["DevPcsComposition.cs", "ToolListReader.cs"], networked);
     }
 
     [Fact]
-    public void The_module_references_only_the_ports_it_answers_and_the_file_store()
+    public void The_module_references_only_its_contracts_and_the_kernel()
     {
         var project = ProjectOf(Module);
 
@@ -132,6 +136,24 @@ public class DevPcAdapterTests
 
         Assert.DoesNotContain(packages, package => package.Contains("Maui", StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain(packages, package => package.Contains("AspNetCore", StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>Dev PC Management stands alone (local ADR 0103): it and its screens see no Work or
+    /// Sessions module and not Backlog's file-system infrastructure.</summary>
+    [Theory]
+    [InlineData(Module)]
+    [InlineData(Abstractions)]
+    [InlineData("Backlog.Modules.DevPc.UI")]
+    public void Dev_pc_management_references_no_work_or_sessions_module_and_no_file_system_infrastructure(string name)
+    {
+        var forbidden = Repository.ReferencedProjectNames(ProjectOf(name))
+            .Where(reference =>
+                reference.StartsWith("Backlog.Modules.Work", StringComparison.OrdinalIgnoreCase)
+                || reference.StartsWith("Backlog.Modules.Sessions", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(reference, "Backlog.Infrastructure.FileSystem", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        Assert.True(forbidden.Count == 0, $"{name} references {string.Join(", ", forbidden)}.");
     }
 
     /// <summary>The exhaustive-switch settings the switches over <c>DevToolKind</c>

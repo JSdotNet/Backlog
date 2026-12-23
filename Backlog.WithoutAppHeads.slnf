@@ -12,6 +12,7 @@
       "src\\Core\\Backlog.SharedKernel\\Backlog.SharedKernel.csproj",
       "src\\Core\\Backlog.UI.Components\\Backlog.UI.Components.csproj",
       "src\\Harness\\Backlog.Desktop.WebHarness\\Backlog.Desktop.WebHarness.csproj",
+      "src\\Harness\\Backlog.DevPcs.WebHarness\\Backlog.DevPcs.WebHarness.csproj",
       "src\\Harness\\Backlog.Mobile.WebHarness\\Backlog.Mobile.WebHarness.csproj",
       "src\\Harness\\Backlog.UI.Storybook\\Backlog.UI.Storybook.csproj",
       "src\\Infrastructure\\Backlog.Infrastructure.Web\\Backlog.Infrastructure.Web.csproj",

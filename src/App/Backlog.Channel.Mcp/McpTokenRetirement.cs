@@ -51,7 +51,7 @@ public static class McpTokenRetirement
 
     /// <summary>What the delivery grant holds beyond the Delivery flow preset, because the one
     /// registration it serves — a repository's <c>.mcp.json</c> with no <c>--grant</c>, and the
-    /// user-scope one the Dev PC row installs — is what the delivery flows call through:
+    /// user-scope one Settings › MCP server writes — is what the delivery flows call through:
     /// <c>devbook:write</c> for their review notes, <c>ui:open</c> for the windows they open, and
     /// <c>factory:sequence</c> for the <c>delivery.sequencer@1</c> tools a run calls on Backlog's
     /// <c>backlog</c> MCP server (local ADR 0094 §25). <c>sessions:dispatch</c> is not among them: it is the
@@ -94,9 +94,6 @@ public static class McpTokenRetirement
         // non-ASCII text that a person's own entries carry.
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping
     };
-
-    /// <summary>The server name the Dev PC row registers Backlog under.</summary>
-    private const string DevPcServerName = "backlog";
 
     /// <summary>
     /// The five grants, made and recorded when <paramref name="settings"/> has none recorded,
@@ -258,7 +255,7 @@ public static class McpTokenRetirement
 
         var rewritten = 0;
 
-        foreach (var server in servers.OfType<JsonObject>().Select(registered => registered[DevPcServerName] as JsonObject).OfType<JsonObject>())
+        foreach (var server in servers.OfType<JsonObject>().Select(registered => registered[BacklogClaudeRegistration.ServerName] as JsonObject).OfType<JsonObject>())
         {
             if (server["headers"] is not JsonObject headers) continue;
 

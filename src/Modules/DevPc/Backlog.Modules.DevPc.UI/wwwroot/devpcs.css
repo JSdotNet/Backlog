@@ -1,0 +1,878 @@
+/* Backlog.Modules.DevPc.UI — the Dev PCs app's own screens: the header, the first start, the
+   overview, disk space and Settings (the Dev PCs app design's Main, Overview, Disk and Settings artboards). Served at
+   _content/Backlog.Modules.DevPc.UI/devpcs.css and linked by the Dev PCs head and its harness after
+   components.css, whose tokens these use, and devpc.css, the tools pane's. */
+
+.devpcs-app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    background: var(--color-background);
+    color: var(--color-text-primary);
+    font-family: var(--font-family-base);
+    line-height: 1.5;
+}
+
+/* The header: the app's name, the three views, and a line when the list is a kept copy. */
+.devpcs-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--spacing-xs) var(--spacing-lg);
+    padding: var(--spacing-xs) var(--spacing-xl);
+    border-bottom: var(--border-width) solid var(--color-border);
+}
+
+.devpcs-header__name {
+    font-family: var(--font-family-heading);
+    font-weight: 600;
+    font-size: var(--font-size-lg);
+}
+
+.devpcs-header__nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--spacing-md);
+}
+
+.devpcs-header__link {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    cursor: pointer;
+}
+
+.devpcs-header__link--current {
+    color: var(--color-text-primary);
+    font-weight: 600;
+    box-shadow: inset 0 -2px 0 var(--color-primary);
+}
+
+.devpcs-header__note {
+    margin-left: auto;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+/* A page: one column, centred, wider for the overview's table. */
+.devpcs-page {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xl);
+    width: 100%;
+    max-width: 864px;
+    box-sizing: border-box;
+    margin: 0 auto;
+    padding: var(--spacing-xl) var(--spacing-xl) calc(var(--spacing-xl) * 1.5);
+}
+
+.devpcs-page--wide {
+    max-width: 1120px;
+}
+
+.devpcs-page__head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-md) var(--spacing-xl);
+    align-items: flex-end;
+    justify-content: space-between;
+}
+
+.devpcs-page__title {
+    display: flex;
+    flex: 1 1 420px;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.devpcs-heading {
+    margin: 0;
+    font-family: var(--font-family-heading);
+    font-weight: 600;
+    font-size: 2.25rem;
+    line-height: 1.25;
+}
+
+.devpcs-lead {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-lg);
+}
+
+.devpcs-lead--small {
+    font-size: var(--font-size-base);
+}
+
+.devpcs-quiet {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.devpcs-card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    box-sizing: border-box;
+    padding: var(--spacing-lg);
+    border-radius: 16px;
+    background: var(--color-background-alt);
+}
+
+.devpcs-card__title {
+    margin: 0;
+    font-size: var(--font-size-xl);
+    font-weight: 600;
+}
+
+.devpcs-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm) var(--spacing-lg);
+    align-items: center;
+}
+
+/* The Overview's status line, with Undo beside it after a Done here. */
+.devpcs-overview__message {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+    align-items: center;
+}
+
+/* A row of a list: what it is on the left, its one press on the right. */
+.devpcs-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs) var(--spacing-lg);
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 0;
+    border-top: var(--border-width) solid var(--color-border);
+}
+
+.devpcs-needs .devpcs-row:first-child {
+    border-top: 0;
+}
+
+.devpcs-needs {
+    gap: 0;
+    padding-block: var(--spacing-xs);
+}
+
+.devpcs-row__text {
+    flex: 1 1 360px;
+}
+
+.devpcs-row__name {
+    font-weight: 600;
+}
+
+/* The first start: the setup steps beside the page. */
+.devpcs-start {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+}
+
+.devpcs-start__steps {
+    flex: 1 1 240px;
+    max-width: 300px;
+    box-sizing: border-box;
+    padding: var(--spacing-xl);
+}
+
+.devpcs-start__steps ol {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.devpcs-start__step {
+    display: flex;
+    gap: var(--spacing-sm);
+    align-items: center;
+    color: var(--color-text-secondary);
+}
+
+.devpcs-start__step::before {
+    content: "";
+    width: 10px;
+    height: 10px;
+    border: 2px solid var(--color-border-strong);
+    border-radius: 50%;
+}
+
+.devpcs-start__step--current {
+    color: var(--color-text-primary);
+    font-weight: 600;
+}
+
+.devpcs-start__step--current::before {
+    width: 14px;
+    height: 14px;
+    border: 0;
+    background: var(--color-primary);
+}
+
+.devpcs-start__main {
+    display: flex;
+    flex: 999 1 560px;
+    flex-direction: column;
+    gap: var(--spacing-xl);
+    min-width: 0;
+    box-sizing: border-box;
+    padding: var(--spacing-xl) var(--spacing-xl) 48px;
+}
+
+.devpcs-start__intro {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    max-width: 680px;
+}
+
+.devpcs-start__main > .devpcs-card,
+.devpcs-else {
+    max-width: 760px;
+}
+
+.devpcs-else {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.devpcs-else__title {
+    margin: 0 0 var(--spacing-xs);
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+}
+
+/* Where the list is read from. */
+.devpcs-source {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.devpcs-source__legend {
+    margin-bottom: var(--spacing-sm);
+    padding: 0;
+    font-size: var(--font-size-sm);
+    font-weight: 500;
+}
+
+.devpcs-source__options {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+}
+
+.devpcs-source__option {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-height: 44px;
+    padding: var(--spacing-xs) var(--spacing-sm) var(--spacing-xs) 36px;
+    position: relative;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-primary);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+.devpcs-source__option::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 10px;
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--color-border-strong);
+    border-radius: 50%;
+}
+
+.devpcs-source__option--checked::before {
+    border-color: var(--color-primary);
+    background: radial-gradient(circle, var(--color-primary) 45%, transparent 50%);
+}
+
+.devpcs-source__hint {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.devpcs-source__checkout {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+    padding-left: 32px;
+}
+
+.devpcs-source__path {
+    flex: 1 1 320px;
+    min-width: 0;
+    box-sizing: border-box;
+    min-height: 44px;
+    padding: var(--spacing-xs) var(--spacing-sm);
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: 8px;
+    background: var(--color-background);
+    color: var(--color-text-primary);
+    font-family: var(--font-family-mono);
+    font-size: var(--font-size-sm);
+}
+
+.devpcs-source__status {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.devpcs-source__status--found {
+    color: var(--color-success-text);
+}
+
+.devpcs-source__status--problem {
+    color: var(--color-error-text);
+}
+
+.devpcs-import {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm) 0;
+}
+
+/* The overview's list per kind. */
+.devpcs-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+}
+
+.devpcs-table-scroll {
+    overflow-x: auto;
+}
+
+.devpcs-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--font-size-sm);
+}
+
+.devpcs-table th,
+.devpcs-table td {
+    padding: var(--spacing-sm) var(--spacing-md) var(--spacing-sm) 0;
+    border-bottom: var(--border-width) solid var(--color-border);
+    font-weight: 400;
+    text-align: left;
+}
+
+.devpcs-table thead th {
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.devpcs-table tbody tr:last-child th,
+.devpcs-table tbody tr:last-child td {
+    border-bottom: 0;
+}
+
+.devpcs-link {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--color-text-link);
+    font: inherit;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.devpcs-tools {
+    flex: 1;
+    min-height: 0;
+    padding: var(--spacing-md);
+}
+
+/* The setup run: a step behind the one shown. */
+.devpcs-start__step--done::before {
+    border-color: var(--color-success-text);
+    background: var(--color-success-text);
+}
+
+/* The setup run's Review: the steps by who does them. */
+.devpcs-setup__groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xl);
+    align-items: flex-start;
+}
+
+.devpcs-setup__groups > .devpcs-setup__group {
+    flex: 1 1 400px;
+    min-width: 0;
+}
+
+.devpcs-setup__side {
+    display: flex;
+    flex: 1 1 320px;
+    flex-direction: column;
+    gap: var(--spacing-xl);
+    min-width: 0;
+}
+
+.devpcs-setup__pick {
+    min-height: 44px;
+}
+
+.devpcs-setup__scripts {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-xl);
+}
+
+.devpcs-setup__script-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.devpcs-setup__script-head {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-sm);
+    align-items: center;
+}
+
+.devpcs-setup__note {
+    display: block;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+}
+
+.devpcs-setup__hand,
+.devpcs-setup__list ul,
+.devpcs-setup__next {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding-left: 20px;
+}
+
+.devpcs-setup__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    max-width: 760px;
+}
+
+/* The run: one segment per step. */
+.devpcs-setup__progress {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    max-width: 760px;
+}
+
+.devpcs-setup__bar {
+    display: grid;
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
+    gap: 4px;
+}
+
+.devpcs-setup__seg {
+    height: 12px;
+    border-radius: 4px;
+    background: var(--color-border);
+}
+
+.devpcs-setup__seg--done {
+    background: var(--color-success-text);
+}
+
+.devpcs-setup__seg--running {
+    background: var(--color-primary);
+}
+
+.devpcs-setup__seg--failed {
+    box-sizing: border-box;
+    border: 2px solid var(--color-error-text);
+    background: transparent;
+}
+
+.devpcs-setup__seg--held {
+    box-sizing: border-box;
+    border: 2px dashed var(--color-border-strong);
+    background: transparent;
+}
+
+.devpcs-setup__under {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 4px var(--spacing-lg);
+    font-size: var(--font-size-sm);
+}
+
+.devpcs-setup__now {
+    font-weight: 600;
+}
+
+.devpcs-setup__word--done {
+    color: var(--color-success-text);
+}
+
+.devpcs-setup__word--failed {
+    color: var(--color-error-text);
+}
+
+.devpcs-setup__word--running {
+    color: var(--color-primary);
+    font-weight: 600;
+}
+
+.devpcs-setup__word--waiting,
+.devpcs-setup__word--held {
+    color: var(--color-text-secondary);
+}
+
+.devpcs-setup__why {
+    margin: 0 0 var(--spacing-sm);
+}
+
+/* Disk space (the design's Disk, DiskConfirm and DiskDone artboards). The confirmation and the done
+   screen are the narrow column; the list is the overview's width. */
+.devpcs-page--narrow {
+    max-width: 744px;
+}
+
+/* Straight in the page's column, the title's basis would be its height; it is a width in a row only. */
+.devpcs-page > .devpcs-page__title {
+    flex: none;
+}
+
+.devpcs-mono {
+    font-family: var(--font-family-mono);
+    overflow-wrap: anywhere;
+}
+
+.devpcs-disk__drives {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-lg) 48px;
+}
+
+.devpcs-disk__drives > .devpcs-drive {
+    flex: 1 1 320px;
+}
+
+/* A drive: the library's meter, its label and share on one line above the bar. Its own reading is
+   left to the screen reader, since the label already says it in free space. */
+.devpcs-drive {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--spacing-xs) var(--spacing-md);
+    align-items: baseline;
+}
+
+.devpcs-drive__heading {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+.devpcs-drive__label {
+    font-weight: 600;
+}
+
+.devpcs-drive__reading {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+}
+
+.devpcs-drive__caption {
+    grid-column: 2;
+    grid-row: 1;
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
+
+.devpcs-drive__track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    height: 12px;
+    overflow: hidden;
+    border-radius: 4px;
+    background: var(--color-background-raised);
+}
+
+.devpcs-drive__fill {
+    display: block;
+    height: 100%;
+    background: var(--color-border-strong);
+}
+
+.devpcs-drive--low .devpcs-drive__caption {
+    color: var(--color-primary-light);
+}
+
+.devpcs-drive--low .devpcs-drive__fill {
+    background: var(--color-primary);
+}
+
+.devpcs-drive--freed .devpcs-drive__caption {
+    color: var(--color-success-text);
+}
+
+.devpcs-drive--freed .devpcs-drive__fill {
+    background: var(--color-success-text);
+}
+
+/* The lists: a box per worktree that can go, the name in the code face. */
+.devpcs-disk__table th:first-child {
+    width: 44%;
+}
+
+.devpcs-disk__pick {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+.devpcs-disk__pick .checkbox__label {
+    font-family: var(--font-family-mono);
+    overflow-wrap: anywhere;
+}
+
+/* Docker's clean-up choices: a box per target and what it may free, without a fieldset's frame. */
+.devpcs-docker__picks {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.devpcs-docker__picks > .devpcs-item {
+    align-items: center;
+}
+
+.devpcs-docker__pick {
+    display: flex;
+    gap: 14px;
+    align-items: center;
+    min-height: 44px;
+    cursor: pointer;
+}
+
+/* The confirmation's and the done screen's rows: a path or a name, and its size. */
+.devpcs-items {
+    gap: 0;
+    padding-block: var(--spacing-xs);
+}
+
+.devpcs-item {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs) var(--spacing-lg);
+    justify-content: space-between;
+    padding: var(--spacing-sm) 0;
+    border-top: var(--border-width) solid var(--color-border);
+    font-size: var(--font-size-sm);
+}
+
+.devpcs-items > .devpcs-item:first-child {
+    border-top: 0;
+}
+
+.devpcs-disk__notes {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    margin: 0;
+    padding-left: 20px;
+}
+
+.devpcs-disk__left {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.devpcs-disk__left-title {
+    margin: 0;
+    font-size: var(--font-size-base);
+    font-weight: 600;
+}
+
+.devpcs-disk__subtitle {
+    margin: 0 0 var(--spacing-xs);
+    font-size: var(--font-size-lg);
+    font-weight: 600;
+}
+
+/* Settings' limit per drive: what it is and what the drive has now on the left, the field on the right. */
+.devpcs-limit {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 88px;
+    gap: 0 var(--spacing-lg);
+    align-items: center;
+    padding: 14px 0;
+    border-top: var(--border-width) solid var(--color-border);
+}
+
+.devpcs-limit .field__label {
+    grid-column: 1;
+    grid-row: 1;
+    color: var(--color-text-primary);
+    font-size: var(--font-size-base);
+}
+
+.devpcs-limit .field__help {
+    grid-column: 1;
+    grid-row: 2;
+    font-size: var(--font-size-sm);
+}
+
+.devpcs-limit .field__control {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+}
+
+.devpcs-limit .field__error {
+    grid-column: 1 / -1;
+    grid-row: 3;
+}
+
+/* The setup guide's parts where a step needs them: "How to do this" and what to do when it failed. */
+.devpcs-setup__hand-row {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.devpcs-setup__how {
+    font-size: var(--font-size-sm);
+}
+
+.devpcs-guide-part {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
+    max-width: 720px;
+    font-size: var(--font-size-sm);
+}
+
+.devpcs-guide-part__title {
+    margin: var(--spacing-xs) 0 0;
+    font-weight: 600;
+}
+
+.devpcs-guide-part__more {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs) var(--spacing-md);
+    align-items: center;
+    margin: 0;
+}
+
+/* The Guide page: the guide's contents by who does each part, beside the part chosen. */
+.devpcs-guide__contents {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    padding-inline: 20px;
+}
+
+.devpcs-guide__group ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.devpcs-guide__group-title {
+    margin: 0 0 4px;
+    padding: 0 12px;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    font-weight: 500;
+}
+
+.devpcs-guide__entry {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    min-height: 44px;
+    box-sizing: border-box;
+    padding: 4px 12px;
+    border: 0;
+    border-radius: var(--border-radius-md);
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    text-align: start;
+    cursor: pointer;
+}
+
+.devpcs-guide__entry:hover {
+    background: var(--color-background-alt);
+    color: var(--color-text-primary);
+}
+
+.devpcs-guide__entry--current {
+    background: var(--color-background-alt);
+    color: var(--color-text-primary);
+    font-weight: 600;
+}
+
+.devpcs-guide__text {
+    max-width: 720px;
+}
+
+.devpcs-guide__fails ul {
+    margin: 0;
+    padding-left: 20px;
+}
+
+.devpcs-guide__source {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px var(--spacing-lg);
+    align-items: center;
+    justify-content: space-between;
+    margin-top: auto;
+    padding-top: var(--spacing-md);
+    border-top: var(--border-width) solid var(--color-border);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+}
