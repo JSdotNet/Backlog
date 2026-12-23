@@ -1,7 +1,7 @@
 # ADR 0082: Observability is wired once, and every log line is a `[LoggerMessage]`
 
 ```meta
-date: 2026-12-20
+date: 2026-12-23
 related: [".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog]
 ```
@@ -51,7 +51,7 @@ private static partial void LogGrantRefused(ILogger logger, Guid grantId, McpGra
   generator cannot see code the Razor generator wrote.
 - **A level chosen at run time** is a `LogLevel level` parameter on a method whose attribute
   names no level.
-- **Exception:** `Backlog.Modules.Sync.Api` and the two web harnesses use
+- **Exception:** `Backlog.Sync.Api` and the desktop and mobile web harnesses use
   `LoggerMessage.Define`, also a constant template. The sync service sees two copies of the
   logging generator, and each would implement a `[LoggerMessage]` partial; the harnesses follow
   it.
@@ -91,5 +91,6 @@ private static partial void LogGrantRefused(ILogger logger, Guid grantId, McpGra
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-23 | The `LoggerMessage.Define` exception names the sync service's host by its new name, `Backlog.Sync.Api`, and the two web harnesses by theirs. | Plan `backlog-solution-refactor`, entry `adr-0085-status-current`: the host moved to `src/App` (ADR 0085 §11), and Dev PCs added a third harness, which the exception does not cover. |
 | 2026-12-20 | Status cites inherited ADR 0004 as imported again and names what Backlog does not cover yet. | Plan `backlog-solution-refactor`, entry `adr-architecture`, after the app defaults were imported again. |
 | 2026-12-10 | Recorded: the wiring and logging rules move here from chapter 8's **Observability**, which goes. | Devbook contract 46 keeps chapter 8 to concepts applied alike across contexts, and the owner placed observability in a decision record. |

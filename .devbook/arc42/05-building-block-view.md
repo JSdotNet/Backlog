@@ -282,7 +282,7 @@ graph TB
 
   McpCallers -->|HTTP on 127.0.0.1 / ::1| Mcp
   McpWorker --> Mcp
-  Mcp -->|"tool groups from each .Adapters/Mcp,\none context's Abstractions each"| Work & Inbox & Events & Devbook & Sessions
+  Mcp -->|"tool groups from each context's module,\neach calling its own handler"| Work & Inbox & Events & Devbook & Sessions
 
   GitHubInfra --> GitHub
 ```
@@ -305,9 +305,9 @@ The shell also registers that server with Claude, from the **Claude registration
 related: [".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/05-building-block-view.md"]
 ```
 
-The MCP server is a channel, like the desktop shell, and not a context (local ADR 0085 §2). It owns no domain data. Each tool group is one `[McpServerToolType]` class and passes a call to one context's Abstractions. A context's groups ship from its own `Backlog.Modules.<Context>.Adapters/Mcp`, as its screens ship from its `.UI` (local ADR 0085 §8).
+The MCP server is a channel, like the desktop shell, and not a context (local ADR 0085 §2). It owns no domain data. A context's tool is the nested `Tool` of its use case and sends that use case's handler alone (local ADR 0085 §6). It ships from the context's own `Backlog.Modules.<Context>`, as its screens ship from its `.UI` (local ADR 0085 §8).
 
-Each adapters project declares one `<Context>McpTools` set: its groups with the feature key that switches each, the scope each tool needs and the notice each write raises. `BacklogMcpTools` in `Backlog.Desktop.UI` composes the sets into one `McpToolCatalog`. Both hosts register the server from that catalog. `McpToolNameSetTests` pins the tool names it serves. Each context chapter's **Over MCP** section names its groups, or says it has none.
+Each such module declares one `<Context>McpTools` set in its `Mcp/` folder, and Work a second for its goals: its groups with the feature key that switches each, the scope each tool needs and the notice each write raises. `BacklogMcpTools` in `src/App/Backlog.Channel.Mcp` composes the sets into one `McpToolCatalog`. Both hosts register the server from that catalog. `McpToolNameSetTests` pins the tool names it serves. Each context chapter's **Over MCP** section names its groups, or says it has none.
 
 ```mermaid
 flowchart LR
@@ -315,23 +315,23 @@ flowchart LR
 
   subgraph Channel["MCP channel (loopback only)"]
     Own["Backlog.Infrastructure.Mcp\ncatalog, gating, ToolArguments\nGrantTools, AccessTools, WindowTools"]
-    Catalog["Backlog.Desktop.UI\nBacklogMcpTools composes the sets"]
+    Catalog["Backlog.Channel.Mcp\nBacklogMcpTools composes the sets"]
   end
 
-  subgraph Adapters["Each context's .Adapters/Mcp"]
-    Single["One context each\nWork's use-case tools: Tasks · Plans · Goals\nInboxTools · Devbook's chapter use-case tools\nEvents' and Notifications' use-case tools\nSessions' and the Brain's use-case tools"]
+  subgraph Modules["Each context's module"]
+    Single["One context each\nWork's use-case tools: Tasks · Plans · Goals\nThe Inbox's and Devbook's chapter use-case tools\nEvents' and Notifications' use-case tools\nSessions' and the Brain's use-case tools"]
     Composed["Two contexts each\nLinkSession.Tool (Work + Sessions)\nDevbook's decision and sync-direction\nuse-case tools (Devbook + Work)"]
   end
 
   Agents -->|"HTTP on 127.0.0.1 / ::1"| Own
   Catalog -->|registers| Single & Composed
   Own -->|grant and scope checked| Single & Composed
-  Single -->|Abstractions| Contexts["Work, Inbox, Devbook, Brain,\nEvents, Notifications, Sessions"]
-  Composed -->|both contexts' Abstractions| Contexts
+  Single -->|its own handler| Contexts["Work, Inbox, Devbook, Brain,\nEvents, Notifications, Sessions"]
+  Composed -->|its handler, over both contexts| Contexts
 ```
 
 - **The channel's own groups** stay in `Backlog.Infrastructure.Mcp`. `GrantTools` (`list_agent_requests`, `grant_agent`, `edit_agent_scopes`, `revoke_agent`) and `AccessTools` (`request_access`) decide which agent may call which scope, over `SharedKernel.Mcp` (local ADR 0093 §10 to §13). `WindowTools` (`open_window`) opens a registered surface (local ADR 0098 §10). None of them is a context's.
-- **The change journal's tools.** `ChangeTools` (`list_change_sets`, `propose_restore`) reads the change journal and publishes a restore proposal as an ask, so it ships from Notifications' adapters (local ADR 0086 §10).
+- **The change journal's tools.** `ChangeTools` (`list_change_sets`, `propose_restore`) reads the change journal and publishes a restore proposal as an ask, so it ships from Notifications' module (local ADR 0086 §10).
 - **The composing groups** only combine calls. `LinkSession`'s tool writes the entry through Work and tells Sessions' request queue a session picked it up. Devbook's decision, note and sync-direction use cases answer its state, notes and directions for a repository resolved through Work, over `DecisionNotes` and `SyncDirectionAnswers` in its `Mcp/`. A rule either context holds stays there.
 - **Work's goal and impediment tools**, always listed, each the `Tool` of its own Goals use case: the goals' `list_goals`, `read_iterations`, `create_goal`, `update_goal`, `attach_to_goal`, `detach_from_goal` and `delete_goal`, and the impediments' `raise_impediment`, `set_impediment_state`, `link_to_impediment` and `unlink_from_impediment`.
 - **The Brain** is a `#brain` scope on Devbook's chapter tools, read through Devbook's personal source. Its own two tools, `capture_note` and `list_brain_reviews`, are the nested `Tool`s of the `CaptureNote` and `ListBrainReviews` use cases in `Backlog.Modules.Brain`, so the Devbook names no Brain concept (local ADR 0092 §8).

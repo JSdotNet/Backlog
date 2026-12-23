@@ -29,6 +29,11 @@ text as an MCP prompt and a read-only resource, so a client without the plugin c
 would hold the served text to the plugin's file. Org ADR 0011 asks for such a skill. It is not
 built: the server serves no prompt and no resource.
 
+**The local listener keeps grants rather than becoming an OAuth 2.1 server** (§10). It is built. ADR
+0069 proposed it on 2026-11-25 as a deliberate difference from org ADR 0011, and no person had
+accepted that record when this one merged it. The grants and the broker themselves are ADR 0058's,
+accepted on 2026-11-11, and stand either way.
+
 **Backlog writes its own user-scope registration** (§3). It is built, and it follows
 [ADR 0103 §9](0103-dev-pcs-is-a-second-app-in-this-repository.md#9-what-stays-in-backlog), whose
 Status is still proposed.
@@ -39,9 +44,8 @@ Status is still proposed.
 ```
 
 Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, except what Proposed names.
-Keeping grants over OAuth on the local listener (§10) was still proposed in the record it comes
-from, and this record takes it over as built. Backlog's own registration (§3) is built and still
-proposed.
+Two parts are built and still [proposed](#proposed): keeping grants over OAuth on the local
+listener (§10), and Backlog's own registration (§3).
 
 Two exceptions stand:
 
@@ -290,8 +294,8 @@ grant.
 `"mcpServer": { "acceptEnvironmentToken": true }`, which the app never writes. Its caller holds every
 grantable scope except `telemetry:write`, `agents:grant` and `herdr:mods`.
 
-**The local listener is no OAuth server.** That is a deliberate difference from org ADR 0011: there
-is no identity provider to exchange a token with, and the pipe already proves which user calls.
+**[Proposed](#proposed), built: the local listener is no OAuth server.** That is a deliberate
+difference from org ADR 0011: there is no identity provider to exchange a token with, and the pipe already proves which user calls.
 
 ### 11. Scopes decide who may call a tool that is switched on
 
@@ -562,7 +566,8 @@ scope.
 - **Reading cost from the transcripts.** They carry tokens, not Claude Code's price.
 - **Keeping every telemetry event.** The store would hold what a session said.
 - **One shared token, rotated.** It still gives every caller every tool and names no caller.
-- **OAuth 2.1 with client metadata documents and token exchange on the local listener.** It needs an
+- **OAuth 2.1 with client metadata documents and token exchange on the local listener**
+  ([proposed](#proposed), §10). It needs an
   identity provider that Backlog does not have, and proves only what the pipe already proves. An
   OAuth server on loopback would also put refresh tokens on disk.
 - **Opening tools to tokenless calls one by one, or all at once.** The first is a second
@@ -603,6 +608,7 @@ scope.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-23 | Status no longer takes over as built that the local listener keeps grants over OAuth. Proposed names it, and §10 marks it. No decision changes. | Plan `backlog-solution-refactor`, entry `adr-0085-status-current`: ADR 0069 was still proposed when this record merged it. Being built is not being accepted. |
 | 2026-12-23 | Carried from ADRs 0012 and 0058 as amended on `main` (`8586805df`, PR #2787, landed by `2ea88ff9e`). §3: Backlog writes its user-scope `backlog` registration from Settings › MCP server, as a `headersHelper` entry in each Claude folder, and refuses without a delivery grant. The Dev PC tool list holds no `backlog` row, and its `${BACKLOG_MCP_*}` placeholders are gone. §10: a registration copied to another machine grants nothing, and the Tools pane reads nothing of a grant. ADR 0103, which decides §3's part, is still proposed, so §3 is marked proposed. | Plan `dev-pcs-app`, entry `cut-ties` (ADR 0103 §9): Dev PCs must run without Backlog. |
 | 2026-12-22 | §2: both hosts reference the channel project `Backlog.Channel.Mcp`, which holds the one tool list, rather than `Backlog.Desktop.UI` (ADR 0085 §8). | Plan `backlog-solution-refactor`, entry `r18a-adr-0085-amend`: the shell stops referencing every module. |
 | 2026-12-20 | §5: `transition` moves the task through its own status change, and a refusal carries the rule's id. It no longer rewrites the status token or asks the lifecycle graph itself. | Plan step `r5-status-through-aggregate`: the tool, not the task, applied the lifecycle rule. |

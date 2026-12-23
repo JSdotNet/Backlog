@@ -1,7 +1,7 @@
 # ADR 0087: Multi-device sync: the replica, its documents and its identity
 
 ```meta
-date: 2026-12-20
+date: 2026-12-23
 related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/11-risks-and-technical-debt.md", ".devbook/arc42/adr/guidelines/0002-aspire-configuration-and-infrastructure.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/domain/sync/context.md", ".devbook/domain/capture/domain.md#capture", ".devbook/domain/devbook/context.md", ".devbook/domain/inbox/domain.md#inbox-item", ".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/domain.md#device", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce"]
 c4: [backlog.cloud, backlog.cloudDb, backlog.attachments]
 c4-touches: [backlog.taskStore, backlog.mobile, backlog.ide, backlog.desktop, backlog.desktop.sessions, backlog.desktop.inbox, backlog.desktop.devbook, github]
@@ -143,7 +143,7 @@ The Cosmos emulator does not honour TTL, so these numbers are deployed-only beha
 ```meta
 ```
 
-**Azure Container Apps, consumption plan, scale to zero**, hosts `Backlog.Modules.Sync.Api`.
+**Azure Container Apps, consumption plan, scale to zero**, hosts `src/App/Backlog.Sync.Api`.
 A personal tool costs nothing while nobody syncs, and the AppHost models the same `sync`
 resource. Local runs use the Cosmos emulator and Azurite, so no cloud account is needed.
 
@@ -429,7 +429,7 @@ The service can move its contract past an app still installed somewhere, and tha
 the fields it does not know.
 
 - **The anonymous root `GET /` reports `version`**, the `<Version>` in
-  `Backlog.Modules.Sync.Api.csproj`. It also reports `release`, the release it was deployed
+  `Backlog.Sync.Api.csproj`. It also reports `release`, the release it was deployed
   under, which no client reads to decide.
 - **The app compares before it sends.** While the service's version is the higher one, the client
   sends nothing and answers each request itself with 426 `sync.client_outdated`. The person reads
@@ -531,6 +531,7 @@ the Storage screen says so. The check covers the whole root, not one file in it.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-23 | §4 and the version check name the service's host `Backlog.Sync.Api`, under `src/App`. | Plan `backlog-solution-refactor`, entry `adr-0085-status-current`: the host moved there with its adapters (ADR 0085 §11). |
 | 2026-12-20 | One record for multi-device sync, merging ADRs 0005, 0009, 0011, 0014, 0063, 0065 and 0066. | Plan `backlog-solution-refactor`. |
 | 2026-12-15 | Foundry leaves the cloud tier. | ADR 0095 §1 removed the hosted models. |
 | 2026-12-10 | A remark keeps the words it was left on. | An orphan still says what it was about. |

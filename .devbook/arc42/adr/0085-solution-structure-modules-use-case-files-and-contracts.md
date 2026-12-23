@@ -9,8 +9,8 @@ c4-touches: [backlog.desktop.brain, backlog.desktop.devbook, backlog.desktop.eve
 
 Backlog is a modular monolith with one module per bounded context. A module is its own
 project, a `.Contracts` project and a `.UI` project. Inside it a use case is one file, storage
-sits beside the use cases, and no technology reaches `Domain/`. Sync alone keeps its adapters
-in projects of their own.
+sits beside the use cases, and no technology reaches `Domain/`. Sync alone keeps its client
+adapters in a project of their own.
 
 ## Status
 
@@ -21,28 +21,52 @@ Accepted, 2026-12-20, in plan `backlog-solution-refactor`. A **local** decision:
 inherited ADRs 0003, 0005, 0006 and 0009 to this repository and keeps the differences it names.
 Every bare ADR number below means the local one.
 
-One part is still proposed: that Sessions owns the Machine (§3). It is built, and it follows
+Two things are still proposed. That Sessions owns the Machine (§3) is built, and it follows
 [ADR 0103](0103-dev-pcs-is-a-second-app-in-this-repository.md), whose Status is still proposed.
+[Proposed](#proposed) lists where the code stops short of a section, with keeping that as the
+candidate choice.
 
-The bounded contexts (§1 to §3), the infrastructure rule (§9) and the Sync ports (§11) are
-built. The module's new inside is decided and arrives step by step:
+The sections below are built, with §11 as Sync's own layout, and the steps that carried them have
+landed. This table names what the code does differently, or only in part, and what settles each row:
 
-| Section | Today | Plan step that changes it |
+| Section | Today | Settled by |
 | --- | --- | --- |
-| §8 | `BacklogMcpTools`, `BacklogMcpServerRegistration`, `McpToolScopes` and `McpAccessDesk` still sit in `Backlog.Desktop.UI`; `Backlog.Channel.Mcp` does not exist yet | `r18b-mcp-channel-project` |
-| §6 | Only Work's, the Inbox's, Repositories', Events', Notifications' and the Calendar's queries project through a read port (Repositories' through `IPullRequestReads`, the one cache, and `IRepositoryReads`, the registry's rows, since GitHub holds a pull request and the module has no aggregate to load; Events' through `IKnowledgeEventReads` and `IEventSeriesReads`; Notifications' through `INotificationReads`; the Calendar's through `ICalendarPlanReads`, `ICalendarTaskReads` and `ICalendarEventReads`, answered by its joins over the owners' published queries, since it owns no data); the Inbox's `InboxReads` maps the aggregates its repositories load rather than selecting columns, and `Suggest`, `SuggestMany`, `Related` and `ProposeBatch` keep the repository as written exceptions, as do Events' `GetKnowledgeEvent`, `ListPendingAddressLookups`, `GeocodeEventAddress` and `ListBrainNoteCandidates` and Notifications' `ListNeedsYou` and `ListChangeSets`; Sync's fifteen queries read the exchange's own stores, whose documents are the wire records, Sessions' eight project the records of the Contracts ports its pane reads too, since it holds no aggregate, the Brain's `ListBrainReviews` reads the review dates over the Brain's database, the Devbook's seven read the devbook folders, the chapter files and its own stores, since it builds no aggregate, Dev PCs' two read `IDevToolService`, the one port over this PC's catalog file and its CLIs, Insights' fourteen read the derivation that computes each figure, since it owns no data, and the Factory's seven read its configurations, autonomy record, pauses and sequencer, over a committed file and this device's JSON files, as written exceptions; no module's query handler loads its aggregate through the write repository any more | — |
-| §6 | Dev PCs' `IDevToolService`, Insights' seven derivations (`IProductivityInsights` to `IAttentionInsights`) and the Factory's `IFactoryConfigurations`, `IFactoryAutonomy`, `IAutonomyLevelChanges` and `IFactoryPauses` stay published ports the handlers send through, written exceptions to "no façade": the tools pane reads the port's `Changed` event, a derivation caches what the providers answered for the scope, and the Factory's ports are what its sequencer, ship flow and replication read too | No step yet |
-| §6 | `DevPcsMcpTools`, the six tools of the Dev PCs app's own MCP server (ADR 0103 §6), is one class in `Backlog.Modules.DevPc`'s `Mcp/` rather than a `Tool` per use case, a written exception: it reads the list that app has open, which Backlog's hosts do not compose | No step yet |
-| §6 | Repositories' pull-request handlers are built inside the one `PullRequests` over its cache, not registered, and `IPullRequests` stays its published port, a written exception to "no façade": it owns the cache's lifetime, the kept statuses and the `Changed` event every reader redraws on (ADR 0102 §10) | No step yet |
-| §7 | Every module's contracts project is `.Contracts`; Work's, the Inbox's, Capture's, Events', Notifications', the Calendar's, the Brain's, the Devbook's, Dev PCs', Insights' and the Factory's hold the use cases other code sends, the Brain's beside the stores its handlers write through, the Devbook's beside its stores' ports and, in `Database/`, the devbook database's reader, Repositories' `IPullRequests` and its pure rules, Sessions' its records and the ports its pane and the other contexts read, `IDeliverySurfaceLifecycle` and `IQuestionRelay` among them, since only an agent sends its use cases, and Sync's the wire records and participant ports of §11, since its own cloud host alone sends its use cases; Dev PCs', Insights' and the Factory's also keep the ports their handlers send through (the §6 row above) | — |
-| §7 | Specs only in Work: Tasks' pilot `IChangeTaskStatusSpec`, on a behaviour with one data input, and the plan's and the goal's `IRoadmapItemSpec`, `IRescheduleItemSpec`, `IPutPlanOnMyDaySpec`, `IMilestoneSpec`, `IEditGoalSpec` and `IMoveImpedimentSpec`, the Inbox's `IEditNoteSpec`, Events' `IEventDatesSpec` and `IStartEventSeriesSpec`, and Notifications' `ISubjectCloseSpec`; five `TaskItem` behaviours, three import behaviours of the plan and seven `InboxItem` behaviours and the knowledge event's `RecordLookup` and `ReplaceNoteLink` take several data inputs, each with its reason in the test of §13; Sync's aggregates take one data input or none | Each later `wave3-*` step, as it touches a behaviour with more than one data input |
-| §8 | Every module but Sync, which keeps its two for good (§11), has folded its `.Adapters` project in; Repositories, Capture, the Calendar, Sessions, the Brain, the Devbook, Dev PCs, Insights and the Factory hold no aggregate and so no `Domain/` folder, a written exception to the domain scan (`Repository.FoldedModulesWithoutADomain`) | — |
-| §8 | Work's adapters sit in its folders and its tools in their use-case files, but its cross-area adapters sit at the module root in folders named for their technology: `FileSystem/`, `GitHub/`, `SpecManager/` | No step yet |
-| §12 | Tracing, validation, errors, unit of work and events wrap every registered handler but Repositories' pull-request handlers, and Sessions', the Brain's the Devbook's, Dev PCs', Insights' and the Factory's commands run in no unit of work, since each port commits its own write, a Brain note is a file, the Devbook's remarks, subject states and sync directions are JSON files of its own beside a rebuildable index, a Dev PC write changes this PC's CLIs and files, an Insights refresh drops a cache in memory and a Factory write changes this device's JSON files beside a repository or opens a pull request — a Brain note asked for from inside another command's unit of work is written once that commits, in order and tried again; only the goal, the plan, the task, the Inbox item, the knowledge event, the event series and the notification raise events | No step yet |
-| §12 | A command is validatable where one of its rules is a named guard that needs only the command, and its handler answers a `Result`: `SetPlannedHours`, and commands of the goal, the impediment, the plan, the knowledge event, the event series, the Inbox's item, lists and groups, `PublishNotification`, and Sync's two that name a device. A command whose handler answers its payload, as every agent's tool does, cannot carry the refusal, and hands it on from the validated command it sends; a refusal that is no named guard, such as `roadmap.title_required`, is still the handler's. Two commands with such a guard stay out: `SkipKnowledgeEvent`, whose reason is asked for only after its event is known not to be final, and Sync's device key (`sync.device.key-is-p256`), whose guard judges an imported key the handler disposes | No step yet |
-| §12 | Only the goal's handlers save a new version of their aggregate, over the `Version` they loaded (ADR 0079 §10); every other handler changes its aggregate in place | One step per aggregate, after the pilot `r12-immutable-goal` |
+| §5 | `Backlog.Desktop.UI` references no technology or `.Adapters` project itself, but module UIs reference four, which flow on to it: `Backlog.Infrastructure.GitHub` (Work, Repositories, Inbox, Devbook), `.Copilot` (Work, Devbook), `.FileSystem` and `Backlog.Modules.Sync.Adapters` (Sync). `.Mcp` and `.Sqlite` follow behind them. `DesktopUiReferenceRatchetTests` does not read transitive references | Entry `desktop-ui-transitive-refs` |
+| §6 | Only Work's, the Inbox's, Repositories', Events', Notifications' and the Calendar's queries project through a read port (Repositories' through `IPullRequestReads`, the one cache, and `IRepositoryReads`, the registry's rows, since GitHub holds a pull request and the module has no aggregate to load; Events' through `IKnowledgeEventReads` and `IEventSeriesReads`; Notifications' through `INotificationReads`; the Calendar's through `ICalendarPlanReads`, `ICalendarTaskReads` and `ICalendarEventReads`, answered by its joins over the owners' published queries, since it owns no data); the Inbox's `InboxReads` maps the aggregates its repositories load rather than selecting columns, and `Suggest`, `SuggestMany`, `Related` and `ProposeBatch` keep the repository as written exceptions, as do Events' `GetKnowledgeEvent`, `ListPendingAddressLookups`, `GeocodeEventAddress` and `ListBrainNoteCandidates` and Notifications' `ListNeedsYou` and `ListChangeSets`; Sync's fifteen queries read the exchange's own stores, whose documents are the wire records, Sessions' eight project the records of the Contracts ports its pane reads too, since it holds no aggregate, the Brain's `ListBrainReviews` reads the review dates over the Brain's database, the Devbook's seven read the devbook folders, the chapter files and its own stores, since it builds no aggregate, Dev PCs' two read `IDevToolService`, the one port over this PC's catalog file and its CLIs, Insights' fourteen read the derivation that computes each figure, since it owns no data, and the Factory's seven read its configurations, autonomy record, pauses and sequencer, over a committed file and this device's JSON files, as written exceptions; no module's query handler loads its aggregate through the write repository any more | Kept: written exceptions (§13) |
+| §6 | Dev PCs' `IDevToolService`, Insights' seven derivations (`IProductivityInsights` to `IAttentionInsights`) and the Factory's `IFactoryConfigurations`, `IFactoryAutonomy`, `IAutonomyLevelChanges` and `IFactoryPauses` stay published ports the handlers send through | [Proposed](#proposed): kept |
+| §6 | `DevPcsMcpTools`, the six tools of the Dev PCs app's own MCP server (ADR 0103 §6), is one class in `Backlog.Modules.DevPc`'s `Mcp/` rather than a `Tool` per use case | Kept: an exception §6 names, accepted on 2026-12-23 |
+| §6 | Repositories' pull-request handlers are built inside the one `PullRequests` over its cache, not registered, behind the published port `IPullRequests` (ADR 0102 §9) | [Proposed](#proposed): kept |
+| §7 | Every module's contracts project is `.Contracts`; Work's, the Inbox's, Capture's, Events', Notifications', the Calendar's, the Brain's, the Devbook's, Dev PCs', Insights' and the Factory's hold the use cases other code sends, the Brain's beside the stores its handlers write through, the Devbook's beside its stores' ports and, in `Database/`, the devbook database's reader, Repositories' `IPullRequests` and its pure rules, Sessions' its records and the ports its pane and the other contexts read, `IDeliverySurfaceLifecycle` and `IQuestionRelay` among them, since only an agent sends its use cases, and Sync's the wire records and participant ports of §11, since its own cloud host alone sends its use cases; the ports that Dev PCs, Insights and the Factory also publish are the §6 row's | Kept |
+| §7 | Eleven specs, each over the data of a use case: Work's `IChangeTaskStatusSpec`, `IRoadmapItemSpec`, `IRescheduleItemSpec`, `IPutPlanOnMyDaySpec`, `IMilestoneSpec`, `IEditGoalSpec` and `IMoveImpedimentSpec`, the Inbox's `IEditNoteSpec`, Events' `IEventDatesSpec` and `IStartEventSeriesSpec`, and Notifications' `ISubjectCloseSpec`. Seventeen behaviours still take several data inputs: five of `TaskItem`, three import behaviours of the plan, seven of `InboxItem` and two of the knowledge event, each with its reason in the test of §13. Sync's aggregates take one data input or none | [Proposed](#proposed): kept |
+| §8 | Every module but Sync, which keeps its client adapters apart for good (§11), has folded its `.Adapters` project in; Repositories, Capture, the Calendar, Sessions, the Brain, the Devbook, Dev PCs, Insights and the Factory hold no aggregate and so no `Domain/` folder, a written exception to the domain scan (`Repository.FoldedModulesWithoutADomain`) | Kept: written exceptions (§13) |
+| §8 | An adapter that joins areas or answers another context sits at the module root in a folder named for its technology, not for what it does: Work's `FileSystem/`, `GitHub/` and `SpecManager/`, and the like in the other folded modules | [Proposed](#proposed): kept |
+| §12 | Tracing, validation, errors, unit of work and events wrap every registered handler. Repositories' pull-request handlers are not registered, so they run unwrapped. Sessions', the Brain's, the Devbook's, Dev PCs', Insights' and the Factory's commands run in no unit of work, since each port commits its own write: a Brain note is a file, the Devbook's remarks, subject states and sync directions are JSON files of its own beside a rebuildable index, a Dev PC write changes this PC's CLIs and files, an Insights refresh drops a cache in memory, and a Factory write changes this device's JSON files beside a repository or opens a pull request. A Brain note asked for from inside another command's unit of work is written once that commits, in order and tried again | Kept: §12 allows `[OutsideUnitOfWork(reason)]`. Repositories' handlers follow their §6 row |
+| §12 | The goal, the plan, the task, the Inbox item, the knowledge event, the event series and the notification raise events. The impediment raises none and keeps its signal (§8); the Inbox's list and group and Events' attachment request raise none either. Sync's records and the Devbook's, which are no `AggregateRoot<TId>`, raise none | [Proposed](#proposed): kept |
+| §12 | A command is validatable where one of its rules is a named guard that needs only the command, and its handler answers a `Result`: `SetPlannedHours`, and commands of the goal, the impediment, the plan, the knowledge event, the event series, the Inbox's item, lists and groups, `PublishNotification`, and Sync's two that name a device. A command whose handler answers its payload, as every agent's tool does, cannot carry the refusal, and hands it on from the validated command it sends; a refusal that is no named guard, such as `roadmap.title_required`, is still the handler's. Two commands with such a guard stay out: `SkipKnowledgeEvent`, whose reason is asked for only after its event is known not to be final, and Sync's device key (`sync.device.key-is-p256`), whose guard judges an imported key the handler disposes | [Proposed](#proposed): kept |
+| §12 | Only the goal is an immutable aggregate, and its handlers save a new version over the `Version` they loaded (ADR 0079 §10); every other handler changes its aggregate in place | [Proposed](#proposed): kept |
 
-Until its step lands, a module follows the *Today* column, and the tests of §13 hold it there.
+**Kept** means the state is final: this record already held it so with no step due, a
+section allows it, or a person accepted it on the date given. **Proposed: kept** means the row
+waited for a step and none is planned. Where a test of §13 covers a row, it holds the modules to the
+*Today* column until the row is settled.
+
+## Proposed
+
+```meta
+```
+
+Each row is today's state, written as the candidate choice. No person has accepted any of them. The
+last column is the work that declining the row would plan.
+
+| Section | Candidate choice | Why | Instead |
+| --- | --- | --- | --- |
+| §6 | The ports of Dev PCs, Insights and the Factory stay written exceptions to "no façade" | The tools pane reads the port's `Changed` event, a derivation caches what the providers answered for the scope, and the Factory's sequencer, ship flow and replication read its ports too | A change notice, a cache behind the handlers and internal ports, one module at a time |
+| §6 | Repositories' pull-request handlers stay built inside `PullRequests`, unregistered and outside the pipeline of §12. ADR 0102 §9 already publishes the port, `IPullRequests` | `PullRequests` owns the lifetime of the one cache (ADR 0102 §10), the kept statuses and the `Changed` event every reader redraws on | Registered handlers over a cache of their own, a change notice, and every reader moved to them |
+| §7 | The seventeen behaviours keep several data inputs | Most take one answer or one row a worker, the importer or a replica read, not a person's command | A spec for each. The test's own reasons expect one for five: `RemoveProjectionRef` and `RenameRepository` of `TaskItem`, `RenameRepository` of `InboxItem`, and the plan's `AddImportedItem` and `ReviseFromImport` |
+| §8 | An adapter folder at a module's root may be named for its technology | Its files serve several use cases or areas, and the domain scan of §13 lists those folders by name | A folder per purpose, such as `LinkedIssues/` for Work's `GitHub/`, and §13's list moved with it |
+| §12 | The impediment, the Inbox's list and group, and the attachment request raise no event | Only the impediment has listeners, and its signal, raised after the save, reaches them | An event and its handlers for the impediment at least, which retires the last signal in Work |
+| §12 | A command whose handler answers its payload is not validatable, and neither are `SkipKnowledgeEvent` and Sync's device key | The refusal has no `Result` to travel in, and the two guards need the loaded event or the imported key | Handlers that answer `Result<T>`, starting with the agents' tools |
+| §12 | Only `Goal` is immutable | ADR 0079 §10 made it the pilot and lets the others stay on `AggregateRoot<TId>` | One step per aggregate, with [ADR 0086 §12](0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#12-a-checkpoint-and-a-stale-save-is-refused)'s version check |
 
 ## Context
 
@@ -64,9 +88,8 @@ keeps only the domain clean. ADR 0074 also rejected folding the adapters for tha
 **Sync is different in code.** `Backlog.Modules.Sync.Adapters` is the client half: HTTP clients,
 device keys and the push and pull loops of the desktop and the phone. It references Sync's
 contracts and the shared kernel, and neither Sync's domain nor SQLite. `Backlog.Modules.Sync`
-holds the service's domain, and only the cloud half references it: `Backlog.Modules.Sync.Api`
-and `Backlog.Modules.Sync.Api.Adapters`, on Cosmos DB, Blob Storage, Web PubSub and
-Notification Hubs.
+holds the service's domain, and only the cloud half references it: the host
+`src/App/Backlog.Sync.Api`, on Cosmos DB, Blob Storage, Web PubSub and Notification Hubs.
 
 ## Decision
 
@@ -320,6 +343,10 @@ A command or query that other code sends is declared in `.Contracts` instead (§
   the tool's payload and refuses with the `McpException` a session reads. The wire records
   several tools share stay in `<Area>/Mcp/`, with the helpers their handlers share. An old tool
   name still listed is a use case of its own, as `GetRoadmap` beside `GetPlannedWork`.
+- **`DevPcsMcpTools` is the one exception in a module.** The six tools of the Dev PCs app's own server are one
+  class in `Backlog.Modules.DevPc`'s `Mcp/`. They read the list that app has open, which Backlog's
+  hosts do not compose. A person accepted this on 2026-12-23
+  ([PR #2852](https://github.com/JSdotNet/Backlog/pull/2852)).
 
 Work's Tasks area is the pattern every later module follows:
 
@@ -395,22 +422,26 @@ SQLite, MCP, HTTP or file-system namespace.
   `Backlog.Desktop.WebHarness` both reference it, so the desktop listener and the web harness
   cannot list different tools (ADR 0093 §2). The module's registration adds no tool, and
   `Backlog.Infrastructure.Mcp` keeps the host, the transport and the scope checks.
-- **A change signal is raised by its module after the save,** as Work's `ImpedimentChanges` does, never
-  by a storage adapter, a tool or another context's adapter. Work's `SignalledTaskRepository`
-  raises `ITaskChangeSignal` over the store every head composes, and the
-  Sessions module's `DeliveryRunWrites` raises `IDeliveryRunChangeSignal` for each run write. The
-  pull keeps `ITaskChangeSignal.Suppress()`, so a merged replica is not heard as a local edit.
-  An aggregate that raises a domain event needs no signal: the plan's `PlanChanged` and the goal's
-  `GoalChanged` have one handler that raises the notice its readers re-read on, published in
-  `.Contracts` as `IPlanChangeNotice` and `IGoalChangeNotice`, and one that hands the change to the
-  sync loop, both after the commit; the Inbox item's `InboxItemChanged` has one, `AnnounceInboxChange`,
-  which raises `IInboxChangeNotice`; the knowledge event's `KnowledgeEventChanged` and the series'
-  `EventSeriesChanged` have one each, which raise `IKnowledgeEventChangeNotice` once per command;
-  the notification's `NotificationUpdated` has `AnnounceNotificationChange`, which raises
-  `INotificationChangeNotice` once per notification per command. A notice the sync loop resolves
-  from the root provider, and the handler that raises it, are never scoped. A pulled copy raises the
-  notice alone, so it is never pushed back. The impediment raises no event yet, so `IImpedimentChangeNotice` is still raised after
-  its save.
+- **An aggregate that raises a domain event needs no signal.** After the commit, one event handler
+  raises the notice its readers re-read on, published in `.Contracts`, once per command. The task,
+  the plan and the goal have more handlers, one of which hands the change to the sync loop
+  ([ADR 0086 §6](0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#6-domain-events)).
+
+  | Aggregate | Event | Notice |
+  | --- | --- | --- |
+  | Task | `TaskChanged`, or `TaskStatusChanged` where the status moves | `ITaskChangeNotice` |
+  | Plan | `PlanChanged` | `IPlanChangeNotice` |
+  | Goal | `GoalChanged` | `IGoalChangeNotice` |
+  | Inbox item | `InboxItemChanged` | `IInboxChangeNotice` |
+  | Knowledge event, event series | `KnowledgeEventChanged`, `EventSeriesChanged` | `IKnowledgeEventChangeNotice` |
+  | Notification | `NotificationUpdated` | `INotificationChangeNotice`, once per notification |
+
+  A pulled task, plan or goal raises no event, so it is never pushed back. A pulled plan or goal
+  still raises its notice, so its readers show it. A notice the sync loop resolves from the root
+  provider, and the handler that raises it, are never scoped.
+- **Any other change signal is raised by its module after the save,** never by a storage adapter, a
+  tool or another context's adapter. Work's `ImpedimentChanges` raises `IImpedimentChangeNotice`,
+  and the Sessions module's `DeliveryRunWrites` raises `IDeliveryRunChangeSignal` for each run write.
 
 Every module follows this but Sync.
 
@@ -469,11 +500,12 @@ copy beats the local one is the owner's rule, behind its participant port (§11)
 ```meta
 ```
 
-**Two halves, two projects beside the module.** `Backlog.Modules.Sync.Adapters` and
-`Backlog.Modules.Sync.Api.Adapters` stay projects, and `Backlog.Modules.Sync` references no
-`Backlog.Infrastructure.*` project. The halves share the contracts and nothing else. Folding the
-client half into `Backlog.Modules.Sync` would put the service's domain on every device, and the
-device key stores and sync loops in the cloud host.
+**Two halves, two projects beside the module.** The client half is `Backlog.Modules.Sync.Adapters`.
+The service half is the cloud host, `src/App/Backlog.Sync.Api`, which alone uses its adapters and so
+holds them, in `Cosmos/`, `BlobStorage/`, `WebPubSub/` and `NotificationHubs/`.
+`Backlog.Modules.Sync` references no `Backlog.Infrastructure.*` project. The halves share the
+contracts and nothing else. Folding the client half into `Backlog.Modules.Sync` would put the
+service's domain on every device, and the device key stores and sync loops in the cloud host.
 
 **The wire is the exchange's language.** A payload that crosses the wire, with its kind strings,
 attachment schemes and byte limits, lives in Sync's contracts, not in an owner's. The phone
@@ -513,9 +545,9 @@ references no module but Sync.
 ```meta
 ```
 
-One pipeline wraps every handler a module registers, whoever calls it. The exception is
-Repositories' eight pull-request handlers, which the `PullRequests` singleton builds over its one
-cache ([ADR 0102 §10](0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#10-one-set-of-commands-and-one-cache)) and which run unwrapped.
+One pipeline wraps every handler a module registers, whoever calls it. The exception,
+built and still [proposed](#proposed), is Repositories' eight pull-request handlers, which the
+`PullRequests` singleton builds over its one cache ([ADR 0102 §10](0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#10-one-set-of-commands-and-one-cache)) and which run unwrapped.
 From outer to inner:
 
 | Step | What it does | Query |
@@ -595,6 +627,8 @@ architecture tests reference no project.
 | §5, §7: a module publishes one contracts project, `.Contracts` if `Repository.ContractsModules` lists it and `.Abstractions` until then, which never references its own module | `Contracts_never_reference_their_own_module`, `Every_module_publishes_a_contracts_project`, `A_module_publishes_one_contract_project` | `pilot-work-contracts` renamed them and listed Work; each rename step lists its module; `wave3-devbook` added the last, when Devbook's `.Contracts.Database` and `.Contracts.UI` folded |
 | §5: a screen asks only published surfaces | `A_module_ui_asks_only_its_own_modules_published_surface`, `A_module_ui_may_take_an_adapter_but_never_another_modules_implementation` | — |
 | §5: a screen does no file or process I/O | `ModuleUiIoTests` | — |
+| §5: the storybook references only the library, `Backlog.Aspire.ServiceDefaults` and the `.UI` projects whose `Components/` parts it shows, and shows no screen; every component of the library and every such part has a story; a part injects nothing but the script runtime | `The_storybook_harness_hosts_only_the_library_and_module_parts`, `No_story_shows_a_modules_screen`, `Every_component_in_the_library_is_rendered_by_a_story`, `A_module_part_injects_only_the_script_runtime` | `ui-components-context-moves` |
+| §5: the shared library references no module and no infrastructure | `The_shared_ui_library_never_references_a_module_or_infrastructure` | — |
 | §8, until a module is folded: no technology in the module | `A_module_references_neither_its_adapters_nor_a_technology`, `A_module_never_references_infrastructure`, `No_module_reaches_infrastructure_through_its_compiled_references`, `An_adapters_project_references_only_its_module_and_published_surfaces` | Each fold step narrows them by adding its module to `Repository.FoldedModules`; `pilot-fold-work-adapters` added Work |
 | §8: a folded module has no `.Adapters` project, its adapter folders exist, and it references no `.Adapters` project | `A_folded_module_has_no_adapters_project_and_its_adapter_folders_exist`, `A_module_references_neither_its_adapters_nor_a_technology` | `pilot-fold-work-adapters` |
 | §8: in a folded module, no type under a `Domain/` folder uses a SQLite, MCP, HTTP, file-system or adapter-folder namespace, and every file there declares a `Domain` namespace | `Nothing_under_a_folded_modules_Domain_folder_uses_a_technology_namespace`, `Every_file_under_a_folded_modules_Domain_folder_declares_a_Domain_namespace`, `The_domain_scan_finds_technology_where_the_adapters_use_it`, `A_type_is_a_technology_by_its_namespace`; a module in `Repository.FoldedModulesWithoutADomain` (Repositories, Capture, Calendar, Sessions, Brain, Devbook, DevPc, Insights, Factory) is held to having no `Domain/` folder instead, each with its reason | `pilot-fold-work-adapters`; `wave3-repositories-capture` added the modules without a domain; `wave3-events-notifications-calendar` added the Calendar; `wave3-sessions` added Sessions; `wave3-brain` added the Brain; `wave3-devbook` added the Devbook; `wave3-factory-insights-devpc` added Dev PCs, Insights and the Factory |
@@ -640,7 +674,14 @@ covered with no change. An exception carries a written reason.
   inherited ADR 0003 asked for that. It now only splits one change over two projects.
 - **One `{Module}.Data.{Provider}` project per module and technology.** About thirty projects,
   for no rule a folder test cannot hold.
-- **Fold Sync's adapters too.** §11 says what each host would then carry.
+- **Fold Sync's client adapters too.** §11 says what each host would then carry.
+- **One mapper file per area** (proposal R4). A use case builds its own `Response` (§6), so most
+  mappers go, and tidying them first would have been work thrown away.
+- **Adapter folders by area inside `.Adapters`** (proposal R8). Folding those projects into their
+  modules moved the same files into `<Area>/Storage/` and the use-case files (§8).
+- **Fold `.UI` into the desktop-only modules** (proposal R17). It was optional. Another module's
+  screen, the shell and the storybook reference a `.UI` alone (§5). Folded, each would reference the
+  module's implementation too.
 - **A mediator.** A handler interface and one `Decorate` helper give the same pipeline.
 - **Move every module's UI into one project under `src/App/`.** It would undo the module-owned
   surfaces of ADR 0098, and the tests would have to police folders inside one project.
@@ -662,8 +703,7 @@ covered with no change. An exception carries a written reason.
 
 - **A module project references technology.** Only the folder test of §13 keeps it out of the
   domain, so that test lands with the first fold.
-- **Both shapes live side by side** until the last `wave3-*` step. The *Status* table says which
-  one a module follows.
+- **Written exceptions stay beside the rules.** The *Status* table and the tests of §13 name each one.
 - **A response is written per use case,** so similar records repeat instead of being shared.
 - **Adding a feed kind is an owner change plus a kind string.** Sync's adapters stay blind to
   the owner.
@@ -678,6 +718,7 @@ covered with no change. An exception carries a written reason.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-23 | Status follows the landed layout: the rows of landed steps go, the shell's transitive references gain one, and every other row says what settles it. Proposed added: it writes today's state as the candidate choice where no step changes it, and accepts none of it. §6 and Status name `DevPcsMcpTools` as an accepted exception, which a person confirmed on 2026-12-23 (PR #2852). §8: the task raises events, and `ITaskChangeSignal`, `SignalledTaskRepository` and `Suppress()` are gone. Context and §11 name the cloud host `src/App/Backlog.Sync.Api`, which holds its own adapters. §13 gains the storybook's rows. Rejected gains proposals R4, R8 and R17. | Plan `backlog-solution-refactor`, entry `adr-0085-status-current`: its review found the record describing steps that had landed. |
 | 2026-12-23 | §5: the pull requests pane belongs to Repositories and sits in `Backlog.Modules.Repositories.UI`. It takes Sessions.Contracts, a new edge of the context map, and reaches Work through `PullRequestsSurfaceWiring`, which the desktop shell fills. Status drops the pane's row. | Plan `backlog-solution-refactor`, entry `pull-requests-pane-home`: every other screen lives in its context's `.UI`. A Work.Contracts reference was left out, since Work references Repositories and the two would form a cycle. |
 | 2026-12-23 | §12: commands with a named rule that needs only the command are validatable where their handler answers a `Result`, and the guards published commands share with their aggregate moved to the contracts projects. §13 gains `RuleAdapterProofTests` and the metadata and refusal checks of `ModuleHandlerRegistrationTests`. The Inbox refuses a nameless list or group and a person among the tags with the rule's id, where it had `inbox.list.needs_name`, `inbox.group.needs_name` and `inbox.tag.person_not_a_tag`. | Plan `backlog-solution-refactor`, entry `validate-commands`: the pilot had left one validatable command. |
 | 2026-12-23 | §5: a part named for one context, which no other draws, sits in that context's `.UI`, in `Components/`, and `Backlog.UI.Storybook` may reference a module's `.UI` to show those parts. The capture sheet and row move to `Backlog.Modules.Capture.UI`, the notification card and asker badge to `Backlog.Modules.Notifications.UI`. | Plan `backlog-solution-refactor`, entry `ui-components-context-moves`. The library named two contexts only so that the storybook could show their parts; a storybook per module would split the one review surface. |
