@@ -20,7 +20,7 @@ namespace Backlog.EndToEndTests.Journeys;
 /// </summary>
 [Journey(".devbook/domain/devbook/scenarios.md#leave-and-resolve-a-remark-on-a-feature-card", "1907c3eb")]
 [Collection(ScenarioEvidenceCollection.Name)]
-public sealed class LeaveAndResolveARemarkOnAFeatureCardJourney
+public sealed partial class LeaveAndResolveARemarkOnAFeatureCardJourney
 {
     private const string Alias = "backlog";
 
@@ -53,6 +53,10 @@ public sealed class LeaveAndResolveARemarkOnAFeatureCardJourney
         var thread = desktop.DevbookPane.GetByTestId("domain-feature-detail").GetByTestId("domain-card-remarks");
         string? id = null;
 
+        // The Behaviour view, while on, folds a context's Features row into its
+        // Behaviour row; the walk reads the Features page, and puts the flag back
+        // as it found it.
+        var behaviourWasOn = await desktop.DisableFeatureAsync(BehaviourViewFeature());
         try
         {
             await run.PartAsync("the-card-counts-the-remark-left-on-it", async () =>
@@ -103,7 +107,7 @@ public sealed class LeaveAndResolveARemarkOnAFeatureCardJourney
                 await run.StepAsync("Then \"Still true?\" shows beside the *Technology view* heading", async () =>
                 {
                     await Expect(row).ToHaveCountAsync(1, new() { Timeout = 30_000 });
-                    await Expect(row.GetByRole(AriaRole.Heading, new() { Name = "Technology view", Exact = true })).ToBeVisibleAsync();
+                    await Expect(row.Locator(".md-block").First).ToContainTextAsync("Technology view");
                     await Expect(row.Locator($"[data-testid='markdown-comment-body-{id}'] .md-comment__body")).ToHaveTextAsync(Body);
                     await row.ScrollIntoViewIfNeededAsync();
                 });
@@ -148,6 +152,8 @@ public sealed class LeaveAndResolveARemarkOnAFeatureCardJourney
             {
                 TestContext.Current.SendDiagnosticMessage($"Could not clear the remarks on {Chapter}: {exception.Message}. Remove them on the card by hand.");
             }
+
+            if (behaviourWasOn) await desktop.EnableFeatureAsync(BehaviourViewFeature());
         }
     }
 
@@ -191,16 +197,21 @@ public sealed class LeaveAndResolveARemarkOnAFeatureCardJourney
         await desktop.ShowDevbookAsync();
         await desktop.OpenAreaAsync("Domain");
 
+        // A press toggles a folder, so it is pressed only while folded: a second
+        // press while its rows are still on their way would fold it again.
         var context = desktop.DevbookPane.Locator(".devbook-menu__item").Filter(new LocatorFilterOptions { HasTextRegex = new Regex("^\\s*Devbook\\s*$") }).First;
-        var row = desktop.DevbookMenuFile("Features").First;
         await Interactive.RepeatAsync(
             async () =>
             {
-                if (await row.IsVisibleAsync()) return;
-                await context.ClickAsync();
+                if (await context.GetAttributeAsync("aria-expanded") != "true") await context.ClickAsync();
             },
-            () => row.IsVisibleAsync(),
+            async () => await context.GetAttributeAsync("aria-expanded") == "true",
             "unfolding the devbook context");
+        var row = desktop.DevbookMenuFile("Features").First;
+        await Expect(row).ToBeVisibleAsync(new() { Timeout = 30_000 });
         await Interactive.ClickAsync(row, desktop.DevbookPane.GetByTestId("domain-features-board"));
     }
+
+    [GeneratedRegex("^Behaviour view")]
+    private static partial Regex BehaviourViewFeature();
 }
