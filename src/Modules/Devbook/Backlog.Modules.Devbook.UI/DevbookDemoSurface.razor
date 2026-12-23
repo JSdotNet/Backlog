@@ -70,7 +70,7 @@
     private string AliasForScope(string scope)
     {
         var alias = DevbookSurfaceQuery.AliasFor(scope);
-        return BrainScope.Is(alias) ? alias : Services.GetService<DevbookScope>()?.Repository(alias)?.Alias ?? alias;
+        return BrainScope.Is(alias) ? alias : Services.GetService<DevbookScope>()?.ConfiguredAlias(alias) ?? alias;
     }
 
     /// <summary>Only the latest read lands, as in the Domain view. A query missing a key

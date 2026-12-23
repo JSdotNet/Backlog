@@ -38,7 +38,7 @@ internal static class GoalsCandidateSource
                 InScope(state.RepositoryAliasFor(pull.RepositoryFullName), aliases),
                 pull.Url))])
         {
-            Repositories = PullRequestRepositories(aliases, [.. state.Repositories.Select(repository => (repository.Alias, repository.FullName))])
+            Repositories = PullRequestRepositories(aliases, [.. state.Repositories.Select(repository => (repository.Alias, repository.Id))])
         };
     }
 

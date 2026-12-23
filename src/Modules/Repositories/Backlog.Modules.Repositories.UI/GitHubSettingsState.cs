@@ -66,17 +66,37 @@ public sealed class GitHubSettingsState
     /// <summary>Changes the API usage metrics call. Null when it was saved, else why not.</summary>
     public string? SetUsageApiEndpoint(string? apiEndpoint) => _gitHub.Settings.SetApiEndpoint(apiEndpoint).Refusal();
 
-    /// <summary>Asks GitHub again how this machine reaches it, and reports the answer to every
-    /// page, as <see cref="ReportConnection"/> does.</summary>
-    public async Task<GitHubConnection> DescribeConnectionAsync()
-    {
-        var connection = await _gitHub.DescribeConnectionAsync();
-        ReportConnection(connection);
-        return connection;
-    }
+    /// <summary>The configured accounts as the AI page's usage card lists them: whose usage is
+    /// read, and at which endpoint.</summary>
+    public IReadOnlyList<GitHubUsageAccount> UsageAccounts =>
+        [.. ConfiguredAccounts.Select(account => new GitHubUsageAccount(account.Login, account.ApiEndpoint))];
 
-    /// <summary>Asks GitHub whether a configured account's credential is that account's.</summary>
-    public Task<GitHubAccountCheck> CheckAccountAsync(GitHubAccount account) => _gitHub.CheckAccountAsync(account);
+    /// <summary>Tests what usage is read as: asks GitHub again how this machine reaches it, and
+    /// reports the answer to every page as <see cref="ReportConnection"/> does, then whether each
+    /// configured account's credential is that account's. One line per question; a call that
+    /// throws ends the test with a line saying so.</summary>
+    public async Task<IReadOnlyList<GitHubUsageCheckLine>> TestUsageAsync()
+    {
+        var lines = new List<GitHubUsageCheckLine>();
+        try
+        {
+            var connection = await _gitHub.DescribeConnectionAsync();
+            ReportConnection(connection);
+            lines.Add(new GitHubUsageCheckLine("This machine", connection.IsConnected, connection.Summary));
+
+            foreach (var account in ConfiguredAccounts)
+            {
+                var check = await _gitHub.CheckAccountAsync(account);
+                lines.Add(new GitHubUsageCheckLine(account.Login, check.Passed, check.Summary));
+            }
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            lines.Add(new GitHubUsageCheckLine("GitHub", false, $"Couldn't ask GitHub: {ex.Message}"));
+        }
+
+        return lines;
+    }
 
     /// <summary>Whether the GitHub integration feature is on.</summary>
     public bool IntegrationEnabled => _integrationEnabled();
@@ -92,6 +112,10 @@ public sealed class GitHubSettingsState
     /// re-check keeps the previous answer until the new one arrives, so the AI page's figures
     /// and the menu badge do not dip while it runs.</summary>
     public GitHubConnection? Connection { get; private set; }
+
+    /// <summary>Whether this machine reached GitHub when it was last asked; false until it has
+    /// been. What a screen that names no GitHub type reads (local ADR 0085 §5).</summary>
+    public bool IsConnected => Connection?.IsConnected == true;
 
     /// <summary>True while <see cref="CheckConnectionAsync"/> is waiting on an answer.</summary>
     public bool IsCheckingConnection { get; private set; }
@@ -220,3 +244,11 @@ public sealed class GitHubSettingsState
         ? $"{binding.Subject} is worked as '{binding.Login}', and this machine has no account for that login. Add it on the Accounts tab, or pick another one here."
         : $"{binding.Subject} is worked as '{binding.Login}', and no personal access token has been pasted for it.";
 }
+
+/// <summary>One configured account as the AI page's usage card lists it.</summary>
+/// <param name="Login">The GitHub login usage is read as.</param>
+/// <param name="ApiEndpoint">The account's own endpoint, or null for the install-wide one.</param>
+public sealed record GitHubUsageAccount(string Login, string? ApiEndpoint);
+
+/// <summary>One line of the GitHub usage card's test: whose answer it is, and what GitHub said.</summary>
+public sealed record GitHubUsageCheckLine(string Subject, bool Passed, string Detail);

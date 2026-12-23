@@ -89,7 +89,7 @@ internal sealed class SettingsRepositoryDirectory(GitHubSettingsStore settings) 
 
     /// <summary>A configured repository in Work's terms, its archived flag included
     /// (local ADR 0102).</summary>
-    private static TasksRepositoryRef ToTasks(GitHubRepositoryRef repository) =>
+    internal static TasksRepositoryRef ToTasks(GitHubRepositoryRef repository) =>
         new(repository.Alias, repository.Owner, repository.Name) { IsArchived = repository.Archived };
 
     public bool WasRemoved(string id) => settings.Current.WasRemoved(id);

@@ -1431,7 +1431,7 @@
 
     private IReadOnlyList<DevbookArea>? _visibleAreas;
 
-    private string? ActiveRepositoryAlias => Scope.Repository(RepositoryAlias)?.Alias;
+    private string? ActiveRepositoryAlias => Scope.ConfiguredAlias(RepositoryAlias);
 
     /// <summary>The section actually shown. A section can stop being available
     /// (instructions turned off for this repository), and a tab panel pointing at

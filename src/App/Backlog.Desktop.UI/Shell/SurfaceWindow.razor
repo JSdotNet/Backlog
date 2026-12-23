@@ -59,7 +59,7 @@
                                   PressedCssClass="chip--active"
                                   Pressed="state.SelectedRepositoryAliases.Contains(alias, StringComparer.Ordinal)"
                                   TestId="surface-window-scope-option"
-                                  Title="@repository.FullName"
+                                  Title="@repository.Id"
                                   OnClick="() => ScopeRepository(alias)">
                         @alias
                     </ToggleButton>

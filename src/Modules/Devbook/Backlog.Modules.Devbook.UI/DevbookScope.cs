@@ -17,11 +17,11 @@ namespace Backlog.Desktop.UI.Devbook;
 /// </summary>
 public sealed class DevbookScope(GitHubSettingsStore repositories, IDevbookFolderSource folders, IAppFeatureSettings features)
 {
-    /// <summary>The repository the alias names, or null when nothing is scoped.
-    /// An alias that matches no configured repository is the same answer as no
-    /// alias at all.</summary>
-    public GitHubRepositoryRef? Repository(string? repositoryAlias) =>
-        string.IsNullOrWhiteSpace(repositoryAlias) ? null : repositories.Current.Find(repositoryAlias);
+    /// <summary>The alias of the repository the given one names, as configured rather than as
+    /// it was spelled, or null when nothing is scoped. An alias that matches no configured
+    /// repository is the same answer as no alias at all.</summary>
+    public string? ConfiguredAlias(string? repositoryAlias) =>
+        string.IsNullOrWhiteSpace(repositoryAlias) ? null : repositories.Current.Find(repositoryAlias)?.Alias;
 
     /// <summary>The devbook folders in play: the repository's when one is
     /// scoped, none otherwise — a devbook belongs to a repository. The port

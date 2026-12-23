@@ -183,7 +183,7 @@ public class ModuleAssemblyReferenceTests
             .Where(project => !Repository.IsUserInterface(project)
                            && !project.Name.EndsWith(".Adapters.csproj", StringComparison.OrdinalIgnoreCase));
 
-    private static DirectoryInfo BuildOutputOf(FileInfo project) =>
+    internal static DirectoryInfo BuildOutputOf(FileInfo project) =>
         new(Path.Combine(project.DirectoryName!, "bin", Configuration, TargetFramework));
 
     /// <summary>The folder this test runs from is
