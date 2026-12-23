@@ -2678,7 +2678,7 @@
 
     /// <summary>The repositories an entry may be filed against: the ones the scope
     /// offers, so an archived repository only while show archived is on.</summary>
-    private IReadOnlyList<GitHubRepositoryRef> DevbookRepositories => State.Repositories;
+    private IReadOnlyList<TasksRepositoryRef> DevbookRepositories => State.Repositories;
 
     private GitHubRepositoryRef? RepositoryFor(EntryRow row) => State.RepositoryFor(row);
 
@@ -2686,7 +2686,7 @@
     /// archived is on, says so in its label: a native list draws no hint.</summary>
     private IReadOnlyList<SelectorOption> RepositoryOptions() =>
         [.. DevbookRepositories.Select(repository =>
-            new SelectorOption(repository.Alias, ArchivedRepositoryLabel.Of(repository.Alias, repository.Archived)))];
+            new SelectorOption(repository.Alias, ArchivedRepositoryLabel.Of(repository.Alias, repository.IsArchived)))];
 
     /// <summary>The split's classes, and with nothing selected the modifier that
     /// gives the list the whole width. A class rather than a different component:

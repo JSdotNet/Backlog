@@ -9,6 +9,11 @@
   <PropertyGroup>
     <RootNamespace>Backlog.Desktop.UI</RootNamespace>
     <StaticWebAssetBasePath>/</StaticWebAssetBasePath>
+    <!-- The shell compiles against the projects it names below and no others. A module's
+         .UI may reference technology, its .Adapters project or its own module (local ADR
+         0085 §5), and those would otherwise flow into the shell's compile. They still reach
+         a host's output, which takes them from the .UI itself. -->
+    <DisableTransitiveProjectReferences>true</DisableTransitiveProjectReferences>
   </PropertyGroup>
 
   <ItemGroup>
@@ -105,7 +110,8 @@
     <!-- No Infrastructure.*, .Adapters or module implementation project (local ADR 0085 §5):
          every file a screen here reads or writes sits behind a port in the kernel or a
          module's .Contracts, which the composition root answers.
-         DesktopUiReferenceRatchetTests holds it at none. -->
+         DesktopUiReferenceRatchetTests holds it at none, here and in what the compiler was
+         handed. -->
   </ItemGroup>
 
 </Project>
