@@ -1,11 +1,8 @@
-using Backlog.Modules.Notifications.Contracts;
-
-namespace Backlog.Modules.Notifications.Domain;
+namespace Backlog.Modules.Notifications.Contracts.Rules;
 
 /// <summary>
 /// What is wrong with a draft's origin, actions or screenshots, if anything: the reasons
-/// <see cref="Rules.NotificationRules"/> judges by and <see cref="Notification.Publish"/> refuses
-/// with, each the first problem found, coded with the id of the rule it breaks (local ADR 0079
+/// <see cref="NotificationDraftRules"/> judges by and refuses with, each the first problem found, coded with the id of the rule it breaks (local ADR 0079
 /// §3); the edges publish it as <c>notification.origin_invalid</c>,
 /// <c>notification.action_invalid</c>, <c>notification.image_invalid</c> or
 /// <c>notification.content_too_long</c>.

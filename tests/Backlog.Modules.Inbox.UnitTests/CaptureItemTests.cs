@@ -149,7 +149,7 @@ public sealed class CaptureItemTests
         var result = await new SetTagsHandler(store)
             .Handle(new SetTags.Command(item.Id, ["deploy", "@bob"]), TestContext.Current.CancellationToken);
 
-        Assert.Equal("inbox.tag.person_not_a_tag", Assert.IsType<Failure>(result.Value).Error.Code);
+        Assert.Equal("inbox.item.person-is-never-a-tag", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Empty(item.Tags);
     }
 

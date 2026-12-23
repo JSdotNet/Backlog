@@ -22,24 +22,24 @@ Session attachments are not built ([local ADR 0097](../../arc42/adr/0097-goals-a
 ```meta
 type: invariant
 rule: work.goal.has-a-title
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.GoalRuleProofs.A_blank_title_is_refused_and_the_goal_keeps_its_own, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalInvariantTests.A_goal_without_a_title_is_refused]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.GoalRuleProofs.A_blank_title_is_refused_and_the_goal_keeps_its_own, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalInvariantTests.A_goal_without_a_title_is_refused, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.GoalCommandRuleProofs.A_goal_is_not_created_without_a_title, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.GoalCommandRuleProofs.A_goal_is_not_edited_to_no_title]
 ```
 
 A goal's title is not blank (`work.goal.has-a-title`).
 
-Enforced at: `GoalRules.HasATitle` (`work.goal.has-a-title`), in the constructor (`Create()`), `Rename()` and `Edit()`
+Enforced at: `GoalFieldRules.HasATitle` (`work.goal.has-a-title`), in the constructor (`Create()`), `Rename()` and `Edit()`; the validation step of the handler pipeline asks it before the handler of `CreateGoal` and `EditGoal` runs
 
 ### Invariant: An outcome is one line
 
 ```meta
 type: invariant
 rule: work.goal.outcome-is-one-line
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.GoalRuleProofs.An_outcome_of_two_lines_is_refused_and_the_outcome_stays, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalInvariantTests.An_outcome_of_more_than_one_line_is_refused]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.GoalRuleProofs.An_outcome_of_two_lines_is_refused_and_the_outcome_stays, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalInvariantTests.An_outcome_of_more_than_one_line_is_refused, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.GoalCommandRuleProofs.A_goal_is_not_created_with_an_outcome_of_two_lines, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.GoalCommandRuleProofs.A_goal_is_not_edited_to_an_outcome_of_two_lines]
 ```
 
 A goal's outcome holds no line break (`work.goal.outcome-is-one-line`).
 
-Enforced at: `GoalRules.OutcomeIsOneLine` (`work.goal.outcome-is-one-line`), in the constructor (`Create()`), `ChangeOutcome()` and `Edit()`
+Enforced at: `GoalFieldRules.OutcomeIsOneLine` (`work.goal.outcome-is-one-line`), in the constructor (`Create()`), `ChangeOutcome()` and `Edit()`; the validation step of the handler pipeline asks it before the handler of `CreateGoal` and `EditGoal` runs
 
 ### Invariant: An item is attached to a goal once
 
@@ -71,13 +71,13 @@ Enforced at: `GoalRules.DetachOfNothingChangesNothing` (`work.goal.detach-of-not
 ```meta
 type: invariant
 rule: work.goal.pull-request-names-its-repository
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.GoalRuleProofs.A_pull_request_without_a_repository_or_a_positive_number_is_refused, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalInvariantTests.A_pull_request_without_a_repository_or_a_number_is_refused]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.GoalRuleProofs.A_pull_request_without_a_repository_or_a_positive_number_is_refused, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalInvariantTests.A_pull_request_without_a_repository_or_a_number_is_refused, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.Rules.GoalCommandRuleProofs.A_pull_request_without_its_repository_is_neither_attached_nor_detached]
 ```
 
 A pull request attachment carries a repository and a positive number (`work.goal.pull-request-names-its-repository`).
 A bare number names a different pull request in every repository.
 
-Enforced at: `GoalAttachment.PullRequestNamesItsRepository` (`work.goal.pull-request-names-its-repository`), in `Goal Attachment`
+Enforced at: `GoalFieldRules.PullRequestNamesItsRepository` (`work.goal.pull-request-names-its-repository`), in `Goal Attachment`; the validation step of the handler pipeline asks it before the handler of `AttachToGoal` and `DetachFromGoal` runs
 
 ## Goal Assignment
 

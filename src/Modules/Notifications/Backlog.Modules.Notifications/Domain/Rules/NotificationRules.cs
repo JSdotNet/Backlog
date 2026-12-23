@@ -7,7 +7,8 @@ namespace Backlog.Modules.Notifications.Domain.Rules;
 /// The rules the <see cref="Notification"/> enforces, one per invariant of
 /// <c>.devbook/domain/notifications/domain.invariants.md#notification</c> the aggregate holds
 /// (local ADR 0079). Each id is the chapter's <c>rule:</c>, kept in <see cref="NotificationRuleIds"/>,
-/// and the <c>[ProofFact]</c> that proves it. The aggregate asks each rule through
+/// and the <c>[ProofFact]</c> that proves it; the rules a draft alone answers are
+/// <see cref="Contracts.Rules.NotificationDraftRules"/>. The aggregate asks each rule through
 /// <see cref="Guard{T}.Check"/> and refuses with the <see cref="NotificationsErrors"/> factory that
 /// keeps the refusal's type and message, coded with the rule's id (§3). The codes sources, the
 /// MCP tools and the viewers' replicas match on (<c>notification.not_owner</c> and the rest) are
@@ -21,24 +22,6 @@ public static class NotificationRules
             NotificationRuleIds.OnlyTheOwnerChangesIt,
             change => change.Acting == change.Owner,
             "Only the instance that published a notification changes it.");
-
-    /// <summary>A question carries an answer spec and a subject; an alert carries no answer spec.</summary>
-    public static readonly Guard<(NotificationKind Kind, bool HasAnswerSpec, bool HasSubject)> QuestionHasAnswerSpecAndSubject =
-        Rule.Guard<(NotificationKind Kind, bool HasAnswerSpec, bool HasSubject)>(
-            NotificationRuleIds.QuestionHasAnswerSpecAndSubject,
-            draft => draft.Kind == NotificationKind.Question
-                ? draft.HasAnswerSpec && draft.HasSubject
-                : !draft.HasAnswerSpec,
-            draft => draft.Kind == NotificationKind.Question
-                ? "A question needs an answer spec and a subject."
-                : "An alert carries no answer spec.");
-
-    /// <summary>The kind is Alert or Question, and the severity info, warning or critical.</summary>
-    public static readonly Guard<(NotificationKind Kind, NotificationSeverity Severity)> KindAndSeverityAreKnown =
-        Rule.Guard<(NotificationKind Kind, NotificationSeverity Severity)>(
-            NotificationRuleIds.KindAndSeverityAreKnown,
-            draft => Enum.IsDefined(draft.Kind) && Enum.IsDefined(draft.Severity),
-            "A notification is an alert or a question, of severity info, warning or critical.");
 
     /// <summary>
     /// A notification moves once, from Open, to Acknowledged, Answered or Closed: only an alert
@@ -68,43 +51,6 @@ public static class NotificationRules
         NotificationRuleIds.QuestionHasAtMostOneAnswer,
         state => state != NotificationState.Answered,
         "The question is already answered.");
-
-    /// <summary>The title holds at most 80 characters, the summary 180 and the body 32 KB of Markdown.</summary>
-    public static readonly Guard<(int TitleLength, int SummaryLength, int BodyBytes)> ContentStaysWithinBounds =
-        Rule.Guard<(int TitleLength, int SummaryLength, int BodyBytes)>(
-            NotificationRuleIds.ContentStaysWithinBounds,
-            content => content.TitleLength <= Notification.MaxTitleLength
-                && content.SummaryLength <= Notification.MaxSummaryLength
-                && content.BodyBytes <= Notification.MaxBodyBytes,
-            "The title, summary or body runs past its bound.");
-
-    /// <summary>
-    /// An origin names its system; its system, place, asked-by and via are one line each within
-    /// their bounds, and its link is an absolute <c>http</c> or <c>https</c> address.
-    /// </summary>
-    public static readonly Guard<NotificationOrigin> OriginStaysWithinBounds = Rule.Guard<NotificationOrigin>(
-        NotificationRuleIds.OriginStaysWithinBounds,
-        origin => NotificationContent.OriginProblem(origin) is null,
-        origin => NotificationContent.OriginProblem(origin)?.Message ?? "The origin is out of bounds.");
-
-    /// <summary>
-    /// Only an alert carries actions, at most three, each with a one-line label of at most 40
-    /// characters and a <c>backlog://window/…</c> link.
-    /// </summary>
-    public static readonly Guard<(IReadOnlyList<NotificationAction> Actions, NotificationKind Kind)> OnlyAnAlertCarriesActions =
-        Rule.Guard<(IReadOnlyList<NotificationAction> Actions, NotificationKind Kind)>(
-            NotificationRuleIds.OnlyAnAlertCarriesActions,
-            offered => NotificationContent.ActionsProblem(offered.Actions, offered.Kind) is null,
-            offered => NotificationContent.ActionsProblem(offered.Actions, offered.Kind)?.Message ?? "The actions are out of bounds.");
-
-    /// <summary>
-    /// A notification names at most six screenshots, each a png, jpeg or webp of at most 5 MB
-    /// with a one-line name and the full path of the file.
-    /// </summary>
-    public static readonly Guard<IReadOnlyList<NotificationImage>> AtMostSixScreenshots = Rule.Guard<IReadOnlyList<NotificationImage>>(
-        NotificationRuleIds.AtMostSixScreenshots,
-        images => NotificationContent.ImagesProblem(images) is null,
-        images => NotificationContent.ImagesProblem(images)?.Message ?? "The screenshots are out of bounds.");
 
     private static bool SettlesThisWay(NotificationKind kind, NotificationState to) => to switch
     {

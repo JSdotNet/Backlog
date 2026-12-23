@@ -1,4 +1,5 @@
 using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Events.Contracts.Rules;
 using Backlog.Modules.Events.Domain;
 using JSdotNet.Domain.Testing;
 
@@ -80,7 +81,7 @@ public sealed class KnowledgeEventValueRuleProofs
     [Fact]
     public void The_tools_cost_refusal_carries_the_cost_rules_id()
     {
-        Assert.Equal(EventsErrors.CostInvalidCode, Cost.NotNegativeWithCurrency.Id);
+        Assert.Equal(EventsErrors.CostInvalidCode, KnowledgeEventFieldRules.CostNotNegativeWithCurrency.Id);
     }
 
     private static Address AddressIn(string town) =>

@@ -32,4 +32,13 @@
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
   </ItemGroup>
 
+  <!-- The validation source generator builds the metadata of the [ValidatableType] commands this
+       project publishes, which AddNotificationsContractsValidation() registers for the handler pipeline
+       (local ADR 0085 §7, §12). JSdotNet.Validation, for the RuleAdapter a command's [Rule<T>] asks
+       through. -->
+  <ItemGroup>
+    <PackageReference Include="JSdotNet.Validation" />
+    <PackageReference Include="Microsoft.Extensions.Validation" />
+  </ItemGroup>
+
 </Project>

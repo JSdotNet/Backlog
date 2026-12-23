@@ -568,7 +568,7 @@ public sealed class RoadmapPlan : AggregateRoot<string>
                 $"There is nothing in this plan with id {dependsOnId}, so nothing can depend on it."));
         }
 
-        var waitsForItself = RoadmapPlanRules.NothingWaitsForItself.Enforce((nodeId, dependsOnId));
+        var waitsForItself = PlanFieldRules.NothingWaitsForItself.Enforce((nodeId, dependsOnId));
         if (waitsForItself is Failure failure) return failure;
         if (!RoadmapPlanRules.ADependencyDeclaredTwiceIsOne.Check((dependencies, dependsOnId)))
         {

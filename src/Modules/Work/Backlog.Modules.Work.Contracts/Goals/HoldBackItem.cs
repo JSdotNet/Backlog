@@ -1,4 +1,6 @@
+using System.ComponentModel.DataAnnotations;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Microsoft.Extensions.Validation;
 
 namespace Backlog.Modules.Work.Contracts.Goals;
 
@@ -10,7 +12,8 @@ public static class HoldBackItem
     /// <summary>Links a task, pull request or plan an impediment holds back. Linking one it holds
     /// back already changes nothing. Refused for an item that does not name its whole identity
     /// (<c>work.impediment.held-back-item-names-its-identity</c>).</summary>
-    public sealed record Command(Guid ImpedimentId, HeldBackItemDto Item);
+    [ValidatableType]
+    public sealed record Command(Guid ImpedimentId, [Required] HeldBackItemDto Item);
 
     /// <summary>The impediment as it stands once the item is linked.</summary>
     public sealed record Response(ImpedimentDto Impediment);

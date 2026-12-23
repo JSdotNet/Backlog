@@ -22,6 +22,11 @@ public static class SyncModuleRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
 
+        // The metadata of this module's own [ValidatableType] commands, which the pipeline's validation
+        // step reads (local ADR 0085 §12). Called here, as the generator registers the metadata of the
+        // assembly whose code calls AddValidation.
+        services.AddValidation();
+
         services.AddHandlers(handlers =>
         {
             handlers.AddScoped<ICommandHandler<RegisterFirstDevice.Command, Result<DeviceRegistrationResponse>>, RegisterFirstDevice.Handler>();

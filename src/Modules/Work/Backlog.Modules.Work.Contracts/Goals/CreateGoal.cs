@@ -1,4 +1,8 @@
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.Rules;
+using JSdotNet.Domain.Rules;
+using JSdotNet.Validation;
+using Microsoft.Extensions.Validation;
 
 namespace Backlog.Modules.Work.Contracts.Goals;
 
@@ -13,8 +17,47 @@ public static class CreateGoal
     /// (<c>work.goal.outcome-is-one-line</c>).</summary>
     /// <param name="Outcome">One line, or null or blank for none.</param>
     /// <param name="DueDate">The due date, or null for none.</param>
-    public sealed record Command(string Title, string? Outcome, DateOnly? DueDate);
+    [ValidatableType]
+    public sealed record Command(
+        [Rule<GoalToCreateHasATitle>] string Title,
+        [Rule<GoalToCreateOutcomeIsOneLine>] string? Outcome,
+        DateOnly? DueDate);
 
     /// <summary>The goal as it was set.</summary>
     public sealed record Response(GoalDto Goal);
+}
+
+/// <summary>
+/// Asks <see cref="GoalFieldRules.HasATitle"/> about the title a new goal is given.
+/// </summary>
+public sealed class GoalToCreateHasATitle : RuleAdapter<CreateGoal.Command, string?>
+{
+    /// <inheritdoc />
+    protected override Guard<string?> Guard => GoalFieldRules.HasATitle;
+
+    /// <inheritdoc />
+    protected override bool TryMap(CreateGoal.Command model, out string? input)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        input = model.Title;
+        return true;
+    }
+}
+
+/// <summary>
+/// Asks <see cref="GoalFieldRules.OutcomeIsOneLine"/> about the outcome a new goal is given, trimmed as the
+/// goal keeps it. A blank one is no outcome, so there is nothing to judge.
+/// </summary>
+public sealed class GoalToCreateOutcomeIsOneLine : RuleAdapter<CreateGoal.Command, string>
+{
+    /// <inheritdoc />
+    protected override Guard<string> Guard => GoalFieldRules.OutcomeIsOneLine;
+
+    /// <inheritdoc />
+    protected override bool TryMap(CreateGoal.Command model, out string input)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        input = model.Outcome?.Trim() ?? string.Empty;
+        return input.Length > 0;
+    }
 }

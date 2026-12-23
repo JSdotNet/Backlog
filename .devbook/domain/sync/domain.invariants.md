@@ -32,12 +32,12 @@ Enforced at: `Sha256CredentialHasher.SecretComparedInConstantTime` (`sync.device
 ```meta
 type: invariant
 rule: sync.device.has-a-name
-tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncRuleProofs.A_blank_name_is_refused, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevicePairingTests.A_device_has_to_be_called_something]
+tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncRuleProofs.A_blank_name_is_refused, unit:dotnet:Backlog.Modules.Sync.UnitTests.DevicePairingTests.A_device_has_to_be_called_something, unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncCommandRuleProofs.A_device_does_not_enrol_without_a_name, unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.SyncCommandRuleProofs.A_device_does_not_pair_without_a_name]
 ```
 
 A device is registered or paired only under a name that is not blank, trimmed to at most 100 characters (`device.name_required`).
 
-Enforced at: `DeviceName.DeviceHasAName` (`sync.device.has-a-name`), checked in `DeviceName.Validate()`, which refuses with `device.name_required` and trims the name it keeps
+Enforced at: `DeviceName.DeviceHasAName` (`sync.device.has-a-name`), checked in `DeviceName.Validate()`, which refuses with `device.name_required` and trims the name it keeps; the validation step of the handler pipeline asks it before the handler of `RegisterFirstDevice` and `RedeemPairingCode` runs
 
 ### Invariant: A device holds a key or a credential, never both
 

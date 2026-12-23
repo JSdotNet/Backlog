@@ -100,12 +100,6 @@ public static class InboxItemRules
     /// <summary>A kind this build does not know keeps its own word.</summary>
     public static readonly Effect UnknownKindKeepsItsWord = Rule.Effect("inbox.item.unknown-kind-keeps-its-word");
 
-    /// <summary>A person is never a tag: a bare name that starts with <c>@</c> is refused.</summary>
-    public static readonly Guard<string> PersonIsNeverATag = Rule.Guard<string>(
-        "inbox.item.person-is-never-a-tag",
-        bare => !bare.StartsWith('@'),
-        bare => $"'{bare}' names a person, and a person is not a tag.");
-
     /// <summary>Tags are stored bare, without <c>#</c>, and de-duplicated by canonical name.</summary>
     public static readonly Effect TagsAreBareAndDistinct = Rule.Effect("inbox.item.tags-are-bare-and-distinct");
 

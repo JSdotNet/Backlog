@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text;
-
-
+using Backlog.Modules.Work.Contracts.Plans;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Work.Plans.Domain;
@@ -17,13 +16,6 @@ namespace Backlog.Modules.Work.Plans.Domain;
 /// </summary>
 public sealed record PlannedWindow
 {
-    /// <summary>A window ends on or after the day it starts (local ADR 0079).</summary>
-    public static readonly Guard<(DateOnly Start, DateOnly End)> AWindowDoesNotEndBeforeItStarts =
-        Rule.Guard<(DateOnly Start, DateOnly End)>(
-            "work.plan.a-window-does-not-end-before-it-starts",
-            dates => dates.End >= dates.Start,
-            dates => $"Planned work cannot end before it starts — {dates.End:d MMM yyyy} is before {dates.Start:d MMM yyyy}.");
-
     /// <summary>Both days of a window count, so a single-day window is one day long rather than none.</summary>
     public static readonly Effect AWindowCountsBothItsDays = Rule.Effect("work.plan.a-window-counts-both-its-days");
 
@@ -58,7 +50,7 @@ public sealed record PlannedWindow
     /// </para>
     /// </summary>
     public static Result<PlannedWindow> Create(DateOnly start, DateOnly end) =>
-        AWindowDoesNotEndBeforeItStarts.Enforce((start, end)) switch
+        PlanFieldRules.AWindowDoesNotEndBeforeItStarts.Enforce((start, end)) switch
         {
             Failure failure => failure,
             _ => Result.Success(new PlannedWindow(start, end)),
@@ -68,7 +60,7 @@ public sealed record PlannedWindow
     /// dates are ordered: rehydrating something stored, or moving a
     /// window whose length is being carried.</summary>
     public static PlannedWindow Of(DateOnly start, DateOnly end) =>
-        new(start, AWindowDoesNotEndBeforeItStarts.Check((start, end)) ? end : start);
+        new(start, PlanFieldRules.AWindowDoesNotEndBeforeItStarts.Check((start, end)) ? end : start);
 
     public bool Contains(DateOnly day) => day >= Start && day <= End;
 }

@@ -9,7 +9,7 @@ namespace Backlog.Modules.Events.Contracts;
 public static partial class EventsErrors
 {
     /// <summary>The code of the rule that holds a cost to an amount of zero or more with a
-    /// currency: <c>Cost.NotNegativeWithCurrency</c> in the module.</summary>
+    /// currency: <see cref="Rules.KnowledgeEventFieldRules.CostNotNegativeWithCurrency"/>.</summary>
     public const string CostInvalidCode = "events.knowledge-event.cost-not-negative-with-currency";
 
     /// <summary>A cost a caller cannot hand to the module at all — a currency with no amount —

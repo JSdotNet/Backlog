@@ -1,6 +1,6 @@
 using System.Reflection;
-
 using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Notifications.Contracts.Rules;
 using Backlog.Modules.Notifications.Domain.Rules;
 
 namespace Backlog.Modules.Notifications.UnitTests;
@@ -54,7 +54,7 @@ public sealed class NotificationsPublishedCodesTests
     [Fact]
     public void Every_rule_the_notification_declares_is_mapped()
     {
-        var declared = Ids(typeof(NotificationRules)).Concat(Ids(typeof(ReplyRules))).ToList();
+        var declared = Ids(typeof(NotificationDraftRules)).Concat(Ids(typeof(NotificationRules))).Concat(Ids(typeof(ReplyRules))).ToList();
 
         Assert.Equal(14, declared.Count);
         Assert.All(declared, id =>
@@ -94,6 +94,6 @@ public sealed class NotificationsPublishedCodesTests
         rules.GetFields(BindingFlags.Public | BindingFlags.Static) switch
         {
             var fields when rules == typeof(NotificationRuleIds) => fields.Select(field => (string)field.GetRawConstantValue()!),
-            var fields => fields.Select(field => field.GetValue(null)!.ToString()!),
+            var fields => fields.Where(field => !field.IsLiteral).Select(field => field.GetValue(null)!.ToString()!),
         };
 }
