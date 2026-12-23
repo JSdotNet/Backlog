@@ -127,7 +127,7 @@ else
 
 <TwoWeekStartDialog Open="_askingStart"
                     OpenChanged="open => _askingStart = open"
-                    Offered="@(global::Backlog.SharedKernel.CalendarWeek.MondayOf(Today))"
+                    Offered="@(global::Backlog.SharedKernel.MondayWeek.MondayOf(Today))"
                     OnSave="SetTwoWeekStartAsync" />
 
 <GoalPicker Open="@(_picking is not null)"

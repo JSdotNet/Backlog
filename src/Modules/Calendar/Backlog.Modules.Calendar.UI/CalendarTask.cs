@@ -67,7 +67,7 @@ public static class CalendarMonth
     {
         var first = FirstOf(month);
         var last = first.AddMonths(1).AddDays(-1);
-        var start = CalendarWeek.MondayOf(first);
+        var start = MondayWeek.MondayOf(first);
 
         var weeks = new List<DateOnly>(6);
         for (var week = start; week <= last; week = week.AddDays(7)) weeks.Add(week);
@@ -90,7 +90,7 @@ public static class CalendarMonth
     public static DateOnly OpeningWeek(DateOnly month, DateOnly today)
     {
         var first = FirstOf(month);
-        return FirstOf(today) == first ? CalendarWeek.MondayOf(today) : CalendarWeek.MondayOf(first);
+        return FirstOf(today) == first ? MondayWeek.MondayOf(today) : MondayWeek.MondayOf(first);
     }
 
     /// <summary>
@@ -99,5 +99,5 @@ public static class CalendarMonth
     /// week that spans two months lands in the one holding most of its days.
     /// </summary>
     public static DateOnly MonthOfWeek(DateOnly weekStart) =>
-        FirstOf(CalendarWeek.MondayOf(weekStart).AddDays(3));
+        FirstOf(MondayWeek.MondayOf(weekStart).AddDays(3));
 }

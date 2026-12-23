@@ -41,7 +41,7 @@ public sealed class IterationSettings : IIterationSettings
         {
             Length = length,
             TwoWeekStart = length == IterationLength.TwoWeeks && current.TwoWeekStart is null
-                ? CalendarWeek.MondayOf(today)
+                ? MondayWeek.MondayOf(today)
                 : current.TwoWeekStart
         });
     }
