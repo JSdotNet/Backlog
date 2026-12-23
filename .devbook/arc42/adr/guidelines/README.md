@@ -75,7 +75,7 @@ say which set you mean. "Org ADR" and "app-defaults ADR" name the inherited set.
 | [0015](0015-scripts.md) | Scripts | `build/`, `tools/` |
 | [0016](0016-setting-up-mcp.md) | Setting up MCP | the `backlog` server, the remote `/mcp` |
 | [0017](0017-agents-in-applications.md) | Agents in applications, proposed upstream | nothing yet: Backlog runs no agent |
-| [0018](0018-agent-ready-repository.md) | Agent-ready repository, withdrawn upstream | `AGENTS.md`, `.agents/`, `.mcp.json` |
+| [0018](0018-agent-ready-repository.md) | Agent-ready repository, withdrawn upstream and retired here | nothing |
 | [0019](0019-generated-c4-model.md) | Generated C4 model | `.devbook/arc42/c4/` |
 
 A letter behind a number, as in 0006a, marks a proposed alternative or addition to the record with that

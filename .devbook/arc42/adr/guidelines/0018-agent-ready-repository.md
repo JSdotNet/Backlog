@@ -8,8 +8,11 @@ Inherited from the organization's app-defaults ADR 0018 (dated 2026-12-15,
 `defaults/arc42/adr/0018-agent-ready-repository.md`), imported 2026-12-20.
 
 **Upstream withdrew this record on 2026-12-23** and keeps the subject as a guide,
-`defaults/ai/copilot-instruction-file-setup.md`. The copy here still governs Backlog until a person
-retires it.
+`defaults/ai/copilot-instruction-file-setup.md`.
+
+**Retired here on 2026-12-23** by a person, on [PR #2806](https://github.com/JSdotNet/Backlog/pull/2806).
+It governs nothing now and stays as history. `AGENTS.md`, `.agents/rules/` and `.mcp.json` keep the
+practices as their own rules, and a file that cites org ADR 0018 names where its rule came from.
 
 ## Decision
 

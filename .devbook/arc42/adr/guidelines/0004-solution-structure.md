@@ -89,18 +89,16 @@ main project has `<C4Tags>` ([0019](0019-generated-c4-model.md)).
   in the module. Its named rule moves to `.Contracts` with it (local ADR 0085 §7).
 - **Queries read through a port per area**, such as `ITaskReads`, not `IReadOnly<T>` (local ADR 0085
   §6). `IReadOnly<T>` is an EF Core query, and Backlog writes its SQL by hand.
-
-**Deviations only proposed**, in
-[local ADR 0085, Proposed](../0085-solution-structure-modules-use-case-files-and-contracts.md#proposed):
-
-- Dev PCs, Insights and the Factory publish service ports beside their handlers, and Repositories
-  publishes `IPullRequests`, whose handlers no module registers.
-- Seventeen aggregate behaviours take several data inputs without a spec.
-- An adapter folder at a module's root may be named for its technology.
+- **Dev PCs, Insights and the Factory publish service ports** beside their handlers, and Repositories
+  publishes `IPullRequests`, whose handlers no module registers (local ADR 0085 §6).
+- **Seventeen aggregate behaviours take several data inputs without a spec.** Five of them are to get
+  one (local ADR 0085 §7).
+- **An adapter folder at a module's root may be named for its technology** (local ADR 0085 §8).
+- **Use cases sit flat in their area's folder.** There is no `Commands/` or `Queries/` folder (local
+  ADR 0085 §6).
 
 **Gaps:**
 
-- **Use cases sit flat in their area's folder.** There is no `Commands/` or `Queries/` folder.
 - **Only the fourteen main module projects have a `<Description>` and `<C4Tags>`.** The `.UI`, app,
   infrastructure, core, Aspire and harness projects have no description.
 - A spec is named after its use case, and some serve more than one behaviour. The decision names it

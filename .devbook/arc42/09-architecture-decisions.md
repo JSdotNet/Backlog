@@ -60,7 +60,7 @@ related: [".devbook/arc42/adr/guidelines/README.md", ".devbook/arc42/05-building
 | **[0015 — Scripts](adr/guidelines/0015-scripts.md)** | Scripts stay PowerShell in `build/` and Node in `tools/` (local ADR 0062). |
 | **[0016 — Setting up MCP](adr/guidelines/0016-setting-up-mcp.md)** | The `backlog` server in the desktop app (local ADR 0093). |
 | **[0017 — Agents in applications](adr/guidelines/0017-agents-in-applications.md)** | Nowhere yet: Backlog runs no agent (local ADR 0095 §1). |
-| **[0018 — Agent-ready repository](adr/guidelines/0018-agent-ready-repository.md)** | `AGENTS.md`, `.agents/` and `.mcp.json`. Upstream withdrew the record. |
+| **[0018 — Agent-ready repository](adr/guidelines/0018-agent-ready-repository.md)** | Nowhere: upstream withdrew the record, and it is retired here. |
 | **[0019 — Generated C4 model](adr/guidelines/0019-generated-c4-model.md)** | `workspace.dsl` beside this chapter, and the generated files under `c4/`. |
 
 ## Local system decisions
