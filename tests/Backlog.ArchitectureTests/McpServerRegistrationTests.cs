@@ -60,9 +60,11 @@ public class McpServerRegistrationTests
 
         Assert.NotEmpty(files);
 
+        // Dev PCs maps its own server, registered by AddDevPcsMcpServer (local ADR 0103 §6).
         var offenders = files
             .Where(file => file.Text.Contains("MapMcp(", StringComparison.Ordinal))
-            .Where(file => !file.Text.Contains("AddBacklogMcpServer(", StringComparison.Ordinal))
+            .Where(file => !file.Text.Contains("AddBacklogMcpServer(", StringComparison.Ordinal)
+                && !file.Text.Contains("AddDevPcsMcpServer(", StringComparison.Ordinal))
             .Select(file => file.RelativePath)
             .ToList();
 
@@ -92,9 +94,12 @@ public class McpServerRegistrationTests
     [Fact]
     public void The_aspnetcore_framework_reference_appears_in_one_project_only()
     {
+        // And the Dev PCs head (local ADR 0103 §6), a Windows-only WinExe nothing references, for
+        // the listener of its own MCP server.
         var offenders = ProjectFiles()
             .Where(file => file.Text.Contains("\"Microsoft.AspNetCore.App\"", StringComparison.Ordinal))
-            .Where(file => !file.RelativePath.EndsWith("Backlog.Desktop.csproj", StringComparison.Ordinal))
+            .Where(file => !file.RelativePath.EndsWith("Backlog.Desktop.csproj", StringComparison.Ordinal)
+                && !file.RelativePath.EndsWith("Backlog.DevPcs.csproj", StringComparison.Ordinal))
             .Select(file => file.RelativePath)
             .ToList();
 
@@ -133,7 +138,10 @@ public class McpServerRegistrationTests
         [
             "src/App/Backlog.Desktop/Backlog.Desktop.csproj",
             "src/Harness/Backlog.Desktop.WebHarness/Backlog.Desktop.WebHarness.csproj",
-            "src/App/Backlog.Sync.Api/Backlog.Sync.Api.csproj"
+            "src/App/Backlog.Sync.Api/Backlog.Sync.Api.csproj",
+            // Dev PCs' own listener and its harness (local ADR 0103 §6).
+            "src/App/Backlog.DevPcs/Backlog.DevPcs.csproj",
+            "src/Harness/Backlog.DevPcs.WebHarness/Backlog.DevPcs.WebHarness.csproj"
         ];
 
         var offenders = ProjectFiles()
@@ -234,6 +242,33 @@ public class McpServerRegistrationTests
 
         Assert.DoesNotContain("IPAddress.Any", text, StringComparison.Ordinal);
         Assert.DoesNotContain("IPAddress.IPv6Any", text, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Dev PCs' own listener (local ADR 0103 §6) is held to Backlog's loopback rules: both loopback
+    /// addresses and neither wildcard, the guard used before the endpoint is mapped, and the head
+    /// asking for the worker once, since its first resolve is what binds the port. A source scan for
+    /// the reason the rules above are: no test project can reference a MAUI head.
+    /// </summary>
+    [Fact]
+    public void The_dev_pcs_listener_keeps_backlogs_loopback_protection()
+    {
+        var worker = File.ReadAllText(Path.Combine(Repository.Root.FullName, "src", "App", "Backlog.DevPcs", "Mcp", "DevPcsMcpWorker.cs"));
+        var head = File.ReadAllText(Path.Combine(Repository.Root.FullName, "src", "App", "Backlog.DevPcs", "MauiProgram.cs"));
+
+        Assert.Contains("options.Listen(IPAddress.Loopback", worker, StringComparison.Ordinal);
+        Assert.Contains("options.Listen(IPAddress.IPv6Loopback", worker, StringComparison.Ordinal);
+        Assert.Contains("Socket.OSSupportsIPv6", worker, StringComparison.Ordinal);
+        Assert.DoesNotContain("IPAddress.Any", worker, StringComparison.Ordinal);
+        Assert.DoesNotContain("IPAddress.IPv6Any", worker, StringComparison.Ordinal);
+
+        var guard = worker.IndexOf("app.Use(GuardAsync)", StringComparison.Ordinal);
+        var map = worker.IndexOf("app.MapMcp(", StringComparison.Ordinal);
+        Assert.True(guard >= 0 && map > guard, "DevPcsMcpWorker must app.Use(GuardAsync) before app.MapMcp(...), or a refused request reaches a tool.");
+        Assert.Contains("DevPcsMcpGuard.Check(", worker, StringComparison.Ordinal);
+
+        Assert.Contains("AddSingleton<DevPcsMcpWorker>", head, StringComparison.Ordinal);
+        Assert.Contains("GetRequiredService<DevPcsMcpWorker>()", head, StringComparison.Ordinal);
     }
 
     /// <summary><c>McpServerWorker.cs</c>, which is the subject of the two rules

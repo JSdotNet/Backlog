@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
-    Generates the Backlog desktop App Installer (.appinstaller) file from the
-    template by substituting release-specific values.
+    Generates an App Installer (.appinstaller) file from a template by
+    substituting release-specific values: Backlog desktop's from the default
+    template, Dev PCs' from build/DevPCs.appinstaller.template.
 
 .DESCRIPTION
     The .appinstaller is the stable update source sideloaded from GitHub Releases.
@@ -45,7 +46,9 @@
     and Package.appxmanifest. Defaults to "CN=JSdotNet".
 
 .PARAMETER TemplatePath
-    The .appinstaller template. Defaults to the sibling template file.
+    The .appinstaller template. Defaults to Backlog desktop's sibling template
+    file; Dev PCs passes build/DevPCs.appinstaller.template, whose own Uri names
+    DevPCs.appinstaller.
 
 .EXAMPLE
     ./New-AppInstaller.ps1 -Version 1.2.3.0 -Tag v1.2.3 `

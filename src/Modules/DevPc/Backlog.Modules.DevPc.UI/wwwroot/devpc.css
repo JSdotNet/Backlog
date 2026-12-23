@@ -99,6 +99,14 @@
     font-size: var(--font-size-sm);
 }
 
+/* The host's reason the list is read-only here: Backlog's says it is changed in Dev PCs. */
+.tools-panel__read-only {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    overflow-wrap: anywhere;
+}
+
 /* One column until there is room for two: the inventory, and then the transcript
    under it. This is the shape the pane keeps at every width below the threshold
    further down, and the shape it had everywhere before the rail existed. */
@@ -947,6 +955,12 @@
     min-width: 17.5rem;
 }
 
+/* The list alone (Dev PCs' Tool list page) places a toggle and a Remove: the
+   6rem and 4rem tracks below and the gap between them. */
+.tools-inventory__col-list-actions {
+    min-width: 10.5rem;
+}
+
 /* A row this machine has said it does not want. Quieter, not hidden: it is still
    part of the inventory, and switching it back on is a thing done from the row. */
 .tools-inventory__row--disabled {
@@ -990,6 +1004,14 @@
     font-size: var(--font-size-xs);
     letter-spacing: 0.02em;
     white-space: nowrap;
+}
+
+/* A host the row's list leaves off: still named, so the row says which hosts it
+   is for, but struck through so it never reads as one that is outstanding. */
+.tools-inventory__hosts--off {
+    border-style: dashed;
+    color: var(--color-text-secondary);
+    text-decoration: line-through;
 }
 
 /* The label a cell carries for itself, for the widths where the heading row is not
@@ -1090,6 +1112,19 @@
     justify-self: end;
 }
 
+/* The list alone has no action slot, so its switch and Remove take the first two tracks. */
+.tools-inventory__actions--list {
+    grid-template-columns: 6rem 4rem;
+}
+
+.tools-inventory__actions--list .tools-inventory__toggle {
+    grid-column: 1;
+}
+
+.tools-inventory__actions--list .tools-inventory__remove {
+    grid-column: 2;
+}
+
 .tools-inventory__action-note {
     color: var(--color-text-secondary);
     font-size: var(--font-size-sm);
@@ -1101,6 +1136,18 @@
    status. Several of these are the only reason a row reads the way it does — a
    version that legitimately reads backwards, a probe that is a heuristic — and
    run together with the status they read as part of the finding. */
+/* What the list says about a row's setup run, its Claude rules and earlier names:
+   one quiet line of label-value pairs under the status. */
+.tools-inventory__list-fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.75rem;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-xs);
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
 .tools-inventory__note {
     display: block;
     color: var(--color-text-secondary);

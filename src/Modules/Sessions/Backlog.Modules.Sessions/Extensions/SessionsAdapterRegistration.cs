@@ -250,6 +250,23 @@ public static class SessionsAdapterRegistration
         return services;
     }
 
+    /// <summary>
+    /// Wires <see cref="IMachineRegistry"/>, the machines this installation knows, over the
+    /// kernel's device identity and the session records (local ADR 0085 §3, local ADR 0103).
+    /// A host must register <see cref="IDeviceIdentitySource"/> first. The session source is
+    /// optional: a host that composes none still knows this machine.
+    /// </summary>
+    public static IServiceCollection AddMachineRegistry(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddSingleton<IMachineRegistry>(sp => new SessionMachineRegistry(
+            sp.GetRequiredService<IDeviceIdentitySource>(),
+            sp.GetService<IAgentSessionSource>()));
+
+        return services;
+    }
+
     /// <summary>Work's <see cref="ITaskFollowUps"/>, resolved in a scope of its own per
     /// filing.</summary>
     private sealed class ScopedTaskFollowUps(IServiceScopeFactory scopes) : ITaskFollowUps

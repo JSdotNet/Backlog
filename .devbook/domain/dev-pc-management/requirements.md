@@ -198,7 +198,7 @@ The system tools pane SHALL keep a revealed group's matching entries on show whe
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_tab_and_the_host_filter_are_remembered_on_this_machine
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_tab_and_the_host_filter_are_remembered_on_this_machine, integration:dotnet:Backlog.Modules.DevPc.UnitTests.FileSystem.ToolsViewPreferencesTests.The_tab_and_the_host_filter_survive_a_new_instance_on_the_same_file]
 ```
 
 The system tools pane SHALL reopen on the tab and the host filter it was last left on, on the same machine.
@@ -208,6 +208,27 @@ The system tools pane SHALL reopen on the tab and the host filter it was last le
 - **Given** the reader left the pane on the Checklist tab with the Copilot filter
 - **When** the pane is opened again on this machine
 - **Then** it opens on the Checklist tab with the Copilot filter
+
+### Requirement: A settings file the pane cannot read is left as it is
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.FileSystem.ToolsViewPreferencesTests.A_file_it_cannot_read_is_left_byte_for_byte_and_the_choice_is_kept_for_this_run, integration:dotnet:Backlog.Modules.DevPc.UnitTests.FileSystem.ToolsViewPreferencesTests.A_locked_file_is_left_as_it_is_and_the_choice_is_kept_for_this_run]
+```
+
+When this machine's settings file cannot be read, the system tools pane SHALL leave the file unchanged and keep the chosen tab and host filter only until the app closes.
+
+#### Scenario: Text that is not JSON
+
+- **Given** a settings file holding text that is not JSON
+- **When** the reader opens another tab
+- **Then** the file is unchanged
+
+#### Scenario: A locked file
+
+- **Given** a settings file another program holds locked
+- **When** the reader opens another tab
+- **Then** the file is unchanged with the choice kept until the app closes
 
 ### Requirement: The check line says when the catalog was last checked
 
@@ -735,7 +756,7 @@ The system tools pane SHALL leave every header and environment value out of a ca
 
 ```meta
 type: requirement
-tests: integration:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.What_was_left_out
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneRequirementCaseTests.What_was_left_out, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolCatalogSeedTests.Backlogs_own_server_is_left_out_and_said_to_be_registered_from_settings]
 ```
 
 After creating a catalog from this machine, the system tools pane SHALL say what it left out.
@@ -745,6 +766,322 @@ After creating a catalog from this machine, the system tools pane SHALL say what
 - **Given** a plugin installed for one project only
 - **When** the reader creates the catalog from this machine
 - **Then** the pane says the project plugin was left out
+
+#### Scenario: Backlog's own server
+
+- **Given** the `backlog` MCP server registered with Claude
+- **When** the reader creates the catalog from this machine
+- **Then** the pane says Backlog registers that server from its Settings
+
+## Tool list format
+
+```meta
+type: requirements
+related: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
+```
+
+> The requirements of reading and writing the maintained tool list's format.
+
+### Requirement: A row is on for the hosts its list names
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.Enabled_is_yes_no_or_the_hosts_it_names, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_list_whose_enabled_names_hosts_loads, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_row_on_only_for_a_host_it_is_not_for_offers_nothing_to_install, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_host_the_row_is_off_for_is_no_reason_to_install, integration:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneListFormatTests.A_host_the_list_leaves_off_reads_off_on_the_rows_chip]
+```
+
+The system tools pane SHALL treat a row as on for every host it is for when its `enabled` is yes, for the hosts it names when `enabled` is a list of hosts, and for none when it is no.
+
+#### Scenario: A plugin on for Claude only
+
+- **Given** a plugin for Copilot and Claude whose `enabled` names Claude
+- **When** the reader opens the Plugins tab
+- **Then** the row's Copilot chip reads off and nothing offers to install it for Copilot
+
+### Requirement: A list newer than the app is refused
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_newer_format_is_refused_naming_both_numbers, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_newer_format_written_as_text_or_a_decimal_is_refused_too, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_list_newer_than_this_app_is_refused_naming_both_numbers]
+```
+
+The system tools pane SHALL refuse a tool list whose format number is higher than the one the app reads, with a message naming both numbers; a list with no number is format 1.
+
+#### Scenario: A list from a newer app
+
+- **Given** a tool list stamped with a format this app does not know
+- **When** the reader checks the tools
+- **Then** the pane names the list's format and the app's
+
+### Requirement: No list the app reads or writes holds a secret
+
+```meta
+type: requirement
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_secret_anywhere_in_a_list_is_found_by_its_path, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_reference_to_a_secret_is_not_a_secret, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_name_that_only_contains_a_credential_word_is_not_a_credential, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_refusal_names_the_path_and_never_the_value, integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_list_holding_a_secret_is_not_read]
+```
+
+The system tools pane SHALL refuse to read, import or write a tool list that holds a literal secret, naming where it sits and never its value; a reference to an environment variable is not a secret.
+
+#### Scenario: A token in a server's environment
+
+- **Given** a tool list whose MCP server carries a literal API token in its environment
+- **When** the reader checks the tools
+- **Then** the pane names the server's environment entry and shows no part of the token
+
+### Requirement: A row's script stays in the list's scripts folder
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_list_whose_script_climbs_out_of_its_folder_is_not_read, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_script_resolves_only_inside_the_lists_scripts_folder, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.A_list_whose_script_leaves_its_folder_is_refused]
+```
+
+The system tools pane SHALL read a row's `script` as a path inside the `scripts` folder beside the list, and refuse a list whose script is rooted or leaves that folder.
+
+#### Scenario: A script that climbs out
+
+- **Given** a row whose script is `../escape.ps1`
+- **When** the reader checks the tools
+- **Then** the pane refuses the list, naming the row and the script
+
+### Requirement: A write stops when the list changed since it was read
+
+```meta
+type: requirement
+tests: integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_write_stops_when_the_list_changed_since_it_was_loaded
+```
+
+The system tools pane SHALL read the tool list again before writing it and stop, with a message, when it changed since the pane loaded it.
+
+#### Scenario: Edited by hand meanwhile
+
+- **Given** a tool list edited by hand after the pane loaded it
+- **When** the reader adds a tool
+- **Then** the add stops with a message to check again
+
+### Requirement: herdr reads the account folders this machine names
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFormatTests.A_herdr_row_reads_the_account_folders_of_this_pc_and_never_those_of_the_list, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolListFieldsTests.Herdrs_account_folders_round_trip_through_this_pcs_file]
+```
+
+The system tools pane SHALL read herdr's account folders from this machine's own settings and never from the tool list.
+
+#### Scenario: A list naming other folders
+
+- **Given** a tool list naming herdr account folders this machine does not name
+- **When** the reader checks the tools
+- **Then** a herdr row says this PC has no account folders set
+
+## Claude steps
+
+```meta
+type: requirements
+related: .devbook/domain/dev-pc-management/features.md#claude-steps
+```
+
+### Requirement: Claude's rules are added and none is taken out
+
+```meta
+type: requirement
+tests: integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.Rules_are_added_once_and_everything_else_in_the_settings_is_kept
+```
+
+The rules step SHALL add the allow and deny rules of each installed plugin that is on to Claude's settings, keeping every rule and setting already there.
+
+#### Scenario: Rules are added once and everything else in the settings is kept
+
+- **Given** settings with rules of the person's own and a plugin whose rules are partly there
+- **When** the step runs twice
+- **Then** the missing rules follow the person's own, once
+
+### Requirement: herdr's accounts hold the plugins that are on for herdr
+
+```meta
+type: requirement
+tests: integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.Each_herdr_account_gets_the_plugins_on_for_herdr_and_loses_those_that_are_off
+```
+
+The herdr step SHALL, in each account folder this machine names, install, update and switch on the plugins on for herdr, uninstall those that are off, and leave a plugin the list does not name.
+
+#### Scenario: Each herdr account gets the plugins on for herdr and loses those that are off
+
+- **Given** two herdr accounts, one with a plugin that is off for herdr and one of the person's own
+- **When** the step runs
+- **Then** both accounts hold the plugins on for herdr, the one that is off is gone and the person's own stays
+
+### Requirement: A renamed marketplace brings its plugins along
+
+```meta
+type: requirement
+tests: integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_run_that_failed_halfway_still_brings_the_plugins_over_the_next_time
+```
+
+The marketplace step SHALL replace a marketplace registered under one of its earlier names and install its plugins from the present name, on or off as they were, over as many runs as that takes.
+
+#### Scenario: A run that failed halfway still brings the plugins over the next time
+
+- **Given** a run that stopped after removing the earlier name
+- **When** the step runs again
+- **Then** the plugins are installed from the present name as they were, on or off
+
+### Requirement: Only a project's second install is removed
+
+```meta
+type: requirement
+tests: integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.A_second_install_in_a_project
+```
+
+The duplicates step SHALL uninstall a plugin from a project only when it is also installed and on for the person everywhere.
+
+#### Scenario: A second install in a project
+
+- **Given** a project with one plugin the person has everywhere and one they do not
+- **When** the step runs
+- **Then** the first is uninstalled from that project and the second stays
+
+### Requirement: Programs are closed only when the person ticks it
+
+```meta
+type: requirement
+tests: integration:dotnet:Backlog.Modules.DevPc.UnitTests.Setup.AiToolScriptTests.Only_the_named_programs_and_those_of_the_tools_folder_are_closed
+```
+
+A setup run SHALL leave the step that closes programs out until the person ticks it, and the step SHALL close only Claude, Copilot and the programs in the .NET tools folder.
+
+#### Scenario: Only the named programs and those of the tools folder are closed
+
+- **Given** a named program, one in the tools folder and another program
+- **When** the step runs
+- **Then** the first two are closed and the other still runs
+
+## Tool list page
+
+```meta
+type: requirements
+related: [.devbook/domain/dev-pc-management/features.md#tool-list-page]
+```
+
+> The requirements of Dev PCs' Tool list page, and of the Overview's stale cache, Undo and last run output.
+
+### Requirement: The tool list page offers nothing that checks or updates this PC
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.The_list_alone_offers_no_check_update_or_overview, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.The_list_alone_leaves_the_stale_cache_to_the_overview]
+```
+
+The tool list page SHALL offer no check, update, install, Overview tab, run transcript, Needs action filter, attention count or stale cache.
+
+#### Scenario: The list alone offers no check update or overview
+
+- **Given** a list with a plugin behind
+- **When** the tool list page opens
+- **Then** it shows no Check for updates, Update all, Overview tab, transcript link, Needs action filter or tab count
+
+#### Scenario: The list alone leaves the stale cache to the overview
+
+- **Given** a plugin with a cached version nothing loads
+- **When** the tool list page opens
+- **Then** it shows neither the cached versions nor Clear stale cache
+
+### Requirement: A row on the tool list page is the entry and its switch
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.A_row_on_the_list_alone_has_its_switch_and_remove, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.A_row_on_the_list_alone_shows_no_version_or_action, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.Switching_a_row_off_on_the_list_alone_reaches_the_port]
+```
+
+Each row of the tool list page SHALL show the entry with its on-or-off switch for this PC and, where the list can be edited, Remove, and no version, state or action.
+
+#### Scenario: A row on the list alone has its switch and remove
+
+- **Given** a plugin in a list this PC can edit
+- **When** the tool list page opens
+- **Then** its row has the on-or-off switch and Remove
+
+#### Scenario: A row on the list alone shows no version or action
+
+- **Given** a plugin behind
+- **When** the tool list page opens
+- **Then** its row shows no Installed, Status or Update
+
+#### Scenario: Switching a row off on the list alone reaches the port
+
+- **Given** a plugin that is on
+- **When** the person switches it off
+- **Then** it is switched off for this PC
+
+### Requirement: The tool list page counts the list
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.The_list_alone_opens_on_the_first_kind_with_every_group_open_and_counts_the_list, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.A_remembered_overview_opens_the_list_alone_on_the_first_kind]
+```
+
+The tool list page SHALL open on the remembered kind, else the first, with every group open, say how many of the tab's kind the list holds, and how many are on for this PC and switched off here.
+
+#### Scenario: The list alone opens on the first kind with every group open and counts the list
+
+- **Given** three plugins, one switched off here
+- **When** the tool list page opens
+- **Then** it shows Plugins, all three rows, "Three plugins in the list" and "2 on for this PC · 1 switched off here"
+
+#### Scenario: A remembered overview opens the list alone on the first kind
+
+- **Given** a PC whose tools pane was last left on its Overview
+- **When** the tool list page opens
+- **Then** it shows Plugins
+
+### Requirement: The Overview clears the stale cache after asking
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.Clear_asks_first, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.Confirming_clears_the_stale_cache_as_the_last_run]
+```
+
+The Overview SHALL list Claude's cached versions nothing loads under Needs you and delete them only once the person confirms, keeping the clear as the last run.
+
+#### Scenario: Clear asks first
+
+- **Given** a plugin with one cached version nothing loads
+- **When** the person presses Clear under Needs you
+- **Then** nothing is deleted until the person confirms
+
+#### Scenario: Confirming clears the stale cache as the last run
+
+- **Given** the Clear the stale cache question
+- **When** the person confirms
+- **Then** the last run is a Clear stale cache
+
+### Requirement: Undo takes back a Done here
+
+```meta
+type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.Undo_takes_back_a_done_here
+```
+
+After Done here, the Overview SHALL offer Undo, which takes the confirmation back, until anything else is pressed.
+
+#### Scenario: Undo takes back a done here
+
+- **Given** a step to do by hand that Done here just confirmed
+- **When** the person presses Undo
+- **Then** the step is no longer confirmed
+
+### Requirement: The Overview shows the last run's output
+
+```meta
+type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.Show_output_opens_the_last_run_on_the_overview
+```
+
+The Overview SHALL show the last run's whole output in a dialog of its own, without leaving the Overview.
+
+#### Scenario: Show output opens the last run on the overview
+
+- **Given** a last run with output
+- **When** the person presses Show output
+- **Then** a dialog shows the output and the Overview stays open
 
 ## Local tool enablement and updates
 
@@ -872,3 +1209,75 @@ On a host that only reads the catalog, the system tools pane SHALL refuse an Upd
 - **Given** a host that only reads the catalog
 - **When** the reader starts Update all
 - **Then** Last run reads Failed with no tool steps
+
+## Docker data
+
+```meta
+type: requirements
+related: [.devbook/domain/dev-pc-management/features.md#docker-data]
+```
+
+> The requirements of Docker's card on the Disk space screen.
+
+### Requirement: Docker shows beside the worktrees
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.Docker_beside_the_worktrees, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerCliTests.A_read_gives_each_kind_its_count_size_and_reclaimable_space_and_the_dangling_images]
+```
+
+The Disk space screen SHALL show Docker below the worktrees: each kind of data with its count, size and reclaimable space, and what each clean-up may free.
+
+#### Scenario: Docker beside the worktrees
+
+- **Given** a Docker holding 41.7 GB
+- **When** the person opens the Disk space screen
+- **Then** Docker reads 41.7 GB below the worktrees, with a row per kind
+
+### Requirement: Nothing in Docker is cleaned up but what the confirmation listed
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.Nothing_is_cleaned_up_before_the_confirmation, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.Only_what_was_confirmed_is_cleaned_up, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.A_stopped_container_added_after_the_confirmation_is_not_cleaned_up, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerCliTests.A_clean_up_runs_the_one_prune_of_its_target_and_never_all_or_a_volume]
+```
+
+The app SHALL clean up in Docker only the targets the person ticked and then confirmed on a list of them, SHALL never remove a volume, and SHALL show what Docker freed.
+
+#### Scenario: Nothing is cleaned up before the confirmation
+
+- **Given** the three clean-ups ticked
+- **When** the person opens the confirmation and keeps them
+- **Then** Docker was not asked to clean up anything
+
+#### Scenario: Only what was confirmed is cleaned up
+
+- **Given** the build cache unticked
+- **When** the person confirms the clean-up
+- **Then** the card reads Docker freed 9.4 GB from stopped containers and untagged images alone
+
+#### Scenario: A stopped container added after the confirmation is not cleaned up
+
+- **Given** a container that stopped after the person confirmed
+- **When** the clean-up runs
+- **Then** stopped containers are left with a request to look at the list again
+
+### Requirement: A Docker that is missing or silent is said so and offers nothing
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.A_docker_that_is_missing_or_silent_offers_nothing, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerSpaceScreensTests.A_docker_that_stopped_after_the_read_cleans_up_nothing, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerCliTests.A_docker_that_does_not_answer_is_stopped_at_the_deadline_and_reported, seam:dotnet:Backlog.Modules.DevPc.UnitTests.Disk.DockerCliTests.Without_the_docker_command_docker_is_not_installed]
+```
+
+Every call to Docker SHALL end within its deadline, and a Docker that is missing, silent or stopped SHALL be named on the card with nothing offered, the worktrees working as before.
+
+#### Scenario: A docker that is missing or silent offers nothing
+
+- **Given** Docker Desktop that does not answer
+- **When** the person opens the Disk space screen
+- **Then** the card says why with no clean-up offered
+
+#### Scenario: A docker that stopped after the read cleans up nothing
+
+- **Given** a Docker that stopped after the screen read it
+- **When** the person confirms a clean-up
+- **Then** every step is reported not done

@@ -1,0 +1,176 @@
+using System.Text.Json.Nodes;
+using Backlog.Tests;
+
+namespace Backlog.Modules.DevPc.UnitTests.Setup;
+
+/// <summary>
+/// The setup guide in the app (.devbook/domain/dev-pc-management/features.md#setup-guide-in-the-app): a row's
+/// guide heading finds its part of the guide, a heading that is gone finds nothing, a step's troubleshooting is
+/// the problems its part links to, and the Guide page splits the parts by who does them.
+/// </summary>
+public sealed class SetupGuideTests
+{
+    private const string Guide = """
+        # Developer PC setup
+
+        Intro before the first part.
+
+        ## Windows
+
+        ### Create a Dev Drive
+
+        - Open Disks & volumes.
+        - Create a Dev Drive.
+
+        ### Install Docker Desktop
+
+        ```powershell
+        # not a heading: a comment in a fenced block
+        .\scripts\install-dockerdesktop.ps1
+        ```
+
+        When it fails, see [docker run hello-world fails](#docker-run-hello-world-fails) or [Missing](#not-in-this-guide).
+
+        ### Move Docker's disk image to the Dev Drive
+
+        Set the disk image location.
+
+        ## Problems
+
+        ### docker run hello-world fails
+
+        - Start Docker Desktop.
+
+        ## References
+
+        - A link.
+        """;
+
+    [Theory]
+    [InlineData("Create a Dev Drive")]
+    [InlineData("create a dev drive")]
+    [InlineData("  Create  a Dev   Drive ")]
+    [InlineData("Move Docker\u2019s disk image to the Dev Drive")]
+    public void A_rows_heading_finds_its_part_of_the_guide(string heading)
+    {
+        var section = SetupGuide.Parse(Guide).Find(heading);
+
+        Assert.NotNull(section);
+        Assert.Equal(3, section.Level);
+    }
+
+    [Fact]
+    public void The_part_is_the_text_under_the_heading_up_to_the_next_heading()
+    {
+        var section = SetupGuide.Parse(Guide).Find("Create a Dev Drive");
+
+        Assert.Equal("- Open Disks & volumes.\n- Create a Dev Drive.", section!.Body);
+    }
+
+    [Fact]
+    public void A_hash_line_inside_a_fenced_block_is_not_a_heading()
+    {
+        var guide = SetupGuide.Parse(Guide);
+
+        Assert.Null(guide.Find("not a heading: a comment in a fenced block"));
+        Assert.Contains("install-dockerdesktop.ps1", guide.Find("Install Docker Desktop")!.Body, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Install Docker Compose")]
+    [InlineData("")]
+    [InlineData(null)]
+    public void A_heading_that_is_gone_finds_no_part_and_no_troubleshooting(string? heading)
+    {
+        var guide = SetupGuide.Parse(Guide);
+
+        Assert.Null(guide.Find(heading));
+        Assert.Empty(guide.ProblemsFor(heading));
+    }
+
+    [Fact]
+    public void A_failed_steps_troubleshooting_is_the_problems_its_part_links_to()
+    {
+        var problems = SetupGuide.Parse(Guide).ProblemsFor("Install Docker Desktop");
+
+        Assert.Equal(["docker run hello-world fails"], problems.Select(problem => problem.Heading));
+    }
+
+    [Fact]
+    public void A_step_that_links_to_no_problem_has_no_troubleshooting()
+    {
+        Assert.Empty(SetupGuide.Parse(Guide).ProblemsFor("Create a Dev Drive"));
+    }
+
+    [Theory]
+    [InlineData("## Use C#", "Use C#")]
+    [InlineData("## Install Git ##", "Install Git")]
+    public void A_closing_run_of_hashes_is_not_part_of_the_heading(string line, string heading)
+    {
+        Assert.Equal(heading, Assert.Single(SetupGuide.Parse(line).Sections).Heading);
+    }
+
+    [Theory]
+    [InlineData("Move Docker's disk image to the Dev Drive", "move-dockers-disk-image-to-the-dev-drive")]
+    [InlineData("install-herdr says sh is not on PATH", "install-herdr-says-sh-is-not-on-path")]
+    [InlineData("Turn on the Windows features for WSL 2", "turn-on-the-windows-features-for-wsl-2")]
+    public void A_headings_anchor_is_the_one_GitHub_gives_it(string heading, string anchor)
+    {
+        Assert.Equal(anchor, SetupGuide.AnchorOf(heading));
+    }
+
+    [Fact]
+    public void The_guide_page_splits_the_parts_by_who_does_them()
+    {
+        var outline = SetupGuide.Parse(Guide).Outline(
+        [
+            Row("dev-drive", "Create a Dev Drive", byHand: true),
+            Row("docker", "Install Docker Desktop", byHand: false),
+            Row("docker-disk", "Move Docker's disk image to the Dev Drive", byHand: true),
+            Row("gone", "A heading the guide no longer has", byHand: true)
+        ]);
+
+        Assert.Equal(["Create a Dev Drive", "Move Docker's disk image to the Dev Drive"], outline.ByPerson.Select(section => section.Heading));
+        Assert.Equal(["Install Docker Desktop"], outline.ByApp.Select(section => section.Heading));
+        Assert.Equal(["docker run hello-world fails"], outline.Problems.Select(section => section.Heading));
+        Assert.Equal(["Developer PC setup", "References"], outline.Other.Select(section => section.Heading));
+    }
+
+    [Fact]
+    public void Every_guide_heading_the_tool_list_names_is_in_the_guide()
+    {
+        var guide = SetupGuide.Parse(File.ReadAllText(RepositoryRoot.File(".tools", SetupGuide.FileName)));
+        var list = JsonNode.Parse(File.ReadAllText(RepositoryRoot.File(".tools", "ai-tools.json")))!;
+
+        var named = list.AsObject()
+            .Select(pair => pair.Value)
+            .OfType<JsonArray>()
+            .SelectMany(rows => rows.OfType<JsonObject>())
+            .Select(row => row["guideHeading"]?.GetValue<string>())
+            .OfType<string>()
+            .Distinct()
+            .ToList();
+
+        Assert.NotEmpty(named);
+        Assert.All(named, heading => Assert.True(guide.Find(heading) is not null, $"The guide has no heading \"{heading}\"."));
+    }
+
+    [Fact]
+    public void Every_link_inside_the_guide_reaches_one_of_its_headings()
+    {
+        var guide = SetupGuide.Parse(File.ReadAllText(RepositoryRoot.File(".tools", SetupGuide.FileName)));
+
+        var links = guide.Sections.SelectMany(section => section.Links).Distinct().ToList();
+
+        Assert.NotEmpty(links);
+        Assert.All(links, anchor => Assert.True(guide.FindAnchor(anchor) is not null, $"No heading has the anchor #{anchor}."));
+    }
+
+    private static DevToolInfo Row(string id, string heading, bool byHand) =>
+        new($"app:{id}", DevToolKind.Application, id, byHand ? "manual" : "winget", ConfiguredEnabled: true, Installed: false, "not installed", "1.0", "Not installed")
+        {
+            Hosts = DevToolHosts.None,
+            Installable = !byHand,
+            Setup = new DevToolSetupStep([], NeedsAdmin: false, NeedsRestart: false, null, null, heading)
+        };
+}

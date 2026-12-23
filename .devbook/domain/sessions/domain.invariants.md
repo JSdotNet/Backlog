@@ -800,3 +800,26 @@ A delivery whose session has no open record in the Claude desktop app is never h
 A CLI session gets its answer only in the session, and an ended one has nobody to send it to.
 
 Enforced at: `WaitingQuestions.DeliveriesGoOnlyToASessionTheDesktopAppHoldsOpen` (`sessions.question-relay.deliveries-go-only-to-a-session-the-desktop-app-holds-open`), in `WaitingQuestions.FirstDeliverable()`; also held at `SessionRequestWaitEndpoint.WaitAsync()`, `WaitingQuestions.DueDeliveries()`, `DesktopSessionIds` (ADR 0094 §9)
+
+## Machine Registry
+
+```meta
+type: invariants
+related: [.devbook/domain/sessions/domain.md#machine-registry]
+```
+
+> The rule the machine list holds every session record to.
+
+### Invariant: A machine is known by its device identity
+
+```meta
+type: invariant
+rule: sessions.machine-registry.machine-is-known-by-its-device-identity
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.A_machine_that_sent_two_records_and_this_device_echoed_back_are_one_row_each, unit:dotnet:Backlog.Modules.Sessions.UnitTests.FileSystem.SessionMachineRegistryTests]
+```
+
+A machine's `MachineId` is the device identity Sync pairs on, never its name. The
+registry lists a machine once per id, this device first, and passes over a
+record whose environment id is not a device identity.
+
+Enforced at: `SessionMachineRegistry.MachineIsKnownByItsDeviceIdentity` (`sessions.machine-registry.machine-is-known-by-its-device-identity`), in `SessionMachineRegistry.GetMachinesAsync()`

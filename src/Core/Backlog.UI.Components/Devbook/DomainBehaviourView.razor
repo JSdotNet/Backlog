@@ -392,7 +392,8 @@
             @Level("f")
             <span class="domain-behaviour__text">
                 <span class="domain-behaviour__name">@feature.Title</span>
-                @if (feature.Summary.Length > 0)
+                @* The summary is the lead's first sentence, and the open body draws the lead. *@
+                @if (feature.Summary.Length > 0 && !IsOpen(FeatureKey(feature.Key)))
                 {
                     <span class="domain-behaviour__first">@feature.Summary</span>
                 }

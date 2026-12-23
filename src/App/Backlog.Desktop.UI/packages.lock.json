@@ -496,8 +496,8 @@
       "backlog.modules.insights.ui": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Modules.DevPc.Contracts": "[1.0.0, )",
           "Backlog.Modules.Insights.Contracts": "[1.0.0, )",
+          "Backlog.Modules.Sessions.Contracts": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",

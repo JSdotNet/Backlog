@@ -230,7 +230,6 @@ error. A delta may name a chapter its own change adds, by the path it lands at.
   a radar draws. What each word means in its folder is `devbook-tech.md`'s and
   `devbook-ai.md`'s. The field was spelled `status` until contract 38; the old
   spelling is reported as renamed.
-  content changes.
 - **type** (required where the folder defines a value set) — what kind of thing
   this chapter or file *is*: the classification that used to be written as a
   heading prefix. Like `rating`, the allowed values are folder-specific and are
@@ -849,8 +848,7 @@ Per directory, `_meta/index.json` is generated like this:
 reference — it is just not something a viewer lists.
 
 Nothing here lists a directory's contents from inside one of its documents, so
-adding or removing a file needs no edit to any *other* file. Regenerate `_meta/`
-and it lands in the right place.
+adding or removing a file needs no edit to any *other* file.
 
 Reading order used to be declared in an `order` field on the file-level block,
 listing the names of a directory's other entries. That field is **removed** from

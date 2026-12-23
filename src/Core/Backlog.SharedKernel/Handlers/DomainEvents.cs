@@ -105,7 +105,7 @@ public static class WriteOutsideCommand
     /// <summary>
     /// Runs <paramref name="write"/> and hands the events of the aggregates it tracked to their
     /// handlers, resolved from a scope of its own, also when it throws: its writes are stored as it
-    /// made them. A command the write sends leaves its events to this. A handler's refusal or exception changes nothing for the caller. Inside a unit of
+    /// made them. A command it sends that begins no unit of work leaves its events to this. A handler's refusal or exception changes nothing for the caller. Inside a unit of
     /// work the write joins it, and the command's own events step hands the events on.
     /// </summary>
     public static async Task<T> RunAsync<T>(IServiceScopeFactory scopes, Func<Task<T>> write)

@@ -1,7 +1,8 @@
 @*
     One page of the Settings screen: this machine's own MCP server (local ADR
     0093 §1) - whether it holds its port, the address a client registers, the port
-    itself, why nothing is listening when nothing is, the agents that can reach it
+    itself, why nothing is listening when nothing is, Backlog's own registration in
+    Claude's folders (local ADR 0103), the agents that can reach it
     each by a grant of its own (local ADR 0093 §10), and the latest tool calls the
     audit log holds (local ADR 0093 §14).
 
@@ -29,7 +30,6 @@
 @namespace Backlog.Desktop.UI.Shell
 @inherits SettingsPageBase
 @using Backlog.SharedKernel.Storage
-@using Backlog.Modules.DevPc.Contracts
 @using Backlog.SharedKernel
 @using Backlog.SharedKernel.Mcp
 @using Backlog.UI.Components.Data
@@ -114,6 +114,85 @@
             <p class="setting__note" data-testid="mcp-server-host-note">
                 This host serves the endpoint on its own address, and its port is the host's.
             </p>
+        }
+    </SettingsCard>
+
+    @* Backlog's own registration in Claude (local ADR 0103): the backlog server and its
+       question hooks, in this user's Claude folder and each herdr account folder listed here.
+       The states are read when the page opens and again when the port moves; nothing is
+       rewritten until Register is pressed. A host that composes no writer - the browser
+       harness - registers nothing. *@
+    <SettingsCard Title="@RegistrationCardTitle"
+                  Id="mcp-server-registration-title"
+                  Description="Registers Backlog as Claude's backlog MCP server, with its question hooks, in your Claude folder and in each herdr account folder listed here."
+                  TestId="mcp-server-registration-card">
+        @if (_registrar is null)
+        {
+            <p class="setting__note" data-testid="mcp-server-registration-note">
+                Backlog registers itself with Claude from the desktop app.
+            </p>
+        }
+        else
+        {
+            @if (_registrationError is not null)
+            {
+                <Alert BaseClass="setting__status"
+                       CssClass="setting__status--error"
+                       Role="status"
+                       TestId="mcp-server-registration-error"
+                       Message="@_registrationError" />
+            }
+
+            <DataTable TItem="BacklogClaudeOutcome"
+                       Items="@_registrations"
+                       Columns="@RegistrationColumns"
+                       AriaLabel="@RegistrationCardTitle"
+                       RowNoun="folder"
+                       EmptyMessage="Reading the Claude folders."
+                       TestId="mcp-server-registrations">
+                <Row Context="row">
+                    <td class="data-table__mono" data-testid="mcp-server-registration-folder">@row.Folder</td>
+                    <td data-testid="mcp-server-registration-state">
+                        <Badge Kind="tone" Slug="@RegistrationTone(row.State)">@RegistrationLabel(row.State)</Badge>
+                        @if (row.Problem is { } problem)
+                        {
+                            <span data-testid="mcp-server-registration-problem">@problem</span>
+                        }
+                    </td>
+                </Row>
+            </DataTable>
+
+            <div class="setting__actions">
+                <AppButton Variant="ButtonVariant.Primary"
+                           TestId="mcp-server-register"
+                           Busy="@_registering"
+                           OnClick="() => ApplyRegistrationAsync(register: true)">
+                    Register
+                </AppButton>
+                <AppButton TestId="mcp-server-unregister"
+                           Busy="@_registering"
+                           OnClick="() => ApplyRegistrationAsync(register: false)">
+                    Unregister
+                </AppButton>
+            </div>
+
+            @* Saved when the field is left, as every typed setting is: Enter is a new line here,
+               one folder per line, and a half-typed folder is not one to read states from. *@
+            <TextArea Label="herdr account folders"
+                      Id="mcp-server-herdr-folders"
+                      HelpText="One folder per line: each herdr account's CLAUDE_CONFIG_DIR. A %NAME% variable is read on this machine."
+                      Rows="3"
+                      TestId="mcp-server-herdr-folders"
+                      Value="@_draftFolders"
+                      ValueChanged="value => _draftFolders = value"
+                      @onblur="CommitHerdrFoldersAsync" />
+            @if (_foldersNote is not null)
+            {
+                <Alert BaseClass="setting__status"
+                       Role="status"
+                       TestId="mcp-server-herdr-status"
+                       Message="@_foldersNote" />
+            }
         }
     </SettingsCard>
 
@@ -567,6 +646,102 @@
     /// one of the page's <c>SettingsSection.CardTitles</c>.</summary>
     public const string EndpointCardTitle = "MCP endpoint";
 
+    /// <summary>The card that registers Backlog in Claude's folders.</summary>
+    public const string RegistrationCardTitle = "Claude registration";
+
+    private static readonly IReadOnlyList<DataTableColumn> RegistrationColumns =
+    [
+        new("Claude folder"),
+        new("State"),
+    ];
+
+    private IBacklogClaudeRegistrar? _registrar;
+    private IDesktopHostSettings? _registrationSettings;
+    private IReadOnlyList<BacklogClaudeOutcome> _registrations = [];
+    private bool _registering;
+    private string _draftFolders = string.Empty;
+    private string? _foldersNote;
+    private string? _registrationError;
+
+    private static string RegistrationLabel(BacklogClaudeState state) => state switch
+    {
+        BacklogClaudeState.Registered => "Registered",
+        BacklogClaudeState.NotRegistered => "Not registered",
+        BacklogClaudeState.PointsElsewhere => "Points elsewhere",
+        BacklogClaudeState.ProjectScope => "A project registers it",
+        _ => "Failed",
+    };
+
+    private static string RegistrationTone(BacklogClaudeState state) => state switch
+    {
+        BacklogClaudeState.Registered => "settled",
+        BacklogClaudeState.NotRegistered or BacklogClaudeState.ProjectScope => "quiet",
+        BacklogClaudeState.PointsElsewhere => "alert",
+        _ => "fault",
+    };
+
+    /// <summary>Reads each folder's state, writing nothing. Whatever stops the read is said on
+    /// the card and the rows it had stay.</summary>
+    private async Task DescribeRegistrationsAsync()
+    {
+        if (_registrar is null) return;
+
+        try
+        {
+            _registrations = await _registrar.DescribeAllAsync();
+            _registrationError = null;
+        }
+#pragma warning disable CA1031 // A page handler: whatever the files do, the page stays up and says so.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            _registrationError = $"The Claude folders could not be read: {ex.Message}";
+        }
+    }
+
+    /// <summary>Registers Backlog in every folder, or takes it out of every one; each row then
+    /// shows what that folder was left in, a failure with its reason.</summary>
+    private async Task ApplyRegistrationAsync(bool register)
+    {
+        if (_registrar is null || _registering) return;
+
+        _registering = true;
+        try
+        {
+            _registrations = await _registrar.ApplyAllAsync(register);
+            _registrationError = null;
+        }
+#pragma warning disable CA1031 // A page handler: whatever the files do, the page stays up and says so.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            // The rows are read again first, so they show what the folders were left in; the
+            // sentence about the failure is what the card then says.
+            await DescribeRegistrationsAsync();
+            _registrationError = register
+                ? $"Backlog could not be registered: {ex.Message}"
+                : $"Backlog could not be unregistered: {ex.Message}";
+        }
+        finally
+        {
+            _registering = false;
+        }
+    }
+
+    /// <summary>Stores the herdr folders, one per line, when the field is left with a list other
+    /// than the stored one, and reads the states again.</summary>
+    private async Task CommitHerdrFoldersAsync()
+    {
+        if (_registrationSettings is null) return;
+
+        var folders = _draftFolders.Split('\n', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        if (folders.SequenceEqual(_registrationSettings.McpServerHerdrAccounts, StringComparer.Ordinal)) return;
+
+        _foldersNote = _registrationSettings.SetMcpServerHerdrAccounts(folders) ?? "Saved.";
+        _draftFolders = string.Join('\n', _registrationSettings.McpServerHerdrAccounts);
+        await DescribeRegistrationsAsync();
+    }
+
     /// <summary>The card with the agents and their grants - the second of the page's
     /// <c>SettingsSection.CardTitles</c>.</summary>
     public const string AgentsCardTitle = "Agents";
@@ -696,6 +871,7 @@
 
         StartSource();
         StartGrants();
+        await StartRegistrationAsync();
 
         // The connector's status is a network call; the activity is a local read and
         // never waits on it.
@@ -703,6 +879,16 @@
         await LoadActivityAsync();
 
         if (_startup is not null && _settings is not null) _startupState = await _startup.GetStateAsync();
+    }
+
+    private async Task StartRegistrationAsync()
+    {
+        _registrar = Services.GetService<IBacklogClaudeRegistrar>();
+        _registrationSettings = _registrar is null ? null : Services.GetService<IDesktopHostSettings>();
+        if (_registrar is null) return;
+
+        if (_registrationSettings is not null) _draftFolders = string.Join('\n', _registrationSettings.McpServerHerdrAccounts);
+        await DescribeRegistrationsAsync();
     }
 
     private void StartSource()
@@ -1195,11 +1381,16 @@
     /// it marshals. A port moved elsewhere replaces the field's draft only while
     /// the draft is the port the field last showed: what somebody is halfway
     /// through typing, or a refusal they have still to act on, is theirs.</summary>
-    private void OnSourceChanged() => _ = InvokeAsync(() =>
+    private void OnSourceChanged() => _ = InvokeAsync(async () =>
     {
         if (_source is not null && _portError is null && _draftPort == _shownPort) _draftPort = PortText(_source.Port);
         _shownPort = _source is null ? string.Empty : PortText(_source.Port);
         StateHasChanged();
+
+        // A moved port is drift: the states say so, and nothing is rewritten until Register.
+        if (_disposed) return;
+        await DescribeRegistrationsAsync();
+        if (!_disposed) StateHasChanged();
     });
 
     /// <summary>Reads the latest records. A read that fails says so on the card and

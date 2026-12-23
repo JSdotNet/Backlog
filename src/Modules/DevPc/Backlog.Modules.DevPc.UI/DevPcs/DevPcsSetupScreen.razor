@@ -1,0 +1,696 @@
+@namespace Backlog.Modules.DevPc.UI.DevPcs
+@inject ISetupRun Run
+@inject ISetupGuideSource GuideSource
+@implements IDisposable
+
+@*
+    The setup run (the design's Review, Run, Restart and Done artboards): the check of this PC grouped
+    by who does each step, the run in the order the needs give, the restart it may ask for, and what is
+    left by hand. The run itself is ISetupRun's; this screen only shows where it stands. A step by
+    hand and a failed step show the part of the setup guide their row names.
+    Feature: .devbook/domain/dev-pc-management/features.md#setup-run
+    Feature: .devbook/domain/dev-pc-management/features.md#setup-guide-in-the-app
+*@
+<div class="devpcs-start" data-testid="devpcs-setup">
+    <nav class="devpcs-start__steps" aria-label="Setup">
+        <ol>
+            <li class="devpcs-start__step devpcs-start__step--done">Tool list</li>
+            @foreach (var (stage, label) in Stages)
+            {
+                <li aria-current="@(stage == Shown ? "step" : null)"
+                    class="@StageClass(stage)">@label</li>
+            }
+        </ol>
+    </nav>
+    <main class="devpcs-start__main">
+        @switch (Stage)
+        {
+            case SetupStage.Review:
+                @ReviewView
+                break;
+            case SetupStage.Install:
+                @InstallView
+                break;
+            case SetupStage.Restart:
+                @RestartView
+                break;
+            case SetupStage.Done:
+                @DoneView
+                break;
+        }
+    </main>
+</div>
+
+@code {
+    /// <summary>Opens the overview, from the last screen.</summary>
+    [Parameter]
+    public EventCallback OpenOverview { get; set; }
+
+    /// <summary>Opens the Guide page at a heading; null opens it at its start.</summary>
+    [Parameter]
+    public EventCallback<string?> OpenGuide { get; set; }
+
+    private enum SetupStage
+    {
+        Review,
+        Install,
+        Restart,
+        Done
+    }
+
+    private static readonly (SetupStage Stage, string Label)[] Stages =
+    [
+        (SetupStage.Review, "Review"),
+        (SetupStage.Install, "Install"),
+        (SetupStage.Done, "Finish by hand")
+    ];
+
+    private SetupReview? _review;
+    private readonly HashSet<string> _leftOut = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _outputOpen = new(StringComparer.OrdinalIgnoreCase);
+    private readonly HashSet<string> _scriptOpen = new(StringComparer.OrdinalIgnoreCase);
+    private bool _scriptsRead;
+    private readonly HashSet<string> _howOpen = new(StringComparer.OrdinalIgnoreCase);
+    private SetupGuide? _guide;
+    private bool _checking;
+    private bool _acting;
+    private string? _restartProblem;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Run.Changed += OnChanged;
+        if (Run.Current is null)
+        {
+            await Run.ResumeAsync();
+        }
+
+        if (Run.Current is null)
+        {
+            await CheckAsync();
+        }
+
+        // Read after the run is shown: without a guide a failed step shows its output alone, and
+        // "How to do this" links to the guide on GitHub.
+        _guide = await GuideSource.ReadAsync();
+    }
+
+    private SetupRunState? State => Run.Current;
+
+    private SetupStage Stage => State switch
+    {
+        null => SetupStage.Review,
+        _ when Run.IsRunning => SetupStage.Install,
+        { RestartRequestedAt: not null, RestartDeferred: false } => SetupStage.Restart,
+        { StopRequested: true } => SetupStage.Install,
+        _ => SetupStage.Done
+    };
+
+    /// <summary>The stage the side steps mark: the restart is part of installing.</summary>
+    private SetupStage Shown => Stage is SetupStage.Restart ? SetupStage.Install : Stage;
+
+    private string StageClass(SetupStage stage) =>
+        stage == Shown
+            ? "devpcs-start__step devpcs-start__step--current"
+            : stage < Shown ? "devpcs-start__step devpcs-start__step--done" : "devpcs-start__step";
+
+    private async Task CheckAsync()
+    {
+        _checking = true;
+        try
+        {
+            _review = await Run.ReviewAsync();
+            _leftOut.Clear();
+            _scriptOpen.Clear();
+            _scriptsRead = false;
+
+            // A script step without a check may be done already; it runs only when the person ticks it.
+            foreach (var step in _review.Steps.Where(Unchecked))
+            {
+                _leftOut.Add(step.Key);
+            }
+        }
+        finally
+        {
+            _checking = false;
+        }
+    }
+
+    private async Task StartAsync()
+    {
+        if (_review is { } review)
+        {
+            await Run.StartAsync(review, [.. _leftOut]);
+        }
+    }
+
+    /// <summary>How many steps the run would take; none leaves only the checklist by hand.</summary>
+    private int Included(SetupReview review) => review.Steps.Count - _leftOut.Count;
+
+    /// <summary>Whether Start waits: for winget, or for the person to say they read the scripts shown.</summary>
+    private bool StartBlocked(SetupReview review) =>
+        Included(review) > 0 && (!review.WingetAvailable || (review.ScriptsToReadFor(_leftOut).Count > 0 && !_scriptsRead));
+
+    /// <summary>A script step whose row has no check: the app cannot tell whether it is done.</summary>
+    private static bool Unchecked(SetupStepRecord step) => step.Script is not null && !step.HasCheck;
+
+    private void ToggleScript(string name)
+    {
+        if (!_scriptOpen.Remove(name))
+        {
+            _scriptOpen.Add(name);
+        }
+    }
+
+    private void Choose(string key, bool included)
+    {
+        if (included)
+        {
+            _leftOut.Remove(key);
+        }
+        else
+        {
+            _leftOut.Add(key);
+        }
+    }
+
+    private async Task RestartNowAsync()
+    {
+        _acting = true;
+        try
+        {
+            var (restarting, message) = await Run.RestartNowAsync();
+            _restartProblem = restarting ? null : message;
+        }
+        finally
+        {
+            _acting = false;
+        }
+    }
+
+    private async Task CheckAgainAsync()
+    {
+        await Run.DiscardAsync();
+        await CheckAsync();
+    }
+
+    private void ToggleOutput(string key)
+    {
+        if (!_outputOpen.Remove(key))
+        {
+            _outputOpen.Add(key);
+        }
+    }
+
+    // ---- Review ------------------------------------------------------------------------------
+
+    private RenderFragment ReviewView => @<text>
+        @if (_review is not { } review)
+        {
+            <div class="devpcs-start__intro">
+                <h1 class="devpcs-heading">Checking this PC</h1>
+                <p class="devpcs-lead">Dev PCs compares this PC with your tool list. Nothing is installed yet.</p>
+            </div>
+        }
+        else
+        {
+            <div class="devpcs-page__head">
+                <div class="devpcs-page__title">
+                    <h1 class="devpcs-heading" data-testid="devpcs-setup-review-heading">Dev PCs can do @review.Steps.Count of the @(review.Steps.Count + review.ByHand.Count) steps</h1>
+                    <p class="devpcs-lead devpcs-lead--small">Clear a step to leave it out of this run. Your tool list does not change.</p>
+                </div>
+                <div class="devpcs-actions">
+                    <AppButton Variant="ButtonVariant.Secondary" Busy="_checking" BusyLabel="Checking" OnClick="CheckAsync" TestId="devpcs-setup-check">Check again</AppButton>
+                    <AppButton Variant="ButtonVariant.Primary"
+                               Disabled="@StartBlocked(review)"
+                               OnClick="StartAsync"
+                               TestId="devpcs-setup-start">@(Included(review) > 0 ? "Start setup" : "Go to the checklist")</AppButton>
+                </div>
+            </div>
+
+            @if (!review.WingetAvailable)
+            {
+                <Callout Tone="warning" Heading="winget is missing on this PC" TestId="devpcs-setup-winget">
+                    Dev PCs installs through winget, which comes with App Installer.
+                    <a class="devpcs-link" href="@SetupReview.WingetDownload" target="_blank" rel="noopener">Get App Installer</a>,
+                    then check again. Clear every step to go straight to what you do by hand.
+                </Callout>
+            }
+
+            @foreach (var hand in HandFirst(review))
+            {
+                <Callout Tone="warning" Heading="@($"{hand.Name} before you start")" TestId="@($"devpcs-setup-first-{hand.Key}")">
+                    You do this yourself. @string.Join(", ", WaitingOn(review, hand.Key)) @(WaitingOn(review, hand.Key).Count == 1 ? "waits" : "wait") until it is done. The other steps do not.
+                </Callout>
+            }
+
+            @if (review.ScriptsToReadFor(_leftOut) is { Count: > 0 } toRead)
+            {
+                @ScriptsView(toRead)
+            }
+
+            <div class="devpcs-setup__groups">
+                <section class="devpcs-card devpcs-setup__group" aria-labelledby="devpcs-setup-installs">
+                    <h2 id="devpcs-setup-installs" class="devpcs-card__title">Installs by itself: @Group(review, SetupStepGroup.Installs).Count</h2>
+                    @foreach (var step in Group(review, SetupStepGroup.Installs))
+                    {
+                        @StepChoice((review, step))
+                    }
+                </section>
+                <div class="devpcs-setup__side">
+                    <section class="devpcs-card devpcs-setup__group" aria-labelledby="devpcs-setup-admin">
+                        <h2 id="devpcs-setup-admin" class="devpcs-card__title">Needs an administrator: @Group(review, SetupStepGroup.Administrator).Count</h2>
+                        <p class="devpcs-quiet">Windows asks for permission once per step.</p>
+                        @foreach (var step in Group(review, SetupStepGroup.Administrator))
+                        {
+                            @StepChoice((review, step))
+                        }
+                    </section>
+                    <section class="devpcs-setup__group" aria-labelledby="devpcs-setup-hand">
+                        <h2 id="devpcs-setup-hand" class="devpcs-card__title">You do this yourself: @review.ByHand.Count</h2>
+                        <ul class="devpcs-setup__hand" data-testid="devpcs-setup-hand">
+                            @foreach (var hand in review.ByHand)
+                            {
+                                <li>@hand.Name @HowTo(hand)</li>
+                            }
+                        </ul>
+                    </section>
+                </div>
+            </div>
+
+            @if (review.AlreadyDone.Count > 0)
+            {
+                <p class="devpcs-quiet" data-testid="devpcs-setup-already">Already on this PC: @review.AlreadyDone.Count of your list's steps.</p>
+            }
+        }
+    </text>;
+
+    /// <summary>The scripts the run would use that the person has not read as they are now: each one's text a
+    /// click away, and the tick Start waits for.</summary>
+    private RenderFragment ScriptsView(IReadOnlyList<SetupScriptToRead> toRead) => @<section class="devpcs-card devpcs-setup__scripts" aria-labelledby="devpcs-setup-scripts" data-testid="devpcs-setup-scripts">
+        <h2 id="devpcs-setup-scripts" class="devpcs-card__title">Read @(toRead.Count == 1 ? "this script" : $"these {toRead.Count} scripts") before they run</h2>
+        <p class="devpcs-quiet">Dev PCs runs only scripts from your list's scripts folder. It shows each one before its first run, and again after it changed.</p>
+        <ul class="devpcs-setup__script-list">
+            @foreach (var read in toRead)
+            {
+                <li data-testid="@($"devpcs-setup-script-{read.Script.Name}")">
+                    <div class="devpcs-setup__script-head">
+                        <code>@read.Script.Name</code>
+                        <span class="devpcs-quiet">@(read.Changed ? "Changed since you read it" : "New")</span>
+                        <AppButton Variant="ButtonVariant.Ghost"
+                                   OnClick="() => ToggleScript(read.Script.Name)"
+                                   aria-expanded="@(_scriptOpen.Contains(read.Script.Name) ? "true" : "false")"
+                                   TestId="@($"devpcs-setup-script-show-{read.Script.Name}")">@(_scriptOpen.Contains(read.Script.Name) ? "Hide script" : "Show script")</AppButton>
+                    </div>
+                    @if (_scriptOpen.Contains(read.Script.Name))
+                    {
+                        <CodeView Source="@read.Script.Content" Language="powershell" TestId="@($"devpcs-setup-script-text-{read.Script.Name}")" />
+                    }
+                </li>
+            }
+        </ul>
+        <Checkbox Label="I have read these scripts"
+                  Checked="_scriptsRead"
+                  CheckedChanged="read => _scriptsRead = read"
+                  TestId="devpcs-setup-scripts-read" />
+    </section>;
+
+    private RenderFragment<(SetupReview Review, SetupStepRecord Step)> StepChoice => item => @<Checkbox Label="@item.Step.Name"
+        Checked="@(!_leftOut.Contains(item.Step.Key))"
+        CheckedChanged="included => Choose(item.Step.Key, included)"
+        CssClass="devpcs-setup__pick"
+        TestId="@($"devpcs-setup-pick-{item.Step.Key}")">
+        @if (PickNote(item.Review, item.Step) is { Length: > 0 } note)
+        {
+            <small class="devpcs-setup__note">@note</small>
+        }
+    </Checkbox>;
+
+    private static IReadOnlyList<SetupStepRecord> Group(SetupReview review, SetupStepGroup group) =>
+        [.. review.Steps.Where(step => step.Group == group)];
+
+    /// <summary>"After" the steps it needs, and the restart it asks for.</summary>
+    private static string PickNote(SetupReview review, SetupStepRecord step)
+    {
+        var names = step.Needs.Select(need => NameOf(review, need)).ToList();
+        var parts = new List<string>();
+        if (names.Count > 0)
+        {
+            parts.Add($"After {Join(names)}");
+        }
+
+        if (step.NeedsRestart)
+        {
+            parts.Add("Restarts this PC once");
+        }
+
+        if (Unchecked(step))
+        {
+            parts.Add("It has no check, so Dev PCs cannot tell whether it is done. Tick it to run it");
+        }
+
+        if (step.Status is SetupStepStatus.HeldBack)
+        {
+            parts.Add(step.Message);
+        }
+
+        return string.Join(". ", parts);
+    }
+
+    /// <summary>The steps by hand some step of the run waits for: the ones to do before starting.</summary>
+    private static IEnumerable<SetupHandStep> HandFirst(SetupReview review) =>
+        review.ByHand.Where(hand => WaitingOn(review, hand.Key).Count > 0);
+
+    private static IReadOnlyList<string> WaitingOn(SetupReview review, string key) =>
+        [.. review.Steps.Where(step => step.Needs.Contains(key, StringComparer.OrdinalIgnoreCase)).Select(step => step.Name)];
+
+    private static string NameOf(SetupReview review, string key) =>
+        review.Steps.FirstOrDefault(step => string.Equals(step.Key, key, StringComparison.OrdinalIgnoreCase))?.Name
+        ?? review.ByHand.FirstOrDefault(hand => string.Equals(hand.Key, key, StringComparison.OrdinalIgnoreCase))?.Name
+        ?? key;
+
+    private static string Join(IReadOnlyList<string> names) => names.Count switch
+    {
+        0 => string.Empty,
+        1 => names[0],
+        _ => string.Join(", ", names.Take(names.Count - 1)) + " and " + names[^1]
+    };
+
+    // ---- Install -----------------------------------------------------------------------------
+
+    private RenderFragment InstallView => @<text>
+        @if (State is { } state)
+        {
+            <div class="devpcs-page__head">
+                <div class="devpcs-page__title">
+                    <h1 class="devpcs-heading" data-testid="devpcs-setup-run-heading">@InstallHeading(state)</h1>
+                    <p role="status" class="devpcs-lead devpcs-lead--small" data-testid="devpcs-setup-run-summary">@Tally(state) You can keep using this PC.</p>
+                </div>
+                <div class="devpcs-actions">
+                    @if (Run.IsRunning)
+                    {
+                        <AppButton Variant="ButtonVariant.Secondary" Disabled="state.StopRequested" OnClick="Run.RequestStop" TestId="devpcs-setup-stop">@(state.StopRequested ? "Stopping after this step" : "Stop after this step")</AppButton>
+                    }
+                    else
+                    {
+                        <AppButton Variant="ButtonVariant.Primary" OnClick="() => Run.ResumeAsync()" TestId="devpcs-setup-continue">Continue</AppButton>
+                    }
+                </div>
+            </div>
+            @Bar(state)
+            @Failures(state)
+            <div class="devpcs-card devpcs-table-scroll">
+                <table class="devpcs-table" data-testid="devpcs-setup-steps">
+                    <thead>
+                        <tr><th scope="col">Step</th><th scope="col">Where it stands</th><th scope="col">Time</th></tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var step in state.Steps)
+                        {
+                            <tr data-testid="@($"devpcs-setup-step-{step.Key}")">
+                                <th scope="row" class="@(step.Status is SetupStepStatus.Running ? "devpcs-setup__now" : null)">@step.Name</th>
+                                <td class="@($"devpcs-setup__word devpcs-setup__word--{Slug(step.Status)}")">@Word(state, step)</td>
+                                <td>@Took(step)</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </text>;
+
+    private static string InstallHeading(SetupRunState state) =>
+        state.Steps.FirstOrDefault(step => step.Status is SetupStepStatus.Running) is { } running
+            ? running.NeedsAdmin ? $"Installing {running.Name} as administrator" : $"Installing {running.Name}"
+            : state.StopRequested ? "Setup stopped" : "Setting up this PC";
+
+    private static string Tally(SetupRunState state)
+    {
+        var done = state.Steps.Count(step => step.Status is SetupStepStatus.Done or SetupStepStatus.RestartNeeded);
+        var failed = state.Steps.Count(step => step.Status is SetupStepStatus.Failed);
+
+        return failed > 0
+            ? $"{done} of {state.Steps.Count} done, {failed} failed."
+            : $"{done} of {state.Steps.Count} done.";
+    }
+
+    private RenderFragment Bar(SetupRunState state) => @<div role="progressbar"
+        class="devpcs-setup__bar"
+        aria-label="Setup progress"
+        aria-valuemin="0"
+        aria-valuemax="@state.Steps.Count"
+        aria-valuenow="@state.Steps.Count(step => step.Status is SetupStepStatus.Done or SetupStepStatus.RestartNeeded)">
+        @foreach (var step in state.Steps)
+        {
+            <span class="@($"devpcs-setup__seg devpcs-setup__seg--{Slug(step.Status)}")"></span>
+        }
+    </div>;
+
+    private RenderFragment Failures(SetupRunState state) => @<text>
+        @foreach (var step in state.Steps.Where(step => step.Status is SetupStepStatus.Failed))
+        {
+            var helped = _guide?.ProblemsFor(step.GuideHeading) is { Count: > 0 };
+            <Callout Tone="warning" Heading="@($"{step.Name} did not finish")" TestId="@($"devpcs-setup-failed-{step.Key}")">
+                <p class="devpcs-setup__why">@step.Message. @HeldBy(state, step)</p>
+                <div class="devpcs-actions">
+                    <AppButton Variant="ButtonVariant.Primary" Disabled="Run.IsRunning" OnClick="() => Run.RetryAsync(step.Key)" aria-label="@($"Try {step.Name} again")" TestId="@($"devpcs-setup-retry-{step.Key}")">Try again</AppButton>
+                    @if (helped)
+                    {
+                        <AppButton Variant="ButtonVariant.Ghost" OnClick="() => ToggleOutput(step.Key)" aria-expanded="@(_outputOpen.Contains(step.Key) ? "true" : "false")" TestId="@($"devpcs-setup-output-{step.Key}")">@(_outputOpen.Contains(step.Key) ? "Hide output" : "Show output")</AppButton>
+                    }
+                </div>
+                @if (helped)
+                {
+                    <p class="devpcs-card__title">What your guide says</p>
+                    <SetupGuidePart Guide="_guide" Heading="@step.GuideHeading" Problems="true" OpenGuide="OpenGuide" TestId="@($"devpcs-setup-help-{step.Key}")" />
+                }
+                else if (_guide is not null && step.GuideHeading is { Length: > 0 } && _guide.Find(step.GuideHeading) is null)
+                {
+                    <SetupGuidePart Guide="_guide" Heading="@step.GuideHeading" OpenGuide="OpenGuide" TestId="@($"devpcs-setup-help-{step.Key}")" />
+                }
+                @if (!helped || _outputOpen.Contains(step.Key))
+                {
+                    <CodeView Source="@(step.Output.Length > 0 ? step.Output : "The step printed nothing.")" Language="console" TestId="@($"devpcs-setup-output-text-{step.Key}")" />
+                }
+            </Callout>
+        }
+    </text>;
+
+    /// <summary>Which steps a failure holds back, or that it holds back none.</summary>
+    private static string HeldBy(SetupRunState state, SetupStepRecord failed)
+    {
+        var held = state.Steps
+            .Where(step => step.Status is SetupStepStatus.HeldBack && string.Equals(step.HeldBy, failed.Key, StringComparison.OrdinalIgnoreCase))
+            .Select(step => step.Name)
+            .ToList();
+
+        return held.Count == 0
+            ? "No other step needs it, so the rest goes on."
+            : $"{Join(held)} {(held.Count == 1 ? "waits" : "wait")} for it; the rest goes on.";
+    }
+
+    private static string Word(SetupRunState state, SetupStepRecord step) => step.Status switch
+    {
+        SetupStepStatus.Waiting when state.WaitsForRestart(step) => "Waits for the restart",
+        SetupStepStatus.Waiting => "Waiting",
+        SetupStepStatus.Running => "Installing",
+        SetupStepStatus.Done => step.Message is { Length: > 0 } done && done.StartsWith("Done", StringComparison.Ordinal) ? done : "Done",
+        SetupStepStatus.RestartNeeded => "Done, restart needed",
+        SetupStepStatus.Failed => "Failed",
+        SetupStepStatus.HeldBack => step.Message
+    };
+
+    private static string Slug(SetupStepStatus status) => status switch
+    {
+        SetupStepStatus.Waiting => "waiting",
+        SetupStepStatus.Running => "running",
+        SetupStepStatus.Done or SetupStepStatus.RestartNeeded => "done",
+        SetupStepStatus.Failed => "failed",
+        SetupStepStatus.HeldBack => "held"
+    };
+
+    private static string Took(SetupStepRecord step) =>
+        step is { StartedAt: { } started, FinishedAt: { } finished }
+            ? (finished - started).ToString(@"m\:ss", System.Globalization.CultureInfo.InvariantCulture)
+            : string.Empty;
+
+    // ---- Restart -----------------------------------------------------------------------------
+
+    private RenderFragment RestartView => @<text>
+        @if (State is { } state)
+        {
+            <div class="devpcs-start__intro">
+                <h1 class="devpcs-heading" data-testid="devpcs-setup-restart-heading">Restart to continue</h1>
+                <p class="devpcs-lead">@RestartReason(state) Save your work in other apps first.</p>
+            </div>
+            <div class="devpcs-setup__progress">
+                @Bar(state)
+                <div class="devpcs-setup__under">
+                    <span>@Tally(state)</span>
+                    <span class="devpcs-quiet">Your place is saved</span>
+                </div>
+            </div>
+            <section class="devpcs-card" aria-labelledby="devpcs-setup-next">
+                <h2 id="devpcs-setup-next" class="devpcs-card__title">What happens next</h2>
+                <ol class="devpcs-setup__next">
+                    <li>This PC restarts.</li>
+                    <li>You sign in to Windows.</li>
+                    <li>Dev PCs opens and continues@(NextAfterRestart(state) is { } next ? $" with {next}" : string.Empty).</li>
+                </ol>
+                <div class="devpcs-actions">
+                    <AppButton Variant="ButtonVariant.Primary" Busy="_acting" BusyLabel="Restarting" OnClick="RestartNowAsync" TestId="devpcs-setup-restart-now">Restart now</AppButton>
+                    <AppButton Variant="ButtonVariant.Secondary" Disabled="_acting" OnClick="() => Run.RestartLaterAsync()" TestId="devpcs-setup-restart-later">Restart later</AppButton>
+                </div>
+                @if (_restartProblem is { } problem)
+                {
+                    <Alert Message="@problem" TestId="devpcs-setup-restart-problem" />
+                }
+                <p class="devpcs-quiet">If you restart later, the steps that do not need the restart go on. @WaitingForRestartLine(state)</p>
+            </section>
+        }
+    </text>;
+
+    private static string RestartReason(SetupRunState state)
+    {
+        var asked = state.Steps.Where(step => step.Status is SetupStepStatus.RestartNeeded).Select(step => step.Name).ToList();
+        return asked.Count == 0 ? "Windows has to restart before the setup can go on." : $"Windows has to restart to finish {Join(asked)}.";
+    }
+
+    private static string? NextAfterRestart(SetupRunState state) =>
+        state.Steps.FirstOrDefault(step => step.Status is SetupStepStatus.Waiting && state.WaitsForRestart(step))?.Name;
+
+    private static string WaitingForRestartLine(SetupRunState state)
+    {
+        var waiting = state.Steps.Where(step => step.Status is SetupStepStatus.Waiting && state.WaitsForRestart(step)).Select(step => step.Name).ToList();
+        return waiting.Count == 0 ? string.Empty : $"{Join(waiting)} {(waiting.Count == 1 ? "waits" : "wait")}.";
+    }
+
+    // ---- Done --------------------------------------------------------------------------------
+
+    private RenderFragment DoneView => @<text>
+        @if (State is { } state)
+        {
+            var left = state.ByHand.Count(hand => !hand.Done);
+            var done = state.Steps.Count(step => step.Status is SetupStepStatus.Done);
+            <div class="devpcs-start__intro">
+                <h1 class="devpcs-heading" data-testid="devpcs-setup-done-heading">@LeftHeading(left)</h1>
+                <p class="devpcs-lead" data-testid="devpcs-setup-done-summary">@DoneLine(state, done)</p>
+            </div>
+
+            @if (state.RestartRequestedAt is not null)
+            {
+                <Callout Tone="warning" Heading="Restart to finish" TestId="devpcs-setup-done-restart">
+                    <p class="devpcs-setup__why">@RestartReason(state) @WaitingForRestartLine(state)</p>
+                    <div class="devpcs-actions">
+                        <AppButton Variant="ButtonVariant.Primary" Busy="_acting" BusyLabel="Restarting" OnClick="RestartNowAsync" TestId="devpcs-setup-done-restart-now">Restart now</AppButton>
+                    </div>
+                    @if (_restartProblem is { } problem)
+                    {
+                        <Alert Message="@problem" TestId="devpcs-setup-restart-problem" />
+                    }
+                </Callout>
+            }
+
+            @Failures(state)
+
+            @if (state.Steps.Any(step => step.Status is SetupStepStatus.HeldBack))
+            {
+                <section aria-labelledby="devpcs-setup-held" class="devpcs-setup__list">
+                    <h2 id="devpcs-setup-held" class="devpcs-card__title">Not run</h2>
+                    <ul data-testid="devpcs-setup-held">
+                        @foreach (var step in state.Steps.Where(step => step.Status is SetupStepStatus.HeldBack))
+                        {
+                            <li><span class="devpcs-row__name">@step.Name</span> <span class="devpcs-quiet">@step.Message</span></li>
+                        }
+                    </ul>
+                </section>
+            }
+
+            @if (state.ByHand.Count > 0)
+            {
+                <section class="devpcs-card" aria-label="Steps by hand" data-testid="devpcs-setup-checklist">
+                    @foreach (var hand in state.ByHand)
+                    {
+                        <div class="devpcs-setup__hand-row">
+                            <Checkbox Label="@hand.Name"
+                                      Checked="hand.Done"
+                                      Busy="_acting"
+                                      CheckedChanged="ticked => TickAsync(hand.Key, ticked)"
+                                      CssClass="devpcs-setup__pick"
+                                      TestId="@($"devpcs-setup-hand-{hand.Key}")" />
+                            @HowTo(hand)
+                        </div>
+                    }
+                </section>
+            }
+
+            @if (state.AlreadyDone.Count > 0 || done > 0)
+            {
+                <section aria-labelledby="devpcs-setup-found" class="devpcs-setup__list">
+                    <h2 id="devpcs-setup-found" class="devpcs-card__title">Done</h2>
+                    <p class="devpcs-quiet" data-testid="devpcs-setup-done-list">@(Join(state.Steps.Where(step => step.Status is SetupStepStatus.Done).Select(step => step.Name).Concat(state.AlreadyDone).ToList()))</p>
+                </section>
+            }
+
+            <div class="devpcs-actions">
+                <AppButton Variant="ButtonVariant.Primary" OnClick="OpenOverview" TestId="devpcs-setup-overview">Go to the overview</AppButton>
+                <AppButton Variant="ButtonVariant.Secondary" OnClick="CheckAgainAsync" TestId="devpcs-setup-again">Check this PC again</AppButton>
+                <span class="devpcs-quiet">Unfinished steps stay on the overview.</span>
+            </div>
+        }
+    </text>;
+
+    private static string LeftHeading(int left) => left switch
+    {
+        0 => "Nothing is left for you",
+        1 => "One thing is left for you",
+        2 => "Two things are left for you",
+        _ => $"{left} things are left for you"
+    };
+
+    private static string DoneLine(SetupRunState state, int done)
+    {
+        var failed = state.Steps.Count(step => step.Status is SetupStepStatus.Failed);
+        var line = $"Dev PCs finished {done} of its {state.Steps.Count} steps.";
+        return failed > 0 ? $"{line} {failed} failed." : $"{line} Only you can do the rest.";
+    }
+
+    private async Task TickAsync(string key, bool ticked)
+    {
+        _acting = true;
+        try
+        {
+            await Run.SetHandDoneAsync(key, ticked);
+        }
+        finally
+        {
+            _acting = false;
+        }
+    }
+
+    // ---- The guide ---------------------------------------------------------------------------
+
+    /// <summary>"How to do this" under a step by hand: the guide's part for it, folded away until asked for.</summary>
+    private RenderFragment HowTo(SetupHandStep hand) => @<FoldControl Label="How to do this"
+        Expanded="@_howOpen.Contains(hand.Key)"
+        ExpandedChanged="open => ToggleHow(hand.Key, open)"
+        CssClass="devpcs-setup__how"
+        TestId="@($"devpcs-setup-how-{hand.Key}")">
+        <SetupGuidePart Guide="_guide" Heading="@hand.GuideHeading" OpenGuide="OpenGuide" TestId="@($"devpcs-setup-how-text-{hand.Key}")" />
+    </FoldControl>;
+
+    private void ToggleHow(string key, bool open)
+    {
+        if (open)
+        {
+            _howOpen.Add(key);
+        }
+        else
+        {
+            _howOpen.Remove(key);
+        }
+    }
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Run.Changed -= OnChanged;
+}

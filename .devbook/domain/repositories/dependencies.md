@@ -28,7 +28,6 @@ related: [.devbook/arc42/05-building-block-view.md, .devbook/arc42/08-crosscutti
 | Consumer (context/module) | DDD pattern | Integration mechanism | Contract | What it relies on |
 |---|---|---|---|---|
 | [Work](../work/domain.task.md#task) | Customer/Supplier (Repositories = supplier) | Id reference | `.devbook/domain/repositories/domain.md#repository-registry` | Low-health repositories, to file update or cleanup tasks. |
-| [Dev PC Management](../dev-pc-management/domain.md#machine-registry) | Customer/Supplier (Repositories = supplier) | Shared registry read | `.devbook/domain/repositories/domain.md#repository` | Registered repositories and their local clone paths. |
 | [Work](../work/features.task.md#search-filter-and-organize) | Customer/Supplier (Repositories = supplier) | Registry read | `.devbook/domain/repositories/domain.md#archived-repository` | The archived flag ([what each pane does with it](requirements.md#archiving-a-repository)). |
 | [Work, the roadmap](../work/features.plan.md#reading-the-plan-by-repository) | Customer/Supplier (Repositories = supplier) | Registry read | `.devbook/domain/repositories/domain.md#archived-repository` | The archived flag ([what each pane does with it](requirements.md#archiving-a-repository)). |
 | [Devbook](../devbook/features.md#area-selection-and-scope) | Customer/Supplier (Repositories = supplier) | Registry read | `.devbook/domain/repositories/domain.md#archived-repository` | The archived flag ([what each pane does with it](requirements.md#archiving-a-repository)). |
@@ -45,7 +44,7 @@ related: [.devbook/arc42/05-building-block-view.md, .devbook/arc42/08-crosscutti
 
 ## Notes
 
-- The repository registry aligns with the workspace `config/repos.json` registry so `repo_id` resolves consistently across Tasks, Dev PC Management and Repositories.
+- The repository registry aligns with the workspace `config/repos.json` registry so `repo_id` resolves consistently across Tasks and Repositories.
 - GitHub and package-registry access sit behind anti-corruption adapters, so external schemas never leak into the `Repository` model.
 - No context owns a technology baseline (local ADR 0085 §1). A repository's ratings and approved versions are its own devbook `tech/` folder; this context reads them and writes none.
 - Pull request state has one owner, this context, and one contract every reader goes through (local ADR 0102). Work never references it: an adapter under `src/Infrastructure/` answers each one's own port, as `ILinkedSessionStates` does for Sessions.

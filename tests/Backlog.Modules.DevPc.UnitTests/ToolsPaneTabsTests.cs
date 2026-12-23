@@ -1,4 +1,3 @@
-using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.DevPc.UI;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
@@ -238,28 +237,28 @@ public sealed class ToolsPaneTabsTests
         Assert.Equal("Update all (2)", pane.Find("[data-testid='tools-update-all']").TextContent.Trim());
     }
 
-    /// <summary>The tab and the host filter are remembered on this machine, in the
-    /// shell's per-device file, and the next pane opens on them.</summary>
+    /// <summary>The tab and the host filter are remembered on this machine, in Dev PC
+    /// Management's own settings file, and the next pane opens on them.</summary>
     [Fact]
     public void The_tab_and_the_host_filter_are_remembered_on_this_machine()
     {
         using var temp = new TemporaryDirectory("tools-pane-tests");
-        var file = temp.Combine("shell-navigation.json");
+        var file = temp.Combine("DevPCs", "settings.json");
         using (var first = Context(HostMix()))
         {
-            first.Services.AddSingleton<IToolsViewPreferences>(new ToolsViewPreferences(new ShellNavigationStore(file)));
+            first.Services.AddSingleton<IToolsViewPreferences>(new ToolsViewPreferences(file));
             var pane = first.Render<ToolsPane>();
 
             pane.Find("[data-testid='tools-tab-checklist']").Click();
             pane.Find("[data-testid='tools-host-copilot']").Click();
         }
 
-        var store = new ShellNavigationStore(file);
-        Assert.Equal("checklist", store.ToolsTab);
-        Assert.Equal("copilot", store.ToolsHostFilter);
+        var store = new ToolsViewPreferences(file);
+        Assert.Equal("checklist", store.Tab);
+        Assert.Equal("copilot", store.HostFilter);
 
         using var second = Context(HostMix());
-        second.Services.AddSingleton<IToolsViewPreferences>(new ToolsViewPreferences(store));
+        second.Services.AddSingleton<IToolsViewPreferences>(store);
         var reopened = second.Render<ToolsPane>();
 
         Assert.Equal("true", reopened.Find("[data-testid='tools-tab-checklist']").GetAttribute("aria-selected"));

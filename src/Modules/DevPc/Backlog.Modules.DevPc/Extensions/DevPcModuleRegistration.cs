@@ -1,7 +1,4 @@
 using Backlog.Modules.DevPc.Contracts;
-using Backlog.Modules.DevPc.FileSystem;
-using Backlog.Modules.Sessions.Contracts;
-using Backlog.SharedKernel;
 using Backlog.SharedKernel.Handlers;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -9,28 +6,14 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.DevPc.Extensions;
 
 /// <summary>
-/// Registers Dev PC Management: the machine registry over the kernel's device identity and
-/// Sessions' records (local ADR 0085 §3), and the use cases the tools pane sends (local ADR 0085
-/// §6), each wrapped in its kind's pipeline. The host registers the <see cref="IDevToolService"/>
-/// the handlers run over.
+/// Registers Dev PC Management: the use cases its screens send (local ADR 0085 §6), each wrapped in
+/// its kind's pipeline. The host registers the <see cref="IDevToolService"/> the handlers run over.
 /// </summary>
 public static class DevPcModuleRegistration
 {
-    /// <summary>
-    /// A host must register <see cref="IDeviceIdentitySource"/> first. The session source is
-    /// optional: a host that composes none still knows this machine.
-    /// </summary>
+    /// <summary>Everything the module needs in a host: its use cases.</summary>
     /// <param name="services">The host's services.</param>
-    public static IServiceCollection AddDevPcModule(this IServiceCollection services)
-    {
-        ArgumentNullException.ThrowIfNull(services);
-
-        services.AddSingleton<IMachineRegistry>(sp => new SessionMachineRegistry(
-            sp.GetRequiredService<IDeviceIdentitySource>(),
-            sp.GetService<IAgentSessionSource>()));
-
-        return services.AddDevPcUseCases();
-    }
+    public static IServiceCollection AddDevPcModule(this IServiceCollection services) => services.AddDevPcUseCases();
 
     /// <summary>
     /// Registers every Dev PC handler under the interface a caller asks for. Idempotent, so the

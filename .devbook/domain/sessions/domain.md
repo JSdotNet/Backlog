@@ -1160,6 +1160,44 @@ A dispatch wait keeps a loop off Stalled, but not Holding. The Brain tender has 
 never reads Holding. Like a session's state, a loop's state is a
 reading, never stored.
 
+## Machine Registry
+
+```meta
+type: aggregate
+related: [.devbook/domain/sessions/domain.invariants.md#machine-registry, .devbook/domain/sessions/domain.session-log.md#session-log, .devbook/domain/insights/features.md#personal-productivity-dashboard, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#3-who-owns-a-shared-thing, .devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+aliases: [MachineRegistry, IMachineRegistry, machine list]
+```
+
+The machines this installation knows: this device first, then each machine whose session
+records Sync replicated here, by name. It answers the current machine, and every machine
+known since a date.
+
+Nobody registers a machine. The [Session Log](domain.session-log.md#session-log)'s records fill
+the list on each reading, so a machine with no record since that date is not on it. When the
+records cannot be read, the list holds this device alone.
+
+Insights' machine filter reads the list. The rule it keeps is in
+[its invariants](domain.invariants.md#machine-registry).
+
+### Machine
+
+```meta
+type: entity
+aliases: [machine_id, MachineId]
+related: [.devbook/domain/sessions/domain.invariants.md#invariant-a-machine-is-known-by-its-device-identity, .devbook/domain/sessions/domain.md#environment, .devbook/domain/work/domain.md#device]
+```
+
+One of the person's machines. It is built over Sync's device identity, the
+[Device](../work/domain.md#device) the shared kernel mints once per installation:
+
+- `MachineId` is that identity, a GUID that survives a rename;
+- `name` is for a person to recognise and never a key, because two machines can share a
+  name. It is what the operating system calls this device now. For another machine it is the
+  name on its records, or the id where they carry none.
+
+How a machine is configured is [Dev PC Management](../dev-pc-management/context.md)'s, which owns
+no Machine.
+
 ## Session Activity Publishing
 
 ```meta
@@ -1310,11 +1348,10 @@ product-wide device identity issued by the shared kernel
 **This is not a repository's Environment.** That one is a launchable
 destination of a [registered repository](../repositories/domain.md#environment), such as its local harness, a staging app or a cloud dashboard. This one is the place a session happened. The words collide and the concepts do not. The `related` link above leads a reader from either to the other.
 
-It is also not Dev PC Management's **Machine**, though today every environment is
-one. A Machine is a registered, wakeable, compliance-tracked box. An environment is
-wherever an agent can run, perhaps a container or
-a hosted runner later. Where the two name the same box, that is a lookup; see
-`dependencies.md`.
+It is also not the [Machine](#machine), though today every environment is one. A Machine is
+one of the person's devices. An environment is wherever an agent can run, perhaps a container
+or a hosted runner later. Where the two name the same box, `EnvironmentId` and `MachineId` are
+the same device identity.
 
 ### Stale Threshold
 

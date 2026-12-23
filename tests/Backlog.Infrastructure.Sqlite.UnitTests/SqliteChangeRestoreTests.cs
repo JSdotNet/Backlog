@@ -13,6 +13,7 @@ using Backlog.Modules.Notifications.Extensions;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.Modules.Work.Tasks.Services;
+using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -90,6 +91,7 @@ public sealed class SqliteChangeRestoreTests : IDisposable
             .AddBacklogSqlite(_ => _temp.Path)
             .AddTasksModule()
             .AddNotificationsModule()
+            .AddSingleton<IDeviceIdentitySource>(new StubDeviceIdentity())
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         var restore = new SqliteChangeRestore(_temp.Path, [.. provider.GetServices<SqliteJournalledKind>()]);
         var task = await AddAsync("Plan the trip", "Book the train.");
