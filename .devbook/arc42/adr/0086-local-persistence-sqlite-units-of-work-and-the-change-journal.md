@@ -26,7 +26,7 @@ the journal (§7 to §13) and the backup (§14). Not built yet:
 
 | Section | Today | Plan step |
 | --- | --- | --- |
-| §5 | A sync pull is no unit of work: each document it applies commits alone and raises no domain event, because a pulled capture downloads its attachments inside the page. A command marked `[OutsideUnitOfWork]` commits each write alone. Three kinds are: one whose store is not `backlog.db`, one that calls out or writes a file between its writes, and one that sends other commands, each in its own unit of work | No step yet |
+| §5 | A sync pull is no unit of work: each document it applies commits alone and raises no domain event, because a pulled capture downloads its attachments inside the page. A command marked `[OutsideUnitOfWork]` commits each write alone. Beyond the kind §5 names, the mark is also on commands whose store is not `backlog.db` and on commands that send other commands, each in its own unit of work | No step yet |
 | §6 | The goal, the plan, the task, the Inbox item, the knowledge event, the event series and the notification raise domain events; every other write is announced by a change signal its module raises after the save (ADR 0085 §8). No handler is `[Durable]`, so no host keeps an outbox table | No step yet; [ADR 0085, Proposed](0085-solution-structure-modules-use-case-files-and-contracts.md#proposed) would keep which aggregates raise events |
 | §11 | Deleting an inbox item removes its attachment files at once | No step yet |
 | §12 | Only a goal is saved over the version it was read at; a task refuses on its `updated_at`, and every other aggregate keeps the save it had | No step yet; [ADR 0085, Proposed](0085-solution-structure-modules-use-case-files-and-contracts.md#proposed) would keep it so |
@@ -219,11 +219,10 @@ instance whose events §6 drains.
   the commit lands. A write that cannot join, such as a Brain note or `devbook.db`, goes through
   `UnitOfWork.AfterCommitAsync`, which runs it in order after the commit and tries it three times;
   no command makes such a write after a database write today. A rollback drops the queue.
-- **Outside, by name.** A command whose handler calls out or writes a file between its writes, sends
-  other commands, or writes a store other than `backlog.db` carries `[OutsideUnitOfWork(reason)]`,
-  and each of its writes commits alone.
-- **A difference from inherited ADR 0007.** Since 2026-12-21 that record has each command handler save
-  its own unit of work, and rejects a pipeline step that opens it. This section keeps the step.
+- **Outside, by name.** A command whose handler calls out or writes a file between its writes
+  carries `[OutsideUnitOfWork(reason)]`, and each of its writes commits alone.
+- **Inherited ADR 0007 differs.** It has each command handler save its own unit of work, and rejects a
+  pipeline step that opens it.
 
 ### 6. Domain events
 
@@ -539,7 +538,7 @@ repository's history holds the earlier ones.
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-12-23 | Status §5 and §5 name the kinds of command marked `[OutsideUnitOfWork]`, which are far more than the seven it counted. §5 names its difference from inherited ADR 0007. Inherited ADRs are cited by their new numbers. No decision changes. | Plan `backlog-solution-refactor`, entry `reimport-renumbered-guidelines`: the module steps marked the commands, and app-defaults changed and renumbered its records. |
+| 2026-12-23 | Status §5 names the kinds of command marked `[OutsideUnitOfWork]`, two of them beyond what §5 allows, where it counted seven commands. §5 names its difference from inherited ADR 0007. Inherited ADRs are cited by their new numbers. No decision changes. | Plan `backlog-solution-refactor`, entry `reimport-renumbered-guidelines`: the module steps marked the commands, and app-defaults changed and renumbered its records. |
 | 2026-12-23 | Status: the §6 and §12 rows point at ADR 0085's Proposed, since `r12-immutable-goal` landed and no step follows it. No decision changes. | Plan `backlog-solution-refactor`, entry `adr-0085-status-current`. |
 | 2026-12-23 | §6: the task raises `TaskChanged` and `TaskStatusChanged`, which replace `ITaskChangeSignal` and its `Suppress()`. Pushing a task stays without `[Durable]`: the push watermark already keeps what a lost wake misses. | Plan `backlog-solution-refactor`, entry `task-domain-events` (proposal R11). |
 | 2026-12-21 | Status §6: the Inbox item raises `InboxItemChanged`, whose handler raises `IInboxChangeNotice` after the commit, in place of `IInboxChangeSignal`. | Plan `backlog-solution-refactor`, entry `wave3-inbox` (proposal R11). |

@@ -60,7 +60,8 @@ outside it, or in another language, is generated from the OpenAPI document.
   ([local ADR 0093 §19](../0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#19-a-remote-agent-comes-through-oauth-21-on-the-sync-service)).
   Its endpoints are protocol endpoints, and a connector client reads that shape.
 - **Some codes choose their own status**, because the table has no row for them: 413 for a document that
-  is too large, 415 for a file type, 429 and 503 for a replica that cannot answer now. A 401 answers a
+  is too large, 415 for a file type, 429 and 503 for a store or
+  channel that cannot answer now. A 401 answers a
   credential that did not match, and a 403 a cursor, a revocation or a
   connector action that belongs to another owner or device.
 

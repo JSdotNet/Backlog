@@ -7,7 +7,7 @@ related: [".devbook/arc42/adr/0095-model-calls-and-audio.md", ".devbook/arc42/ad
 Inherited from the organization's app-defaults ADR 0017 (dated 2026-12-23,
 `defaults/arc42/adr/0017-agents-in-applications.md`), imported 2026-12-23.
 
-**Upstream proposes this decision.** It binds nothing here while Backlog runs no agent.
+**Upstream proposes this decision.** It binds nothing here.
 
 ## Decision
 

@@ -52,8 +52,9 @@ modelled in the AppHost ([0012](0012-observability.md)).
 - These options classes validate on start: `SyncTokenOptions`, `SyncAttachmentOptions`,
   `ConnectorOptions`, `OwnerOptions`, `GitHubOAuthOptions`, `CosmosOptions` and
   `SpecManagerOptions`. `OptionsValidationTests` holds the rule.
-- The sync service's section names follow its module: `Modules:Sync:Tokens` holds the signing key,
-  issuer, audience and lifetime. Outside Development a missing or short key fails the start.
+- The sync service's section names follow its module: `Modules:Sync:Tokens` holds the Key
+  Vault address, issuer, audience and lifetime. Outside Development a missing vault address fails the
+  start. Only a Development run reads its signing key from configuration.
 - The MAUI desktop head has no generic host to run the start validation. A bad
   `SpecManager__BaseUrl` fails there when the question source is resolved, before the first window.
 

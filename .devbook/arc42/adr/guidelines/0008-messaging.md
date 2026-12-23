@@ -5,8 +5,7 @@ related: [".devbook/arc42/08-crosscutting-concepts.md", ".devbook/arc42/adr/0086
 ```
 
 Inherited from the organization's app-defaults ADR 0008 (dated 2026-12-23,
-`defaults/arc42/adr/0008-messaging.md`), imported 2026-12-23. Its events and outbox rules were part
-of [0005](0005-persistence.md) until then.
+`defaults/arc42/adr/0008-messaging.md`), imported 2026-12-23.
 
 ## Decision
 
@@ -39,8 +38,9 @@ of [0005](0005-persistence.md) until then.
 
 ## Deviations and gaps
 
-- **A notice names no version**, and there is a notice interface per kind instead of one
-  `IChangeNotices`.
+- **Six of the seven notices carry nothing**, neither an id nor a version, so a page reads its whole view
+  again. The notification's notice carries the change itself.
+- There is a notice interface per kind instead of one `IChangeNotices`.
 - **There is no SignalR hub.** The only API serves devices, which pull from the replica after a nudge.
 - No handler is `[Durable]` yet, so no host keeps an outbox.
 - The impediment, the Inbox list, the Inbox group and the attachment request raise no event. Their module

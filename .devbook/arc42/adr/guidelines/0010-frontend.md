@@ -37,14 +37,15 @@ React, Angular, Vue and Svelte are not options.
   once. `DesignTokenTests` holds that, and `.devbook/design/color-scheme.md` states the same tokens for a
   reader.
 - `Backlog.UI.Storybook` is the component catalog, and `StorybookCoverageTests` holds its coverage.
-- Three web harnesses, for the desktop, the phone and Dev PCs, host the same screens in a browser, for Playwright and for local runs. They are
-  never deployed.
+- Three web harnesses, for the desktop, the phone and Dev PCs, host the same screens in a browser. They
+  serve Playwright and local runs, and are never deployed.
 
 ## Deviations and gaps
 
 - **Each module ships its own `.UI` project**, and the apps under `src/App/` compose them
   ([local ADR 0085 §5](../0085-solution-structure-modules-use-case-files-and-contracts.md)).
-- **One ServiceDefaults serves services and MAUI heads.** There is no separate MAUI project for it.
+- **One ServiceDefaults serves services and MAUI heads.** There is no separate MAUI project for it, and
+  the phone head does not call it ([0013](0013-resilience.md#deviations-and-gaps)).
 - **The component library and the catalog are projects of their own**, under `src/Core/` and
   `src/Harness/`.
 - **The product is dark mode only** by decision (`.devbook/design/design-principles.md`), so there is

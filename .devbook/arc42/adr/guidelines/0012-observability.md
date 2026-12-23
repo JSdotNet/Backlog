@@ -5,7 +5,7 @@ related: [".devbook/arc42/adr/0082-observability-is-wired-once-and-every-log-lin
 ```
 
 Inherited from the organization's app-defaults ADR 0012 (dated 2026-12-23,
-`defaults/arc42/adr/0012-observability.md`), imported 2026-12-23. Its resilience half is now
+`defaults/arc42/adr/0012-observability.md`), imported 2026-12-23. Timeouts and retries are in
 [0013](0013-resilience.md).
 
 ## Decision
@@ -27,7 +27,7 @@ Inherited from the organization's app-defaults ADR 0012 (dated 2026-12-23,
 
 - `Backlog.Aspire.ServiceDefaults/Extensions.cs` configures telemetry once. It exports over OTLP when
   `OTEL_EXPORTER_OTLP_ENDPOINT` is set, and the AppHost sets it. An `IMauiInitializeService` gives the
-  MAUI heads the same wiring.
+  desktop and Dev PCs heads the same wiring.
 - **The pipeline traces every handler** it wraps, under the source `Backlog.SharedKernel.Handlers`,
   which ServiceDefaults registers (local ADR 0085 §12).
 - Log lines are `[LoggerMessage]` methods (local ADR 0082). `LoggerMessageRuleTests` holds the rule
@@ -48,6 +48,7 @@ Inherited from the organization's app-defaults ADR 0012 (dated 2026-12-23,
 - **ServiceDefaults has no Azure Monitor exporter.** The deployed sync service receives the connection
   string of its Application Insights component, and nothing reads it. So the exceptions workflow
   has no telemetry to read.
+- **The phone head does not call `AddServiceDefaults()`**, so it exports no telemetry.
 - ServiceDefaults registers no health checks and maps no health endpoint.
 - No module but Sync has a `Meter`, and Sync's is not an `IMetrics` class.
 - No sampling is set, and the other five alert rules do not exist.

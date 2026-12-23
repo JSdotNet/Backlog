@@ -24,7 +24,7 @@ Proposed, 2026-11-25. Plan `app-defaults-rollout`, entry 37 (`backlog-deviation-
 
 A **local** decision. It records deliberate differences from
 [inherited ADR 0014: Testing](guidelines/0014-testing.md#deviations-and-gaps), as imported on
-2026-12-20. The rest of that ADR applies. Plan entry 34 (`backlog-e2e`) moves the E2E setup onto it:
+2026-12-23. The rest of that ADR applies. Plan entry 34 (`backlog-e2e`) moves the E2E setup onto it:
 the suite runs `aspire start` isolated, reads its URLs from Aspire, and checks every
 resource's error logs. That entry kept C# Playwright and left the choice to this record.
 
@@ -135,7 +135,7 @@ assembly fixture):
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-12-20 | Levelled with inherited ADR 0014 as imported again: a C# Playwright suite is no longer a difference, and how that suite starts the app is one. | Plan `backlog-solution-refactor`, entry `adr-architecture`, after the app defaults were imported again. |
+| 2026-12-20 | Levelled with inherited ADR 0014 (then 0010) as imported again: a C# Playwright suite is no longer a difference, and how that suite starts the app is one. | Plan `backlog-solution-refactor`, entry `adr-architecture`, after the app defaults were imported again. |
 | 2026-12-17 | How the browser suite runs: closed-box tests may start the AppHost through `Aspire.Hosting.Testing`, in `tests/Backlog.Aspire.EndToEndTests` behind `BACKLOG_E2E=1`, and never assert on its types or annotations; the browser suite still starts it through the Aspire CLI. | The person chose Aspire's own testing builder for closed-box tests: a test must not test the AppHost project, but may start it. Plan `orchestrator-pm-roles`'s final check needed one to prove the worktree label. |
 | 2026-12-10 | How the browser suite runs through Aspire moves here from chapter 8's **Testing**, which goes. | Devbook contract 46 keeps chapter 8 to concepts applied alike across contexts, and the owner placed testing with its decision record. |
-| 2026-11-25 | Proposed: keep hand-written doubles, in-memory replicas and the C# Playwright suite; devbook journeys wait for a C# runner. | Step 15 of plan `app-defaults-rollout` (PR #1967) listed the org ADR 0014 differences as XL and L with no local decision. |
+| 2026-11-25 | Proposed: keep hand-written doubles, in-memory replicas and the C# Playwright suite; devbook journeys wait for a C# runner. | Step 15 of plan `app-defaults-rollout` (PR #1967) listed the org ADR 0014 (then 0010) differences as XL and L with no local decision. |

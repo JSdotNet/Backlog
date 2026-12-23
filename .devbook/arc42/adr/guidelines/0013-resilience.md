@@ -5,10 +5,10 @@ related: [".devbook/tech/shared.md#microsoftextensionshttpresilience", ".devbook
 ```
 
 Inherited from the organization's app-defaults ADR 0013 (dated 2026-12-23,
-`defaults/arc42/adr/0013-resilience.md`), imported 2026-12-23. Until then these rules were part of the
-observability record.
+`defaults/arc42/adr/0013-resilience.md`), imported 2026-12-23.
 
-**Upstream's record is a draft.** Its first three rules were accepted before the split and still bind.
+**Upstream's record is a draft.** Its first three rules come from the accepted observability and resilience
+record it was split from.
 
 ## Decision
 
@@ -24,7 +24,7 @@ observability record.
 ## How Backlog applies it
 
 - `AddServiceDefaults()` puts the standard resilience handler on every `HttpClient` the container
-  resolves.
+  resolves, in every host but the phone.
 - **Three resilience rules are Backlog's own.** An authentication failure is never resent as it is, a
   call that is not idempotent goes out once, and a call that waits for an answer has a time limit.
 
@@ -51,6 +51,10 @@ the standard 10 seconds:
 
 **Gaps:**
 
+- **The phone head does not call `AddServiceDefaults()`.** Its sync, update check and download clients have
+  no resilience handler.
+- The Dev PCs app and its harness build their GitHub client with `new HttpClient`, with a timeout and no
+  pipeline.
 - `DevToolService` calls the Visual Studio Marketplace over a static client with a 20-second timeout.
   Resolving it from `IHttpClientFactory` closes this gap.
 - Nothing reports a circuit breaker's state change as a metric.

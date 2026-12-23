@@ -252,4 +252,4 @@ What depends on the block:
 | Shell, `Backlog.Desktop.UI` | Offers the surface |
 | `Backlog.Desktop.Composition` | Registers the module |
 | Events' own `FileSystem/` and `AzureMaps/`, `Backlog.Modules.Brain` | Implement the task, map and note ports |
-| `Backlog.Modules.Capture`, `Backlog.Modules.Sync.Adapters`, `Backlog.Channel.Mcp` | Hand over, replicate and add events through the Contracts |
+| `Backlog.Modules.Capture`, Events' own `Sync/`, `Backlog.Channel.Mcp` | Hand over, replicate and add events |

@@ -9,9 +9,8 @@ namespace Backlog.EndToEndTests;
 
 /// <summary>
 /// The suite's global setup and teardown, per org ADR 0014 Testing
-/// (<c>JSdotNet/app-defaults</c>, <c>defaults/arc42/adr/0014-testing.md</c> — not
-/// the repository's own <c>guidelines/0014</c>): before the first test
-/// it runs this worktree's AppHost with <c>aspire start --isolated</c>, detached,
+/// (<c>JSdotNet/app-defaults</c>, <c>defaults/arc42/adr/0014-testing.md</c>): before the first test it runs
+/// this worktree's AppHost with <c>aspire start --isolated</c>, detached,
 /// and waits for the resources the tests drive; after the last it fails the run on
 /// any Error log of any resource and on any error line in a frontend's
 /// <c>-browser-logs</c> stream, then stops the AppHost again.

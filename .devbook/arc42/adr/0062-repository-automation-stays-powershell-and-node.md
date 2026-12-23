@@ -20,8 +20,8 @@ A **local** decision. It records a deliberate difference from
 [inherited ADR 0015: Scripts](guidelines/0015-scripts.md#deviations-and-gaps),
 which lists it as a deviation,
 so a later review of the app defaults reads it as decided and does not report it again.
-The rest of org ADR 0015 still applies. Since 2026-12-23 that record also asks for PowerShell where a
-script only runs commands in order, so the difference left is the folder and Node.
+The rest of org ADR 0015 still applies. That record also asks for PowerShell
+where a script only runs commands in order, so the difference left is the folder and Node.
 
 ## Context
 
@@ -29,7 +29,7 @@ script only runs commands in order, so the difference left is the folder and Nod
 ```
 
 Org ADR 0015 puts repository automation in `scripts/`: PowerShell 7 to run commands in
-order, and a C# file-based app for logic. When this record was proposed it asked for C# alone. Backlog has no `scripts/` folder. Its automation
+order, and a C# file-based app for logic. Backlog has no `scripts/` folder. Its automation
 is in two languages, and each one has a reason to stay:
 
 | Where | What | Why this language |
@@ -51,7 +51,7 @@ nothing is ported.
 
 A new script that is neither Windows release glue nor a counterpart of devbook's or
 Claude Code's Node tooling is written as a C# file-based app in `scripts/`, as org
-ADR 0015 says. The first one creates the folder and its `Directory.Build.props`.
+ADR 0015 says for one that holds logic. The first one creates the folder and its `Directory.Build.props`.
 
 ## Consequences
 

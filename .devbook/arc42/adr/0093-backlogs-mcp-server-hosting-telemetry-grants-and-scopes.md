@@ -618,7 +618,7 @@ scope.
 | 2026-12-04 | `factory:sequence` joins the delivery grant. | The sequencer's tools record a person's answer. |
 | 2026-12-03 | The `herdr:mods` scope and its grant. | herdr mods read and answer through the listener. |
 | 2026-11-27 | A device without a working key store is refused. | The fallback quietly brought back the stored credential. |
-| 2026-11-25 | Proposed: grants stay, and the server ships its own skill (was ADR 0069). | The difference from org ADR 0016 had no local decision. |
+| 2026-11-25 | Proposed: grants stay, and the server ships its own skill (was ADR 0069). | The difference from org ADR 0016 (then 0011) had no local decision. |
 | 2026-11-24 | Tokenless calls get the scopes the person opens (was ADR 0059). | No session in the Claude desktop app could reach Backlog. |
 | 2026-11-18 | Device keys, the remote connector and Windows Hello are built. | Plan `zero-trust-auth`. |
 | 2026-11-11 | Grants, device keys and the owner's GitHub sign-in replace the shared token (was ADR 0058). | One plaintext token opened every tool to every caller. |

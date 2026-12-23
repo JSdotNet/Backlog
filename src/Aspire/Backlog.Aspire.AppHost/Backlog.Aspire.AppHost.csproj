@@ -28,7 +28,7 @@
       frontend resource, ships as an evaluation API in Aspire 17's preview
       Aspire.Hosting.Browsers. That diagnostic marks an experimental API, which
       is always an error until it is acknowledged; it is not an obsolete-API
-      warning, which ADR 0098 §1 never lets a project silence. Acknowledged here,
+      warning, which org ADR 0003 never lets a project silence. Acknowledged here,
       for this one API, and dropped when the package ships stable.
     -->
     <NoWarn>$(NoWarn);ASPIREBROWSERLOGS001</NoWarn>

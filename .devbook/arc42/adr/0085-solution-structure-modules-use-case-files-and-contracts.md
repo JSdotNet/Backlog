@@ -81,7 +81,7 @@ The façades add nothing to the handlers behind them, and one DTO serves several
 none of them can change it alone.
 
 **Two earlier reasons have lapsed.** ADR 0074 kept technology out of the module project because
-inherited ADR 0004 forbade it there. Since 2026-12-20 that record puts storage inside the module and
+inherited ADR 0004 forbade it there. That record now puts storage inside the module and
 keeps only the domain clean. ADR 0074 also rejected folding the adapters for that same reason.
 
 **Sync is different in code.** `Backlog.Modules.Sync.Adapters` is the client half: HTTP clients,
@@ -757,4 +757,4 @@ covered with no change. An exception carries a written reason.
 | 2026-12-02 | The task feed writes the plan under `work-plan`; desktop and phone still read `roadmap-plan`. | Every paired device runs a build that reads `work-plan`. |
 | 2026-11-27 | Infrastructure named by technology and one `.Adapters` project per context proposed (was ADR 0074). | Infrastructure should not know the boundary. |
 | 2026-11-26 | Eighteen contexts redrawn to thirteen: Work, Insights, Repositories and Goals; Technology Stack dissolved (was ADR 0073). Stored names renamed with a compatibility read: the table `roadmap_plan` to `work_plan`, the scopes `tasks:*` to `work:*`, the codes `progress.*` to `goals.*`, the tool `get_roadmap` to `get_planned_work`. | The boundary review of plan `boundary-redesign`. |
-| 2026-11-25 | Module-owned UI libraries composed by the apps under `src/App/` (was ADR 0067). | The difference from inherited ADR 0010 had no local decision. |
+| 2026-11-25 | Module-owned UI libraries composed by the apps under `src/App/` (was ADR 0067). | The difference from inherited ADR 0010 (then 0009) had no local decision. |

@@ -5,7 +5,7 @@ related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbo
 ```
 
 Inherited from the organization's app-defaults ADR 0005 (dated 2026-12-23,
-`defaults/arc42/adr/0005-persistence.md`), imported 2026-12-23. Its messaging half is now
+`defaults/arc42/adr/0005-persistence.md`), imported 2026-12-23. Events and the outbox are in
 [0008](0008-messaging.md).
 
 ## Decision
@@ -52,7 +52,7 @@ Inherited from the organization's app-defaults ADR 0005 (dated 2026-12-23,
 - **The sync service's replica stores** are Sync's, in `Backlog.Sync.Api/Cosmos/`, the service's host.
   They hold sync state, never canonical data.
 - A task write refuses a stale version through `TaskItem.RequireLoadedAt` and answers
-  `tasks.stale_write`. A goal is updated only while its `updated_at` is the one that was read. Every
+  `tasks.stale_write`. A goal is updated only while its `version` is the one its handler loaded. Every
   Cosmos store but the session replica checks the document's ETag when it replaces one.
 
 ## Deviations and gaps
@@ -63,7 +63,7 @@ Inherited from the organization's app-defaults ADR 0005 (dated 2026-12-23,
   serves the devices and the Cosmos SDK serves the sync service.
 - **The handler pipeline opens and commits the unit of work**, not the handler (local ADR 0085 §12,
   local ADR 0086 §5). A command that sends another joins the transaction already open, across
-  modules too. Upstream now rejects a unit of work in the pipeline.
+  modules too. Upstream rejects a unit of work in the pipeline.
 - **`Backlog.Modules.Sync.Adapters` stays a project of its own**, apart from the service's Cosmos
   stores in `Backlog.Sync.Api`. The module serves two kinds of host
   ([0004](0004-solution-structure.md#deviations-and-gaps)).
@@ -78,5 +78,5 @@ Inherited from the organization's app-defaults ADR 0005 (dated 2026-12-23,
   store that is not `backlog.db`, or a remote call between two writes (local ADR 0086 §5). A sync
   pull is no unit of work either.
 - A caller may leave out the version it read: `expectedUpdatedAt` is optional on the MCP tools.
-- Only the task and the goal carry a version their caller sends back. No other local aggregate has a
-  concurrency token, and the session replica checks no ETag.
+- Only the task takes a version from its caller. A goal's caller sends none. No other local aggregate has
+  a concurrency token, and the session replica checks no ETag.

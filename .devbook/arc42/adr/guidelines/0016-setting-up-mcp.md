@@ -22,6 +22,7 @@ Inherited from the organization's app-defaults ADR 0016 (dated 2026-12-20,
 **Security.**
 
 - The server is an OAuth 2.1 protected resource, with PKCE always on and no dynamic client registration.
+  A client is known by its Client ID Metadata Document.
 - The agent and the user are two identities. The agent exchanges the user's token for one scoped to the
   server (RFC 8693), and no token is passed through.
 - A call runs only when the user may make it and this agent may make it for that user.
