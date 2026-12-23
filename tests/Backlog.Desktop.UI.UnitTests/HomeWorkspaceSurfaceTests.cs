@@ -27,7 +27,6 @@ using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.Modules.Work.UI.Goals;
 using Backlog.Modules.Work.UI.Tasks;
 using ITaskLookupCandidates = Backlog.Modules.Work.Contracts.Tasks.Services.ITaskLookupCandidates;
-using PullRequestTaskQuestion = Backlog.Modules.Work.Contracts.Tasks.Services.PullRequestTaskQuestion;
 using Backlog.SharedKernel.Changes;
 using Bunit;
 using Microsoft.AspNetCore.Components.Sections;

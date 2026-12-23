@@ -150,7 +150,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.desktop.shell -> backlog.desktop.notifications "Offers the pane"
         backlog.desktop.shell -> backlog.desktop.sync "Offers the Devices settings and draws the footer's sync status"
         backlog.desktop.shell -> backlog.desktop.components "Renders through"
-        backlog.desktop.shell -> backlog.desktop.repositories "Reads pull-request status and verdict; runs the merge commands"
+        backlog.desktop.shell -> backlog.desktop.repositories "Offers the pull requests pane and the settings pages; reads pull-request status and verdict"
         backlog.desktop.shell -> backlog.desktop.factory "Offers the Factory surface, behind the factory flag"
 
         backlog.desktop.work -> backlog.desktop.persistence "Reads and writes entries, planned work, goals and impediments"

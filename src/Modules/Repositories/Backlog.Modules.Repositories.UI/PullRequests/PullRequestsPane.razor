@@ -393,8 +393,8 @@
 
     /// <summary>What a repository is called here — the configured alias for an
     /// <c>owner/name</c> — or null for one this workspace does not know. The shell's
-    /// to answer, as it is for the session list; without it the pane asks the
-    /// adapter's own registry, which is the same list.</summary>
+    /// to answer, as it is for the session list; without it the pane asks
+    /// <see cref="IPullRequestRepositories"/>, which reads the same list.</summary>
     [Parameter]
     public Func<string?, string?>? RepositoryAlias { get; set; }
 
@@ -533,8 +533,7 @@
         // Each one optional, the way the session list resolves its record keeper: a
         // host without Repositories is the not-configured state, a host
         // without sessions simply links no session, and a host without toasts gets the
-        // inline line. The GitHub adapter is still asked for the registry's aliases,
-        // colours and label filters, which are no pull request's.
+        // inline line.
         _pullRequests = Services.GetService<IPullRequests>();
         _registry = Services.GetService<IPullRequestRepositories>();
         _sessionSource = Services.GetService<IAgentSessionSource>();
