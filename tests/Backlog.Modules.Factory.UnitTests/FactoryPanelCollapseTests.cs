@@ -170,19 +170,6 @@ public sealed class FactoryPanelCollapseTests : IDisposable
         AssertExpanded(cut);
     }
 
-    private sealed class FakeViewPreferences : IFactoryViewPreferences
-    {
-        public bool PanelCollapsed { get; set; }
-
-        public List<bool> Set { get; } = [];
-
-        public void SetPanelCollapsed(bool collapsed)
-        {
-            Set.Add(collapsed);
-            PanelCollapsed = collapsed;
-        }
-    }
-
     private sealed class InMemoryAutonomyStore : IFactoryAutonomyStore
     {
         private readonly Dictionary<string, AutonomyRecord> _records = new(StringComparer.Ordinal);

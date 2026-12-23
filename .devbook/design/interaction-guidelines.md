@@ -1595,12 +1595,69 @@ Factory map's settings panel is the first.
 ## Factory Map
 
 ```meta
-related: [".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository", ".devbook/design/interaction-guidelines.md#collapsible-side-panel", ".devbook/design/interaction-guidelines.md#save-state-indicator-vocabulary", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/design/accessibility.md#roving-button-groups"]
+related: [".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository", ".devbook/design/interaction-guidelines.md#collapsible-side-panel", ".devbook/design/interaction-guidelines.md#save-state-indicator-vocabulary", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/design/accessibility.md#roving-button-groups", ".devbook/design/typography-and-layout.md#iconography", ".devbook/design/color-scheme.md#domain-view-element-tones"]
 ```
 
 The Factory map edits a repository's `.devbook/factory.json` (ADR 0094 §23). An
 edit that passes is proposed as a pull request, and one the checker refuses stays
 a draft on this device. The blocks above the map say where the edits stand.
+
+### Map Layout
+
+```meta
+```
+
+```text
+Factory map   [ Map | Grid ]   [ Horizontal | Vertical ]
+
+Queue → start steps → ◇ Which lane?
+                        ├ (route pill) Lane A   Plan  Implement  Review   …  (Ready ↺ 3)  Personal Validation
+                        ├ (route pill) Lane B   Plan  ┆Implement┆ Review   …  (Ready ↺ 3)  Personal Validation
+                        └ (route pill) Lane C   Plan  Drafting   Check review … ┆Ready check┆ Personal Validation
+                                                └──── loop brackets, nested by track ────┘
+Merge band, or the ship flow at Dark
+```
+
+The picture is Horizontal. Vertical turns it a quarter: the start runs top to
+bottom above Which lane?, and the lanes stand side by side as bordered boxes, the
+lane's name inside, steps top to bottom.
+
+| Part | Rule |
+|---|---|
+| Orientation | A Horizontal / Vertical radio group beside Map / Grid, shown only in the Map view |
+| Defaults | Map and Horizontal; the device remembers both ([ADR 0094 §23](../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository)) |
+| Start | Queue and the start steps flow in the lanes' direction into Which lane? |
+| Branches | One pill per lane names its route; its title holds the whole label |
+| Slots | Every lane lays its steps on the same slots, one per role, in run order |
+| Skipped role | A dashed slot carrying the role's name; not a card, not focusable |
+| Scroll | Horizontal: a row never wraps, and the map scrolls sideways |
+| Last | The merge band, or the ship flow at Dark |
+
+- **Slots by role:** a role sits in the same column, or row, in every lane.
+  Drafting takes Implement's slot and Check review takes Review's, so the spec lane
+  lines up with the code lanes. An added gate, or a second phase of one kind, gets
+  its own slot right after the step it follows, and the other lanes leave it blank.
+- **Step card:** two lines.
+  - Line one: the name, the step's note, and `↺ n` when it goes back.
+  - Line two, on a phase: the runner's glyph ([Iconography](typography-and-layout.md#iconography)),
+    then the agent or `/plugin:skill` in mono, cut off with its full value in the title.
+    Unset, it reads *default agent* in italics.
+  - A model · effort tag ends line two with only what is set, and is absent when
+    neither is. Its title names both, an unset one as *default*.
+- **Kinds:**
+  - A phase a skill runs is a dashed card.
+  - The ready check is a checkpoint pill, not a card: its name and `↺ n`, edged in
+    the check blue ([tone](color-scheme.md#domain-view-element-tones)), still selectable.
+  - A step the person answers, Personal Validation among them, is amber: a
+    `color-warning` surface inside a `color-primary-dark` edge.
+- **Loops:** each loop is a bracket from the step that goes back to the step it
+  returns to. It sits above the row in Horizontal and along the lane's left edge in
+  Vertical. A loop that overlaps a shorter one takes an outer track, so loops nest.
+  The ready check's bracket takes the check blue, every other `color-border-strong`.
+  Brackets are `aria-hidden`; the card's label says where it goes back and how many rounds.
+- **The "+":** it sits in the gap between two steps and adds a gate there. It shows
+  on hover, or while focus is inside the step's cell. Only its opacity changes, so it
+  stays a button in the tab order.
 
 ### Pending Pull Request and Export
 
@@ -1641,15 +1698,20 @@ problems, the button and the label go with it. Cancelling keeps all three.
 ```meta
 ```
 
-| Key on a step card | Does |
+| Arrow on a step card | Horizontal | Vertical | Moves the focus to |
+|---|---|---|---|
+| Along the lane | ArrowLeft / ArrowRight | ArrowUp / ArrowDown | The previous or next card in the lane |
+| Across lanes | ArrowUp / ArrowDown | ArrowLeft / ArrowRight | The lane before or after: its step in the same slot, else the nearest, the earlier on a tie |
+
+| Other key on a step card | Does |
 |---|---|
-| ArrowLeft / ArrowRight | Moves the focus to the previous or next card in the lane |
-| ArrowUp / ArrowDown | Moves the focus to the same position in the lane above or below, else that lane's last card |
 | Escape | Closes the open panel; with the panel closed, clears the selection to the route |
 | Delete | Removes the selected gate, as its Remove gate button does |
 
 - **Arrows:** they move the focus, never the selection, and stop at an edge
-  without wrapping. A pair's two cards count as two cards in lane order.
+  without wrapping. A pair's two cards count as two cards in lane order. Across
+  lanes they follow the role's slot ([Map Layout](#map-layout)), never the card's
+  position, and a dashed slot is never a landing.
 - **One tab stop:** the selected card holds the map's one tab stop, else the
   map's first card. The stop follows the selection, not the focus, so Tab
   returns to the card the panel edits. This differs from
