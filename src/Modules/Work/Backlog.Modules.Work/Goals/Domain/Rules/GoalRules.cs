@@ -10,18 +10,6 @@ namespace Backlog.Modules.Work.Goals.Domain.Rules;
 /// <remarks>Rule: .devbook/domain/work/domain.goal.invariants.md#goal (local ADR 0079)</remarks>
 public static class GoalRules
 {
-    /// <summary>A goal's title is not blank.</summary>
-    public static readonly Guard<string?> HasATitle = Rule.Guard<string?>(
-        "work.goal.has-a-title",
-        title => !string.IsNullOrWhiteSpace(title),
-        "A goal needs a title.");
-
-    /// <summary>A goal's outcome holds no line break.</summary>
-    public static readonly Guard<string> OutcomeIsOneLine = Rule.Guard<string>(
-        "work.goal.outcome-is-one-line",
-        outcome => outcome.AsSpan().IndexOfAny('\r', '\n') < 0,
-        "A goal's outcome is one line.");
-
     /// <summary>A goal holds at most one attachment of the same kind and identity: attaching it
     /// again changes nothing.</summary>
     public static readonly Guard<(Goal Goal, GoalAttachment Item)> ItemAttachedOnce =

@@ -127,7 +127,7 @@ public sealed class OrganizerTests
 
         Assert.IsType<Ok>(trimmed.Value);
         Assert.Equal("Reading", list.Name);
-        Assert.Equal("inbox.list.needs_name", Assert.IsType<Failure>(blank.Value).Error.Code);
+        Assert.Equal("inbox.list.named", Assert.IsType<Failure>(blank.Value).Error.Code);
         Assert.Equal("Reading", list.Name);
     }
 

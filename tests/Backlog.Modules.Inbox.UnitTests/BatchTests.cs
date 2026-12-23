@@ -1,8 +1,8 @@
 using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Rules;
 using Backlog.Modules.Inbox.Domain;
 using Backlog.Modules.Inbox.Services;
-
 using Microsoft.Extensions.Time.Testing;
 
 namespace Backlog.Modules.Inbox.UnitTests;
@@ -112,7 +112,7 @@ public sealed class BatchTests
             TestContext.Current.CancellationToken);
 
         Assert.Equal([a.Id], result.Changed);
-        Assert.Equal(InboxErrors.PersonIsNotATag, Assert.Single(result.Failed).Error);
+        Assert.Equal(InboxItemFieldRules.PersonIsNeverATag.Id, Assert.Single(result.Failed).Error.Code);
         Assert.Equal(["reading", "q4"], store.Items[a.Id].Tags.Select(tag => tag.Name));
         Assert.Empty(store.Items[b.Id].Tags);
     }

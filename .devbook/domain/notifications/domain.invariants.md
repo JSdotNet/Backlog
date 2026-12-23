@@ -32,24 +32,24 @@ Enforced at: `NotificationRules.OnlyTheOwnerChangesIt` (`notifications.notificat
 ```meta
 type: invariant
 rule: notifications.notification.question-has-answer-spec-and-subject
-tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_question_without_a_subject_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.An_alert_with_an_answer_spec_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.A_question_without_a_subject_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.A_question_without_an_answer_spec_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.An_alert_may_have_no_subject_and_carries_no_answer_spec]
+tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_question_without_a_subject_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.An_alert_with_an_answer_spec_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.A_question_without_a_subject_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.A_question_without_an_answer_spec_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.An_alert_may_have_no_subject_and_carries_no_answer_spec, unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationCommandRuleProofs.A_question_without_an_answer_spec_is_refused]
 ```
 
 A notification of kind Question carries an answer spec and a subject (`notification.question_incomplete`). An alert carries no answer spec, and may have no subject.
 
-Enforced at: `NotificationRules.QuestionHasAnswerSpecAndSubject` (`notifications.notification.question-has-answer-spec-and-subject`), in `Publish()`
+Enforced at: `NotificationDraftRules.QuestionHasAnswerSpecAndSubject` (`notifications.notification.question-has-answer-spec-and-subject`), in `Publish()`; the validation step of the handler pipeline asks it before the handler of `PublishNotification` runs
 
 ### Invariant: Kind and severity come from their fixed sets
 
 ```meta
 type: invariant
 rule: notifications.notification.kind-and-severity-are-known
-tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_severity_off_the_set_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_kind_off_the_set_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.An_unknown_kind_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.An_unknown_severity_is_refused]
+tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_severity_off_the_set_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_kind_off_the_set_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.An_unknown_kind_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.An_unknown_severity_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationCommandRuleProofs.A_severity_nobody_knows_is_refused]
 ```
 
 The kind is Alert or Question, and the severity is info, warning or critical (`notification.unknown_kind`, `notification.unknown_severity`).
 
-Enforced at: `NotificationRules.KindAndSeverityAreKnown` (`notifications.notification.kind-and-severity-are-known`), in `Publish()`
+Enforced at: `NotificationDraftRules.KindAndSeverityAreKnown` (`notifications.notification.kind-and-severity-are-known`), in `Publish()`; the validation step of the handler pipeline asks it before the handler of `PublishNotification` runs
 
 ### Invariant: No deadline and no default answer
 
@@ -91,19 +91,19 @@ Enforced at: `NotificationRules.QuestionHasAtMostOneAnswer` (`notifications.noti
 ```meta
 type: invariant
 rule: notifications.notification.content-stays-within-bounds
-tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_title_past_80_characters_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.A_title_holds_at_most_80_characters, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.A_summary_holds_at_most_180_characters, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.A_body_holds_at_most_32_KB_of_Markdown]
+tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_title_past_80_characters_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.A_title_holds_at_most_80_characters, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.A_summary_holds_at_most_180_characters, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationInvariantTests.A_body_holds_at_most_32_KB_of_Markdown, unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationCommandRuleProofs.A_title_past_its_bound_is_refused]
 ```
 
 The title holds at most 80 characters and the summary at most 180, both plain text (`notification.content_too_long`). The body holds at most 32 KB of Markdown.
 
-Enforced at: `NotificationRules.ContentStaysWithinBounds` (`notifications.notification.content-stays-within-bounds`), in `Publish()`
+Enforced at: `NotificationDraftRules.ContentStaysWithinBounds` (`notifications.notification.content-stays-within-bounds`), in `Publish()`; the validation step of the handler pipeline asks it before the handler of `PublishNotification` runs
 
 ### Invariant: An origin stays within its bounds
 
 ```meta
 type: invariant
 rule: notifications.notification.origin-stays-within-bounds
-tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.An_origin_whose_place_runs_over_a_line_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationOriginTests.A_part_past_its_bound_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationOriginTests.An_origin_without_a_system_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationOriginTests.A_part_that_runs_over_a_line_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationOriginTests.A_link_that_is_not_http_or_https_is_refused]
+tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.An_origin_whose_place_runs_over_a_line_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationOriginTests.A_part_past_its_bound_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationOriginTests.An_origin_without_a_system_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationOriginTests.A_part_that_runs_over_a_line_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationOriginTests.A_link_that_is_not_http_or_https_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationCommandRuleProofs.An_origin_over_two_lines_is_refused]
 ```
 
 An [origin](domain.md#origin) names its system. Its system holds at most 40
@@ -118,14 +118,14 @@ characters, its place 120, who asked 80 and how 40. Each of those four is one li
 
 Its link is an absolute `http` or `https` address.
 
-Enforced at: `NotificationRules.OriginStaysWithinBounds` (`notifications.notification.origin-stays-within-bounds`), in `Publish()`
+Enforced at: `NotificationDraftRules.OriginStaysWithinBounds` (`notifications.notification.origin-stays-within-bounds`), in `Publish()`; the validation step of the handler pipeline asks it before the handler of `PublishNotification` runs
 
 ### Invariant: Only an alert carries actions, each a backlog window link
 
 ```meta
 type: invariant
 rule: notifications.notification.only-an-alert-carries-actions
-tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_question_with_an_action_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationActionTests.A_question_with_actions_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationActionTests.More_than_three_actions_are_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationActionTests.A_link_that_is_no_backlog_window_link_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationActionTests.A_link_past_2048_characters_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationActionTests.A_blank_or_multi_line_label_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationActionTests.A_label_past_forty_characters_is_refused]
+tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_question_with_an_action_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationActionTests.A_question_with_actions_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationActionTests.More_than_three_actions_are_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationActionTests.A_link_that_is_no_backlog_window_link_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationActionTests.A_link_past_2048_characters_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationActionTests.A_blank_or_multi_line_label_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationActionTests.A_label_past_forty_characters_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationCommandRuleProofs.An_action_that_opens_no_window_is_refused]
 ```
 
 A question carries no [action](domain.md#alert-action), and an alert at most
@@ -133,14 +133,14 @@ three (`notification.action_invalid`). Each label is one line of plain text of a
 most 40 characters (`notification.content_too_long`). Each link is a
 `backlog://window/…` link that names a surface, of at most 2,048 characters.
 
-Enforced at: `NotificationRules.OnlyAnAlertCarriesActions` (`notifications.notification.only-an-alert-carries-actions`), in `Publish()` on the Notification
+Enforced at: `NotificationDraftRules.OnlyAnAlertCarriesActions` (`notifications.notification.only-an-alert-carries-actions`), in `Publish()` on the Notification; the validation step of the handler pipeline asks it before the handler of `PublishNotification` runs
 
 ### Invariant: A notification opens with at most six screenshots
 
 ```meta
 type: invariant
 rule: notifications.notification.at-most-six-screenshots
-tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_seventh_screenshot_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationImageTests.Six_screenshots_are_taken, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationImageTests.More_than_six_screenshots_are_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationImageTests.A_screenshot_of_a_type_off_the_list_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationImageTests.A_screenshot_over_five_megabytes_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationImageTests.A_screenshot_without_a_name_or_an_absolute_path_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationImageTests.The_same_file_named_twice_is_kept_once]
+tests: [unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationRuleProofs.A_seventh_screenshot_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationImageTests.Six_screenshots_are_taken, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationImageTests.More_than_six_screenshots_are_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationImageTests.A_screenshot_of_a_type_off_the_list_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationImageTests.A_screenshot_over_five_megabytes_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationImageTests.A_screenshot_without_a_name_or_an_absolute_path_is_refused, unit:dotnet:Backlog.Modules.Notifications.UnitTests.NotificationImageTests.The_same_file_named_twice_is_kept_once, unit:dotnet:Backlog.Modules.Notifications.UnitTests.Rules.NotificationCommandRuleProofs.A_seventh_screenshot_is_refused]
 ```
 
 A notification names at most six screenshots (`notification.image_invalid`). Each one is a
@@ -148,7 +148,7 @@ A notification names at most six screenshots (`notification.image_invalid`). Eac
 characters and the full path of the file on the owner's desktop. The same file named
 twice counts as one screenshot. Publishing reads no file.
 
-Enforced at: `NotificationRules.AtMostSixScreenshots` (`notifications.notification.at-most-six-screenshots`), in `Publish()` on the Notification
+Enforced at: `NotificationDraftRules.AtMostSixScreenshots` (`notifications.notification.at-most-six-screenshots`), in `Publish()` on the Notification; the validation step of the handler pipeline asks it before the handler of `PublishNotification` runs
 
 ## Reply
 

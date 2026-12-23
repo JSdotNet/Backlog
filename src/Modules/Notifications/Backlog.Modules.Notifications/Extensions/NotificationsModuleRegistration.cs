@@ -81,6 +81,10 @@ public static class NotificationsModuleRegistration
         services.AddEventHandlers(handlers =>
             handlers.AddTransient<IDomainEventHandler<NotificationUpdated>, AnnounceNotificationChange>());
 
+        // The metadata of the [ValidatableType] commands Notifications.Contracts publishes, which the pipeline's
+        // validation step reads (local ADR 0085 §12).
+        services.AddNotificationsContractsValidation();
+
         services.AddHandlers(handlers =>
         {
             handlers.AddTransient<ICommandHandler<PublishNotification.Command, Result<PublishNotification.Response>>, PublishNotificationHandler>();

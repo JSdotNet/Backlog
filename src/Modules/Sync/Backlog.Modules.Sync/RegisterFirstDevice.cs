@@ -5,7 +5,10 @@ using Backlog.Modules.Sync.Observability;
 using Backlog.Modules.Sync.Ports;
 using Backlog.Modules.Sync.Services;
 using Backlog.SharedKernel.Handlers;
+using JSdotNet.Domain.Rules;
+using JSdotNet.Validation;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Validation;
 
 namespace Backlog.Modules.Sync;
 
@@ -19,7 +22,8 @@ public static partial class RegisterFirstDevice
     /// A device that sends its <paramref name="PublicKey"/> is bound to that key and gets
     /// no credential (§16).
     /// </summary>
-    public sealed record Command(string DeviceName, string? EnrolmentCode = null, string? CodeVerifier = null, string? PublicKey = null);
+    [ValidatableType]
+    public sealed record Command([Rule<DeviceToRegisterHasAName>] string DeviceName, string? EnrolmentCode = null, string? CodeVerifier = null, string? PublicKey = null);
 
     /// <summary>
     /// Redeems the enrolment code, then registers the device: under its public key when it brought one,
@@ -180,5 +184,22 @@ public static partial class RegisterFirstDevice
 
         [LoggerMessage(Level = LogLevel.Warning, Message = "The push hub did not delete the installation of device {DeviceId}, revoked by an owner recovery.")]
         private static partial void LogRemoveFailed(ILogger logger, Guid deviceId, Exception exception);
+    }
+}
+
+/// <summary>
+/// Asks <see cref="DeviceName.DeviceHasAName"/> about the name a device that enrols gives.
+/// </summary>
+internal sealed class DeviceToRegisterHasAName : RuleAdapter<RegisterFirstDevice.Command, string?>
+{
+    /// <inheritdoc />
+    protected override Guard<string?> Guard => DeviceName.DeviceHasAName;
+
+    /// <inheritdoc />
+    protected override bool TryMap(RegisterFirstDevice.Command model, out string? input)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        input = model.DeviceName;
+        return true;
     }
 }

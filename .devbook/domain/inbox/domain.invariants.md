@@ -177,12 +177,12 @@ Enforced at: constructor; `ReceiveCapture.Handler.SourcePersonCarriesItsSigil` (
 ```meta
 type: invariant
 rule: inbox.item.person-is-never-a-tag
-tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.InboxItemRuleProofs.A_person_among_the_tags_is_refused_and_the_tags_stay, unit:dotnet:Backlog.Modules.Inbox.UnitTests.InboxItemTests.A_person_is_refused_as_a_tag]
+tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.InboxItemRuleProofs.A_person_among_the_tags_is_refused_and_the_tags_stay, unit:dotnet:Backlog.Modules.Inbox.UnitTests.InboxItemTests.A_person_is_refused_as_a_tag, unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.InboxCommandRuleProofs.A_person_is_not_set_as_a_tag]
 ```
 
 A person is never a tag: a `@name` among the tags is refused.
 
-Enforced at: `InboxItemRules.PersonIsNeverATag` (`inbox.item.person-is-never-a-tag`), in `SetTags()`, which leaves the tags as they were
+Enforced at: `InboxItemFieldRules.PersonIsNeverATag` (`inbox.item.person-is-never-a-tag`), in `SetTags()`, which leaves the tags as they were; the validation step of the handler pipeline asks it before the handler of `SetTags` runs
 
 ### Invariant: Tags are bare and distinct
 
@@ -416,12 +416,12 @@ related: [.devbook/domain/inbox/domain.md#inbox-list]
 ```meta
 type: invariant
 rule: inbox.list.named
-tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.OrganizerRuleProofs.A_list_is_not_renamed_to_nothing, unit:dotnet:Backlog.Modules.Inbox.UnitTests.OrganizerTests.Renaming_trims_and_refuses_a_blank]
+tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.OrganizerRuleProofs.A_list_is_not_renamed_to_nothing, unit:dotnet:Backlog.Modules.Inbox.UnitTests.OrganizerTests.Renaming_trims_and_refuses_a_blank, unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.InboxCommandRuleProofs.A_list_is_not_created_without_a_name, unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.InboxCommandRuleProofs.A_list_is_not_renamed_to_nothing]
 ```
 
 A list has a non-empty name, stored trimmed.
 
-Enforced at: `InboxListRules.Named` (`inbox.list.named`), in the constructor and `Rename()`
+Enforced at: `InboxListRules.Named` (`inbox.list.named`), in the constructor and `Rename()`; the validation step of the handler pipeline asks it before the handler of `CreateList` and `RenameList` runs
 
 ### Invariant: Deleting a list unfiles its items
 
@@ -459,12 +459,12 @@ related: [.devbook/domain/inbox/domain.md#inbox-group]
 ```meta
 type: invariant
 rule: inbox.group.named
-tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.OrganizerRuleProofs.A_group_is_not_renamed_to_nothing, unit:dotnet:Backlog.Modules.Inbox.UnitTests.OrganizerTests.A_group_is_named_uniquely_and_renamed_under_the_same_rule]
+tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.OrganizerRuleProofs.A_group_is_not_renamed_to_nothing, unit:dotnet:Backlog.Modules.Inbox.UnitTests.OrganizerTests.A_group_is_named_uniquely_and_renamed_under_the_same_rule, unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.InboxCommandRuleProofs.A_group_is_not_created_without_a_name, unit:dotnet:Backlog.Modules.Inbox.UnitTests.Rules.InboxCommandRuleProofs.A_group_is_not_renamed_to_nothing]
 ```
 
 A group has a non-empty name, stored trimmed.
 
-Enforced at: `InboxGroupRules.Named` (`inbox.group.named`), in the constructor and `Rename()`
+Enforced at: `InboxGroupRules.Named` (`inbox.group.named`), in the constructor and `Rename()`; the validation step of the handler pipeline asks it before the handler of `CreateGroup` and `RenameGroup` runs
 
 ### Invariant: Removing a group never removes a list
 

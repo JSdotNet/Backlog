@@ -1,3 +1,7 @@
+using JSdotNet.Domain.Rules;
+using JSdotNet.Validation;
+using Microsoft.Extensions.Validation;
+
 namespace Backlog.Modules.Work.Contracts.Plans;
 
 /// <summary>The <c>AddDependency</c> use case's request, published so the screens and the other modules
@@ -13,5 +17,23 @@ public static class AddDependency
     /// <remarks>Rule: .devbook/domain/work/domain.plan.invariants.md#invariant-a-cycle-is-refused</remarks>
     /// <param name="NodeId">The thing that waits.</param>
     /// <param name="DependsOnId">The thing it waits for.</param>
-    public sealed record Command(Guid NodeId, Guid DependsOnId);
+    [ValidatableType]
+    public sealed record Command(Guid NodeId, [Rule<DependencyToAddIsNotOnItself>] Guid DependsOnId);
+}
+
+/// <summary>
+/// Asks <see cref="PlanFieldRules.NothingWaitsForItself"/> about the two ends of a new dependency.
+/// </summary>
+public sealed class DependencyToAddIsNotOnItself : RuleAdapter<AddDependency.Command, (Guid Waiting, Guid DependsOn)>
+{
+    /// <inheritdoc />
+    protected override Guard<(Guid Waiting, Guid DependsOn)> Guard => PlanFieldRules.NothingWaitsForItself;
+
+    /// <inheritdoc />
+    protected override bool TryMap(AddDependency.Command model, out (Guid Waiting, Guid DependsOn) input)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        input = (model.NodeId, model.DependsOnId);
+        return true;
+    }
 }

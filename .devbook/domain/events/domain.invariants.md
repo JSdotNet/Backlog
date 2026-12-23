@@ -25,25 +25,25 @@ related: [.devbook/domain/events/domain.md#knowledge-event]
 ```meta
 type: invariant
 rule: events.knowledge-event.has-a-title
-tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.KnowledgeEventRuleProofs.Renaming_to_a_blank_title_is_refused_and_keeps_the_title, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventInvariantTests.A_knowledge_event_without_a_title_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventInvariantTests.Renaming_to_a_blank_title_is_refused_and_keeps_the_title, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventInvariantTests.A_title_alone_makes_a_spotted_event_with_every_other_field_empty]
+tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.KnowledgeEventRuleProofs.Renaming_to_a_blank_title_is_refused_and_keeps_the_title, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventInvariantTests.A_knowledge_event_without_a_title_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventInvariantTests.Renaming_to_a_blank_title_is_refused_and_keeps_the_title, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventInvariantTests.A_title_alone_makes_a_spotted_event_with_every_other_field_empty, unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.EventCommandRuleProofs.An_event_is_not_added_without_a_title, unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.EventCommandRuleProofs.An_event_is_not_renamed_to_nothing, unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.EventCommandRuleProofs.An_event_is_not_spotted_without_a_title, unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.EventCommandRuleProofs.An_event_with_every_field_is_not_added_without_a_title]
 ```
 
 A knowledge event has a title that is not empty, kept trimmed (`events.knowledge-event.has-a-title`).
 
-Enforced at: `KnowledgeEventRules.HasATitle`, in `Create()` and `Rename()` (`events.knowledge-event.has-a-title`)
+Enforced at: `KnowledgeEventFieldRules.HasATitle`, in `Create()` and `Rename()` (`events.knowledge-event.has-a-title`); the validation step of the handler pipeline asks it before the handler of `AddKnowledgeEvent`, `AddDetailedKnowledgeEvent`, `SpotKnowledgeEvent` and `RenameKnowledgeEvent` runs
 
 ### Invariant: The end is not before the start
 
 ```meta
 type: invariant
 rule: events.knowledge-event.end-not-before-start
-tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.KnowledgeEventRuleProofs.An_end_before_the_start_is_refused_and_the_dates_stay_empty, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventInvariantTests.An_end_before_the_start_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventInvariantTests.An_end_on_the_start_day_is_accepted_whatever_the_times, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventInvariantTests.An_end_without_a_start_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventInvariantTests.A_start_without_an_end_is_accepted_and_lasts_its_start_day]
+tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.KnowledgeEventRuleProofs.An_end_before_the_start_is_refused_and_the_dates_stay_empty, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventInvariantTests.An_end_before_the_start_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventInvariantTests.An_end_on_the_start_day_is_accepted_whatever_the_times, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventInvariantTests.An_end_without_a_start_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventInvariantTests.A_start_without_an_end_is_accepted_and_lasts_its_start_day, unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.EventCommandRuleProofs.Dates_typed_with_an_end_before_the_start_are_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.EventCommandRuleProofs.An_event_is_not_added_with_an_end_before_its_start]
 ```
 
 An event's end date is on or after its start date, and an end needs a start (`events.knowledge-event.end-not-before-start`).
 The days are compared, not the times: an end on the start day is in order whatever its time.
 
-Enforced at: `KnowledgeEventRules.EndNotBeforeStart`, in `SetDates()` (`events.knowledge-event.end-not-before-start`)
+Enforced at: `KnowledgeEventFieldRules.EndNotBeforeStart`, in `SetDates()` (`events.knowledge-event.end-not-before-start`); the validation step of the handler pipeline asks it before the handler of `SetEventDates` and `AddDetailedKnowledgeEvent` runs
 
 ### Invariant: Dates name their source
 
@@ -179,38 +179,38 @@ Enforced at: `KnowledgeEventRules.OnlyALinkedNoteIsReplaced`, in `ReplaceNoteLin
 ```meta
 type: invariant
 rule: events.knowledge-event.time-carries-its-offset
-tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.KnowledgeEventValueRuleProofs.A_time_without_its_utc_offset_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.A_time_without_its_utc_offset_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.A_date_alone_is_an_event_date, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.A_date_with_a_time_and_its_offset_is_an_event_date, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.An_offset_without_a_time_is_kept]
+tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.KnowledgeEventValueRuleProofs.A_time_without_its_utc_offset_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.A_time_without_its_utc_offset_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.A_date_alone_is_an_event_date, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.A_date_with_a_time_and_its_offset_is_an_event_date, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.An_offset_without_a_time_is_kept, unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.EventCommandRuleProofs.A_time_without_its_offset_is_refused_at_the_start_and_at_the_end]
 ```
 
 An event date with a time of day also carries its UTC offset (`events.knowledge-event.time-carries-its-offset`).
 An offset with no time is kept.
 
-Enforced at: `EventDate.TimeCarriesItsOffset`, in `EventDate.Create()` (`events.knowledge-event.time-carries-its-offset`)
+Enforced at: `KnowledgeEventFieldRules.TimeCarriesItsOffset`, in `EventDate.Create()` (`events.knowledge-event.time-carries-its-offset`); the validation step of the handler pipeline asks it before the handler of `SetEventDates` and `AddDetailedKnowledgeEvent` runs
 
 ### Invariant: A place is a venue or online
 
 ```meta
 type: invariant
 rule: events.knowledge-event.place-is-venue-or-online
-tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.KnowledgeEventValueRuleProofs.A_place_that_is_both_a_venue_and_online_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.A_place_that_is_both_a_venue_and_online_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.A_place_that_is_neither_a_venue_nor_online_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.A_blank_venue_is_refused]
+tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.KnowledgeEventValueRuleProofs.A_place_that_is_both_a_venue_and_online_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.A_place_that_is_both_a_venue_and_online_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.A_place_that_is_neither_a_venue_nor_online_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.A_blank_venue_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.EventCommandRuleProofs.A_place_that_is_neither_a_venue_nor_online_or_both_is_refused]
 ```
 
 A place is either in person, with a venue name or an address or both, or online, never both and never neither (`events.knowledge-event.place-is-venue-or-online`).
 A blank venue name counts as none.
 
-Enforced at: `Place.VenueOrOnline`, in `Place.Create()` (`events.knowledge-event.place-is-venue-or-online`)
+Enforced at: `KnowledgeEventFieldRules.VenueOrOnline`, in `Place.Create()` (`events.knowledge-event.place-is-venue-or-online`); the validation step of the handler pipeline asks it before the handler of `SetEventPlace` and `AddDetailedKnowledgeEvent` runs
 
 ### Invariant: An online place has no address and no point
 
 ```meta
 type: invariant
 rule: events.knowledge-event.online-place-has-no-address
-tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.KnowledgeEventValueRuleProofs.An_online_place_with_an_address_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.An_online_place_with_an_address_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.An_online_place_with_a_lookup_or_a_point_is_refused]
+tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.KnowledgeEventValueRuleProofs.An_online_place_with_an_address_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.An_online_place_with_an_address_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.An_online_place_with_a_lookup_or_a_point_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.EventCommandRuleProofs.An_online_place_with_an_address_is_refused]
 ```
 
 An online place carries no address, no address lookup and no map point (`events.knowledge-event.online-place-has-no-address`).
 
-Enforced at: `Place.OnlineHasNoAddress`, in `Place.Create()` (`events.knowledge-event.online-place-has-no-address`)
+Enforced at: `KnowledgeEventFieldRules.OnlineHasNoAddress`, in `Place.Create()` (`events.knowledge-event.online-place-has-no-address`); the validation step of the handler pipeline asks it before the handler of `SetEventPlace` and `AddDetailedKnowledgeEvent` runs
 
 ### Invariant: A point exists exactly when the address is placed
 
@@ -269,12 +269,12 @@ Enforced at: `KnowledgeEventRules.LookupNeverMovesBack`, checked in `RecordLooku
 ```meta
 type: invariant
 rule: events.knowledge-event.address-has-a-part
-tests: unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.KnowledgeEventValueRuleProofs.An_address_with_every_part_blank_is_refused
+tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.KnowledgeEventValueRuleProofs.An_address_with_every_part_blank_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.EventCommandRuleProofs.An_address_of_blank_parts_is_refused]
 ```
 
 An address has at least one of street, postcode, town and country that is not blank, each kept trimmed (`events.knowledge-event.address-has-a-part`).
 
-Enforced at: `Address.HasAPart`, in `Address.Create()` (`events.knowledge-event.address-has-a-part`)
+Enforced at: `KnowledgeEventFieldRules.AddressHasAPart`, in `Address.Create()` (`events.knowledge-event.address-has-a-part`); the validation step of the handler pipeline asks it before the handler of `SetEventPlace` and `AddDetailedKnowledgeEvent` runs
 
 ### Invariant: A map point lies on the globe
 
@@ -293,24 +293,24 @@ Enforced at: `MapPoint.LiesOnTheGlobe`, in `MapPoint.Create()` (`events.knowledg
 ```meta
 type: invariant
 rule: events.knowledge-event.key-date-has-a-label
-tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.KnowledgeEventValueRuleProofs.A_key_date_without_a_label_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.A_key_date_without_a_label_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.A_key_date_keeps_its_date_and_its_label_trimmed]
+tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.KnowledgeEventValueRuleProofs.A_key_date_without_a_label_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.A_key_date_without_a_label_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.A_key_date_keeps_its_date_and_its_label_trimmed, unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.EventCommandRuleProofs.A_key_date_without_a_label_is_refused]
 ```
 
 A key date carries a date and a label that is not empty (`events.knowledge-event.key-date-has-a-label`).
 
-Enforced at: `KeyDate.HasALabel`, in `KeyDate.Create()` (`events.knowledge-event.key-date-has-a-label`)
+Enforced at: `KnowledgeEventFieldRules.KeyDateHasALabel`, in `KeyDate.Create()` (`events.knowledge-event.key-date-has-a-label`); the validation step of the handler pipeline asks it before the handler of `SetEventKeyDates` runs
 
 ### Invariant: A cost is not negative and names its currency
 
 ```meta
 type: invariant
 rule: events.knowledge-event.cost-not-negative-with-currency
-tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.KnowledgeEventValueRuleProofs.A_negative_cost_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.A_negative_cost_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.A_cost_without_a_currency_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.A_free_event_costs_zero]
+tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.KnowledgeEventValueRuleProofs.A_negative_cost_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.A_negative_cost_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.A_cost_without_a_currency_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.KnowledgeEventValueTests.A_free_event_costs_zero, unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.EventCommandRuleProofs.A_cost_without_its_currency_is_refused]
 ```
 
 A cost's amount is zero or more, and it names its currency (`events.knowledge-event.cost-not-negative-with-currency`).
 
-Enforced at: `Cost.NotNegativeWithCurrency`, in `Cost.Create()` (`events.knowledge-event.cost-not-negative-with-currency`)
+Enforced at: `KnowledgeEventFieldRules.CostNotNegativeWithCurrency`, in `Cost.Create()` (`events.knowledge-event.cost-not-negative-with-currency`); the validation step of the handler pipeline asks it before the handler of `SetEventCost` and `AddDetailedKnowledgeEvent` runs
 
 ## Event Series
 
@@ -326,12 +326,12 @@ related: [.devbook/domain/events/domain.md#event-series]
 ```meta
 type: invariant
 rule: events.event-series.has-a-name
-tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.EventSeriesRuleProofs.Renaming_a_series_to_a_blank_name_is_refused_and_keeps_the_name, unit:dotnet:Backlog.Modules.Events.UnitTests.EventSeriesInvariantTests.A_series_without_a_name_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.EventSeriesInvariantTests.Renaming_to_a_blank_name_is_refused_and_keeps_the_name, unit:dotnet:Backlog.Modules.Events.UnitTests.EventSeriesInvariantTests.Renaming_trims_the_new_name]
+tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.EventSeriesRuleProofs.Renaming_a_series_to_a_blank_name_is_refused_and_keeps_the_name, unit:dotnet:Backlog.Modules.Events.UnitTests.EventSeriesInvariantTests.A_series_without_a_name_is_refused, unit:dotnet:Backlog.Modules.Events.UnitTests.EventSeriesInvariantTests.Renaming_to_a_blank_name_is_refused_and_keeps_the_name, unit:dotnet:Backlog.Modules.Events.UnitTests.EventSeriesInvariantTests.Renaming_trims_the_new_name, unit:dotnet:Backlog.Modules.Events.UnitTests.Rules.EventCommandRuleProofs.A_series_is_not_started_without_a_name]
 ```
 
 An event series has a name that is not empty, kept trimmed (`events.event-series.has-a-name`).
 
-Enforced at: `EventSeriesRules.HasAName`, in `Create()` and `Rename()` (`events.event-series.has-a-name`)
+Enforced at: `EventSeriesRules.HasAName`, in `Create()` and `Rename()` (`events.event-series.has-a-name`); the validation step of the handler pipeline asks it before the handler of `StartEventSeries` runs
 
 ## Attachment Request
 

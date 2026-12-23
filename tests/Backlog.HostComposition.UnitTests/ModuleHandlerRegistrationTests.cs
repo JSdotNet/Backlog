@@ -2,16 +2,27 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using Backlog.Modules.Calendar.Extensions;
 using Backlog.Modules.Capture.Extensions;
+using Backlog.Modules.Events;
+using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Events.Extensions;
+using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.Extensions;
+using Backlog.Modules.Notifications;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Repositories.Extensions;
+using Backlog.Modules.Sync;
 using Backlog.Modules.Sync.Extensions;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.Modules.Work.Plans.Extensions;
 using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Validation;
+using ModelContextProtocol;
 
 namespace Backlog.HostComposition.UnitTests;
 
@@ -201,6 +212,109 @@ public sealed partial class ModuleHandlerRegistrationTests
     }
 
     /// <summary>
+    /// A module's own registration brings the validation metadata of every <c>[ValidatableType]</c>
+    /// request it handles: the pipeline passes a request it has no metadata for without a word, so a
+    /// module composed without the call would refuse nothing (local ADR 0085 §12).
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(ModuleNames))]
+    public void Every_validatable_request_has_its_metadata_from_its_modules_registration(string module)
+    {
+        var requests = RegisteredHandlersOf(module)
+            .SelectMany(HandlerInterfaces)
+            .Select(contract => contract.GenericTypeArguments[0])
+            .Where(request => request.IsDefined(typeof(ValidatableTypeAttribute), inherit: false))
+            .ToList();
+
+        var services = new ServiceCollection();
+        services.AddLogging();
+        Modules[module].Register(services);
+        using var provider = services.BuildServiceProvider();
+        var known = provider.GetService<IOptions<ValidationOptions>>()?.Value ?? new ValidationOptions();
+
+        var silent = requests.Where(request => !known.TryGetValidatableTypeInfo(request, out _)).Select(request => request.FullName).ToList();
+
+        Assert.True(
+            silent.Count == 0,
+            $"{module}'s registration brings no validation metadata for these requests. Call the "
+            + "registration method of the assembly that declares them:\n" + string.Join('\n', silent));
+    }
+
+    /// <summary>
+    /// A command that breaks a rule of its own is refused by the pipeline each module registers, with
+    /// the id and the message of the aggregate's guard and before any port is asked — here every port
+    /// fails the test when it is called.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(BrokenCommands))]
+    public async Task A_command_that_breaks_its_own_rule_is_refused_before_any_port_is_asked(string module, object command, string code, string message)
+    {
+        var refused = await RefusalAsync(module, command);
+
+        Assert.Equal((code, message), (refused.Code, refused.Message));
+    }
+
+    public static TheoryData<string, object, string, string> BrokenCommands() => new()
+    {
+        { "Backlog.Modules.Work.Goals", new CreateGoal.Command(" ", null, null), "work.goal.has-a-title", "A goal needs a title." },
+        { "Backlog.Modules.Work.Plans", new AddDependency.Command(Guid.Empty, Guid.Empty), "work.plan.nothing-waits-for-itself", "Something cannot wait for itself." },
+        { "Backlog.Modules.Events", new SetEventCost.Command(Guid.NewGuid(), new CostDto(-1m, "EUR")), "events.knowledge-event.cost-not-negative-with-currency", "A cost is zero or more." },
+        { "Backlog.Modules.Inbox", new CreateList.Command(" "), "inbox.list.named", "A list needs a name." },
+        { "Backlog.Modules.Notifications", new PublishNotification.Command(Draft(new string('t', 81))), "notifications.notification.content-stays-within-bounds", "The title holds at most 80 characters." },
+        { "Backlog.Modules.Sync", new RedeemPairingCode.Command("ABCD", " "), "sync.device.has-a-name", "A device needs a name so it can be told apart from the others." },
+    };
+
+    /// <summary>
+    /// The same refusals through the MCP tool that sends such a command: the client reads the rule's
+    /// id, or the code Notifications publishes it under, and the guard's words.
+    /// </summary>
+    [Theory]
+    [MemberData(nameof(BrokenToolCalls))]
+    public async Task An_mcp_tool_answers_the_refusal_with_the_rules_code_and_words(string module, object command, string answer)
+    {
+        var thrown = await Assert.ThrowsAsync<McpException>(() => SendAsync(module, command));
+
+        Assert.Equal(answer, thrown.Message);
+    }
+
+    public static TheoryData<string, object, string> BrokenToolCalls() => new()
+    {
+        { "Backlog.Modules.Work.Goals", new CreateGoalForAgent.Command("Launch", Outcome: "One\nTwo"), "work.goal.outcome-is-one-line: A goal's outcome is one line." },
+        { "Backlog.Modules.Events", new AddKnowledgeEventForAgent.Command(" "), "events.knowledge-event.has-a-title: A knowledge event needs a title." },
+        { "Backlog.Modules.Notifications", new NotifyPerson.Command(new string('t', 81)), "notification.content_too_long: The title holds at most 80 characters." },
+    };
+
+    private static NotificationDraft Draft(string title) =>
+        new(new NotificationSource("sessions", "run-58"), null, NotificationKind.Alert, NotificationSeverity.Info, title, string.Empty, string.Empty);
+
+    private static async Task<Error> RefusalAsync(string module, object command) =>
+        (await SendAsync(module, command)) switch
+        {
+            Result { Value: Failure { Error: var error } } => error,
+            { } result when result.GetType().GetProperty(nameof(Result.Value))?.GetValue(result) is Failure { Error: var error } => error,
+            var other => throw new InvalidOperationException($"{command.GetType()} was not refused: {other}."),
+        };
+
+    /// <summary>Sends <paramref name="command"/> through the handler <paramref name="module"/> registers
+    /// for it, over ports that fail when they are called.</summary>
+    private static async Task<object?> SendAsync(string module, object command)
+    {
+        var contract = RegisteredHandlersOf(module).SelectMany(HandlerInterfaces).Single(handled => handled.GenericTypeArguments[0] == command.GetType());
+        var services = new ServiceCollection();
+        services.AddLogging();
+        Modules[module].Register(services);
+        Resolve(services, contract, out var problem, NeverCalled.For);
+        Assert.Null(problem);
+
+        await using var provider = services.BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
+        var handler = scope.ServiceProvider.GetRequiredService(contract);
+        var handled = (Task)contract.GetMethod("Handle")!.Invoke(handler, [command, TestContext.Current.CancellationToken])!;
+        await handled;
+        return handled.GetType().GetProperty("Result")!.GetValue(handled);
+    }
+
+    /// <summary>
     /// The steps the pipeline wraps a handler of <paramref name="contract"/>'s kind in, outer to inner.
     /// </summary>
     private static IReadOnlyList<Type> PipelineOf(Type contract) =>
@@ -225,7 +339,7 @@ public sealed partial class ModuleHandlerRegistrationTests
     /// Resolves <paramref name="contract"/> in a fresh scope, answering each port the container
     /// says it lacks with a stand-in, until it resolves or asks for something no stand-in can be.
     /// </summary>
-    private static object? Resolve(ServiceCollection services, Type contract, out string? problem)
+    private static object? Resolve(ServiceCollection services, Type contract, out string? problem, Func<Type, object>? standIn = null)
     {
         for (var attempt = 0; attempt < 64; attempt++)
         {
@@ -246,7 +360,7 @@ public sealed partial class ModuleHandlerRegistrationTests
                     return null;
                 }
 
-                services.AddSingleton(port, StandIn.For(port));
+                services.AddSingleton(port, (standIn ?? StandIn.For)(port));
             }
             catch (Exception ex)
             {
@@ -311,6 +425,15 @@ public sealed partial class ModuleHandlerRegistrationTests
     /// attempting to activate 'Y'."</summary>
     [GeneratedRegex("service for type '(?<type>[^']+)'")]
     private static partial Regex MissingService();
+
+    /// <summary>A port that fails the test when it is called.</summary>
+    public class NeverCalled : DispatchProxy
+    {
+        public static object For(Type port) => Create(port, typeof(NeverCalled));
+
+        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
+            throw new InvalidOperationException($"{targetMethod?.DeclaringType?.Name}.{targetMethod?.Name} was called.");
+    }
 
     /// <summary>A port that answers every call with its return type's default: enough for a
     /// constructor to take it, and never called by this test.</summary>

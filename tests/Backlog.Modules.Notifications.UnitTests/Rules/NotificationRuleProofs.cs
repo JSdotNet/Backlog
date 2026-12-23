@@ -1,7 +1,7 @@
 using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Notifications.Contracts.Rules;
 using Backlog.Modules.Notifications.Domain;
 using Backlog.Modules.Notifications.Domain.Rules;
-
 using JSdotNet.Domain.Testing;
 
 using static Backlog.Modules.Notifications.UnitTests.Drafts;
@@ -114,7 +114,7 @@ public sealed class NotificationRuleProofs
     [ProofFact("notifications.notification.content-stays-within-bounds")]
     public void A_title_past_80_characters_is_refused()
     {
-        var result = Refused(Alert() with { Title = new string('t', Notification.MaxTitleLength + 1) });
+        var result = Refused(Alert() with { Title = new string('t', NotificationDraftRules.MaxTitleLength + 1) });
 
         Refusal.Is(NotificationRuleIds.ContentStaysWithinBounds, "notification.content_too_long", result);
     }

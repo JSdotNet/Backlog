@@ -1,4 +1,7 @@
 using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using JSdotNet.Domain.Rules;
+using JSdotNet.Validation;
+using Microsoft.Extensions.Validation;
 
 namespace Backlog.Modules.Work.Contracts.Plans;
 
@@ -14,8 +17,31 @@ public static class RescheduleItem
     /// <remarks>Rule: .devbook/domain/work/domain.plan.invariants.md#invariant-a-hand-move-hands-the-window-to-the-person</remarks>
     /// <param name="Lane">The lane it lands in, or null to leave it filed where it is, so moving
     /// something in time never silently refiles it.</param>
-    public sealed record Command(Guid ItemId, DateOnly Start, DateOnly End, string? Lane = null) : IRescheduleItemSpec;
+    [ValidatableType]
+    public sealed record Command(
+        Guid ItemId,
+        DateOnly Start,
+        [Rule<RescheduledItemDoesNotEndBeforeItStarts>] DateOnly End,
+        string? Lane = null) : IRescheduleItemSpec;
 
     /// <summary>The item as it stands once moved.</summary>
     public sealed record Response(RoadmapItemDto Item);
+}
+
+/// <summary>
+/// Asks <see cref="PlanFieldRules.AWindowDoesNotEndBeforeItStarts"/> about the window an item is
+/// moved to.
+/// </summary>
+public sealed class RescheduledItemDoesNotEndBeforeItStarts : RuleAdapter<RescheduleItem.Command, (DateOnly Start, DateOnly End)>
+{
+    /// <inheritdoc />
+    protected override Guard<(DateOnly Start, DateOnly End)> Guard => PlanFieldRules.AWindowDoesNotEndBeforeItStarts;
+
+    /// <inheritdoc />
+    protected override bool TryMap(RescheduleItem.Command model, out (DateOnly Start, DateOnly End) input)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        input = (model.Start, model.End);
+        return true;
+    }
 }

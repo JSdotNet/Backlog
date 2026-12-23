@@ -1,5 +1,5 @@
 using Backlog.Modules.Work.Contracts.Goals;
-using JSdotNet.Domain.Rules;
+using Backlog.Modules.Work.Contracts.Goals.Rules;
 
 namespace Backlog.Modules.Work.Goals.Domain;
 
@@ -36,24 +36,9 @@ public sealed class HeldBackItem : IEquatable<HeldBackItem>
     /// <summary>The plan's tag without its sigil, for a <see cref="HeldBackKind.Plan"/>.</summary>
     public string? PlanTag { get; }
 
-    /// <summary>A held-back task carries a task id, a held-back pull request a repository and a
-    /// positive number, and a held-back plan a non-blank plan tag without its sigil: a bare pull
-    /// request number names a different pull request in every repository.</summary>
-    public static readonly Guard<(HeldBackKind Kind, Guid? TaskId, string? Repository, int? Number, string? PlanTag)> NamesItsWholeIdentity =
-        Rule.Guard<(HeldBackKind Kind, Guid? TaskId, string? Repository, int? Number, string? PlanTag)>(
-            "work.impediment.held-back-item-names-its-identity",
-            item => item.Kind switch
-            {
-                HeldBackKind.Task => item.TaskId is { } id && id != Guid.Empty,
-                HeldBackKind.PullRequest => !string.IsNullOrEmpty(item.Repository) && item.Number is > 0,
-                HeldBackKind.Plan => !string.IsNullOrEmpty(item.PlanTag),
-                _ => false,
-            },
-            "Name a held-back task by its id, a pull request by its repository and number, and a plan by its tag.");
-
     /// <summary>A task by its id; refused for the empty id.</summary>
     public static Result<HeldBackItem> ForTask(Guid taskId) =>
-        NamesItsWholeIdentity.Check((HeldBackKind.Task, taskId, null, null, null))
+        ImpedimentFieldRules.NamesItsWholeIdentity.Check((HeldBackKind.Task, taskId, null, null, null))
             ? new HeldBackItem(HeldBackKind.Task, taskId, null, null, null)
             : GoalsErrors.HeldBackItemWithoutIdentity();
 
@@ -62,7 +47,7 @@ public sealed class HeldBackItem : IEquatable<HeldBackItem>
     public static Result<HeldBackItem> ForPullRequest(string? repository, int? number)
     {
         var trimmed = repository?.Trim() ?? string.Empty;
-        return NamesItsWholeIdentity.Check((HeldBackKind.PullRequest, null, trimmed, number, null))
+        return ImpedimentFieldRules.NamesItsWholeIdentity.Check((HeldBackKind.PullRequest, null, trimmed, number, null))
             ? new HeldBackItem(HeldBackKind.PullRequest, null, trimmed, number, null)
             : GoalsErrors.HeldBackItemWithoutIdentity();
     }
@@ -72,7 +57,7 @@ public sealed class HeldBackItem : IEquatable<HeldBackItem>
     public static Result<HeldBackItem> ForPlan(string? planTag)
     {
         var bare = PlanTags.Bare(planTag);
-        return NamesItsWholeIdentity.Check((HeldBackKind.Plan, null, null, null, bare))
+        return ImpedimentFieldRules.NamesItsWholeIdentity.Check((HeldBackKind.Plan, null, null, null, bare))
             ? new HeldBackItem(HeldBackKind.Plan, null, null, null, bare)
             : GoalsErrors.HeldBackItemWithoutIdentity();
     }

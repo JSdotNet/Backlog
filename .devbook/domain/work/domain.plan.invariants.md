@@ -66,12 +66,12 @@ Enforced at: `RoadmapPlanRules.ADependencyNamesANode` (`work.plan.a-dependency-n
 ```meta
 type: invariant
 rule: work.plan.nothing-waits-for-itself
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.Rules.RoadmapPlanRuleProofs.Nothing_can_wait_for_itself, unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.PlanDependencyTests.NothingCanWaitForItself]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.Rules.RoadmapPlanRuleProofs.Nothing_can_wait_for_itself, unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.PlanDependencyTests.NothingCanWaitForItself, unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.Rules.PlanCommandRuleProofs.Nothing_is_made_to_wait_for_itself]
 ```
 
 A dependency of a node on itself is refused (`work.plan.nothing-waits-for-itself`).
 
-Enforced at: `RoadmapPlanRules.NothingWaitsForItself` (`work.plan.nothing-waits-for-itself`), in `AddDependency()`
+Enforced at: `PlanFieldRules.NothingWaitsForItself` (`work.plan.nothing-waits-for-itself`), in `AddDependency()`; the validation step of the handler pipeline asks it before the handler of `AddDependency` runs
 
 ### Invariant: A dependency declared twice is one dependency
 
@@ -90,12 +90,12 @@ Enforced at: `RoadmapPlanRules.ADependencyDeclaredTwiceIsOne` (`work.plan.a-depe
 ```meta
 type: invariant
 rule: work.plan.a-window-does-not-end-before-it-starts
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.Rules.PlanValueRuleProofs.A_window_that_ends_before_it_starts_is_refused, unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.PlannedWindowTests.AWindowThatEndsBeforeItStarts_IsRefusedRatherThanThrown]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.Rules.PlanValueRuleProofs.A_window_that_ends_before_it_starts_is_refused, unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.PlannedWindowTests.AWindowThatEndsBeforeItStarts_IsRefusedRatherThanThrown, unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.Rules.PlanCommandRuleProofs.An_item_is_neither_added_nor_updated_with_a_window_that_ends_before_it_starts, unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.Rules.PlanCommandRuleProofs.An_item_is_not_rescheduled_to_a_window_that_ends_before_it_starts]
 ```
 
 A Planned Window ends on or after the day it starts; two dates that do not make one are refused (`work.plan.a-window-does-not-end-before-it-starts`).
 
-Enforced at: `PlannedWindow.AWindowDoesNotEndBeforeItStarts` (`work.plan.a-window-does-not-end-before-it-starts`), in `PlannedWindow.Create()`, which refuses, and `Of()`, which clamps the end to the start
+Enforced at: `PlanFieldRules.AWindowDoesNotEndBeforeItStarts` (`work.plan.a-window-does-not-end-before-it-starts`), in `PlannedWindow.Create()`, which refuses, and `Of()`, which clamps the end to the start; the validation step of the handler pipeline asks it before the handler of `AddItem`, `UpdateItem` and `RescheduleItem` runs
 
 ### Invariant: A window counts both its days
 

@@ -64,6 +64,10 @@ public static class EventsModuleRegistration
         // through (local ADR 0101 §2), over the host's replica stores when it registered them.
         services.TryAddSingleton<IKnowledgeEventReplication, KnowledgeEventReplication>();
 
+        // The metadata of the [ValidatableType] commands Events.Contracts publishes, which the pipeline's
+        // validation step reads (local ADR 0085 §12).
+        services.AddEventsContractsValidation();
+
         services.AddHandlers(handlers =>
         {
             // The pane's reads and writes, sent by each window's EventsDesktopState.

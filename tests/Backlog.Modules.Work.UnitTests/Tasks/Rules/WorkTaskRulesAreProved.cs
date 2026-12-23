@@ -18,10 +18,10 @@ public sealed class WorkTaskRulesAreProved() : RuleCoverageGate(typeof(TaskItem)
 
 /// <summary>
 /// Every rule the Work Contracts declare — <see cref="AgendaTime"/>'s, <see cref="EntryTextParser"/>'s and the Stand-up Reading's — is proved,
-/// and so is every <c>RuleAdapter</c> the Work UI's forms ask those rules through.
+/// and so is every <c>RuleAdapter</c> the published commands and the Work UI's forms ask those rules through.
 /// </summary>
 public sealed class WorkContractsRulesAreProved()
-    : RuleCoverageGate(typeof(AgendaTime).Assembly, typeof(PlannedHoursForm).Assembly);
+    : RuleCoverageGate(typeof(AgendaTime).Assembly, typeof(AgendaTime).Assembly, typeof(PlannedHoursForm).Assembly);
 
 /// <summary>Every readiness rule <see cref="TaskChain"/> declares is proved.</summary>
 public sealed class TaskChainRulesAreProved() : RuleCoverageGate(typeof(TaskChain).Assembly);
