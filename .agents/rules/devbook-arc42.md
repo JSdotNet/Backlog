@@ -90,7 +90,7 @@ instructions.
   name a `count` test, which pins what one operation costs, or a `bench` test,
   which times it — levels no other chapter may use — and its `slo` names the
   production alert that watches it. Both are optional, per
-  `devbook-chapter-metadata.md`; a scenario without them reports nothing.
+  `devbook-chapter-tests.md` and `devbook-chapter-fields.md`; a scenario without them reports nothing.
 - **Give `adr/`, `tdr/`, and `building-blocks/` an index document.** None of
   the three has a root document by convention, so mark the one that introduces
   the set — usually `README.md` — with `index: root` and it sorts first. Without
@@ -176,7 +176,7 @@ fails the check from 3.
 
 A chapter in `arc42/` or `domain/` names workspace elements in `c4` and
 `c4-touches`, and a building block or a `context.md` names its code folders in `code`, as
-`devbook-chapter-metadata.md` defines them.
+`devbook-chapter-fields.md` defines them.
 
 ## Decision records (`adr/`)
 
@@ -347,7 +347,7 @@ line, and chapter 5 links to it and restates nothing a block file holds.
 A debt record carries one field beyond `date`, in its top-level
 block:
 
-- `severity` — always stated, per `devbook-chapter-metadata.md`; a record
+- `severity` — always stated, per `devbook-chapter-fields.md`; a record
   without it is reported as a warning, never an error. It ranks the set by cost;
   the number still orders the folder.
 
