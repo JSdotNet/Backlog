@@ -20,11 +20,15 @@ public static class TasksModuleRegistration
     {
         ArgumentNullException.ThrowIfNull(services);
 
-        // The repository is the host's, but the signal its adapter raises is the
-        // module's: one singleton, so the repository that raises it and the loop
-        // that hears it are talking about the same event. TryAdd so a test that
-        // composed its own keeps it.
-        services.TryAddSingleton<ITaskChangeSignal, TaskChangeSignal>();
+        // What a task's events reach after the commit (local ADR 0086 §6): the notice its
+        // readers re-read on and the sync loop's ear, each one for the process, so a write in
+        // one scope is heard in every other. TryAdd so a test that composed its own keeps it.
+        services.TryAddSingleton<TaskChangeNotice>();
+        services.TryAddSingleton<ITaskChangeNotice>(sp => sp.GetRequiredService<TaskChangeNotice>());
+        services.TryAddSingleton<LocalTaskChanges>();
+        services.AddEventHandlers(handlers => handlers
+            .AddTaskChangeReaction<AnnounceTaskChange>()
+            .AddTaskChangeReaction<ForwardTaskChangeToSync>());
 
         // The metadata of the [ValidatableType] commands Work.Contracts publishes, which the
         // pipeline's validation step reads (local ADR 0085 §12). Registered by that assembly:

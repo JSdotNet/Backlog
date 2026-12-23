@@ -17,7 +17,7 @@ public static class WorkMcpTools
 {
     /// <summary>The notice every backlog write raises.</summary>
     public const string TaskChanges =
-        "ITaskChangeSignal, raised by the Work module after every task write: the Tasks pane, the Roadmap band, the Goals view, and their pop-outs";
+        "ITaskChangeNotice and IRoadmapWorkChanges, raised by the Work module once a task write commits: the Tasks pane, the Roadmap band, the Goals view, and their pop-outs";
 
     /// <summary>The backlog and import-plan tools. Always listed: the backlog is not
     /// switchable. One group per use case, because a group is a tool class and each

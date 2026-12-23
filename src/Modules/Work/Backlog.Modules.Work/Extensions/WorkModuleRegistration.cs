@@ -4,6 +4,7 @@ using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Services;
+using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -58,9 +59,10 @@ public static class WorkModuleRegistration
                 () => sp.GetRequiredService<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>(),
                 () => sp.GetRequiredService<IRepositoryDirectory>()));
 
-        // A singleton: it holds only the task signal, itself a singleton, and a write in
-        // one window has to reach a band open in another.
-        services.AddSingleton<IRoadmapWorkChanges>(sp => new RoadmapWorkChanges(sp.GetService<ITaskChangeSignal>()));
+        // A singleton: a write in one window has to reach a band open in another.
+        services.AddSingleton<RoadmapWorkChanges>();
+        services.AddSingleton<IRoadmapWorkChanges>(sp => sp.GetRequiredService<RoadmapWorkChanges>());
+        services.AddEventHandlers(handlers => handlers.AddTaskChangeReaction<AnnounceRoadmapWorkChange>());
 
         return services;
     }

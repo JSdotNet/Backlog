@@ -97,6 +97,42 @@ public static class DomainEventHandlers
     }
 }
 
+/// <summary>Hands on the events of a write no command makes, such as a restore from the change
+/// journal, which the pipeline's events step never sees.</summary>
+/// <remarks>Decision: local ADR 0086 §6</remarks>
+public static class WriteOutsideCommand
+{
+    /// <summary>
+    /// Runs <paramref name="write"/> and hands the events of the aggregates it tracked to their
+    /// handlers, resolved from a scope of its own, also when it throws: its writes are stored as it
+    /// made them. A command it sends that begins no unit of work leaves its events to this. A handler's refusal or exception changes nothing for the caller. Inside a unit of
+    /// work the write joins it, and the command's own events step hands the events on.
+    /// </summary>
+    public static async Task<T> RunAsync<T>(IServiceScopeFactory scopes, Func<Task<T>> write)
+    {
+        ArgumentNullException.ThrowIfNull(scopes);
+        ArgumentNullException.ThrowIfNull(write);
+
+        if (UnitOfWork.Current is not null) return await write().ConfigureAwait(false);
+
+        // Always a set of its own: one already current may be left over from the command that
+        // started this flow, whose events step has finished.
+        var tracked = HandlerEvents.BeginOwn();
+        try
+        {
+            return await write().ConfigureAwait(false);
+        }
+        finally
+        {
+            var scope = scopes.CreateAsyncScope();
+            await using (scope.ConfigureAwait(false))
+            {
+                await HandlerEvents.HandOnCommittedAsync(tracked, scope.ServiceProvider).ConfigureAwait(false);
+            }
+        }
+    }
+}
+
 /// <summary>Hands each event to its handlers, in order, for the pipeline's events step.</summary>
 internal static class DomainEventDispatcher
 {

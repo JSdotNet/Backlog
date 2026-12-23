@@ -17,8 +17,7 @@ namespace Backlog.Modules.Work.Tasks.Storage;
 /// runs. Every head registers it, so every write on the machine, the sync merge's included, passes
 /// through <see cref="SaveAsync"/>: it closes every notification about a task whose write steps it
 /// into Done or Archived, or deletes it, with <see cref="TaskNotificationSubjects.EndedReason"/>;
-/// that close never fails the write. It raises no change signal: the module's
-/// <c>SignalledTaskRepository</c>, which every head registers over it, does (local ADR 0085 §8).
+/// that close never fails the write.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/notifications/domain.md#subject
 /// The container cannot re-resolve a singleton on a settings change, so the root is read per call

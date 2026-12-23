@@ -26,6 +26,7 @@ internal sealed class InMemoryTaskStore : ITaskRepository
     {
         Writes.Add(task.Id);
         Tasks[task.Id] = task;
+        Backlog.SharedKernel.Handlers.UnitOfWork.Track(task, "task", task.Id.ToString());
         return Task.CompletedTask;
     }
 

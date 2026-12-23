@@ -19,7 +19,7 @@ public static class EventsAdaptersRegistration
 {
     /// <summary>
     /// Registers Events' cross-context adapters. Call after <c>AddTasksModule</c>, which supplies
-    /// the scoped port and the change signal the task target captures.
+    /// the scoped port and the change notice the task target captures.
     /// </summary>
     public static IServiceCollection AddEventsAdapters(this IServiceCollection services)
     {

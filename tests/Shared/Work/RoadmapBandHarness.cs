@@ -100,7 +100,7 @@ public abstract class RoadmapBandHarness : IDisposable
         context.Services.AddSingleton(TasksTestHost.ImportedPlansFor(Settings));
 
         // What tells an open band to read again. Raised by hand here, since the band
-        // tests write no backlog for the task signal to hear.
+        // tests write no backlog for a task event to announce.
         context.Services.AddSingleton<IRoadmapWorkChanges>(WorkChanges);
 
         // The hours agents were actually active, which a begun head shows over its

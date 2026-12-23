@@ -1,13 +1,14 @@
 using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Contracts.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Plans.Services;
-using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Replication;
 
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
 namespace Backlog.Modules.Work.Sync;
@@ -25,7 +26,7 @@ public sealed class TaskReplication : ITaskReplication
 {
     private readonly ITaskRepository _tasks;
     private readonly TaskReplicaMerge _merge;
-    private readonly ITaskChangeSignal? _changes;
+    private readonly LocalTaskChanges? _changes;
     private readonly IRoadmapReplication? _roadmap;
     private readonly IGoalReplication? _goals;
     private readonly IImpedimentReplication? _impediments;
@@ -35,8 +36,8 @@ public sealed class TaskReplication : ITaskReplication
     private readonly IIterationSettingsReplication? _iteration;
 
     /// <param name="tasks">The head's task store.</param>
-    /// <param name="changes">The module's change signal: the merge suppresses it around a pulled
-    /// write, and <see cref="Changed"/> passes it through.</param>
+    /// <param name="changes">Where a task changed on this machine is heard; <see cref="Changed"/>
+    /// passes it through.</param>
     /// <param name="roadmap">Where the plan and the pace go, or null on a head without a roadmap.</param>
     /// <param name="goals">Where a goal goes, or null on a head that keeps no goals.</param>
     /// <param name="impediments">Where an impediment goes, or null on a head that keeps none.</param>
@@ -45,9 +46,10 @@ public sealed class TaskReplication : ITaskReplication
     /// <param name="standUpContext">Where the phone's stand-up context comes from, or null on a head that keeps no goals.</param>
     /// <param name="myDay">Where the My Day preferences go, or null on a head that keeps none.</param>
     /// <param name="iteration">Where the iteration settings go, or null on a head that keeps none.</param>
+    /// <param name="scopes">Where the merge hands on the events of an occurrence it spawns.</param>
     public TaskReplication(
         ITaskRepository tasks,
-        ITaskChangeSignal? changes = null,
+        LocalTaskChanges? changes = null,
         TimeProvider? time = null,
         ILogger<TaskReplicaMerge>? log = null,
         IRoadmapReplication? roadmap = null,
@@ -56,12 +58,13 @@ public sealed class TaskReplication : ITaskReplication
         IImpedimentEditIntake? impedimentEdits = null,
         IStandUpContextSource? standUpContext = null,
         IMyDayPreferencesReplication? myDay = null,
-        IIterationSettingsReplication? iteration = null)
+        IIterationSettingsReplication? iteration = null,
+        IServiceScopeFactory? scopes = null)
     {
         ArgumentNullException.ThrowIfNull(tasks);
 
         _tasks = tasks;
-        _merge = new TaskReplicaMerge(tasks, changes, time, log);
+        _merge = new TaskReplicaMerge(tasks, scopes, time, log);
         _changes = changes;
         _roadmap = roadmap;
         _goals = goals;
@@ -74,7 +77,7 @@ public sealed class TaskReplication : ITaskReplication
 
     /// <inheritdoc />
     /// <remarks>Passed through to each source's own event rather than held here, so this
-    /// transient keeps no subscription of its own: the task signal and the notice of every
+    /// transient keeps no subscription of its own: the local task changes and the notice of every
     /// document port this head composed.</remarks>
     public event Action? Changed
     {

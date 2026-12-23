@@ -326,6 +326,10 @@ internal static class HandlerEvents
         return tracked;
     }
 
+    /// <summary>As <see cref="Begin"/>, over a set of its own whatever set is current: for a write no
+    /// command makes.</summary>
+    public static TrackedAggregates BeginOwn() => s_draining.Value = TrackedAggregates.BeginWithoutUnitOfWork();
+
     /// <summary>
     /// Hands on the events of a command that ran in no unit of work and ended in a failure or an
     /// exception: its writes are stored as it made them, so what they raised is still handed on, as a

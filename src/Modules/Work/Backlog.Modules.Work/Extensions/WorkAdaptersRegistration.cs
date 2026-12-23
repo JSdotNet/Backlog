@@ -10,6 +10,7 @@ using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.FileSystem;
 using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Tasks;
+using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
@@ -140,8 +141,7 @@ public static class WorkAdaptersRegistration
             sp.GetService<ISessionRequestStore>() is { } queue
                 ? new SessionRequestActions(queue, sp.GetService<IAppFeatureSettings>(), sp.GetService<TimeProvider>(), sp.GetService<DispatcherContact>())
                 : SessionRequestActions.NotOffered);
-        // Resolved once at startup by each head, the way its sync workers are: a
-        // singleton nobody asks for never hears a task write.
+        // Each head asks it for a sweep at start; every task write asks for one after that.
         services.AddSingleton(sp => new SessionRequestCompletion(
             sp.GetService<ISessionRequestStore>(),
             async cancellationToken =>
@@ -151,9 +151,9 @@ public static class WorkAdaptersRegistration
 
                 return await scope.ServiceProvider.GetRequiredService<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>().Handle(new ListTasks.Query(), cancellationToken).ConfigureAwait(false);
             },
-            sp.GetService<ITaskChangeSignal>(),
             sp.GetService<IAppFeatureSettings>(),
             sp.GetService<ILogger<SessionRequestCompletion>>()));
+        services.AddEventHandlers(handlers => handlers.AddTaskChangeReaction<SweepFinishedSessionRequests>());
         services.AddSingleton<IEntrySessionRequests>(sp => sp.GetRequiredService<SessionRequestActions>());
         services.AddSingleton<IPlanSessionRequests>(sp => sp.GetRequiredService<SessionRequestActions>());
 

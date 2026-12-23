@@ -1,5 +1,6 @@
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Tasks.Services;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Work.FileSystem;
@@ -104,7 +105,7 @@ internal sealed partial class TasksPaneHost : IDisposable
         IDevbookReferenceResolver? devbookReferences = null,
         LinkedTaskSources? linkedSources = null,
         ILinkedSessionStates? sessionStates = null,
-        ITaskChangeSignal? taskWrites = null,
+        TaskChangeNotice? taskWrites = null,
         TimeProvider? myDayClock = null)
     {
         var temp = new TemporaryDirectory("backlog-pane-host");
@@ -199,11 +200,11 @@ internal sealed partial class TasksPaneHost : IDisposable
         TasksTestHost.EntriesFor(new WorkspaceSettingsStore(StorageRoot, Path.Combine(StorageRoot, "elsewhere.json")));
 
     /// <summary>As <see cref="EntriesElsewhere()"/>, raising <paramref name="changes"/> on
-    /// every write: the process-wide signal an MCP write or another window's save is
+    /// every write: the process-wide notice an MCP write or another window's save is
     /// heard through. Hand it the one this host's state was composed over.</summary>
-    public ModuleTasks EntriesElsewhere(ITaskChangeSignal changes) =>
+    public ModuleTasks EntriesElsewhere(TaskChangeNotice changes) =>
         TasksTestHost.EntriesFor(TasksTestHost.RepositoryFor(
-            new WorkspaceSettingsStore(StorageRoot, Path.Combine(StorageRoot, "elsewhere.json")), changes));
+            new WorkspaceSettingsStore(StorageRoot, Path.Combine(StorageRoot, "elsewhere.json"))), changes: changes);
 
     /// <summary>As <see cref="FromElsewhereAsync"/>, for the one act every test
     /// of it wants: the other machine wrote a new entry.</summary>

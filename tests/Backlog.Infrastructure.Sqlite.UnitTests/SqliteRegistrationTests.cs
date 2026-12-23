@@ -35,9 +35,7 @@ public sealed class SqliteRegistrationTests
 
         using var provider = services.BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true, ValidateScopes = true });
 
-        // The module's signalled repository over the SQLite store: the adapter stores, the module announces.
-        var signalled = Assert.IsType<SignalledTaskRepository>(provider.GetRequiredService<ITaskRepository>());
-        Assert.IsType<RootedSqliteTaskRepository>(signalled.Store);
+        Assert.IsType<RootedSqliteTaskRepository>(provider.GetRequiredService<ITaskRepository>());
     }
 
     [Fact]

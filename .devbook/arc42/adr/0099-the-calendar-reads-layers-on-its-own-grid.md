@@ -82,7 +82,7 @@ handler sends the source's own published command:
 
 | Layer | Port | With its source | Without it |
 | --- | --- | --- | --- |
-| Tasks | `ICalendarTaskReads`, `ICalendarTaskChanges`; writes `MoveTaskDue`, `SetDayHours` | `TasksCalendarTasks`, over Work's `ListTasks`, `ITaskStore` and `ITaskChangeSignal`; the writes send `SetTaskDue` and `SetPlannedHours` | `NoCalendarTasks` |
+| Tasks | `ICalendarTaskReads`, `ICalendarTaskChanges`; writes `MoveTaskDue`, `SetDayHours` | `TasksCalendarTasks`, over Work's `ListTasks`, `ITaskStore` and `ITaskChangeNotice`; the writes send `SetTaskDue` and `SetPlannedHours` | `NoCalendarTasks` |
 | The hours worked each day | `ICalendarCapacity` | `RoadmapCalendarCapacity`, over Work's working week and days off | — |
 | Plans | `ICalendarPlanReads`, `ICalendarPlanChanges`; write `StartShelfPlan` | `RoadmapCalendarPlans`, over Work's roadmap ports; the write sends `ImportPlanItems` | — |
 | Events | `ICalendarEventReads` | `EventsCalendarEvents`, over Events' `ListDecidedEvents` | `NoCalendarEvents` |
