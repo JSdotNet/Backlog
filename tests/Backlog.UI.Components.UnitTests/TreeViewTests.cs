@@ -300,6 +300,22 @@ public sealed class TreeViewTests
         Assert.Contains("Intake", trail.ParentElement!.TextContent, StringComparison.Ordinal);
     }
 
+    /// <summary>Beside the row's button, never in it: a button cannot hold another.</summary>
+    [Fact]
+    public void An_action_is_a_control_of_its_own_beside_the_rows_button()
+    {
+        using var context = new BunitContext();
+
+        var tree = context.Render<TreeView>(parameters => parameters
+            .Add(v => v.Nodes, new[] { Folder })
+            .Add(v => v.IsNodeExpanded, _ => true)
+            .Add(v => v.NodeAction, node => node.Id == Folder.Id ? builder => builder.AddMarkupContent(0, "<button id='act'>2</button>") : null));
+
+        var action = Assert.Single(tree.FindAll(".devbook-menu__action"));
+        Assert.Equal("treeitem", action.PreviousElementSibling?.GetAttribute("role"));
+        Assert.Null(tree.Find("#act").Closest("[role='treeitem']"));
+    }
+
     private static IRenderedComponent<TreeView> Render(
         BunitContext context,
         Func<TreeNode, bool> expanded,

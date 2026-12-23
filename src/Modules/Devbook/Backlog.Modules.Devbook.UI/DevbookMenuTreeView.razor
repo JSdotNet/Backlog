@@ -29,6 +29,7 @@
           NodeClass="node => NodeClass(Original(node))"
           NodeMark="@(NodeMark is null ? null : MarkFor)"
           NodeTrail="@TrailFor"
+          NodeAction="@ActionFor"
           IsFolderOpening="node => IsFolderOpening(Original(node))"
           OnNodeSelected="node => OnNodeSelected.InvokeAsync(Original(node))"
           OnOpenFolder="node => OnOpenFolder.InvokeAsync(Original(node))" />
@@ -90,6 +91,11 @@
     /// menu renders on every keystroke typed beside it.</summary>
     [Parameter]
     public Func<DevbookMenuNode, DevbookRemarkTally>? NodeRemarks { get; set; }
+
+    /// <summary>A row's open-remark count was pressed. Unset, the count is a mark
+    /// and not a button.</summary>
+    [Parameter]
+    public EventCallback<DevbookMenuNode> OnRemarksOpened { get; set; }
 
     [Parameter]
     public Func<DevbookMenuNode, bool> IsFolderOpening { get; set; } = static _ => false;
@@ -164,9 +170,28 @@
         return builder =>
         {
             builder.AddContent(0, count);
-            if (!remarks.IsNone) builder.AddContent(1, RemarkMarkFor(remarks));
+            if (remarks.IsNone) return;
+            if (OpensRemarks(node, remarks)) builder.AddContent(1, RemarkWordsFor(remarks));
+            else builder.AddContent(2, RemarkMarkFor(remarks));
         };
     }
+
+    /// <summary>The row's open count as a button beside the row, whose own label then
+    /// carries only its words (<see cref="TrailFor"/>).</summary>
+    private RenderFragment? ActionFor(TreeNode node)
+    {
+        var original = Original(node);
+        var remarks = NodeRemarks?.Invoke(original) ?? DevbookRemarkTally.None;
+        return OpensRemarks(node, remarks)
+            ? @<DevbookRemarkMark Open="@remarks.Open" Subject="@node.Label" OnOpen="@(() => OnRemarksOpened.InvokeAsync(original))" />
+            : null;
+    }
+
+    private bool OpensRemarks(TreeNode node, DevbookRemarkTally remarks) =>
+        remarks.Open > 0 && node.Available && OnRemarksOpened.HasDelegate;
+
+    private static RenderFragment RemarkWordsFor(DevbookRemarkTally remarks) =>
+        @<span class="sr-only" data-testid="devbook-menu-remark-words">@DevbookRemarkMark.SpokenWords(remarks.Open, remarks.Resolved)</span>;
 
     private static RenderFragment RemarkMarkFor(DevbookRemarkTally remarks) =>
         @<DevbookRemarkMark Open="@remarks.Open" Resolved="@remarks.Resolved" />;

@@ -218,6 +218,23 @@ public sealed class BacklogRevealHeadingScriptTests
         Assert.Equal("scrollTop 500", result);
     }
 
+    /// <summary><c>window.backlogRevealRemark</c>: the first of the named remarks as the
+    /// reading draws them, whatever order they are named in, once its page arrives; a
+    /// remark of the page being left is passed over.</summary>
+    [Fact]
+    public void The_first_drawn_of_the_named_remarks_is_scrolled_to_and_focused()
+    {
+        var result = Run("""
+            const remark = (id, top) => node({ tag: 'li', attrs: { 'data-testid': `markdown-comment-body-${id}` }, top });
+            setBody(remark('other', 100));
+            schedule(3, () => setBody(remark('resolved', 200), remark('a', 400), remark('b', 700)));
+            window.backlogRevealRemark("[data-testid='devbook-stack'] .devbook-stack__section:not([hidden])", ['b', 'a']);
+            report = () => `scrollTop ${container.scrollTop}, focused ${focused?.element.attrs['data-testid']}`;
+            """);
+
+        Assert.Equal("scrollTop 400, focused markdown-comment-body-a", result);
+    }
+
     /// <summary>
     /// A document just large enough for the script: elements with classes,
     /// attributes, text and children; the compound selectors the script uses; one

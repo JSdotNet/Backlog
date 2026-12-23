@@ -3374,6 +3374,23 @@ button.brain-note-chip__label:focus-visible {
     gap: var(--spacing-2xs);
 }
 
+/* A row's own control lies over the end of its button, in the same grid cell, so
+   the row's hover, selection and focus paints still run the full width; the button
+   keeps that end clear of its label. */
+.devbook-menu__row--action > .devbook-menu__item,
+.folder-tree__row--action > .folder-tree__item {
+    grid-area: 1 / 1;
+    padding-right: calc(var(--spacing-sm) + 2.75rem);
+}
+
+.devbook-menu__action,
+.folder-tree__action {
+    display: inline-flex;
+    grid-area: 1 / 1;
+    justify-self: end;
+    margin-right: var(--spacing-sm);
+}
+
 .devbook-menu__open-vscode {
     display: inline-flex;
     align-items: center;
@@ -3554,7 +3571,9 @@ button.brain-note-chip__label:focus-visible {
    Hover is a neutral fill — a different hue from selection, not a lighter one —
    and draws no border. */
 .devbook-menu__item:hover,
-.folder-tree__item:hover {
+.folder-tree__item:hover,
+:where(.devbook-menu__row--action:hover) > .devbook-menu__item,
+:where(.folder-tree__row--action:hover) > .folder-tree__item {
     background: color-mix(in srgb, var(--color-background-raised) 72%, transparent);
     color: var(--color-text-primary);
 }
@@ -3754,6 +3773,28 @@ button.brain-note-chip__label:focus-visible {
     font-variant-numeric: tabular-nums;
     line-height: 1.25rem;
     text-align: center;
+}
+
+/* The open mark as a button: the same pill in a target 44px wide and as tall as
+   its row allows (accessibility.md#target-sizes-and-text, the menu's remark count). */
+.devbook-remark-mark--action {
+    justify-content: flex-end;
+    min-width: 2.75rem;
+    min-height: 1.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--border-radius-full);
+    background: transparent;
+    font: inherit;
+    cursor: pointer;
+}
+
+.devbook-remark-mark--action:hover .devbook-remark-mark__pill {
+    box-shadow: 0 0 0 var(--border-width-2) color-mix(in srgb, var(--color-primary) 40%, transparent);
+}
+
+.devbook-remark-mark--action:focus-visible {
+    outline: var(--border-width-2) solid var(--color-border-focus);
 }
 
 .devbook-remark-mark__ring {
