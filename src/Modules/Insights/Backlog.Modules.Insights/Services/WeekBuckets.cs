@@ -176,7 +176,7 @@ internal static class WeekBuckets
     /// <summary>The Monday of the ISO week an instant falls in, at midnight.</summary>
     private static DateTimeOffset StartOfWeek(DateTimeOffset instant)
     {
-        var monday = CalendarWeek.MondayOf(DateOnly.FromDateTime(instant.UtcDateTime));
+        var monday = MondayWeek.MondayOf(DateOnly.FromDateTime(instant.UtcDateTime));
         return new DateTimeOffset(monday.ToDateTime(TimeOnly.MinValue), TimeSpan.Zero);
     }
 }

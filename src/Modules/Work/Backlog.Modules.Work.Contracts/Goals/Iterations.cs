@@ -55,7 +55,7 @@ public static class Iterations
     /// <see cref="IterationRules.WeekRunsMondayToFriday"/>; a weekend day reads the week after.</summary>
     private static IterationWindow WeekOf(DateOnly today)
     {
-        var monday = CalendarWeek.MondayOf(today);
+        var monday = MondayWeek.MondayOf(today);
         var window = new IterationWindow(IterationLength.Week, monday, monday.AddDays(6));
         return IterationRules.WeekRunsMondayToFriday.Apply(window, today, static (held, day) =>
         {
@@ -69,7 +69,7 @@ public static class Iterations
     /// start that Monday is the start.</summary>
     private static IterationWindow TwoWeeksOf(DateOnly today, DateOnly? twoWeekStart)
     {
-        var monday = CalendarWeek.MondayOf(today);
+        var monday = MondayWeek.MondayOf(today);
         var window = new IterationWindow(IterationLength.TwoWeeks, monday, monday.AddDays(13));
         return IterationRules.TwoWeeksKeepToTheirStart.Apply(window, (Today: today, Start: twoWeekStart ?? monday), static (held, from) =>
         {
