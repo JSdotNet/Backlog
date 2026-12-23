@@ -445,7 +445,7 @@ public sealed class MarkdownViewMetaFenceTests
     /// file through the same <c>FileView</c> into the same <c>.md-view</c>. A host
     /// reserving the column itself would be a third width to find, and the library would no longer own
     /// the one the component draws
-    /// (<c>.devbook/arc42/adr/guidelines/0009-frontend.md</c>).</para>
+    /// (<c>.devbook/arc42/adr/guidelines/0010-frontend.md</c>).</para>
     /// </summary>
     [Fact]
     public void No_host_reserves_the_column_for_itself()

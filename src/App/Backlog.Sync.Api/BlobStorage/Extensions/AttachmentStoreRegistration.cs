@@ -28,7 +28,7 @@ public static class AttachmentStoreRegistration
     /// module's in-memory store in Development and throws anywhere else, because process memory would
     /// lose every upload on scale-in.
     /// </summary>
-    /// <remarks>Rule: .devbook/arc42/adr/guidelines/0002-aspire-configuration-and-infrastructure.md</remarks>
+    /// <remarks>Rule: .devbook/arc42/adr/guidelines/0003-aspire-configuration-and-infrastructure.md</remarks>
     public static TBuilder AddAttachmentBlobStore<TBuilder>(this TBuilder builder)
         where TBuilder : IHostApplicationBuilder
     {

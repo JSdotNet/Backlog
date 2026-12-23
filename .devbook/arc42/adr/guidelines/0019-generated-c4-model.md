@@ -1,11 +1,11 @@
-# ADR 0014: Generated C4 model
+# ADR 0019: Generated C4 model
 
 ```meta
 related: [".devbook/arc42/05-building-block-view.md", ".devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md", ".devbook/arc42/09-architecture-decisions.md"]
 ```
 
-Inherited from the organization's app-defaults ADR 0014 (as of 2026-12-20,
-`defaults/arc42/adr/0014-generated-c4-model.md`), imported 2026-12-20.
+Inherited from the organization's app-defaults ADR 0019 (dated 2026-12-20,
+`defaults/arc42/adr/0019-generated-c4-model.md`), imported 2026-12-23.
 
 ## Decision
 
@@ -35,12 +35,11 @@ The app keeps these inputs:
 - `workspace.dsl`, in the `arc42/` folder, is the hand-written level. The generated levels sit in
   `.devbook/arc42/c4/generated/`, written by the recipes in `.agents/skills/c4-*.md`.
 - The `c4` job in `.github/workflows/devbook-metadata.yml` checks levels 3 and 4.
-- Every bounded context's `context.md` names its component in `c4`.
+- Every bounded context's `context.md` names its component in `c4` and its projects in `code`.
 
 ## Deviations and gaps
 
-- Seven contexts name no `code`, and the Factory module has no context. Plan step
-  `r9-contexts-name-modules` of `backlog-solution-refactor` closes both.
-- Seven production projects have a `<Description>`
-  ([0003](0003-solution-structure.md#deviations-and-gaps)).
-- `aspire-map.json` has no entry for the `factoryConfigurations` container.
+- Only the fourteen main module projects have a `<Description>`
+  ([0004](0004-solution-structure.md#deviations-and-gaps)).
+- `aspire-map.json` has no entry for the `factoryConfigurations` container, `devpcs` or
+  `devpcs-web-harness`.

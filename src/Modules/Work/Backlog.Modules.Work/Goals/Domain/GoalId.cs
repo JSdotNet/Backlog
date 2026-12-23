@@ -4,7 +4,7 @@ namespace Backlog.Modules.Work.Goals.Domain;
 
 /// <summary>
 /// A <see cref="Goal"/>'s identity, carried unchanged into every version of it. The domain never
-/// makes one: the use case that sets a goal passes a new id (inherited ADR 0015, rule 6).
+/// makes one: the use case that sets a goal passes a new id (inherited ADR 0006a, rule 6).
 /// </summary>
 /// <param name="Value">The id as it is stored and travels, and as callers name the goal.</param>
 /// <remarks>Term: .devbook/domain/work/domain.goal.md#goal</remarks>

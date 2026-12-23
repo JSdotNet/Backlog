@@ -7,7 +7,7 @@ namespace Backlog.Sync.Api.Cosmos.ConnectorCredentials;
 
 /// <summary>
 /// What a Cosmos failure in either connector credential store becomes on the way out: a
-/// coded problem rather than an unclassified 500 (inherited ADR 0007). Both stores share
+/// coded problem rather than an unclassified 500 (inherited ADR 0009). Both stores share
 /// one container, so they say the same thing about it.
 /// </summary>
 internal static class ConnectorCredentialFaults

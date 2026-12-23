@@ -27,7 +27,7 @@ public sealed class SqliteImpedimentRepository : IImpedimentRepository, IImpedim
 
     /// <summary>A repository over the database in the given folder, or in the default
     /// per-user app-data folder when null — the same file the tasks use.</summary>
-    /// <param name="clock">The clock a write is stamped from (app-defaults ADR 0006); the
+    /// <param name="clock">The clock a write is stamped from (app-defaults ADR 0007); the
     /// system's when not given.</param>
     public SqliteImpedimentRepository(string? rootDir = null, TimeProvider? clock = null)
     {

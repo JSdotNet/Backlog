@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Brain.UI.Extensions;
 
 /// <summary>
-/// The Brain module's one registration (guideline ADR 0003): its adapters and the
+/// The Brain module's one registration (guideline ADR 0004): its adapters and the
 /// mode it adds to the Devbook pane (local ADR 0092 §8). Called once, from the
 /// shared desktop composition; a head adds only what is its own — the folder
 /// picker and starting the folder watch.

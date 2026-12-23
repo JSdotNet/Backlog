@@ -463,7 +463,7 @@ public class SyncClientRegistrationTests
 
         // HttpClient.Timeout wraps the whole handler chain, the pipeline and the
         // token fetch included, so it has to outlast the pipeline's own total or
-        // it is the budget that applies. Finite, though: guideline ADR 0004 has
+        // it is the budget that applies. Finite, though: guideline ADR 0013 has
         // no infinite timeouts.
         Assert.True(http.Timeout > options.TotalRequestTimeout.Timeout, $"HttpClient.Timeout was {http.Timeout}.");
         Assert.NotEqual(Timeout.InfiniteTimeSpan, http.Timeout);

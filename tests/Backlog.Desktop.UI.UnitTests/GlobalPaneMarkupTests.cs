@@ -1305,7 +1305,7 @@ public sealed class GlobalPaneMarkupTests
         Assert.Contains("inset-block-end: var(--spacing-sm);", tray, StringComparison.Ordinal);
         Assert.Contains("inset-inline-end: var(--spacing-lg);", tray, StringComparison.Ordinal);
 
-        // Tokens only: an offset in pixels here is the drift inherited ADR 0009 exists to stop.
+        // Tokens only: an offset in pixels here is the drift inherited ADR 0010 exists to stop.
         Assert.DoesNotContain("px", tray, StringComparison.Ordinal);
     }
 

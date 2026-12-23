@@ -222,7 +222,7 @@ public sealed partial class NotificationSyncWorker : IDisposable, INotificationN
             var result = await RefusedTokenRerun.RunAsync(
                 _services, () => session.SyncAsync(pollReplies, _lifetime.Token), _log, "notification").ConfigureAwait(false);
 
-            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0006).
+            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0007).
             LastError = result switch
             {
                 Ok<NotificationSyncSummary>(var summary) => Completed(summary),

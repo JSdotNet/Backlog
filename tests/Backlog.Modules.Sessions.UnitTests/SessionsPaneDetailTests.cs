@@ -21,7 +21,7 @@ public sealed class SessionsPaneDetailTests
     private static readonly string Worktree = DeliveryRunWorktrees.KeyOf(Folder)!;
 
     /// <summary>How long ago a row was active is measured from the moment the list was
-    /// read, on the pane's injected clock (app-defaults ADR 0006).</summary>
+    /// read, on the pane's injected clock (app-defaults ADR 0007).</summary>
     [Fact]
     public void A_rows_age_is_measured_on_the_injected_clock()
     {

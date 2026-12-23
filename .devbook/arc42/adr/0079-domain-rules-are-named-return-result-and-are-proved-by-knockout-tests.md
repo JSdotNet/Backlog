@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-23
-related: [".devbook/arc42/adr/guidelines/0006-application-layer.md", ".devbook/arc42/adr/guidelines/0010-testing.md", ".devbook/arc42/adr/guidelines/0015-immutable-domain-layer.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md", ".devbook/arc42/08-crosscutting-concepts.md", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/adr/guidelines/0007-application-layer.md", ".devbook/arc42/adr/guidelines/0014-testing.md", ".devbook/arc42/adr/guidelines/0006a-immutable-domain-layer.md", ".devbook/arc42/adr/guidelines/0009-http-api.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md", ".devbook/arc42/08-crosscutting-concepts.md", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog]
 c4-touches: [backlog.desktop.work, backlog.desktop.repositories]
 ```
@@ -32,9 +32,9 @@ package with its analyzers, and §1 and §9 name the domain markers.
 Amended 2026-12-19 by plan `backlog-uses-jsdotnet-packages`: §1 and Consequences take the five
 packages from nuget.org, switched in PR #2711, in place of the copy this repository built first.
 A **local** decision; bare ADR numbers are local. It applies inherited
-[ADR 0010](guidelines/0010-testing.md), which asks for a knockout proof of every named rule, and
-§10 ships the base type of inherited [ADR 0015](guidelines/0015-immutable-domain-layer.md).
-That one is still proposed upstream and binds only the pilot: since plan step `r12-immutable-goal`,
+[ADR 0014](guidelines/0014-testing.md), which asks for a knockout proof of every named rule, and
+§10 ships the base type of inherited [ADR 0006a](guidelines/0006a-immutable-domain-layer.md).
+That one is still proposed upstream and binds only the pilot:
 `Goal` derives from `ImmutableAggregateRoot<Goal, GoalId>`, and every other class aggregate stays on
 `AggregateRoot<TId>`. `JSDOM009` holds upstream's rule that an immutable aggregate carries no
 persistence attribute, and `Goal` carries none.
@@ -113,7 +113,7 @@ rather than the first. `Error` is the first error, for a caller that shows one. 
 `ImmutableArray<Error>` each convert implicitly to `Result` and `Result<T>`, so behaviour keeps
 writing `return error;` and a validator writes `return errors;`.
 
-Inherited [ADR 0006](guidelines/0006-application-layer.md) asks for this: a failure carries
+Inherited [ADR 0007](guidelines/0007-application-layer.md) asks for this: a failure carries
 its errors as data. The shape follows the union of the Nijhuis template's
 [ADR 0020](https://github.com/BasNijhuis/Awesome-Opinionated-.NET-React-SSR-Template/blob/main/docs/adr/0020-result-as-csharp-union.md).
 
@@ -132,7 +132,7 @@ named object, not an inline `if`: a `Guard<T>` rejects a change, an `Effect` mak
 
 The rule id is the code inside a domain only. Each published edge — the sync API, the MCP
 tools, the HTTP Problem Details of
-[guideline 0007](guidelines/0007-http-api.md) — translates it to
+[guideline 0009](guidelines/0009-http-api.md) — translates it to
 the code that edge already publishes, so no client-visible code changes.
 
 The exception is a context whose edge never published a code a client relied on for that
@@ -353,7 +353,7 @@ form validates the form.
 | 2026-12-23 | §1 and §10 name `JSDOM009`, no persistence attribute on an immutable aggregate, and Status no longer waits for it. No decision changes. | Plan `backlog-solution-refactor`, entry `jsdotnet-packages-bump`: the packages moved to 1.0.32, and the rule first shipped in 1.0.30. |
 | 2026-12-21 | Built: §10's first immutable aggregate, `Goal`, on `ImmutableAggregateRoot<Goal, GoalId>`; Status names the persistence-attribute rule app-defaults has still to add. No decision changes. | Plan `backlog-solution-refactor`, entry `r12-immutable-goal` (proposal R12). |
 | 2026-12-21 | §11: the handler pipeline's validation step runs the command validator, and a `RuleAdapter` on a command is proved by a `[ProofFact]` that validates the command. | Plan `backlog-solution-refactor`, entry `r23-handler-pipeline`. |
-| 2026-12-20 | Status cites inherited ADRs 0010 and 0015 and names the pilot, `Goal`. No decision changes. | Plan `backlog-solution-refactor`, entry `adr-architecture`, after the app defaults were imported again. |
+| 2026-12-20 | Status cites inherited ADRs 0014 and 0006a (then 0010 and 0015) and names the pilot, `Goal`. No decision changes. | Plan `backlog-solution-refactor`, entry `adr-architecture`, after the app defaults were imported again. |
 | 2026-12-19 | Amended in place: §1 and Consequences take the five packages from nuget.org by `PackageReference`, published from `JSdotNet/app-defaults`. `src/Libraries/JSdotNet.Domain/`, its `JSdotNet.Domain.slnx` and the `domain-library` CI job are gone, and `JSdotNet.*` is exempt from the 72-hour minimum publish age. | Entry `amend-adr-packages` of plan `backlog-uses-jsdotnet-packages`: the packages are published, and PR #2711 replaced the copy built here. The person decided the exemption on 2026-12-19: "Exclude my own packages from the 72 hour rule". |
 | 2026-12-17 | Amended in place: §1 and §9 make `IAggregateRoot` a marker with no member, add the marker `IEntity`, and move the version and events to `IVersionedAggregateRoot`. Backlog's own `IAggregateRoot` is gone, and its eight aggregates carry the package's. | Entry `reshape-library` of plan `jsdotnet-domain-to-app-defaults`: those eight hold no version and raise no events, and moving members off an interface after the first publish would be a breaking change. |
 | 2026-12-17 | Amended in place: §1 and §2 name `JSRES001` and `JSRES002`, shipped in `JSdotNet.Results`, which replace Backlog's `ResultPayloadCastTests` and `ResultSwitchStatementTests`. | Entry `results-analyzers` of plan `jsdotnet-domain-to-app-defaults`: the two architecture tests scanned Backlog's `src/` for text, and an analyzer also reaches another application that takes the package, at build time. |

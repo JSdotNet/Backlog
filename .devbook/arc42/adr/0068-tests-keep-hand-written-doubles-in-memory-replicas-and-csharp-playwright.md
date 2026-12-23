@@ -2,17 +2,17 @@
 
 ```meta
 date: 2026-12-20
-related: [".devbook/arc42/adr/guidelines/0010-testing.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/tech/testing.md", ".devbook/ai/03-test.md", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/adr/guidelines/0014-testing.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/tech/testing.md", ".devbook/ai/03-test.md", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog]
 ```
 
 Backlog's tests keep these choices. All but the browser suite's language differ from
-inherited ADR 0010:
+inherited ADR 0014:
 
 - hand-written `Stub*`, `Fake*` and `InMemory*` doubles instead of NSubstitute, and no
   Bogus;
 - in-memory replicas instead of throwaway containers for integration tests;
-- the C# `Microsoft.Playwright` suite under xUnit, which inherited ADR 0010 now allows, started
+- the C# `Microsoft.Playwright` suite under xUnit, which inherited ADR 0014 now allows, started
   with `aspire start` instead of the testing builder.
 
 ## Status
@@ -23,8 +23,8 @@ inherited ADR 0010:
 Proposed, 2026-11-25. Plan `app-defaults-rollout`, entry 37 (`backlog-deviation-adrs`).
 
 A **local** decision. It records deliberate differences from
-[inherited ADR 0010: Testing](guidelines/0010-testing.md#deviations-and-gaps), as imported on
-2026-12-20. The rest of that ADR applies. Plan entry 34 (`backlog-e2e`) moves the E2E setup onto it:
+[inherited ADR 0014: Testing](guidelines/0014-testing.md#deviations-and-gaps), as imported on
+2026-12-23. The rest of that ADR applies. Plan entry 34 (`backlog-e2e`) moves the E2E setup onto it:
 the suite runs `aspire start` isolated, reads its URLs from Aspire, and checks every
 resource's error logs. That entry kept C# Playwright and left the choice to this record.
 
@@ -33,7 +33,7 @@ resource's error logs. That entry kept C# Playwright and left the choice to this
 ```meta
 ```
 
-| Inherited ADR 0010 says | Backlog has | Size of a move |
+| Inherited ADR 0014 says | Backlog has | Size of a move |
 | --- | --- | --- |
 | NSubstitute doubles, Bogus builders | About 4,500 references to hand-written doubles across 38 test projects | XL |
 | Real dependencies in throwaway containers | In-memory replicas and stores (`InMemoryTaskStore`, the `*SyncDoubles`); the Cosmos emulator only under the AppHost | L |
@@ -73,7 +73,7 @@ is not built.
    start` (plan entry 34). Devbook journeys get a C# runner, decided in its own record
    when it is built, not a second suite in TypeScript.
 
-**How the browser suite runs.** Every test lives under `tests/`, as inherited ADR 0010 asks. Unit,
+**How the browser suite runs.** Every test lives under `tests/`, as inherited ADR 0014 asks. Unit,
 architecture and integration tests run without Aspire. Two closed-box levels start the AppHost.
 `tests/Backlog.Aspire.EndToEndTests` starts its app model through `Aspire.Hosting.Testing`'s
 `DistributedApplicationTestingBuilder` ([aspire.dev/testing](https://aspire.dev/testing/overview/)),
@@ -113,7 +113,7 @@ assembly fixture):
   production. The replica tests have to state the Cosmos behaviour they copy.
 - Until the C# scenario runner exists, no devbook journey in this repository has a
   scenario-run result. E2E evidence comes from the xUnit suite.
-- An app-defaults review reads this record for the 0010 rows.
+- An app-defaults review reads this record for the rows of inherited ADR 0014.
 
 ## Rejected
 
@@ -135,7 +135,7 @@ assembly fixture):
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-12-20 | Levelled with inherited ADR 0010 as imported again: a C# Playwright suite is no longer a difference, and how that suite starts the app is one. | Plan `backlog-solution-refactor`, entry `adr-architecture`, after the app defaults were imported again. |
+| 2026-12-20 | Levelled with inherited ADR 0014 (then 0010) as imported again: a C# Playwright suite is no longer a difference, and how that suite starts the app is one. | Plan `backlog-solution-refactor`, entry `adr-architecture`, after the app defaults were imported again. |
 | 2026-12-17 | How the browser suite runs: closed-box tests may start the AppHost through `Aspire.Hosting.Testing`, in `tests/Backlog.Aspire.EndToEndTests` behind `BACKLOG_E2E=1`, and never assert on its types or annotations; the browser suite still starts it through the Aspire CLI. | The person chose Aspire's own testing builder for closed-box tests: a test must not test the AppHost project, but may start it. Plan `orchestrator-pm-roles`'s final check needed one to prove the worktree label. |
 | 2026-12-10 | How the browser suite runs through Aspire moves here from chapter 8's **Testing**, which goes. | Devbook contract 46 keeps chapter 8 to concepts applied alike across contexts, and the owner placed testing with its decision record. |
-| 2026-11-25 | Proposed: keep hand-written doubles, in-memory replicas and the C# Playwright suite; devbook journeys wait for a C# runner. | Step 15 of plan `app-defaults-rollout` (PR #1967) listed the org ADR 0010 differences as XL and L with no local decision. |
+| 2026-11-25 | Proposed: keep hand-written doubles, in-memory replicas and the C# Playwright suite; devbook journeys wait for a C# runner. | Step 15 of plan `app-defaults-rollout` (PR #1967) listed the org ADR 0014 (then 0010) differences as XL and L with no local decision. |

@@ -6,7 +6,7 @@
   </PropertyGroup>
 
   <!--
-    A plain Microsoft.NET.Sdk project since Aspire 17 (org ADR 0002): the AppHost
+    A plain Microsoft.NET.Sdk project since Aspire 17 (org ADR 0003): the AppHost
     behaviour comes from the Aspire.Hosting.AppHost package, which sets IsAspireHost,
     and every project resource is added by path with AddDotnetProject from
     Aspire.Hosting.Dotnet. Aspire.AppHost.Sdk is obsolete (ASPIRE012) and is not
@@ -24,11 +24,11 @@
     -->
     <AspireUseCliBundle>true</AspireUseCliBundle>
     <!--
-      ASPIREBROWSERLOGS001: WithBrowserLogs, which org ADR 0002 puts on every
+      ASPIREBROWSERLOGS001: WithBrowserLogs, which org ADR 0003 puts on every
       frontend resource, ships as an evaluation API in Aspire 17's preview
       Aspire.Hosting.Browsers. That diagnostic marks an experimental API, which
       is always an error until it is acknowledged; it is not an obsolete-API
-      warning, which ADR 0098 §1 never lets a project silence. Acknowledged here,
+      warning, which org ADR 0003 never lets a project silence. Acknowledged here,
       for this one API, and dropped when the package ships stable.
     -->
     <NoWarn>$(NoWarn);ASPIREBROWSERLOGS001</NoWarn>

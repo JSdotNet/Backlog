@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Backlog.ArchitectureTests;
 
 /// <summary>
-/// Product log messages are <c>[LoggerMessage]</c> source-generated methods (org ADR 0004):
+/// Product log messages are <c>[LoggerMessage]</c> source-generated methods (org ADR 0012):
 /// never a call to the <c>ILogger</c> extension methods, and never an interpolated message.
 /// <para>
 /// The build already rejects both — CA1848 and CA2254 are warnings under <c>src/</c> in the

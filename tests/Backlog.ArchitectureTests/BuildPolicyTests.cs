@@ -203,7 +203,7 @@ public partial class BuildPolicyTests
     }
 
     /// <summary>A package declared centrally resolves at that version wherever
-    /// it appears, transitively too (org ADR 0001).</summary>
+    /// it appears, transitively too (org ADR 0002).</summary>
     [Fact]
     public void Central_package_management_pins_transitive_versions()
     {
@@ -216,7 +216,7 @@ public partial class BuildPolicyTests
     }
 
     /// <summary>nuget.org is the one package source, and it carries the 72-hour
-    /// minimum publish age org ADR 0001 sets. A source added without the
+    /// minimum publish age org ADR 0002 sets. A source added without the
     /// attribute would drop the age back to zero for whatever it serves. The owner's
     /// own packages are the only exception.</summary>
     [Fact]
@@ -235,7 +235,7 @@ public partial class BuildPolicyTests
         Assert.Equal("JSdotNet.*", (string?)exception.Attribute("pattern"));
     }
 
-    /// <summary>The solution is the XML <c>Backlog.slnx</c> (org ADR 0003), and
+    /// <summary>The solution is the XML <c>Backlog.slnx</c> (org ADR 0004), and
     /// the filter the pull request restores and builds names it.</summary>
     [Fact]
     public void The_solution_is_an_slnx_the_filter_names()
@@ -252,7 +252,7 @@ public partial class BuildPolicyTests
     /// advisory: the comment right above the entry names that advisory, and a committed lock file
     /// resolves the package at exactly the declared version.
     /// </summary>
-    /// <remarks>Rule: .devbook/arc42/adr/guidelines/0001-platform-and-build.md</remarks>
+    /// <remarks>Rule: .devbook/arc42/adr/guidelines/0002-package-management.md</remarks>
     [Fact]
     public void Central_package_management_declares_yaml_only_to_lift_it_past_an_advisory()
     {

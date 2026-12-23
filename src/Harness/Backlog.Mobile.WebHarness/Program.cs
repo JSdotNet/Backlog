@@ -125,7 +125,7 @@ app.MapRazorComponents<App>()
 
 app.Run();
 
-/// <summary>The log messages the top-level statements above write (org ADR 0004).
+/// <summary>The log messages the top-level statements above write (org ADR 0012).
 /// LoggerMessage.Define rather than [LoggerMessage], for the reason
 /// <c>GitHubOwnerSignIn</c> in the sync service gives: a web project here sees two
 /// copies of the logging source generator.</summary>

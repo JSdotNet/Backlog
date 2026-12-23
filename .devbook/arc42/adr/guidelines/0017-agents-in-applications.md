@@ -1,11 +1,13 @@
-# ADR 0012: Agents in applications
+# ADR 0017: Agents in applications
 
 ```meta
 related: [".devbook/arc42/adr/0095-model-calls-and-audio.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/09-architecture-decisions.md"]
 ```
 
-Inherited from the organization's app-defaults ADR 0012 (as of 2026-12-20,
-`defaults/arc42/adr/0012-agents-in-applications.md`), imported 2026-12-20.
+Inherited from the organization's app-defaults ADR 0017 (dated 2026-12-23,
+`defaults/arc42/adr/0017-agents-in-applications.md`), imported 2026-12-23.
+
+**Upstream proposes this decision.** It binds nothing here.
 
 ## Decision
 
@@ -23,12 +25,12 @@ Inherited from the organization's app-defaults ADR 0012 (as of 2026-12-20,
 **Nothing applies it: Backlog calls no hosted model** (local ADR 0095 §1), so it runs no agent of its own.
 
 - The agents Backlog works with run outside it, in Claude Code and GitHub Copilot sessions. They reach
-  Backlog through its MCP server ([0011](0011-setting-up-mcp.md)), and it queues and tracks their sessions
+  Backlog through its MCP server ([0016](0016-setting-up-mcp.md)), and it queues and tracks their sessions
   (local ADR 0094 §1).
 - `Backlog.Infrastructure.Claude` and `Backlog.Infrastructure.Copilot` read those tools' session files and
   usage, and the second starts the Copilot CLI.
 
 ## Deviations and gaps
 
-- None. The decision binds the first agent Backlog runs itself. That agent needs a local ADR that reopens
+- None. Once accepted, the decision binds the first agent Backlog runs itself. That agent needs a local ADR that reopens
   local ADR 0095 §1.

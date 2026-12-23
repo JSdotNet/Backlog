@@ -23,7 +23,7 @@ DevTools endpoint.
 
 ## Observe
 
-Use the Aspire CLI (org ADR 0013: CLI first), from the worktree root.
+Use the Aspire CLI (org ADR 0018: CLI first), from the worktree root.
 
 - **Name the AppHost on every call.** Pass `--apphost src/Aspire/Backlog.Aspire.AppHost/Backlog.Aspire.AppHost.csproj`; several worktrees run one at once,
   and a call without it can answer about another worktree's. `aspire ps` lists the running ones.

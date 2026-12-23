@@ -1,11 +1,11 @@
-# ADR 0010: Testing
+# ADR 0014: Testing
 
 ```meta
 related: [".devbook/tech/testing.md", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/09-architecture-decisions.md"]
 ```
 
-Inherited from the organization's app-defaults ADR 0010 (as of 2026-12-20,
-`defaults/arc42/adr/0010-testing.md`), imported 2026-12-20.
+Inherited from the organization's app-defaults ADR 0014 (dated 2026-12-23,
+`defaults/arc42/adr/0014-testing.md`), imported 2026-12-23.
 
 ## Decision
 
@@ -17,6 +17,7 @@ writes down: a requirement, an invariant, a contract, a structure rule or a qual
 | Static proof | Compiler, analyzers, architecture tests | Structure, boundaries, impossible states |
 | Unit | A type's public methods | Invariants, rules over values |
 | App seam | A use case through its handler, ports faked | Requirements and their scenarios |
+| Component | A rendered component, with bUnit | What a component shows and answers |
 | Integration | HTTP through `WebApplicationFactory`, real dependencies | Contracts, adapters, persistence, the handler pipeline |
 | E2E | The UI, against the whole app under Aspire | The few journeys the app lives by |
 | Exploratory | A person or an agent | What nobody wrote down yet |
@@ -36,8 +37,8 @@ writes down: a requirement, an invariant, a contract, a structure rule or a qual
 ## How Backlog applies it
 
 - `.agents/rules/testing.md` is the working rule for a change, and `policy.testing.level` is 2.
-- Tests run on xUnit v3 and Microsoft Testing Platform, in projects under `tests/`. Screens are tested
-  with bUnit.
+- Tests run on xUnit v3 and Microsoft Testing Platform, in projects under `tests/`. Components and
+  screens are tested with bUnit.
 - `Backlog.ArchitectureTests` holds the structure rules.
 - Domain rules carry `[ProofFact]` proofs from `JSdotNet.Domain.Testing`
   ([local ADR 0079 §4](../0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md#4-a-rule-is-proved-by-a-knockout-test)).

@@ -2,7 +2,7 @@
 
   <!--
     The Inbox module's public surface — everything a host, an adapter or the
-    Inbox's own UI is allowed to see (.devbook/arc42/adr/guidelines/0003-solution-structure.md):
+    Inbox's own UI is allowed to see (.devbook/arc42/adr/guidelines/0004-solution-structure.md):
       <UseCase>.cs          each published use case's request (and its Response),
                             sent to the handler the module registers for it
       DataTransferObjects/  what a caller receives instead of the aggregate, and

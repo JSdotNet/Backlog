@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Factory.Extensions;
 
 /// <summary>
-/// The module's composition root (guideline ADR 0003, local ADR 0094 §22). A host calls
+/// The module's composition root (guideline ADR 0004, local ADR 0094 §22). A host calls
 /// <see cref="AddFactoryModule"/> once, beside a registration of
 /// <see cref="IFactoryLocalStore"/> and <see cref="IFactoryAutonomyStore"/> — the file stores in
 /// the Factory's adapters — and, where it has a clone or GitHub to read from, an

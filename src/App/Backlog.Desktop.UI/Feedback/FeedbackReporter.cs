@@ -15,7 +15,7 @@ namespace Backlog.Desktop.UI.Shell;
 /// Repositories' <see cref="IIssueFiling"/>, so it names no GitHub type (local ADR 0085 §5).
 /// </remarks>
 /// <param name="time">The clock the screenshot's file name is stamped from (app-defaults
-/// ADR 0006); optional because the tests build the reporter directly in many places.</param>
+/// ADR 0007); optional because the tests build the reporter directly in many places.</param>
 public sealed class FeedbackReporter(IIssueFiling issues, TimeProvider? time = null)
 {
     private readonly TimeProvider _time = time ?? TimeProvider.System;

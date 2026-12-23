@@ -57,7 +57,7 @@ public enum DevbookSubjectRefusal
 
 /// <summary>
 /// What a state operation came to: the state it leaves, or the refusal and why —
-/// a result, not an exception (guideline ADR 0006). <see cref="Refused"/> is one of the
+/// a result, not an exception (guideline ADR 0007). <see cref="Refused"/> is one of the
 /// contract's codes; <see cref="RepositoryArchived"/> is the host's own (local ADR 0102 §2)
 /// and kept out of <see cref="DevbookSubjectRefusal"/>, which maps to the contract's codes.
 /// Both make <see cref="IsRefused"/> true.

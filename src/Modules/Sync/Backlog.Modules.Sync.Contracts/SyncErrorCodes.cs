@@ -3,7 +3,7 @@ namespace Backlog.Modules.Sync.Contracts;
 /// <summary>
 /// The stable, machine-readable codes the sync module puts on an
 /// <c>Error</c>. The API turns each one into a ProblemDetails <c>type</c> URI
-/// (inherited ADR 0007), so a client can branch on the code instead of
+/// (inherited ADR 0009), so a client can branch on the code instead of
 /// pattern-matching an English sentence.
 /// </summary>
 public static class SyncErrorCodes

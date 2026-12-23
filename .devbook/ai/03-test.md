@@ -33,7 +33,7 @@ harnesses with the Playwright CLI, `playwright-cli`, as the `capture` procedure 
 Throughout, it monitors Aspire's resource state, logs and traces with the Aspire CLI:
 `aspire describe`, `aspire logs` and `aspire otel`, each naming this worktree's AppHost with
 `--apphost`. `.mcp.json` configures neither an Aspire nor a Playwright MCP server (org ADR
-0013, CLI first). Each harness also sends its browser console to the dashboard through
+0018, CLI first). Each harness also sends its browser console to the dashboard through
 `.WithBrowserLogs()`, so a client-side error shows beside the server's. It returns an
 evidence path for every scenario it reports.
 

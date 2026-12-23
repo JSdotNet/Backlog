@@ -38,7 +38,7 @@ internal sealed class PairedDesktops : IDisposable
     /// <summary>The day every desktop's clock reads.</summary>
     public static readonly DateTimeOffset Morning = new(2026, 10, 17, 9, 0, 0, TimeSpan.Zero);
 
-    /// <summary>The one clock both desktops and their stores read (app-defaults ADR 0006).
+    /// <summary>The one clock both desktops and their stores read (app-defaults ADR 0007).
     /// Shared, and a millisecond on with every read, so two writes in a row — on either
     /// desktop — are stamped in the order they were made, as the wall clock stamped them
     /// before the stores took the injected clock.</summary>

@@ -2,11 +2,11 @@
 
 ```meta
 date: 2026-12-23
-related: [".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/arc42/09-architecture-decisions.md"]
+related: [".devbook/arc42/adr/guidelines/0012-observability.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/domain/insights/features.md#personal-productivity-dashboard", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog]
 ```
 
-Telemetry follows inherited ADR 0004, wired once in `Backlog.Aspire.ServiceDefaults` for the
+Telemetry follows inherited ADR 0012, wired once in `Backlog.Aspire.ServiceDefaults` for the
 services and the MAUI hosts alike. Every product log line is a `[LoggerMessage]` method with a
 constant template, enforced by the build and by a test.
 
@@ -18,9 +18,10 @@ constant template, enforced by the build and by a test.
 Accepted and built, 2026-12-10. It records what chapter 8's **Observability** section held
 until devbook contract 46 kept chapter 8 to concepts applied alike across contexts. A
 **local** decision. It applies
-[inherited ADR 0004](guidelines/0004-observability-and-resilience.md) and departs from none of it,
-but does not cover all of it yet. Only Sync has an `ActivitySource` and a `Meter`; plan step
-`r23-handler-pipeline` traces every handler (local ADR 0085 §12). No health endpoint is mapped.
+[inherited ADR 0012](guidelines/0012-observability.md) and departs from none of it,
+but does not cover all of it yet. The handler pipeline traces every handler (local ADR 0085 §12), and
+only Sync has a `Meter` of its own. The inherited record lists the rest under its
+[gaps](guidelines/0012-observability.md#deviations-and-gaps).
 
 ## Decision
 
@@ -33,7 +34,7 @@ Application Insights, is not built
 (`.devbook/domain/insights/features.md#personal-productivity-dashboard`).
 
 **Logging.** Every product log line is a `[LoggerMessage]` method on the type that logs it,
-with a constant message template, as inherited ADR 0004 asks. A template keeps its values as named
+with a constant message template, as inherited ADR 0012 asks. A template keeps its values as named
 fields the dashboard can query, and the generated method allocates nothing when the level is
 off.
 
@@ -91,6 +92,7 @@ private static partial void LogGrantRefused(ILogger logger, Guid grantId, McpGra
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-23 | Status says the pipeline traces every handler, and cites inherited ADR 0012, 0004 until then. | Plan `backlog-solution-refactor`, entry `reimport-renumbered-guidelines`: the pipeline is built, and app-defaults renumbered its records. |
 | 2026-12-23 | The `LoggerMessage.Define` exception names the sync service's host by its new name, `Backlog.Sync.Api`, and the two web harnesses by theirs. | Plan `backlog-solution-refactor`, entry `adr-0085-status-current`: the host moved to `src/App` (ADR 0085 §11), and Dev PCs added a third harness, which the exception does not cover. |
-| 2026-12-20 | Status cites inherited ADR 0004 as imported again and names what Backlog does not cover yet. | Plan `backlog-solution-refactor`, entry `adr-architecture`, after the app defaults were imported again. |
+| 2026-12-20 | Status cites inherited ADR 0012 (then 0004) as imported again and names what Backlog does not cover yet. | Plan `backlog-solution-refactor`, entry `adr-architecture`, after the app defaults were imported again. |
 | 2026-12-10 | Recorded: the wiring and logging rules move here from chapter 8's **Observability**, which goes. | Devbook contract 46 keeps chapter 8 to concepts applied alike across contexts, and the owner placed observability in a decision record. |

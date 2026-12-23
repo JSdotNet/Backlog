@@ -15,7 +15,7 @@ namespace Backlog.Modules.Work.Goals.Services;
 /// saves or deletes is tracked for the command, so the pipeline's events step hands the
 /// <see cref="GoalChanged"/> it raised to its handlers once the gate is let go.
 /// </summary>
-/// <remarks>Decision: local ADR 0086 §6; inherited ADR 0015, rule 8</remarks>
+/// <remarks>Decision: local ADR 0086 §6; inherited ADR 0006a, rule 8</remarks>
 public sealed class GoalChanges(IGoalRepository repository, GoalsGate gate)
 {
     /// <summary>Changes goal <paramref name="goalId"/>. The change is given every goal and the one

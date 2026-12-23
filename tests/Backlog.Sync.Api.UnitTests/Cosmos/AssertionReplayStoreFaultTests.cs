@@ -16,7 +16,7 @@ namespace Backlog.Sync.Api.UnitTests.Cosmos;
 /// The shared replay store (local ADR 0093 §16): an assertion id is spent once per device
 /// across every instance of the service, because the store's own create-or-conflict is
 /// what decides; and when the store cannot answer, the mint is refused rather than taken
-/// unchecked (inherited ADR 0004). The container is <see cref="ScriptedContainer"/>.
+/// unchecked (inherited ADR 0013). The container is <see cref="ScriptedContainer"/>.
 /// </summary>
 public class AssertionReplayStoreFaultTests
 {

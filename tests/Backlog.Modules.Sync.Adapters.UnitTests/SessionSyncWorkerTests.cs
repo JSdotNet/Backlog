@@ -181,7 +181,7 @@ public sealed class SessionSyncWorkerTests : CredentialGatedSyncWorkerTests
         Assert.Equal(2, fixture.TokenRequests);
     }
 
-    /// <summary>Inherited ADR 0004: the one extra cycle is spent on a dropped
+    /// <summary>Inherited ADR 0013: the one extra cycle is spent on a dropped
     /// token, not on a service that refuses this device. A second refusal is
     /// shown rather than asked again.</summary>
     [Fact]

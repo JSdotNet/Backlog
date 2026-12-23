@@ -47,7 +47,7 @@ public sealed partial class GeocodeEventAddressHandler(
 
     /// <summary>The geocoder's answer, or no answer when it throws: a geocoder that breaks its
     /// contract fails no save. Only the exception's type is logged, never its message, which
-    /// may carry the request and with it the address (local ADR 0101 §10, guideline 0004).</summary>
+    /// may carry the request and with it the address (local ADR 0101 §10, guideline 0012).</summary>
     private async Task<GeocodeAnswer> GeocodeAsync(Address address, CancellationToken cancellationToken)
     {
         try

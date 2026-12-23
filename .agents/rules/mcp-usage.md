@@ -32,7 +32,7 @@ equivalent guidelines MCP, **read the matching document under `.devbook/arc42/ad
 and do not report the absent server as a blocked precondition.
 
 `.mcp.json` does configure `jsdotnet-app-defaults` (`dnx JSdotNet.AppDefaults.Mcp --yes`, org
-ADR 0013): the organization's own defaults, the `JSdotNet/app-defaults` decisions that the
+ADR 0018): the organization's own defaults, the `JSdotNet/app-defaults` decisions that the
 checked-in guideline records are trimmed copies of, under the same numbers. Read it for an
 org default a checked-in record names; where the two differ, the checked-in record above wins.
 
@@ -44,7 +44,7 @@ delivery engine's default for .NET and Azure API reference.
 **The browser is driven through the Playwright CLI, not an MCP server**: `playwright-cli`, as
 `.agents/skills/capture.md` says. `.mcp.json` configures no `playwright` server.
 
-**Aspire is read through its CLI, not an MCP server** (org ADR 0013, CLI first): resource
+**Aspire is read through its CLI, not an MCP server** (org ADR 0018, CLI first): resource
 state with `aspire describe`, console output with `aspire logs`, structured logs and traces
 with `aspire otel`, each with `--apphost` naming this worktree's AppHost. `.mcp.json`
 configures no `aspire` server; the `run` skill and `.agents/skills/diagnose.md` carry the

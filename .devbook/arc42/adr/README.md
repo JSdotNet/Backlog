@@ -13,14 +13,14 @@ They come from two authors, and are kept apart for that reason alone:
 | Where | What | Numbering |
 |---|---|---|
 | `*.md` here | Decisions **Backlog took for itself** — specific to this product, taken by this repository. | Local, from 0001. |
-| `guidelines/` | Decisions **Backlog inherited** from the organization, last imported on 2026-12-20 and authoritative here since. | The organization's, from 0001. |
+| `guidelines/` | Decisions **Backlog inherited** from the organization, last imported on 2026-12-23 and authoritative here since. | The organization's, from 0001. |
 
-Both sequences start at 0001, so **always say which set you mean**: *inherited ADR 0003* is the
+Both sequences start at 0001, so **always say which set you mean**: *inherited ADR 0004* is the
 solution structure, *local ADR 0085* is Backlog's own.
 
 A local ADR may deliberately override an inherited one. When it does it says so —
 see `0096-entry-text-import-and-the-roadmap.md`, which keeps a
-parser in a project that inherited ADR 0003 reserves for contracts.
+parser in a project that inherited ADR 0004 reserves for contracts.
 
 ## Local decisions
 
@@ -28,11 +28,11 @@ parser in a project that inherited ADR 0003 reserves for contracts.
 ```
 
 - **[0039 — Notifications are an owned document kind on their own replica container, and the realtime channel only nudges](0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md)** *(accepted, built and deployed; extends 0087; MCP `ask`, `get_answer` and `close` amended by 0094 §8; §2 amended in place on 2026-11-04, not yet built: a viewer acknowledges an alert through a reply the owner takes)*
-- **[0062 — Repository automation stays PowerShell and Node, not C# file-based apps](0062-repository-automation-stays-powershell-and-node.md)** *(proposed; keeps a difference from inherited ADR 0001)*
-- **[0068 — Tests keep hand-written doubles, in-memory replicas and C# Playwright](0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md)** *(proposed; keeps differences from inherited ADR 0010)*
+- **[0062 — Repository automation stays PowerShell and Node, not C# file-based apps](0062-repository-automation-stays-powershell-and-node.md)** *(proposed; keeps a difference from inherited ADR 0015)*
+- **[0068 — Tests keep hand-written doubles, in-memory replicas and C# Playwright](0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md)** *(proposed; keeps differences from inherited ADR 0014)*
 - **[0079 — Domain rules are named, return Result and are proved by knockout tests](0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md)** *(accepted, built in PR #2300; a `JSdotNet.Domain` package family, `Result` coded by rule id, knockout proofs in `dotnet test`; §1 amended in place on 2026-12-15: the validation packages are `JSdotNet.Validation` and `JSdotNet.Validation.Blazor`; §1 and §2 amended in place on 2026-12-17: `Result` lives in its own package, `JSdotNet.Results`, whose analyzers `JSRES001` and `JSRES002` hold how a result is read, and the markers `IAggregateRoot`, `IEntity` and `IDomainEvent` live in `JSdotNet.Domain` alone; §1 and Consequences amended in place on 2026-12-19, built in PR #2711: Backlog takes the five packages from nuget.org, published from `JSdotNet/app-defaults`, and holds no copy)*
-- **[0082 — Observability is wired once, and every log line is a `[LoggerMessage]`](0082-observability-is-wired-once-and-every-log-line-is-a-loggermessage.md)** *(accepted, built; OpenTelemetry through `Backlog.Aspire.ServiceDefaults`, constant templates enforced by CA1848, CA2254 and `LoggerMessageRuleTests`; applies inherited 0004)*
-- **[0084 — The nightly e2e tests and journeys run on a Linux runner with Docker](0084-the-nightly-e2e-tests-and-journeys-run-on-a-linux-runner-with-docker.md)** *(accepted, built; applies inherited 0010)*
+- **[0082 — Observability is wired once, and every log line is a `[LoggerMessage]`](0082-observability-is-wired-once-and-every-log-line-is-a-loggermessage.md)** *(accepted, built; OpenTelemetry through `Backlog.Aspire.ServiceDefaults`, constant templates enforced by CA1848, CA2254 and `LoggerMessageRuleTests`; applies inherited 0012)*
+- **[0084 — The nightly e2e tests and journeys run on a Linux runner with Docker](0084-the-nightly-e2e-tests-and-journeys-run-on-a-linux-runner-with-docker.md)** *(accepted, built; applies inherited 0014)*
 - **[0085 — Solution structure: modules, use-case files and contracts](0085-solution-structure-modules-use-case-files-and-contracts.md)** *(accepted, built by plan `backlog-solution-refactor` except what its Status names; the choices its Proposed section lists are still proposed; merges 0067, 0073, 0074 and 0078; §3 amended by 0103, proposed and built: Sessions owns the Machine)*
 - **[0086 — Local persistence: SQLite, units of work and the change journal](0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md)** *(accepted, partly built by plan `backlog-solution-refactor`; merges 0003, 0006, 0010, 0064 and 0071)*
 - **[0087 — Multi-device sync: the replica, its documents and its identity](0087-multi-device-sync-the-replica-its-documents-and-its-identity.md)** *(accepted, built except the sparse rank key, the per-address rate limits and a generated VS Code client; merges 0005, 0009, 0011, 0014, 0063, 0065 and 0066)*

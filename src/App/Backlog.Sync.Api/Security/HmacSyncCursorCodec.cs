@@ -24,7 +24,7 @@ namespace Backlog.Sync.Api.Security;
 /// one secret to provision, and neither signature is valid under the other's key.
 /// </para>
 /// </summary>
-/// <param name="time">The clock a cursor's issue time is read from (app-defaults ADR 0006);
+/// <param name="time">The clock a cursor's issue time is read from (app-defaults ADR 0007);
 /// the host registers one, and a test that builds the codec directly may leave it out.</param>
 internal sealed class HmacSyncCursorCodec(SigningKeyRing keys, TimeProvider? time = null) : ISyncCursorCodec
 {

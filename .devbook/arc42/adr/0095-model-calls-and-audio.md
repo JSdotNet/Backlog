@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-20
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/05-building-block-view.md#mobile-app", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/12-glossary.md#terms", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/guidelines/0012-agents-in-applications.md", ".devbook/domain/capture/features.md#meeting-recording", ".devbook/domain/capture/features.md#speech-to-text-capture", ".devbook/domain/inbox/features.md#classification-and-enrichment", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/domain/insights/features.md#ai-providers-overview", ".devbook/tech/mobile.md#android-mediarecorder"]
+related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/05-building-block-view.md#mobile-app", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/12-glossary.md#terms", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/guidelines/0017-agents-in-applications.md", ".devbook/domain/capture/features.md#meeting-recording", ".devbook/domain/capture/features.md#speech-to-text-capture", ".devbook/domain/inbox/features.md#classification-and-enrichment", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/domain/insights/features.md#ai-providers-overview", ".devbook/tech/mobile.md#android-mediarecorder"]
 c4: [backlog.desktop]
 c4-touches: [backlog.cloud, backlog.mobile, backlog.desktop.shell, backlog.desktop.inbox, backlog.desktop.insights, backlog.desktop.devbook, backlog.desktop.brain]
 ```
@@ -70,7 +70,7 @@ is coordination only.
   (ADR 0093).
 - **A model call is a new decision.** It reopens this record and says what is sent, when, and what
   happens without the service. A model with tools and a loop also follows
-  [guideline 0012](guidelines/0012-agents-in-applications.md).
+  [guideline 0017](guidelines/0017-agents-in-applications.md).
 
 ### 2. No model reads the Inbox or the Dashboard
 

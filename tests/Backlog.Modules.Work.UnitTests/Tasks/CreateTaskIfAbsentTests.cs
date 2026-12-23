@@ -88,7 +88,7 @@ public sealed class CreateTaskIfAbsentTests
     }
 
     /// <summary>The creation stamp and the started date come from the handler's clock
-    /// (app-defaults ADR 0006), not from a direct clock read.</summary>
+    /// (app-defaults ADR 0007), not from a direct clock read.</summary>
     [Fact]
     public async Task The_created_task_is_stamped_with_the_handlers_clock()
     {

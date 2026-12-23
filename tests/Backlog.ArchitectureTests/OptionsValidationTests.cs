@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Backlog.ArchitectureTests;
 
 /// <summary>
-/// Org ADR 0002: configuration binds to options classes with validation and
+/// Org ADR 0003: configuration binds to options classes with validation and
 /// <c>ValidateOnStart()</c>, so a service with a bad setting fails when it starts rather than
 /// on the first request that reads it.
 ///
@@ -39,7 +39,7 @@ public partial class OptionsValidationTests
         Assert.True(
             offenders.Count == 0,
             "These options classes are bound from configuration without validation that runs at start "
-            + "(org ADR 0002). Chain a Validate or ValidateDataAnnotations call and ValidateOnStart() onto "
+            + "(org ADR 0003). Chain a Validate or ValidateDataAnnotations call and ValidateOnStart() onto "
             + "the binding:\n" + string.Join('\n', offenders));
     }
 

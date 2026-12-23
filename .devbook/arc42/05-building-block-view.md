@@ -129,7 +129,7 @@ flowchart TB
 ### Project layout
 
 ```meta
-related: [".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md"]
+related: [".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/guidelines/0004-solution-structure.md", ".devbook/arc42/adr/guidelines/0005-persistence.md"]
 ```
 
 Every container is composed from the same kinds of project. Infrastructure is organised by technology and knows no context; each context keeps its rules, its adapters and its screens under `src/Modules/<Context>/` (local ADR 0085 §5, §8 and §9).
@@ -137,15 +137,15 @@ Every container is composed from the same kinds of project. Infrastructure is or
 | Project | Holds | May reference |
 | --- | --- | --- |
 | `Backlog.Infrastructure.<Technology>`, under `src/Infrastructure/`: Claude, Copilot, Cosmos, FileSystem, GitHub, Mcp, Sqlite, Web | Context-free code: clients and connections, the SQLite open and bootstrap runner, file-store primitives, readers that return the technology's own model. It answers no module port, and no folder or namespace in it names a context. | `Backlog.SharedKernel`, other technology projects |
-| `Backlog.Modules.<C>` | The context's rules. | its `.Abstractions`, other modules' `.Abstractions` |
-| `Backlog.Modules.<C>.Abstractions` | The ports and contracts other projects see. | `Backlog.SharedKernel` |
-| `Backlog.Modules.<C>.Adapters` | The adapters that answer the module's ports, its joins over other modules' published surfaces, its MCP tool group, its persisted mappings and bootstrap DDL, and one registration extension. Its folders are named by technology: `Sqlite/`, `FileSystem/`, `GitHub/`, `Mcp/`, `Sync/`. | its module and `.Abstractions`, other modules' `.Abstractions` or `.Contracts`, technology projects |
-| `Backlog.Modules.<C>.UI` | The context's screens (local ADR 0085 §5). | its module, `.Abstractions` and `.Adapters`, other modules' `.Abstractions` or `.Contracts`, technology projects |
-| composition roots | The desktop, phone, service and harness heads. | every `.Adapters` they register |
+| `Backlog.Modules.<C>` | The context's rules and use cases, and what answers its ports in folders: storage, file system, GitHub, sync and MCP. Its joins over other contexts' published surfaces sit here too. | `Backlog.SharedKernel`, its own and other modules' `.Contracts`, technology projects |
+| `Backlog.Modules.<C>.Contracts` | The commands, queries, ports, specs and wire records other projects see. | `Backlog.SharedKernel` |
+| `Backlog.Modules.<C>.UI` | The context's screens (local ADR 0085 §5). | its module and `.Contracts`, another module's `.Contracts` or `.UI` where the context map draws the edge, technology projects |
+| `Backlog.Modules.Sync.Adapters` | The client half of Sync, the one module that keeps its adapters apart (local ADR 0085 §11). | `Backlog.SharedKernel`, Sync's `.Contracts`, technology projects |
+| composition roots | The desktop, phone, service and harness heads. | every module they register |
 
-`tests/Backlog.ArchitectureTests/InfrastructureKnowsNoContextTests.cs` holds the table with no exceptions: no infrastructure project references a module or names a context, an adapters project references only its module and published surfaces, and a module references neither its adapters nor a technology until its adapters fold into it; then nothing under its `Domain/` folders uses a technology (local ADR 0085 §8), as Work's do. The same test holds `src/Core` to the naming rule, with rows rather than an empty table: no kernel or component-library folder or namespace, and no kernel type, is named for a context unless a row gives the reason it stays. The kernel's `Devbook/` folder (the chapter model, folder settings and paths), `BrainNoteAddress` and `BrainScope` stay because `src/Core`, `Backlog.Infrastructure.GitHub` or another context's `.Contracts` reads them (local ADR 0085 §5); `EventsDecorator` names domain events, not the Events context; and four component-library folders wait on a move to their context's `.UI`. `ModuleBoundaryTests` keeps a module UI off another module's implementation, and `InfrastructureGraphTests` keeps the infrastructure graph acyclic.
+`tests/Backlog.ArchitectureTests/InfrastructureKnowsNoContextTests.cs` holds the table with no exceptions: no infrastructure project references a module or names a context, and Sync's client adapters reference no module but Sync. Nothing under a module's `Domain/` folders uses a technology (local ADR 0085 §8). The same test holds `src/Core` to the naming rule, with rows rather than an empty table: no kernel or component-library folder or namespace, and no kernel type, is named for a context unless a row gives the reason it stays. The kernel's `Devbook/` folder (the chapter model, folder settings and paths), `BrainNoteAddress` and `BrainScope` stay because `src/Core`, `Backlog.Infrastructure.GitHub` or another context's `.Contracts` reads them (local ADR 0085 §5); `EventsDecorator` names domain events, not the Events context; and the component library's `Brain/` and `Devbook/` folders stay because several contexts' screens render them. `ModuleBoundaryTests` keeps a module UI off another module's implementation, and `InfrastructureGraphTests` keeps the infrastructure graph acyclic.
 
-- **A technology one context alone uses has no project.** It is a folder of that context's adapters: Roslyn in `Backlog.Modules.Devbook/Roslyn/`, Azure Maps in `Backlog.Modules.Events/AzureMaps/`, Spec Manager in `Backlog.Modules.Work/SpecManager/`; Blob Storage, Notification Hubs and Web PubSub, which only the sync service uses, are folders of its host, `Backlog.Sync.Api`.
+- **A technology one context alone uses has no project.** It is a folder of that context's module: Roslyn in `Backlog.Modules.Devbook/Roslyn/`, Azure Maps in `Backlog.Modules.Events/AzureMaps/`, Spec Manager in `Backlog.Modules.Work/SpecManager/`; Blob Storage, Notification Hubs and Web PubSub, which only the sync service uses, are folders of its host, `Backlog.Sync.Api`.
 - **Sync has two deployables.** The client's adapters are a project, `Backlog.Modules.Sync.Adapters`, on the desktop and the phone; the service's stores and channels sit in its host, `src/App/Backlog.Sync.Api`, the only project that uses them.
 - **Devbook publishes one contract project.** `Backlog.Modules.Devbook.Contracts` holds, under `Database/`, the devbook database's reader: `DevbookDatabase`, `DevbookDatabaseLocation`, the row records and `IDevbookDatabaseRefresher`. The Brain and Work read the database through it; the builder and the refresher sit in the module's `Storage/`. The pane, atlas and Lobes the Brain's screens embed are published by `Backlog.Modules.Devbook.UI`.
 - **Values a technology project carries for a context** live in the shared kernel: the GitHub settings hold each repository's devbook folders as `DevbookFolderSetting` and `DevbookSourceKind`, from `Backlog.SharedKernel.Devbook`.
@@ -203,7 +203,7 @@ graph TB
       McpWorker["McpServerWorker"]
     end
 
-    subgraph "Context adapters (Backlog.Modules.*.Adapters)"
+    subgraph "Adapters in their module (Sync's in a project of its own)"
       BrainInfra["Modules.Brain\n(Brain folder, EventsBrainNotes)"]
       DevbookInfra["Modules.Devbook\n(Storage/ devbook database builder,\nFileSystem/ folder readers, Roslyn/)"]
       DevbookDb["Modules.Devbook.Contracts\n(Database/ devbook database reader)"]
@@ -231,15 +231,15 @@ graph TB
   Shell --> Claude & GitHubInfra & FileSystem & Mcp
 
   WorkUI -->|Contracts| Work
-  InboxUI -->|Abstractions| Inbox
-  InsightsUI -->|Abstractions| Insights
-  CaptureUI -->|Abstractions| Capture
-  ToolsUI -->|Abstractions| DevPc
-  SessionsUI -->|Abstractions| Sessions
+  InboxUI -->|Contracts| Inbox
+  InsightsUI -->|Contracts| Insights
+  CaptureUI -->|Contracts| Capture
+  ToolsUI -->|Contracts| DevPc
+  SessionsUI -->|Contracts| Sessions
   SyncUI -->|pairing, sync loops, footer status| SyncClient
-  EventsUI -->|Abstractions| Events
-  FactoryUI -->|Abstractions| Factory
-  CalendarUI -->|Abstractions| Calendar
+  EventsUI -->|Contracts| Events
+  FactoryUI -->|Contracts| Factory
+  CalendarUI -->|Contracts| Calendar
   Work -->|"IGoalPullRequestReader, ILinkedPullRequestStates (Backlog.Modules.Work)"| RepoMgmt
   Shell -->|IPullRequests| RepoMgmt
 
@@ -338,7 +338,7 @@ flowchart LR
 - **Repositories' group** is `ListRepositories.Tool` (`list_repositories`), a use case of the module over its `IRepositoryReads` port: each configured repository's owner/name, alias, local clone folder and archived flag, never a token. It serves `backlog-herdr` mods installed before 0.55.0 (local ADR 0093 §11); later ones keep their own repository list in herdr's app home.
 - **The contexts with no group** are Insights, Dev PC Management, Capture, Sync and Calendar. Every group that takes a `repository` argument resolves it through Work's `RepositoryScope` over `IRepositoryDirectory` and never registers one.
 
-**Work** is `Backlog.Modules.Work` and its `.Abstractions` (local ADR 0085 §1): the Task under `Backlog.Modules.Work.Tasks` and the Plan under `Backlog.Modules.Work.Plans`, each with its own slices and port. Where the two meet is the module's own, under `Backlog.Modules.Work.Services` and composed by `AddWorkJoins`. It holds the plan's tags in the task picker, Import's plan entries laid out on the plan, the shelf of imported plans, the finished work a measured pace counts, the task writes the plan hears, and the plan filter chip's queue. Its screens are `Backlog.Modules.Work.UI`: the Tasks pane under `Backlog.Modules.Work.UI.Tasks` and the Roadmap view under `Backlog.Modules.Work.UI.Roadmap`, which also carries the working week's settings page. `Backlog.Modules.Work/FileSystem/` keeps the joins with the world outside Work: a plan item's rollup of devbook chapters and Brain notes, a finished plan's project note, the pace file, and the roadmap's view choices. The rollup's and the actual hours' rules, `RoadmapItemRollupBuilder` and `RoadmapActualHours`, are the module's own, under `Backlog.Modules.Work/Plans` (local ADR 0085 §10).
+**Work** is `Backlog.Modules.Work`, its `.Contracts` and its `.UI` (local ADR 0085 §1): the Task under `Backlog.Modules.Work.Tasks` and the Plan under `Backlog.Modules.Work.Plans`, each with its own use cases and ports. Where the two meet is the module's own, under `Backlog.Modules.Work.Services` and composed by `AddWorkJoins`. It holds the plan's tags in the task picker, Import's plan entries laid out on the plan, the shelf of imported plans, the finished work a measured pace counts, the task writes the plan hears, and the plan filter chip's queue. Its screens are `Backlog.Modules.Work.UI`: the Tasks pane under `Backlog.Modules.Work.UI.Tasks` and the Roadmap view under `Backlog.Modules.Work.UI.Roadmap`, which also carries the working week's settings page. `Backlog.Modules.Work/FileSystem/` keeps the joins with the world outside Work: a plan item's rollup of devbook chapters and Brain notes, a finished plan's project note, the pace file, and the roadmap's view choices. The rollup's and the actual hours' rules, `RoadmapItemRollupBuilder` and `RoadmapActualHours`, are the module's own, under `Backlog.Modules.Work/Plans` (local ADR 0085 §10).
 
 Module UI projects reference technology projects directly where a pane needs one: Work.UI and Devbook.UI reference Copilot and GitHub, and Devbook.UI references its own module, `Backlog.Modules.Devbook` (local ADR 0089 §6). `ModuleBoundaryTests` permits a module UI to take an adapter and forbids another module's implementation. `PullRequestStateBoundaryTests` forbids a module UI calling a pull-request member of the GitHub adapter (local ADR 0102 §11).
 
@@ -403,7 +403,7 @@ flowchart LR
 ```
 
 - **Areas, not devbook folders.** The builder indexes the areas `BrainConventions` (Brain Contracts) resolves (local ADR 0092 §2): those the Brain's `CONVENTIONS.md` declares, or the PARA set. Every other top folder holding a note follows. The `Ignore` section of `CONVENTIONS.md` comes off the whole list. No devbook folder convention applies. `para`, `repos` and `tasks` become node attributes, and a `repo:` link in `related` or prose is stored as an edge whose target is no node.
-- **A port of its own.** `BrainFolderSource`, in `Backlog.Modules.Brain`'s `FileSystem/`, resolves the Brain as one local, editable folder keyed `brain`, beside `DevbookFolderSource` in Devbook's `FileSystem/`. The pane reads it through `IBrainFolderSource` in the Brain Contracts, beside `IDevbookFolderSource` in the Devbook Abstractions. The repository source stays the one registration every search, reference and annotation reader resolves. `AddBrainAdapters` builds the source over `IBrainSettings.BrainFolder`.
+- **A port of its own.** `BrainFolderSource`, in `Backlog.Modules.Brain`'s `FileSystem/`, resolves the Brain as one local, editable folder keyed `brain`, beside `DevbookFolderSource` in Devbook's `FileSystem/`. The pane reads it through `IBrainFolderSource` in the Brain Contracts, beside `IDevbookFolderSource` in the Devbook Contracts. The repository source stays the one registration every search, reference and annotation reader resolves. `AddBrainAdapters` builds the source over `IBrainSettings.BrainFolder`.
 - **The watch.** Both heads resolve `BrainFolderWatch` after `Build()` and call `Start()`. It raises the source's `Changed` after a setting change or a Brain rebuild.
 - **Its own root.** `BrainDatabaseLocation`, in `Backlog.Modules.Brain`'s `Storage/`, records the folder in `DevbookDatabaseLocation`'s corpus registry (`Devbook.Contracts`), so it gets its own database in app storage. `BrainConflictCopies` (Brain Contracts) finds OneDrive conflict pairs from note names alone.
 - **Parity.** `tools/devbook/brain.mjs` is the Node side of the same convention, compared on a Brain fixture.
@@ -442,7 +442,7 @@ The Devbook UI's `DevbookScenarioStore` keeps one catalog per repository from th
 
 A followed reference's `#anchor` reaches a scenarios file as a `DevbookFocus`, passed from `DevbookPane` through `DomainView` and `DomainViewFilePage` to each journey's `DevbookScenarioPage`. The journey holding that part marks it and reveals it with `backlogRevealRow`.
 
-**Inbox Service** is `Backlog.Modules.Inbox`, a module with its own `Abstractions` project and tables in `backlog.db` (`inbox_items`, `inbox_lists`, `inbox_groups`). It holds the Inbox Item, List and Group aggregates and one feature slice per action:
+**Inbox Service** is `Backlog.Modules.Inbox`, a module with its own `.Contracts` project and tables in `backlog.db` (`inbox_items`, `inbox_lists`, `inbox_groups`). It holds the Inbox Item, List and Group aggregates and one feature slice per action:
 
 - intake;
 - manual capture;
@@ -600,7 +600,7 @@ related: [".devbook/domain/brain/context.md#brain-folder", ".devbook/domain/inbo
 ### UI Components
 
 ```meta
-related: [".devbook/arc42/tdr/README.md#records", ".devbook/design/README.md#living-reference-the-ui-storybook", ".devbook/arc42/adr/guidelines/0009-frontend.md"]
+related: [".devbook/arc42/tdr/README.md#records", ".devbook/design/README.md#living-reference-the-ui-storybook", ".devbook/arc42/adr/guidelines/0010-frontend.md"]
 ```
 
 `Backlog.UI.Components` (`src/Core/Backlog.UI.Components`) is the shared control library every

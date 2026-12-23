@@ -5,7 +5,7 @@ namespace Backlog.Sync.Api.Endpoints;
 
 /// <summary>
 /// The one place a <see cref="Result"/> becomes an HTTP response
-/// (inherited decision 0007, HTTP API). Endpoints say what success looks like; what a failure
+/// (inherited decision 0009, HTTP API). Endpoints say what success looks like; what a failure
 /// looks like is decided here, so two endpoints cannot disagree about which
 /// status a conflict is. A refusal a rule made carries the rule id; every way out
 /// of here puts it under its published code through <see cref="SyncPublishedCodes"/>
@@ -54,7 +54,7 @@ internal static class SyncResults
     /// <summary>
     /// A request a rule refused, as a 400 validation problem (local ADR 0079): the errors
     /// dictionary <c>ToValidationProblem()</c> makes of the refusal, keyed by the request field it is
-    /// about (<paramref name="field"/>, guideline 0007 §errors), beside the
+    /// about (<paramref name="field"/>, guideline 0009 §errors), beside the
     /// <c>type</c> and <c>code</c> every problem from this service carries, so a client that
     /// branches on the published code reads it where it always has. A rule id is mapped to that
     /// code first; <paramref name="field"/> names the feed for the push cap, one rule whose feeds
@@ -195,7 +195,7 @@ internal static class SyncResults
         // A push hub that did not keep the installation just now: the phone registers again later.
         SyncErrorCodes.PushUnavailable => StatusCodes.Status503ServiceUnavailable,
 
-        // Every other code by its type, with no catch-all arm (org ADR 0007: one exhaustive
+        // Every other code by its type, with no catch-all arm (org ADR 0009: one exhaustive
         // switch): a new ErrorType fails the build here (CS8509) instead of being filed
         // under 500 unseen. A failure nobody classified is the service's, not the caller's.
         _ => error.Type switch

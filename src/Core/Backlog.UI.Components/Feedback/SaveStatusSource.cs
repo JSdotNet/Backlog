@@ -4,7 +4,7 @@ namespace Backlog.UI.Components.Feedback;
 /// Whatever the window is currently saving, in the vocabulary of
 /// .devbook/design/interaction-guidelines.md#save-state-indicator-vocabulary. The shell's
 /// footer draws it without knowing which module fills it; each module maps its own states
-/// once (.devbook/arc42/adr/guidelines/0003-solution-structure.md).
+/// once (.devbook/arc42/adr/guidelines/0004-solution-structure.md).
 /// </summary>
 public interface ISaveStatusSource
 {

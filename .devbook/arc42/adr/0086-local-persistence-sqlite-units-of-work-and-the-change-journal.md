@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-23
-related: [".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/guidelines/0006-application-layer.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/11-risks-and-technical-debt.md#architectural-risks", ".devbook/design/interaction-guidelines.md#undo-and-history", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/features.task.md#backup-to-a-repository", ".devbook/tech/shared.md#sqlite"]
+related: [".devbook/arc42/adr/guidelines/0005-persistence.md", ".devbook/arc42/adr/guidelines/0007-application-layer.md", ".devbook/arc42/adr/guidelines/0008-messaging.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/07-deployment-view.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/11-risks-and-technical-debt.md#architectural-risks", ".devbook/design/interaction-guidelines.md#undo-and-history", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/features.task.md#backup-to-a-repository", ".devbook/tech/shared.md#sqlite"]
 c4: [backlog.taskStore, backlog.desktop.persistence]
 c4-touches: [backlog.desktop, backlog.desktop.mcp, backlog.desktop.work, backlog.mobile, backlog.cloud, backlog.cloudDb, github]
 ```
@@ -26,7 +26,7 @@ the journal (§7 to §13) and the backup (§14). Not built yet:
 
 | Section | Today | Plan step |
 | --- | --- | --- |
-| §5 | A sync pull is no unit of work: each document it applies commits alone and raises no domain event, because a pulled capture downloads its attachments inside the page. Seven commands that call out or write files between their writes, or keep a write their failure answers, are marked `[OutsideUnitOfWork]` and commit each write alone | No step yet |
+| §5 | A sync pull is no unit of work: each document it applies commits alone and raises no domain event, because a pulled capture downloads its attachments inside the page. A command marked `[OutsideUnitOfWork]` commits each write alone. Beyond the kind §5 names, the mark is also on commands whose store is not `backlog.db` and on commands that send other commands, each in its own unit of work | No step yet |
 | §6 | The goal, the plan, the task, the Inbox item, the knowledge event, the event series and the notification raise domain events; every other write is announced by a change signal its module raises after the save (ADR 0085 §8). No handler is `[Durable]`, so no host keeps an outbox table | No step yet; [ADR 0085, Proposed](0085-solution-structure-modules-use-case-files-and-contracts.md#proposed) would keep which aggregates raise events |
 | §11 | Deleting an inbox item removes its attachment files at once | No step yet |
 | §12 | Only a goal is saved over the version it was read at; a task refuses on its `updated_at`, and every other aggregate keeps the save it had | No step yet; [ADR 0085, Proposed](0085-solution-structure-modules-use-case-files-and-contracts.md#proposed) would keep it so |
@@ -221,6 +221,8 @@ instance whose events §6 drains.
   no command makes such a write after a database write today. A rollback drops the queue.
 - **Outside, by name.** A command whose handler calls out or writes a file between its writes
   carries `[OutsideUnitOfWork(reason)]`, and each of its writes commits alone.
+- **Inherited ADR 0007 differs.** It has each command handler save its own unit of work, and rejects a
+  pipeline step that opens it.
 
 ### 6. Domain events
 
@@ -536,6 +538,7 @@ repository's history holds the earlier ones.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-23 | Status §5 names the kinds of command marked `[OutsideUnitOfWork]`, two of them beyond what §5 allows, where it counted seven commands. §5 names its difference from inherited ADR 0007. Inherited ADRs are cited by their new numbers. No decision changes. | Plan `backlog-solution-refactor`, entry `reimport-renumbered-guidelines`: the module steps marked the commands, and app-defaults changed and renumbered its records. |
 | 2026-12-23 | Status: the §6 and §12 rows point at ADR 0085's Proposed, since `r12-immutable-goal` landed and no step follows it. No decision changes. | Plan `backlog-solution-refactor`, entry `adr-0085-status-current`. |
 | 2026-12-23 | §6: the task raises `TaskChanged` and `TaskStatusChanged`, which replace `ITaskChangeSignal` and its `Suppress()`. Pushing a task stays without `[Durable]`: the push watermark already keeps what a lost wake misses. | Plan `backlog-solution-refactor`, entry `task-domain-events` (proposal R11). |
 | 2026-12-21 | Status §6: the Inbox item raises `InboxItemChanged`, whose handler raises `IInboxChangeNotice` after the commit, in place of `IInboxChangeSignal`. | Plan `backlog-solution-refactor`, entry `wave3-inbox` (proposal R11). |

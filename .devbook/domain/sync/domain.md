@@ -359,7 +359,7 @@ service drops its hash.
 ```meta
 type: term
 aliases: [access token, device session token, sync token]
-related: [.devbook/domain/sync/domain.md#device-assertion, .devbook/domain/sync/domain.md#registration-credential, .devbook/domain/sync/domain.md#owner, .devbook/arc42/adr/guidelines/0008-security.md]
+related: [.devbook/domain/sync/domain.md#device-assertion, .devbook/domain/sync/domain.md#registration-credential, .devbook/domain/sync/domain.md#owner, .devbook/arc42/adr/guidelines/0011-security.md]
 ```
 
 The short-lived credential a device actually presents on a sync call. It lasts

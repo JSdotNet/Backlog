@@ -410,9 +410,8 @@ Every group that takes a `repository` argument resolves it through Work's `IRepo
 | `Backlog.Modules.Work` | The task, plan, goal and impediment models, their use cases and services, and their adapters |
 | `Backlog.Modules.Work.UI` | The Tasks pane, the Roadmap view, the Goals view and the weekly review |
 
-Work's contract project is the first named `.Contracts`, the name every module takes
-([local ADR 0085 §7](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#7-contracts-hold-what-callers-send));
-the Inbox's followed; the other modules still publish `.Abstractions` until their own step renames it.
+Every module publishes a `.Contracts` project
+([local ADR 0085 §7](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#7-contracts-hold-what-callers-send)).
 
 Work's adapters sit in the module, in folders
 ([local ADR 0085 §8](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#8-storage-and-adapters-sit-in-their-module)):

@@ -4,7 +4,7 @@ namespace Backlog.Sync.Api.Options;
 
 /// <summary>
 /// How this service signs the device tokens it issues, and therefore how it
-/// validates them (inherited ADR 0002: bind, validate, fail fast).
+/// validates them (inherited ADR 0003: bind, validate, fail fast).
 /// <para>
 /// The key is a secret and never appears in <c>appsettings.json</c>. A
 /// deployment reads it from Key Vault (<see cref="KeyVaultUri"/>, local ADR
@@ -15,7 +15,7 @@ namespace Backlog.Sync.Api.Options;
 public sealed class SyncTokenOptions
 {
     /// <summary>The section this binds to. Named for the module that owns it,
-    /// per inherited ADR 0002.</summary>
+    /// per inherited ADR 0003.</summary>
     public const string SectionName = "Modules:Sync:Tokens";
 
     /// <summary>How many bytes the signing key must decode to. HS256 takes a
@@ -54,7 +54,7 @@ public sealed class SyncTokenOptions
     /// <summary>Who the token is for. This service and nothing else.</summary>
     public string Audience { get; set; } = "backlog-sync";
 
-    /// <summary>How long a device token is good for. Inherited ADR 0008 puts
+    /// <summary>How long a device token is good for. Inherited ADR 0011 puts
     /// the band at 15 to 60 minutes, and the range is that band: a deployment
     /// that asked for something shorter would not start.</summary>
     [Range(15, 60)]

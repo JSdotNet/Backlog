@@ -169,7 +169,7 @@ public sealed class SettingsDevicesTests
     }
 
     /// <summary>The time a code has left is measured on the host's clock (app-defaults
-    /// ADR 0006). The service answers with a code that expires ten minutes from the real
+    /// ADR 0007). The service answers with a code that expires ten minutes from the real
     /// now; a clock six and a half minutes ahead of it leaves three and a half, said as four.</summary>
     [Fact]
     public void The_time_a_code_has_left_is_measured_on_the_injected_clock()

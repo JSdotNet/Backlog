@@ -4,7 +4,7 @@ namespace Backlog.Infrastructure.Cosmos;
 
 /// <summary>
 /// Which database and containers the sync service replicates into, and how long a
-/// task tombstone survives there (inherited ADR 0002: bind, validate, fail fast).
+/// task tombstone survives there (inherited ADR 0003: bind, validate, fail fast).
 /// No connection string and no key: the AppHost supplies the emulator's, and deployed
 /// the service uses a managed identity. The defaults are the names the AppHost and
 /// <c>infra/sync/main.bicep</c> create.

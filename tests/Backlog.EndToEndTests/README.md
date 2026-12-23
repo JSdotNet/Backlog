@@ -1,8 +1,8 @@
 # Backlog.EndToEndTests
 
 Browser end-to-end tests that drive the Aspire-hosted harnesses with Playwright. The suite
-**starts its own AppHost** (org ADR 0010 Testing, `JSdotNet/app-defaults`
-`defaults/arc42/adr/0010-testing.md`) and reaches it through the Aspire CLI, the way a person
+**starts its own AppHost** (org ADR 0014 Testing, `JSdotNet/app-defaults`
+`defaults/arc42/adr/0014-testing.md`) and reaches it through the Aspire CLI, the way a person
 runs it; a closed-box test of the app model alone starts it through `Aspire.Hosting.Testing`
 in `tests/Backlog.Aspire.EndToEndTests` (`.agents/rules/testing.md`). `E2EAppHost`, an xUnit assembly
 fixture, is the global setup:

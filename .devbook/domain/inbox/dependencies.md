@@ -43,13 +43,12 @@ Both routes are in-process ports the Inbox declares, not async events; their nam
 - The Inbox is the hub of the capture -> triage -> backlog/knowledge/archive
   pipeline. Its contract with Tasks and Devbook is the
   [`ItemTriaged`](domain.md#itemtriaged) published language.
-- A port sits in the Inbox's Abstractions and an adapter in
-  `src/Infrastructure` references both published surfaces, as the roadmap's
-  cross-context joins do. The Inbox and Tasks modules have no project reference
+- A port sits in the Inbox's Contracts. The adapter that answers it sits in the
+  Inbox's module or the other context's, and references both published surfaces. The Inbox and Tasks modules have no project reference
   between them, so neither sees the other.
 - The Inbox's own store is `inbox_items`, `inbox_lists` and
-  `inbox_groups` in `backlog.db`. The adapter never touches another module's
-  table (`.devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md`).
+  `inbox_groups` in `backlog.db`. The module never touches another module's
+  table (`.devbook/arc42/adr/guidelines/0005-persistence.md`).
   Lists and groups never sync.
 - The inbox is global, one per workspace root. Every source delivers to it, and
   repositories are assigned per item.
@@ -70,6 +69,6 @@ What depends on the block:
 | Shell, `Backlog.Desktop.UI` | Offers the pane |
 | `Backlog.Desktop`, `Backlog.Desktop.Composition` | Register the module |
 | `Infrastructure.Sqlite` | Stores items |
-| `Infrastructure.FileSystem`, `Infrastructure.Brain` | Implement the routing ports; nothing implements `IInboxRecordingTranscriber`, so each recording's Transcribe button is disabled |
-| `Infrastructure.Capture`, `Backlog.Modules.Sync.Adapters` | Hand items over through `IInboxIntake` |
-| `Infrastructure.Mcp` | Reads through the Abstractions ports |
+| The Inbox's own `FileSystem/`, `Backlog.Modules.Brain` | Implement the routing ports; nothing implements `IInboxRecordingTranscriber`, so each recording's Transcribe button is disabled |
+| `Backlog.Modules.Capture`, the Inbox's own `Sync/` | Hand items over through `IInboxIntake` |
+| `Backlog.Channel.Mcp` | Lists the tools nested in the Inbox's use cases |

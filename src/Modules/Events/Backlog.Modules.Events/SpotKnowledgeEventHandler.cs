@@ -81,7 +81,7 @@ public sealed class SpotKnowledgeEventHandler(IKnowledgeEventRepository events, 
     }
 
     // A non-blank venue with no address is never refused, so the Failure arm is the no-place
-    // answer the caller already handles rather than a throw (app-defaults ADR 0006).
+    // answer the caller already handles rather than a throw (app-defaults ADR 0007).
     private static Place? PlaceOf(string? written)
     {
         if (string.IsNullOrWhiteSpace(written)) return null;
@@ -107,7 +107,7 @@ public sealed class SpotKnowledgeEventHandler(IKnowledgeEventRepository events, 
         var name = string.IsNullOrWhiteSpace(command.SeriesPageTitle) ? HostOf(page) : command.SeriesPageTitle;
 
         // The name is the page's title or its host, never blank, so the Failure arm is the
-        // no-series answer above rather than a throw (app-defaults ADR 0006).
+        // no-series answer above rather than a throw (app-defaults ADR 0007).
         return EventSeries.Create(Guid.CreateVersion7(), new StartEventSeries.Command(name, Organiser: null, Link: page)) switch
         {
             Ok<EventSeries>(var started) => await SavedAsync(started).ConfigureAwait(false),

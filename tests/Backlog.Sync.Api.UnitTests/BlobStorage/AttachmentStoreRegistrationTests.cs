@@ -13,7 +13,7 @@ namespace Backlog.Sync.Api.UnitTests.BlobStorage;
 /// What happens when nobody has configured the attachment container: nothing in
 /// a development run, where the module's in-memory store stands, and a refusal
 /// to start anywhere else, where the same silence would lose every upload on
-/// the next restart (inherited ADR 0002).
+/// the next restart (inherited ADR 0003).
 /// </summary>
 public class AttachmentStoreRegistrationTests
 {

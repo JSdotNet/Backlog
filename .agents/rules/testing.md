@@ -50,7 +50,7 @@ or the Docker CLI. Below the black-box levels, no project references or starts t
 
 ## Backlog's stack
 
-Org ADR 0010 (Testing) sets it (xUnit v3 on Microsoft Testing Platform); local ADR 0068, still
+Org ADR 0014 (Testing) sets it (xUnit v3 on Microsoft Testing Platform); local ADR 0068, still
 Proposed, records where Backlog differs, and this rule follows it as it stands:
 
 - Doubles are hand-written. When a shared double under `tests/Shared/TestDoubles` implements the

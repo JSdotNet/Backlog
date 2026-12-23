@@ -137,8 +137,9 @@ related: [".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-
 The `ModelContextProtocol` packages behind the desktop app's own MCP server.
 
 - **Used for** — `ModelContextProtocol.Core` is referenced by `Backlog.Infrastructure.Mcp`
-  and, through it, by each context's `.Adapters/Mcp` tool groups that define the
-  tools. `Backlog.Desktop.UI` references `ModelContextProtocol`.
+  and, through it, by each context's module, whose use cases define the
+  tools. `Backlog.Channel.Mcp`, `Backlog.Modules.DevPc` and the AppHost reference
+  `ModelContextProtocol`.
   `ModelContextProtocol.AspNetCore` in the desktop head and its web harness hosts
   the Streamable HTTP endpoint that agents reach as the `backlog` server.
 - **Why** — the server lives inside the running app

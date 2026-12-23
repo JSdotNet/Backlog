@@ -132,7 +132,7 @@ builder.Services.AddDesktopComposition(new DesktopCompositionOptions
     // Per worktree, like the device credential: a sign-in here is not the installed
     // app's, and DPAPI still keeps the refresh token out of the clear.
     SpecManagerTokenStore = _ => CreateLocalDevelopmentSpecManagerTokenStore(builder.Environment.ContentRootPath),
-    // The SpecManager section, bound by the composition (inherited ADR 0002): SpecManager__BaseUrl in
+    // The SpecManager section, bound by the composition (inherited ADR 0003): SpecManager__BaseUrl in
     // this harness's environment points it at a local spec-manager.
     Configuration = builder.Configuration,
     InboxRoutingRules = _ => CreateLocalDevelopmentInboxRoutingRulesStore(builder.Environment.ContentRootPath),
@@ -815,7 +815,7 @@ static string? ResolveRepositoryRoot(string contentRootPath)
     return null;
 }
 
-/// <summary>The log messages the top-level statements above write (org ADR 0004).
+/// <summary>The log messages the top-level statements above write (org ADR 0012).
 /// LoggerMessage.Define rather than [LoggerMessage], for the reason
 /// <c>GitHubOwnerSignIn</c> in the sync service gives: a web project here sees two
 /// copies of the logging source generator.</summary>

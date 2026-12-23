@@ -1,11 +1,11 @@
-# ADR 0011: Setting up MCP
+# ADR 0016: Setting up MCP
 
 ```meta
 related: [".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/09-architecture-decisions.md"]
 ```
 
-Inherited from the organization's app-defaults ADR 0011 (as of 2026-12-20,
-`defaults/arc42/adr/0011-setting-up-mcp.md`), imported 2026-12-20.
+Inherited from the organization's app-defaults ADR 0016 (dated 2026-12-20,
+`defaults/arc42/adr/0016-setting-up-mcp.md`), imported 2026-12-23.
 
 ## Decision
 
@@ -22,6 +22,7 @@ Inherited from the organization's app-defaults ADR 0011 (as of 2026-12-20,
 **Security.**
 
 - The server is an OAuth 2.1 protected resource, with PKCE always on and no dynamic client registration.
+  A client is known by its Client ID Metadata Document.
 - The agent and the user are two identities. The agent exchanges the user's token for one scoped to the
   server (RFC 8693), and no token is passed through.
 - A call runs only when the user may make it and this agent may make it for that user.
@@ -35,9 +36,10 @@ Inherited from the organization's app-defaults ADR 0011 (as of 2026-12-20,
 - The sync service serves a small remote server at `/mcp`, stateless, for the Inbox
   (`RemoteInboxTools`). It publishes protected-resource metadata and uses OAuth 2.1 with PKCE (local ADR
   0093 §19).
-- Each module registers its own tools from its `.Adapters` project, and `Backlog.Infrastructure.Mcp`
-  holds the parts no context owns. Tools carry read-only and destructive annotations.
-- Every tool needs a scope the agent's grant carries, checked per call ([0008](0008-security.md)).
+- **A tool is nested in the file of its use case** and calls that one handler. Each module lists its own in
+  a tool set, and `Backlog.Infrastructure.Mcp` holds the tools no context owns.
+- Tools carry read-only and destructive annotations.
+- Every tool needs a scope the agent's grant carries, checked per call ([0011](0011-security.md)).
   Windows Hello confirms the sensitive ones on the desktop.
 - `mcp-audit.db` records every call to the desktop server, admitted or refused.
 
@@ -52,6 +54,5 @@ document and no token exchange.
 
 - The server has no skill of its own, and serves no prompt and no resource. Local ADR 0093
   proposes it.
-- Tools are grouped in classes per module and many call façades. Plan `backlog-solution-refactor` moves
-  each tool into the file of its use case ([0003](0003-solution-structure.md#deviations-and-gaps)).
+- Dev PCs' tools sit together in one class, `DevPcsMcpTools`, in that app's own server.
 - No tool call is rate-limited.

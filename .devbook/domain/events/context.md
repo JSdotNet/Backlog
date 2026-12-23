@@ -4,7 +4,7 @@
 index: root
 type: context
 c4: [backlog.desktop.events]
-related: [.devbook/arc42/adr/0101-events-its-own-context-and-its-map.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md, .devbook/arc42/adr/guidelines/0003-solution-structure.md, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/arc42/05-building-block-view.md, .devbook/arc42/05-building-block-view.md#desktop-app]
+related: [.devbook/arc42/adr/0101-events-its-own-context-and-its-map.md, .devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md, .devbook/arc42/adr/guidelines/0004-solution-structure.md, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/arc42/05-building-block-view.md, .devbook/arc42/05-building-block-view.md#desktop-app]
 code: [src/Modules/Events]
 ```
 
@@ -66,7 +66,7 @@ module's own handlers turn into one change notice after the commit.
 The module is `Backlog.Modules.Events`. It publishes its contracts to other
 contexts through `Backlog.Modules.Events.Contracts`, with its screens in
 `Backlog.Modules.Events.UI` (inherited guideline
-[ADR 0003](../../arc42/adr/guidelines/0003-solution-structure.md)). It
+[ADR 0004](../../arc42/adr/guidelines/0004-solution-structure.md)). It
 reaches another context only through that context's `.Contracts`, by an
 adapter in a folder of its own module named for the technology
 ([local ADR 0085 §8](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#8-storage-and-adapters-sit-in-their-module)).
@@ -251,5 +251,5 @@ What depends on the block:
 | --- | --- |
 | Shell, `Backlog.Desktop.UI` | Offers the surface |
 | `Backlog.Desktop.Composition` | Registers the module |
-| `Infrastructure.FileSystem`, `Infrastructure.Brain`, `Infrastructure.AzureMaps` | Implement the task, note and map ports |
-| `Infrastructure.Capture`, `Backlog.Modules.Sync.Adapters`, `Infrastructure.Mcp` | Hand over, replicate and add events through the Abstractions ports |
+| Events' own `FileSystem/` and `AzureMaps/`, `Backlog.Modules.Brain` | Implement the task, map and note ports |
+| `Backlog.Modules.Capture`, Events' own `Sync/`, `Backlog.Channel.Mcp` | Hand over, replicate and add events |

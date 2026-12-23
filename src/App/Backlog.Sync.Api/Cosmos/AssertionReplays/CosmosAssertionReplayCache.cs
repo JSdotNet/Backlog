@@ -63,7 +63,7 @@ internal sealed class CosmosAssertionReplayCache : IAssertionReplayCache
     }
 
     /// <summary>What a Cosmos failure becomes on the way out: a coded problem rather than
-    /// an unclassified 500 (inherited ADR 0007).</summary>
+    /// an unclassified 500 (inherited ADR 0009).</summary>
     private static SyncReplicaException Fault(CosmosException failure) =>
         failure.StatusCode is HttpStatusCode.TooManyRequests
             ? new SyncReplicaException(

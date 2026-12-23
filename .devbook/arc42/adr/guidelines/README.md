@@ -7,7 +7,7 @@ related: [".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/02-cons
 
 The organization's architecture decisions that govern Backlog's .NET code, imported
 from [`JSdotNet/app-defaults`](https://github.com/JSdotNet/app-defaults/tree/main/defaults/arc42/adr)
-on **2026-12-20** and **authoritative here from that date**.
+on **2026-12-23** and **authoritative here from that date**.
 
 An agent working in Backlog reads this folder. Nothing has to be fetched to know
 what governs the code.
@@ -27,7 +27,7 @@ repository does**. Three sections:
 | **Deviations and gaps** | Where Backlog differs on purpose, and what it does not follow yet. |
 
 A **deviation** is kept on purpose, and a local ADR usually says why. A **gap** is a
-gap until a change closes it. Where a plan step closes it, the file names the step.
+gap until a change closes it.
 
 ## Relationship to the local ADRs
 
@@ -41,11 +41,11 @@ What separates these records from their siblings is **authorship, not kind**:
 - **`.devbook/arc42/adr/*.md`** holds decisions Backlog **took for itself**, in its own
   sequence. A local ADR may override an inherited one, and says so when it does. For
   example, `../0096-entry-text-import-and-the-roadmap.md` keeps a parser in a
-  project that inherited ADR 0003 reserves for contracts.
+  project that inherited ADR 0004 reserves for contracts.
 - **`.devbook/arc42/09-architecture-decisions.md`** links to both and says which
   decision governs which part of the system.
 
-The two sequences are independent. **Inherited ADR 0003** (the solution structure) and
+The two sequences are independent. **Inherited ADR 0004** (the solution structure) and
 **local ADR 0085** (Backlog's own) are different decisions, so always
 say which set you mean. "Org ADR" and "app-defaults ADR" name the inherited set.
 
@@ -56,41 +56,74 @@ say which set you mean. "Org ADR" and "app-defaults ADR" name the inherited set.
 
 | # | Decision | Governs |
 |---|---|---|
-| [0001](0001-platform-and-build.md) | Platform and build | every .NET project, `Directory.Packages.props` |
-| [0002](0002-aspire-configuration-and-infrastructure.md) | Aspire, configuration and infrastructure | `src/Aspire/`, every host, `infra/` |
-| [0003](0003-solution-structure.md) | Solution structure | the `src/` and `tests/` layout, every module |
-| [0004](0004-observability-and-resilience.md) | Observability and resilience | ServiceDefaults, every outbound call |
-| [0005](0005-persistence-and-messaging.md) | Persistence and messaging | the SQLite and Cosmos stores, events |
-| [0006](0006-application-layer.md) | Application layer | handlers, `JSdotNet.Results`, validation, time |
-| [0007](0007-http-api.md) | HTTP API | the sync service |
-| [0008](0008-security.md) | Security | the sync service, the MCP surface |
-| [0009](0009-frontend.md) | Frontend | the MAUI heads, `Backlog.UI.Components` |
-| [0010](0010-testing.md) | Testing | `tests/` |
-| [0011](0011-setting-up-mcp.md) | Setting up MCP | the `backlog` server, the remote `/mcp` |
-| [0012](0012-agents-in-applications.md) | Agents in applications | nothing yet: Backlog runs no agent |
-| [0013](0013-agent-ready-repository.md) | Agent-ready repository | `AGENTS.md`, `.agents/`, `.mcp.json` |
-| [0014](0014-generated-c4-model.md) | Generated C4 model | `.devbook/arc42/c4/` |
-| [0015](0015-immutable-domain-layer.md) | Immutable domain layer, proposed upstream | one pilot aggregate |
+| [0001](0001-platform-and-build.md) | Platform and build | every .NET project, the root build files |
+| [0002](0002-package-management.md) | Package management | `Directory.Packages.props`, `nuget.config`, the lock files |
+| [0003](0003-aspire-configuration-and-infrastructure.md) | Aspire, configuration and infrastructure | `src/Aspire/`, every host, `infra/` |
+| [0004](0004-solution-structure.md) | Solution structure | the `src/` and `tests/` layout, every module |
+| [0005](0005-persistence.md) | Persistence | the SQLite and Cosmos stores |
+| [0005a](0005a-shared-transaction-across-modules.md) | Shared transaction across modules, proposed upstream | nothing yet |
+| [0006](0006-domain-layer.md) | Domain layer | every module's `Domain/` folder |
+| [0006a](0006a-immutable-domain-layer.md) | Immutable domain layer, proposed upstream | one aggregate, `Goal` |
+| [0007](0007-application-layer.md) | Application layer | handlers, `JSdotNet.Results`, validation, time |
+| [0008](0008-messaging.md) | Messaging | domain events, the outbox, change notices |
+| [0009](0009-http-api.md) | HTTP API | the sync service |
+| [0010](0010-frontend.md) | Frontend | the MAUI heads, `Backlog.UI.Components` |
+| [0011](0011-security.md) | Security | the sync service, the MCP surface |
+| [0012](0012-observability.md) | Observability | ServiceDefaults, every log line |
+| [0013](0013-resilience.md) | Resilience, a draft upstream | every outbound call |
+| [0014](0014-testing.md) | Testing | `tests/` |
+| [0015](0015-scripts.md) | Scripts | `build/`, `tools/` |
+| [0016](0016-setting-up-mcp.md) | Setting up MCP | the `backlog` server, the remote `/mcp` |
+| [0017](0017-agents-in-applications.md) | Agents in applications, proposed upstream | nothing yet: Backlog runs no agent |
+| [0018](0018-agent-ready-repository.md) | Agent-ready repository, withdrawn upstream | `AGENTS.md`, `.agents/`, `.mcp.json` |
+| [0019](0019-generated-c4-model.md) | Generated C4 model | `.devbook/arc42/c4/` |
 
-## The earlier numbering
+A letter behind a number, as in 0006a, marks a proposed alternative or addition to the record with that
+number. It keeps upstream's name.
+
+## The earlier numberings
 
 ```meta
 ```
 
-Until 2026-12-20 this folder held 16 records under an older numbering of the
-organization. An old pull request or commit that cites one means:
+app-defaults has renumbered its records twice. An old pull request or commit that cites an inherited
+number means the numbering of its day.
+
+**From 2026-12-20 to 2026-12-23:**
 
 | Old number | Now |
 |---|---|
-| 0001 .NET 10, 0002 Central Package Management | 0001 |
-| 0003 Aspire, 0018 configuration | 0002 |
-| 0005 modular monolith, 0009 feature slices | 0003 |
-| 0010 OpenTelemetry, 0015 resilience | 0004 |
+| 0001 platform and build | 0001, with its package rules in 0002 and its scripts rule in 0015 |
+| 0002 Aspire, configuration and infrastructure | 0003 |
+| 0003 solution structure | 0004 |
+| 0004 observability and resilience | 0012 and 0013 |
+| 0005 persistence and messaging | 0005 and 0008 |
+| 0006 application layer | 0007 |
+| 0007 HTTP API | 0009 |
+| 0008 security | 0011 |
+| 0009 frontend | 0010 |
+| 0010 testing | 0014 |
+| 0011 setting up MCP | 0016 |
+| 0012 agents in applications | 0017 |
+| 0013 agent-ready repository | 0018 |
+| 0014 generated C4 model | 0019 |
+| 0015 immutable domain layer | 0006a |
+
+**Before 2026-12-20**, when this folder held 16 records:
+
+| Old number | Now |
+|---|---|
+| 0001 .NET 10 | 0001 |
+| 0002 Central Package Management | 0002 |
+| 0003 Aspire, 0018 configuration | 0003 |
+| 0004 Result objects, 0006 CQRS | 0007 |
+| 0005 modular monolith, 0009 feature slices | 0004 |
+| 0007 Minimal APIs, 0017 Problem Details | 0009 |
+| 0010 OpenTelemetry | 0012 |
+| 0011 styling variables | 0010 |
+| 0012 authentication, 0013 authorization | 0011 |
 | 0014 persistence | 0005 |
-| 0004 Result objects, 0006 CQRS | 0006 |
-| 0007 Minimal APIs, 0017 Problem Details | 0007 |
-| 0012 authentication, 0013 authorization | 0008 |
-| 0011 styling variables | 0009 |
+| 0015 resilience | 0013 |
 
 ## What was deliberately not imported
 
@@ -99,7 +132,7 @@ organization. An old pull request or commit that cites one means:
 
 | Not imported | Why |
 |---|---|
-| The rest of `defaults/arc42/`, such as the handler-pipeline building block | Detail behind a decision. Read it through the `jsdotnet-app-defaults` server when building to it. |
+| The rest of `defaults/arc42/`, such as the building blocks | Detail behind a decision. Read it through the `jsdotnet-app-defaults` server when building to it. |
 | `defaults/design/`, `defaults/tech/` and `defaults/ai/` | `.devbook/design/`, `.devbook/tech/` and `.devbook/ai/` hold Backlog's own. |
 | **Recommendations** of the earlier guidelines server, such as C# coding style, test conventions and validation strategy | Conventions rather than architecture decisions. They belong in `.agents/rules/`; technical debt record 0002 tracks what has no home yet. |
 

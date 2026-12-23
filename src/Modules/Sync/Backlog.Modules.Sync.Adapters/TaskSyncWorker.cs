@@ -469,7 +469,7 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, ITaskSyncCycles, 
             var result = await RefusedTokenRerun.RunAsync(
                 _services, () => session.SyncAsync(_lifetime.Token), _log, "task").ConfigureAwait(false);
 
-            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0006).
+            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0007).
             LastError = result switch
             {
                 Ok<TaskSyncSummary>(var summary) => Completed(summary),

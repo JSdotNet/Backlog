@@ -1,7 +1,7 @@
 <Project>
 
   <!--
-    Central Package Management (org ADR 0001). Every package version in the
+    Central Package Management (org ADR 0002). Every package version in the
     solution is declared here once; project files reference packages by name
     only. A project-local Version attribute is an exception that has to be
     justified with a comment in that project file, not a convenience.
@@ -13,7 +13,7 @@
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
 
     <!--
-      Transitive pinning is on (org ADR 0001): a package this file declares
+      Transitive pinning is on (org ADR 0002): a package this file declares
       resolves at that version everywhere it appears, directly or transitively,
       so one project cannot quietly run an older copy than another. A declared
       version below what a dependency asks for fails restore with NU1109; raise
@@ -26,12 +26,12 @@
   <ItemGroup>
     <PackageVersion Include="Aspire.Hosting.AppHost" Version="17.0.2" />
     <!-- AddAzureApplicationInsights: the sync tier's component in the published model, and
-         the exception alert that watches it (org ADR 0002). Publish mode only. -->
+         the exception alert that watches it (org ADR 0003). Publish mode only. -->
     <PackageVersion Include="Aspire.Hosting.Azure.ApplicationInsights" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.Azure.CosmosDB" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.Azure.Storage" Version="17.0.2" />
     <PackageVersion Include="Aspire.Hosting.DevTunnels" Version="17.0.2" />
-    <!-- AddDotnetProject: registers a project resource by path (Aspire 17, org ADR 0002). -->
+    <!-- AddDotnetProject: registers a project resource by path (Aspire 17, org ADR 0003). -->
     <PackageVersion Include="Aspire.Hosting.Dotnet" Version="17.0.2" />
     <!-- DistributedApplicationTestingBuilder: a closed-box test starts the AppHost's app model
          with it (https://aspire.dev/testing/overview/); it moves with Aspire.Hosting.AppHost. -->
@@ -45,7 +45,7 @@
     <PackageVersion Include="Azure.Security.KeyVault.Secrets" Version="4.12.0" />
     <!--
       The MAUI project resource and the tracked browser behind
-      WithBrowserLogs (org ADR 0002) ship one preview build per Aspire release,
+      WithBrowserLogs (org ADR 0003) ship one preview build per Aspire release,
       so their versions are that release's preview build rather than a version of
       their own. They move with Aspire.Hosting.AppHost above; a hosting package
       from another release binds against a different Aspire.Hosting than the
@@ -266,7 +266,7 @@
     -->
     <PackageVersion Include="Polly.Core" Version="8.9.1" />
     <!--
-      The sync service's API reference (org ADR 0007): it renders the OpenAPI
+      The sync service's API reference (org ADR 0009): it renders the OpenAPI
       document in Development, the only environment that maps the document.
     -->
     <PackageVersion Include="Scalar.AspNetCore" Version="3.3.0" />

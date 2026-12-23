@@ -20,7 +20,7 @@ public sealed record GitHubPathAddition(string CommitSha, DateTimeOffset Committ
 /// What came of asking for a path's addition: the <see cref="Addition"/>; or none
 /// with <see cref="IsRead"/> true, a stable answer (<see cref="Unanswered"/> says why);
 /// or a refusal in <see cref="Failure"/> (rate limit, timeout, credential), the only
-/// outcome a caller retries. A result rather than an exception (guideline ADR 0006).
+/// outcome a caller retries. A result rather than an exception (guideline ADR 0007).
 /// </summary>
 public sealed record GitHubPathAdditionRead(GitHubPathAddition? Addition, string? Failure)
 {

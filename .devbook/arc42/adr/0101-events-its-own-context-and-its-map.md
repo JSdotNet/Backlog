@@ -1,8 +1,8 @@
 # ADR 0101: Events: its own context and its map
 
 ```meta
-date: 2026-12-20
-related: [".devbook/arc42/09-architecture-decisions.md", ".devbook/domain/events/context.md", ".devbook/domain/events/context.md#events-area", ".devbook/domain/events/domain.md#knowledge-event", ".devbook/domain/events/domain.md#event-series", ".devbook/domain/events/domain.md#harvest-task-policy", ".devbook/domain/events/domain.md#place", ".devbook/domain/events/features.md#harvest-task", ".devbook/domain/events/features.md#events-on-the-phone", ".devbook/domain/events/features.md#add-an-event-over-mcp", ".devbook/domain/events/features.md#events-pane", ".devbook/domain/inbox/features.md#route-to-event", ".devbook/domain/capture/features.md#event-page-monitor", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/sync/context.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/06-runtime-view.md#talk-note-attach", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0095-model-calls-and-audio.md", ".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/design/component-libraries.md#diagram-and-graph-strategy"]
+date: 2026-12-23
+related: [".devbook/arc42/09-architecture-decisions.md", ".devbook/domain/events/context.md", ".devbook/domain/events/context.md#events-area", ".devbook/domain/events/domain.md#knowledge-event", ".devbook/domain/events/domain.md#event-series", ".devbook/domain/events/domain.md#harvest-task-policy", ".devbook/domain/events/domain.md#place", ".devbook/domain/events/features.md#harvest-task", ".devbook/domain/events/features.md#events-on-the-phone", ".devbook/domain/events/features.md#add-an-event-over-mcp", ".devbook/domain/events/features.md#events-pane", ".devbook/domain/inbox/features.md#route-to-event", ".devbook/domain/capture/features.md#event-page-monitor", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/sync/context.md", ".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/06-runtime-view.md#talk-note-attach", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0095-model-calls-and-audio.md", ".devbook/arc42/adr/guidelines/0004-solution-structure.md", ".devbook/arc42/adr/guidelines/0013-resilience.md", ".devbook/arc42/adr/guidelines/0011-security.md", ".devbook/design/component-libraries.md#diagram-and-graph-strategy"]
 c4: [backlog.desktop.events]
 c4-touches: [backlog.desktop.work, backlog.desktop.brain, backlog.desktop.inbox, backlog.desktop.calendar, backlog.desktop.sync, azureMaps]
 ```
@@ -182,18 +182,18 @@ counts as on. A desktop reads no switch.
 related: [".devbook/arc42/05-building-block-view.md#desktop-app"]
 ```
 
-The context is `Backlog.Modules.Events`, with `.Abstractions` for its published ports, `.Adapters`
-for its SQLite store, its sync answer, its MCP tools, its task target and the Azure Maps adapter,
-and `.UI` for its surface, in the shape
+The context is `Backlog.Modules.Events`, which holds its SQLite store, its sync answer, its MCP tools,
+its task target and the Azure Maps adapter in folders of its own, with `.Contracts` for what it
+publishes and `.UI` for its surface, in the shape
 [ADR 0085 §5](0085-solution-structure-modules-use-case-files-and-contracts.md#5-a-modules-projects)
-sets. It reaches another context, and another reaches it, only through `.Abstractions`:
+sets. It reaches another context, and another reaches it, only through `.Contracts`:
 
 | Edge | Port | Answered by |
 | --- | --- | --- |
-| Events files and reads tasks | `IEventTaskTarget` | `EventsTaskTarget` in Events' adapters, over Work's abstractions |
+| Events files and reads tasks | `IEventTaskTarget` | `EventsTaskTarget` in `Backlog.Modules.Events/FileSystem/`, over Work's contracts |
 | Events reads and writes Brain notes | `IEventBrainNotes`, `IEventTalkNotes` | `EventsBrainNotes`, `EventsTalkNotes` in `Backlog.Modules.Brain` |
 | The Calendar draws the events layer | `ICalendarEventReads`, over `ListDecidedEvents` | `EventsCalendarEvents` in `Backlog.Modules.Calendar/FileSystem/` |
-| Sync replicates events | Sync's participant port | Events' adapters, per [ADR 0085 §11](0085-solution-structure-modules-use-case-files-and-contracts.md#11-sync-stays-apart-and-its-ports-carry-the-owners-decisions) |
+| Sync replicates events | Sync's participant port | `Backlog.Modules.Events/Sync/`, per [ADR 0085 §11](0085-solution-structure-modules-use-case-files-and-contracts.md#11-sync-stays-apart-and-its-ports-carry-the-owners-decisions) |
 
 The Calendar owns the events layer's port, as it owns every layer (ADR 0099).
 
@@ -269,7 +269,7 @@ stateDiagram-v2
 - **The key's first save looks up what waits:** each address not looked up yet, once, one call at a time,
   one pass at a time. It is the person's act, so the rule above holds.
 - **Resilience** sits on the adapter's `HttpClient`
-  ([guideline ADR 0004](guidelines/0004-observability-and-resilience.md)): 10 seconds for a lookup,
+  ([guideline ADR 0013](guidelines/0013-resilience.md)): 10 seconds for a lookup,
   at most one retry, on a `408`, `429` or `5xx`, and a circuit breaker.
 - **Nothing personal is logged.** Telemetry carries the outcome, the status code and the duration,
   never the address or the point; the client's request logging is off, and no enricher may add one.
@@ -360,6 +360,7 @@ stateDiagram-v2
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-23 | §7 names the module's projects and folders as built: `.Contracts` and `.UI`, its adapters inside the module. | Plan `backlog-solution-refactor`, entry `reimport-renumbered-guidelines`: the module's `.Abstractions` was renamed and its `.Adapters` folded in. |
 | 2026-12-20 | One record for Events and its map, merging ADRs 0050 and 0061. The context is taken over as built; its code is the module shape of ADR 0085 with an `.Adapters` project, which now holds the Azure Maps adapter, once its own `Backlog.Infrastructure.AzureMaps`. | Plan `backlog-solution-refactor`. |
 | 2026-12-15 | The map no longer leans on the Foundry key and the records of the model calls (was ADR 0061). | Foundry was removed (ADR 0095 §1). |
 | 2026-11-26 | A Talk note is linked from the Inbox only until the harvest, which files it into the Brain's inbox and archives the Inbox note (was ADR 0050). | ADR 0085 §3 gives a Talk note one home. |

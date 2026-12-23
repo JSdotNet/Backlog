@@ -302,7 +302,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
     }
 
     /// <summary>
-    /// Inherited ADR 0004, from the worker's side: the one extra cycle is spent
+    /// Inherited ADR 0013, from the worker's side: the one extra cycle is spent
     /// on a token that was dropped, not on a credential the service refuses. A
     /// second refusal is the answer, and it is shown rather than asked again.
     /// </summary>

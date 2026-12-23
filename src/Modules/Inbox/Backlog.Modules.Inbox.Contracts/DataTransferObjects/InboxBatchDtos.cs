@@ -3,7 +3,7 @@ namespace Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 /// <summary>
 /// What one act run across several items did: the items it changed, and the ones it could not, each with the
 /// reason. Two lists rather than a <see cref="Result"/>: each item is its own command and save, with no
-/// transaction over them (guideline 0006; .devbook/domain/inbox/requirements.md#requirement-each-item-is-decided-by-its-own-act).
+/// transaction over them (guideline 0007; .devbook/domain/inbox/requirements.md#requirement-each-item-is-decided-by-its-own-act).
 /// </summary>
 /// <param name="Changed">The items the command accepted, in the order asked.</param>
 /// <param name="Failed">The items it refused, in the order asked.</param>

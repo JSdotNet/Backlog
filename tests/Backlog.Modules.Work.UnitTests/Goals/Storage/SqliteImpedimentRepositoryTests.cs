@@ -124,7 +124,7 @@ public sealed class SqliteImpedimentRepositoryTests : IDisposable
         Assert.Equal(Wed14.AddDays(1), read.ResolvedOn);
     }
 
-    /// <summary>A save is stamped from the injected clock (app-defaults ADR 0006).</summary>
+    /// <summary>A save is stamped from the injected clock (app-defaults ADR 0007).</summary>
     [Fact]
     public async Task A_save_stamps_the_impediment_from_the_injected_clock()
     {
