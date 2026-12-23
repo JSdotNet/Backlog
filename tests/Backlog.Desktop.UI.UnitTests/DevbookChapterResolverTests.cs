@@ -15,6 +15,29 @@ public sealed class DevbookChapterResolverTests : IDisposable
 {
     private readonly List<TemporaryDirectory> _temps = [];
 
+    /// <summary>A demo field's repository-relative path is read under <c>.devbook/</c>
+    /// and never out of it; any other spelling is not this rule's to read.</summary>
+    [Theory]
+    [InlineData(".devbook/design/guest.demo.html", ".devbook/design/guest.demo.html")]
+    [InlineData("./.devbook\\design\\guest.demo.html", ".devbook/design/guest.demo.html")]
+    [InlineData(".DEVBOOK/design/guest.demo.html", ".devbook/design/guest.demo.html")]
+    [InlineData(".devbook/domain/../design/guest.demo.html", ".devbook/design/guest.demo.html")]
+    [InlineData(".devbook/../outside.demo.html", null)]
+    [InlineData(".devbook/design/../../../outside.demo.html", null)]
+    [InlineData(".devbook/", null)]
+    [InlineData(".domain/tasks/demo.html", null)]
+    [InlineData("design/guest.demo.html", null)]
+    [InlineData("C:/elsewhere/.devbook/design/guest.demo.html", null)]
+    [InlineData("", null)]
+    public void A_devbook_path_resolves_under_the_repository_s_devbook_folder_only(string path, string? expected)
+    {
+        var root = TempDir();
+
+        var resolved = DevbookChapterPaths.ResolveUnderDevbook(root, path);
+
+        Assert.Equal(expected is null ? null : Path.GetFullPath(Path.Combine(root, expected)), resolved, StringComparer.OrdinalIgnoreCase);
+    }
+
     [Fact]
     public void An_arc42_document_path_resolves_with_its_area_prefix()
     {

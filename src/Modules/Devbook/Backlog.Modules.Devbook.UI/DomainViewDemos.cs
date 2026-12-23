@@ -22,16 +22,18 @@ internal static class DomainViewDemos
             var view = await store.LoadAsync(alias);
             if (stale()) return [];
 
+            Func<IReadOnlyList<string>, Task> fetch = paths => stale() ? Task.CompletedTask : store.PrepareRepositoryFilesAsync(alias, paths);
+
             // On the pool: a context's documents are read on first access, and the
             // desktop host's dispatcher is the UI thread.
             if (DevbookMenu.BehaviourRowContext(selectedPath) is { } behaviour)
             {
                 var documents = await Task.Run(() => BehaviourPages(view, behaviour));
-                return documents.Count > 0 ? await DevbookDemos.ReadAsync(documents, view.RootPath, services) : [];
+                return documents.Count > 0 ? await DevbookDemos.ReadAsync(documents, view.RootPath, services, view.RepositoryRoot, fetch) : [];
             }
 
             return await Task.Run(() => Page(view, selectedPath)) is { } document
-                ? await DevbookDemos.ReadAsync(document, view.RootPath, services)
+                ? await DevbookDemos.ReadAsync(document, view.RootPath, services, view.RepositoryRoot, fetch)
                 : [];
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
