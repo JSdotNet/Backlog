@@ -352,6 +352,7 @@
                                            NodeRemarks="@(BrainMode ? null : MenuNodeRemarks)"
                                            IsFolderOpening="IsFolderOpening"
                                            OnNodeSelected="SelectMenuNode"
+                                           OnRemarksOpened="@(DrawsRemarks(EffectiveSection) ? EventCallback.Factory.Create<DevbookMenuNode>(this, OpenFirstRemark) : default)"
                                            OnOpenFolder="OpenFolderAsync" />
                     @if (ShowsScenarioLegend)
                     {
@@ -1322,10 +1323,40 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         var reveal = HeadingToReveal();
+        var remarks = RemarksToReveal();
         _visibleAreas = null;
 
         if (reveal is { } heading) await RevealHeadingAsync(heading.Anchor, heading.Path);
+        if (remarks is not null) await RevealRemarkAsync(remarks);
     }
+
+    /// <summary>The remarks a pressed count asked for, once per press and only once
+    /// their page is on screen, as <see cref="HeadingToReveal"/> answers a heading.</summary>
+    private IReadOnlyList<Guid>? RemarksToReveal()
+    {
+        if (_focus is not { Focus: { Remarks.Count: > 0 } focus } || focus.Sequence == _revealedFocusSequence) return null;
+        if (_menuLoading || _atlasOpen || _searchOpen || _reviewOpen) return null;
+        if (FocusFor(EffectiveSection, SelectedChapterPath) is null) return null;
+
+        _revealedFocusSequence = focus.Sequence;
+        return focus.Remarks;
+    }
+
+    private async Task RevealRemarkAsync(IReadOnlyList<Guid> remarks)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync(RevealRemarkFunction, RevealHeadingScope, remarks.Select(remark => remark.ToString()).ToArray());
+        }
+        catch (JSDisconnectedException)
+        {
+            // The window went while the pane was drawing; there is nothing to scroll.
+        }
+    }
+
+    /// <summary>The script that finds the first drawn of the remarks it is given and
+    /// scrolls the reading to it.</summary>
+    internal const string RevealRemarkFunction = "backlogRevealRemark";
 
     /// <summary>
     /// The heading a followed reference named, brought into view once the chapter
@@ -1984,6 +2015,29 @@
         {
             _expandedMenuNodes.Remove(key);
         }
+    }
+
+    /// <summary>Whether an area this menu lists draws its remarks. The others mark a page
+    /// that has some, but there is nothing on it to go to, so the count stays a mark. The
+    /// Architecture section draws them too, under a navigation of its own.</summary>
+    private static bool DrawsRemarks(string areaKey) =>
+        areaKey is "domain" || DevbookTabKeys.TryReviewFolder(areaKey, out _);
+
+    /// <summary>A menu row's remark count pressed: its page opens at its first open
+    /// remark, or for a folder the first page beneath it that has one.</summary>
+    private void OpenFirstRemark(DevbookMenuNode node)
+    {
+        if (_menuRemarks.FirstOpen(node) is not { Row: var row } target) return;
+
+        _openFile = null;
+        _pendingChapter = null;
+        _proofOpening = null;
+        _selectedC4View = null;
+        _folderOpenError = null;
+        _selectedSection = row.AreaKey;
+        _selectedChapterPaths[row.AreaKey] = row.Path;
+        if (RootOf(row.AreaKey) is { } root) ExpandAncestorsToSelected(root.Children, row.Path);
+        _focus = new ChapterFocus(ActiveRepositoryAlias, row.AreaKey, row.Path, new DevbookFocus(string.Empty, ++_focusSequence) { Remarks = target.Remarks });
     }
 
     /// <summary>The scopes the atlas offers: whichever sections this repository

@@ -17,14 +17,24 @@
         </div>
     </Story>
 
+    <Story Name="Pressed to go to the first"
+           Description="With `OnOpen` the open mark is a button that takes the reader to the first open remark, named by where it goes. The resolved ring stays a mark."
+           Code="@ActionCode">
+        <div class="sb-row">
+            <DevbookRemarkMark Open="2" Subject="Building block view" OnOpen="@(() => _opened++)" TestId="remark-marks-action" />
+            <span>Pressed @_opened times</span>
+        </div>
+    </Story>
+
     <Story Name="In a menu"
-           Description="Handed to `TreeView` through `NodeTrail`, as the Devbook menu does. The Building blocks folder carries the open count of the page beneath it, and Cross-cutting concepts the resolved ring of its one resolved page."
+           Description="The open count is handed to `TreeView` through `NodeAction`, a control over the row's end, and the resolved ring through `NodeTrail`, as the Devbook menu does. The Building blocks folder carries the open count of the page beneath it, and Cross-cutting concepts the resolved ring of its one resolved page."
            Code="@TreeCode">
         <TreeView Nodes="Chapters"
                   HeadingLabel="Architecture"
                   ShowOpenButton="false"
                   IsNodeExpanded="_ => true"
-                  NodeTrail="MarkFor" />
+                  NodeTrail="TrailFor"
+                  NodeAction="ActionFor" />
     </Story>
 </StoryPage>
 
@@ -59,10 +69,21 @@
         ["concepts-ui"] = (0, 1)
     };
 
-    private static RenderFragment? MarkFor(TreeNode node) =>
-        Remarks.TryGetValue(node.Id, out var remarks)
-            ? @<DevbookRemarkMark Open="@remarks.Open" Resolved="@remarks.Resolved" />
+    private int _opened;
+
+    private static RenderFragment? TrailFor(TreeNode node) =>
+        !Remarks.TryGetValue(node.Id, out var remarks) ? null
+        : remarks.Open > 0 ? @<span class="sr-only">@DevbookRemarkMark.SpokenWords(remarks.Open, remarks.Resolved)</span>
+        : @<DevbookRemarkMark Resolved="@remarks.Resolved" />;
+
+    private RenderFragment? ActionFor(TreeNode node) =>
+        Remarks.TryGetValue(node.Id, out var remarks) && remarks.Open > 0
+            ? @<DevbookRemarkMark Open="@remarks.Open" Subject="@node.Label" OnOpen="@(() => _opened++)" />
             : null;
+
+    private const string ActionCode = """
+        <DevbookRemarkMark Open="2" Subject="Building block view" OnOpen="GoToFirstRemark" />
+        """;
 
     private const string StatesCode = """
         <DevbookRemarkMark Open="2" Resolved="1" />
@@ -72,8 +93,11 @@
 
     private const string TreeCode = """
         <TreeView Nodes="Chapters"
-                  NodeTrail="node => Remarks.TryGetValue(node.Id, out var remarks)
-                      ? @<DevbookRemarkMark Open="@remarks.Open" Resolved="@remarks.Resolved" />
+                  NodeTrail="node => Remarks.TryGetValue(node.Id, out var remarks) && remarks.Open == 0
+                      ? @<DevbookRemarkMark Resolved="@remarks.Resolved" />
+                      : null"
+                  NodeAction="node => Remarks.TryGetValue(node.Id, out var remarks) && remarks.Open > 0
+                      ? @<DevbookRemarkMark Open="@remarks.Open" Subject="@node.Label" OnOpen="() => GoToFirstRemark(node)" />
                       : null" />
         """;
 }
