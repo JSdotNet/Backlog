@@ -1,6 +1,8 @@
-using Backlog.UI.Components.Notifications;
+using Backlog.Modules.Notifications.UI.Components;
 
-namespace Backlog.UI.Components.UnitTests;
+using Bunit;
+
+namespace Backlog.Modules.Notifications.UnitTests;
 
 /// <summary>
 /// The notification centre's question card: its Markdown body with Mermaid through DiagramView,

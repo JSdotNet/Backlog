@@ -22,6 +22,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\Core\Backlog.UI.Components\Backlog.UI.Components.csproj" />
+    <!-- Capture's own parts (local ADR 0085 §5): the quick capture sheet and a phone
+         capture's row. -->
+    <ProjectReference Include="..\..\Modules\Capture\Backlog.Modules.Capture.UI\Backlog.Modules.Capture.UI.csproj" />
     <!-- The shell asks whether this device is paired before it shows any tab,
          and pairs it when it is not. Both hosts register the
          credential store behind that port; the screen only asks. -->

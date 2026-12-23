@@ -1,4 +1,4 @@
-namespace Backlog.UI.Components.Capture;
+namespace Backlog.Modules.Capture.UI.Components;
 
 /// <summary>
 /// Where one of the phone's own captures stands on its way to the desktop.

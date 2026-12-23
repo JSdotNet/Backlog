@@ -1,6 +1,11 @@
-using Backlog.UI.Components.Capture;
+using Backlog.Modules.Capture.UI.Components;
 
-namespace Backlog.UI.Components.UnitTests;
+using Bunit;
+
+using Microsoft.AspNetCore.Components;
+using Microsoft.AspNetCore.Components.Web;
+
+namespace Backlog.Modules.Capture.UnitTests.UI;
 
 /// <summary>
 /// The phone's capture parts on their own: the sheet whose words follow the

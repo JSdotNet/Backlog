@@ -184,7 +184,7 @@ This context has no tool group on the [MCP channel](../../arc42/05-building-bloc
 | --- | --- |
 | `Backlog.Modules.Capture.Contracts` | `RunCapture`, the source settings and run log records and ports, and the source kinds |
 | `Backlog.Modules.Capture` | The run's handler, its ports, the capture ids, and its adapters |
-| `Backlog.Modules.Capture.UI` | The Sources panel behind the Inbox's Capture button |
+| `Backlog.Modules.Capture.UI` | The Sources panel behind the Inbox's Capture button, and the phone's quick capture sheet and row |
 
 Capture takes the shape Work's Tasks pilot set
 ([local ADR 0085 §6–§8](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)),

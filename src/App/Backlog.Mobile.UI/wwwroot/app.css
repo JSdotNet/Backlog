@@ -131,7 +131,7 @@ html, body { background-color: var(--color-background); color: var(--color-text-
 /*
   The Inbox: the date line, today's journal field, the add bar, the kind chips, the
   earlier days' tray and today's stream - journal lines, and the phone's captures,
-  notes and meetings as cards the library draws (CaptureRow, NoteRow). Colours are
+  notes and meetings as cards (Capture's CaptureRow, the library's NoteRow). Colours are
   the library's tokens.
 */
 .inbox-heading { display: flex; align-items: center; justify-content: space-between; gap: .75rem; margin-bottom: .75rem; }

@@ -14,12 +14,13 @@ an Android emulator.
 | `Backlog.Desktop.WebHarness` | `src/App/Backlog.Desktop.UI` | `desktop-web-harness` |
 | `Backlog.Mobile.WebHarness` | `src/App/Backlog.Mobile.UI` (phone width) | `mobile-web-harness` |
 | `Backlog.DevPcs.WebHarness` | the Dev PCs screens in `src/Modules/DevPc/Backlog.Modules.DevPc.UI`, rendered by `src/App/Backlog.DevPcs`; installs nothing | `devpcs-web-harness` |
-| `Backlog.UI.Storybook` | `src/Core/Backlog.UI.Components` on its own | `ui-storybook` |
+| `Backlog.UI.Storybook` | `src/Core/Backlog.UI.Components` and the modules' own UI parts, on their own | `ui-storybook` |
 
 `Backlog.UI.Storybook` is the odd one out: it hosts no app UI. It references the shared
-component library and `Backlog.Aspire.ServiceDefaults` and nothing else, so it renders every
-component with realistic content and no domain behind it. That missing reference is load-bearing
-— if a component ever grew a dependency on a module, the storybook would stop compiling.
+component library, `Backlog.Aspire.ServiceDefaults`, and the module `.UI` projects whose
+`Components/` parts it shows (local ADR 0085 §5), and it registers no module, so it renders every
+component with realistic content and no domain behind it. `UiLibraryBoundaryTests` holds those
+references, keeps the library free of modules, and keeps a module's part from injecting a port.
 Use it to review a component, and to test one without starting the application.
 
 ## Rules

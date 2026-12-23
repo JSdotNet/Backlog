@@ -27,8 +27,8 @@
 *@
 
 <div class="@ClassValue" data-testid="@TestId" data-target="@CaptureTargets.Slug(Target)" @attributes="AdditionalAttributes">
-    <button type="button" class="capture-sheet__backdrop" tabindex="-1" aria-label="Close capture"
-            data-testid="@PartTestId("backdrop")" @onclick="CancelAsync"></button>
+    <AppButton BaseClass="capture-sheet__backdrop" Variant="ButtonVariant.None" tabindex="-1" aria-label="Close capture"
+               OnClick="CancelAsync" TestId="@PartTestId("backdrop")" />
 
     <section id="@_id" class="capture-sheet__panel" role="dialog" aria-modal="true" aria-labelledby="@TitleId"
              tabindex="-1" @onkeydown="OnKeyDownAsync">
@@ -47,11 +47,11 @@
             {
                 var chosen = target == Target;
 
-                <button type="button"
-                        class="@(chosen ? "capture-sheet__target capture-sheet__target--chosen" : "capture-sheet__target")"
-                        aria-pressed="@(chosen ? "true" : "false")"
-                        data-testid="@PartTestId($"target-{CaptureTargets.Slug(target)}")"
-                        @onclick="() => ChooseAsync(target)">@CaptureTargets.Label(target)</button>
+                <AppButton BaseClass="capture-sheet__target" Variant="ButtonVariant.None"
+                           CssClass="@(chosen ? "capture-sheet__target--chosen" : null)"
+                           aria-pressed="@(chosen ? "true" : "false")"
+                           OnClick="() => ChooseAsync(target)"
+                           TestId="@PartTestId($"target-{CaptureTargets.Slug(target)}")">@CaptureTargets.Label(target)</AppButton>
             }
         </div>
 
