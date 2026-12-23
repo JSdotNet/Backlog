@@ -451,7 +451,7 @@ keeps none of its own.
 type: sub-feature
 depends-on: [.devbook/domain/work/features.goals.md#the-goals-view]
 related: [.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md#11-the-roadmap-draws-a-goals-band, .devbook/domain/work/domain.goal.md#goal-forecast, .devbook/domain/work/domain.impediment.md#impediment, .devbook/domain/work/requirements.plan.md#requirement-the-roadmap-draws-a-goals-band-below-its-dates, .devbook/domain/work/requirements.plan.md#requirement-a-goals-landing-date-is-a-marker-on-its-row-and-no-goal-draws-no-band, .devbook/domain/work/requirements.plan.md#requirement-a-goal-marks-the-plans-it-holds-and-picks-them-out, .devbook/domain/work/requirements.plan.md#requirement-a-plan-an-open-impediment-holds-back-carries-its-warning]
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.The_band_sits_below_the_dates_band_with_one_row_per_goal_in_goal_order, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandGoalsTests.No_goal_draws_no_band_and_marks_no_bar]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Roadmap.RoadmapBandGoalsTests.The_band_sits_below_the_dates_band_with_one_row_per_goal_in_goal_order, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Roadmap.RoadmapBandGoalsTests.No_goal_draws_no_band_and_marks_no_bar]
 ```
 
 See where each goal stands against the plan: a read-only Goals

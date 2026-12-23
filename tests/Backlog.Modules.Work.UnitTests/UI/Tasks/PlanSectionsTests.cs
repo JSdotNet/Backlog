@@ -7,7 +7,7 @@ using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The Plans view's main column with a plan selected (local ADR 0097 §13;

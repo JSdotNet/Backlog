@@ -1,6 +1,6 @@
 ﻿using Backlog.UI.Components.Roadmap;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// How a stored plan becomes a picture: which band something lands in, what a lane

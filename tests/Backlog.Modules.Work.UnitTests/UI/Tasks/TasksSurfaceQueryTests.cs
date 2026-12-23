@@ -3,7 +3,7 @@ using Backlog.Infrastructure.FileSystem;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The Tasks and Board surfaces follow the query they are shown with (local ADR 0098

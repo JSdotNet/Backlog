@@ -4,7 +4,7 @@ using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The Import dialog's roadmap half (ADR 0096 §5): the preview of what the

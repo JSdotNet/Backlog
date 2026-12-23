@@ -9,7 +9,7 @@ using Bunit;
 
 using Microsoft.Data.Sqlite;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// The band's writes name the person (local ADR 0086 §8), read back from the journal the

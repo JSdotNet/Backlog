@@ -1,7 +1,7 @@
 using AngleSharp.Dom;
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The tag group in the backlog filter bar.

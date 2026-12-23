@@ -3,7 +3,7 @@ using Backlog.UI.Components.Roadmap;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// The Roadmap surface follows <c>plan=&lt;tag&gt;</c> (local ADR 0098 §9): the chart

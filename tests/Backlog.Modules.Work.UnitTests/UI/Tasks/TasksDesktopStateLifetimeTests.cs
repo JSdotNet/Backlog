@@ -4,7 +4,7 @@ using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// What the list state leaves running once nobody is looking at it any more.

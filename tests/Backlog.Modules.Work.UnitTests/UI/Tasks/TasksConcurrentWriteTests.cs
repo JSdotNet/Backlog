@@ -1,7 +1,7 @@
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// A write that lands on an entry while the reader's own edit of it is still on

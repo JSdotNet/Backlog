@@ -90,7 +90,7 @@ The system SHALL read nothing from GitHub for an archived repository in the Pull
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/domain/work/features.task.md#board-view]
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.An_archived_repository_has_no_scope_chip_while_show_archived_is_off, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Turning_show_archived_on_offers_the_archived_repository_marked_and_remembers_it, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksArchivedRepositoryTests]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.An_archived_repository_has_no_scope_chip_while_show_archived_is_off, seam:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Turning_show_archived_on_offers_the_archived_repository_marked_and_remembers_it, seam:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksArchivedRepositoryTests]
 ```
 
 The system SHALL hide, while show archived is off, an archived repository from the scope, the Board's columns and every picker, and a task naming only archived repositories from the task list and Calendar.
@@ -238,7 +238,7 @@ The system SHALL offer, on archiving and afterwards from the archived row, to mo
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.plan.md#reading-the-plan-by-repository]
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewArchivedTests.Finished_work_in_the_drawn_window_draws_the_archived_band_marked_archived, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewArchivedTests.Finished_work_before_the_drawn_window_draws_no_band_until_the_window_reaches_back_to_it, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandArchivedTests.Finished_work_in_the_drawn_window, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandArchivedTests.Finished_work_before_the_drawn_window]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Roadmap.RoadmapPlanViewArchivedTests.Finished_work_in_the_drawn_window_draws_the_archived_band_marked_archived, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Roadmap.RoadmapPlanViewArchivedTests.Finished_work_before_the_drawn_window_draws_no_band_until_the_window_reaches_back_to_it, seam:dotnet:Backlog.Modules.Work.UnitTests.UI.Roadmap.RoadmapBandArchivedTests.Finished_work_in_the_drawn_window, seam:dotnet:Backlog.Modules.Work.UnitTests.UI.Roadmap.RoadmapBandArchivedTests.Finished_work_before_the_drawn_window]
 ```
 
 The system SHALL draw an archived repository's band, greyed, tagged Archived, with only its finished work, while the drawn window, which the rest of the plan sets rather than the scroll, holds some of it.
@@ -262,7 +262,7 @@ The system SHALL draw an archived repository's band, greyed, tagged Archived, wi
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.plan.md#reading-the-plan-by-repository]
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewArchivedTests.Open_work_of_an_archived_repository_is_drawn_in_no_band_and_not_under_no_repository, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapPlanViewArchivedTests.Show_archived_draws_the_whole_band_with_its_open_work, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandArchivedTests.Show_archived_on_draws_the_whole_band_greyed_and_tagged_archived]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Roadmap.RoadmapPlanViewArchivedTests.Open_work_of_an_archived_repository_is_drawn_in_no_band_and_not_under_no_repository, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Roadmap.RoadmapPlanViewArchivedTests.Show_archived_draws_the_whole_band_with_its_open_work, seam:dotnet:Backlog.Modules.Work.UnitTests.UI.Roadmap.RoadmapBandArchivedTests.Show_archived_on_draws_the_whole_band_greyed_and_tagged_archived]
 ```
 
 The system SHALL hide the open work that names only an archived repository while show archived is off, and never draw it in the No repository band.
@@ -411,7 +411,7 @@ The system SHALL show the workflow state of an archived repository's decision an
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanTests.An_import_naming_an_archived_repository_files_under_it_leaves_it_archived_and_reports_it, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.ImportPlanDialogRoadmapTests.An_import_filed_under_an_archived_repository_says_it_stays_archived]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.ImportPlanTests.An_import_naming_an_archived_repository_files_under_it_leaves_it_archived_and_reports_it, seam:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.ImportPlanDialogRoadmapTests.An_import_filed_under_an_archived_repository_says_it_stays_archived]
 ```
 
 The system SHALL file an imported or triaged item that names an archived repository under that repository, leave the repository archived, and say so in the import report.
@@ -428,7 +428,7 @@ The system SHALL file an imported or triaged item that names an archived reposit
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.SettingsRepositoryArchiveTests.Unarchiving_brings_the_repository_back_and_offers_Archive_again, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks.SyncLinkedTasksTests.Unarchiving_the_repository_resumes_the_sync, seam:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapBandArchivedTests.Unarchiving_the_repository_brings_its_band_back_as_an_active_one, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.Unarchiving_gives_the_chapter_its_edit_and_its_remarks_back, seam:dotnet:Backlog.Desktop.UI.UnitTests.WorkInProgressReaderTests.A_link_into_an_archived_repository_is_read_again_once_it_is_unarchived]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.SettingsRepositoryArchiveTests.Unarchiving_brings_the_repository_back_and_offers_Archive_again, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks.SyncLinkedTasksTests.Unarchiving_the_repository_resumes_the_sync, seam:dotnet:Backlog.Modules.Work.UnitTests.UI.Roadmap.RoadmapBandArchivedTests.Unarchiving_the_repository_brings_its_band_back_as_an_active_one, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.Unarchiving_gives_the_chapter_its_edit_and_its_remarks_back, seam:dotnet:Backlog.Desktop.UI.UnitTests.WorkInProgressReaderTests.A_link_into_an_archived_repository_is_read_again_once_it_is_unarchived]
 ```
 
 The system SHALL return an unarchived repository to every place it held while active, with the settings, tasks and linked-task targets it had when it was archived.

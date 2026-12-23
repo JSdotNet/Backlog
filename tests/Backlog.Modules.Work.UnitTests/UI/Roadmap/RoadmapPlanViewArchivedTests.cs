@@ -1,6 +1,6 @@
 using Backlog.UI.Components.Roadmap;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// The band of an archived repository (local ADR 0102,

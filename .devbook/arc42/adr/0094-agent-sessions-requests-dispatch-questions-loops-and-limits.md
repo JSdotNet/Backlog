@@ -18,11 +18,16 @@ engine from it.
 ```meta
 ```
 
-Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, except what this section
-names. §15 to §28 and some later changes to §2 to §9 were still proposed in the records they come
-from, and this record takes them over as built. This repository binds `backlog-herdr:sequencer` and
-commits `.devbook/factory.json` since 2026-12-20, the version the app kept: the default lanes, with
-the Feature lane's Review reading each slice while Implement builds the next.
+Accepted in part. Plan `backlog-solution-refactor` merged five records into this one on 2026-12-20,
+and the merge accepted nothing new. ADR 0038 was accepted on 2026-11-02, ADR 0041 on 2026-10-29 and
+ADR 0051 on 2026-11-11, and those parts stand. [Proposed](#proposed) lists the parts no person has
+accepted.
+
+Built, except what the table below names. Being built accepts nothing.
+
+This repository binds `backlog-herdr:sequencer` and commits `.devbook/factory.json` since
+2026-12-20, the version the app kept: the default lanes, with the Feature lane's Review
+reading each slice while Implement builds the next.
 
 | Not built, or not proved | Where |
 | --- | --- |
@@ -32,10 +37,37 @@ the Feature lane's Review reading each slice while Implement builds the next.
 | A delegated approval needs delivery 1.47.0 on the machine that runs the session; with an older plugin the run parks below Factory | §26 |
 | Nothing has run live from end to end; unit, component and script tests are the only proof | §15 to §21 |
 | The Delivery tab's Plan view and Projects reading only the plan file | §29 |
-| A requirement or invariant chapter passing the path check: plan `proof-of-intent`, item `standin-specs` | §17, §26 |
 | The judge reading the specs the change touched with their proof, and naming them in the approval's note: plan `proof-of-intent`, item `judge-proof` | §17 |
 
 A **local** decision. Every bare ADR number below means the local one.
+
+## Proposed
+
+```meta
+```
+
+The Decision describes these parts as they run, and they are built except what [Status](#status)
+names. No person has accepted them. For each part, a person is asked whether it stands as the
+Decision describes it.
+
+| § | Still proposed | From |
+| --- | --- | --- |
+| 1 | The start of a resume, a ship request and an update fixer; a project manager's grant cannot queue | ADR 0081 §6; ADR 0038 §6; ADR 0080 §2 |
+| 2 | The Resume and Ship kinds, and the limits of a ship watch | ADR 0081 §6; ADR 0038 §2 |
+| 4 | The session-host port: five operations, an adapter and plugin per host, a dispatcher started by hand | ADR 0038 §4 |
+| 6 | The update fixer, the merge order, and at most two fixers a tick; not the update fixer's cap | ADR 0038 §6; ADR 0080 §1, §2 |
+| 8 | The dialog always opens, so Backlog is a second place to answer; a project manager may answer | ADR 0041 §1; ADR 0080 §3 |
+| 9 | Every answer from Backlog is a delivery, the first answer wins, and Deliver starts a turn and is retried | ADR 0041 §3 |
+| 12 | The project managers check in | ADR 0080 §2 |
+| 15 to 21, 29 | The whole section | ADR 0080 |
+| 22 to 28 | The whole section | ADR 0081 |
+
+Accepting a part takes it out of this table and adds a [History](#history) row. Declining one also
+adds a History row, and changes its section.
+
+A person did decide some points inside these parts on 2026-12-20, such as the update fixer's cap
+(§6), auto-merge of a pull request a project manager approved (§17), and that Backlog keeps the
+queue (§18). That accepts no section.
 
 ## Context
 
@@ -111,6 +143,9 @@ flowchart LR
 ```meta
 ```
 
+**[Proposed](#proposed) in part:** the start of a resume, a ship request and an update fixer, and
+that a project manager's grant cannot queue.
+
 A request lives in the app's local database. It carries the entry id or the plan tag, the repository
 as `owner/name` and its clone folder here. No title, body or note is copied into it.
 
@@ -135,6 +170,8 @@ entry ([Tasks](../../domain/work/features.task.md#filing-a-follow-up-after-an-en
 
 ```meta
 ```
+
+**[Proposed](#proposed) in part:** the Resume and Ship kinds, and the limits of a ship watch.
 
 | Kind | Created on | Brief |
 | --- | --- | --- |
@@ -194,6 +231,9 @@ stateDiagram-v2
 ```meta
 ```
 
+**[Proposed](#proposed) in part:** the session-host port, its adapters and plugins, and a dispatcher
+started by hand.
+
 **The wait is an HTTP route,** `GET /session-requests/wait`, on the MCP listener behind the same
 checks (ADR 0093 §1). It answers the request at the head of the queue, or holds the call for up to
 50 seconds and answers `204`. Waiting costs no model turn. Claiming and reporting are MCP tools, which
@@ -243,6 +283,8 @@ Off, the Start session action is not shown, the route answers `404` and the tool
 ```meta
 ```
 
+**[Proposed](#proposed) in part:** the update fixer, the merge order, and at most two fixers a tick.
+
 With the queue empty, not paused, and room left, the dispatcher starts a **fixer** session.
 
 | Fixer | For | Named | Cap |
@@ -289,6 +331,9 @@ through `get_plan_items`.
 ```meta
 ```
 
+**[Proposed](#proposed) in part:** that the dialog always opens, and that a project manager
+may answer.
+
 ```mermaid
 stateDiagram-v2
   direction LR
@@ -322,6 +367,9 @@ stays in the session. A session with an open question reads
 
 ```meta
 ```
+
+**[Proposed](#proposed) in part:** that every answer is a delivery, that the first wins, and
+how Deliver works.
 
 ```mermaid
 sequenceDiagram
@@ -392,6 +440,8 @@ and Backlog never archives one.
 ```meta
 ```
 
+**[Proposed](#proposed) in part:** that the project managers check in.
+
 A loop calls `check_in` on every tick with its state, its heartbeat and its limits. The answer carries
 `pause`, `resume` or `stop` as the person set it, the work waiting and the room (§13). Backlog never
 stops a session itself. A call to the wait route counts as a check-in too.
@@ -453,6 +503,8 @@ of it sits behind the `sessions` flag.
 ```meta
 ```
 
+**[Proposed](#proposed).** No person has accepted this section.
+
 It is the dispatcher of §4 and §6, and the only agent that starts a session from a request. It adds:
 
 - **Routing.** It settles what the limits of §18 to §20 answer about a budget, a cap, capacity, a pause or a
@@ -478,6 +530,8 @@ It writes no brief, entry or answer of its own, releases nothing and stops no ru
 
 ```meta
 ```
+
+**[Proposed](#proposed).** No person has accepted this section.
 
 A project manager is a loop the person starts, at most one per repository on this machine. It queues
 nothing and starts no session. Each tick it:
@@ -514,6 +568,8 @@ Its grant is bound to its repository and has no `start_session` (ADR 0093 §11).
 
 ```meta
 ```
+
+**[Proposed](#proposed).** No person has accepted this section.
 
 | The question or gate | Who answers |
 | --- | --- |
@@ -608,6 +664,8 @@ unchaptered criteria and the repository's own `protected` globs stay the project
 ```meta
 ```
 
+**[Proposed](#proposed).** No person has accepted this section.
+
 The person sets Backlog's in Backlog, and the IDE's quotas in herdr. Every start is checked against
 both: a request, a fixer, a hand-off, a resume.
 
@@ -664,6 +722,8 @@ The IDE's top bar shows and sets the IDE's quotas and Stop all, not Backlog's (`
 ```meta
 ```
 
+**[Proposed](#proposed).** No person has accepted this section.
+
 A dispatched session failed when its run finished `blocked`, or when it ended without finishing its
 run. A run that ends `done` or `parked` resets the count. A session the person cancelled, or one
 stopped on a usage limit, counts neither way. At three, the orchestrator starts none of the
@@ -677,6 +737,8 @@ repository.
 ```meta
 ```
 
+**[Proposed](#proposed).** No person has accepted this section.
+
 The kill switch is one Backlog flag; Stop all is the IDE's `stopAll` (§18). While either is on, the
 orchestrator and every project manager stop at their next check-in. They start, resume, steer,
 deliver, answer, approve and release nothing. Running sessions finish their turn and then wait. Only
@@ -687,6 +749,8 @@ bar.
 
 ```meta
 ```
+
+**[Proposed](#proposed).** No person has accepted this section.
 
 An **account** is a Claude config folder (`CLAUDE_CONFIG_DIR`) with an id, a name and a provider. The
 person keeps them in the herdr Backlog settings, in
@@ -709,6 +773,8 @@ the `backlog` server and the telemetry settings (ADR 0093 §8), so its spend cou
 
 ```meta
 ```
+
+**[Proposed](#proposed).** No person has accepted this section.
 
 | What | Lives in | Changed by |
 | --- | --- | --- |
@@ -735,6 +801,8 @@ the `backlog` server and the telemetry settings (ADR 0093 §8), so its spend cou
 ```meta
 ```
 
+**[Proposed](#proposed).** No person has accepted this section.
+
 The `factory` surface (ADR 0098 §2) is a takeover behind the flag `factory`, off by default. It shows
 the selected repository's lanes as a map or a grid, an edit's pending pull request, the editor for
 lanes, steps, gates and autonomy, and four figures against their limits: tokens today, runs under way,
@@ -750,6 +818,8 @@ endpoint too.
 
 ```meta
 ```
+
+**[Proposed](#proposed).** No person has accepted this section.
 
 - **Raising is a click in the desktop app with Windows Hello,** asked every time (ADR 0093 §17).
 - **One level at a time, and only when the repository is ready.** The committed ceiling must allow the
@@ -767,6 +837,8 @@ endpoint too.
 ```meta
 ```
 
+**[Proposed](#proposed).** No person has accepted this section.
+
 The scope admits `get_configuration`, `next_step`, `complete_step`, `wait_gate`, `decide_gate` and
 `list_held_gates`, and only the Backlog delivery grant holds it. `start_run` stays under `runs:write`.
 
@@ -780,6 +852,8 @@ The scope admits `get_configuration`, `next_step`, `complete_step`, `wait_gate`,
 
 ```meta
 ```
+
+**[Proposed](#proposed).** No person has accepted this section.
 
 | Gate | Answered by | Reaches the engine as |
 | --- | --- | --- |
@@ -839,6 +913,8 @@ queued run for the person.
 ```meta
 ```
 
+**[Proposed](#proposed).** No person has accepted this section.
+
 At Dark, and at Factory once the file turns `autoMerge` on, the queue merges a pull request when:
 
 - the stand-in passed its Personal Validation;
@@ -871,6 +947,8 @@ the watch and goes to the person. The **spot-check share** asks the person **Loo
 ```meta
 ```
 
+**[Proposed](#proposed).** No person has accepted this section.
+
 A herdr session binds `{ "provider": "backlog-herdr:sequencer" }`. The skill relays each operation to
 Backlog's tool of the same name and returns the answer as it stands.
 
@@ -891,6 +969,8 @@ decides nothing and adds no path beside the delivery gate.
 
 ```meta
 ```
+
+**[Proposed](#proposed).** No person has accepted this section.
 
 ```mermaid
 flowchart LR
@@ -1066,7 +1146,8 @@ The factory:
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-12-23 | Carried from ADR 0041 §4 as amended on `main` (`8586805df`, PR #2787, landed by `2ea88ff9e`). §10: Settings › MCP server writes the `backlog` registration and the question hooks, in this person's Claude folder and each herdr account folder it lists. The Dev PC tool list holds no `backlog` row. | Plan `dev-pcs-app`, entry `cut-ties`: Dev PCs must run without Backlog, and a herdr account reads its own Claude folder. |
+| 2026-12-23 | Carried from ADR 0041 §4 as amended on `main` (`8586805df`, PR #2787, landed by `2ea88ff9e`). §10: Settings › MCP server writes the `backlog` registration and the question hooks, in this person's Claude folder and each herdr account folder it lists. The Dev PC tool list holds no `backlog` row. ADR 0103, which decides it, is still proposed. | Plan `dev-pcs-app`, entry `cut-ties`: Dev PCs must run without Backlog, and a herdr account reads its own Claude folder. |
+| 2026-12-23 | Status: accepted in part, where it said accepted and took the proposed sections over as built. Proposed added: it lists the parts no person has accepted, and each section it names says so. Not built loses the path check that lets a requirement or invariant chapter pass, built in PR #2779 and landed by PR #2780. No decision changes. | ADRs 0080 and 0081 and some amendments of ADRs 0038 and 0041 were still proposed when this record merged them. Being built is not being accepted. |
 | 2026-12-23 | Carried from ADR 0081 as amended on `main` (`cfd757d86`, PR #2836, landed by `68bfb0b6f`). §23: each device also remembers the Factory tab's Map or Grid view and the map's Horizontal or Vertical orientation, as `factoryView` and `factoryMapOrientation` in the shell's navigation file, each written only while off its default, the Map and Horizontal (`ShellFactoryViewPreferences`, `ShellNavigationStore`). The map lines its lanes up by role, a slot per role across every lane (`FactoryMapSlots`); how it reads and moves is [Factory Map](../../design/interaction-guidelines.md#factory-map). No decision changes. | The map gained a vertical orientation and role-aligned lanes on `feat/factory-map-orientation` (PR #2836), and §23 named only the settings panel among what a device remembers. |
 | 2026-12-22 | Carried from ADR 0080 as amended on `main` (`e51c23ac1`, PR #2827, landed by `79218cd89`). §18's spend also counts the sessions labelled `backlog.request`, the orchestrator's dispatched ones, toward the day; an entry's spend stays the sessions labelled with its id. Status: the IDE's `quotas.json`, its Agents tab fields, the spend from transcripts and the top bar's budget meter and Stop all on the IDE's quotas (§18, §20) are built in the `backlog-area` and `backlog-topbar` herdr mods, `herdr-ide` 0.62.0. | The orchestrator labels a dispatched session `backlog.request`, not `backlog.entry`, so counting only the other two would leave most of what the IDE picks up out of its budget. |
 | 2026-12-22 | Carried from ADR 0080 as amended on `main` (PR #2826, landed by `b11c8c2fe`). §29: `backlog-herdr`'s `execute-plan` writes the plan file at each plan read, built in `assets/write-plan-file.mjs`; the Status row keeps only the IDE's reading of it. No decision changes. | `execute-plan` writes it at each plan read. |

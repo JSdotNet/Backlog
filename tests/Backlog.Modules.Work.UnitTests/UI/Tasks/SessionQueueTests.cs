@@ -1,7 +1,7 @@
 using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Tests;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The session queue's words (<c>.devbook/domain/sessions/features.md#start-a-session-from-an-entry</c>):

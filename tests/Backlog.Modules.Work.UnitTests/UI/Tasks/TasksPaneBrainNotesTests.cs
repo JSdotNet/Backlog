@@ -2,7 +2,7 @@ using Backlog.UI.Components.Brain;
 
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// A task row's Brain badge (local ADR 0092 §3,

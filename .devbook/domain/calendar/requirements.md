@@ -387,7 +387,7 @@ The system SHALL ask only for the figure when a task is dragged onto a day with 
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridHoursTests.Hours_that_are_no_number_to_plan_are_said_and_not_reported, seam:dotnet:Backlog.UI.Components.UnitTests.PlannedHoursEditorTests.A_figure_that_is_no_number_is_said_and_not_reported, seam:dotnet:Backlog.UI.Components.UnitTests.PlannedHoursEditorTests.A_figure_out_of_range_is_handed_on_and_the_field_goes_back, unit:dotnet:Backlog.UI.Components.UnitTests.CalendarHoursTests.A_figure_that_is_no_number_of_hours_reads_as_none, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPanePlannedHoursTests.A_refused_figure_is_said_and_nothing_is_written, seam:dotnet:Backlog.Modules.Calendar.UnitTests.SetDayHoursHandlerTests.A_refused_figure_comes_back_in_words, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.SetPlannedHoursTests.A_figure_out_of_range_is_refused_and_nothing_is_written]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.CalendarGridHoursTests.Hours_that_are_no_number_to_plan_are_said_and_not_reported, seam:dotnet:Backlog.UI.Components.UnitTests.PlannedHoursEditorTests.A_figure_that_is_no_number_is_said_and_not_reported, seam:dotnet:Backlog.UI.Components.UnitTests.PlannedHoursEditorTests.A_figure_out_of_range_is_handed_on_and_the_field_goes_back, unit:dotnet:Backlog.UI.Components.UnitTests.CalendarHoursTests.A_figure_that_is_no_number_of_hours_reads_as_none, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksPanePlannedHoursTests.A_refused_figure_is_said_and_nothing_is_written, seam:dotnet:Backlog.Modules.Calendar.UnitTests.SetDayHoursHandlerTests.A_refused_figure_comes_back_in_words, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.SetPlannedHoursTests.A_figure_out_of_range_is_refused_and_nothing_is_written]
 ```
 
 The system SHALL refuse a figure that is not a number, is none, or is more than a whole day, with a sentence that says why, and write nothing.
@@ -459,7 +459,7 @@ The system SHALL return the keyboard focus to what opened a day's hours editor w
 
 ```meta
 type: requirement
-tests: integration:dotnet:Backlog.Modules.Work.UI.UnitTests.ImportPlanAcrossRoadmapTests.Hours_on_a_planned_task
+tests: integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.ImportPlanAcrossRoadmapTests.Hours_on_a_planned_task
 ```
 
 The system SHALL leave every plan's window and pace as they were when hours are set, changed or removed.

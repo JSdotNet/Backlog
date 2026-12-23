@@ -1,4 +1,4 @@
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The body the detail pane's editor draws is read off the row's cached parse

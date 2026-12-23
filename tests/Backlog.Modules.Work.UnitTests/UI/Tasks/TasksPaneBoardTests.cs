@@ -2,7 +2,7 @@ using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.UI.Components.Tasks;
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The Tasks pane in its Board layout: the same filtered rows in columns under the
