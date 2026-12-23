@@ -2,13 +2,13 @@ using System.Globalization;
 
 using global::Backlog.Modules.Notifications.Contracts;
 using global::Backlog.SharedKernel;
-using global::Backlog.UI.Components.Notifications;
+using global::Backlog.Modules.Notifications.UI.Components;
 
 namespace Backlog.Modules.Notifications.UI;
 
 /// <summary>
 /// How the centre puts a notification into words: its subject group, who raised it, how long
-/// ago, and the card the library draws. Everything a reader sees that the library cannot work out
+/// ago, and the card it is drawn on. Everything a reader sees that the card cannot work out
 /// for itself, because it holds no clock and knows no module.
 /// </summary>
 public static class NotificationPresentation
@@ -309,7 +309,7 @@ public static class NotificationPresentation
         };
     }
 
-    /// <summary>The library card for one notification.</summary>
+    /// <summary>The card for one notification.</summary>
     public static NotificationCardModel ToCard(NotificationView notification, DateTimeOffset now, Guid thisDeviceId)
     {
         ArgumentNullException.ThrowIfNull(notification);
@@ -387,7 +387,7 @@ public static class NotificationPresentation
         spec.MaxChoices,
         spec.Note is { } note ? new NotificationCardOpenAnswer(note.Placeholder, note.MaxLength) : null);
 
-    /// <summary>The kind as the library's card and asker badge name it.</summary>
+    /// <summary>The kind as the card and asker badge name it.</summary>
     public static NotificationCardAsker CardAsker(NotificationAskerKind kind) => kind switch
     {
         NotificationAskerKind.AiAgent => NotificationCardAsker.Agent,

@@ -1,4 +1,4 @@
-@* Capture UI: the sources panel on the Inbox pane.
+@* Capture UI: the sources panel on the Inbox pane, and the phone's quick capture.
 
    Every Backlog.* import is written as @@using global::Backlog.Something, for
    the reason Work.UI's Roadmap imports give: this project's root namespace is
@@ -10,9 +10,12 @@
 @using global::Backlog.Modules.Capture.Contracts.DataTransferObjects
 @using global::Backlog.Modules.Capture.Contracts.Services
 @using global::Backlog.SharedKernel.Handlers
+@using global::Backlog.UI.Components.Badges
 @using global::Backlog.UI.Components.Buttons
+@using global::Backlog.UI.Components.Icons
 @using global::Backlog.UI.Components.Inputs
 @using global::Backlog.UI.Components.Layout
 @using Microsoft.AspNetCore.Components
 @using Microsoft.AspNetCore.Components.Web
+@using Microsoft.JSInterop
 @using System.Globalization

@@ -1,7 +1,7 @@
-namespace Backlog.UI.Components.Notifications;
+namespace Backlog.Modules.Notifications.UI.Components;
 
 /// <summary>What a <see cref="NotificationCard"/> draws: one notification, already in words,
-/// mapped by the host because the library knows no module, clock or device list.</summary>
+/// mapped by the screen because the card reads no notification, clock or device list.</summary>
 /// <param name="Id">The host's id for it; carried back on nothing, used for test ids.</param>
 /// <param name="Kind">Alert or question.</param>
 /// <param name="Severity">Info, warning or critical — a tone, never a limit on who answers.</param>

@@ -572,7 +572,7 @@ A module never references another module, so each subject context reaches the No
 | Sync | `Backlog.Modules.Sync.Adapters` | the answer to the pairing question, and the code's expiry |
 
 - **Answer handlers.** Sessions registers `SessionValidationAnswers`, which records the decision on the run file; Sync registers `PairingAnswers`.
-- **The owner's screens.** The notification centre and the Settings › Notifications test page read and answer through `NotificationScreen`: `ListNotifications`, `AnswerNotification`, which accepts an answer as a reply from this device, `AcknowledgeNotification`, and `INotificationChangeNotice`, whose `Changed` drives the test page. The centre draws the picked notification as the component library's `NotificationCard`, its Markdown body through `MarkdownView` and Mermaid through `DiagramView`. Windows app notifications are raised through the Windows App SDK.
+- **The owner's screens.** The notification centre and the Settings › Notifications test page read and answer through `NotificationScreen`: `ListNotifications`, `AnswerNotification`, which accepts an answer as a reply from this device, `AcknowledgeNotification`, and `INotificationChangeNotice`, whose `Changed` drives the test page. The centre draws the picked notification as its own `NotificationCard`, its Markdown body through `MarkdownView` and Mermaid through `DiagramView`. Windows app notifications are raised through the Windows App SDK.
 
 #### Brain, Inbox, Insights and Dev PC adapters
 
@@ -607,10 +607,12 @@ related: [".devbook/arc42/tdr/README.md#records", ".devbook/design/README.md#liv
 screen renders through, on the desktop and, through `Backlog.Mobile.UI`, on the phone. It holds
 the controls, the design tokens in `wwwroot/components.css`, and the pointer and scroll scripts in
 `wwwroot/components.js`. The module UIs and the shell are its hosts: they place its controls and
-hand them data, and own no control of their own. The storybook renders every control in
-isolation, and is the review surface each map below names. The rules the controls follow are the
-design guidelines'; where a control falls short of one, a debt record says so
-(`tdr/`, records 0005–0023).
+hand them data, and own no control of their own. A part named for one context, such as the phone's
+capture sheet, is built from these controls and sits in that context's `.UI`
+([ADR 0085 §5](adr/0085-solution-structure-modules-use-case-files-and-contracts.md#5-a-modules-projects)).
+The storybook renders every control in isolation, and is the review surface each map below names.
+The rules the controls follow are the design guidelines'; where a control falls short of one, a
+debt record says so (`tdr/`, records 0005–0023).
 
 #### Interaction
 

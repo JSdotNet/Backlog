@@ -198,6 +198,20 @@ heads and shells under `src/App/` compose the module libraries, and the hosts un
 meets inherited ADR 0009's rule that the UI is its own app: no UI code is in an Api project. A
 screen reads and writes no file and starts no process; an adapter does.
 
+**A part named for one context, which no other context draws, sits in that context's `.UI`,** not
+in the shared library. It goes in the project's `Components/` folder and draws from its parameters
+alone: it injects no handler, port or store. Its style rules ship in the module's stylesheet; the
+badge tones stay in `components.css`, with every other tone. A part several contexts draw, or one
+that names no context, stays in the library.
+
+**The storybook may reference a module's `.UI`** to show the parts in its `Components/` folder, so
+that a part stays reviewable on its own after it leaves the library. `Backlog.UI.Storybook`
+registers no module, and `No_story_shows_a_modules_screen` keeps it to those parts. Its missing
+references no longer prove the library free of the domain; `The_shared_ui_library_never_references_a_module_or_infrastructure` does.
+`The_storybook_harness_hosts_only_the_library_and_module_parts` holds the references,
+`Every_component_in_the_library_is_rendered_by_a_story` asks a story for each part, and
+`A_module_part_injects_only_the_script_runtime` keeps a part drawable with nothing behind it.
+
 **The desktop shell is chrome only.** `Backlog.Desktop.UI` holds the shell's own screens and
 composes the modules' `.UI` projects. A module's settings page sits in that module's `.UI`, as
 Repositories' and the GitHub accounts' pages do in `Backlog.Modules.Repositories.UI`. A file the
@@ -248,7 +262,8 @@ the Inbox, which sit downstream of Repositories on the context map:
 | `Backlog.Modules.<C>.UI` | `Backlog.SharedKernel`, `Backlog.UI.Components`, its own module and `.Contracts`, technology projects; another module's `.Contracts` or `.UI` only where the context map draws the relationship and the cross-context allow-list names the edge | another module's implementation |
 | `Backlog.Channel.Mcp` | `Backlog.SharedKernel`, `Backlog.Infrastructure.Mcp` and other technology projects, every module whose `McpToolSet` it lists, modules' `.Contracts` | any `.UI`, a head or a composition root |
 | `Backlog.Desktop.UI`, the shell | `Backlog.SharedKernel`, `Backlog.UI.Components`, modules' `.UI` and `.Contracts` | any module implementation, `Backlog.Channel.Mcp`, any `Backlog.Infrastructure.*` or `.Adapters` project |
-| composition roots: `Backlog.Desktop.Composition`, the heads and the harnesses | every module they register, `Backlog.Channel.Mcp` | — |
+| composition roots: `Backlog.Desktop.Composition`, the heads and the web harnesses | every module they register, `Backlog.Channel.Mcp` | — |
+| `Backlog.UI.Storybook` | `Backlog.UI.Components`, `Backlog.Aspire.ServiceDefaults`, a module's `.UI` whose `Components/` parts it shows | any module implementation or `.Contracts`, any `.Adapters` or `Backlog.Infrastructure.*` project, a head or a shell |
 
 Sync differs, as §11 says. While a module still has an `.Adapters` project, that project
 references its module, the published surfaces and technology, and the module references neither.
@@ -657,6 +672,7 @@ covered with no change. An exception carries a written reason.
 | Date | Change | Why |
 | --- | --- | --- |
 | 2026-12-23 | §12: commands with a named rule that needs only the command are validatable where their handler answers a `Result`, and the guards published commands share with their aggregate moved to the contracts projects. §13 gains `RuleAdapterProofTests` and the metadata and refusal checks of `ModuleHandlerRegistrationTests`. The Inbox refuses a nameless list or group and a person among the tags with the rule's id, where it had `inbox.list.needs_name`, `inbox.group.needs_name` and `inbox.tag.person_not_a_tag`. | Plan `backlog-solution-refactor`, entry `validate-commands`: the pilot had left one validatable command. |
+| 2026-12-23 | §5: a part named for one context, which no other draws, sits in that context's `.UI`, in `Components/`, and `Backlog.UI.Storybook` may reference a module's `.UI` to show those parts. The capture sheet and row move to `Backlog.Modules.Capture.UI`, the notification card and asker badge to `Backlog.Modules.Notifications.UI`. | Plan `backlog-solution-refactor`, entry `ui-components-context-moves`. The library named two contexts only so that the storybook could show their parts; a storybook per module would split the one review surface. |
 | 2026-12-23 | Carried from ADR 0073 §7 as amended on `main` (`8586805df`, PR #2787, landed by `2ea88ff9e`). §3: the Machine and the machine list belong to Sessions, as `Machine`, `MachineId` and `IMachineRegistry` in `Backlog.Modules.Sessions.Contracts`; Dev PCs keeps this PC's choices under a `PcFolder` key its host fills. §2 and §8: the Dev PCs app and its harness compose the folded `Backlog.Modules.DevPc`, which references no other Backlog module, and Backlog's registration in Claude's folders is `Backlog.Channel.Mcp`'s, reached through `IBacklogClaudeRegistrar` in the kernel. | Plan `dev-pcs-app`, entry `cut-ties` (ADR 0103): Dev PCs must run without Backlog, and only session records fill the list. ADR 0103 is still proposed, so §3 marks this part proposed. |
 | 2026-12-22 | §5: what Repositories' pages reach. Work and the Inbox follow a rename, count open tasks and take a refile through Repositories' own port `IRepositoryFollowers`, which the desktop shell answers with their handlers; Repositories.UI may take Devbook.Contracts and Devbook.UI for the card's devbook part; a `GitHubSettingsState` in Repositories.UI holds the GitHub connection and CLI accounts, passed to its pages by the Settings screen; the pull requests pane stays in the shell. The reference table's `.UI` row allows another module's `.Contracts` or `.UI` only along an allow-listed edge of the context map, as the architecture tests already hold. Status gains the pane's row. | Plan `backlog-solution-refactor`, entry `r18d0-repositories-ui-spec`: `r18d-repositories-ui` was blocked at scope, since a plain move broke the architecture tests and the Settings menu's rule; the person accepted these four decisions on 2026-12-22. |
 | 2026-12-22 | §2, §5 and §8: the MCP channel is its own project, `Backlog.Channel.Mcp`, holding `BacklogMcpTools`, `BacklogMcpServerRegistration`, `McpToolScopes` and `McpAccessDesk`, referenced by the MAUI head and the web harness, rather than `Backlog.Desktop.UI`. Repositories gains `Backlog.Modules.Repositories.UI` like every other module, so §5's "Repositories has none" goes. `Backlog.Desktop.UI` is the shell only, referencing no module implementation, `Infrastructure.*` or `.Adapters` project, and its file stores go behind ports decided store by store. §5's reference table gains the channel and the shell. Status gains the rows the `r18b` to `r18e` entries close. | Plan `backlog-solution-refactor`, entry `r18a-adr-0085-amend`: moving the desktop UI's wiring into its composition root (`r18-desktop-ui-composition`) needed a home for the channel and the Repositories pages, since a UI project that references every module is what that step removes; a channel project keeps the composition root to wiring and lets any later host share the one tool list. |

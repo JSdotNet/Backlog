@@ -298,6 +298,19 @@ internal static class Repository
     public static string RelativePath(FileSystemInfo item) =>
         Path.GetRelativePath(Root.FullName, item.FullName).Replace('\\', '/');
 
+    /// <summary>The parts a module keeps out of the shared library: the <c>.razor</c> files of its
+    /// <c>.UI</c> project's <c>Components/</c> folder, each with that folder's repository path and the
+    /// namespace its own folder implies (local ADR 0085 §5).</summary>
+    public static IEnumerable<(FileInfo File, string Project, string Folder, string Namespace)> ModuleParts() =>
+        from project in ProjectsUnder("src", "Modules").Where(IsUserInterface)
+        let name = Path.GetFileNameWithoutExtension(project.Name)
+        let folder = new DirectoryInfo(Path.Combine(project.Directory!.FullName, "Components"))
+        where folder.Exists
+        from file in SourceFilesUnder(folder, ".razor")
+        where !file.Name.StartsWith('_')
+        let below = Path.GetRelativePath(project.Directory!.FullName, file.Directory!.FullName)
+        select (file, name, RelativePath(folder), name + "." + below.Replace(Path.DirectorySeparatorChar, '.'));
+
     public static IEnumerable<string> ReferencedProjectNames(FileInfo project)
     {
         return XDocument.Load(project.FullName)

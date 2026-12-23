@@ -1,7 +1,7 @@
 using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.UI;
 using Backlog.SharedKernel;
-using Backlog.UI.Components.Notifications;
+using Backlog.Modules.Notifications.UI.Components;
 
 using static Backlog.Modules.Notifications.UnitTests.Drafts;
 
