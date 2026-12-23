@@ -17,10 +17,10 @@ namespace Backlog.Modules.Work.Adapters.Mcp;
 /// </summary>
 internal static class Projections
 {
-    internal static EntryPayload Entry(TaskItemDto entry) => new(
+    internal static EntryPayload Entry(TaskItemDto entry, bool includeBody) => new(
         entry.Id,
         entry.Title,
-        entry.Body,
+        includeBody ? entry.Body : null,
         EnumMap.ToWire(entry.Type),
         EnumMap.ToWire(entry.Status),
         EnumMap.ToWire(entry.Priority),
