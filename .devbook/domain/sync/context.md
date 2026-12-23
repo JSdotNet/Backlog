@@ -329,7 +329,11 @@ client branches on. A handler's error is a `Result`'s `Error`, from the
 | `Backlog.Modules.Sync.Adapters` | The sync client: pairing, the device's keys, and the push and pull loops |
 | `Backlog.Modules.Sync.UI` | The Devices settings |
 
-Sync keeps its adapters in projects of their own
+`code` names the module's folder alone, because the C4 component level draws this chapter's
+element, a component of the desktop app, from it. `Backlog.Sync.Api` is the
+[Cloud Service](../../arc42/05-building-block-view.md#cloud-service), a container of its own.
+
+Sync keeps its adapters out of the module
 ([local ADR 0085 §11](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#11-sync-stays-apart-and-its-ports-carry-the-owners-decisions)):
 the desktop and the phone run the client half, the cloud host runs the service's domain on
 Cosmos DB, and `Backlog.Modules.Sync` references no `Backlog.Infrastructure.*` project. Inside it

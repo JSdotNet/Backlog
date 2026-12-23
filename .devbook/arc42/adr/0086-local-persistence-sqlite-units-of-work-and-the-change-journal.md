@@ -27,9 +27,9 @@ the journal (§7 to §13) and the backup (§14). Not built yet:
 | Section | Today | Plan step |
 | --- | --- | --- |
 | §5 | A sync pull is no unit of work: each document it applies commits alone and raises no domain event, because a pulled capture downloads its attachments inside the page. Seven commands that call out or write files between their writes, or keep a write their failure answers, are marked `[OutsideUnitOfWork]` and commit each write alone | No step yet |
-| §6 | The goal, the plan, the task, the Inbox item, the knowledge event, the event series and the notification raise domain events; every other write is announced by a change signal its module raises after the save (ADR 0085 §8). No handler is `[Durable]`, so no host keeps an outbox table | No step yet |
+| §6 | The goal, the plan, the task, the Inbox item, the knowledge event, the event series and the notification raise domain events; every other write is announced by a change signal its module raises after the save (ADR 0085 §8). No handler is `[Durable]`, so no host keeps an outbox table | No step yet; [ADR 0085, Proposed](0085-solution-structure-modules-use-case-files-and-contracts.md#proposed) would keep it so |
 | §11 | Deleting an inbox item removes its attachment files at once | No step yet |
-| §12 | Only a goal is saved over the version it was read at; a task refuses on its `updated_at`, and every other aggregate keeps the save it had | One step per aggregate made immutable, after `r12-immutable-goal` |
+| §12 | Only a goal is saved over the version it was read at; a task refuses on its `updated_at`, and every other aggregate keeps the save it had | No step yet; [ADR 0085, Proposed](0085-solution-structure-modules-use-case-files-and-contracts.md#proposed) would keep it so |
 
 ## Proposed
 
@@ -536,6 +536,7 @@ repository's history holds the earlier ones.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-23 | Status: the §6 and §12 rows point at ADR 0085's Proposed, since `r12-immutable-goal` landed and no step follows it. No decision changes. | Plan `backlog-solution-refactor`, entry `adr-0085-status-current`. |
 | 2026-12-23 | §6: the task raises `TaskChanged` and `TaskStatusChanged`, which replace `ITaskChangeSignal` and its `Suppress()`. Pushing a task stays without `[Durable]`: the push watermark already keeps what a lost wake misses. | Plan `backlog-solution-refactor`, entry `task-domain-events` (proposal R11). |
 | 2026-12-21 | Status §6: the Inbox item raises `InboxItemChanged`, whose handler raises `IInboxChangeNotice` after the commit, in place of `IInboxChangeSignal`. | Plan `backlog-solution-refactor`, entry `wave3-inbox` (proposal R11). |
 | 2026-12-21 | §6: the plan raises `PlanChanged`, which replaces its change signal, and its handlers announce and push it after the commit, as the goal's do. A command that begins its own unit of work under one marked `[OutsideUnitOfWork]` drains its own events. | Plan `backlog-solution-refactor`, entry `wave3-work-plans-goals` (proposal R11). |
