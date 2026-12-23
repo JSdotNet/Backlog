@@ -177,7 +177,7 @@
     private readonly HashSet<int> _ticked = [];
     private bool _rejectedOpen;
     private bool _proposalOpen;
-    private DecisionRecordRemarks _remarks = DecisionRecordRemarks.None;
+    private MarkdownRemarkedPassages _remarks = MarkdownRemarkedPassages.None;
     private (IReadOnlyList<MdBlock>? Blocks, IReadOnlyList<MarkdownComment>? Comments) _remarksFor;
 
     [Parameter, EditorRequired]
@@ -242,7 +242,7 @@
         if (ReferenceEquals(_remarksFor.Blocks, FileBlocks) && ReferenceEquals(_remarksFor.Comments, Comments)) return;
 
         _remarksFor = (FileBlocks, Comments);
-        _remarks = DecisionRecordRemarks.For(FileBlocks, Comments);
+        _remarks = MarkdownRemarkedPassages.For(FileBlocks, Comments);
     }
 
     private void Tick(int item, bool isChecked)

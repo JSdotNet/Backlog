@@ -183,6 +183,12 @@ public static partial class DomainUnits
 {
     private static readonly Regex Heading = HeadingPattern();
 
+    /// <summary>The anchor <see cref="Parse"/> gives the chapter whose heading is
+    /// written on <paramref name="line"/>, taken from the heading as written; null when
+    /// the line is no <c>#</c> heading.</summary>
+    internal static string? AnchorOfHeadingLine(string line) =>
+        Heading.Match(line) is { Success: true } match ? HeadingAnchor.Of(match.Groups[2].Value.Trim()) : null;
+
     /// <summary>Reads <paramref name="markdown"/>, the content of the file at
     /// <paramref name="path"/>, into chapters.</summary>
     public static DomainChapterFile Parse(string markdown, string path)

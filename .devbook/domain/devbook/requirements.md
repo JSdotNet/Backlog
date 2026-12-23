@@ -481,7 +481,7 @@ The system SHALL offer a decision record's Markdown behind a Markdown toggle, an
 ```meta
 type: requirement
 related: [.devbook/domain/devbook/domain.md#remark, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_remark_on_a_decision_record_shows_in_its_parts, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_remark_added_from_the_parts_view_keeps_its_passages_digest, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordRemarksTests.A_remark_follows_its_passage_by_digest_after_an_edit_above_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordRemarksTests.A_remark_whose_passage_is_gone_stays_an_orphan]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_remark_on_a_decision_record_shows_in_its_parts, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_remark_added_from_the_parts_view_keeps_its_passages_digest, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownRemarkedPassagesTests.A_remark_follows_its_passage_by_digest_after_an_edit_above_it, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownRemarkedPassagesTests.A_remark_whose_passage_is_gone_stays_an_orphan]
 ```
 
 The system SHALL show each remark on a decision record in a Remarks part of its parts, beside the passage it was left on, and store a remark added there against that passage of the file.
@@ -3693,6 +3693,7 @@ The system SHALL show on a feature's detail and on each requirement the tasks wh
 ```meta
 type: requirement
 related: [.devbook/domain/devbook/domain.md#remark, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter, .devbook/domain/repositories/requirements.md#requirement-remarks-are-not-written-into-an-archived-devbook]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Leaving_a_remark_on_a_card, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.A_remark_left_in_as_written_on_the_heading, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.A_remark_on_a_paragraph_inside_the_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Replying_to_and_resolving_a_remark_from_the_card, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Editing_and_deleting_a_remark_from_the_card, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.A_remark_left_on_a_named_branch, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.An_archived_repository]
 ```
 
 The system SHALL show on each card drawn from a chapter the remarks on all its blocks and their open count, to leave, read, reply to, edit, resolve and delete, storing a new one on the chapter's heading.

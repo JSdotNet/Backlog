@@ -1,0 +1,324 @@
+using AngleSharp.Dom;
+
+using Backlog.Infrastructure.GitHub;
+using Backlog.Modules.Devbook.Abstractions;
+using Backlog.SharedKernel.Devbook;
+using Backlog.SharedKernel.Markdown;
+using Backlog.UI.Components.Markdown;
+
+using Bunit;
+
+using Microsoft.AspNetCore.Components.Web;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Backlog.Desktop.UI.UnitTests;
+
+/// <summary>
+/// The Domain view's cards carrying the remarks of their chapters, proved through the
+/// host: <see cref="DomainView"/> on a context's Features page, over a session remark
+/// store, with As written beside it on the same store.
+/// </summary>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-card-carries-the-remarks-of-its-chapter</remarks>
+public sealed class DomainViewCardRemarksTests : IDisposable
+{
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
+    private const string Alias = "backlog";
+    private const string FeaturesPath = ".domain/tasks/features.md";
+    private const string Branch = "feature/remark-kinds";
+
+    private const string Features = """
+        # Features
+
+        ```meta
+        type: features
+        status: draft
+        ```
+
+        ## Capture
+
+        ```meta
+        type: feature
+        status: draft
+        ```
+
+        Write a task down.
+
+        One line, then Enter.
+
+        ## Steps
+
+        ```meta
+        type: feature
+        status: draft
+        ```
+
+        Break a task into steps.
+        """;
+
+    private static readonly IReadOnlyList<MdBlock> Blocks = MarkdownPreview.ParseDocument(Features);
+
+    private static readonly int CaptureHeading = IndexOf(block => block is MdHeading heading && MarkdownRender.PlainText(heading.Content) == "Capture");
+
+    private static readonly int SecondParagraph = IndexOf(block => block is MdParagraph paragraph && MarkdownRender.PlainText(paragraph.Content) == "One line, then Enter.");
+
+    private readonly List<TemporaryDirectory> _temps = [];
+
+    [Fact]
+    public async Task Leaving_a_remark_on_a_card()
+    {
+        using var harness = CreateHarness();
+        var view = harness.RenderFeatures();
+        view.WaitForAssertion(() => Assert.Single(view.FindAll(DetailAdd)), Patience);
+        Assert.Empty(view.FindAll(BoardMark));
+
+        await view.InvokeAsync(() => view.Find(DetailAdd).Click());
+        var draft = Assert.Single(harness.Store.List(Alias, FeaturesPath));
+        await TypeAsync(view, $"[data-testid='markdown-comment-editor-{draft.Id:D}']", "Still true?");
+
+        var stored = Assert.Single(harness.Store.List(Alias, FeaturesPath));
+        Assert.Equal("Still true?", stored.Body);
+        Assert.Equal(CaptureHeading, stored.BlockIndex);
+        Assert.Equal(MdBlockDigest.Of(Blocks, CaptureHeading), stored.BlockHash);
+        view.WaitForAssertion(() => Assert.Equal("1", OpenCount(view)), Patience);
+
+        await view.InvokeAsync(() => view.Find("[data-testid='domain-view-mode-written']").Click());
+        view.WaitForAssertion(() => Assert.Contains("Capture", RowOf(view, stored.Id).TextContent, StringComparison.Ordinal), Patience);
+    }
+
+    [Fact]
+    public async Task A_remark_left_in_as_written_on_the_heading()
+    {
+        using var harness = CreateHarness();
+        var view = harness.RenderFeatures();
+        view.WaitForAssertion(() => Assert.Single(view.FindAll(DetailAdd)), Patience);
+
+        await view.InvokeAsync(() => view.Find("[data-testid='domain-view-mode-written']").Click());
+        view.WaitForAssertion(() => Assert.Single(view.FindAll($"[data-testid='markdown-comment-{CaptureHeading}']")), Patience);
+        await view.InvokeAsync(() => view.Find($"[data-testid='markdown-comment-{CaptureHeading}']").Click());
+        var draft = Assert.Single(harness.Store.List(Alias, FeaturesPath));
+        await TypeAsync(view, $"[data-testid='markdown-comment-editor-{draft.Id:D}']", "Is this still true?");
+        await view.InvokeAsync(() => view.Find("[data-testid='domain-view-mode-units']").Click());
+
+        view.WaitForAssertion(() => Assert.Equal("1", OpenCount(view)), Patience);
+        Assert.Contains("Is this still true?", view.Find(DetailThread).TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_remark_on_a_paragraph_inside_the_chapter()
+    {
+        using var harness = CreateHarness();
+        Seed(harness.Store, SecondParagraph, "Two lines, surely?");
+
+        var view = harness.RenderFeatures();
+
+        view.WaitForAssertion(() => Assert.Equal("1", OpenCount(view)), Patience);
+        Assert.Contains("Two lines, surely?", view.Find(DetailThread).TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Replying_to_and_resolving_a_remark_from_the_card()
+    {
+        using var harness = CreateHarness();
+        var first = Seed(harness.Store, CaptureHeading, "Still true?");
+        Seed(harness.Store, CaptureHeading, "Name the shortcut.");
+        var view = harness.RenderFeatures();
+        view.WaitForAssertion(() => Assert.Equal("2", OpenCount(view)), Patience);
+
+        await view.InvokeAsync(() => view.Find($"[data-testid='markdown-comment-reply-start-{first.Id:D}']").Click());
+        await TypeAsync(view, $"[data-testid='markdown-comment-reply-editor-{first.Id:D}']", "Agreed.");
+        await view.InvokeAsync(() => view.Find($"[data-testid='markdown-comment-resolve-{first.Id:D}']").Click());
+
+        view.WaitForAssertion(() => Assert.Equal("1", OpenCount(view)), Patience);
+        var reply = view.Find($"[data-testid='markdown-comment-reply-{first.Id:D}-0']");
+        Assert.Contains("Agreed.", reply.TextContent, StringComparison.Ordinal);
+        Assert.Contains("You", reply.QuerySelector(".md-comment__author")?.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Editing_and_deleting_a_remark_from_the_card()
+    {
+        using var harness = CreateHarness();
+        var kept = Seed(harness.Store, CaptureHeading, "Is this right?");
+        var dropped = Seed(harness.Store, CaptureHeading, "Drop this");
+        var view = harness.RenderFeatures();
+        view.WaitForAssertion(() => Assert.Equal("2", OpenCount(view)), Patience);
+
+        await view.InvokeAsync(() => view.Find($"[data-testid='markdown-comment-edit-{kept.Id:D}']").Click());
+        await TypeAsync(view, $"[data-testid='markdown-comment-editor-{kept.Id:D}']", "Right?");
+        await view.InvokeAsync(() => view.Find($"[data-testid='markdown-comment-delete-{dropped.Id:D}']").Click());
+
+        view.WaitForAssertion(() => Assert.Equal("1", OpenCount(view)), Patience);
+        Assert.DoesNotContain("Drop this", view.Markup, StringComparison.Ordinal);
+
+        await view.InvokeAsync(() => view.Find("[data-testid='domain-view-mode-written']").Click());
+        view.WaitForAssertion(() => Assert.Contains("Right?", RowOf(view, kept.Id).TextContent, StringComparison.Ordinal), Patience);
+        Assert.Contains("Capture", RowOf(view, kept.Id).TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("Drop this", view.Markup, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_remark_left_on_a_named_branch()
+    {
+        using var harness = CreateHarness(DevbookSourceKind.Branch, branch: Branch);
+        Seed(harness.Store, CaptureHeading, "Left on the default branch.");
+        Seed(harness.Store, CaptureHeading, "Left on the feature branch.", Branch);
+        var view = harness.RenderFeatures();
+
+        view.WaitForAssertion(() => Assert.Contains("Left on the feature branch.", view.Find(DetailThread).TextContent, StringComparison.Ordinal), Patience);
+        Assert.DoesNotContain("Left on the default branch.", view.Markup, StringComparison.Ordinal);
+
+        await view.InvokeAsync(() => view.Find(DetailAdd).Click());
+
+        Assert.Equal(2, harness.Store.List(Alias, FeaturesPath, Branch).Count);
+        Assert.Single(harness.Store.List(Alias, FeaturesPath));
+    }
+
+    [Fact]
+    public void An_archived_repository()
+    {
+        using var harness = CreateHarness(archived: true);
+        Seed(harness.Store, CaptureHeading, "Kept from before the archive.");
+        var view = harness.RenderFeatures();
+
+        view.WaitForAssertion(() => Assert.Equal("1", OpenCount(view)), Patience);
+        Assert.Contains("Kept from before the archive.", view.Find(DetailThread).TextContent, StringComparison.Ordinal);
+        Assert.Empty(view.FindAll("[data-testid='domain-card-remark-add']"));
+        Assert.Empty(view.FindAll("[data-testid^='markdown-comment-resolve-']"));
+        Assert.Empty(view.FindAll("[data-testid^='markdown-comment-edit-']"));
+        Assert.Empty(view.FindAll("[data-testid^='markdown-comment-reply-start-']"));
+        Assert.Empty(view.FindAll("[data-testid^='markdown-comment-delete-']"));
+    }
+
+    [Fact]
+    public async Task A_remark_on_a_feature_shows_on_its_behaviour_node_and_one_can_be_added_there()
+    {
+        using var harness = CreateHarness();
+        Seed(harness.Store, CaptureHeading, "Still true?");
+        var view = harness.RenderBehaviour();
+
+        view.WaitForAssertion(() => Assert.Equal("1", MarkCount(view.Find(CaptureNode))), Patience);
+        Assert.Null(view.Find(CaptureNode).QuerySelector("button [data-testid='domain-card-remark-mark']"));
+
+        await view.InvokeAsync(() => view.Find($"{CaptureNode} [data-testid='domain-behaviour-feature-trigger']").Click());
+        var thread = $"{CaptureNode} [data-testid='domain-behaviour-feature-body'] [data-testid='domain-card-remarks']";
+        view.WaitForAssertion(() => Assert.Contains("Still true?", view.Find(thread).TextContent, StringComparison.Ordinal), Patience);
+
+        await view.InvokeAsync(() => view.Find($"{thread} [data-testid='domain-card-remark-add']").Click());
+
+        var added = Assert.Single(harness.Store.List(Alias, FeaturesPath), remark => remark.Body is not { Length: > 0 });
+        Assert.Equal(CaptureHeading, added.BlockIndex);
+        Assert.Equal(MdBlockDigest.Of(Blocks, CaptureHeading), added.BlockHash);
+    }
+
+    // --- Fixtures --------------------------------------------------------------
+
+    private const string DetailAdd = "[data-testid='domain-feature-detail'] [data-testid='domain-card-remark-add']";
+    private const string DetailThread = "[data-testid='domain-feature-detail'] [data-testid='domain-card-remarks']";
+    private const string CaptureNode = "[data-testid='domain-behaviour-feature'][data-key='tasks/features.md#capture']";
+    private const string BoardMark = "[data-testid='domain-features-board'] [data-testid='domain-card-remark-mark']";
+
+    /// <summary>The open count Capture's card mark reads; only Capture has remarks.</summary>
+    private static string OpenCount(IRenderedComponent<DomainView> view) =>
+        Assert.Single(view.FindAll(BoardMark)).QuerySelector(".devbook-remark-mark__pill")?.TextContent ?? string.Empty;
+
+    /// <summary>The open count a card's mark reads.</summary>
+    private static string MarkCount(IElement card) =>
+        card.QuerySelector("[data-testid='domain-card-remark-mark'] .devbook-remark-mark__pill")?.TextContent ?? string.Empty;
+
+    /// <summary>The block row As written draws a remark in.</summary>
+    private static IElement RowOf(IRenderedComponent<DomainView> view, Guid id) =>
+        view.Find($"[data-testid='domain-chapter-file'] [data-testid='markdown-comment-body-{id:D}']").Closest(".md-block-row")
+            ?? throw new InvalidOperationException("The remark is in no block row.");
+
+    private static async Task TypeAsync(IRenderedComponent<DomainView> view, string selector, string text)
+    {
+        view.WaitForAssertion(() => Assert.Single(view.FindAll(selector)), Patience);
+        await view.InvokeAsync(() => view.Find(selector).Input(text));
+        await view.InvokeAsync(() => view.Find(selector).KeyDown(new KeyboardEventArgs { Key = "Enter" }));
+    }
+
+    private static DevbookAnnotation Seed(IDevbookAnnotationStore store, int index, string body, string? branch = null)
+    {
+        var remark = store.Add(Alias, FeaturesPath, index, "someone", MdBlockDigest.Of(Blocks, index), branch: branch);
+        store.Edit(remark.Id, body);
+        return remark;
+    }
+
+    private static int IndexOf(Func<MdBlock, bool> match)
+    {
+        for (var index = 0; index < Blocks.Count; index++)
+        {
+            if (match(Blocks[index])) return index;
+        }
+
+        throw new InvalidOperationException("The fixture has no such block.");
+    }
+
+    private Harness CreateHarness(DevbookSourceKind source = DevbookSourceKind.LocalFolder, bool archived = false, string? branch = null)
+    {
+        var temp = new TemporaryDirectory("backlog-domain-view-card-remarks");
+        _temps.Add(temp);
+        var root = temp.Path;
+        Directory.CreateDirectory(Path.Combine(root, ".domain", "tasks"));
+        File.WriteAllText(Path.Combine(root, ".domain", "context-map.md"), "# Context Map\n\n```meta\nstatus: draft\n```\n\nThe contexts.\n");
+        File.WriteAllText(Path.Combine(root, ".domain", "tasks", "context.md"), "# Tasks\n\n```meta\ntype: context\nstatus: draft\n```\n\nThe tasks context.\n");
+        File.WriteAllText(Path.Combine(root, ".domain", "tasks", "features.md"), Features);
+
+        var gitHub = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
+        var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog");
+        Assert.Empty(errors);
+        var onBranch = source is DevbookSourceKind.Branch;
+        var repository = Assert.Single(repositories) with
+        {
+            CloneDirectory = onBranch ? null : root,
+            UseLocalDevbookFolder = !onBranch,
+            DevbookFolders = DevbookFolderSetting.Defaults()
+        };
+        Assert.IsType<Ok>(gitHub.SetRepositories([repository]).Value);
+
+        var folders = new StubFolderSource(root, source) { Archived = archived, Branch = branch };
+        var store = new SessionDevbookAnnotationStore();
+
+        var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+        context.Services.AddSingleton(new WorkspaceSettingsStore(Path.Combine(root, "store")));
+        context.Services.AddSingleton(gitHub);
+        context.Services.AddSingleton<IDevbookFolderSource>(folders);
+        context.Services.AddSingleton<DevbookChapterWriter>();
+        context.Services.AddSingleton<IAppFeatureSettings>(
+            new AppFeatureSettingsStore(AppFeatures.All, Path.Combine(root, "features", "features.json")));
+        context.Services.AddSingleton(new DomainDevbookStore(folders));
+        context.Services.AddSingleton<IGitFileHistoryService>(new StubGitFileHistory());
+        context.Services.AddSingleton<IDevbookAnnotationStore>(store);
+
+        return new Harness(context, store);
+    }
+
+    public void Dispose()
+    {
+        foreach (var temp in _temps)
+        {
+            temp.Dispose();
+        }
+    }
+
+    private sealed record Harness(BunitContext Context, SessionDevbookAnnotationStore Store) : IDisposable
+    {
+        public IRenderedComponent<DomainView> RenderFeatures() =>
+            Context.Render<DomainView>(parameters => parameters
+                .Add(view => view.RepositoryAlias, Alias)
+                .Add(view => view.SelectedPath, "tasks/features.md"));
+
+        /// <summary>The context's Behaviour row, with the <c>behaviour-view</c> flag on.</summary>
+        public IRenderedComponent<DomainView> RenderBehaviour()
+        {
+            Assert.Null(Context.Services.GetRequiredService<IAppFeatureSettings>().SetEnabled(DevbookFeatures.BehaviourView, true));
+            return Context.Render<DomainView>(parameters => parameters
+                .Add(view => view.RepositoryAlias, Alias)
+                .Add(view => view.SelectedPath, DevbookMenu.BehaviourRowPath("tasks")));
+        }
+
+        public void Dispose() => Context.Dispose();
+    }
+}

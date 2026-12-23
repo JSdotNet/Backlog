@@ -1,0 +1,90 @@
+@using Backlog.UI.Components.Buttons
+@using Backlog.UI.Components.Markdown
+@*
+    A Domain view card's remarks: the person's own remarks on every block of the chapter
+    the card is drawn from, read through the cascaded DomainChapterRemarks
+    (.devbook/domain/devbook/requirements.md#requirement-a-card-carries-the-remarks-of-its-chapter).
+    As a mark it is the open count beside the card; as a thread, the remarked passages
+    with the read view's own reply, resolve, edit and delete, and an add control that
+    starts a remark on the chapter's heading, so As written draws it beside that heading.
+    Without the host's callbacks it only reads.
+*@
+
+@if (_chapter is { } chapter)
+{
+    if (Shape is DomainCardRemarksShape.Mark)
+    {
+        <DevbookRemarkMark Open="@chapter.Open" Resolved="@chapter.Resolved" TestId="domain-card-remark-mark" />
+    }
+    else if (chapter.Comments.Count > 0 || !Remarks.ReadOnly)
+    {
+        <div class="domain-card-remarks" data-testid="domain-card-remarks">
+            @if (_passages.Comments.Count > 0)
+            {
+                <MarkdownView Blocks="@_passages.Blocks"
+                              Comments="@_passages.Comments"
+                              OnAddComment="@(Remarks.ReadOnly ? default : EventCallback.Factory.Create<MarkdownCommentStart>(this, AddOnPassageAsync))"
+                              OnResolveComment="@Remarks.OnResolve"
+                              OnEditComment="@Remarks.OnEdit"
+                              OnReplyComment="@Remarks.OnReply"
+                              OnDeleteComment="@Remarks.OnDelete" />
+            }
+            @if (!Remarks.ReadOnly)
+            {
+                <AppButton Size="ButtonSize.Small"
+                           Variant="ButtonVariant.Ghost"
+                           OnClick="AddOnHeadingAsync"
+                           TestId="domain-card-remark-add"
+                           aria-label="@($"Add a remark on {HeadingText(chapter)}")">Add remark</AppButton>
+            }
+        </div>
+    }
+}
+
+@code {
+    private DomainChapterRemarksOn? _chapter;
+    private MarkdownRemarkedPassages _passages = MarkdownRemarkedPassages.None;
+
+    [CascadingParameter]
+    public DomainChapterRemarks? Cascaded { get; set; }
+
+    /// <summary>The card's chapter, as <c>path#anchor</c> in either spelling of the
+    /// domain folder.</summary>
+    [Parameter, EditorRequired]
+    public string Reference { get; set; } = "";
+
+    /// <summary>Whether this is the card's mark or its thread.</summary>
+    [Parameter]
+    public DomainCardRemarksShape Shape { get; set; } = DomainCardRemarksShape.Mark;
+
+    /// <summary>The thread's sub-chapters that draw threads of their own on the same
+    /// page, as <c>path#anchor</c>: their remarks are left to those threads, so one page
+    /// never shows a remark twice. The mark counts every sub-chapter's remarks still.</summary>
+    [Parameter]
+    public IReadOnlyCollection<string>? Excluding { get; set; }
+
+    private DomainChapterRemarks Remarks => Cascaded ?? DomainChapterRemarks.None;
+
+    protected override void OnParametersSet()
+    {
+        _chapter = Remarks.On(Reference, Shape is DomainCardRemarksShape.Thread ? Excluding : null);
+        _passages = _chapter is { } chapter && Shape is DomainCardRemarksShape.Thread
+            ? MarkdownRemarkedPassages.For(chapter.FileBlocks, chapter.Comments)
+            : MarkdownRemarkedPassages.None;
+    }
+
+    /// <summary>The chapter heading's words, which name the chapter an add control
+    /// starts a remark on where several cards stand side by side.</summary>
+    private static string HeadingText(DomainChapterRemarksOn chapter) =>
+        chapter.FileBlocks[chapter.HeadingIndex] is MdHeading heading ? MarkdownRender.PlainText(heading.Content) : string.Empty;
+
+    private Task AddOnHeadingAsync() =>
+        _chapter is { } chapter
+            ? Remarks.OnAdd.InvokeAsync(new DomainRemarkStart(chapter.Path, new MarkdownCommentStart(chapter.HeadingIndex)))
+            : Task.CompletedTask;
+
+    private Task AddOnPassageAsync(MarkdownCommentStart start) =>
+        _chapter is { } chapter
+            ? Remarks.OnAdd.InvokeAsync(new DomainRemarkStart(chapter.Path, start with { BlockIndex = _passages.FileIndexOf(start.BlockIndex) }))
+            : Task.CompletedTask;
+}
