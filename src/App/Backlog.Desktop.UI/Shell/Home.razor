@@ -266,16 +266,16 @@
                         @* An archived repository is only here while show archived is on,
                            and then says so in words, not by a shade alone (local ADR 0102). *@
                         <ToggleButton BaseClass="chip chip--scope"
-                                      CssClass="@RepositoryScopeChipClass(repository.Alias, repository.Archived, anchor)"
+                                      CssClass="@RepositoryScopeChipClass(repository.Alias, repository.IsArchived, anchor)"
                                       PressedCssClass="chip--active"
                                       Pressed="selected"
                                       TestId="repository-filter-option"
-                                      Title="@RepositoryScopeChipTitle(repository.FullName, repository.Archived, selected, anchor)"
+                                      Title="@RepositoryScopeChipTitle(repository.Id, repository.IsArchived, selected, anchor)"
                                       aria-current="@(anchor ? "true" : null)"
-                                      data-archived="@(repository.Archived ? "true" : null)"
+                                      data-archived="@(repository.IsArchived ? "true" : null)"
                                       OnClick="args => ScopeRepository(repository.Alias, args)">
                             @repository.Alias
-                            @if (repository.Archived)
+                            @if (repository.IsArchived)
                             {
                                 <span class="app-header__scope-archived">@ArchivedRepositoryLabel.Suffix</span>
                             }
@@ -1581,7 +1581,7 @@
 
     /// <summary>The alias as configured, not as it was spelled: a link resolves
     /// case-insensitively, and the shell compares aliases exactly.</summary>
-    private string ConfiguredAlias(string alias) => Devbook.Repository(alias)?.Alias ?? alias;
+    private string ConfiguredAlias(string alias) => Devbook.ConfiguredAlias(alias) ?? alias;
 
     private const string DevbookUnavailableTestId = "tasks-devbook-unavailable";
 
@@ -1963,7 +1963,7 @@
 
     private ShellInputs ReadShellInputs() => new(
         Scope: [.. State.SelectedRepositoryAliases],
-        Repositories: [.. State.Repositories.Select(repository => (repository.Alias, repository.FullName))],
+        Repositories: [.. State.Repositories.Select(repository => (repository.Alias, repository.Id))],
         Colours: [.. State.RepositoryColours.OrderBy(colour => colour.Key, StringComparer.Ordinal).Select(colour => (colour.Key, colour.Value))],
         ColoursVisible: State.RepositoryColoursVisible,
         ShowArchived: State.ShowArchivedRepositories,

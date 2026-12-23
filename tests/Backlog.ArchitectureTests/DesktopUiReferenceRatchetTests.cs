@@ -1,3 +1,4 @@
+using System.Reflection.Metadata;
 using System.Text.RegularExpressions;
 
 namespace Backlog.ArchitectureTests;
@@ -81,6 +82,94 @@ public partial class DesktopUiReferenceRatchetTests
             offences is [],
             "Backlog.Desktop.UI names a namespace it may not see:" + Environment.NewLine
             + string.Join(Environment.NewLine, offences));
+    }
+
+    /// <summary>
+    /// What the compiler was handed when it built the shell: every project assembly a file here
+    /// could name, whichever project brought it along. None is a technology, an
+    /// <c>.Adapters</c>, a channel or a module's implementation (local ADR 0085 §5).
+    /// <para>
+    /// Read off the shell's own symbols, which record the whole reference list. The assembly's
+    /// metadata records only what some file used, and following it through a module's
+    /// <c>.UI</c> would reach the technology that screen may use and the shell may not.
+    /// </para>
+    /// </summary>
+    [Fact]
+    public void The_shell_compiles_against_no_technology_adapter_channel_or_implementation()
+    {
+        var output = ModuleAssemblyReferenceTests.BuildOutputOf(new FileInfo(Path.Combine(Repository.Root.FullName, Shell)));
+        var symbols = new FileInfo(Path.Combine(output.FullName, "Backlog.Desktop.UI.pdb"));
+
+        Assert.True(symbols.Exists, $"{symbols.FullName} is not built. Build the solution before running this test.");
+
+        var compiled = CompiledReferences(symbols);
+
+        // A reader that found nothing would turn the rule green.
+        Assert.Contains("Backlog.Modules.Work.UI", compiled);
+
+        var offences = compiled.Where(IsForbiddenAssembly).Order(StringComparer.Ordinal).ToList();
+
+        Assert.True(
+            offences is [],
+            "Backlog.Desktop.UI was compiled against " + string.Join(", ", offences)
+            + ". Keep DisableTransitiveProjectReferences on in its project, and reach what the shell needs through a "
+            + "port or a module's .Contracts.");
+    }
+
+    [Theory]
+    [InlineData("Backlog.Infrastructure.GitHub", true)]
+    [InlineData("Backlog.Modules.Sync.Adapters", true)]
+    [InlineData("Backlog.Channel.Mcp", true)]
+    [InlineData("Backlog.Modules.Devbook", true)]
+    [InlineData("Backlog.Modules.Sync.UI", false)]
+    [InlineData("Backlog.Modules.Sync.Contracts", false)]
+    [InlineData("Backlog.SharedKernel", false)]
+    [InlineData("Backlog.UI.Components", false)]
+    public void An_assembly_is_forbidden_to_the_shell_by_its_name(string assembly, bool forbidden) =>
+        Assert.Equal(forbidden, IsForbiddenAssembly(assembly));
+
+    private static bool IsForbiddenAssembly(string name) =>
+        name.StartsWith("Backlog.Infrastructure.", StringComparison.Ordinal)
+        || name.StartsWith("Backlog.Channel.", StringComparison.Ordinal)
+        || name.EndsWith(".Adapters", StringComparison.Ordinal)
+        || (name.StartsWith("Backlog.Modules.", StringComparison.Ordinal) && name.Count(character => character == '.') == 2);
+
+    /// <summary>The Compilation Metadata References record of a portable PDB: per reference its
+    /// file name and its aliases, each null-terminated, then a flags byte, a timestamp, an image
+    /// size and an MVID.</summary>
+    private static List<string> CompiledReferences(FileInfo symbols)
+    {
+        const int flagsTimestampSizeAndMvid = 1 + 4 + 4 + 16;
+        var kind = new Guid("7E4D4708-096E-4C5C-AEDA-CB10BA6A740D");
+
+        using var stream = symbols.OpenRead();
+        using var provider = MetadataReaderProvider.FromPortablePdbStream(stream);
+        var metadata = provider.GetMetadataReader();
+        var names = new List<string>();
+
+        foreach (var handle in metadata.GetCustomDebugInformation(EntityHandle.ModuleDefinition))
+        {
+            var information = metadata.GetCustomDebugInformation(handle);
+            if (metadata.GetGuid(information.Kind) != kind) continue;
+
+            var record = metadata.GetBlobReader(information.Value);
+            while (record.RemainingBytes > 0)
+            {
+                names.Add(Path.GetFileNameWithoutExtension(NullTerminated(ref record)));
+                NullTerminated(ref record);
+                record.Offset += flagsTimestampSizeAndMvid;
+            }
+        }
+
+        return names;
+    }
+
+    private static string NullTerminated(ref BlobReader record)
+    {
+        var length = record.IndexOf(0);
+        var text = record.ReadUTF8(length);
+        record.ReadByte();
+        return text;
     }
 
     private static List<string> References() =>

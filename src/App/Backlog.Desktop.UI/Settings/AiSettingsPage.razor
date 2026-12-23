@@ -14,6 +14,7 @@
 @using Backlog.UI.Components.Metrics
 @using Backlog.Modules.Insights.Contracts.Insights
 @using Backlog.Modules.Insights.Contracts.Services
+@using Backlog.Modules.Repositories.UI
 @implements IDisposable
 @inject IAppFeatureSettings Features
 @inject IClaudeAccounts Claude
@@ -338,7 +339,7 @@
                Listed here so the whole picture is on one card; edited on the
                account's own card, because the endpoint is a fact about the
                account rather than about usage reporting. *@
-            @foreach (var account in Screen.GitHub.ConfiguredAccounts)
+            @foreach (var account in Screen.GitHub.UsageAccounts)
             {
                 <p class="setting__status" data-testid="github-usage-account-endpoint" role="status">
                     <span>
@@ -531,10 +532,6 @@
         else if (e.Key == "Escape") SyncUsageEndpointDrafts();
     }
 
-    /// <summary>One line of the GitHub usage card's test: whose answer it is, and
-    /// what they said.</summary>
-    private sealed record GitHubUsageCheckLine(string Subject, bool Passed, string Detail);
-
     /// <summary>What GitHub said the last time the usage connection was tested.
     /// Not persisted; forgotten when the endpoint under it changes.</summary>
     private IReadOnlyList<GitHubUsageCheckLine>? _gitHubUsageCheck;
@@ -548,7 +545,7 @@
     private IReadOnlyList<SetupStep> GitHubUsageSetupSteps =>
     [
         new("Sign in with the GitHub CLI, or add an account on the Accounts tab",
-            Screen.GitHub.Connection?.IsConnected == true || Screen.GitHub.ConfiguredAccounts.Count > 0,
+            Screen.GitHub.IsConnected || Screen.GitHub.AccountCount > 0,
             "Copilot metrics are organization-scoped and owner-only, so the identity has to be an owner of the organization."),
         new("Name the organization API endpoint for a GitHub Enterprise Server",
             !Screen.GitHub.UsesDefaultUsageApiEndpoint,
@@ -564,28 +561,14 @@
         _gitHubUsageTesting = true;
         _gitHubUsageCheck = null;
 
-        var lines = new List<GitHubUsageCheckLine>();
         try
         {
-            var connection = await Screen.GitHub.DescribeConnectionAsync();
-            lines.Add(new GitHubUsageCheckLine("This machine", connection.IsConnected, connection.Summary));
-
-            foreach (var account in Screen.GitHub.ConfiguredAccounts)
-            {
-                var check = await Screen.GitHub.CheckAccountAsync(account);
-                lines.Add(new GitHubUsageCheckLine(account.Login, check.Passed, check.Summary));
-            }
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            lines.Add(new GitHubUsageCheckLine("GitHub", false, $"Couldn't ask GitHub: {ex.Message}"));
+            _gitHubUsageCheck = await Screen.GitHub.TestUsageAsync();
         }
         finally
         {
             _gitHubUsageTesting = false;
         }
-
-        _gitHubUsageCheck = lines;
     }
 
     private void ApplyGitHubUsageSettings()
@@ -688,9 +671,9 @@
 
                 // Usage is read as every configured account, or as this machine's
                 // own sign-in when there is none.
-                var identities = Screen.GitHub.ConfiguredAccounts.Count > 0
-                    ? Screen.GitHub.ConfiguredAccounts.Count
-                    : Screen.GitHub.Connection?.IsConnected == true ? 1 : 0;
+                var identities = Screen.GitHub.AccountCount > 0
+                    ? Screen.GitHub.AccountCount
+                    : Screen.GitHub.IsConnected ? 1 : 0;
                 providers.Add(new AiProviderState(
                     AiProvider.GitHub,
                     identities > 0,

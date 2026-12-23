@@ -334,7 +334,7 @@
             claude: _claude?.IsConfigured == true,
             // Usage is read as every configured account, or as this machine's own
             // sign-in when there is none - the AI page's own rule.
-            gitHub: _screen.GitHub.AccountCount > 0 || _screen.GitHub.Connection?.IsConnected == true),
+            gitHub: _screen.GitHub.AccountCount > 0 || _screen.GitHub.IsConnected),
         SettingsPages.Storage => null,
         SettingsPages.McpServer => SettingsBadges.McpServer(_mcp?.IsListening, failed: _mcp?.Unavailable is not null, waiting: WaitingRequests),
         _ when IsSwitchedOff(page) => SettingsBadges.Off,

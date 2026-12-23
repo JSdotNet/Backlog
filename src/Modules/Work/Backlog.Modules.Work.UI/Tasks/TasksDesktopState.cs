@@ -1009,10 +1009,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// the configured order: every one while <see cref="ShowArchivedRepositories"/> is
     /// on, the active ones otherwise (local ADR 0102 §2). An archived one stays
     /// configured either way: its tasks still resolve, wear its hue and count. It is
-    /// only not offered.
+    /// only not offered. In Work's own terms, since the shell reads this list too and
+    /// sees no GitHub type (local ADR 0085 §5).
     /// </summary>
-    public IReadOnlyList<GitHubRepositoryRef> Repositories =>
-        ShowArchivedRepositories ? _gitHub.Repositories : _gitHub.ActiveRepositories;
+    public IReadOnlyList<TasksRepositoryRef> Repositories =>
+        [.. (ShowArchivedRepositories ? _gitHub.Repositories : _gitHub.ActiveRepositories).Select(SettingsRepositoryDirectory.ToTasks)];
 
     /// <summary>Whether any configured repository is archived: the show archived switch
     /// has something to show only then.</summary>

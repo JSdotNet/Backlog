@@ -74,7 +74,7 @@
     private string AliasForScope(string scope)
     {
         var alias = DevbookSurfaceQuery.AliasFor(scope);
-        return BrainScope.Is(alias) ? alias : Scope.Repository(alias)?.Alias ?? alias;
+        return BrainScope.Is(alias) ? alias : Scope.ConfiguredAlias(alias) ?? alias;
     }
 
     private string? SwitchRepositoryAlias => Value(DevbookSurfaceQuery.Switch);
