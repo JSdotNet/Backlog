@@ -1,4 +1,5 @@
 using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Events.Contracts.Rules;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Events.Domain;
@@ -26,17 +27,10 @@ public sealed record EventDate
     /// <summary>The offset from UTC the time is written in, or null.</summary>
     public TimeSpan? UtcOffset { get; }
 
-    /// <summary>A time of day carries its UTC offset; an offset with no time is kept.</summary>
-    public static readonly Guard<(TimeOnly? Time, TimeSpan? UtcOffset)> TimeCarriesItsOffset =
-        Rule.Guard<(TimeOnly? Time, TimeSpan? UtcOffset)>(
-            "events.knowledge-event.time-carries-its-offset",
-            moment => moment.Time is null || moment.UtcOffset is not null,
-            "A time of day carries its UTC offset.");
-
     /// <summary>An event date. Refused for a time with no offset
-    /// (<see cref="TimeCarriesItsOffset"/>); an offset with no time is kept, since no rule forbids it.</summary>
+    /// (<see cref="KnowledgeEventFieldRules.TimeCarriesItsOffset"/>); an offset with no time is kept, since no rule forbids it.</summary>
     public static Result<EventDate> Create(DateOnly date, TimeOnly? time, TimeSpan? utcOffset) =>
-        TimeCarriesItsOffset.Enforce((time, utcOffset)) switch
+        KnowledgeEventFieldRules.TimeCarriesItsOffset.Enforce((time, utcOffset)) switch
         {
             Failure failure => failure,
             _ => new EventDate(date, time, utcOffset),
@@ -78,23 +72,6 @@ public sealed record Place
     /// <summary>An online event's place.</summary>
     public static Place Online { get; } = new(venue: null, isOnline: true, address: null, lookup: null, point: null);
 
-    private const string Invalid = "A place is a venue or online, never both and never neither.";
-
-    /// <summary>A place is in person, with a venue name or an address or both, or online with no
-    /// venue name: never both and never neither. A blank venue name counts as none.</summary>
-    public static readonly Guard<(string? Venue, bool Online, Address? Address)> VenueOrOnline =
-        Rule.Guard<(string? Venue, bool Online, Address? Address)>(
-            "events.knowledge-event.place-is-venue-or-online",
-            place => place.Online ? place.Venue is null : place.Venue is not null || place.Address is not null,
-            Invalid);
-
-    /// <summary>An online place carries no address, no address lookup and no map point.</summary>
-    public static readonly Guard<(Address? Address, AddressLookup? Lookup, MapPoint? Point)> OnlineHasNoAddress =
-        Rule.Guard<(Address? Address, AddressLookup? Lookup, MapPoint? Point)>(
-            "events.knowledge-event.online-place-has-no-address",
-            place => place is (null, null, null),
-            Invalid);
-
     /// <summary>A place carries an address lookup exactly when it carries an address, and a map
     /// point exactly when that lookup is Placed.</summary>
     public static readonly Guard<(Address? Address, AddressLookup? Lookup, MapPoint? Point)> PointWhenPlaced =
@@ -103,19 +80,19 @@ public sealed record Place
             place => (place.Address is null) == (place.Lookup is null) && (place.Lookup == AddressLookup.Placed) == (place.Point is not null),
             "A place has an address lookup exactly when it has an address, and a map point exactly when that address is placed.");
 
-    /// <summary>A venue name alone, trimmed. Refused for a blank one (<see cref="VenueOrOnline"/>).</summary>
+    /// <summary>A venue name alone, trimmed. Refused for a blank one (<see cref="KnowledgeEventFieldRules.VenueOrOnline"/>).</summary>
     public static Result<Place> AtVenue(string venue) => Create(venue, online: false);
 
     /// <summary>A venue name or online, with no address. Refused for both, for neither, and for a
-    /// blank venue name (<see cref="VenueOrOnline"/>).</summary>
+    /// blank venue name (<see cref="KnowledgeEventFieldRules.VenueOrOnline"/>).</summary>
     public static Result<Place> Create(string? venue, bool online) =>
         Create(venue, online, address: null, lookup: null, point: null);
 
     /// <summary>
     /// A place, its venue name trimmed and a blank one counted as none. Refused, in this order,
     /// for an online place with a venue name and an in-person one with neither a venue name nor
-    /// an address (<see cref="VenueOrOnline"/>), for an online place with an address, a lookup or
-    /// a point (<see cref="OnlineHasNoAddress"/>); then for a lookup without an address or an
+    /// an address (<see cref="KnowledgeEventFieldRules.VenueOrOnline"/>), for an online place with an address, a lookup or
+    /// a point (<see cref="KnowledgeEventFieldRules.OnlineHasNoAddress"/>); then for a lookup without an address or an
     /// address without one, and for a point on a lookup that is not Placed or a Placed lookup
     /// without one (<see cref="PointWhenPlaced"/>).
     /// </summary>
@@ -126,12 +103,12 @@ public sealed record Place
 
         var trimmed = string.IsNullOrWhiteSpace(venue) ? null : venue.Trim();
 
-        var neitherVerdict = VenueOrOnline.Enforce((trimmed, online, address));
+        var neitherVerdict = KnowledgeEventFieldRules.VenueOrOnline.Enforce((trimmed, online, address is not null));
         if (neitherVerdict is Failure neitherFailure) return neitherFailure;
 
         if (online)
         {
-            return OnlineHasNoAddress.Enforce((address, lookup, point)) switch { Failure failure => failure, _ => Online };
+            return KnowledgeEventFieldRules.OnlineHasNoAddress.Enforce((address is not null, lookup is not null, point is not null)) switch { Failure failure => failure, _ => Online };
         }
 
         var mismatchVerdict = PointWhenPlaced.Enforce((address, lookup, point));
@@ -169,19 +146,13 @@ public sealed record Address
 
     public string? Country { get; }
 
-    /// <summary>An address has at least one of street, postcode, town and country that is not blank.</summary>
-    public static readonly Guard<Address> HasAPart = Rule.Guard<Address>(
-        "events.knowledge-event.address-has-a-part",
-        address => address is not { Street: null, Postcode: null, Town: null, Country: null },
-        "An address needs a street, a postcode, a town or a country.");
-
     /// <summary>An address with each part trimmed and a blank part kept as none. Refused when
-    /// every part is blank (<see cref="HasAPart"/>).</summary>
+    /// every part is blank (<see cref="KnowledgeEventFieldRules.AddressHasAPart"/>).</summary>
     public static Result<Address> Create(string? street, string? postcode, string? town, string? country)
     {
         var address = new Address(Part(street), Part(postcode), Part(town), Part(country));
 
-        return HasAPart.Enforce(address) switch { Failure failure => failure, _ => address };
+        return KnowledgeEventFieldRules.AddressHasAPart.Enforce((address.Street, address.Postcode, address.Town, address.Country)) switch { Failure failure => failure, _ => address };
     }
 
     private static string? Part(string? part) => string.IsNullOrWhiteSpace(part) ? null : part.Trim();
@@ -240,19 +211,13 @@ public sealed record KeyDate
 
     public string Label { get; }
 
-    /// <summary>A key date carries a label that is not empty, kept trimmed.</summary>
-    public static readonly Guard<string> HasALabel = Rule.Guard<string>(
-        "events.knowledge-event.key-date-has-a-label",
-        label => label.Length > 0,
-        "A key date needs a label.");
-
     /// <summary>A key date with its label trimmed. Refused for a blank label
-    /// (<see cref="HasALabel"/>).</summary>
+    /// (<see cref="KnowledgeEventFieldRules.KeyDateHasALabel"/>).</summary>
     public static Result<KeyDate> Create(DateOnly date, string label)
     {
         var trimmed = label?.Trim() ?? string.Empty;
 
-        return HasALabel.Enforce(trimmed) switch { Failure failure => failure, _ => new KeyDate(date, trimmed) };
+        return KnowledgeEventFieldRules.KeyDateHasALabel.Enforce(trimmed) switch { Failure failure => failure, _ => new KeyDate(date, trimmed) };
     }
 }
 
@@ -274,22 +239,14 @@ public sealed record Cost
     /// <summary>The currency code, trimmed and upper-cased, such as <c>EUR</c>.</summary>
     public string Currency { get; }
 
-    /// <summary>A cost's amount is zero or more, and it names its currency. The MCP tool refuses a
-    /// currency with no amount under the same code, through <see cref="EventsErrors.CostInvalid"/>.</summary>
-    public static readonly Guard<(decimal Amount, string Currency)> NotNegativeWithCurrency =
-        Rule.Guard<(decimal Amount, string Currency)>(
-            "events.knowledge-event.cost-not-negative-with-currency",
-            cost => cost.Amount >= 0 && cost.Currency.Length > 0,
-            cost => cost.Amount < 0 ? "A cost is zero or more." : "A cost names its currency.");
-
     /// <summary>A cost with its currency trimmed and upper-cased; no list of currencies is
     /// checked. Refused for a negative amount and a blank currency
-    /// (<see cref="NotNegativeWithCurrency"/>).</summary>
+    /// (<see cref="KnowledgeEventFieldRules.CostNotNegativeWithCurrency"/>).</summary>
     public static Result<Cost> Create(decimal amount, string currency)
     {
         var code = currency?.Trim().ToUpperInvariant() ?? string.Empty;
 
-        return NotNegativeWithCurrency.Enforce((amount, code)) switch { Failure failure => failure, _ => new Cost(amount, code) };
+        return KnowledgeEventFieldRules.CostNotNegativeWithCurrency.Enforce((amount, code)) switch { Failure failure => failure, _ => new Cost(amount, code) };
     }
 }
 

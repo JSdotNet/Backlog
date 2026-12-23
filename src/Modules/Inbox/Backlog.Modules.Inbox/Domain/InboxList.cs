@@ -1,4 +1,4 @@
-using Backlog.Modules.Inbox.Domain.Rules;
+using Backlog.Modules.Inbox.Contracts.Rules;
 using JSdotNet.Domain.Entities;
 
 namespace Backlog.Modules.Inbox.Domain;
@@ -14,7 +14,7 @@ public sealed class InboxList : AggregateRoot<Guid>
 
     /// <summary>Full constructor, also used by storage to rehydrate a persisted
     /// list; storage calls <see cref="LoadStamps"/> last. The handler has already
-    /// answered <c>inbox.list.needs_name</c> for a blank, so reaching here with
+    /// answered <c>inbox.list.named</c> for a blank, so reaching here with
     /// one is a bug rather than input.</summary>
     public InboxList(Guid id, string name, Guid? groupId, int order, DateTimeOffset createdAt)
         : base(id)

@@ -1,3 +1,4 @@
+using Backlog.Modules.Inbox.Contracts.Rules;
 
 namespace Backlog.Modules.Inbox.Contracts;
 
@@ -95,16 +96,13 @@ public static class InboxErrors
         "inbox.suggestion.key_required",
         "Say which suggestion to turn down.");
 
-    public static readonly Error PersonIsNotATag = Error.Validation(
-        "inbox.tag.person_not_a_tag",
-        "A person (@name) is a source, not a tag.");
-
     public static readonly Error ListNotFound = Error.NotFound(
         "inbox.list.not_found",
         "That list no longer exists.");
 
+    /// <summary>A blank list name, under the id of the rule it breaks.</summary>
     public static readonly Error ListNeedsName = Error.Validation(
-        "inbox.list.needs_name",
+        InboxListRules.Named.Id,
         "A list needs a name.");
 
     public static readonly Error ListDuplicateName = Error.Validation(
@@ -115,8 +113,9 @@ public static class InboxErrors
         "inbox.group.not_found",
         "That group no longer exists.");
 
+    /// <summary>A blank group name, under the id of the rule it breaks.</summary>
     public static readonly Error GroupNeedsName = Error.Validation(
-        "inbox.group.needs_name",
+        InboxGroupRules.Named.Id,
         "A group needs a name.");
 
     public static readonly Error GroupDuplicateName = Error.Validation(

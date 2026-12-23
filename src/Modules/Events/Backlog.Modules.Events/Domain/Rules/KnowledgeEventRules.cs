@@ -12,19 +12,6 @@ namespace Backlog.Modules.Events.Domain.Rules;
 /// </summary>
 public static class KnowledgeEventRules
 {
-    /// <summary>A knowledge event has a title that is not empty, kept trimmed.</summary>
-    public static readonly Guard<string> HasATitle = Rule.Guard<string>(
-        "events.knowledge-event.has-a-title",
-        title => title.Length > 0,
-        "A knowledge event needs a title.");
-
-    /// <summary>An end is on or after the start's day, and an end needs a start; times on one day are not compared.</summary>
-    public static readonly Guard<(EventDate? Start, EventDate? End)> EndNotBeforeStart =
-        Rule.Guard<(EventDate? Start, EventDate? End)>(
-            "events.knowledge-event.end-not-before-start",
-            dates => dates.End is null || (dates.Start is not null && dates.End.Date >= dates.Start.Date),
-            "An event ends on or after its start, and an end needs a start.");
-
     /// <summary>An event with a start names where its dates came from, and one with no dates names no source.</summary>
     public static readonly Guard<(EventDate? Start, DateSource? Source)> DatesNameTheirSource =
         Rule.Guard<(EventDate? Start, DateSource? Source)>(

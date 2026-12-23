@@ -2,6 +2,7 @@ using Backlog.Modules.Work.Contracts.Goals;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Goals.Domain;
 using Backlog.Modules.Work.Goals.Mcp;
@@ -31,6 +32,10 @@ public static class GoalsModuleRegistration
     public static IServiceCollection AddGoalsModule(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        // The metadata of the [ValidatableType] commands Work.Contracts publishes (local ADR 0085 §12),
+        // for a host that composes this area without the others.
+        services.AddWorkContractsValidation();
 
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<GoalsGate>();

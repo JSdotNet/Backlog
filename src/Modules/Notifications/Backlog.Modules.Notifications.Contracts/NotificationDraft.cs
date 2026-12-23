@@ -1,4 +1,6 @@
+using Backlog.Modules.Notifications.Contracts.Rules;
 using Backlog.SharedKernel;
+using JSdotNet.Validation;
 
 namespace Backlog.Modules.Notifications.Contracts;
 
@@ -206,18 +208,18 @@ public sealed record AnswerSpec(
 public sealed record NotificationDraft(
     NotificationSource Source,
     NotificationSubject? Subject,
-    NotificationKind Kind,
+    [Rule<DraftKindAndSeverityAreKnown>] NotificationKind Kind,
     NotificationSeverity Severity,
-    string Title,
+    [Rule<DraftContentStaysWithinBounds>] string Title,
     string Summary,
     string BodyMarkdown,
-    AnswerSpec? Answer = null,
+    [Rule<DraftQuestionHasAnswerSpecAndSubject>] AnswerSpec? Answer = null,
     string? DeepLink = null,
     bool IsPrivate = false,
-    NotificationOrigin? Origin = null,
+    [Rule<DraftOriginStaysWithinBounds>] NotificationOrigin? Origin = null,
     Guid? Id = null,
-    IReadOnlyList<NotificationAction>? Actions = null,
-    IReadOnlyList<NotificationImage>? Images = null);
+    [Rule<DraftOnlyAnAlertCarriesActions>] IReadOnlyList<NotificationAction>? Actions = null,
+    [Rule<DraftNamesAtMostSixScreenshots>] IReadOnlyList<NotificationImage>? Images = null);
 
 /// <summary>
 /// One thing an alert offers to open in Backlog: a button label and the

@@ -1,6 +1,7 @@
 using Backlog.Modules.Work.Contracts.Plans;
 using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Plans.Domain;
 using Backlog.Modules.Work.Plans.Services;
 using Backlog.Modules.Work.Tasks.Mcp;
@@ -28,6 +29,10 @@ public static class RoadmapModuleRegistration
     public static IServiceCollection AddRoadmapModule(this IServiceCollection services)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        // The metadata of the [ValidatableType] commands Work.Contracts publishes (local ADR 0085 §12),
+        // for a host that composes this area without the others.
+        services.AddWorkContractsValidation();
 
         // Placement reads "today"; a host that already registered a clock keeps its own.
         services.TryAddSingleton(TimeProvider.System);

@@ -60,7 +60,7 @@ handler asked. `ReplicaFaultFilter` turns each into the problem body every other
 | Today | The decision | Plan step |
 |---|---|---|
 | No pipeline: a handler runs undecorated | Tracing, validation and errors around every handler | `r23-handler-pipeline` |
-| No command is a `[ValidatableType]`; only the form `PlannedHoursForm` is | Every command and query is | `r23-handler-pipeline`, then each `wave3-*` step |
+| Only a command with a named rule that needs the command alone, and a handler that answers a `Result`, is a `[ValidatableType]`; no query is | Every command and query is | `validate-commands` did those commands; no step for the rest |
 | An unexpected exception reaches the caller | It becomes a `Failure` | `r23-handler-pipeline` |
 | Screens, MCP tools and other modules call façades | They inject the handler interface | `pilot-tasks-drop-facades`, then each `wave3-*` step |
 | Handlers return shared DTOs | Each returns its own `Response` | `pilot-tasks-drop-facades`, then each `wave3-*` step |

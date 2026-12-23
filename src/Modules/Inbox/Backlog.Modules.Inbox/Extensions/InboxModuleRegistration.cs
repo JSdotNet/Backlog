@@ -39,6 +39,10 @@ public static class InboxModuleRegistration
         // reason the intake below is: the sync loop resolves ListPendingNotes from the root provider.
         services.TryAddTransient<IInboxReads, InboxReads>();
 
+        // The metadata of the [ValidatableType] commands Inbox.Contracts publishes, which the pipeline's
+        // validation step reads (local ADR 0085 §12).
+        services.AddInboxContractsValidation();
+
         services.AddHandlers(handlers =>
         {
             handlers.AddScoped<IQueryHandler<GetInbox.Query, InboxSnapshotDto>, GetInboxHandler>();

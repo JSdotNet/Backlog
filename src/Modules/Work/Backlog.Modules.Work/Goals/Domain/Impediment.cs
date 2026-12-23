@@ -1,4 +1,5 @@
 using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.Rules;
 using Backlog.Modules.Work.Goals.Domain.Rules;
 using JSdotNet.Domain.Entities;
 
@@ -228,7 +229,7 @@ public sealed class Impediment : AggregateRoot<Guid>
     public bool Holds(HeldBackItem item) => _holdsBack.Contains(item);
 
     private static Result<string> CleanTitle(string? title) =>
-        ImpedimentRules.HasATitle.Check(title) ? title!.Trim() : GoalsErrors.ImpedimentWithoutTitle();
+        ImpedimentFieldRules.HasATitle.Check(title) ? title!.Trim() : GoalsErrors.ImpedimentWithoutTitle();
 
     private static string? Clean(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }

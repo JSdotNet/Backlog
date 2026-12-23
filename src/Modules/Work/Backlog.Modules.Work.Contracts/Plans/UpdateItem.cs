@@ -1,4 +1,6 @@
 using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using JSdotNet.Validation;
+using Microsoft.Extensions.Validation;
 
 namespace Backlog.Modules.Work.Contracts.Plans;
 
@@ -14,11 +16,12 @@ public static class UpdateItem
     /// item, a blank title or dates that make no window.
     /// </summary>
     /// <param name="Tag">The tag, or null or blank to derive one from the title.</param>
+    [ValidatableType]
     public sealed record Command(
         Guid ItemId,
         string Title,
         DateOnly Start,
-        DateOnly End,
+        [Rule<PlannedItemDoesNotEndBeforeItStarts>] DateOnly End,
         PlanningPriority Priority,
         IReadOnlyList<string>? RepositoryAliases = null,
         string? Lane = null,

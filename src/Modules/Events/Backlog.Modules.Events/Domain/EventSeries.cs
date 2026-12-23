@@ -1,5 +1,5 @@
 using Backlog.Modules.Events.Contracts;
-using Backlog.Modules.Events.Domain.Rules;
+using Backlog.Modules.Events.Contracts.Rules;
 using JSdotNet.Domain.Entities;
 
 namespace Backlog.Modules.Events.Domain;

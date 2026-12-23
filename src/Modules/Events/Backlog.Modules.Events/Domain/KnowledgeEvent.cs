@@ -1,4 +1,5 @@
 using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Events.Contracts.Rules;
 using Backlog.Modules.Events.Domain.Rules;
 using JSdotNet.Domain.Entities;
 
@@ -77,11 +78,11 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
     public bool IsRemoved { get; private set; }
 
     /// <summary>A new Spotted event with only a title, trimmed. Refused for a blank title
-    /// (<see cref="KnowledgeEventRules.HasATitle"/>).</summary>
+    /// (<see cref="KnowledgeEventFieldRules.HasATitle"/>).</summary>
     public static Result<KnowledgeEvent> Create(Guid id, string title)
     {
         var trimmed = title?.Trim() ?? string.Empty;
-        var refusedVerdict = KnowledgeEventRules.HasATitle.Enforce(trimmed);
+        var refusedVerdict = KnowledgeEventFieldRules.HasATitle.Enforce(trimmed);
         if (refusedVerdict is Failure refusedFailure) return refusedFailure;
 
         var created = new KnowledgeEvent(id, trimmed, [], [], []);
@@ -256,11 +257,11 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
     }
 
     /// <summary>Changes the title, trimmed. Refused for a blank one
-    /// (<see cref="KnowledgeEventRules.HasATitle"/>).</summary>
+    /// (<see cref="KnowledgeEventFieldRules.HasATitle"/>).</summary>
     public Result Rename(string title)
     {
         var trimmed = title?.Trim() ?? string.Empty;
-        var refusedVerdict = KnowledgeEventRules.HasATitle.Enforce(trimmed);
+        var refusedVerdict = KnowledgeEventFieldRules.HasATitle.Enforce(trimmed);
         if (refusedVerdict is Failure refusedFailure) return refusedFailure;
 
         Title = trimmed;
@@ -272,7 +273,7 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
     /// Sets the start, the end and where they came from, as <paramref name="dates"/> asks, or clears all
     /// three. Refused, in this order, for a start and then an end that is no date
     /// (<see cref="EventDate.Create"/>), for an end with no start or an end on an earlier calendar day than
-    /// the start (<see cref="KnowledgeEventRules.EndNotBeforeStart"/>) — times on the same day are not
+    /// the start (<see cref="KnowledgeEventFieldRules.EndNotBeforeStart"/>) — times on the same day are not
     /// compared — and for a start with no source or a source with no dates
     /// (<see cref="KnowledgeEventRules.DatesNameTheirSource"/>).
     /// </summary>
@@ -296,7 +297,7 @@ public sealed class KnowledgeEvent : AggregateRoot<Guid>
 
     private Result SetDates(EventDate? start, EventDate? end, DateSource? source)
     {
-        var outOfOrderVerdict = KnowledgeEventRules.EndNotBeforeStart.Enforce((start, end));
+        var outOfOrderVerdict = KnowledgeEventFieldRules.EndNotBeforeStart.Enforce((start?.Date, end?.Date));
         if (outOfOrderVerdict is Failure outOfOrderFailure) return outOfOrderFailure;
 
         var mismatchVerdict = KnowledgeEventRules.DatesNameTheirSource.Enforce((start, source));

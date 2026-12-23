@@ -1,4 +1,6 @@
+using System.ComponentModel.DataAnnotations;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Microsoft.Extensions.Validation;
 
 namespace Backlog.Modules.Work.Contracts.Goals;
 
@@ -14,7 +16,8 @@ public static class AttachToGoal
     /// (<c>work.goal.item-belongs-to-one-goal</c>), unless <paramref name="MoveFromOtherGoal"/> is
     /// set — then it leaves that goal and joins this one in the same change, so it is never in two.
     /// </summary>
-    public sealed record Command(Guid GoalId, GoalItemDto Item, bool MoveFromOtherGoal = false);
+    [ValidatableType]
+    public sealed record Command(Guid GoalId, [Required] GoalItemDto Item, bool MoveFromOtherGoal = false);
 
     /// <summary>The goal as it stands once the item is attached.</summary>
     public sealed record Response(GoalDto Goal);

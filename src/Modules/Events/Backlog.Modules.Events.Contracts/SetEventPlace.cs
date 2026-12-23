@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Validation;
+
 namespace Backlog.Modules.Events.Contracts;
 
 /// <summary>The <c>SetEventPlace</c> use case's request, published so the Events pane's state sends it to
@@ -9,5 +11,6 @@ public static class SetEventPlace
     /// caller's call (local ADR 0101 §10).
     /// </summary>
     /// <remarks>Rule: .devbook/domain/events/requirements.md#requirement-an-address-is-geocoded-once-when-it-is-saved</remarks>
+    [ValidatableType]
     public sealed record Command(Guid Id, PlaceDto? Place);
 }

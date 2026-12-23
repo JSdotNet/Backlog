@@ -13,12 +13,6 @@ namespace Backlog.Modules.Work.Goals.Domain.Rules;
 /// </summary>
 public static class ImpedimentRules
 {
-    /// <summary>An impediment's title is not blank.</summary>
-    public static readonly Guard<string?> HasATitle = Rule.Guard<string?>(
-        "work.impediment.has-a-title",
-        title => !string.IsNullOrWhiteSpace(title),
-        "An impediment needs a title.");
-
     /// <summary>A new impediment is in state New, and its history opens with that step.</summary>
     public static readonly Effect StartsNew = Rule.Effect("work.impediment.starts-new");
 
