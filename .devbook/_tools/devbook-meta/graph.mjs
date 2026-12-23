@@ -377,7 +377,11 @@ export { DEVBOOK_FOLDER_NAMES, DEVBOOK_ROOT, CHANGES_ROOT };
 // folder every evidence procedure writes and Spec Check, `pr-body`, and
 // `publish-evidence` read. No chapter changes shape; `047-evidence-folder`
 // rewrites each adopted procedure still as it landed.
-export const CONTRACT_VERSION = 47;
+//
+// 48 changes no chapter shape: every component's `update` folds into its
+// `init`, so `048-update-is-init` rewrites each `update` id a stack config or
+// an overlay binds.
+export const CONTRACT_VERSION = 48;
 
 // The oldest contract a reconcile still carries forward. A migration lives
 // for the major version it ships in: a major release raises this to the
@@ -963,7 +967,7 @@ export async function buildGraph(repoRoot, folders = null) {
         }
     }
     // A feature's playthrough plays a journey that walks the feature: the
-    // journey's `related` names it, per devbook-domain.md. One that does not
+    // journey's `related` names it, per devbook-demos.md. One that does not
     // is shown on a page the journey never claims to walk through.
     const playedJourney = new Map(linked.plays.map((play) => [`${play.demo}#walkthrough/${play.id}`, play.journey]));
     for (const node of nodes.values()) {

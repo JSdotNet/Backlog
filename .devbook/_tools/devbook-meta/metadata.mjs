@@ -415,7 +415,7 @@ export const SLO_FIELD = "slo";
 // bare path: a consumer that knows the runner can *run* the test. That is also
 // what makes this field admissible where a `code-path` field is not — see
 // "Why a test link and not a code link" in
-// devbook-chapter-metadata.md. A selector that stops resolving
+// devbook-chapter-tests.md. A selector that stops resolving
 // fails a run out loud; a source path in a metadata block rots in silence.
 //
 // Selectors are runner-native, because a runner-native selector is exactly what
@@ -702,7 +702,7 @@ const REMOVED_FIELDS = {
         "document says about itself. Delete the field; where the generated order is " +
         "not what you want, give the documents a `number` or mark the directory's " +
         "entry point with `index: root`. See " +
-        "devbook-chapter-metadata.md.",
+        "devbook-chapter-fields.md.",
     // A review in progress is workflow state: the host that keeps the chapter's
     // state holds its notes, and who owes the next move belongs to the pull
     // request or the tracker. Contract 21.
@@ -2064,7 +2064,7 @@ export function c4FieldIssues(relPath, blockLevel, meta, fileMeta) {
             blockLevel === "file" &&
             (folder === "arc42" ? BUILDING_BLOCK_FILE.test(normalized) && fileMeta?.index !== "root" : CONTEXT_FILE.test(normalized));
         if (!onBlock) {
-            say("error", "has `code`, which sits on the top-level block of a bounded context's `domain/<context>/context.md` or an `arc42/building-blocks/<slug>.md` file only — the chapter names the folders that hold its code. See devbook-chapter-metadata.md.");
+            say("error", "has `code`, which sits on the top-level block of a bounded context's `domain/<context>/context.md` or an `arc42/building-blocks/<slug>.md` file only — the chapter names the folders that hold its code. See devbook-chapter-fields.md.");
         }
         for (const entry of toList(meta.code)) {
             if (!isRepoFolder(entry)) {
