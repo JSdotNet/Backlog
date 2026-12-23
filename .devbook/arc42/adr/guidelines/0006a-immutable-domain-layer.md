@@ -44,6 +44,5 @@ rules. An app that adopts this also makes a discarded `Result` an error.
 - **Every other class aggregate is mutable**, on `AggregateRoot<TId>`: `TaskItem`, `Impediment`,
   `RoadmapPlan`, `InboxItem`, `InboxList`, `InboxGroup`, `KnowledgeEvent`, `EventSeries`,
   `AttachmentRequest` and `Notification`. That base is upstream's default for an existing app.
-- No analyzer yet holds an immutable aggregate free of persistence attributes; `Goal` carries none.
 - `TaskItem`, `RoadmapPlan` and the Inbox aggregates create ids themselves. `TaskItem` and the Inbox
   aggregates also read the clock.
