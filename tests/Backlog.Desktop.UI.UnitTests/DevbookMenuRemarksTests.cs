@@ -128,6 +128,28 @@ public sealed class DevbookMenuRemarksTests
     }
 
     [Fact]
+    public void The_first_open_remarks_are_the_first_pages_in_menu_order_past_resolved_ones()
+    {
+        var store = new SessionDevbookAnnotationStore();
+        Typed(store, ".domain/orders/actors.md", "Done.", resolved: true);
+        Typed(store, ".domain/orders/domain.md", "One.");
+        Typed(store, ".domain/orders/domain.md", "Done.", resolved: true);
+        Typed(store, ".domain/orders/features.md", "Later.");
+        var actors = File("domain", "orders/actors.md");
+        var domain = File("domain", "orders/domain.md");
+        var folder = Folder("domain", "orders", actors, domain, File("domain", "orders/features.md"));
+        var root = Root("domain", folder);
+
+        var remarks = DevbookMenuRemarks.Tally(Tree(root), store, Alias, branch: null);
+
+        var first = remarks.FirstOpen(root)!;
+        Assert.Same(domain, first.Row);
+        Assert.Equal(store.List(Alias, ".domain/orders/domain.md").Single(remark => !remark.Resolved).Id, Assert.Single(first.Remarks));
+        Assert.Same(domain, remarks.FirstOpen(folder)!.Row);
+        Assert.Null(remarks.FirstOpen(actors));
+    }
+
+    [Fact]
     public void A_folder_with_only_resolved_remarks_beneath_it_shows_them_resolved()
     {
         var store = new SessionDevbookAnnotationStore();

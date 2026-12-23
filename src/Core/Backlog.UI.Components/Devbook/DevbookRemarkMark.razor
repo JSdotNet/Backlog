@@ -8,8 +8,22 @@
     The drawing is hidden from assistive technology and the state is read in words
     straight after the row's label — "05 Building block view, 2 open remarks" — the
     way a menu row's count is.
+
+    With OnOpen the open count is a button that goes to the first open remark, named by
+    what it does. It stands beside its row rather than in it, so the host still says
+    SpokenWords in the row itself.
 *@
-@if (Open > 0)
+@if (Open > 0 && OnOpen.HasDelegate)
+{
+    <button type="button"
+            class="devbook-remark-mark devbook-remark-mark--open devbook-remark-mark--action"
+            title="@($"{OpenName(Open)} – go to the first")"
+            aria-label="@OpenActionName"
+            data-testid="@TestId"
+            data-state="open"
+            @onclick="OnOpen"><span class="devbook-remark-mark__pill" aria-hidden="true">@Open</span></button>
+}
+else if (Open > 0)
 {
     <span class="devbook-remark-mark devbook-remark-mark--open"
           title="@OpenName(Open)"
@@ -35,10 +49,23 @@ else if (Resolved > 0)
     [Parameter]
     public int Resolved { get; set; }
 
+    /// <summary>Pressed to go to the first open remark. Set, the open mark is a
+    /// button; the resolved ring never is.</summary>
+    [Parameter]
+    public EventCallback OnOpen { get; set; }
+
+    /// <summary>What the marked row is called, for the button's name. Read only
+    /// with <see cref="OnOpen"/>.</summary>
+    [Parameter]
+    public string? Subject { get; set; }
+
     [Parameter]
     public string? TestId { get; set; } = "devbook-remark-mark";
 
     private const string ResolvedName = "Remarks resolved";
+
+    private string OpenActionName =>
+        $"{OpenName(Open)}, go to the first" + (string.IsNullOrWhiteSpace(Subject) ? string.Empty : $" in {Subject}");
 
     private static string OpenName(int open) => open == 1 ? "1 open remark" : $"{open} open remarks";
 
