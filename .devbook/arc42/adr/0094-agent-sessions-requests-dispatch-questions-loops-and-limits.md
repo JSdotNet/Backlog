@@ -58,6 +58,7 @@ Decision describes it.
 | 6 | The update fixer, the merge order, and at most two fixers a tick; not the update fixer's cap | ADR 0038 §6; ADR 0080 §1, §2 |
 | 8 | The dialog always opens, so Backlog is a second place to answer; a project manager may answer | ADR 0041 §1; ADR 0080 §3 |
 | 9 | Every answer from Backlog is a delivery, the first answer wins, and Deliver starts a turn and is retried | ADR 0041 §3 |
+| 10 | Backlog installs the hooks from its own Settings, in each Claude folder the page lists; the Dev PC tool list holds no `backlog` row | [ADR 0103 §9](0103-dev-pcs-is-a-second-app-in-this-repository.md#9-what-stays-in-backlog), still proposed |
 | 12 | The project managers check in | ADR 0080 §2 |
 | 15 to 21, 29 | The whole section | ADR 0080 |
 | 22 to 28 | The whole section | ADR 0081 |
@@ -403,6 +404,9 @@ sequenceDiagram
 
 ```meta
 ```
+
+**[Proposed](#proposed) in part:** that Backlog's own Settings installs the hooks, in each Claude
+folder the page lists, and that the Dev PC tool list holds no `backlog` row.
 
 The app writes the hook script to its own folder on every start, so it updates with the app.
 Backlog's own Settings › MCP server installs the hooks at user scope, beside the server's
@@ -1146,7 +1150,7 @@ The factory:
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-12-23 | Carried from ADR 0041 §4 as amended on `main` (`8586805df`, PR #2787, landed by `2ea88ff9e`). §10: Settings › MCP server writes the `backlog` registration and the question hooks, in this person's Claude folder and each herdr account folder it lists. The Dev PC tool list holds no `backlog` row. ADR 0103, which decides it, is still proposed. | Plan `dev-pcs-app`, entry `cut-ties`: Dev PCs must run without Backlog, and a herdr account reads its own Claude folder. |
+| 2026-12-23 | Carried from ADR 0041 §4 as amended on `main` (`8586805df`, PR #2787, landed by `2ea88ff9e`). §10: Settings › MCP server writes the `backlog` registration and the question hooks, in this person's Claude folder and each herdr account folder it lists. The Dev PC tool list holds no `backlog` row. ADR 0103, which decides it, is still proposed, so §10 is marked proposed in part. | Plan `dev-pcs-app`, entry `cut-ties`: Dev PCs must run without Backlog, and a herdr account reads its own Claude folder. |
 | 2026-12-23 | Status: accepted in part, where it said accepted and took the proposed sections over as built. Proposed added: it lists the parts no person has accepted, and each section it names says so. Not built loses the path check that lets a requirement or invariant chapter pass, built in PR #2779 and landed by PR #2780. No decision changes. | ADRs 0080 and 0081 and some amendments of ADRs 0038 and 0041 were still proposed when this record merged them. Being built is not being accepted. |
 | 2026-12-23 | Carried from ADR 0081 as amended on `main` (`cfd757d86`, PR #2836, landed by `68bfb0b6f`). §23: each device also remembers the Factory tab's Map or Grid view and the map's Horizontal or Vertical orientation, as `factoryView` and `factoryMapOrientation` in the shell's navigation file, each written only while off its default, the Map and Horizontal (`ShellFactoryViewPreferences`, `ShellNavigationStore`). The map lines its lanes up by role, a slot per role across every lane (`FactoryMapSlots`); how it reads and moves is [Factory Map](../../design/interaction-guidelines.md#factory-map). No decision changes. | The map gained a vertical orientation and role-aligned lanes on `feat/factory-map-orientation` (PR #2836), and §23 named only the settings panel among what a device remembers. |
 | 2026-12-22 | Carried from ADR 0080 as amended on `main` (`e51c23ac1`, PR #2827, landed by `79218cd89`). §18's spend also counts the sessions labelled `backlog.request`, the orchestrator's dispatched ones, toward the day; an entry's spend stays the sessions labelled with its id. Status: the IDE's `quotas.json`, its Agents tab fields, the spend from transcripts and the top bar's budget meter and Stop all on the IDE's quotas (§18, §20) are built in the `backlog-area` and `backlog-topbar` herdr mods, `herdr-ide` 0.62.0. | The orchestrator labels a dispatched session `backlog.request`, not `backlog.entry`, so counting only the other two would leave most of what the IDE picks up out of its budget. |

@@ -29,6 +29,10 @@ text as an MCP prompt and a read-only resource, so a client without the plugin c
 would hold the served text to the plugin's file. Org ADR 0011 asks for such a skill. It is not
 built: the server serves no prompt and no resource.
 
+**Backlog writes its own user-scope registration** (§3). It is built, and it follows
+[ADR 0103 §9](0103-dev-pcs-is-a-second-app-in-this-repository.md#9-what-stays-in-backlog), whose
+Status is still proposed.
+
 ## Status
 
 ```meta
@@ -36,7 +40,8 @@ built: the server serves no prompt and no resource.
 
 Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, except what Proposed names.
 Keeping grants over OAuth on the local listener (§10) was still proposed in the record it comes
-from, and this record takes it over as built.
+from, and this record takes it over as built. Backlog's own registration (§3) is built and still
+proposed.
 
 Two exceptions stand:
 
@@ -137,7 +142,7 @@ Both hosts reference `Backlog.Channel.Mcp`, which lists every tool set once and 
 A project's `.mcp.json` and the user-scope registration use the same name, so the tools are
 `mcp__backlog__*` in every host and a skill can name one.
 
-**Backlog writes its own user-scope registration** (ADR 0103 §9). Settings › MCP server writes
+**[Proposed](#proposed), built: Backlog writes its own user-scope registration** (ADR 0103 §9). Settings › MCP server writes
 `mcpServers.backlog` into this person's Claude folder and into each herdr account folder the page
 lists, with the endpoint and a `headersHelper` for the delivery grant, never a token. Without a
 delivery grant it refuses, because every call would get a `401`. It finds the entry by name, replaces
@@ -598,7 +603,7 @@ scope.
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-12-23 | Carried from ADRs 0012 and 0058 as amended on `main` (`8586805df`, PR #2787, landed by `2ea88ff9e`). §3: Backlog writes its user-scope `backlog` registration from Settings › MCP server, as a `headersHelper` entry in each Claude folder, and refuses without a delivery grant. The Dev PC tool list holds no `backlog` row, and its `${BACKLOG_MCP_*}` placeholders are gone. §10: a registration copied to another machine grants nothing, and the Tools pane reads nothing of a grant. | Plan `dev-pcs-app`, entry `cut-ties` (ADR 0103 §9): Dev PCs must run without Backlog. |
+| 2026-12-23 | Carried from ADRs 0012 and 0058 as amended on `main` (`8586805df`, PR #2787, landed by `2ea88ff9e`). §3: Backlog writes its user-scope `backlog` registration from Settings › MCP server, as a `headersHelper` entry in each Claude folder, and refuses without a delivery grant. The Dev PC tool list holds no `backlog` row, and its `${BACKLOG_MCP_*}` placeholders are gone. §10: a registration copied to another machine grants nothing, and the Tools pane reads nothing of a grant. ADR 0103, which decides §3's part, is still proposed, so §3 is marked proposed. | Plan `dev-pcs-app`, entry `cut-ties` (ADR 0103 §9): Dev PCs must run without Backlog. |
 | 2026-12-22 | §2: both hosts reference the channel project `Backlog.Channel.Mcp`, which holds the one tool list, rather than `Backlog.Desktop.UI` (ADR 0085 §8). | Plan `backlog-solution-refactor`, entry `r18a-adr-0085-amend`: the shell stops referencing every module. |
 | 2026-12-20 | §5: `transition` moves the task through its own status change, and a refusal carries the rule's id. It no longer rewrites the status token or asks the lifecycle graph itself. | Plan step `r5-status-through-aggregate`: the tool, not the task, applied the lifecycle rule. |
 | 2026-12-20 | The project manager's list names `devbook_list_chapters` and `devbook_read_chapter`; the old names still answer as aliases (ADR 0085 §4). | The tools were renamed for the devbook. |
