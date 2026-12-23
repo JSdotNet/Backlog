@@ -7,7 +7,7 @@ using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// The hours report a begun head's hours open (local ADR 0096 §11): the week the pressed

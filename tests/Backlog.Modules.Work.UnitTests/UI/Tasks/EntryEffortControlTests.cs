@@ -1,6 +1,6 @@
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The story-point control on an entry: a Fibonacci picker in the Ranking group,

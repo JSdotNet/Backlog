@@ -24,7 +24,7 @@ using Backlog.Modules.Work.Plans.Extensions;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// One Import path, two kinds, both orders (ADR 0096 §5), end to end over the

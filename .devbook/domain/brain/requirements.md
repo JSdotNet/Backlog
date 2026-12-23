@@ -46,7 +46,7 @@ The system SHALL render the Brain chip first in the repository scope, behind a d
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksRepositoryScopeTests.Brain_pressed, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksRepositoryScopeTests.A_repo_token_naming_nothing_configured_counts_as_no_repository, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPaneBoardTests.Columns_by_priority_run_highest_first_and_by_repository_follow_the_configured_ones, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.The_brain_keeps_the_sessions_of_no_configured_repository, unit:dotnet:Backlog.Modules.Insights.UnitTests.TaskInsightsTests.The_brain_counts_the_tasks_that_name_no_repository, unit:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.The_brain_keeps_the_rows_of_no_configured_repository, unit:dotnet:Backlog.Modules.Insights.UnitTests.RepositoryFocusTests.The_brain_is_kept_in_its_place_and_covers_the_work_filed_nowhere, e2e:dotnet:Backlog.EndToEndTests.BrainTests.The_brain_chip_narrows_the_tasks_to_those_filed_against_no_repository]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksRepositoryScopeTests.Brain_pressed, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksRepositoryScopeTests.A_repo_token_naming_nothing_configured_counts_as_no_repository, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksPaneBoardTests.Columns_by_priority_run_highest_first_and_by_repository_follow_the_configured_ones, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.The_brain_keeps_the_sessions_of_no_configured_repository, unit:dotnet:Backlog.Modules.Insights.UnitTests.TaskInsightsTests.The_brain_counts_the_tasks_that_name_no_repository, unit:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.The_brain_keeps_the_rows_of_no_configured_repository, unit:dotnet:Backlog.Modules.Insights.UnitTests.RepositoryFocusTests.The_brain_is_kept_in_its_place_and_covers_the_work_filed_nowhere, e2e:dotnet:Backlog.EndToEndTests.BrainTests.The_brain_chip_narrows_the_tasks_to_those_filed_against_no_repository]
 ```
 
 The system SHALL show only the tasks filed against no repository in Tasks, Board, Calendar, Dashboard and Sessions while Brain is the only chip pressed.
@@ -82,7 +82,7 @@ The system SHALL list every pull request while Brain is the only chip pressed, a
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.The_brain_chip_presses_as_a_repository_chip_does, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksRepositoryScopeTests.The_brain_beside_a_repository_keeps_both_and_the_anchor_stays, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksRepositoryScopeTests.The_brain_pressed_alone_replaces_the_repositories, e2e:dotnet:Backlog.EndToEndTests.BrainTests.The_brain_chip_narrows_the_tasks_to_those_filed_against_no_repository]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.The_brain_chip_presses_as_a_repository_chip_does, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksRepositoryScopeTests.The_brain_beside_a_repository_keeps_both_and_the_anchor_stays, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksRepositoryScopeTests.The_brain_pressed_alone_replaces_the_repositories, e2e:dotnet:Backlog.EndToEndTests.BrainTests.The_brain_chip_narrows_the_tasks_to_those_filed_against_no_repository]
 ```
 
 The system SHALL add Brain to the chips already pressed on a Ctrl-press and press it alone on a plain press.
@@ -104,7 +104,7 @@ The system SHALL add Brain to the chips already pressed on a Ctrl-press and pres
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.The_brain_is_remembered_in_its_place, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_remembered_brain_comes_back_as_the_anchor, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksRepositoryScopeTests.A_remembered_brain_comes_back_in_its_place, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellNavigationStoreTests.The_brain_survives_a_restart_as_the_empty_value_in_its_place, e2e:dotnet:Backlog.EndToEndTests.BrainTests.The_scope_survives_a_restart_with_the_brain_as_its_anchor]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.The_brain_is_remembered_in_its_place, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_remembered_brain_comes_back_as_the_anchor, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksRepositoryScopeTests.A_remembered_brain_comes_back_in_its_place, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellNavigationStoreTests.The_brain_survives_a_restart_as_the_empty_value_in_its_place, e2e:dotnet:Backlog.EndToEndTests.BrainTests.The_scope_survives_a_restart_with_the_brain_as_its_anchor]
 ```
 
 The system SHALL reopen a remembered scope with Brain in the position it was stored in, the anchor when it was first, and drop a remembered alias that is no longer configured.
@@ -125,7 +125,7 @@ The system SHALL reopen a remembered scope with Brain in the position it was sto
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.MyDayScopeTests.The_scope_group_holds_every_scope_and_the_bar_holds_no_areas]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.MyDayScopeTests.The_scope_group_holds_every_scope_and_the_bar_holds_no_areas]
 ```
 
 The system SHALL offer no *No repo* chip on the Tasks filter bar.
@@ -818,7 +818,7 @@ The system SHALL show in a Brain note's Properties panel a `tasks` row with one 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainTaskLinkTests.A_task_lists_the_notes_naming_it_in_title_order_each_once, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPaneBrainNotesTests.A_row_named_by_brain_notes_carries_a_teal_badge_counting_them, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPaneBrainNotesTests.With_no_brain_wired_no_row_carries_a_badge, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPaneBrainNotesTests.Pressing_a_one_note_badge_opens_that_note, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_badge_with_no_note_draws_nothing, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_badge_with_several_notes_lists_them_and_opens_the_one_pressed]
+tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainTaskLinkTests.A_task_lists_the_notes_naming_it_in_title_order_each_once, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksPaneBrainNotesTests.A_row_named_by_brain_notes_carries_a_teal_badge_counting_them, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksPaneBrainNotesTests.With_no_brain_wired_no_row_carries_a_badge, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksPaneBrainNotesTests.Pressing_a_one_note_badge_opens_that_note, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_badge_with_no_note_draws_nothing, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_badge_with_several_notes_lists_them_and_opens_the_one_pressed]
 ```
 
 The system SHALL draw on a task row a teal ◆ n note badge counting the notes in the owner's own Brain that name the task, opening the note on the Devbook pane's Brain side.

@@ -1,7 +1,7 @@
 using Backlog.UI.Components.Tasks;
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// Dragging one entry by its link handle onto another entry, which is the pane's

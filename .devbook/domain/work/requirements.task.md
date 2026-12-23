@@ -197,7 +197,7 @@ Focus SHALL offer Complete task once every step of the task is ticked off, a pre
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.MyDayCarryOverBetweenDevicesTests.Yesterday_s_open_task_on_both_heads, integration:dotnet:Backlog.Desktop.UI.UnitTests.MyDayCarryOverBetweenDevicesTests.The_same_task_with_the_switch_on, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.MyDayScopeTests.Taking_a_carried_task_out, seam:dotnet:Backlog.Mobile.UI.UnitTests.CarriedTaskScreenTests.Finishing_a_carried_task_on_the_phone]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.MyDayCarryOverBetweenDevicesTests.Yesterday_s_open_task_on_both_heads, integration:dotnet:Backlog.Desktop.UI.UnitTests.MyDayCarryOverBetweenDevicesTests.The_same_task_with_the_switch_on, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.MyDayScopeTests.Taking_a_carried_task_out, seam:dotnet:Backlog.Mobile.UI.UnitTests.CarriedTaskScreenTests.Finishing_a_carried_task_on_the_phone]
 ```
 
 With Clear My Day overnight off, the system SHALL keep an unfinished task picked for an earlier day in today's My Day on every paired device.
@@ -328,7 +328,7 @@ A device that never set Clear My Day overnight SHALL read it as on and send noth
 ```meta
 type: requirement
 related: [.devbook/domain/work/domain.plan.md#roadmap-item, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanMyDayTests.A_plan_stamped_today_is_in_My_Day_and_one_on_no_day_or_a_later_day_is_not, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanMyDayTests.With_Clear_My_Day_overnight_on_a_plan_picked_yesterday_has_left_My_Day, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanMyDayTests.With_Clear_My_Day_overnight_off_an_unfinished_plan_carries_over_and_a_finished_one_does_not, integration:dotnet:Backlog.Modules.Work.UnitTests.Plans.Storage.SqliteRoadmapPlanReplicaTests.A_plans_my_day_date_travels_with_the_copy_and_a_copy_without_it_reads_as_on_none, unit:dotnet:Backlog.Mobile.UI.UnitTests.TodayPlanLineTests.A_plan_is_in_by_the_task_rule, seam:dotnet:Backlog.Mobile.UI.UnitTests.TaskViewProjectionMyDayTests.With_the_switch_off_a_plan_picked_yesterday_carries_over_until_it_is_finished]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanMyDayTests.A_plan_stamped_today_is_in_My_Day_and_one_on_no_day_or_a_later_day_is_not, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanMyDayTests.With_Clear_My_Day_overnight_on_a_plan_picked_yesterday_has_left_My_Day, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanMyDayTests.With_Clear_My_Day_overnight_off_an_unfinished_plan_carries_over_and_a_finished_one_does_not, integration:dotnet:Backlog.Modules.Work.UnitTests.Plans.Storage.SqliteRoadmapPlanReplicaTests.A_plans_my_day_date_travels_with_the_copy_and_a_copy_without_it_reads_as_on_none, unit:dotnet:Backlog.Mobile.UI.UnitTests.TodayPlanLineTests.A_plan_is_in_by_the_task_rule, seam:dotnet:Backlog.Mobile.UI.UnitTests.TaskViewProjectionMyDayTests.With_the_switch_off_a_plan_picked_yesterday_carries_over_until_it_is_finished]
 ```
 
 The system SHALL read a plan as in today's My Day from its Roadmap Item's My Day date by the rule a task's date is read, under the same Clear My Day overnight setting.
@@ -356,7 +356,7 @@ The system SHALL read a plan as in today's My Day from its Roadmap Item's My Day
 ```meta
 type: requirement
 related: [.devbook/domain/work/domain.plan.md#roadmap-item]
-tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.PutPlanOnMyDayTests.A_plan_tag_no_item_carries_gets_its_item_on_that_day, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RoadmapCrossContextAdapterScopeTests.Putting_a_new_plan_tag_on_My_Day_creates_its_roadmap_item_and_reads_the_date_back]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.PutPlanOnMyDayTests.A_plan_tag_no_item_carries_gets_its_item_on_that_day, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Roadmap.RoadmapCrossContextAdapterScopeTests.Putting_a_new_plan_tag_on_My_Day_creates_its_roadmap_item_and_reads_the_date_back]
 ```
 
 The system SHALL create a Roadmap Item carrying the tag and today's My Day date when the person puts a plan tag that no Roadmap Item carries on My Day.
@@ -373,7 +373,7 @@ The system SHALL create a Roadmap Item carrying the tag and today's My Day date 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanMyDayTests.My_Day_lists_Plans_today_above_the_tasks_with_only_the_entries_the_person_holds, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanMyDayTests.An_entry_awaiting_validation_on_an_open_pull_request_is_the_persons_and_one_in_a_session_is_not, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanMyDayTests.A_plan_today_words_its_run_state]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanMyDayTests.My_Day_lists_Plans_today_above_the_tasks_with_only_the_entries_the_person_holds, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanMyDayTests.An_entry_awaiting_validation_on_an_open_pull_request_is_the_persons_and_one_in_a_session_is_not, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanMyDayTests.A_plan_today_words_its_run_state]
 ```
 
 The desktop's My Day SHALL show a plan in it with its progress and run state and only those of its entries that are left for the person, held for the person, or awaiting validation.
@@ -413,7 +413,7 @@ The phone's Today SHALL show each plan in today's My Day as one line heading the
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanMyDayTests.Ready_work_not_picked]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanMyDayTests.Ready_work_not_picked]
 ```
 
 My Day SHALL list only the tasks and plans the person picked for it, and SHALL suggest none.
@@ -428,7 +428,7 @@ My Day SHALL list only the tasks and plans the person picked for it, and SHALL s
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryScheduleControlsTests.A_new_start]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.EntryScheduleControlsTests.A_new_start]
 ```
 
 The system SHALL keep an agenda time's duration when the desktop changes its start, and its start when the desktop changes its duration.
@@ -1110,7 +1110,7 @@ related: [.devbook/domain/work/features.task.md#sub-items-and-steps]
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksDetailPaneTests.The_markdown_block_writes_the_whole_body_and_leaves_the_metadata_line_alone, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksDetailPaneTests.The_body_is_the_markdown_editor_alone, e2e:dotnet:Backlog.EndToEndTests.ConferenceDayTests]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksDetailPaneTests.The_markdown_block_writes_the_whole_body_and_leaves_the_metadata_line_alone, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksDetailPaneTests.The_body_is_the_markdown_editor_alone, e2e:dotnet:Backlog.EndToEndTests.ConferenceDayTests]
 ```
 
 On the desktop, the system SHALL read each `##` chapter written in a task's body as one of its steps, so a step is added, renamed, reordered, ticked and removed by editing that text.
@@ -1123,7 +1123,7 @@ Proved by: scenarios.task.md#the-new-entry-gets-its-first-step
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryViewPreferenceRoundTripTests.An_entry_that_prefers_the_markdown_block_still_prefers_it_after_a_reload, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryViewPreferenceRoundTripTests.An_entry_with_no_preference_is_not_given_one_by_being_saved, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksDetailPaneTests.The_body_is_the_markdown_editor_alone]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.EntryViewPreferenceRoundTripTests.An_entry_that_prefers_the_markdown_block_still_prefers_it_after_a_reload, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.EntryViewPreferenceRoundTripTests.An_entry_with_no_preference_is_not_given_one_by_being_saved, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksDetailPaneTests.The_body_is_the_markdown_editor_alone]
 ```
 
 The system SHALL keep a `view:` token found on a task's metadata line, as written, through every save of the task's text and every reload, and write none onto a task that carries none.
@@ -1175,7 +1175,7 @@ related: [.devbook/domain/work/features.task.md#recurring-tasks, .devbook/domain
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.RecurringTaskTests.Reaching_Done_spawns_nothing_until_the_entry_is_ticked, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.RecurrenceSuccessorInListTests.Reaching_Done_spawns_nothing_until_the_entry_is_ticked]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.RecurringTaskTests.Reaching_Done_spawns_nothing_until_the_entry_is_ticked, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.RecurrenceSuccessorInListTests.Reaching_Done_spawns_nothing_until_the_entry_is_ticked]
 ```
 
 The system SHALL create the next occurrence of a repeating task when a save ticks it off, and not when its status reaches `done`.
@@ -1251,7 +1251,7 @@ related: [.devbook/domain/work/features.task.md#plans-view, .devbook/arc42/adr/0
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.The_list_always_draws_the_rail_with_no_switch_and_opens_on_Now_across_plans, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_list_opens_on_the_rail_with_Now_across_plans_whatever_grouping_was_stored, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellTasksViewPreferencesTests.A_stored_list_grouping_is_read_without_error_and_dropped_at_the_next_write]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanRailTests.The_list_always_draws_the_rail_with_no_switch_and_opens_on_Now_across_plans, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeWorkspaceSurfaceTests.The_list_opens_on_the_rail_with_Now_across_plans_whatever_grouping_was_stored, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellTasksViewPreferencesTests.A_stored_list_grouping_is_read_without_error_and_dropped_at_the_next_write]
 ```
 
 The Tasks list SHALL show the plan rail whenever it opens, with Now, across plans selected, and SHALL offer no switch that takes the rail away.
@@ -1274,7 +1274,7 @@ The Tasks list SHALL show the plan rail whenever it opens, with Now, across plan
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.Each_plan_carries_its_done_and_total_a_progress_line_and_its_run_state_as_coloured_text, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.The_rail_lists_Now_each_plan_and_Without_plan_in_order_with_their_counts]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanRailTests.Each_plan_carries_its_done_and_total_a_progress_line_and_its_run_state_as_coloured_text, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanRailTests.The_rail_lists_Now_each_plan_and_Without_plan_in_order_with_their_counts]
 ```
 
 The plan rail SHALL list, in order, Now, across plans, each plan with a progress line, its done and total counts and its run state as text, and Without plan with its count, and no My Day item.
@@ -1293,7 +1293,7 @@ The plan rail SHALL list, in order, Now, across plans, each plan with a progress
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.One_rail_item_at_a_time_a_plan_lets_go_of_Without_plan_and_Without_plan_of_the_plan, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.Selecting_a_plan_lists_that_plan_and_selecting_it_again_lets_go]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanRailTests.One_rail_item_at_a_time_a_plan_lets_go_of_Without_plan_and_Without_plan_of_the_plan, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanRailTests.Selecting_a_plan_lists_that_plan_and_selecting_it_again_lets_go]
 ```
 
 The plan rail SHALL hold one selected item at a time, and pressing the selected item again SHALL clear the selection so the list shows every entry the filters let through.
@@ -1314,7 +1314,7 @@ The plan rail SHALL hold one selected item at a time, and pressing the selected 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_selected_plan_groups_its_entries_into_Now_Next_and_Later, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_unlock_line_names_only_waiting_entries_one_landing_away, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.The_selected_plan_stands_alone_and_the_rail_still_lists_the_other_plans_and_Without_plan]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanSectionsTests.The_selected_plan_groups_its_entries_into_Now_Next_and_Later, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanSectionsTests.The_unlock_line_names_only_waiting_entries_one_landing_away, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanSectionsTests.The_selected_plan_stands_alone_and_the_rail_still_lists_the_other_plans_and_Without_plan]
 ```
 
 The Plans view SHALL show only the selected plan in the main column: its entries in a session under Now, its ready ones under Next, and under Later a waiting line naming what unlocks next and a done line.
@@ -1345,7 +1345,7 @@ The Plans view SHALL show only the selected plan in the main column: its entries
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.The_list_controls_New_entry_and_Import_stay_in_every_rail_view, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.FlatListTests.A_filter_narrows_the_selected_plan_and_the_plan_stays_selected]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanRailTests.The_list_controls_New_entry_and_Import_stay_in_every_rail_view, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.FlatListTests.A_filter_narrows_the_selected_plan_and_the_plan_stays_selected]
 ```
 
 The Tasks list SHALL show the status tabs, the quick views, the Type, Source and `#tag` filters, the sort and Select → new plan above the list whatever rail item is selected, and with none selected.
@@ -1367,7 +1367,7 @@ The Tasks list SHALL show the status tabs, the quick views, the Type, Source and
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.Select_new_plan_from_Without_plan_turns_selection_on_over_the_unplanned_entries, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.FlatListTests.Select_new_plan_is_offered_with_a_plan_selected]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanSectionsTests.Select_new_plan_from_Without_plan_turns_selection_on_over_the_unplanned_entries, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.FlatListTests.Select_new_plan_is_offered_with_a_plan_selected]
 ```
 
 The Tasks list SHALL offer the Select → new plan action in every rail view, turning selection on over the entries the view lists so the ones picked become a new plan.
@@ -1389,7 +1389,7 @@ The Tasks list SHALL offer the Select → new plan action in every rail view, tu
 ```meta
 type: requirement
 related: [.devbook/domain/work/requirements.task.md#requirement-select-starts-a-plan-from-any-rail-view]
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.With_Select_off_no_plan_row_or_wave_card_has_a_selection_box, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.Picking_a_plan_row_adds_it_to_the_selection_and_picking_it_again_takes_it_out, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.A_wave_cards_box_picks_its_entry_beside_the_card_button, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.Select_all_ticks_every_plan_row_in_view_and_unticking_clears_them, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.Escape_on_a_plan_rows_box_leaves_Select_and_lets_go_of_the_picked_rows]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanSectionsTests.With_Select_off_no_plan_row_or_wave_card_has_a_selection_box, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanSectionsTests.Picking_a_plan_row_adds_it_to_the_selection_and_picking_it_again_takes_it_out, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanSectionsTests.A_wave_cards_box_picks_its_entry_beside_the_card_button, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanSectionsTests.Select_all_ticks_every_plan_row_in_view_and_unticking_clears_them, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanSectionsTests.Escape_on_a_plan_rows_box_leaves_Select_and_lets_go_of_the_picked_rows]
 ```
 
 While Select is on, each plan row and wave card the filters show SHALL carry a selection box that picks its one entry, with no Shift-range, and Escape SHALL leave Select.
@@ -1429,7 +1429,7 @@ While Select is on, each plan row and wave card the filters show SHALL carry a s
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.task.md#plans-view, .devbook/domain/work/requirements.task.md#bulk-editing]
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.FlatListTests.Delete_closes_the_plan_views_selection_line_and_takes_the_picked_rows]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.FlatListTests.Delete_closes_the_plan_views_selection_line_and_takes_the_picked_rows]
 ```
 
 With selection started from Select → new plan, the selection bar SHALL offer Make a plan, Add to plan, Queue each, Status and Delete over the picked entries.
@@ -1445,7 +1445,7 @@ With selection started from Select → new plan, the selection bar SHALL offer M
 ```meta
 type: requirement
 related: [.devbook/domain/work/domain.plan.md#roadmap-tag]
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.A_new_entry_made_with_a_plan_selected_carries_the_plans_tag, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.A_new_entry_made_from_Without_plan_carries_no_plan]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanRailTests.A_new_entry_made_with_a_plan_selected_carries_the_plans_tag, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanRailTests.A_new_entry_made_from_Without_plan_carries_no_plan]
 ```
 
 The Tasks list SHALL offer New entry in every rail view, and a new entry made while a plan is selected SHALL carry that plan's `+tag`.
@@ -1465,7 +1465,7 @@ Proved by: scenarios.task.md#a-new-entry-joins-the-plan
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.task.md#import]
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.The_list_controls_New_entry_and_Import_stay_in_every_rail_view]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanRailTests.The_list_controls_New_entry_and_Import_stay_in_every_rail_view]
 ```
 
 The Tasks list SHALL offer Import whatever rail item is selected, and with none selected.
@@ -1481,7 +1481,7 @@ The Tasks list SHALL offer Import whatever rail item is selected, and with none 
 ```meta
 type: requirement
 related: [.devbook/design/interaction-guidelines.md#quiet-rows, .devbook/design/color-scheme.md#badge-and-chip-tones]
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.A_plan_row_wears_the_list_rows_status_pill_in_its_queue_states_colour, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanEntryStateTests.Each_state_wears_the_list_status_pill_colour_it_maps_to]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanSectionsTests.A_plan_row_wears_the_list_rows_status_pill_in_its_queue_states_colour, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanEntryStateTests.Each_state_wears_the_list_status_pill_colour_it_maps_to]
 ```
 
 A plan's task row SHALL wear the list's status pill coloured done for Done and Landed, in progress for In plan session, ready for Ready and Queued with plan, blocked for Held for you, and draft otherwise.
@@ -1497,7 +1497,7 @@ A plan's task row SHALL wear the list's status pill coloured done for Done and L
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.A_plan_row_shows_its_latest_pull_request_and_the_rest_as_a_count_beside_the_row_button]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanSectionsTests.A_plan_row_shows_its_latest_pull_request_and_the_rest_as_a_count_beside_the_row_button]
 ```
 
 A task row in a plan SHALL show its latest pull request, merged or open, and a +n count of the others, as a list row does, and a plan's own line SHALL show none.
@@ -1519,7 +1519,7 @@ A task row in a plan SHALL show its latest pull request, merged or open, and a +
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.Ticking_a_plan_row_finishes_it_without_opening_it, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanSectionsTests.Unticking_a_finished_plan_row_reopens_it_without_opening_it]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanSectionsTests.Ticking_a_plan_row_finishes_it_without_opening_it, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanSectionsTests.Unticking_a_finished_plan_row_reopens_it_without_opening_it]
 ```
 
 A task row in a plan SHALL carry the check-off box a task without a plan carries, where ticking it finishes the entry, unticking a Done entry reopens it, and pressing it does not open the entry.
@@ -1536,7 +1536,7 @@ Proved by: scenarios.task.md#unticking-a-done-entry-puts-it-back
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanRailTests.Without_plan_lists_only_the_open_entries_in_no_plan_and_pressing_it_again_shows_every_entry, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.FlatListTests.Without_plan_lists_the_open_unplanned_entries_and_no_plan_entry_even_on_My_Day]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanRailTests.Without_plan_lists_only_the_open_entries_in_no_plan_and_pressing_it_again_shows_every_entry, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.FlatListTests.Without_plan_lists_the_open_unplanned_entries_and_no_plan_entry_even_on_My_Day]
 ```
 
 The Without plan rail item SHALL list the open entries that carry no plan tag, and no plan entry.
@@ -1553,7 +1553,7 @@ The Without plan rail item SHALL list the open entries that carry no plan tag, a
 ```meta
 type: requirement
 related: [.devbook/domain/work/features.task.md#task-dependencies]
-tests: [unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanWavesTests.A_chain_puts_each_entry_one_wave_after_the_one_it_waits_on, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanWavesTests.An_entry_depending_across_waves_sits_after_its_latest_dependency, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanWavesTests.Opening_the_heading_shows_the_plan_alone_in_waves, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.PlanWavesTests.List_shows_the_plan_as_rows_and_Plans_goes_back]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanWavesTests.A_chain_puts_each_entry_one_wave_after_the_one_it_waits_on, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanWavesTests.An_entry_depending_across_waves_sits_after_its_latest_dependency, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanWavesTests.Opening_the_heading_shows_the_plan_alone_in_waves, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.PlanWavesTests.List_shows_the_plan_as_rows_and_Plans_goes_back]
 ```
 
 A plan's own view SHALL place each entry one wave after the latest wave of the plan entries it waits on, or in wave 1 when it waits on none, and name the run's plan branch.
@@ -1576,7 +1576,7 @@ A plan's own view SHALL place each entry one wave after the latest wave of the p
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSessionRequestTests.Hovering_a_row]
+tests: [seam:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksSessionRequestTests.Hovering_a_row]
 ```
 
 A Tasks list row SHALL show its status as the shared pill selector, keep every badge it carries, and end in a queue button and a copy button shown while hovered or focused.
@@ -1778,7 +1778,7 @@ The system SHALL report as unresolved a task entry that waits on a plan entry, a
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.ImportPlanAcrossRoadmapTests.Plans_waiting_on_each_other_in_a_circle]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.ImportPlanAcrossRoadmapTests.Plans_waiting_on_each_other_in_a_circle]
 ```
 
 The system SHALL keep the tasks an import wrote when the roadmap refuses the document's plan entries, and say so in the result.
@@ -1911,7 +1911,7 @@ related: [.devbook/domain/work/features.task.md#task-dependencies, .devbook/doma
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryFollowUpActionTests.Creating_a_follow_up_adds_a_row_that_waits_on_the_open_one]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.EntryFollowUpActionTests.Creating_a_follow_up_adds_a_row_that_waits_on_the_open_one]
 ```
 
 The desktop SHALL start a follow-up made from an entry as an untitled draft task of medium priority that waits on the entry, filed under its area and repositories, and copy nothing else.
@@ -1927,7 +1927,7 @@ The desktop SHALL start a follow-up made from an entry as an untitled draft task
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryScheduleControlsTests.The_dependency_picker_offers_the_other_entries_and_writes_their_ids, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryScheduleControlsTests.The_dependency_picker_excludes_completed_entries, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryScheduleControlsTests.The_dependency_picker_reaches_past_the_repository_filter]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.EntryScheduleControlsTests.The_dependency_picker_offers_the_other_entries_and_writes_their_ids, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.EntryScheduleControlsTests.The_dependency_picker_excludes_completed_entries, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.EntryScheduleControlsTests.The_dependency_picker_reaches_past_the_repository_filter]
 ```
 
 The dependency picker SHALL offer every other entry saved in the backlog that is not ticked off, whatever the filter bar leaves in the list.
@@ -1949,7 +1949,7 @@ The dependency picker SHALL offer every other entry saved in the backlog that is
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryScheduleControlsTests.The_dependency_picker_names_each_options_repository, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryScheduleControlsTests.The_dependency_picker_orders_its_sections, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryScheduleControlsTests.The_dependency_picker_reaches_past_the_repository_filter]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.EntryScheduleControlsTests.The_dependency_picker_names_each_options_repository, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.EntryScheduleControlsTests.The_dependency_picker_orders_its_sections, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.EntryScheduleControlsTests.The_dependency_picker_reaches_past_the_repository_filter]
 ```
 
 The dependency picker SHALL group its entries by configured repository, else area, else Unfiled, listing the scope's repositories first, then the others in configured order, the areas by name and Unfiled last.
@@ -2092,7 +2092,7 @@ related: [.devbook/domain/work/features.task.md#archive-and-lifecycle, .devbook/
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksDetailPaneTests.The_circle_moves_an_open_status_to_done, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksDetailPaneTests.The_circle_completes_the_entry_as_done_and_puts_it_back]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksDetailPaneTests.The_circle_moves_an_open_status_to_done, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksDetailPaneTests.The_circle_completes_the_entry_as_done_and_puts_it_back]
 ```
 
 The list's checkbox SHALL tick off a task at `draft`, `ready` or `in_progress` and move it to `done` in the same save.
@@ -2107,7 +2107,7 @@ The list's checkbox SHALL tick off a task at `draft`, `ready` or `in_progress` a
 
 ```meta
 type: requirement
-tests: integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksDetailPaneTests.An_end_state_status_does_not_tick_the_entry_or_move_it_under_completed
+tests: integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksDetailPaneTests.An_end_state_status_does_not_tick_the_entry_or_move_it_under_completed
 ```
 
 The list's checkbox SHALL tick off a task at `done` or `archived` and leave its status as it is.
@@ -2122,7 +2122,7 @@ The list's checkbox SHALL tick off a task at `done` or `archived` and leave its 
 
 ```meta
 type: requirement
-tests: integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksDetailPaneTests.An_end_state_status_does_not_tick_the_entry_or_move_it_under_completed
+tests: integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksDetailPaneTests.An_end_state_status_does_not_tick_the_entry_or_move_it_under_completed
 ```
 
 The system SHALL leave a task unticked, on the open list, when its status is moved to `done` or `archived` through the status picker.
@@ -2138,7 +2138,7 @@ The system SHALL leave a task unticked, on the open list, when its status is mov
 
 ```meta
 type: requirement
-tests: integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksDetailPaneTests.The_circle_completes_the_entry_as_done_and_puts_it_back
+tests: integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksDetailPaneTests.The_circle_completes_the_entry_as_done_and_puts_it_back
 ```
 
 Unticking a task SHALL clear its `completed_on` and leave its status and every other field as they were.
@@ -2191,7 +2191,7 @@ When the same task was edited on two devices, the system SHALL keep on both the 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.SyncedChangeMidEditTests.A_change_arrives_mid_edit]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.SyncedChangeMidEditTests.A_change_arrives_mid_edit]
 ```
 
 The system SHALL apply a synced change to an entry being edited only once the editing is done, rather than replace the text under the caret.
@@ -2213,7 +2213,7 @@ related: [.devbook/domain/work/features.task.md#refinement-and-prioritization, .
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Storage.SqliteTaskStaleWriteTests.The_first_of_two_saves_from_one_read_lands_and_the_second_is_refused, integration:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Storage.SqliteTaskStaleWriteTests.Of_two_concurrent_saves_from_one_read_exactly_one_lands, integration:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Storage.SqliteTaskStaleWriteTests.A_batch_with_one_stale_task_writes_none_of_it, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.StaleWriteRefusalTests.A_text_save_the_store_refuses_answers_stale_write, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.TrackerToolsTests.A_stale_write_is_refused_with_read_again_and_retry, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_save_refused_as_stale_reloads_the_entry_and_says_so, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.TrackerToolsTests.Read_item_answers_the_version_it_read, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.TrackerToolsTests.A_write_built_on_an_outdated_read_is_refused_and_writes_nothing, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.TrackerToolsTests.A_write_on_the_current_version_lands_pinned_to_it, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.TrackerToolsTests.A_no_op_on_an_outdated_read_is_refused, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.TrackerToolsTests.Of_two_comments_on_one_read_the_second_is_refused, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.TrackerToolsTests.A_save_landing_inside_the_call_refuses_the_rebuilt_text, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.TrackerToolsTests.Without_versions_a_write_is_unpinned_as_before, integration:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Storage.SqliteTaskPinnedWriteTests.The_version_is_the_stamp_the_store_holds_and_moves_on_every_save, integration:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Storage.SqliteTaskPinnedWriteTests.A_save_on_the_version_read_lands, integration:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Storage.SqliteTaskPinnedWriteTests.The_second_save_on_one_read_is_refused_and_writes_nothing, integration:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Storage.SqliteTaskPinnedWriteTests.A_link_on_an_outdated_read_is_refused_and_writes_nothing, integration:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Storage.SqliteTaskPinnedWriteTests.Devbook_references_on_an_outdated_read_are_refused_and_write_nothing, integration:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Storage.SqliteTaskPinnedWriteTests.A_comment_on_an_outdated_read_is_refused_and_writes_nothing, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.StaleWriteRefusalTests.A_delete_the_store_refuses_answers_stale_write, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.StaleWriteRefusalTests.A_reorder_the_store_refuses_answers_stale_write, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_delete_refused_as_stale_keeps_the_row_and_says_so, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_delete_refused_as_stale_mid_typing_keeps_the_editor_and_saves_on_its_close, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_bulk_delete_with_a_stale_row_ends_on_error, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.Redoing_a_delete_refused_as_stale_keeps_the_step_to_redo, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.Undoing_an_add_refused_as_stale_keeps_the_step_to_undo, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_reorder_refused_as_stale_puts_the_stored_order_back_and_says_so, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksSaveStateBandTests.A_stale_reorder_whose_re_read_fails_keeps_the_next_drag_undoable, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReturnToInboxStaleDeleteTests.A_stale_task_delete_is_answered_as_it_came_and_the_item_stays_routed]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Storage.SqliteTaskStaleWriteTests.The_first_of_two_saves_from_one_read_lands_and_the_second_is_refused, integration:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Storage.SqliteTaskStaleWriteTests.Of_two_concurrent_saves_from_one_read_exactly_one_lands, integration:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Storage.SqliteTaskStaleWriteTests.A_batch_with_one_stale_task_writes_none_of_it, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.StaleWriteRefusalTests.A_text_save_the_store_refuses_answers_stale_write, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.TrackerToolsTests.A_stale_write_is_refused_with_read_again_and_retry, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksSaveStateBandTests.A_save_refused_as_stale_reloads_the_entry_and_says_so, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.TrackerToolsTests.Read_item_answers_the_version_it_read, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.TrackerToolsTests.A_write_built_on_an_outdated_read_is_refused_and_writes_nothing, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.TrackerToolsTests.A_write_on_the_current_version_lands_pinned_to_it, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.TrackerToolsTests.A_no_op_on_an_outdated_read_is_refused, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.TrackerToolsTests.Of_two_comments_on_one_read_the_second_is_refused, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.TrackerToolsTests.A_save_landing_inside_the_call_refuses_the_rebuilt_text, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Mcp.TrackerToolsTests.Without_versions_a_write_is_unpinned_as_before, integration:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Storage.SqliteTaskPinnedWriteTests.The_version_is_the_stamp_the_store_holds_and_moves_on_every_save, integration:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Storage.SqliteTaskPinnedWriteTests.A_save_on_the_version_read_lands, integration:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Storage.SqliteTaskPinnedWriteTests.The_second_save_on_one_read_is_refused_and_writes_nothing, integration:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Storage.SqliteTaskPinnedWriteTests.A_link_on_an_outdated_read_is_refused_and_writes_nothing, integration:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Storage.SqliteTaskPinnedWriteTests.Devbook_references_on_an_outdated_read_are_refused_and_write_nothing, integration:dotnet:Backlog.Modules.Work.UnitTests.Tasks.Storage.SqliteTaskPinnedWriteTests.A_comment_on_an_outdated_read_is_refused_and_writes_nothing, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.StaleWriteRefusalTests.A_delete_the_store_refuses_answers_stale_write, seam:dotnet:Backlog.Modules.Work.UnitTests.Tasks.StaleWriteRefusalTests.A_reorder_the_store_refuses_answers_stale_write, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksSaveStateBandTests.A_delete_refused_as_stale_keeps_the_row_and_says_so, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksSaveStateBandTests.A_delete_refused_as_stale_mid_typing_keeps_the_editor_and_saves_on_its_close, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksSaveStateBandTests.A_bulk_delete_with_a_stale_row_ends_on_error, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksSaveStateBandTests.Redoing_a_delete_refused_as_stale_keeps_the_step_to_redo, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksSaveStateBandTests.Undoing_an_add_refused_as_stale_keeps_the_step_to_undo, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksSaveStateBandTests.A_reorder_refused_as_stale_puts_the_stored_order_back_and_says_so, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksSaveStateBandTests.A_stale_reorder_whose_re_read_fails_keeps_the_next_drag_undoable, integration:dotnet:Backlog.Desktop.UI.UnitTests.ReturnToInboxStaleDeleteTests.A_stale_task_delete_is_answered_as_it_came_and_the_item_stays_routed]
 ```
 
 When a task was saved by another writer after a save, a delete or a reorder read it, the system SHALL refuse that write as `tasks.stale_write` and write nothing, so the earlier save stands.
@@ -2311,7 +2311,7 @@ The system SHALL decide a copy pulled from the replica by [the later edit wins w
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.A_comment_that_lands_while_a_keystroke_save_is_pending_survives_that_save, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.A_comment_that_lands_while_the_raw_hatch_is_open_survives_the_hatch_closing, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryTextMergeTests.Edits_to_different_lines_both_land, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryTextMergeTests.A_comment_appended_after_the_line_being_typed_is_carried_onto_it, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryTextMergeTests.The_same_edit_made_twice_lands_once, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.A_rename_here_and_a_status_change_elsewhere_both_land, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryTextMergeTests.A_rename_and_a_metadata_change_both_land, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryTextMergeTests.A_body_line_right_under_a_rewritten_metadata_line_is_kept, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryTextMergeTests.A_blank_line_added_above_the_metadata_line_keeps_the_other_sides_change, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryTextMergeTests.A_line_added_above_a_head_line_keeps_the_other_sides_change, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryTextMergeTests.A_blank_line_above_the_title_does_not_cost_the_other_sides_change]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksConcurrentWriteTests.A_comment_that_lands_while_a_keystroke_save_is_pending_survives_that_save, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksConcurrentWriteTests.A_comment_that_lands_while_the_raw_hatch_is_open_survives_the_hatch_closing, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryTextMergeTests.Edits_to_different_lines_both_land, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryTextMergeTests.A_comment_appended_after_the_line_being_typed_is_carried_onto_it, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryTextMergeTests.The_same_edit_made_twice_lands_once, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksConcurrentWriteTests.A_rename_here_and_a_status_change_elsewhere_both_land, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryTextMergeTests.A_rename_and_a_metadata_change_both_land, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryTextMergeTests.A_body_line_right_under_a_rewritten_metadata_line_is_kept, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryTextMergeTests.A_blank_line_added_above_the_metadata_line_keeps_the_other_sides_change, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryTextMergeTests.A_line_added_above_a_head_line_keeps_the_other_sides_change, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryTextMergeTests.A_blank_line_above_the_title_does_not_cost_the_other_sides_change]
 ```
 
 When a task was saved elsewhere while the person edits it, the system SHALL merge the two texts line by line and keep every change to a line the other side left alone, the title and the metadata line included.
@@ -2335,7 +2335,7 @@ When a task was saved elsewhere while the person edits it, the system SHALL merg
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.Two_writes_to_the_same_line_keep_both_and_say_so, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryTextMergeTests.Two_rewrites_of_the_same_body_line_keep_both_the_readers_first]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksConcurrentWriteTests.Two_writes_to_the_same_line_keep_both_and_say_so, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryTextMergeTests.Two_rewrites_of_the_same_body_line_keep_both_the_readers_first]
 ```
 
 When both sides rewrote the same line of a task's body, the system SHALL keep both versions, the person's first, and warn the person to check the text.
@@ -2352,7 +2352,7 @@ When both sides rewrote the same line of a task's body, the system SHALL keep bo
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.Two_writes_to_the_metadata_line_keep_the_readers_and_say_so, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksConcurrentWriteTests.Two_renames_keep_the_readers_and_say_so, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryTextMergeTests.Two_rewrites_of_the_metadata_line_keep_the_readers, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryTextMergeTests.Two_renames_keep_the_readers_and_the_other_sides_metadata_change]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksConcurrentWriteTests.Two_writes_to_the_metadata_line_keep_the_readers_and_say_so, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksConcurrentWriteTests.Two_renames_keep_the_readers_and_say_so, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryTextMergeTests.Two_rewrites_of_the_metadata_line_keep_the_readers, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.EntryTextMergeTests.Two_renames_keep_the_readers_and_the_other_sides_metadata_change]
 ```
 
 When both sides rewrote a task's title, or both its metadata line, the system SHALL keep only the person's version of that line and warn the person to check the text.
@@ -2399,7 +2399,7 @@ The system SHALL read a scenario part a task references as passed only when its 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryDevbookReferencesTests.Every_part_passes]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.EntryDevbookReferencesTests.Every_part_passes]
 ```
 
 The system SHALL leave a task's status unchanged when every scenario part it references passes.
@@ -2414,7 +2414,7 @@ The system SHALL leave a task's status unchanged when every scenario part it ref
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryDevbookReferencesTests.A_run_stopped_on_step_2]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.EntryDevbookReferencesTests.A_run_stopped_on_step_2]
 ```
 
 The system SHALL show beside a failed scenario part the step its last run stopped on, when the run recorded one.
@@ -2429,7 +2429,7 @@ The system SHALL show beside a failed scenario part the step its last run stoppe
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryDevbookReferencesTests.A_part_and_its_journey]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.EntryDevbookReferencesTests.A_part_and_its_journey]
 ```
 
 The system SHALL count a scenario part once when a task references it both directly and through its journey, file or requirement.
@@ -2459,7 +2459,7 @@ The system SHALL open a pressed scenario part's file in the Devbook pane at that
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryDevbookReferencesTests.A_bare_Brain_address]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.EntryDevbookReferencesTests.A_bare_Brain_address]
 ```
 
 The system SHALL refuse a Brain reference on a task that names no note.
@@ -2474,7 +2474,7 @@ The system SHALL refuse a Brain reference on a task that names no note.
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.EntryDevbookReferencesTests.Another_person_s_view]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.EntryDevbookReferencesTests.Another_person_s_view]
 ```
 
 The system SHALL resolve a task's Brain reference only from the viewer's own Brain, and show it unresolved rather than as an error to anyone else.
@@ -2496,7 +2496,7 @@ related: [.devbook/domain/work/features.task.md#bulk-editing]
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksBulkEditTests.One_task_already_high]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksBulkEditTests.One_task_already_high]
 ```
 
 The system SHALL change only the chosen field on each selected task, and count a task already holding the target value as unchanged.
@@ -2511,7 +2511,7 @@ The system SHALL change only the chosen field on each selected task, and count a
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksBulkEditTests.Adding_a_tag]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksBulkEditTests.Adding_a_tag]
 ```
 
 The system SHALL add the chosen tags to every selected task, or withdraw one named tag from each, and leave each task's other tags as they are.
@@ -2526,7 +2526,7 @@ The system SHALL add the chosen tags to every selected task, or withdraw one nam
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksBulkEditTests.One_task_changed_elsewhere]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksBulkEditTests.One_task_changed_elsewhere]
 ```
 
 The system SHALL save every selected task it can and report the ones it could not save beside the count of tasks changed.
@@ -2548,7 +2548,7 @@ related: [.devbook/domain/work/features.task.md#open-work-report]
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.OpenWorkSummaryTests.A_tag_pressed]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.OpenWorkSummaryTests.A_tag_pressed]
 ```
 
 The system SHALL count the open-work total over the tasks the repository scope leaves in view, before any status, tag or other filter narrows the list.
@@ -2570,7 +2570,7 @@ related: [.devbook/domain/work/features.task.md#waiting-for-someone, .devbook/do
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.WaitingForScopeTests.Three_waiting_tasks]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.WaitingForScopeTests.Three_waiting_tasks]
 ```
 
 The system SHALL list the open tasks waiting on someone in the Waiting scope by follow-up date, soonest first and undated last.
@@ -2585,7 +2585,7 @@ The system SHALL list the open tasks waiting on someone in the Waiting scope by 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.WaitingForScopeTests.Clearing_who]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.WaitingForScopeTests.Clearing_who]
 ```
 
 The system SHALL clear a task's follow-up date whenever the person clears who the task waits on.
@@ -2607,7 +2607,7 @@ related: [.devbook/domain/work/features.task.md#next-actions, .devbook/domain/wo
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.NextActionsScopeTests.A_task_with_two_contexts]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.NextActionsScopeTests.A_task_with_two_contexts]
 ```
 
 The system SHALL list each next action once, under its first Context by name, with the tasks of no context last and rank deciding the order within a group.
@@ -2629,7 +2629,7 @@ related: [.devbook/domain/work/features.task.md#board-view]
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPaneBoardTests.A_finished_plan]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksPaneBoardTests.A_finished_plan]
 ```
 
 The system SHALL draw a Board column by plan only for a plan with unfinished work in view, and show no ticked-off or archived task there.
@@ -2644,7 +2644,7 @@ The system SHALL draw a Board column by plan only for a plan with unfinished wor
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPaneBoardTests.Ready_dropped_on_Done]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksPaneBoardTests.Ready_dropped_on_Done]
 ```
 
 The system SHALL take a card dropped on another status column only when the task lifecycle allows that move, as the task's status picker would make it.
@@ -2748,7 +2748,7 @@ The system SHALL let the repository scope hold several repositories while a scre
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksRepositoryScopeTests.Brain_pressed]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksRepositoryScopeTests.Brain_pressed]
 ```
 
 The system SHALL show only the tasks filed against no repository, in every view that reads the scope, while the Brain chip alone is pressed.
@@ -2793,7 +2793,7 @@ The system SHALL reopen on the view last chosen in the header's view switch, and
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TagFilterTests.Pressing_a_plan_further_along]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TagFilterTests.Pressing_a_plan_further_along]
 ```
 
 The system SHALL lead the tag strip with the pressed plan, carrying a button that copies its plan tag verbatim, and offer no copy for No plan or a general tag.
@@ -2808,7 +2808,7 @@ The system SHALL lead the tag strip with the pressed plan, carrying a button tha
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TypeFilterCountTests.No_open_ideas]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TypeFilterCountTests.No_open_ideas]
 ```
 
 The system SHALL offer in the source and type filters only the values with open work in view, plus the one pressed.
@@ -2823,7 +2823,7 @@ The system SHALL offer in the source and type filters only the values with open 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TagFilterTests.A_tag_only_finished_entries_wear_is_not_offered, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TagFilterTests.Archived_is_finished_on_the_same_terms_as_done, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TagFilterTests.Finishing_the_last_entry_wearing_a_pressed_tag_drops_it_from_the_selection, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TagFilterTests.A_shown_plan_whose_tasks_are_all_finished_counts_them]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TagFilterTests.A_tag_only_finished_entries_wear_is_not_offered, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TagFilterTests.Archived_is_finished_on_the_same_terms_as_done, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TagFilterTests.Finishing_the_last_entry_wearing_a_pressed_tag_drops_it_from_the_selection, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TagFilterTests.A_shown_plan_whose_tasks_are_all_finished_counts_them]
 ```
 
 The filter bar SHALL offer a tag only while an entry in scope that is neither done nor archived wears it, except the plan opened from the roadmap, which stays until the person lets it go.
@@ -2845,7 +2845,7 @@ The filter bar SHALL offer a tag only while an entry in scope that is neither do
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TagFilterTests.One_live_entry_keeps_the_chip_and_the_face_counts_only_the_open_work, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TagFilterTests.The_tooltip_leaves_the_completed_clause_off_while_nothing_is_finished]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TagFilterTests.One_live_entry_keeps_the_chip_and_the_face_counts_only_the_open_work, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TagFilterTests.The_tooltip_leaves_the_completed_clause_off_while_nothing_is_finished]
 ```
 
 A tag chip SHALL show the number of open entries that wear its tag, and name the finished ones in its tooltip when there are any.
@@ -2862,7 +2862,7 @@ A tag chip SHALL show the number of open entries that wear its tag, and name the
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TagFilterTests.The_options_are_the_tags_people_actually_typed, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TagFilterTests.A_filter_chip_wears_the_kind_of_the_tag_it_filters_for]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TagFilterTests.The_options_are_the_tags_people_actually_typed, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TagFilterTests.A_filter_chip_wears_the_kind_of_the_tag_it_filters_for]
 ```
 
 A tag chip SHALL show a general tag with a `#` and a person or plan tag with its own sigil.

@@ -10,7 +10,7 @@ using Bunit;
 
 using Microsoft.AspNetCore.Components.Web;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// A plan filed under two repositories, in the band: each repository draws its own part,

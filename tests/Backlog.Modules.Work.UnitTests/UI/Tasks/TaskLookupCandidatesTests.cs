@@ -2,7 +2,7 @@ using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The window's task rows as the Tasks lookup matches over them

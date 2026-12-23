@@ -9,7 +9,7 @@ using Backlog.UI.Components.Feedback;
 
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The save state as a band on every route rather than a line on one screen.

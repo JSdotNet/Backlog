@@ -2,7 +2,7 @@ using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The plan's tags on <see cref="TasksDesktopState.RoadmapTags"/> follow the plan, not

@@ -1,7 +1,7 @@
 using System.Globalization;
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The day work started, in the Tasks detail panel. The design's "list and
