@@ -1767,6 +1767,10 @@ the open counts summed.
 The drawing is hidden from a screen reader, which hears ", 2 open remarks" or ",
 remarks resolved" after the row's label. Brain rows carry no mark.
 
+In a Devbook menu whose area shows remarks, the open pill is a button of its own over
+the row's end: it opens the page at its first open remark. Pressing the rest of the row
+works as before. The resolved ring is never a button, nor is a pill in the arc42 navigation.
+
 ## Materialization
 
 ```meta

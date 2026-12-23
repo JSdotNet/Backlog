@@ -114,6 +114,13 @@
     [Parameter]
     public Func<TreeNode, RenderFragment?>? NodeTrail { get; set; }
 
+    /// <summary>A control of its own on a row, drawn over the row's far edge, or
+    /// null for none. Beside the row's button rather than in it, where
+    /// <see cref="NodeTrail"/> goes: a button cannot hold another. A row the host
+    /// marks unavailable draws none.</summary>
+    [Parameter]
+    public Func<TreeNode, RenderFragment?>? NodeAction { get; set; }
+
     [Parameter]
     public Func<TreeNode, bool> IsFolderOpening { get; set; } = static _ => false;
 
@@ -178,7 +185,8 @@
         }
         else
         {
-            <div class="@(ClassPrefix)__row">
+            var action = node.Available ? NodeAction?.Invoke(node) : null;
+            <div class="@(action is null ? $"{ClassPrefix}__row" : $"{ClassPrefix}__row {ClassPrefix}__row--action")">
                 <button type="button"
                         class="@NodeClassOf(node)"
                         role="treeitem"
@@ -225,6 +233,10 @@
                         <span class="@(ClassPrefix)__trail">@trail</span>
                     }
                 </button>
+                @if (action is not null)
+                {
+                    <span class="@(ClassPrefix)__action">@action</span>
+                }
             </div>
             @if (node.HasChildren && IsNodeExpanded(node))
             {

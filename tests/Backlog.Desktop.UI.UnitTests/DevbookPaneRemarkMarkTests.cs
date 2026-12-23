@@ -10,7 +10,8 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// The Devbook menu marks each page that has remarks: the open count while any is open,
 /// a quiet ring once all are resolved, nothing otherwise; a folder carries the mark of
 /// the pages beneath it. The marks follow the store as it changes, are read on the
-/// branch being read, and are never read on a render.
+/// branch being read, and are never read on a render. An open count is pressed to go to
+/// the first open remark.
 /// </summary>
 public sealed class DevbookPaneRemarkMarkTests : IDisposable
 {
@@ -89,13 +90,100 @@ public sealed class DevbookPaneRemarkMarkTests : IDisposable
         Assert.Null(MarkOf(component, "Glossary"));
     }
 
+    [Fact]
+    public async Task Pressing_a_pages_count_opens_it_as_written_at_its_open_remarks()
+    {
+        await using var harness = CreateHarness();
+        Typed(harness, ".domain/glossary.md", "Settled.", resolved: true);
+        var open = Typed(harness, ".domain/glossary.md", "Which term?");
+        var component = harness.Render();
+        component.WaitForAssertion(() => Assert.NotNull(MarkOf(component, "Glossary")));
+
+        await ActionOf(component, "Glossary")!.ClickAsync(new());
+
+        component.WaitForAssertion(() => Assert.Equal([open.Id.ToString()], Assert.Single(Revealed(harness))));
+        Assert.Equal("true", RowOf(component, "Glossary").GetAttribute("aria-selected"));
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll($"[data-testid='markdown-comment-body-{open.Id}']")));
+    }
+
+    [Fact]
+    public async Task Pressing_a_folders_count_opens_the_first_page_beneath_it_with_an_open_remark()
+    {
+        await using var harness = CreateHarness();
+        var open = Typed(harness, ".domain/orders/notes.md", "Open beneath.");
+        var component = harness.Render();
+        component.WaitForAssertion(() => Assert.NotNull(MarkOf(component, "Orders")));
+
+        await ActionOf(component, "Orders")!.ClickAsync(new());
+
+        component.WaitForAssertion(() => Assert.Equal([open.Id.ToString()], Assert.Single(Revealed(harness))));
+        Assert.Equal("true", RowOf(component, "Notes").GetAttribute("aria-selected"));
+    }
+
+    /// <summary>The comparison stands where the remarks are drawn.</summary>
+    [Fact]
+    public async Task Pressing_the_count_leaves_a_comparison_the_page_is_read_in()
+    {
+        await using var harness = CreateHarness();
+        var open = Typed(harness, ".domain/glossary.md", "Which term?");
+        var card = $"[data-testid='markdown-comment-body-{open.Id}']";
+        var component = harness.Render();
+        component.WaitForAssertion(() => Assert.NotNull(MarkOf(component, "Glossary")));
+        await ActionOf(component, "Glossary")!.ClickAsync(new());
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(card)));
+        var file = component.FindComponent<Backlog.UI.Components.Layout.FileView>();
+        await component.InvokeAsync(() => file.Instance.ComparingChanged.InvokeAsync(true));
+        component.WaitForAssertion(() => Assert.Empty(component.FindAll(card)));
+
+        await ActionOf(component, "Glossary")!.ClickAsync(new());
+
+        component.WaitForAssertion(() => Assert.NotEmpty(component.FindAll(card)));
+    }
+
+    [Fact]
+    public async Task Pressing_the_count_again_goes_to_the_remark_again()
+    {
+        await using var harness = CreateHarness();
+        Typed(harness, ".domain/glossary.md", "Which term?");
+        var component = harness.Render();
+        component.WaitForAssertion(() => Assert.NotNull(MarkOf(component, "Glossary")));
+
+        await ActionOf(component, "Glossary")!.ClickAsync(new());
+        component.WaitForAssertion(() => Assert.Single(Revealed(harness)));
+        await ActionOf(component, "Glossary")!.ClickAsync(new());
+
+        component.WaitForAssertion(() => Assert.Equal(2, Revealed(harness).Count));
+    }
+
+    [Fact]
+    public async Task A_page_with_only_resolved_remarks_has_no_count_to_press()
+    {
+        await using var harness = CreateHarness();
+        Typed(harness, ".domain/vision.md", "Settled.", resolved: true);
+
+        var component = harness.Render();
+
+        component.WaitForAssertion(() => Assert.NotNull(MarkOf(component, "Vision")));
+        Assert.Null(ActionOf(component, "Vision"));
+    }
+
+    private static IReadOnlyList<string[]> Revealed(Harness harness) =>
+        [.. harness.Context.JSInterop.Invocations[DevbookPane.RevealRemarkFunction].Select(call => (string[])call.Arguments[1]!)];
+
+    private static AngleSharp.Dom.IElement RowOf(IRenderedComponent<DevbookPane> component, string label) =>
+        component.FindAll(".devbook-menu__row > [role='treeitem']")
+            .Single(button => string.Equals(button.QuerySelector(".devbook-menu__label")?.TextContent.Trim(), label, StringComparison.Ordinal));
+
+    private static AngleSharp.Dom.IElement? ActionOf(IRenderedComponent<DevbookPane> component, string label) =>
+        RowOf(component, label).ParentElement!.QuerySelector(".devbook-menu__action button");
+
     private static (string? State, string Spoken)? MarkOf(IRenderedComponent<DevbookPane> component, string label)
     {
-        var row = component.FindAll(".devbook-menu__row button")
-            .Single(button => string.Equals(button.QuerySelector(".devbook-menu__label")?.TextContent.Trim(), label, StringComparison.Ordinal));
-        var mark = row.QuerySelector("[data-testid='devbook-remark-mark']");
+        // The words are the row's own; the open mark stands beside it, a button.
+        var row = RowOf(component, label);
+        var mark = row.ParentElement!.QuerySelector("[data-testid='devbook-remark-mark']");
 
-        return mark is null ? null : (mark.GetAttribute("data-state"), mark.QuerySelector(".sr-only")!.TextContent);
+        return mark is null ? null : (mark.GetAttribute("data-state"), row.QuerySelector(".devbook-menu__trail .sr-only")!.TextContent);
     }
 
     private static DevbookAnnotation Typed(Harness harness, string path, string body, bool resolved = false, string? branch = null)
