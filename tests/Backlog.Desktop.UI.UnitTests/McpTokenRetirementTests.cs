@@ -203,7 +203,7 @@ public sealed class McpTokenRetirementTests : IDisposable
     }
 
     /// <summary>A fresh install — no retired token, no Claude files — still gets its grants, so
-    /// the question hook the Dev PC row installs later has one to ask for.</summary>
+    /// the question hook Settings › MCP server installs later has one to ask for.</summary>
     [Fact]
     public void A_fresh_install_gets_its_grants_and_touches_no_file()
     {

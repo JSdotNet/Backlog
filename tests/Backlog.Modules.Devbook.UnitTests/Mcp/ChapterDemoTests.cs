@@ -1,4 +1,6 @@
+using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.FileSystem;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel.Devbook;
 
@@ -32,6 +34,18 @@ public sealed class ChapterDemoTests : IDisposable
         The cart becomes an order.
         """;
 
+    // A page naming a demo another devbook folder holds, repository-relative, and
+    // one that is not there.
+    private const string Guests = """
+        # Guests
+
+        ```meta
+        demo: [.devbook/design/guest-page.demo.html#bring, .devbook/design/gone.demo.html]
+        ```
+
+        Who comes.
+        """;
+
     private static readonly TasksRepositoryRef Backlog = new("backlog", "JSdotNet", "Backlog");
 
     private readonly TemporaryDirectory _root = new("backlog-mcp-demos");
@@ -46,6 +60,7 @@ public sealed class ChapterDemoTests : IDisposable
         File.WriteAllText(Path.Combine(context.FullName, "features.demo.html"), Html);
         File.WriteAllText(Path.Combine(context.FullName, "features.checkout.demo.html"), Html);
         File.WriteAllText(Path.Combine(context.FullName, "flows.demo.html"), Html);
+        File.WriteAllText(Path.Combine(context.FullName, "guests.md"), Guests);
     }
 
     public void Dispose() => _root.Dispose();
@@ -106,12 +121,73 @@ public sealed class ChapterDemoTests : IDisposable
             "JSdotNet/Backlog", ".domain/ordering/features.demo.html", cancellationToken: TestContext.Current.CancellationToken));
     }
 
-    private Task<ChapterPayload> Read(string chapterPath) =>
-        Tools().ReadChapterAsync("JSdotNet/Backlog", chapterPath, review: false, TestContext.Current.CancellationToken);
+    [Fact]
+    public async Task A_clone_finds_a_demo_another_devbook_folder_holds()
+    {
+        var design = Directory.CreateDirectory(Path.Combine(_root.Path, ".devbook", "design"));
+        File.WriteAllText(Path.Combine(design.FullName, "guest-page.demo.html"), Html);
 
-    private DevbookToolsUnderTest Tools() =>
+        var answer = await Read(".domain/ordering/guests.md");
+
+        Assert.Equal(
+            [
+                new ChapterDemoPayload(".devbook/design/guest-page.demo.html", "bring", "field", 1, true),
+                new ChapterDemoPayload(".devbook/design/gone.demo.html", null, "field", 1, false)
+            ],
+            answer.Demos);
+    }
+
+    /// <summary>A snapshot holds on disk only what was fetched — here the chapter
+    /// alone — so its demos are told from the branch's listing.</summary>
+    [Fact]
+    public async Task A_branch_snapshot_tells_its_demos_from_the_branch_listing()
+    {
+        var listing = new DevbookSnapshotFileTree(_root.Path,
+        [
+            new DevbookSnapshotEntry(".domain/ordering/guests.md", "blob", false),
+            new DevbookSnapshotEntry(".domain/ordering/guests.demo.html", "blob", false),
+            new DevbookSnapshotEntry(".devbook/design/guest-page.demo.html", "blob", false)
+        ]);
+
+        var answer = await Read(".domain/ordering/guests.md", new FakeDevbookFolderSource(_root.Path, DomainFolder)
+        {
+            Source = DevbookSourceKind.Branch,
+            Listing = listing
+        });
+
+        Assert.Equal(
+            [
+                new ChapterDemoPayload(".domain/ordering/guests.demo.html", null, "name", null, true),
+                new ChapterDemoPayload(".devbook/design/guest-page.demo.html", "bring", "field", 1, true),
+                new ChapterDemoPayload(".devbook/design/gone.demo.html", null, "field", 1, false)
+            ],
+            answer.Demos);
+    }
+
+    [Fact]
+    public async Task A_branch_snapshot_without_its_listing_cannot_tell_its_demos()
+    {
+        var answer = await Read(".domain/ordering/guests.md", new FakeDevbookFolderSource(_root.Path, DomainFolder)
+        {
+            Source = DevbookSourceKind.Branch
+        });
+
+        Assert.Equal(
+            [
+                new ChapterDemoPayload(".devbook/design/guest-page.demo.html", "bring", "field", 1, null),
+                new ChapterDemoPayload(".devbook/design/gone.demo.html", null, "field", 1, null)
+            ],
+            answer.Demos);
+    }
+
+    private static readonly DevbookFolderSetting DomainFolder = new(".domain", "Domain", ".domain");
+
+    private Task<ChapterPayload> Read(string chapterPath, FakeDevbookFolderSource? source = null) =>
+        Tools(source).ReadChapterAsync("JSdotNet/Backlog", chapterPath, review: false, TestContext.Current.CancellationToken);
+
+    private DevbookToolsUnderTest Tools(FakeDevbookFolderSource? source = null) =>
         new(
-            new FakeDevbookFolderSource(_root.Path, new DevbookFolderSetting(".domain", "Domain", ".domain")),
+            source ?? new FakeDevbookFolderSource(_root.Path, DomainFolder),
             new FakeDevbookAnnotationStore(),
             new FakeRepositoryDirectory([Backlog]));
 }

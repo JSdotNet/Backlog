@@ -2,8 +2,8 @@ using Backlog.Channel.Mcp;
 using Backlog.Channel.Mcp.Extensions;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.DevPc.Contracts;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Mcp;
 
 namespace Backlog.Desktop.Mcp;
 

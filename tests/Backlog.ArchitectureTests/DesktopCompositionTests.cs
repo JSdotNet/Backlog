@@ -46,6 +46,7 @@ public sealed partial class DesktopCompositionTests
         "AddEventsAdapters",
         "AddCalendarAdapters",
         "AddGoalsAdapters",
+        "AddMachineRegistry",
         "AddDevPcModule",
         "AddCaptureAdapters",
         "AddTasksAdapters",

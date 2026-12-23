@@ -829,34 +829,24 @@ public sealed class ShellNavigationStoreTests
     }
 
     /// <summary>
-    /// The tools pane's tab and host filter survive a restart, and neither key is
-    /// written until the pane has been on a tab or a filter, so an older file keeps
-    /// its shape.
+    /// The tools pane's tab and host filter are Dev PC Management's to keep, in its own file
+    /// (local ADR 0103): this file holds neither, and a file that still carries them drops
+    /// them on its next write.
     /// </summary>
     [Fact]
-    public void The_tools_tab_and_host_filter_survive_a_restart_and_write_no_key_until_chosen()
+    public void The_tools_tab_and_host_filter_are_not_kept_here_and_are_dropped_on_the_next_write()
     {
         using var temp = new TemporaryDirectory("backlog-shell-navigation-tests");
         var path = temp.Combine("shell-navigation.json");
+        File.WriteAllText(path, """{ "lastSurface": "tools", "toolsTab": "checklist", "toolsHostFilter": "claude" }""");
 
         var store = new ShellNavigationStore(path);
-        Assert.Null(store.ToolsTab);
-        Assert.Null(store.ToolsHostFilter);
+        store.SetLastSurface("Sessions");
 
-        store.SetLastSurface("Tools");
-        using (var none = JsonDocument.Parse(Written(path)))
-        {
-            Assert.False(none.RootElement.TryGetProperty("toolsTab", out _));
-            Assert.False(none.RootElement.TryGetProperty("toolsHostFilter", out _));
-        }
-
-        store.SetToolsTab("checklist");
-        store.SetToolsHostFilter("claude");
-
-        var restarted = new ShellNavigationStore(path);
-        Assert.Equal("checklist", restarted.ToolsTab);
-        Assert.Equal("claude", restarted.ToolsHostFilter);
-        Assert.Equal("tools", restarted.LastSurface);
+        using var written = JsonDocument.Parse(Written(path));
+        Assert.False(written.RootElement.TryGetProperty("toolsTab", out _));
+        Assert.False(written.RootElement.TryGetProperty("toolsHostFilter", out _));
+        Assert.True(written.RootElement.TryGetProperty("lastSurface", out _));
     }
 
     /// <summary>

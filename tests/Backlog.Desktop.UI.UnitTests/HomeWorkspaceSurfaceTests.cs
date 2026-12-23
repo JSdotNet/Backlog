@@ -311,8 +311,9 @@ public sealed class HomeWorkspaceSurfaceTests
         }
 
         // Nothing the nav draws goes without one: every option stands in an item
-        // that carries its ⧉, and there is one ⧉ per item.
-        var options = component.FindAll(".app-header__nav .header-group__option");
+        // that carries its ⧉, and there is one ⧉ per item. Dev PCs is a link to another
+        // app, not a surface of this one.
+        var options = component.FindAll(".app-header__nav .header-group__option:not([data-testid='dev-pcs-link'])");
         Assert.Equal(items.Length, options.Count);
         Assert.All(options, option =>
             Assert.NotNull(option.Closest(".header-surface-item")?.QuerySelector(".header-surface-item__pop")));
@@ -683,7 +684,7 @@ public sealed class HomeWorkspaceSurfaceTests
             """{ "plugins": [], "mcpServers": [] }""");
 
         return DevToolService.CatalogOnly(
-            TasksTestHost.TaskStoreFor(new WorkspaceSettingsStore(root, Path.Combine(root, "settings.json"))),
+            Path.Combine(root, ".tools", DevToolConfigurationPaths.CatalogFileName),
             TestMachine.DevPc);
     }
 
@@ -719,7 +720,8 @@ public sealed class HomeWorkspaceSurfaceTests
     /// The header's nav, left to right, as the design draws it: the Inbox toggle, the
     /// fused view switch, the repository scope, the Devbook toggle, the Calendar tab;
     /// then the fused Sessions group —
-    /// Sessions and Pull requests — and the loose Dashboard and Tools. No Tasks pane
+    /// Sessions and Pull requests — and the loose Dashboard and Tools; last, the link to
+    /// the Dev PCs app (local ADR 0103 §8). No Tasks pane
     /// toggle, and no "Workspace" option anywhere.
     /// </summary>
     [Fact]
@@ -732,7 +734,7 @@ public sealed class HomeWorkspaceSurfaceTests
         {
             var nav = component.Find(".app-header__nav");
             var groups = nav.Children.Select(child => child.GetAttribute("data-testid")).ToList();
-            Assert.Equal(["workspace-navigation", "sessions-switcher", "workspace-surface-switcher"], groups);
+            Assert.Equal(["workspace-navigation", "sessions-switcher", "workspace-surface-switcher", "dev-pcs-link"], groups);
 
             var workspace = component.Find("[data-testid='workspace-navigation']").Children
                 .Select(child => child.GetAttribute("data-testid")).ToList();

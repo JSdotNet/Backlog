@@ -25,7 +25,7 @@ namespace Backlog.ArchitectureTests;
 public class BrandAssetTests
 {
     /// <summary>The executable heads that package an icon.</summary>
-    private static readonly string[] Heads = ["Backlog.Desktop", "Backlog.Mobile"];
+    private static readonly string[] Heads = ["Backlog.Desktop", "Backlog.Mobile", "Backlog.DevPcs"];
 
     /// <summary>Every brand asset, relative to a head's project folder.</summary>
     private static readonly string[] BrandAssets =

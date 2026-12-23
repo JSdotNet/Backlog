@@ -5,7 +5,6 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Backlog.Modules.DevPc.Contracts;
 using Backlog.Modules.DevPc.FileSystem;
-using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Microsoft.Extensions.Logging;
 
 namespace Backlog.Modules.DevPc.Cli;
@@ -100,21 +99,10 @@ public sealed partial class DevToolService : IDevToolService
     private static readonly IReadOnlyDictionary<string, string> NoVersions =
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-    private readonly ITaskStore? _store;
-    private readonly string? _configPath;
+    /// <summary>The shared tool list this adapter reads and edits; the per-PC folder sits beside
+    /// it.</summary>
+    private readonly string _configPath;
     private readonly ILogger<DevToolService>? _logger;
-
-    /// <summary>
-    /// This machine's own MCP server, or nothing when this host cannot resolve
-    /// one.
-    ///
-    /// <para>Nullable on purpose rather than by omission. A row that declares a
-    /// <c>${BACKLOG_MCP_PORT}</c> is still a row: it lists, it shows the URL
-    /// exactly as the catalog spells it, and what it cannot do is register —
-    /// which it says. Refusing to list it instead would hide a catalog entry
-    /// from the one screen that shows the catalog.</para>
-    /// </summary>
-    private readonly IMcpEndpointSource? _mcp;
 
     /// <summary>
     /// How many processes one listing may have running at once. Five, not one per row: each is a
@@ -134,42 +122,16 @@ public sealed partial class DevToolService : IDevToolService
     /// fire.</summary>
     private readonly TimeSpan _probeTimeout = ProbeTimeout;
 
-    public DevToolService(ILogger<DevToolService>? logger = null, string? configPath = null)
-        : this(null, null, logger, configPath)
-    {
-    }
-
-    public DevToolService(ITaskStore store, ILogger<DevToolService>? logger = null)
-        : this(store, null, logger, null)
-    {
-    }
-
     /// <summary>
-    /// The composition the desktop head uses: a store, and the endpoint a row
-    /// reached over HTTP is written from.
+    /// The composition the desktop head uses: the shared tool list at <paramref name="configPath"/>,
+    /// which the host works out (local ADR 0103), with this PC's folder beside it.
     /// </summary>
-    /// <param name="mcp">This machine's MCP server, or <see langword="null"/> for a host that has none — see <see cref="_mcp"/>.</param>
-    /// <remarks><paramref name="mcp"/> is required, unlike the logger: defaulted, a one-argument
-    /// <c>new DevToolService(store)</c> would be ambiguous with the overload above (CS0121).</remarks>
-    public DevToolService(ITaskStore store, IMcpEndpointSource? mcp, ILogger<DevToolService>? logger = null)
-        : this(store, mcp, logger, null)
+    public DevToolService(string configPath, ILogger<DevToolService>? logger = null)
     {
-    }
+        ArgumentException.ThrowIfNullOrWhiteSpace(configPath);
 
-    /// <summary>A catalog at <paramref name="configPath"/> beside this machine's
-    /// MCP server, with no store. Internal: only a test needs both at once, to
-    /// prove what the last run is kept with.</summary>
-    internal DevToolService(string configPath, IMcpEndpointSource? mcp)
-        : this(null, mcp, null, configPath)
-    {
-    }
-
-    private DevToolService(ITaskStore? store, IMcpEndpointSource? mcp, ILogger<DevToolService>? logger, string? configPath)
-    {
-        _store = store;
-        _mcp = mcp;
-        _logger = logger;
         _configPath = configPath;
+        _logger = logger;
     }
 
     /// <summary>
@@ -180,8 +142,13 @@ public sealed partial class DevToolService : IDevToolService
     /// by hand, and a new member that forgot it would otherwise run the CLIs from
     /// the harness.
     /// </summary>
-    internal DevToolService(IDevToolService catalogOnly)
+    /// <param name="catalogOnly">What answers every call.</param>
+    /// <param name="catalogPath">The shared tool list <paramref name="catalogOnly"/> reads.</param>
+    internal DevToolService(IDevToolService catalogOnly, string catalogPath)
+        : this(catalogPath)
     {
+        ArgumentNullException.ThrowIfNull(catalogOnly);
+
         _catalogOnly = catalogOnly;
     }
 
@@ -201,7 +168,7 @@ public sealed partial class DevToolService : IDevToolService
         int concurrency,
         TimeSpan? probeTimeout = null,
         IReadOnlyList<string>? claudeDesktopConfigPaths = null)
-        : this(null, null, null, configPath)
+        : this(configPath)
     {
         ArgumentNullException.ThrowIfNull(runner);
         ArgumentOutOfRangeException.ThrowIfLessThan(concurrency, 1);
@@ -217,36 +184,40 @@ public sealed partial class DevToolService : IDevToolService
     private readonly IReadOnlyList<string>? _claudeDesktopConfigPaths;
 
     /// <summary>
-    /// The composition the web harness uses: the catalog under the store's root,
-    /// read and edited for real, and nothing run for it.
-    ///
-    /// <para>No endpoint source either, so <see cref="Changed"/> is never raised
-    /// and an HTTP row keeps its placeholders on screen: this configuration has
-    /// no listener and no port to answer with, and resolving the token would mean
-    /// minting a credential from a development host.</para>
+    /// The composition the web harness uses: the shared tool list at
+    /// <paramref name="catalogPath"/>, read and edited for real, and nothing run for it.
     /// </summary>
-    public static DevToolService CatalogOnly(ITaskStore store, Machine machine) =>
-        new(new CatalogOnlyDevTools(store, machine)) { Machine = machine };
+    public static DevToolService CatalogOnly(string catalogPath, PcFolder pc) =>
+        new(new CatalogOnlyDevTools(catalogPath, pc), catalogPath) { Pc = pc };
+
+    /// <summary>
+    /// The catalog-only configuration with this PC's choices in <paramref name="pcConfigPath"/>,
+    /// apart from the list: the Dev PCs harness's (local ADR 0103 §5).
+    /// </summary>
+    public static DevToolService CatalogOnly(string catalogPath, PcFolder pc, string pcConfigPath)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(pcConfigPath);
+
+        return new(new CatalogOnlyDevTools(catalogPath, pc, pcConfigPath), catalogPath) { Pc = pc, PcConfigPath = pcConfigPath };
+    }
 
     /// <summary>What answers every call in the catalog-only configuration, or
     /// nothing when this instance runs the CLIs.</summary>
     private readonly IDevToolService? _catalogOnly;
 
     /// <summary>
-    /// Forwarded from <see cref="IMcpEndpointSource.Changed"/>, the one input that moves without a
-    /// press here, and raised by nothing else. Subscribed through; with no source the accessors are empty.
+    /// Forwarded from the catalog-only composition. This one raises nothing: no input it reads
+    /// moves without a press here.
     /// </summary>
     public event Action? Changed
     {
         add
         {
             if (_catalogOnly is not null) _catalogOnly.Changed += value;
-            else if (_mcp is not null) _mcp.Changed += value;
         }
         remove
         {
             if (_catalogOnly is not null) _catalogOnly.Changed -= value;
-            else if (_mcp is not null) _mcp.Changed -= value;
         }
     }
 
@@ -260,6 +231,8 @@ public sealed partial class DevToolService : IDevToolService
         var configPaths = ConfigurationPaths;
         if (!DevToolConfiguration.CatalogExists(configPaths))
         {
+            _loadedStamp = null;
+
             // The path travels with the "not found" answer: it is what the pane
             // names in its empty state, and what the create button is offering to
             // write. An empty list on its own cannot say either.
@@ -276,6 +249,7 @@ public sealed partial class DevToolService : IDevToolService
 
         var config = await DevToolConfiguration.ReadAsync(configPaths, ct).ConfigureAwait(false);
         var root = config.Root;
+        _loadedStamp = config.Stamp;
 
         // The whole catalog read before anything is started. A hand-edited file
         // can make any of these throw — a "plugins" that is an object rather than
@@ -367,8 +341,8 @@ public sealed partial class DevToolService : IDevToolService
             applications.Count > 0,
             () => ReadApplicationInventoryAsync(applications, inventoryLog, ct));
 
-        var pluginRows = DescribePluginsAsync(plugins, log, copilot, claude, defaultMarketplace, refreshed, ct);
-        var serverRows = DescribeMcpServersAsync(servers, log, dotNet, claudeCli, claudeDesktop, _mcp, ct);
+        var pluginRows = DescribePluginsAsync(plugins, log, copilot, claude, defaultMarketplace, refreshed, config.HerdrAccounts, ct);
+        var serverRows = DescribeMcpServersAsync(servers, log, dotNet, claudeCli, claudeDesktop, ct);
 
         // Every unit awaited together, so a failure or a cancellation in one is
         // never left beside another still running that nobody observes.
@@ -445,6 +419,13 @@ public sealed partial class DevToolService : IDevToolService
             }
         }
 
+        tools.AddRange(DevToolConfiguration.ReadCliTools(root).Select(DescribeCliTool));
+
+        for (var index = 0; index < tools.Count; index++)
+        {
+            tools[index] = WithListFields(tools[index], root);
+        }
+
         var sourceMessage = config.PcConfigExists
             ? $"Showing tools from {config.CatalogPath} with PC config {config.PcConfigPath}."
             : $"Showing tools from {config.CatalogPath}. PC config will be created at {config.PcConfigPath}.";
@@ -454,6 +435,43 @@ public sealed partial class DevToolService : IDevToolService
             PcConfigPath = config.PcConfigPath,
             Commands = log.Commands
         };
+    }
+
+    /// <summary>The stamp of the list the last listing read, which the next write to it is held to.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-write-stops-when-the-list-changed-since-it-was-read</remarks>
+    private string? _loadedStamp;
+
+    /// <summary>A command-line tool row: listed and switched on or off, with nothing checked or run
+    /// for it yet, so its versions read unknown and it offers no Install.</summary>
+    internal static DevToolInfo DescribeCliTool(DevToolCliTool tool) =>
+        new(
+            tool.Key,
+            DevToolKind.CliTool,
+            tool.Name,
+            tool.Source,
+            tool.Enabled,
+            Installed: true,
+            DevToolOutput.Unknown,
+            DevToolOutput.Unknown,
+            tool.Enabled ? "Not checked: this app does not install command-line tools yet" : "Disabled in config")
+        {
+            Hosts = DevToolHosts.None,
+            Installable = false
+        };
+
+    /// <summary>A row with what its list entry says beyond its state: its setup step, a plugin's
+    /// Claude permissions and a marketplace's previous names.</summary>
+    internal static DevToolInfo WithListFields(DevToolInfo tool, JsonNode root)
+    {
+        var node = FindToolNode(root, tool.Key);
+        return node is null
+            ? tool
+            : tool with
+            {
+                Setup = DevToolConfiguration.ReadSetupStep(node),
+                ClaudePermissions = tool.Kind is DevToolKind.Plugin ? DevToolConfiguration.ReadClaudePermissions(node) : null,
+                PreviousNames = tool.Kind is DevToolKind.Marketplace ? DevToolConfiguration.ReadPreviousNames(node) : []
+            };
     }
 
     /// <summary>A unit a listing may skip, as a task either way, so that every
@@ -587,6 +605,7 @@ public sealed partial class DevToolService : IDevToolService
         Task<ClaudeListing> claude,
         string? defaultMarketplace,
         RefreshState refreshed,
+        IReadOnlyList<string> herdrAccounts,
         CancellationToken ct)
     {
         await Task.WhenAll(copilot, claude).ConfigureAwait(false);
@@ -607,6 +626,7 @@ public sealed partial class DevToolService : IDevToolService
                 claudeListing.InstallsKnown,
                 defaultMarketplace,
                 refreshed,
+                herdrAccounts,
                 rowLog,
                 ct)).ConfigureAwait(false);
     }
@@ -623,7 +643,6 @@ public sealed partial class DevToolService : IDevToolService
         Task<DotNetToolListing> dotNet,
         Task<string?> claudeCli,
         Task<ClaudeDesktopState?> claudeDesktop,
-        IMcpEndpointSource? mcp,
         CancellationToken ct)
     {
         await Task.WhenAll(dotNet, claudeCli, claudeDesktop).ConfigureAwait(false);
@@ -634,7 +653,7 @@ public sealed partial class DevToolService : IDevToolService
         return await FanOutAsync(
             servers,
             log,
-            (server, rowLog) => DescribeMcpServerAsync(server.Node, server.Declared, installedTools, cli, desktop, mcp, rowLog, ct)).ConfigureAwait(false);
+            (server, rowLog) => DescribeMcpServerAsync(server.Node, server.Declared, installedTools, cli, desktop, rowLog, ct)).ConfigureAwait(false);
     }
 
     /// <summary>
@@ -675,12 +694,14 @@ public sealed partial class DevToolService : IDevToolService
         bool claudeInstallsKnown,
         string? defaultMarketplace,
         RefreshState refreshed,
+        IReadOnlyList<string> herdrAccounts,
         CommandLog log,
         CancellationToken ct)
     {
         var kind = GetString(plugin, "kind");
-        var enabled = GetBool(plugin, "enabled");
+        var enabled = DevToolConfiguration.IsEnabled(plugin);
         var hosts = DevToolConfiguration.ParseHosts(plugin);
+        var enabledHosts = DevToolConfiguration.EnabledHosts(plugin, hosts);
         var repositoryBacked = IsRepositoryBacked(plugin);
         var states = new List<DevToolHostState>();
         var notes = new List<string>();
@@ -712,7 +733,7 @@ public sealed partial class DevToolService : IDevToolService
                 // was - the installed side could come from Copilot's plugin list
                 // and the available side from a sha, which is two units and a
                 // permanent update.
-                var repository = await DescribeRepositoryStateAsync(plugin, enabled, kind, refreshed, log, ct).ConfigureAwait(false);
+                var repository = await DescribeRepositoryStateAsync(plugin, enabledHosts.HasFlag(DevToolHosts.Copilot), kind, refreshed, log, ct).ConfigureAwait(false);
                 states.Add(repository.State);
                 notes.AddRange(repository.Notes);
             }
@@ -727,7 +748,7 @@ public sealed partial class DevToolService : IDevToolService
                     installed,
                     installedVersion,
                     available,
-                    DevToolStatus.Describe(enabled, installed, DevToolInfo.VersionDiffers(installedVersion, available), string.IsNullOrWhiteSpace(kind) ? "plugin" : kind))
+                    DevToolStatus.Describe(enabledHosts.HasFlag(DevToolHosts.Copilot), installed, DevToolInfo.VersionDiffers(installedVersion, available), string.IsNullOrWhiteSpace(kind) ? "plugin" : kind))
                 {
                     // Both sides are the source repository at its default branch,
                     // which is what "copilot plugin install" and "plugin update"
@@ -803,13 +824,28 @@ public sealed partial class DevToolService : IDevToolService
                     available,
                     state is { Enabled: false }
                         ? "Installed but switched off in Claude"
-                        : DevToolStatus.Describe(enabled, state is not null, DevToolInfo.VersionDiffers(installedVersion, available), "Claude plugin"))
+                        : DevToolStatus.Describe(enabledHosts.HasFlag(DevToolHosts.Claude), state is not null, DevToolInfo.VersionDiffers(installedVersion, available), "Claude plugin"))
                 {
                     InstalledAuthority = DevToolVersionAuthority.ClaudeMarketplace,
                     AvailableAuthority = DevToolVersionAuthority.ClaudeMarketplace
                 });
             }
         }
+
+        if (hosts.HasFlag(DevToolHosts.Herdr))
+        {
+            if (DescribeHerdrState(plugin, name, defaultMarketplace, enabledHosts.HasFlag(DevToolHosts.Herdr), herdrAccounts) is { } herdr)
+            {
+                states.Add(herdr);
+            }
+            else
+            {
+                notes.Add(herdrAccounts.Count == 0 ? HerdrAccountsMissing : NoMarketplace);
+            }
+        }
+
+        // The hosts the row is off for are shown, and say nothing about whether the row is installed.
+        var wanted = states.Where(state => enabledHosts.HasFlag(state.Host)).ToArray();
 
         return new DevToolInfo(
             PluginKey(name),
@@ -820,15 +856,63 @@ public sealed partial class DevToolService : IDevToolService
             // No inspectable host means nothing is known, and "not installed" would
             // be a claim. Reporting it as present is what keeps the row from
             // offering an Install that has no CLI to run.
-            states.Count == 0 || states.All(state => state.Installed),
+            wanted.Length == 0 || wanted.All(state => state.Installed),
             DevToolStatus.Summarize(states, state => state.InstalledVersion),
             DevToolStatus.Summarize(states, state => state.AvailableVersion),
-            DevToolStatus.Aggregate(enabled, states, notes, string.IsNullOrWhiteSpace(kind) ? "plugin" : kind))
+            DevToolStatus.Aggregate(enabled, wanted, notes, string.IsNullOrWhiteSpace(kind) ? "plugin" : kind))
         {
             Hosts = hosts,
+            EnabledOn = !enabled || enabledHosts == hosts ? null : enabledHosts,
             HostStates = states,
             CachedVersions = cachedVersions
         };
+    }
+
+    /// <summary>What a plugin row says when it is for herdr and this machine names no account folder.</summary>
+    internal const string HerdrAccountsMissing = "herdr has no account folders set on this PC";
+
+    /// <summary>
+    /// herdr's answer for one plugin, read from each account folder this machine names: installed
+    /// when every one has it. Read only, so the state offers no Install or Update; <see langword="null"/>
+    /// when there is no account folder or no marketplace to resolve the plugin against.
+    /// </summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-herdr-reads-the-account-folders-this-machine-names</remarks>
+    private static DevToolHostState? DescribeHerdrState(JsonNode plugin, string name, string? defaultMarketplace, bool enabled, IReadOnlyList<string> accounts)
+    {
+        if (accounts.Count == 0 || ClaudePluginIdFor(plugin, name, defaultMarketplace) is not { } pluginId)
+        {
+            return null;
+        }
+
+        var versions = accounts.Select(account => DevToolOutput.InstalledPluginVersion(ReadIfExists(Path.Combine(account, "plugins", "installed_plugins.json")), pluginId)).ToArray();
+        var installed = versions.All(version => version is not null);
+        var installedVersion = installed
+            ? versions.Distinct(StringComparer.OrdinalIgnoreCase).Count() == 1 ? versions[0]! : string.Join(" · ", versions)
+            : versions.Any(version => version is not null)
+                ? $"in {versions.Count(version => version is not null)} of {accounts.Count} accounts"
+                : DevToolOutput.NotInstalled;
+
+        return new DevToolHostState(
+            DevToolHosts.Herdr,
+            installed,
+            installedVersion,
+            DevToolOutput.NoVersion,
+            enabled ? installed ? "Installed in herdr" : "Not installed in herdr; a setup run installs there" : "Disabled in config")
+        {
+            Runnable = false
+        };
+    }
+
+    private static string? ReadIfExists(string path)
+    {
+        try
+        {
+            return File.Exists(path) ? File.ReadAllText(path) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Where Claude keeps its config — and under it, its plugin cache.
@@ -842,31 +926,17 @@ public sealed partial class DevToolService : IDevToolService
 
     private static string ClaudeCacheRoot => DevToolCache.CacheRoot(ClaudeConfigDirectory);
 
-    /// <summary>Claude's user settings, where the question hooks are installed.</summary>
-    private static string ClaudeSettingsPath => Path.Combine(ClaudeConfigDirectory, "settings.json");
 
     /// <summary>
-    /// The absolute path of the question hook script this build writes, which every installed
-    /// hook command names (local ADR 0094 §10). The desktop head sets it to the script under its own
-    /// app data folder, so a Debug build installs hooks that run the Debug build's script; a host
-    /// that sets none gets the release build's folder.
+    /// The PC this adapter manages, which keys its per-PC folder (local ADR 0085 §3,
+    /// local ADR 0103). The host names it.
     /// </summary>
-    public string? QuestionHookScriptPath { get; init; }
+    public required PcFolder Pc { get; init; }
 
-    /// <summary>
-    /// The machine this adapter manages, which keys its per-PC folder (local ADR 0085
-    /// §3). Dev PCs' registry answers it.
-    /// </summary>
-    public required Machine Machine { get; init; }
-
-    // Built by hand rather than through AppDataPaths: this project has no direct
-    // Backlog.SharedKernel reference.
-    private string QuestionHookScript => QuestionHookScriptPath
-        ?? Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Backlog",
-            "hooks",
-            DevToolClaudeQuestionHooks.ScriptFileName);
+    /// <summary>This PC's choices file when the host keeps it apart from the list, as the Dev PCs
+    /// app does beside its settings (local ADR 0103 §5); null keeps it in <see cref="Pc"/>'s folder
+    /// beside the list.</summary>
+    public string? PcConfigPath { get; init; }
 
     /// <summary>The versions of one plugin sitting in Claude's cache, read
     /// against what the listing said is installed. Empty for a plugin with no
@@ -900,7 +970,6 @@ public sealed partial class DevToolService : IDevToolService
         IReadOnlyDictionary<string, string> installedTools,
         string? claudeCli,
         ClaudeDesktopState? claudeDesktop,
-        IMcpEndpointSource? mcp,
         CommandLog log,
         CancellationToken ct)
     {
@@ -908,12 +977,10 @@ public sealed partial class DevToolService : IDevToolService
         var hosts = declared.Hosts;
         var toolInstalled = declared.Installable && installedTools.ContainsKey(declared.PackageId);
 
-        // The URL with this machine's port filled in — and its token deliberately
-        // left literal. Describing is what every refresh does for every row, so
-        // the resolver used here is the one that refuses to mint: a table nobody
-        // pressed anything on must not be what writes a secret to this machine.
+        // The URL with each placeholder's own default filled in, and nothing read off this
+        // machine.
         var endpoint = declared.Mechanism is DevToolMcpMechanism.Http
-            ? McpPlaceholders.Expand(declared.Url, DescribingWith(mcp))
+            ? McpPlaceholders.Expand(declared.Url)
             : null;
 
         var installedVersion = declared.Installable
@@ -953,29 +1020,11 @@ public sealed partial class DevToolService : IDevToolService
             ? null
             : DevToolConfiguration.McpRegistrationSection(server);
 
-        // What a row reached over HTTP has to say about the endpoint behind it,
-        // which is not the same question as whether its registration is right.
-        // A registration can be perfect and answer nothing, because somebody else
-        // holds the port — so these are notes on the row rather than findings
-        // about the registration.
-        if (endpoint is not null)
+        // A placeholder with no default is a note on the row rather than a finding about the
+        // registration: the row still lists, and Register says why it cannot.
+        if (endpoint?.Problem is { } problem)
         {
-            if (mcp is null)
-            {
-                notes.Add(EndpointUnresolvable);
-            }
-            else if (mcp.Unavailable is { Length: > 0 } unavailable)
-            {
-                // The worker's own sentence, verbatim. It already ends by saying
-                // to change the port in every registration too, which is exactly
-                // what this row is for.
-                notes.Add(unavailable);
-            }
-
-            if (endpoint.Problem is { } problem)
-            {
-                notes.Add(problem);
-            }
+            notes.Add(problem);
         }
 
         if (hosts.HasFlag(DevToolHosts.Claude) && registration is { } claude)
@@ -986,7 +1035,7 @@ public sealed partial class DevToolService : IDevToolService
             // Where this registration is supposed to point: the expanded URL for
             // a server that is reached, and the command for one that is started.
             var target = http
-                ? McpPlaceholders.Expand(GetString(claude, "url"), DescribingWith(mcp)).Text
+                ? McpPlaceholders.Expand(GetString(claude, "url")).Text
                 : GetString(claude, "command");
 
             if (claudeCli is null)
@@ -1001,16 +1050,6 @@ public sealed partial class DevToolService : IDevToolService
             {
                 var details = await GetClaudeMcpServerAsync(claudeCli, serverName, log, ct).ConfigureAwait(false);
                 var state = DescribeClaudeRegistration(serverName, DeclaredTransport(claude), target, details);
-
-                // The finding stays; the offer goes. Re-registering calls
-                // EnsureToken, and minting a secret for an endpoint this host
-                // cannot resolve at all is the one thing a button here must not
-                // do. The row still says it is pointing elsewhere, and the note
-                // above says why nothing can be done about it.
-                if (http && mcp is null)
-                {
-                    state = state with { RegistrationDrifted = false };
-                }
 
                 states.Add(WithoutAnInventedVersion(state, declared));
             }
@@ -1056,18 +1095,25 @@ public sealed partial class DevToolService : IDevToolService
             }
         }
 
+        // Only the hosts the row is on for decide whether it is installed, as for a plugin: a host the
+        // list leaves off is shown, never counted as missing.
+        var wanted = enabled && declared.EnabledHosts != hosts
+            ? states.Where(state => (state.Host & declared.EnabledHosts) is not DevToolHosts.None).ToList()
+            : states;
+
         return new DevToolInfo(
             declared.Key,
             DevToolKind.McpServer,
             declared.DisplayName,
             declared.Source,
             enabled,
-            states.All(state => state.Installed),
+            wanted.All(state => state.Installed),
             installedVersion,
             availableVersion,
-            DevToolStatus.Aggregate(enabled, states, notes, "mcp-server"))
+            DevToolStatus.Aggregate(enabled, wanted, notes, "mcp-server"))
         {
             Hosts = hosts,
+            EnabledOn = !enabled || declared.EnabledHosts == hosts ? null : declared.EnabledHosts,
             HostStates = states,
             Installable = declared.Installable,
             Download = declared.Download
@@ -1089,27 +1135,6 @@ public sealed partial class DevToolService : IDevToolService
         DevToolMcpMechanism.Http => "Registered by the URL it declares",
         _ => "Nothing here installs or registers this server"
     };
-
-    /// <summary>What a row says when this host has no Backlog endpoint to write a
-    /// registration from. Said plainly for the reason <see cref="ClaudeCliMissing"/>
-    /// is: "could not expand" reads as a failure, and this is a host that was
-    /// never going to be able to.</summary>
-    private const string EndpointUnresolvable =
-        "The Backlog MCP endpoint is resolved in the desktop app, so nothing here can expand or register this row.";
-
-    /// <summary>
-    /// The resolver a listing may use: the port, and never the token.
-    ///
-    /// <para>A host with no endpoint gets one that answers nothing, which is not
-    /// the same as one that invents a value. Every placeholder stays literal and
-    /// <see cref="McpExpansion.Problem"/> says which one could not be filled in,
-    /// so the row shows the URL exactly as the catalog spells it and says why.</para>
-    /// </summary>
-    private static McpPlaceholderResolver DescribingWith(IMcpEndpointSource? mcp) =>
-        mcp is null ? NoEndpoint : McpPlaceholders.Describing(mcp);
-
-    /// <inheritdoc cref="DescribingWith" />
-    private static readonly McpPlaceholderResolver NoEndpoint = _ => null;
 
     /// <summary>Whether a registration section registers a URL rather than a
     /// command.
@@ -1235,10 +1260,7 @@ public sealed partial class DevToolService : IDevToolService
 
         try
         {
-            // This machine's token by value, read and never minted: a run that
-            // minted nothing never seeded it into the command log, yet
-            // `claude mcp get` still echoes the Headers: block it is registered with.
-            await DevToolLastRunStore.WriteAsync(ConfigurationPaths.LastRunPath, run, [_mcp?.CurrentToken], ct).ConfigureAwait(false);
+            await DevToolLastRunStore.WriteAsync(ConfigurationPaths.LastRunPath, run, ct).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -1318,7 +1340,11 @@ public sealed partial class DevToolService : IDevToolService
 
     public Task<DevToolActionResult> CreateCatalogAsync(CancellationToken ct = default) =>
         _catalogOnly?.CreateCatalogAsync(ct) ?? EditCatalogAsync(
-            paths => DevToolConfiguration.CreateCatalogAsync(paths, ct),
+            async paths =>
+            {
+                await DevToolConfiguration.CreateCatalogAsync(paths, ct).ConfigureAwait(false);
+                _loadedStamp = DevToolConfiguration.StampOf(paths.CatalogPath);
+            },
             paths => $"Created a tool catalog at {paths.CatalogPath}.");
 
     /// <summary>Where "Create from this machine" reads the hosts' manifests, or
@@ -1350,20 +1376,26 @@ public sealed partial class DevToolService : IDevToolService
 
                 seed = await DevToolCatalogSeed.ReadAsync(manifests, ct).ConfigureAwait(false);
                 await DevToolConfiguration.CreateCatalogAsync(paths, seed.Catalog, ct).ConfigureAwait(false);
+                _loadedStamp = DevToolConfiguration.StampOf(paths.CatalogPath);
             },
             paths => seed!.Describe(paths.CatalogPath));
     }
 
     public Task<DevToolActionResult> AddAsync(DevToolDraft draft, CancellationToken ct = default) =>
         _catalogOnly?.AddAsync(draft, ct) ?? EditCatalogAsync(
-            paths => DevToolConfiguration.AddToCatalogAsync(paths, draft, ct),
+            async paths =>
+            {
+                await DevToolConfiguration.AddToCatalogAsync(paths, draft, _loadedStamp, ct).ConfigureAwait(false);
+                _loadedStamp = DevToolConfiguration.StampOf(paths.CatalogPath);
+            },
             _ => $"{draft.Id} was added to the catalog.");
 
     public Task<DevToolActionResult> RemoveAsync(string key, CancellationToken ct = default) =>
         _catalogOnly?.RemoveAsync(key, ct) ?? EditCatalogAsync(
             async paths =>
             {
-                await DevToolConfiguration.RemoveFromCatalogAsync(paths, key, ct).ConfigureAwait(false);
+                await DevToolConfiguration.RemoveFromCatalogAsync(paths, key, _loadedStamp, ct).ConfigureAwait(false);
+                _loadedStamp = DevToolConfiguration.StampOf(paths.CatalogPath);
 
                 // The per-PC override outlives the catalog entry unless it goes
                 // with it, and the same tool added again would then arrive
@@ -1374,7 +1406,11 @@ public sealed partial class DevToolService : IDevToolService
 
     public Task<DevToolActionResult> ImportAsync(string json, CancellationToken ct = default) =>
         _catalogOnly?.ImportAsync(json, ct) ?? EditCatalogAsync(
-            paths => DevToolConfiguration.ImportCatalogAsync(paths, json, ct),
+            async paths =>
+            {
+                await DevToolConfiguration.ImportCatalogAsync(paths, json, _loadedStamp, ct).ConfigureAwait(false);
+                _loadedStamp = DevToolConfiguration.StampOf(paths.CatalogPath);
+            },
             paths => $"The catalog at {paths.CatalogPath} was replaced. The previous one is beside it as .bak.");
 
     public async Task<DevToolActionResult> RemoveCachedVersionAsync(string key, string version, CancellationToken ct = default)
@@ -1663,6 +1699,9 @@ public sealed partial class DevToolService : IDevToolService
                 DevToolKind.Plugin => await ApplyPluginAsync(node, DevToolConfiguration.DefaultMarketplaceName(root), log, ct).ConfigureAwait(false),
                 DevToolKind.McpServer => await ApplyMcpServerAsync(node, log, ct).ConfigureAwait(false),
                 DevToolKind.Application => await ApplyApplicationAsync(node, log, ct).ConfigureAwait(false),
+                DevToolKind.CliTool => enabled is { } on
+                    ? DevToolActionResult.Ok($"{GetString(node, "name")} is {(on ? "on" : "off")} on this machine. This app does not install command-line tools yet.")
+                    : DevToolActionResult.Failed("This app does not install or update command-line tools yet."),
                 DevToolKind.Marketplace => throw new InvalidOperationException("A marketplace is handled above.")
             };
         }
@@ -1677,9 +1716,12 @@ public sealed partial class DevToolService : IDevToolService
     {
         get
         {
-            var paths = _configPath is null
-                ? DevToolConfigurationPaths.CreateDefault(Machine, storageRootDirectory: _store?.RootDirectory)
-                : DevToolConfigurationPaths.FromCatalogPath(_configPath, Machine);
+            if (PcConfigPath is { Length: > 0 } pcConfigPath)
+            {
+                return new DevToolConfigurationPaths(Environment.ExpandEnvironmentVariables(_configPath), pcConfigPath);
+            }
+
+            var paths = DevToolConfigurationPaths.FromCatalogPath(_configPath, Pc);
 
             // The compatibility read: a folder still named after the machine is
             // adopted under its id the first time it is asked for.
@@ -1726,7 +1768,7 @@ public sealed partial class DevToolService : IDevToolService
     private async Task<DevToolActionResult> ApplyCopilotPluginAsync(JsonNode plugin, string name, CommandLog log, CancellationToken ct)
     {
         var kind = GetString(plugin, "kind");
-        var enabled = GetBool(plugin, "enabled");
+        var enabled = DevToolConfiguration.EnabledHosts(plugin, DevToolConfiguration.ParseHosts(plugin)).HasFlag(DevToolHosts.Copilot);
 
         if (IsCopilotOnlyKind(kind))
         {
@@ -1792,7 +1834,7 @@ public sealed partial class DevToolService : IDevToolService
 
         var installed = (await GetInstalledClaudePluginsAsync(cli, log, ct).ConfigureAwait(false)).Plugins;
         var state = installed.GetValueOrDefault(pluginId);
-        var enabled = GetBool(plugin, "enabled");
+        var enabled = DevToolConfiguration.EnabledHosts(plugin, DevToolConfiguration.ParseHosts(plugin)).HasFlag(DevToolHosts.Claude);
 
         if (!enabled)
         {
@@ -1933,7 +1975,7 @@ public sealed partial class DevToolService : IDevToolService
 
         if (hosts.HasFlag(DevToolHosts.Claude) && registration is { } claude)
         {
-            var claudeResult = await ApplyClaudeMcpRegistrationAsync(server, claude, enabled, log, ct).ConfigureAwait(false);
+            var claudeResult = await ApplyClaudeMcpRegistrationAsync(server, claude, enabled && declared.EnabledHosts.HasFlag(DevToolHosts.Claude), log, ct).ConfigureAwait(false);
             outcomes.Add($"Claude: {claudeResult.Message}");
             failed |= !claudeResult.Succeeded;
         }
@@ -1943,7 +1985,7 @@ public sealed partial class DevToolService : IDevToolService
         // through one is invisible to the other.
         if (hosts.HasFlag(DevToolHosts.ClaudeDesktop) && declared.Mechanism is not DevToolMcpMechanism.Manual)
         {
-            var desktop = await ApplyClaudeDesktopRegistrationAsync(server, enabled, log, ct).ConfigureAwait(false);
+            var desktop = await ApplyClaudeDesktopRegistrationAsync(server, enabled && declared.EnabledHosts.HasFlag(DevToolHosts.ClaudeDesktop), log, ct).ConfigureAwait(false);
             outcomes.Add($"Claude Desktop: {desktop.Message}");
             failed |= !desktop.Succeeded;
         }
@@ -2016,9 +2058,6 @@ public sealed partial class DevToolService : IDevToolService
             return DevToolActionResult.Failed("the entry has no Claude server name.");
         }
 
-        // Which transport this registration is made over. Read here rather than
-        // where it is used, because the line below needs it: the answer decides
-        // whether this apply is one that can mint a token.
         var http = IsHttpRegistration(claude);
 
         // Before anything is run, and that ordering is the whole point. The log
@@ -2026,7 +2065,7 @@ public sealed partial class DevToolService : IDevToolService
         // secret already written into a line the pane will render — and the very
         // first command of this method, `claude mcp get`, echoes back the
         // Headers: block of whatever is registered today.
-        RedactRegistrationSecrets(claude, http && enabled, log);
+        RedactRegistrationSecrets(claude, log);
 
         if (await ResolveClaudeCliAsync(log, ct).ConfigureAwait(false) is not { } cli)
         {
@@ -2044,12 +2083,12 @@ public sealed partial class DevToolService : IDevToolService
         {
             if (details is null)
             {
-                return await WithQuestionHooksAsync(name, enabled, DevToolActionResult.Ok($"'{name}' was already unregistered."), log, ct).ConfigureAwait(false);
+                return DevToolActionResult.Ok($"'{name}' was already unregistered.");
             }
 
             var remove = await RunClaudeMcpAsync(cli, ["mcp", "remove", name, "--scope", "user"], log, ct).ConfigureAwait(false);
             return remove.ExitCode == 0
-                ? await WithQuestionHooksAsync(name, enabled, DevToolActionResult.Ok($"'{name}' was unregistered."), log, ct).ConfigureAwait(false)
+                ? DevToolActionResult.Ok($"'{name}' was unregistered.")
                 : DevToolActionResult.Failed(log.Failure(name, remove));
         }
 
@@ -2092,7 +2131,7 @@ public sealed partial class DevToolService : IDevToolService
         // different one however its command reads.
         if (details is not null && !DevToolConfiguration.RegistrationDrifted(DeclaredTransport(claude), target, details))
         {
-            return await WithQuestionHooksAsync(name, enabled, DevToolActionResult.Ok($"'{name}' was already registered."), log, ct).ConfigureAwait(false);
+            return DevToolActionResult.Ok($"'{name}' was already registered.");
         }
 
         if (details is not null)
@@ -2106,32 +2145,8 @@ public sealed partial class DevToolService : IDevToolService
 
         var add = await RunClaudeMcpAsync(cli, addArguments, log, ct).ConfigureAwait(false);
         return add.ExitCode == 0
-            ? await WithQuestionHooksAsync(name, enabled, DevToolActionResult.Ok(details is null ? $"'{name}' was registered." : $"'{name}' was re-registered."), log, ct).ConfigureAwait(false)
+            ? DevToolActionResult.Ok(details is null ? $"'{name}' was registered." : $"'{name}' was re-registered.")
             : DevToolActionResult.Failed(log.Failure(name, add));
-    }
-
-    /// <summary>
-    /// The question relay's hooks (local ADR 0094 §10), which travel with the user-scope
-    /// <c>backlog</c> registration: merged into Claude's <c>settings.json</c> once the
-    /// server is registered there, and taken out once it is not. Only after the
-    /// registration itself succeeded at user scope — a server left alone at another scope
-    /// is somebody else's arrangement, and its hooks are too.
-    /// </summary>
-    private async Task<DevToolActionResult> WithQuestionHooksAsync(string name, bool enabled, DevToolActionResult registration, CommandLog log, CancellationToken ct)
-    {
-        if (!DevToolClaudeQuestionHooks.IsBacklogServer(name))
-        {
-            return registration;
-        }
-
-        var hooks = await DevToolClaudeQuestionHooks.ApplyAsync(ClaudeSettingsPath, enabled, QuestionHookScript, ct).ConfigureAwait(false);
-
-        // Nothing ran, so nothing reached the command log; without this line the pane's
-        // account of the action would be silent about a file it changed.
-        log.RecordStep($"{ClaudeSettingsPath}: {hooks.Message}", hooks.Succeeded ? 0 : 1, string.Empty);
-
-        var message = $"{registration.Message} {char.ToUpperInvariant(hooks.Message[0])}{hooks.Message[1..]}";
-        return hooks.Succeeded ? DevToolActionResult.Ok(message) : DevToolActionResult.Failed(message);
     }
 
     /// <summary>
@@ -2141,10 +2156,9 @@ public sealed partial class DevToolService : IDevToolService
     /// <remarks>
     /// Every header value and the URL's query string count as credentials, as this cannot tell a key
     /// from a tag. Before the first command, since <see cref="CommandLog.Redact"/> masks at record time.
-    /// A <c>${…}</c> placeholder is not masked; its expansion is (here, or in <see cref="RegisterableEndpoint"/>).
+    /// A <c>${…}</c> placeholder is not masked; its expansion is, in <see cref="RegisterableEndpoint"/>.
     /// </remarks>
-    /// <param name="mayMint">Whether this apply may create a token: only an HTTP registration somebody asked to be made, never an unregister or a stdio row.</param>
-    private void RedactRegistrationSecrets(JsonNode claude, bool mayMint, CommandLog log)
+    private static void RedactRegistrationSecrets(JsonNode claude, CommandLog log)
     {
         var declaredUrl = GetString(claude, "url");
         var declaredValues = DevToolConfiguration.ReadHeaders(claude, "headers")
@@ -2156,20 +2170,13 @@ public sealed partial class DevToolService : IDevToolService
         {
             log.Redact(value);
         }
-
-        if (mayMint
-            && _mcp is { } mcp
-            && declaredValues.Append(declaredUrl).Any(value => value.Contains(McpPlaceholders.TokenName, StringComparison.Ordinal)))
-        {
-            log.Redact(mcp.EnsureToken());
-        }
     }
 
     /// <summary>What a URL carries after its <c>?</c>, value by value.
     ///
     /// <para>Split by hand rather than through <see cref="Uri"/>, because the
     /// string this is handed is routinely not a URL yet: it is the catalog's
-    /// spelling, <c>${BACKLOG_MCP_PORT}</c> and all, which no parser accepts.
+    /// spelling, <c>${PORT:-5000}</c> and all, which no parser accepts.
     /// Nothing here needs it to be well formed — what is wanted is the text after
     /// each <c>=</c>, and a string with no <c>?</c> in it yields nothing.</para></summary>
     private static IEnumerable<string> QueryStringValues(string url)
@@ -2197,27 +2204,20 @@ public sealed partial class DevToolService : IDevToolService
     /// this machine — or the sentence that says why it cannot be.
     /// </summary>
     /// <remarks>
-    /// The one place a token is expanded; refused for a host with no endpoint. Whatever the expansion
-    /// produced is handed to the log to mask (the mint is in <see cref="RedactRegistrationSecrets"/>).
-    /// An unresolved placeholder fails the row rather than registering a URL still carrying <c>${</c>.
+    /// Whatever the expansion produced is handed to the log to mask. An unresolved placeholder
+    /// fails the row rather than registering a URL still carrying <c>${</c>.
     /// </remarks>
-    private (DevToolActionResult? Failure, string Url, IReadOnlyList<KeyValuePair<string, string>> Headers, string? HeadersHelper) RegisterableEndpoint(
+    private static (DevToolActionResult? Failure, string Url, IReadOnlyList<KeyValuePair<string, string>> Headers, string? HeadersHelper) RegisterableEndpoint(
         string name,
         JsonNode claude,
         CommandLog log)
     {
         var none = Array.Empty<KeyValuePair<string, string>>();
 
-        if (_mcp is not { } mcp)
-        {
-            return (DevToolActionResult.Failed($"'{name}' was not registered. {EndpointUnresolvable}"), string.Empty, none, null);
-        }
-
         var declaredUrl = GetString(claude, "url");
         var declaredHeaders = DevToolConfiguration.ReadHeaders(claude, "headers");
 
-        var resolve = McpPlaceholders.Applying(mcp);
-        var url = McpPlaceholders.Expand(declaredUrl, resolve);
+        var url = McpPlaceholders.Expand(declaredUrl);
 
         if (!url.Resolved)
         {
@@ -2240,7 +2240,7 @@ public sealed partial class DevToolService : IDevToolService
         var headers = new List<KeyValuePair<string, string>>(declaredHeaders.Count);
         foreach (var (header, value) in declaredHeaders)
         {
-            var expanded = McpPlaceholders.Expand(value, resolve);
+            var expanded = McpPlaceholders.Expand(value);
 
             if (!expanded.Resolved)
             {
@@ -2262,7 +2262,7 @@ public sealed partial class DevToolService : IDevToolService
         if (GetString(claude, DevToolConfiguration.HeadersHelperPropertyName) is { Length: > 0 } declaredHelper
             && !string.IsNullOrWhiteSpace(declaredHelper))
         {
-            var helper = McpPlaceholders.Expand(declaredHelper.Trim(), resolve);
+            var helper = McpPlaceholders.Expand(declaredHelper.Trim());
 
             if (!helper.Resolved)
             {
@@ -3673,6 +3673,13 @@ public sealed partial class DevToolService : IDevToolService
                 .FirstOrDefault(node => GetString(node, DevToolConfiguration.ApplicationIdName).Equals(id, StringComparison.OrdinalIgnoreCase));
         }
 
+        if (key.StartsWith("cli:", StringComparison.OrdinalIgnoreCase))
+        {
+            var name = key["cli:".Length..];
+            return GetArray(root, DevToolConfiguration.CliToolsArrayName)
+                .FirstOrDefault(node => GetString(node, "name").Equals(name, StringComparison.OrdinalIgnoreCase));
+        }
+
         return null;
     }
 
@@ -3686,7 +3693,8 @@ public sealed partial class DevToolService : IDevToolService
             ? throw new InvalidOperationException($"The tool config entry is missing '{name}'.")
             : GetString(node, name);
 
-    private static bool GetBool(JsonNode node, string name) => node[name]?.GetValue<bool>() ?? false;
+    /// <summary>A boolean property, or false for one that is absent or not a boolean.</summary>
+    private static bool GetBool(JsonNode node, string name) => node[name] is JsonValue value && value.TryGetValue<bool>(out var flag) && flag;
 
     private static string PluginKey(string name) => DevToolConfiguration.KeyFor(DevToolKind.Plugin, name);
 

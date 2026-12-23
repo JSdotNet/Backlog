@@ -173,6 +173,12 @@ public sealed class SessionsAdapterRuleProofs
     public void A_session_that_reported_nothing_has_no_share() =>
         Run<WeeklyUsageTests>(test => test.A_session_that_reported_nothing_in_a_week_that_did_has_no_share());
 
+    // --- Machine Registry -------------------------------------------------------
+
+    [ProofFact("sessions.machine-registry.machine-is-known-by-its-device-identity")]
+    public Task A_machine_that_sent_two_records_and_this_device_echoed_back_are_one_row_each() =>
+        Run<SessionMachineRegistryTests>(test => test.One_machine_is_one_entry_however_many_records_it_sent_and_this_device_is_not_listed_twice());
+
     // --- Session Request Queue --------------------------------------------------
 
     [ProofFact("sessions.session-request-queue.a-session-is-keyed-by-its-transcript-id")]

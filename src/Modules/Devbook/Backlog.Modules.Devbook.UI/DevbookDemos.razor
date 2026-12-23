@@ -59,14 +59,44 @@
     /// Domain view's Demo readings (local ADR 0090 §4) both show, so the two never
     /// disagree about which demos a page has.
     /// </summary>
-    internal static Task<IReadOnlyList<LoadedDemo>> ReadAsync(DomainDevbookDocument document, string? rootPath, IServiceProvider services) =>
-        ReadAsync([document], rootPath, services);
+    /// <param name="repositoryRoot">The repository a <c>.devbook/…</c> path is read
+    /// against — <see cref="DomainDevbookView.RepositoryRoot"/>; null reads the domain
+    /// folder alone.</param>
+    /// <param name="fetch">Puts the named repository-relative demos on disk before they
+    /// are looked for — a branch snapshot fetched only the domain folder; null fetches nothing.</param>
+    internal static Task<IReadOnlyList<LoadedDemo>> ReadAsync(
+        DomainDevbookDocument document,
+        string? rootPath,
+        IServiceProvider services,
+        string? repositoryRoot = null,
+        Func<IReadOnlyList<string>, Task>? fetch = null) =>
+        ReadAsync([document], rootPath, services, repositoryRoot, fetch);
 
     /// <summary>The demos of several pages read as one — the Behaviour row's features
     /// and requirements files — in the pages' order, each demo once with every place
     /// any of them names in it.</summary>
-    internal static Task<IReadOnlyList<LoadedDemo>> ReadAsync(IReadOnlyList<DomainDevbookDocument> documents, string? rootPath, IServiceProvider services) =>
-        LoadAsync(Gather(documents, rootPath), services.GetService<DevbookChapterFileReader>() ?? DevbookChapterFileReader.Disk);
+    internal static async Task<IReadOnlyList<LoadedDemo>> ReadAsync(
+        IReadOnlyList<DomainDevbookDocument> documents,
+        string? rootPath,
+        IServiceProvider services,
+        string? repositoryRoot = null,
+        Func<IReadOnlyList<string>, Task>? fetch = null)
+    {
+        if (fetch is not null && Missing(documents, rootPath, repositoryRoot) is { Count: > 0 } missing)
+        {
+            try
+            {
+                await fetch(missing);
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // A demo that could not be fetched is left out; the demos already on
+                // disk still show.
+            }
+        }
+
+        return await LoadAsync(Gather(documents, rootPath, repositoryRoot), services.GetService<DevbookChapterFileReader>() ?? DevbookChapterFileReader.Disk);
+    }
 
     /// <summary>
     /// The page's demos in the order a reader meets them — by name first, then
@@ -74,42 +104,70 @@
     /// every place named in it in that same order. A demo is known by the file it
     /// resolves to, because the pane spells a page's neighbour
     /// <c>.domain/&lt;context&gt;/…</c> and a field spells the same file
-    /// <c>.devbook/domain/&lt;context&gt;/…</c>. A field naming a file that is not
-    /// there names nothing to show.
+    /// <c>.devbook/domain/&lt;context&gt;/…</c>. A field may name a demo another
+    /// devbook folder holds by its repository-relative path, read against
+    /// <paramref name="repositoryRoot"/>. A field naming a file that is not there
+    /// names nothing to show.
     /// </summary>
-    internal static IReadOnlyList<GatheredDemo> Gather(DomainDevbookDocument document, string? rootPath) =>
-        Gather([document], rootPath);
+    internal static IReadOnlyList<GatheredDemo> Gather(DomainDevbookDocument document, string? rootPath, string? repositoryRoot = null) =>
+        Gather([document], rootPath, repositoryRoot);
 
-    private static IReadOnlyList<GatheredDemo> Gather(IReadOnlyList<DomainDevbookDocument> documents, string? rootPath)
+    private static IReadOnlyList<GatheredDemo> Gather(IReadOnlyList<DomainDevbookDocument> documents, string? rootPath, string? repositoryRoot)
     {
         var demos = new List<GatheredDemo>();
 
-        void Add(string path, string? address)
+        foreach (var (path, address) in Named(documents))
         {
-            if (DevbookChapterResolver.TryResolve("domain", rootPath, path, canEdit: false) is not { } file) return;
+            if (Resolve(path, rootPath, repositoryRoot) is not { } fullPath) continue;
 
-            var demo = demos.Find(candidate => string.Equals(candidate.FullPath, file.FullPath, StringComparison.OrdinalIgnoreCase));
+            var demo = demos.Find(candidate => string.Equals(candidate.FullPath, fullPath, StringComparison.OrdinalIgnoreCase));
             if (demo is null)
             {
-                demo = new GatheredDemo(path, file.FullPath, []);
+                demo = new GatheredDemo(path, fullPath, []);
                 demos.Add(demo);
             }
 
             if (address is not null && !demo.Addresses.Contains(address, StringComparer.Ordinal)) demo.Addresses.Add(address);
         }
 
-        foreach (var document in documents)
-        {
-            foreach (var path in document.Demos) Add(path, null);
-            foreach (var reference in document.DemoReferences) Add(reference.Path, reference.Address);
-            foreach (var section in document.Sections)
-            {
-                foreach (var reference in section.DemoReferences) Add(reference.Path, reference.Address);
-            }
-        }
-
         return demos;
     }
+
+    /// <summary>Every demo the pages name, by name and by field, with the place a
+    /// field names in it, in the order a reader meets them.</summary>
+    private static IEnumerable<(string Path, string? Address)> Named(IReadOnlyList<DomainDevbookDocument> documents)
+    {
+        foreach (var document in documents)
+        {
+            foreach (var path in document.Demos) yield return (path, null);
+            foreach (var reference in document.DemoReferences) yield return (reference.Path, reference.Address);
+            foreach (var section in document.Sections)
+            {
+                foreach (var reference in section.DemoReferences) yield return (reference.Path, reference.Address);
+            }
+        }
+    }
+
+    /// <summary>The demo file a path names: in the domain folder first, then under the
+    /// repository's <c>.devbook/</c> folder; null when neither holds it.</summary>
+    private static string? Resolve(string path, string? rootPath, string? repositoryRoot)
+    {
+        if (DevbookChapterResolver.TryResolve("domain", rootPath, path, canEdit: false) is { } file) return file.FullPath;
+
+        return DevbookChapterPaths.ExistingUnderDevbook(repositoryRoot, path);
+    }
+
+    /// <summary>The repository-relative demos the pages name that neither the domain
+    /// folder nor the disk holds yet, each once, its <c>..</c> resolved.</summary>
+    private static IReadOnlyList<string> Missing(IReadOnlyList<DomainDevbookDocument> documents, string? rootPath, string? repositoryRoot) =>
+    [
+        .. Named(documents)
+            .Where(named => Resolve(named.Path, rootPath, repositoryRoot) is null)
+            .Select(named => DevbookChapterPaths.ResolveUnderDevbook(repositoryRoot, named.Path))
+            .OfType<string>()
+            .Select(fullPath => Path.GetRelativePath(repositoryRoot!, fullPath).Replace('\\', '/'))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+    ];
 
     private static async Task<IReadOnlyList<LoadedDemo>> LoadAsync(IReadOnlyList<GatheredDemo> demos, DevbookChapterFileReader reader)
     {

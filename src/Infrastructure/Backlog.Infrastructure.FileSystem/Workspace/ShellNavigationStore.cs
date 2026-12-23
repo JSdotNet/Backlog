@@ -10,7 +10,7 @@ namespace Backlog.Infrastructure.FileSystem;
 /// Remembers what the shell was showing, and how the reader last had each screen, on
 /// this device only, so it reopens there: the surface and main view, the roadmap's
 /// Hours switch and folded bands, the Calendar's range and boxes, the repository scope,
-/// the tools pane, the notification centre's choices and show archived. Its own file,
+/// the notification centre's choices and show archived. Its own file,
 /// because it changes far more often than <c>settings.json</c>. Names are plain strings:
 /// the shell owns their vocabulary. Every key is left out while at its default, so a
 /// file keeps its shape across builds; <see cref="Normalize"/> migrates a roadmap surface.
@@ -144,8 +144,6 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
         CalendarEventsShown = dto?.CalendarEventsShown ?? false;
         CalendarRange = string.IsNullOrWhiteSpace(dto?.CalendarRange) ? DefaultCalendarRange : dto.CalendarRange;
         RepositoryScope = dto?.RepositoryScope ?? Empty;
-        ToolsTab = string.IsNullOrWhiteSpace(dto?.ToolsTab) ? null : dto.ToolsTab;
-        ToolsHostFilter = string.IsNullOrWhiteSpace(dto?.ToolsHostFilter) ? null : dto.ToolsHostFilter;
         NotificationsGroupBy = Blank(dto?.NotificationsGroupBy);
         NotificationsAskedBy = Blank(dto?.NotificationsAskedBy);
         NotificationsKind = Blank(dto?.NotificationsKind);
@@ -240,15 +238,6 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
     /// </para>
     /// </summary>
     public IReadOnlyList<string> RepositoryScope { get; private set; }
-
-    /// <summary>The system tools pane's tab when it was last open on this device, by
-    /// the pane's own tab id; null until one was chosen. Read through Dev PC
-    /// Management's <c>IToolsViewPreferences</c>.</summary>
-    public string? ToolsTab { get; private set; }
-
-    /// <summary>The system tools pane's host filter, by the pane's own id; null until
-    /// one was chosen.</summary>
-    public string? ToolsHostFilter { get; private set; }
 
     /// <summary>Whether the ways-to-move hint of the C4 zoom navigation was dismissed on this
     /// device. Read through Devbook's <c>IDevbookViewPreferences</c>.</summary>
@@ -474,19 +463,6 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
         });
     }
 
-    public void SetToolsTab(string tab)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(tab);
-
-        Update(() =>
-        {
-            if (tab == ToolsTab) return false;
-
-            ToolsTab = tab;
-            return true;
-        });
-    }
-
     /// <summary>Replaces the atlas's place — its way back and its scope — in one save.</summary>
     public void SetAtlasPlace(string? returnSurface, string? scope)
     {
@@ -499,19 +475,6 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
 
             AtlasReturnSurface = returnSurface;
             AtlasScope = scope;
-            return true;
-        });
-    }
-
-    public void SetToolsHostFilter(string hostFilter)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(hostFilter);
-
-        Update(() =>
-        {
-            if (hostFilter == ToolsHostFilter) return false;
-
-            ToolsHostFilter = hostFilter;
             return true;
         });
     }
@@ -816,9 +779,6 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
                 // Each of these is left out while at its default, the same way.
                 CalendarRange = CalendarRange == DefaultCalendarRange ? null : CalendarRange,
                 RepositoryScope = RepositoryScope.Count == 0 ? null : [.. RepositoryScope],
-                // Left out until the tools pane has been on a tab or a filter here.
-                ToolsTab = ToolsTab,
-                ToolsHostFilter = ToolsHostFilter,
                 // Left out while at their defaults. All four keys are stored names: never
                 // rename them without reading the previous names.
                 NotificationsGroupBy = NotificationsGroupBy,
@@ -904,12 +864,6 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
 
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public string[]? RepositoryScope { get; init; }
-
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public string? ToolsTab { get; init; }
-
-        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-        public string? ToolsHostFilter { get; init; }
 
         /// <summary>Written as <c>notificationsGroupBy</c>, the centre's slug.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
