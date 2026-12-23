@@ -1,11 +1,15 @@
-# ADR 0013: Agent-ready repository
+# ADR 0018: Agent-ready repository
 
 ```meta
 related: [".devbook/ai/06-harness.md", ".devbook/arc42/09-architecture-decisions.md"]
 ```
 
-Inherited from the organization's app-defaults ADR 0013 (dated 2026-12-15,
-`defaults/arc42/adr/0013-agent-ready-repository.md`), imported 2026-12-20.
+Inherited from the organization's app-defaults ADR 0018 (dated 2026-12-15,
+`defaults/arc42/adr/0018-agent-ready-repository.md`), imported 2026-12-20.
+
+**Upstream withdrew this record on 2026-12-23** and keeps the subject as a guide,
+`defaults/ai/copilot-instruction-file-setup.md`. The copy here still governs Backlog until a person
+retires it.
 
 ## Decision
 
