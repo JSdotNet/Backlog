@@ -101,7 +101,7 @@ its last run.
 
 ```meta
 type: sub-feature
-related: [.devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter, .devbook/domain/devbook/domain.invariants.md#remark, .devbook/design/interaction-guidelines.md#devbook-status-marks]
+related: [.devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md, .devbook/arc42/08-crosscutting-concepts.md#storage-and-sync, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter, .devbook/domain/devbook/domain.invariants.md#remark, .devbook/design/interaction-guidelines.md#devbook-status-marks, .devbook/domain/devbook/scenarios.md#leave-and-resolve-a-remark-on-a-feature-card]
 ```
 
 Leave a [remark](domain.md#remark) on a block of a chapter: a comment, question,
@@ -292,7 +292,7 @@ from a list as well as a pointer.
 type: feature
 feature-flag: .devbook/domain/devbook/context.md#new-domain-view
 depends-on: [.devbook/domain/devbook/features.md#rendered-devbook-documents]
-related: [.devbook/domain/devbook/requirements.md#domain-view-by-unit, .devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md, .devbook/design/color-scheme.md#domain-view-element-tones, .devbook/design/color-scheme.md#the-brains-accent, .devbook/design/interaction-guidelines.md#devbook-status-marks, .devbook/domain/brain/features.md#repo-links-and-backlinks, .devbook/domain/devbook/features.md#remarks-on-a-chapter]
+related: [.devbook/domain/devbook/requirements.md#domain-view-by-unit, .devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md, .devbook/design/color-scheme.md#domain-view-element-tones, .devbook/design/color-scheme.md#the-brains-accent, .devbook/design/interaction-guidelines.md#devbook-status-marks, .devbook/domain/brain/features.md#repo-links-and-backlinks, .devbook/domain/devbook/features.md#remarks-on-a-chapter, .devbook/domain/devbook/scenarios.md#leave-and-resolve-a-remark-on-a-feature-card]
 ```
 
 Read a repository's domain one unit at a time: the context map, then each bounded
