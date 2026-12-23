@@ -294,8 +294,8 @@ grant.
 `"mcpServer": { "acceptEnvironmentToken": true }`, which the app never writes. Its caller holds every
 grantable scope except `telemetry:write`, `agents:grant` and `herdr:mods`.
 
-**[Proposed](#proposed), built: the local listener is no OAuth server.** That is a deliberate difference from org ADR 0011: there
-is no identity provider to exchange a token with, and the pipe already proves which user calls.
+**[Proposed](#proposed), built: the local listener is no OAuth server.** That is a deliberate
+difference from org ADR 0011: there is no identity provider to exchange a token with, and the pipe already proves which user calls.
 
 ### 11. Scopes decide who may call a tool that is switched on
 
