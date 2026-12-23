@@ -14,6 +14,7 @@ using Backlog.Modules.Work.Plans.Extensions;
 using Backlog.Modules.Work.Plans.Storage;
 using Backlog.Modules.Work.Storage;
 using Backlog.Modules.Work.Tasks.Storage;
+using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Work.FileSystem;
 
@@ -62,12 +63,20 @@ internal static class TasksTestHost
         ITaskReads? reads = null,
         TaskChangeNotice? changes = null) =>
         new(new ServiceCollection()
+            .AddUnitOfWork(repository)
             .AddSingleton(repository)
             .AddSingleton(reads ?? ReadsOver(repository))
             .AddSingleton(repositories ?? new NoRepositoryDirectory())
             .AddSingleton(changes ?? new TaskChangeNotice())
             .AddTasksModule()
             .BuildServiceProvider());
+
+    /// <summary>The transaction each command runs in, as every head composes it; none over a store
+    /// with no database.</summary>
+    private static IServiceCollection AddUnitOfWork(this IServiceCollection services, ITaskRepository repository) =>
+        repository is RootedSqliteTaskRepository rooted
+            ? services.AddSingleton<IUnitOfWorkFactory>(new SqliteUnitOfWorkFactory(() => rooted.DatabasePath))
+            : services;
 
     /// <summary>The read port over the workspace's database, as every head composes it beside the repository.</summary>
     public static ITaskReads ReadsFor(WorkspaceSettingsStore store) =>

@@ -137,10 +137,10 @@ public sealed class SessionRequestCompletionTests : IDisposable
         Assert.Equal(SessionRequestState.Requested, await StateOfAsync(store, open.Id));
     }
 
-    /// <summary>As a host composes it: the write reaches the sweep through the task's event, and the
-    /// sweep reads the committed row.</summary>
+    /// <summary>The write reaches the sweep through the task's event; a command that wrote no task
+    /// leaves the queue alone.</summary>
     [Fact]
-    public async Task A_task_write_sweeps_the_queue_and_a_refused_one_does_not()
+    public async Task A_task_write_sweeps_the_queue_and_a_command_that_wrote_nothing_does_not()
     {
         var store = Store();
         var done = Guid.NewGuid();

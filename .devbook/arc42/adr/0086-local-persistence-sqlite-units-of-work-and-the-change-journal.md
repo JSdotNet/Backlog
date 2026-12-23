@@ -274,8 +274,9 @@ and its two handlers replace the plan's retired change signal as the goal's did:
 raises the `IPlanChangeNotice` the plan's readers re-read on, and `ForwardPlanChangeToSync` tells the
 sync loop. A pulled plan raises the notice alone.
 
-**The task follows too.** `TaskItem` raises one `TaskChanged` per save, or `TaskStatusChanged` where
-its status moves, and `SqliteTaskRepository` tracks it once the row is written. Four handlers replace
+**The task follows too.** `TaskItem` raises `TaskStatusChanged` when its status moves, and one
+`TaskChanged` per save for any other change, unless an event is already pending.
+`SqliteTaskRepository` tracks the task once the row is written. Four handlers replace
 the listeners of the retired task change signal. Each hears both events and acts once per command,
 after the commit:
 

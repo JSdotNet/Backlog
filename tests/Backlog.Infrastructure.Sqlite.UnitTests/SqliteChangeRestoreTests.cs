@@ -9,6 +9,7 @@ using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Plans.Domain;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
+using Backlog.Modules.Notifications.Extensions;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.Modules.Work.Tasks.Services;
@@ -80,14 +81,16 @@ public sealed class SqliteChangeRestoreTests : IDisposable
     }
 
     /// <summary>A restore runs in no command, and still shows on screen and reaches the sync loop:
-    /// both a task written back and one the change set created, which is tombstoned.</summary>
+    /// both a task written back and one the change set created, which is tombstoned. Notifications is
+    /// composed, as in the heads, because ending a task sends its close command inside the restore.</summary>
     [Fact]
     public async Task A_restored_task_is_announced_and_forwarded_to_sync()
     {
         await using var provider = new ServiceCollection()
             .AddBacklogSqlite(_ => _temp.Path)
             .AddTasksModule()
-            .BuildServiceProvider();
+            .AddNotificationsModule()
+            .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         var restore = new SqliteChangeRestore(_temp.Path, [.. provider.GetServices<SqliteJournalledKind>()]);
         var task = await AddAsync("Plan the trip", "Book the train.");
         var renamed = await AgentAsync("renamed", async () =>

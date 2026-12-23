@@ -22,6 +22,14 @@ public sealed class WriteOutsideCommandTests
         }
     }
 
+    private sealed record Nested;
+
+    private sealed class NestedHandler : ICommandHandler<Nested, Result>
+    {
+        public Task<Result> Handle(Nested command, CancellationToken cancellationToken = default) =>
+            Task.FromResult(Result.Success());
+    }
+
     private sealed class Heard
     {
         public List<Guid> Ids { get; } = [];
@@ -84,13 +92,34 @@ public sealed class WriteOutsideCommandTests
     [Fact]
     public async Task A_handler_that_throws_does_not_fail_the_write()
     {
-        await using var provider = Provider(out _, handlers => handlers.AddScoped<IDomainEventHandler<Written>, Throws>());
+        await using var provider = Provider(out _, services =>
+            services.AddEventHandlers(handlers => handlers.AddScoped<IDomainEventHandler<Written>, Throws>()));
 
         Assert.Equal("written", await WriteOutsideCommand.RunAsync(Scopes(provider), () =>
         {
             _ = new Document().Write();
             return Task.FromResult("written");
         }));
+    }
+
+    /// <summary>A store may send a command of its own inside the write, as the task store closes the
+    /// notifications of a task that ended.</summary>
+    [Fact]
+    public async Task A_command_sent_inside_the_write_leaves_the_events_until_the_write_ends()
+    {
+        await using var provider = Provider(out var heard, services => services.AddHandlers(handlers =>
+            handlers.AddTransient<ICommandHandler<Nested, Result>, NestedHandler>()));
+        var document = new Document();
+
+        await WriteOutsideCommand.RunAsync(Scopes(provider), async () =>
+        {
+            _ = document.Write();
+            await provider.GetRequiredService<ICommandHandler<Nested, Result>>().Handle(new Nested(), TestContext.Current.CancellationToken);
+            Assert.Empty(heard.Ids);
+            return true;
+        });
+
+        Assert.Equal([document.Id], heard.Ids);
     }
 
     [Fact]
@@ -113,13 +142,10 @@ public sealed class WriteOutsideCommandTests
     private static ServiceProvider Provider(out Heard heard, Action<IServiceCollection>? more = null)
     {
         var said = heard = new Heard();
-        return new ServiceCollection()
-            .AddSingleton(said)
-            .AddEventHandlers(handlers =>
-            {
-                more?.Invoke(handlers);
-                handlers.AddScoped<IDomainEventHandler<Written>, Hears>();
-            })
+        var services = new ServiceCollection().AddSingleton(said);
+        more?.Invoke(services);
+        return services
+            .AddEventHandlers(handlers => handlers.AddScoped<IDomainEventHandler<Written>, Hears>())
             .BuildServiceProvider();
     }
 }

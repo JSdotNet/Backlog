@@ -277,8 +277,9 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         Assert.True(captive.Count == 0, "A singleton reaches a window's state from the root:\n" + string.Join("\n", captive));
     }
 
-    /// <summary>Every listener the task change signal had is a handler of both events a task raises
-    /// (local ADR 0086 §6), so neither an edit nor a status move misses a screen or the push.</summary>
+    /// <summary>Each listener handles both events a task raises (local ADR 0086 §6), so neither an
+    /// edit nor a status move misses a screen or the push. Resolved from the root provider, where a
+    /// Notifications command that filed a follow-up task hands its events on.</summary>
     [Fact]
     public void The_maui_head_hands_every_task_change_to_each_of_its_listeners()
     {
@@ -289,11 +290,10 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         }
 
         using var provider = BuildMauiShaped(validateScopes: true);
-        using var scope = provider.CreateScope();
         string[] listeners = ["AnnounceRoadmapWorkChange", "AnnounceTaskChange", "ForwardTaskChangeToSync", "SweepFinishedSessionRequests"];
 
-        Assert.Equal(listeners, scope.ServiceProvider.GetServices<IDomainEventHandler<TaskChanged>>().Select(handler => handler.GetType().Name).Order());
-        Assert.Equal(listeners, scope.ServiceProvider.GetServices<IDomainEventHandler<TaskStatusChanged>>().Select(handler => handler.GetType().Name).Order());
+        Assert.Equal(listeners, provider.GetServices<IDomainEventHandler<TaskChanged>>().Select(handler => handler.GetType().Name).Order());
+        Assert.Equal(listeners, provider.GetServices<IDomainEventHandler<TaskStatusChanged>>().Select(handler => handler.GetType().Name).Order());
     }
 
     /// <summary>
