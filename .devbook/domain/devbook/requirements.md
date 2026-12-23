@@ -481,7 +481,7 @@ The system SHALL offer a decision record's Markdown behind a Markdown toggle, an
 ```meta
 type: requirement
 related: [.devbook/domain/devbook/domain.md#remark, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_remark_on_a_decision_record_shows_in_its_parts, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_remark_added_from_the_parts_view_keeps_its_passages_digest, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordRemarksTests.A_remark_follows_its_passage_by_digest_after_an_edit_above_it, unit:dotnet:Backlog.Desktop.UI.UnitTests.DecisionRecordRemarksTests.A_remark_whose_passage_is_gone_stays_an_orphan]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_remark_on_a_decision_record_shows_in_its_parts, integration:dotnet:Backlog.Desktop.UI.UnitTests.Arc42DevbookPanelTests.A_remark_added_from_the_parts_view_keeps_its_passages_digest, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownRemarkedPassagesTests.A_remark_follows_its_passage_by_digest_after_an_edit_above_it, unit:dotnet:Backlog.UI.Components.UnitTests.MarkdownRemarkedPassagesTests.A_remark_whose_passage_is_gone_stays_an_orphan]
 ```
 
 The system SHALL show each remark on a decision record in a Remarks part of its parts, beside the passage it was left on, and store a remark added there against that passage of the file.
@@ -3744,6 +3744,63 @@ The system SHALL show on a feature's detail and on each requirement the tasks wh
 - **When** the reader picks *Capture*
 - **Then** the held task shows as a gold chip reading its title
 - **And** the other is a dashed chip reading *not in this backlog*
+
+### Requirement: A card carries the remarks of its chapter
+
+```meta
+type: requirement
+related: [.devbook/domain/devbook/domain.md#remark, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter, .devbook/domain/repositories/requirements.md#requirement-remarks-are-not-written-into-an-archived-devbook]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Leaving_a_remark_on_a_card, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.A_remark_left_in_as_written_on_the_heading, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.A_remark_on_a_paragraph_inside_the_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Replying_to_and_resolving_a_remark_from_the_card, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Editing_and_deleting_a_remark_from_the_card, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.A_remark_left_on_a_named_branch, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.An_archived_repository]
+```
+
+The system SHALL show on each card drawn from a chapter the remarks on all its blocks and their open count, to leave, read, reply to, edit, resolve and delete, storing a new one on the chapter's heading.
+
+#### Scenario: Leaving a remark on a card
+
+- **Given** the chapter *Capture* in `features.md` has no remark
+- **When** the reader leaves the remark "Still true?" on Capture's card on Features
+- **Then** the card shows it and its remark count reads 1
+- **And** As written shows it beside Capture's heading
+
+#### Scenario: A remark left in As written on the heading
+
+- **Given** a remark left in As written on Capture's heading
+- **When** the reader opens Features in Unit view
+- **Then** Capture's card shows that remark
+
+#### Scenario: A remark on a paragraph inside the chapter
+
+- **Given** an open remark on the second paragraph of *Capture*
+- **When** the reader opens Features
+- **Then** Capture's card counts 1 and shows the remark
+
+#### Scenario: Replying to and resolving a remark from the card
+
+- **Given** Capture's card shows two open remarks
+- **When** the reader replies "Agreed." to one and resolves it there
+- **Then** the reply shows under it, by "You"
+- **And** the card's remark count reads 1
+
+#### Scenario: Editing and deleting a remark from the card
+
+- **Given** Capture's card shows the reader's remarks "Is this right?" and "Drop this"
+- **When** the reader edits the first to "Right?" and deletes the second
+- **Then** As written shows "Right?" beside Capture's heading
+- **And** "Drop this" shows on neither
+
+#### Scenario: A remark left on a named branch
+
+- **Given** Capture's chapter has one remark left on the default branch and one on `feature/remark-kinds`
+- **When** the reader opens Features from `feature/remark-kinds`
+- **Then** Capture's card shows only the remark left on `feature/remark-kinds`
+- **And** a remark left on the card is kept under that branch
+
+#### Scenario: An archived repository
+
+- **Given** `budgetbeheer` is archived and its chapter *Capture* has an open remark
+- **When** the reader opens Features
+- **Then** Capture's card shows the remark and its count
+- **And** offers no way to leave, reply to, edit, resolve or delete a remark
 
 ### Requirement: An enum row reads the words before its values
 

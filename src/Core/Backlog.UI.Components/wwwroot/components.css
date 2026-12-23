@@ -3292,6 +3292,20 @@ button.brain-note-chip__label:focus-visible {
     margin-block-start: var(--spacing-sm);
 }
 
+/* A card's remark thread sits where its From your Brain box does, and at the same
+   distance from what it is about. */
+.domain-card-remarks {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-xs);
+    margin-block-start: var(--spacing-sm);
+}
+
+.domain-card-remarks > .md-view {
+    align-self: stretch;
+}
+
 .domain-chapter-tasks {
     display: flex;
     flex-wrap: wrap;
@@ -25169,6 +25183,27 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     color: var(--color-primary);
 }
 
+/* A row's remarks belong to its claim, not to the proof glyph's column: the mark
+   ends the claim's line and the thread opens under it. */
+.domain-rules__line > .devbook-remark-mark {
+    margin-left: var(--spacing-xs);
+}
+
+.domain-rules__rule > .domain-card-remarks {
+    grid-column: 2;
+    min-width: 0;
+}
+
+/* A group's mark stays beside its heading; the about links keep the far edge. */
+.domain-rules__heading + .devbook-remark-mark {
+    margin-right: auto;
+}
+
+/* The group's thread lines up with the header and rows above it. */
+.domain-rules__group > .domain-card-remarks {
+    padding: 0 var(--spacing-lg) var(--spacing-sm);
+}
+
 .domain-rules__sentence {
     grid-column: 2;
     color: var(--color-text-secondary);
@@ -26149,15 +26184,18 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     display: grid;
 }
 
-/* A card's Brain notes badge sits inside its top-right corner, beside the
-   card's button rather than in it, since a button holds no other; the card's
-   title leaves it room, so it never covers a word or a neighbouring card. Its
-   list opens leftwards from the badge's right edge and no wider than a column,
+/* A card's remark mark and Brain notes badge sit inside its top-right corner,
+   beside the card's button rather than in it, since a button holds no other; the
+   card's title leaves them room, so they never cover a word or a neighbouring card.
+   The badge's list opens leftwards from its right edge and no wider than a column,
    so it stays inside the board. */
 .domain-features__card-notes {
     position: absolute;
     top: var(--spacing-sm);
     right: var(--spacing-sm);
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-2xs);
 }
 
 .domain-features__card-item--notes .domain-feature-card__name {
@@ -33819,6 +33857,24 @@ g.c4-diagram__edge-label.c4-diagram__edge--related text {
 
 .domain-behaviour__body .domain-behaviour__node {
     background: transparent;
+}
+
+/* A node drawn from a chapter: its remark mark stands beside the fold's trigger
+   line, outside the button, as a card's mark stands beside its card. */
+.domain-behaviour__node--remarked {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+}
+
+.domain-behaviour__remarks {
+    grid-column: 2;
+    grid-row: 1;
+    padding-inline-start: var(--spacing-xs);
+}
+
+.domain-behaviour__remarks:empty {
+    display: none;
 }
 
 .domain-behaviour__line {

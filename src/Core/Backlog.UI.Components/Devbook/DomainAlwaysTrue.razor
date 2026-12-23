@@ -14,6 +14,13 @@
     A row reads as the rule's heading, the short claim. Its first sentence and
     where it is enforced name fields and code, so they stay folded until "Show
     where each is enforced" is pressed.
+
+    A group and each rule carry the remarks of their chapters
+    (.devbook/domain/devbook/requirements.md#requirement-a-card-carries-the-remarks-of-its-chapter):
+    a group those of the invariants chapter its rules are written under
+    (DomainRuleGroup.Chapter), the mark beside the heading and on the row, the
+    thread under the group. A rule draws its own thread where its detail opens, and
+    always in a group with no such chapter.
 *@
 
 <div class="domain-rules" data-testid="domain-always-true">
@@ -68,6 +75,10 @@
                                 @group.Title
                             }
                         </h3>
+                        @if (Remarked(group))
+                        {
+                            <DomainCardRemarks Reference="@group.Chapter" Others="@OtherCards(group)" />
+                        }
                         @if (group.Links.Count > 0)
                         {
                             <span class="domain-rules__about">
@@ -100,7 +111,7 @@
                                 <span class="domain-rules__line"><span class="domain-rules__claim">@Headline(rule)</span>@if (rule.Proof == DomainRuleProof.Open)
                                 {
                                     @(" ")<span class="domain-rules__unsettled">Open — not built until someone decides.</span>
-                                }</span>
+                                }<DomainCardRemarks Reference="@rule.Reference" /></span>
                                 @if (_showEnforced)
                                 {
                                     @if (!string.Equals(rule.Claim, Headline(rule), StringComparison.Ordinal))
@@ -112,9 +123,17 @@
                                         <span class="domain-rules__enforced" data-testid="domain-rule-enforced">Enforced at: @Inline(enforcedAt)</span>
                                     }
                                 }
+                                @if (RuleThreads(group))
+                                {
+                                    <DomainCardRemarks Reference="@rule.Reference" Shape="DomainCardRemarksShape.Thread" />
+                                }
                             </li>
                         }
                     </ul>
+                    @if (Remarked(group))
+                    {
+                        <DomainCardRemarks Reference="@group.Chapter" Shape="DomainCardRemarksShape.Thread" Excluding="@ThreadedRules(group)" Others="@OtherCards(group)" />
+                    }
                 </section>
             }
         </div>
@@ -203,6 +222,25 @@
         }
         if (!string.Equals(_focusedOn, FocusRule, StringComparison.Ordinal)) _focusedOn = null;
     }
+
+    /// <summary>Whether the group has an invariants chapter of its own to carry the
+    /// remarks of; its rules are that chapter's sub-chapters.</summary>
+    private static bool Remarked(DomainRuleGroup group) => group.Chapter.Length > 0;
+
+    /// <summary>Whether the group's rows draw their own threads: while their detail is
+    /// open, and always in a group with no thread to hold them.</summary>
+    private bool RuleThreads(DomainRuleGroup group) => _showEnforced || !Remarked(group);
+
+    /// <summary>The group's rules whose rows draw a thread, which its own leaves out.</summary>
+    private IReadOnlyCollection<string>? ThreadedRules(DomainRuleGroup group) =>
+        RuleThreads(group) ? [.. group.Rules.Select(rule => rule.Reference)] : null;
+
+    /// <summary>Every other group's chapter and rules, which the group's chapter may
+    /// hold — a written group inside it, rules another concept is enforced on — and
+    /// which are those cards' remarks, not this one's.</summary>
+    private IReadOnlyCollection<string> OtherCards(DomainRuleGroup group) =>
+        [.. Groups.Where(other => !ReferenceEquals(other, group))
+            .SelectMany(other => other.Rules.Select(rule => rule.Reference).Append(other.Chapter))];
 
     private static string RowClass(DomainRule rule, bool focused) =>
         "domain-rules__rule"

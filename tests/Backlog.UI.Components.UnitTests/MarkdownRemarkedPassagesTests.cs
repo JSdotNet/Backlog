@@ -1,11 +1,12 @@
-namespace Backlog.Desktop.UI.UnitTests;
+namespace Backlog.UI.Components.UnitTests;
 
 /// <summary>
-/// A decision record's remarks as its parts view draws them: only the remarked
-/// passages, each remark renumbered onto its passage's place among them, and a place
-/// mapped back to the file's block — anchored the way the raw view anchors them.
+/// A file's remarks as a decision record's parts view and a Domain view card draw them:
+/// only the remarked passages, each remark renumbered onto its passage's place among
+/// them, and a place mapped back to the file's block — anchored the way the raw view
+/// anchors them.
 /// </summary>
-public sealed class DecisionRecordRemarksTests
+public sealed class MarkdownRemarkedPassagesTests
 {
     private static readonly IReadOnlyList<MdBlock> FileBlocks = MarkdownPreview.ParseDocument(
         "# ADR 0001: X\n\nFirst.\n\nSecond.\n\nThird.\n\nFourth.\n");
@@ -13,7 +14,7 @@ public sealed class DecisionRecordRemarksTests
     [Fact]
     public void Remarks_on_blocks_apart_are_renumbered_onto_their_places()
     {
-        var remarks = DecisionRecordRemarks.For(FileBlocks, [Remark("a", 4), Remark("b", 1)]);
+        var remarks = MarkdownRemarkedPassages.For(FileBlocks, [Remark("a", 4), Remark("b", 1)]);
 
         Assert.Equal([1, 4], remarks.FileIndices);
         Assert.Equal(["First.", "Fourth."], remarks.Blocks.Select(MdBlockDigest.TextOf));
@@ -24,7 +25,7 @@ public sealed class DecisionRecordRemarksTests
     [Fact]
     public void A_place_maps_back_to_the_files_block()
     {
-        var remarks = DecisionRecordRemarks.For(FileBlocks, [Remark("a", 4), Remark("b", 1)]);
+        var remarks = MarkdownRemarkedPassages.For(FileBlocks, [Remark("a", 4), Remark("b", 1)]);
 
         Assert.Equal(1, remarks.FileIndexOf(0));
         Assert.Equal(4, remarks.FileIndexOf(1));
@@ -36,7 +37,7 @@ public sealed class DecisionRecordRemarksTests
         var hash = MdBlockDigest.Of(FileBlocks, 2);
         var edited = MarkdownPreview.ParseDocument("# ADR 0001: X\n\nNew paragraph.\n\nFirst.\n\nSecond.\n\nThird.\n\nFourth.\n");
 
-        var remarks = DecisionRecordRemarks.For(edited, [Remark("a", 2, hash)]);
+        var remarks = MarkdownRemarkedPassages.For(edited, [Remark("a", 2, hash)]);
 
         Assert.Equal([3], remarks.FileIndices);
         Assert.Equal("Second.", MdBlockDigest.TextOf(Assert.Single(remarks.Blocks)));
@@ -49,7 +50,7 @@ public sealed class DecisionRecordRemarksTests
         var file = MarkdownPreview.ParseDocument("# X\n\nNone.\n\nA.\n\nB.\n\nC.\n\nNone.\n");
         var hash = MdBlockDigest.Of(file, 1);
 
-        var remarks = DecisionRecordRemarks.For(file, [Remark("a", 4, hash)]);
+        var remarks = MarkdownRemarkedPassages.For(file, [Remark("a", 4, hash)]);
 
         Assert.Equal([5], remarks.FileIndices);
     }
@@ -57,7 +58,7 @@ public sealed class DecisionRecordRemarksTests
     [Fact]
     public void A_remark_whose_passage_is_gone_stays_an_orphan()
     {
-        var remarks = DecisionRecordRemarks.For(FileBlocks, [Remark("kept", 1), Remark("gone", 2, "no-such-digest"), Remark("past", 40)]);
+        var remarks = MarkdownRemarkedPassages.For(FileBlocks, [Remark("kept", 1), Remark("gone", 2, "no-such-digest"), Remark("past", 40)]);
 
         Assert.Equal([1], remarks.FileIndices);
         Assert.Equal(0, remarks.Comments.Single(comment => comment.Id == "kept").BlockIndex);
@@ -67,7 +68,7 @@ public sealed class DecisionRecordRemarksTests
 
     [Fact]
     public void No_remarks_draw_no_passages() =>
-        Assert.Same(DecisionRecordRemarks.None, DecisionRecordRemarks.For(FileBlocks, []));
+        Assert.Same(MarkdownRemarkedPassages.None, MarkdownRemarkedPassages.For(FileBlocks, []));
 
     private static MarkdownComment Remark(string id, int index, string? hash = null) =>
         new(id, index, "Said.", BlockHash: hash);

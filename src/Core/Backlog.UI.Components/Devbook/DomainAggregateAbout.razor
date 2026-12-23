@@ -58,6 +58,10 @@
                     <li class="domain-about__card-item">
                         <Card Compact="true" CssClass="@(proposed ? "domain-about__card domain-about__card--proposed" : "domain-about__card")" AriaLabel="@member.Title" TestId="domain-unit-member" data-type="@member.Type">
                             <h4 class="domain-about__card-title">@member.Title</h4>
+                            @if (DocumentPath is { Length: > 0 } && member.Anchor.Length > 0)
+                            {
+                                <DomainCardRemarks Reference="@($"{DocumentPath}#{member.Anchor}")" />
+                            }
                             @if (member.Summary.Length > 0)
                             {
                                 <p class="domain-about__card-summary">@member.Summary</p>
@@ -202,6 +206,11 @@
     /// <summary>What closes the hero: the reader's Brain notes on the unit.</summary>
     [Parameter]
     public RenderFragment? HeroFooter { get; set; }
+
+    /// <summary>The file <see cref="Chapter"/> is read from, which a member card's
+    /// remarks are found under; unset, a member card carries no remark mark.</summary>
+    [Parameter]
+    public string? DocumentPath { get; set; }
 
     private readonly string _id = $"domain-about-{Guid.NewGuid():N}";
     private string _lead = string.Empty;

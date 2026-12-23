@@ -32,6 +32,12 @@
     (.devbook/design/color-scheme.md#the-brains-accent): the From your Brain box
     and the notes badge wear it, the task chips are gold, and nothing else here
     does.
+
+    Beside them every card is handed its chapter's remarks, cascaded as
+    DomainChapterRemarks: the person's remarks on each file of the page's context,
+    kept per branch and only read on an archived repository, written through the
+    same DomainViewRemarks As written writes through
+    (.devbook/domain/devbook/requirements.md#requirement-a-card-carries-the-remarks-of-its-chapter).
 *@
 
 <section class="@SectionClass" data-testid="domain-view" data-page="@PageKey" aria-label="Domain view">
@@ -54,6 +60,7 @@ else
 {
 <CascadingValue Value="@StatusDisplay" IsFixed="false">
 <CascadingValue Value="@Links" IsFixed="false">
+<CascadingValue Value="@Remarks" IsFixed="false">
     @if (Page == DomainViewPage.ContextMap)
     {
         @* Through OpenAsync, so an owner's model.md#events opens Model on Events. *@
@@ -120,6 +127,7 @@ else
                 TestId="domain-view-placeholder"
                 role="status" />
     }
+</CascadingValue>
 </CascadingValue>
 </CascadingValue>
 }
@@ -396,6 +404,9 @@ else
         _store = Services.GetService<DomainDevbookStore>();
         if (_store is not null) _store.Changed += OnStoreChanged;
 
+        _annotations = Services.GetService<IDevbookAnnotationStore>() ?? new SessionDevbookAnnotationStore();
+        _annotations.Changed += OnAnnotationsChanged;
+
         // A host that opens no windows offers no New window on the demo.
         _demoWindows = Services.GetService<IDevbookDemoWindows>() is { CanOpen: true } windows ? windows : null;
     }
@@ -414,6 +425,7 @@ else
     {
         OnParametersSetCore();
         var demos = _demosFor == (RepositoryAlias, SelectedPath) ? Task.CompletedTask : OpenDemosAsync();
+        var remarked = _remarkedFor == (RepositoryAlias, RemarkScope) ? Task.CompletedTask : OpenRemarkedFilesAsync();
 
         // A claim held on the Behaviour row offers no demo, so one shown gives way to
         // the reading under it rather than standing with no option pressed.
@@ -432,6 +444,7 @@ else
         }
 
         await demos;
+        await remarked;
     }
 
     /// <summary>Another row opened: another page's demos never stand in this one's
@@ -480,6 +493,7 @@ else
         _ = InvokeAsync(async () =>
         {
             await LoadDemosAsync();
+            await LoadRemarkedFilesAsync();
             StateHasChanged();
         });
     }
@@ -572,6 +586,149 @@ else
         _reading = null;
         if (_mode is not null) _mode.Source.Changed -= OnBrainChanged;
         if (_store is not null) _store.Changed -= OnStoreChanged;
+        _annotations.Changed -= OnAnnotationsChanged;
+    }
+
+    // --- Remarks ---------------------------------------------------------------
+
+    private IDevbookAnnotationStore _annotations = null!;
+
+    /// <summary>A chapter file of the page's context, read whole and parsed, the
+    /// block list a remark's index counts in.</summary>
+    /// <param name="Path">The file as the remark store keys it: <c>.domain/</c> and the
+    /// relative path in its own case.</param>
+    private sealed record RemarkedFile(string Path, IReadOnlyList<MdBlock> Blocks, string Text);
+
+    private IReadOnlyList<RemarkedFile> _remarkedFiles = [];
+    private DomainDevbookView? _remarkedView;
+    private (string? Alias, string? Scope)? _remarkedFor;
+    private int _remarkedRead;
+
+    /// <summary>What the remarked files are read for: the context the selected row
+    /// belongs to, or a file at the top of the folder, which is its own page.</summary>
+    private string? RemarkScope
+    {
+        get
+        {
+            if (string.IsNullOrWhiteSpace(SelectedPath)) return null;
+
+            var relative = SelectedPath.Replace('\\', '/').Trim('/');
+            var slash = relative.IndexOf('/');
+            return slash < 0 ? relative : relative[..slash];
+        }
+    }
+
+    private DomainChapterRemarks? _remarks;
+
+    /// <summary>The remarks every card reads, built again only once the store changes
+    /// or the files are read, so a remark written anywhere — a card, As written,
+    /// replication — shows on the next render, and no other render re-reads them.</summary>
+    private DomainChapterRemarks Remarks => _remarks ??= BuildRemarks();
+
+    private DomainChapterRemarks BuildRemarks()
+    {
+        var view = _remarkedView;
+        if (view is null || _remarkedFiles.Count == 0) return DomainChapterRemarks.None;
+
+        var alias = RepositoryAlias;
+        var files = _remarkedFiles
+            .Select(file => new DomainRemarkedFile(
+                file.Path, file.Blocks, DomainViewRemarks.On(_annotations, alias, file.Path, view.Branch, view.RepositoryArchived), file.Text))
+            .ToList();
+
+        return DevbookRemarkControls.ForCards(this, view.RepositoryArchived, files, AddRemark, ResolveRemark, EditRemark, ReplyToRemark, DeleteRemark);
+    }
+
+    private Task OpenRemarkedFilesAsync()
+    {
+        _remarkedFor = (RepositoryAlias, RemarkScope);
+        (_remarkedView, _remarkedFiles, _remarks) = (null, [], null);
+        return LoadRemarkedFilesAsync();
+    }
+
+    /// <summary>Only the latest read lands, as with the demos: another context's files
+    /// never stand under this one's cards.</summary>
+    private async Task LoadRemarkedFilesAsync()
+    {
+        var read = ++_remarkedRead;
+        var (alias, scope) = (RepositoryAlias, RemarkScope);
+        if (_store is null || scope is null) return;
+
+        DomainDevbookView view;
+        IReadOnlyList<RemarkedFile> files;
+        try
+        {
+            view = await _store.LoadAsync(alias);
+            files = await Task.Run(() => RemarkedFiles(view, scope));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // The cards still draw without remarks; the next store change reads again.
+            return;
+        }
+
+        if (_disposed || read != _remarkedRead) return;
+        (_remarkedView, _remarkedFiles, _remarks) = (view, files, null);
+    }
+
+    /// <summary>Every Markdown file of the context <paramref name="scope"/> names, or
+    /// the top-level file it names, each read whole.</summary>
+    private static IReadOnlyList<RemarkedFile> RemarkedFiles(DomainDevbookView view, string scope)
+    {
+        if (view.Error is not null) return [];
+
+        var paths = view.Contexts.FirstOrDefault(c => string.Equals(c.Slug, scope, StringComparison.OrdinalIgnoreCase)) is { } context
+            ? context.Documents.Select(document => document.Path)
+            : [".domain/" + scope];
+
+        return [.. paths
+            .Where(path => path.EndsWith(".md", StringComparison.OrdinalIgnoreCase))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(path => DomainDevbookStore.ReadText(view, path) is { } text
+                ? new RemarkedFile(path, MarkdownPreview.ParseDocument(text), text)
+                : null)
+            .OfType<RemarkedFile>()];
+    }
+
+    private void OnAnnotationsChanged()
+    {
+        if (_disposed) return;
+        _ = InvokeAsync(() =>
+        {
+            if (_disposed) return;
+            _remarks = null;
+            StateHasChanged();
+        });
+    }
+
+    /// <summary>A remark started on a card: against its chapter's heading block, by
+    /// index and digest, as As written stores one left beside that heading.</summary>
+    private void AddRemark(DomainRemarkStart start)
+    {
+        if (_remarkedView is not { RepositoryArchived: false } view) return;
+        if (_remarkedFiles.FirstOrDefault(file => string.Equals(file.Path, start.Path, StringComparison.Ordinal)) is not { } file) return;
+
+        DomainViewRemarks.Add(_annotations, RepositoryAlias, file.Path, view.Branch, start.Start, MdBlockDigest.Of(file.Blocks, start.Start.BlockIndex));
+    }
+
+    private void ResolveRemark(string id)
+    {
+        if (_remarkedView is { RepositoryArchived: false }) DomainViewRemarks.Resolve(_annotations, id);
+    }
+
+    private void EditRemark(MarkdownComment edited)
+    {
+        if (_remarkedView is { RepositoryArchived: false }) DomainViewRemarks.Edit(_annotations, edited);
+    }
+
+    private void ReplyToRemark(MarkdownCommentReplied reply)
+    {
+        if (_remarkedView is { RepositoryArchived: false }) DomainViewRemarks.Reply(_annotations, reply, Services.GetService<TimeProvider>());
+    }
+
+    private void DeleteRemark(string id)
+    {
+        if (_remarkedView is { RepositoryArchived: false }) DomainViewRemarks.Delete(_annotations, id);
     }
 
     /// <summary>
