@@ -184,8 +184,8 @@ builder.AddDotnetProject("mobile-web-harness","..\\..\\Harness\\Backlog.Mobile.W
                                   + "sent yet are lost. Only this worktree's harness is affected."
         });
 
-// Component storybook: the shared Backlog.UI.Components library on its own, with
-// no application or sync dependency, so the components can be reviewed and
+// Component storybook: the shared Backlog.UI.Components library and the modules' own
+// UI parts, with no application or sync dependency, so the components can be reviewed and
 // Playwright-driven independently of the app.
 builder.AddDotnetProject("ui-storybook", "..\\..\\Harness\\Backlog.UI.Storybook\\Backlog.UI.Storybook.csproj")
     .WithBrowserLogs();

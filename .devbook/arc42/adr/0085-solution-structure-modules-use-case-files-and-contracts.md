@@ -1,7 +1,7 @@
 # ADR 0085: Solution structure: modules, use-case files and contracts
 
 ```meta
-date: 2026-12-22
+date: 2026-12-23
 related: [".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/guidelines/0006-application-layer.md", ".devbook/arc42/adr/guidelines/0009-frontend.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/09-architecture-decisions.md"]
 c4: [backlog.desktop, backlog.mobile, backlog.desktop.work, backlog.desktop.insights, backlog.desktop.repositories, backlog.desktop.devPc, backlog.desktop.sync]
 c4-touches: [backlog.desktop.brain, backlog.desktop.devbook, backlog.desktop.events, backlog.desktop.calendar, backlog.desktop.inbox, backlog.desktop.sessions, backlog.desktop.notifications, backlog.desktop.shell, backlog.desktop.mcp]
@@ -199,8 +199,8 @@ that names no context, stays in the library.
 
 **The storybook may reference a module's `.UI`** to show the parts in its `Components/` folder, so
 that a part stays reviewable on its own after it leaves the library. `Backlog.UI.Storybook`
-registers no module and shows no screen. Its missing references no longer prove the library free
-of the domain; `The_shared_ui_library_never_references_a_module_or_infrastructure` does.
+registers no module, and `No_story_shows_a_modules_screen` keeps it to those parts. Its missing
+references no longer prove the library free of the domain; `The_shared_ui_library_never_references_a_module_or_infrastructure` does.
 `The_storybook_harness_hosts_only_the_library_and_module_parts` holds the references,
 `Every_component_in_the_library_is_rendered_by_a_story` asks a story for each part, and
 `A_module_part_injects_only_the_script_runtime` keeps a part drawable with nothing behind it.

@@ -106,21 +106,25 @@ public class UiLibraryBoundaryTests
     /// <summary>
     /// A module's part draws from its parameters alone (local ADR 0085 §5): the script runtime is the
     /// one service it may inject, as the library's own components do, so the storybook can show it
-    /// with nothing registered.
+    /// with nothing registered. Read from the folder's markup and code, and from the
+    /// <c>_Imports.razor</c> files Razor applies to it.
     /// </summary>
     [Fact]
     public void A_module_part_injects_only_the_script_runtime()
     {
-        var parts = Repository.ModuleParts().ToList();
-        Assert.NotEmpty(parts);
+        var folders = Repository.ModuleParts()
+            .Select(part => Path.Combine(Repository.Root.FullName, part.Folder))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Select(folder => new DirectoryInfo(folder))
+            .ToList();
+        Assert.NotEmpty(folders);
 
-        var injection = new Regex(@"^\s*@inject\s+(?<type>\S+)|\[Inject[^\]]*\]\s*(?:\w+\s+)*?(?<type>[\w.<>?]+)\s+\w+\s*\{", RegexOptions.Multiline);
-
-        var offenders = parts
-            .SelectMany(part => injection.Matches(File.ReadAllText(part.File.FullName))
-                .Select(match => match.Groups["type"].Value)
-                .Where(type => type is not "IJSRuntime")
-                .Select(type => $"{Repository.RelativePath(part.File)}: {type}"))
+        var offenders = folders
+            .SelectMany(folder => Repository.SourceFilesUnder(folder, ".razor", ".cs")
+                .Append(new FileInfo(Path.Combine(folder.Parent!.FullName, "_Imports.razor"))))
+            .Where(file => file.Exists)
+            .SelectMany(file => ServicesTaken(File.ReadAllText(file.FullName))
+                .Select(taken => $"{Repository.RelativePath(file)}: {taken}"))
             .ToList();
 
         Assert.True(
@@ -128,6 +132,35 @@ public class UiLibraryBoundaryTests
             "A part in a module .UI's Components/ folder draws from its parameters; what reads a port or sends a "
             + "use case is a screen and sits outside that folder: " + string.Join(", ", offenders));
     }
+
+    /// <summary>The shapes the rule above has to see, and the two it lets through.</summary>
+    [Theory]
+    [InlineData("@inject IStore Store", true)]
+    [InlineData("@inject IQueryHandler<List.Query, List.Response> List", true)]
+    [InlineData("[Inject] private IStore Store { get; set; } = default!;", true)]
+    [InlineData("[Inject] private IQueryHandler<List.Query, List.Response> List { get; set; } = default!;", true)]
+    [InlineData("[Inject] private global::Backlog.Modules.Work.IStore Store { get; set; } = default!;", true)]
+    [InlineData("[Parameter, Inject] public IStore Store { get; set; } = default!;", true)]
+    [InlineData("[Inject(Key = \"k\")]\n    public required IStore Store { get; set; }", true)]
+    [InlineData("public CaptureRow(IStore store) => _store = store;", true)]
+    [InlineData("@inherits StoreComponent", true)]
+    [InlineData("@inject IJSRuntime Js", false)]
+    [InlineData("[Inject] private IJSRuntime Js { get; set; } = default!;", false)]
+    [InlineData("public CaptureRow() => _acts = new PendingAct(StateHasChanged);", false)]
+    public void The_injection_scan_sees_every_way_a_part_takes_a_service(string source, bool taken) =>
+        Assert.Equal(taken, ServicesTaken(source).Any());
+
+    /// <summary>What a part takes from the container, each as the text that takes it. It fails
+    /// closed: an injection whose type it cannot read as <c>IJSRuntime</c> is reported.</summary>
+    private static IEnumerable<string> ServicesTaken(string source) =>
+        ServiceTaken.Matches(source).Select(match => match.Value.Trim());
+
+    private static readonly Regex ServiceTaken = new(
+        @"^[ \t]*@inject\s+(?!IJSRuntime\s).*"
+        + @"|\[[^\]\n]*\bInject\b[^\]\n]*\](?!\s*(?:(?:public|private|protected|internal|required)\s+)*IJSRuntime\s).*"
+        + @"|^[ \t]*@inherits\s.*"
+        + @"|^[ \t]*public\s+\w+\((?!\)).*",
+        RegexOptions.Multiline);
 
     /// <summary>
     /// Every project that renders screens takes the library, wherever it lives.

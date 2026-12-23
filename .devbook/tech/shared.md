@@ -230,7 +230,7 @@ under `src/Harness/`.
 
 - **Used for** — `desktop-web-harness` and `mobile-web-harness`, which host the
   Razor components the MAUI heads render. `ui-storybook` hosts the shared
-  component library alone, with no module or infrastructure project in its graph.
+  component library and the modules' own UI parts, with no module registered.
 - **Why** — Aspire cannot start a MAUI head as a project resource, and Playwright
   cannot drive one without an emulator. So the harnesses give the same UI a URL.
   Everything under `src/Harness/` is non-publishable and fenced off from shipping

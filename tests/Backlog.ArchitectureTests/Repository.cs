@@ -299,18 +299,17 @@ internal static class Repository
         Path.GetRelativePath(Root.FullName, item.FullName).Replace('\\', '/');
 
     /// <summary>The parts a module keeps out of the shared library: the <c>.razor</c> files of its
-    /// <c>.UI</c> project's <c>Components/</c> folder, each with the namespace that folder implies
-    /// (local ADR 0085 §5).</summary>
-    public static IEnumerable<(FileInfo File, string Project, string Namespace)> ModuleParts() =>
-        ProjectsUnder("src", "Modules")
-            .Where(IsUserInterface)
-            .Select(project => (
-                Name: Path.GetFileNameWithoutExtension(project.Name),
-                Folder: new DirectoryInfo(Path.Combine(project.Directory!.FullName, "Components"))))
-            .Where(ui => ui.Folder.Exists)
-            .SelectMany(ui => SourceFilesUnder(ui.Folder, ".razor")
-                .Where(file => !file.Name.StartsWith('_'))
-                .Select(file => (file, ui.Name, ui.Name + ".Components")));
+    /// <c>.UI</c> project's <c>Components/</c> folder, each with that folder's repository path and the
+    /// namespace its own folder implies (local ADR 0085 §5).</summary>
+    public static IEnumerable<(FileInfo File, string Project, string Folder, string Namespace)> ModuleParts() =>
+        from project in ProjectsUnder("src", "Modules").Where(IsUserInterface)
+        let name = Path.GetFileNameWithoutExtension(project.Name)
+        let folder = new DirectoryInfo(Path.Combine(project.Directory!.FullName, "Components"))
+        where folder.Exists
+        from file in SourceFilesUnder(folder, ".razor")
+        where !file.Name.StartsWith('_')
+        let below = Path.GetRelativePath(project.Directory!.FullName, file.Directory!.FullName)
+        select (file, name, RelativePath(folder), name + "." + below.Replace(Path.DirectorySeparatorChar, '.'));
 
     public static IEnumerable<string> ReferencedProjectNames(FileInfo project)
     {

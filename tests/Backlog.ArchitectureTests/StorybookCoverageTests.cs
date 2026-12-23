@@ -42,6 +42,35 @@ public class StorybookCoverageTests
             + $"No storybook page renders: {string.Join(", ", missing)}");
     }
 
+    /// <summary>The storybook references a module's <c>.UI</c> for the parts in its
+    /// <c>Components/</c> folder and shows no screen of it (local ADR 0085 §5).</summary>
+    [Fact]
+    public void No_story_shows_a_modules_screen()
+    {
+        var stories = StoryMarkup();
+        var shown = ComponentNames().ToHashSet(StringComparer.Ordinal);
+
+        var screens = Repository.ModuleParts()
+            .Select(part => new DirectoryInfo(Path.Combine(Repository.Root.FullName, part.Folder)).Parent!)
+            .DistinctBy(ui => ui.FullName)
+            .SelectMany(ui => Repository.SourceFilesUnder(ui, ".razor"))
+            .Select(file => Path.GetFileNameWithoutExtension(file.Name))
+            .Where(name => !name.StartsWith('_') && !shown.Contains(name))
+            .ToList();
+
+        Assert.NotEmpty(stories);
+        Assert.NotEmpty(screens);
+
+        var offenders = screens
+            .Where(name => Regex.IsMatch(stories, $@"<{Regex.Escape(name)}(\s|/|>)"))
+            .ToList();
+
+        Assert.True(
+            offenders.Count == 0,
+            "A story draws a module's screen, which needs the module behind it. Only the parts in the .UI "
+            + "project's Components/ folder are the storybook's: " + string.Join(", ", offenders));
+    }
+
     /// <summary>Routes that exist to be landed on rather than navigated to, so
     /// nothing links to them on purpose.</summary>
     private static readonly HashSet<string> UnlistedByDesign = ["not-found"];

@@ -384,7 +384,7 @@ Each tool is one use-case file in the module with its nested `Tool`, grouped by 
 | --- | --- |
 | `Backlog.Modules.Notifications.Contracts` | The published use cases, the ports and spec, which reference only the shared kernel |
 | `Backlog.Modules.Notifications` | The notification model, the handlers, the read port, the tools, the toasts and its adapters |
-| `Backlog.Modules.Notifications.UI` | The centre, the surface and the settings |
+| `Backlog.Modules.Notifications.UI` | The centre, the notification card, the surface and the settings |
 
 Notifications takes the shape Work's Tasks pilot set
 ([local ADR 0085 §6–§8](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)):
