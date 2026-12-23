@@ -299,6 +299,24 @@
         "resolved": "8.0.0",
         "contentHash": "7mu9v0QDv66ar3DpGSZHg9NuNcxDaaAcnMULuZlaTpP9+hwXhrxNGsF5GmLkSHxFdb5bBc1TzeujsRgTrPWi+Q=="
       },
+      "backlog.modules.capture.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )"
+        }
+      },
+      "backlog.modules.capture.ui": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.Modules.Capture.Contracts": "[1.0.0, )",
+          "Backlog.UI.Components": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.23, )",
+          "JSdotNet.Results": "[1.0.23, )",
+          "Microsoft.AspNetCore.Components.Web": "[11.0.1, )"
+        }
+      },
       "backlog.modules.notifications.contracts": {
         "type": "Project",
         "dependencies": {

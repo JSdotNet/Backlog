@@ -211,14 +211,19 @@ public class StorybookOrderTests
 
     /// <summary>Every component the library offers, keyed by name, to the top-level
     /// folder it lives in — Diagrams/C4/C4ZoomExplorer is a Diagrams component. Minus
-    /// _Imports, which is compiler plumbing rather than a component.</summary>
+    /// _Imports, which is compiler plumbing rather than a component. A part a module keeps in its
+    /// .UI project's Components/ folder (local ADR 0085 §5) is keyed to the module, whose chapter
+    /// it has.</summary>
     private static IReadOnlyDictionary<string, string> ComponentFolders() =>
         Library.EnumerateFiles("*.razor", SearchOption.AllDirectories)
             .Where(file => !file.FullName.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                         && !file.FullName.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
             .Where(file => !file.Name.StartsWith('_'))
-            .ToDictionary(
-                file => Path.GetFileNameWithoutExtension(file.Name),
-                file => Path.GetRelativePath(Library.FullName, file.FullName).Split(Path.DirectorySeparatorChar)[0],
-                StringComparer.Ordinal);
+            .Select(file => (
+                Name: Path.GetFileNameWithoutExtension(file.Name),
+                Folder: Path.GetRelativePath(Library.FullName, file.FullName).Split(Path.DirectorySeparatorChar)[0]))
+            .Concat(Repository.ModuleParts().Select(part => (
+                Name: Path.GetFileNameWithoutExtension(part.File.Name),
+                Folder: part.Project["Backlog.Modules.".Length..^".UI".Length])))
+            .ToDictionary(component => component.Name, component => component.Folder, StringComparer.Ordinal);
 }

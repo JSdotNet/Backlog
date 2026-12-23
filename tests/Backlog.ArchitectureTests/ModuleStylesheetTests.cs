@@ -26,6 +26,8 @@ public class ModuleStylesheetTests
 
     private const string DesktopStylesheet = "app.css";
 
+    private const string StorybookHost = "src/Harness/Backlog.UI.Storybook/Components/App.razor";
+
     private const string App = "src/App/Backlog.Desktop.UI/wwwroot/app.css";
 
     /// <summary>The narrow window's whole-Devbook scroll (app.css,
@@ -69,14 +71,35 @@ public class ModuleStylesheetTests
             "Capture",
             "src/Modules/Capture/Backlog.Modules.Capture.UI/wwwroot/capture.css",
             "_content/Backlog.Modules.Capture.UI/capture.css",
-            [".capture-sources"],
+            [".capture-sources", ".capture-sheet", ".capture-row"],
             [],
             [],
-            // The sources panel sits on the desktop Inbox pane only; the mobile
-            // heads never render it.
+            // The sources panel sits on the desktop Inbox pane, the quick capture on
+            // the phone, and the storybook shows the quick capture's parts.
             [
                 "src/App/Backlog.Desktop/wwwroot/index.html",
-                "src/Harness/Backlog.Desktop.WebHarness/Components/App.razor"
+                "src/Harness/Backlog.Desktop.WebHarness/Components/App.razor",
+                "src/App/Backlog.Mobile/wwwroot/index.html",
+                "src/Harness/Backlog.Mobile.WebHarness/Components/App.razor",
+                StorybookHost
+            ]),
+        new(
+            "Notifications",
+            "src/Modules/Notifications/Backlog.Modules.Notifications.UI/wwwroot/notifications.css",
+            "_content/Backlog.Modules.Notifications.UI/notifications.css",
+            [".notification-"],
+            // The button group is the library's; these two let the filter bar's wrap.
+            [
+                ".btn-group.notification-centre__options",
+                ".btn-group.notification-centre__options > .btn"
+            ],
+            [],
+            // The centre renders on the desktop only; the storybook shows its card.
+            [
+                "src/App/Backlog.Desktop/wwwroot/index.html",
+                "src/Harness/Backlog.Desktop.WebHarness/Components/App.razor",
+                "src/App/Backlog.Desktop.UI/Shell/SurfaceWindowDocument.razor",
+                StorybookHost
             ]),
         new(
             "Roadmap",

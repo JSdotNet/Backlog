@@ -860,6 +860,7 @@
       "backlog.mobile.ui": {
         "type": "Project",
         "dependencies": {
+          "Backlog.Modules.Capture.UI": "[1.0.0, )",
           "Backlog.Modules.Notifications.Contracts": "[1.0.0, )",
           "Backlog.Modules.Sync.Adapters": "[1.0.0, )",
           "Backlog.Modules.Work.Contracts": "[1.0.0, )",
