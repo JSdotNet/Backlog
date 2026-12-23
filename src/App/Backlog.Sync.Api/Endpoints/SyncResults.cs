@@ -201,6 +201,7 @@ internal static class SyncResults
         _ => error.Type switch
         {
             ErrorType.Validation => StatusCodes.Status400BadRequest,
+            ErrorType.Forbidden => StatusCodes.Status403Forbidden,
             ErrorType.NotFound => StatusCodes.Status404NotFound,
             ErrorType.Conflict => StatusCodes.Status409Conflict,
             ErrorType.Failure or ErrorType.Unexpected => StatusCodes.Status500InternalServerError,

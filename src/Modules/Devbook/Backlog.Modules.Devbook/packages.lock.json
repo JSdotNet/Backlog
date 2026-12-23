@@ -4,18 +4,18 @@
     "net11.0": {
       "JSdotNet.Domain": {
         "type": "Direct",
-        "requested": "[1.0.23, )",
-        "resolved": "1.0.23",
-        "contentHash": "BleroyeTdSZWdPz8ZvZrJprOZ3yH3Tvgta3RnsA0Y44jpHy2h1QWE4NXKh+yIMmxNF5gRaH2l+N5tTk/G9AuUA==",
+        "requested": "[1.0.32, )",
+        "resolved": "1.0.32",
+        "contentHash": "QLyLLglJIDKGv01CtA/eKYIaLlzT/3KP14tjP/EExn1cxatktMDaP0JBTG6FfwM8qfP1u6wYe0Hy5TUeca7xJg==",
         "dependencies": {
-          "JSdotNet.Results": "1.0.23"
+          "JSdotNet.Results": "1.0.32"
         }
       },
       "JSdotNet.Results": {
         "type": "Direct",
-        "requested": "[1.0.23, )",
-        "resolved": "1.0.23",
-        "contentHash": "fs+TsLNNCbPIcSN/iH9BtKHoLjzmAdwADoY41dvv2itmFmLdRpcRnOf9+vOYucaDcOXl2GO/s79Eti6Z+bSXpw=="
+        "requested": "[1.0.32, )",
+        "resolved": "1.0.32",
+        "contentHash": "ypWFDave8bYQc3O+JfpRs/g/3xi4pxO83pp9nwt+RvvCP63/yYLdPsI6/DyXsIIBvk3er2Ne9Mgadejp4+VF0w=="
       },
       "Microsoft.CodeAnalysis.CSharp": {
         "type": "Direct",
@@ -258,8 +258,8 @@
           "Backlog.Infrastructure.GitHub": "[1.0.0, )",
           "Backlog.Infrastructure.Sqlite": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )",
+          "JSdotNet.Domain": "[1.0.32, )",
+          "JSdotNet.Results": "[1.0.32, )",
           "Microsoft.Extensions.Logging": "[11.0.1, )",
           "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
         }
@@ -268,8 +268,8 @@
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )",
+          "JSdotNet.Domain": "[1.0.32, )",
+          "JSdotNet.Results": "[1.0.32, )",
           "Microsoft.Extensions.Http": "[11.0.1, )",
           "Microsoft.Extensions.Http.Resilience": "[11.1.0, )",
           "System.Security.Cryptography.ProtectedData": "[11.0.0, )"
@@ -279,8 +279,8 @@
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )",
+          "JSdotNet.Domain": "[1.0.32, )",
+          "JSdotNet.Results": "[1.0.32, )",
           "ModelContextProtocol.Core": "[2.5.0, )"
         }
       },
@@ -288,8 +288,8 @@
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )",
+          "JSdotNet.Domain": "[1.0.32, )",
+          "JSdotNet.Results": "[1.0.32, )",
           "Microsoft.Data.Sqlite": "[11.0.0, )",
           "Microsoft.Extensions.Logging": "[11.0.1, )"
         }
@@ -298,8 +298,8 @@
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )",
+          "JSdotNet.Domain": "[1.0.32, )",
+          "JSdotNet.Results": "[1.0.32, )",
           "Microsoft.Data.Sqlite": "[11.0.0, )"
         }
       },
@@ -307,9 +307,9 @@
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )",
-          "JSdotNet.Validation": "[1.0.23, )",
+          "JSdotNet.Domain": "[1.0.32, )",
+          "JSdotNet.Results": "[1.0.32, )",
+          "JSdotNet.Validation": "[1.0.32, )",
           "Microsoft.Extensions.Validation": "[11.0.1, )"
         }
       },
@@ -317,35 +317,35 @@
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )"
+          "JSdotNet.Domain": "[1.0.32, )",
+          "JSdotNet.Results": "[1.0.32, )"
         }
       },
       "backlog.modules.work.contracts": {
         "type": "Project",
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )",
-          "JSdotNet.Validation": "[1.0.23, )",
+          "JSdotNet.Domain": "[1.0.32, )",
+          "JSdotNet.Results": "[1.0.32, )",
+          "JSdotNet.Validation": "[1.0.32, )",
           "Microsoft.Extensions.Validation": "[11.0.1, )"
         }
       },
       "backlog.sharedkernel": {
         "type": "Project",
         "dependencies": {
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )",
-          "JSdotNet.Validation": "[1.0.23, )"
+          "JSdotNet.Domain": "[1.0.32, )",
+          "JSdotNet.Results": "[1.0.32, )",
+          "JSdotNet.Validation": "[1.0.32, )"
         }
       },
       "JSdotNet.Validation": {
         "type": "CentralTransitive",
-        "requested": "[1.0.23, )",
-        "resolved": "1.0.23",
-        "contentHash": "UwGBs3CkfYui6HgcDEyiVLhmaTq0JO9oEVxLoysWeHw6W+FfJvoq2G7DwHkISkmfn9m7vqsgkzS+oM3kwlPB0A==",
+        "requested": "[1.0.32, )",
+        "resolved": "1.0.32",
+        "contentHash": "ger7Y5ojtXA4ywsI5sc0PC9FHlm8/kHQyK4yWSPLA3YfvnC137xSKttGPpX+SWnzEx2NNQS+igxqGIA0OKF93w==",
         "dependencies": {
-          "JSdotNet.Domain": "1.0.23",
+          "JSdotNet.Domain": "1.0.32",
           "Microsoft.Extensions.Validation": "11.0.0"
         }
       },

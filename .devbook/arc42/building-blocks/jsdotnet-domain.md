@@ -63,9 +63,9 @@ return await handler.Handle(command, ct) switch
   each coded by its rule id.
 - **Entities and rules:** `JSdotNet.Domain.Entities` and `JSdotNet.Domain.Rules`, per
   local ADR 0079, with the package's analyzers `JSDOM001`–`JSDOM003` and the `RuleCatalog`
-  generator. `JSDOM004`–`JSDOM008` are errors that keep an `ImmutableAggregateRoot<TSelf, TId>`
+  generator. `JSDOM004`–`JSDOM009` are errors that keep an `ImmutableAggregateRoot<TSelf, TId>`
   subtype and the records nested in it free of setters, `public` or `protected` `init`
-  accessors, writable fields and mutable collections. They also keep the subtype equal by its
+  accessors, writable fields, mutable collections and persistence attributes. They also keep the subtype equal by its
   `Id`.
 - **Named rules:** each invariant is a `Guard<T>` or an `Effect` whose id is
   `<context>.<aggregate>.<rule>`, and a violation is an `Error` whose `Code` is that id
