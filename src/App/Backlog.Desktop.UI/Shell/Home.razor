@@ -1337,7 +1337,7 @@
         return Task.CompletedTask;
     }
 
-    private const string SessionsOffTestId = Backlog.Desktop.UI.PullRequests.PullRequestsSurface.SessionsOffTestId;
+    private const string SessionsOffTestId = ShellSurfaceWiring.SessionsOffTestId;
 
     /// <summary>Whether the host composed the owner's notification centre at all.</summary>
     private bool _notificationCentreComposed;
@@ -1363,7 +1363,7 @@
 
         OpenTakeover(
             PullRequestsSurfaceId,
-            new Dictionary<string, string>(StringComparer.Ordinal) { [Backlog.Desktop.UI.PullRequests.PullRequestsSurface.PullRequestKey] = key });
+            new Dictionary<string, string>(StringComparer.Ordinal) { [Backlog.Modules.Repositories.UI.PullRequests.PullRequestsSurfaceRegistration.PullRequestKey] = key });
 
         return Task.CompletedTask;
     }

@@ -379,6 +379,14 @@
           "JSdotNet.Results": "[1.0.32, )"
         }
       },
+      "backlog.modules.sessions.contracts": {
+        "type": "Project",
+        "dependencies": {
+          "Backlog.SharedKernel": "[1.0.0, )",
+          "JSdotNet.Domain": "[1.0.32, )",
+          "JSdotNet.Results": "[1.0.32, )"
+        }
+      },
       "backlog.modules.sync.contracts": {
         "type": "Project",
         "dependencies": {

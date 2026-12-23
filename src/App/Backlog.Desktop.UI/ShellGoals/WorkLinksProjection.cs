@@ -1,5 +1,5 @@
 using System.Globalization;
-using Backlog.Desktop.UI.PullRequests;
+using Backlog.Modules.Repositories.UI.PullRequests;
 using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Modules.Repositories.Contracts;
 using Backlog.Modules.Repositories.Contracts.DataTransferObjects;

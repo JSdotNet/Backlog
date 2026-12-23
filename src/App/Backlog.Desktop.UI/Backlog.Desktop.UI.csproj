@@ -55,7 +55,8 @@
     <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.UI\Backlog.Modules.Sync.UI.csproj" />
     <!-- Repositories' Repositories and GitHub accounts pages, which the settings screen draws
          as the sections AddRepositoriesSettings() registers, and the GitHubSettingsState the
-         screen holds for them and for its AI page. -->
+         screen holds for them and for its AI page; and its pull requests pane, whose window
+         wiring the shell fills (local ADR 0085 §5). -->
     <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories.UI\Backlog.Modules.Repositories.UI.csproj" />
     <!-- Four published surfaces, for the feature catalog and nothing else. The
          catalog gathers keys that belong to the contexts they are features of,
@@ -99,9 +100,7 @@
     <ProjectReference Include="..\..\Modules\Inbox\Backlog.Modules.Inbox.Contracts\Backlog.Modules.Inbox.Contracts.csproj" />
     <!-- Repositories' published surface (local ADR 0102): the status
          every pull request reader draws, its one verdict, its stacks and merge
-         offer, and the pull-requests feature key. The pull requests pane is that
-         context's screen, kept in the shell because it reads Sessions and Work.UI
-         (local ADR 0085 §5). -->
+         offer, and the pull-requests feature key. -->
     <ProjectReference Include="..\..\Modules\Repositories\Backlog.Modules.Repositories.Contracts\Backlog.Modules.Repositories.Contracts.csproj" />
     <!-- No Infrastructure.*, .Adapters or module implementation project (local ADR 0085 §5):
          every file a screen here reads or writes sits behind a port in the kernel or a

@@ -3,7 +3,7 @@ using Backlog.UI.Components.Goals;
 
 using PullRequestStatus = Backlog.Modules.Repositories.Contracts.DataTransferObjects.PullRequestStatus;
 
-namespace Backlog.Desktop.UI.PullRequests;
+namespace Backlog.Modules.Repositories.UI.PullRequests;
 
 /// <summary>
 /// An open pull request as its status line draws it

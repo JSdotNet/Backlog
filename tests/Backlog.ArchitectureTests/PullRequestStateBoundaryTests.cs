@@ -75,7 +75,10 @@ public sealed class PullRequestStateBoundaryTests
     /// project is read for a call to one of <see cref="PullRequestMembers"/> or
     /// <see cref="ClientPullRequestMembers"/>, or a method group naming one. The task
     /// list reads and merges its pull requests through Tasks' own
-    /// <c>ILinkedPullRequestStates</c>, so its one cache is the contract's.
+    /// <c>ILinkedPullRequestStates</c>, so its one cache is the contract's. Repositories'
+    /// own pane calls <c>IPullRequests</c>, two of whose members share the adapter's names,
+    /// so <see cref="IsRepositoriesOwnPane"/> leaves it to
+    /// <see cref="Repositories_own_pane_names_nothing_of_the_GitHub_adapter"/>.
     /// </summary>
     [Fact]
     public void No_module_screen_calls_a_pull_request_member_of_the_GitHub_adapter()
@@ -83,6 +86,7 @@ public sealed class PullRequestStateBoundaryTests
         var screens = Repository.ProjectsUnder("src", "Modules")
             .Where(Repository.IsUserInterface)
             .SelectMany(project => Repository.SourceFilesUnder(project.Directory!, ".cs", ".razor"))
+            .Where(screen => !IsRepositoriesOwnPane(screen))
             .ToList();
 
         Assert.NotEmpty(screens);
@@ -100,6 +104,32 @@ public sealed class PullRequestStateBoundaryTests
             "A module screen calls a pull-request member of the GitHub adapter. Read and act through the module's own port, "
             + "answered out of Repositories' contract (local ADR 0102 §11):\n" + string.Join('\n', offenders));
     }
+
+    /// <summary>
+    /// Repositories' pull requests pane reads and acts through <c>IPullRequests</c> alone: no
+    /// file of its folder names the GitHub adapter's integration, its client, or the settings
+    /// state that hands the integration out, so a call there can only be the contract's
+    /// (local ADR 0102 §11).
+    /// </summary>
+    [Fact]
+    public void Repositories_own_pane_names_nothing_of_the_GitHub_adapter()
+    {
+        var pane = Repository.ProjectsUnder("src", "Modules")
+            .Where(Repository.IsUserInterface)
+            .SelectMany(project => Repository.SourceFilesUnder(project.Directory!, ".cs", ".razor"))
+            .Where(IsRepositoriesOwnPane)
+            .ToList();
+
+        Assert.Contains(pane, file => file.Name == "PullRequestsPane.razor");
+        Assert.All(pane, file => Assert.DoesNotMatch(
+            new Regex(@"\b(GitHubIntegration|IGitHubClient|GitHubSettingsState|Backlog\.Infrastructure\.GitHub)\b", RegexOptions.None, TimeSpan.FromSeconds(1)),
+            File.ReadAllText(file.FullName)));
+    }
+
+    /// <summary>A file of the folder Repositories' pull requests pane lives in.</summary>
+    private static bool IsRepositoriesOwnPane(FileInfo screen) =>
+        Repository.RelativePath(screen).StartsWith(
+            "src/Modules/Repositories/Backlog.Modules.Repositories.UI/PullRequests/", StringComparison.Ordinal);
 
     /// <summary>
     /// The guard on the rule above: each member it looks for is still a public member of

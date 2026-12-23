@@ -12,15 +12,12 @@
 @using Backlog.Desktop.UI.Devbook
 @using Backlog.Modules.DevPc.UI
 @using Backlog.Modules.Sessions.UI
-@* The pull requests list is Repositories' screen (local ADR 0102). That
-   context has no UI project yet, and the list still acts through the GitHub
-   adapter — so it lives in this project, in a folder of its own, and is composed
-   from here like the rest. Its published surface is here for the feature key. *@
-@using Backlog.Desktop.UI.PullRequests
+@* Repositories' published surface, for the feature key its pull requests list is
+   offered under. *@
 @using Backlog.Modules.Repositories.Contracts
 @* A task's sessions and pull requests, and the Goals view over the same read, join
-   an entry to Sessions and GitHub, so they live beside the pull requests list for
-   the same reason. *@
+   an entry to Sessions and GitHub, so the shell draws them, in a folder of their
+   own. *@
 @using Backlog.Desktop.UI.ShellGoals
 @using Backlog.Modules.Work.UI.Roadmap
 @using Backlog.Modules.Insights.UI

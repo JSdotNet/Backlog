@@ -298,7 +298,8 @@ implementation is reserved for sessions that ran somewhere else.
 | GitHub to Repositories | `GitHubPullRequestSource` in `Backlog.Modules.Repositories/GitHub/`, registered by `AddRepositoriesAdapters` |
 | Repositories to Work's tasks | `LinkedPullRequestStates` in `Backlog.Modules.Work/FileSystem/`, answering `ILinkedPullRequestStates` |
 | Repositories to Work's goals | `RepositoriesGoalPullRequests` in `Backlog.Modules.Work/Goals/FileSystem/`, answering `IGoalPullRequestReader` |
-| Repositories to the shell | `PullRequestsPane.razor`, `SessionPullRequestStatuses` and `WorkInProgressReader`, reading `IPullRequests` |
+| Repositories to its own screen | `PullRequestsPane.razor` in `Backlog.Modules.Repositories.UI`, reading `IPullRequests` |
+| Repositories to the shell | `SessionPullRequestStatuses` and `WorkInProgressReader`, reading `IPullRequests` |
 | Work to the shell | `ShellTaskReferences` and `WorkInProgressReader`, asking `ITaskLookup` |
 
 A pull request is a fact about a registered repository, and Repositories already reaches GitHub per
@@ -359,8 +360,10 @@ fact, `IPullRequestFinishMemory`.
 - **Work's goals keep `IGoalPullRequestReader`,** whose adapter reads the contract and calls no
   `GitHubIntegration` member. GitHub reaches the goal rows and the stand-up only through
   Repositories (ADR 0097 §6).
-- **The shell composes the pane and the session card,** and `SessionPullRequestStatuses`,
-  `PullRequestStatusLines` and `PullRequestSubjects` stay in it, reading the contract. No module
+- **The pane is Repositories' own screen,** in `Backlog.Modules.Repositories.UI` with
+  `PullRequestStatusLines` (ADR 0085 §5). The shell answers what the pane asks of its window.
+- **The shell composes the session card,** and `SessionPullRequestStatuses` and
+  `PullRequestSubjects` stay in it, reading the contract. No module
   screen references another context's screen, so Sessions and Repositories form no cycle.
 - **No module screen reads pull-request state from the GitHub adapter.** A `.UI` project reads it
   and runs its commands only through its own module's port. `Backlog.Modules.Work.UI` keeps its
@@ -451,6 +454,7 @@ outside the desktop app.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-23 | §9 and §11: the pull requests pane and `PullRequestStatusLines` move from the desktop shell to `Backlog.Modules.Repositories.UI`. Who owns pull-request state is unchanged. | ADR 0085 §5 gives the pane to its context. |
 | 2026-12-21 | Out of scope names both herdr plugins: the Reviews mode is `herdr-ide`'s, the project manager `backlog-herdr`'s. The decision is unchanged (was ADR 0042, as amended on `main`, `739bd4d8c`). | The herdr plugin was split into the IDE and Backlog's skills. |
 | 2026-12-20 | One record for the repository registry, merging ADRs 0029, 0030, 0031, 0042 and 0060. The module is named `Repositories`, as built, where ADR 0042 said Repository Management; `SettledPullRequestStore` sits in the Repositories adapters. ADR 0031's "the session source still reads the two default folders" is gone: it reads the desktop app's store and herdr's folders too. Each record's verification list is left to its tests. Also left to the domain chapters: no feature switch gates archive, Remove stays the edit for a repository to forget, an unopenable envelope logs nothing, and the header scope follows a relabel at its next filter. | Plan `backlog-solution-refactor`. |
 | 2026-12-19 | Out of scope gains the herdr plugin's pull request readers (was ADR 0042). | Plan `herdr-menu-modes` added readers outside the desktop app. |

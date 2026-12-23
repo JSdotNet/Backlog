@@ -1,8 +1,8 @@
-using Backlog.Desktop.UI.PullRequests;
 using Backlog.Modules.Repositories.Contracts;
 using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
+using Backlog.Modules.Repositories.UI.PullRequests;
 
-namespace Backlog.Desktop.UI.UnitTests;
+namespace Backlog.Modules.Repositories.UnitTests.UI.PullRequests;
 
 /// <summary>
 /// The status line the Pull requests pane's row and a task's work-link card draw from

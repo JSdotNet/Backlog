@@ -1,0 +1,42 @@
+@using global::Backlog.Modules.Sessions.Contracts
+@inject IServiceProvider Services
+
+@*
+    The open pull requests (local ADR 0102) as a shell surface (local ADR 0098 §2, §5 and
+    §9): a takeover, in the main window in place of the main view or in a window of its own.
+    `pullRequest=<owner/name#number>` opens it on that pull request, its row marked — a jump
+    from a work card on a task's side panel. What only the host can answer comes through the
+    window's PullRequestsSurfaceWiring, so a jump to a task or a session lands in the window
+    it was pressed in.
+*@
+<PullRequestsPane RepositoryScope="@(_wiring?.RepositoryScope?.Invoke() ?? [])"
+                  RepositoryAlias="@_wiring?.RepositoryAlias"
+                  RepositoryColour="@_wiring?.RepositoryColour"
+                  PullRequestTask="@_wiring?.PullRequestTask"
+                  OnOpenTask="@OpenTaskCallback"
+                  OnOpenSession="@OpenSessionCallback"
+                  FocusPullRequest="@FocusPullRequest" />
+
+@code {
+    /// <summary>The query the surface was shown with: <c>pullRequest</c>, or nothing.</summary>
+    [Parameter]
+    public IReadOnlyDictionary<string, string>? Query { get; set; }
+
+    /// <summary>The shell's close callback, declared because the shell hands it to
+    /// every surface. Unused: the list draws no close of its own.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private PullRequestsSurfaceWiring? _wiring;
+
+    protected override void OnInitialized() => _wiring = Services.GetService<PullRequestsSurfaceWiring>();
+
+    private string? FocusPullRequest =>
+        Query is not null && Query.TryGetValue(PullRequestsSurfaceRegistration.PullRequestKey, out var key) && key.Length > 0 ? key : null;
+
+    private EventCallback<DeliveryRunReference> OpenTaskCallback =>
+        _wiring?.OpenTask is { } open ? EventCallback.Factory.Create(this, open) : default;
+
+    private EventCallback<string> OpenSessionCallback =>
+        _wiring?.OpenSession is { } open ? EventCallback.Factory.Create(this, open) : default;
+}

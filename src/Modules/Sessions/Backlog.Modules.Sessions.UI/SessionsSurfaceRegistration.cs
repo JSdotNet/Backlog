@@ -9,7 +9,7 @@ namespace Backlog.Modules.Sessions.UI;
 /// <see cref="ShellSurface"/> (local ADR 0098 §2), offered behind
 /// <see cref="SessionFeatures.Sessions"/>. It accepts <see cref="SessionKey"/>, the session
 /// to open on (§6). Safe to call twice. The open pull requests beside it are Repositories'
-/// screen (local ADR 0102), drawn by the host; its id is named here for the header.
+/// screen (local ADR 0102); its id is named here for the header.
 /// </summary>
 public static class SessionsSurfaceRegistration
 {

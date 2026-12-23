@@ -540,6 +540,7 @@
           "Backlog.Modules.Devbook.Contracts": "[1.0.0, )",
           "Backlog.Modules.Devbook.UI": "[1.0.0, )",
           "Backlog.Modules.Repositories.Contracts": "[1.0.0, )",
+          "Backlog.Modules.Sessions.Contracts": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.32, )",
