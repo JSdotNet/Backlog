@@ -10,11 +10,12 @@
     committed; the sync direction beside each heading; and the status where the
     Devbook status switch draws it.
 
-    The unit pages compose several files into one page and draw cards rather than
-    blocks, so none of this has a place on them; here the file is one file, and a
-    remark sits beside the block it was left on — the same file and block a remark
-    left before the unit view named, so those line up again. A page built from more
-    than one file opens its primary file, with a chip to each companion.
+    Here a remark sits beside the block it was left on. The unit pages' cards carry
+    the same remarks, each card those on its chapter's blocks, and one left on a card
+    goes against its chapter's heading, so it sits beside that heading here
+    (.devbook/domain/devbook/requirements.md#requirement-a-card-carries-the-remarks-of-its-chapter);
+    both write through DomainViewRemarks. A page built from more than one file opens
+    its primary file, with a chip to each companion.
 *@
 
 <section class="domain-view__written" data-testid="domain-view-written" aria-label="As written">
@@ -481,7 +482,7 @@
     private void RefreshComments() =>
         _comments = _shownPath is null
             ? []
-            : DevbookRemarkControls.Shown(DevbookAnnotationComments.Comments(_annotations.List(RepositoryAlias, DocumentPath, RemarkBranch)), RepositoryArchived);
+            : DomainViewRemarks.On(_annotations, RepositoryAlias, DocumentPath, RemarkBranch, RepositoryArchived);
 
     private void OnAnnotationsChanged()
     {
@@ -501,42 +502,31 @@
     {
         if (_shownPath is null || RepositoryArchived) return;
 
-        await _writes.AddRemark.Handle(new AddRemark.Command(
-            RepositoryAlias,
-            DocumentPath,
-            start.BlockIndex,
-            DevbookAnnotationComments.LocalAuthor,
-            _chapterView?.BlockDigestAt(start.BlockIndex),
-            Branch: RemarkBranch,
-            Quote: start.Quote));
+        await DomainViewRemarks.AddAsync(_writes, RepositoryAlias, DocumentPath, RemarkBranch, start, _chapterView?.BlockDigestAt(start.BlockIndex));
         RefreshComments();
     }
 
     private async Task ResolveComment(string id)
     {
-        if (RepositoryArchived || DevbookAnnotationComments.AnnotationId(id) is not { } annotationId) return;
-        if (_annotations.Find(annotationId) is not { } annotation) return;
+        if (RepositoryArchived) return;
 
-        await _writes.SetRemarkResolved.Handle(new SetRemarkResolved.Command(annotationId, !annotation.Resolved));
+        await DomainViewRemarks.ResolveAsync(_writes, _annotations, id);
         RefreshComments();
     }
 
-    /// <summary>The note's own text replaced, its replies re-folded below it.</summary>
     private async Task EditComment(MarkdownComment edited)
     {
-        if (RepositoryArchived || DevbookAnnotationComments.AnnotationId(edited.Id) is not { } annotationId) return;
-        if (_annotations.Find(annotationId) is not { } annotation) return;
+        if (RepositoryArchived) return;
 
-        await _writes.EditRemark.Handle(new EditRemark.Command(annotationId, DevbookNoteReplies.WithNote(annotation.Body, edited.Body)));
+        await DomainViewRemarks.EditAsync(_writes, _annotations, edited);
         RefreshComments();
     }
 
-    /// <summary>The person's reply folded under the remark it answers.</summary>
     private async Task ReplyToComment(MarkdownCommentReplied reply)
     {
         if (RepositoryArchived) return;
 
-        await DevbookAnnotationComments.PostReplyAsync(_writes.ReplyToRemark, reply, Services.GetService<TimeProvider>());
+        await DomainViewRemarks.ReplyAsync(_writes, reply, Services.GetService<TimeProvider>());
         RefreshComments();
     }
 
@@ -551,9 +541,9 @@
 
     private async Task DeleteComment(string id)
     {
-        if (RepositoryArchived || DevbookAnnotationComments.AnnotationId(id) is not { } annotationId) return;
+        if (RepositoryArchived) return;
 
-        await _writes.DeleteRemark.Handle(new DeleteRemark.Command(annotationId));
+        await DomainViewRemarks.DeleteAsync(_writes, id);
         RefreshComments();
     }
 

@@ -63,7 +63,8 @@
                             {
                                 var selected = feature.Key == Active?.Key;
                                 var notes = Links.NotesOn(DomainChapterLinks.Covering(feature.Reference, feature.Chapter));
-                                <li class="@(notes.Count > 0 ? "domain-features__card-item domain-features__card-item--notes" : "domain-features__card-item")">
+                                var remarked = Remarks?.On(feature.Reference) is { Open: > 0 } or { Resolved: > 0 };
+                                <li class="@(notes.Count > 0 || remarked ? "domain-features__card-item domain-features__card-item--notes" : "domain-features__card-item")">
                                     <button type="button"
                                             class="@CardClass(feature, selected)"
                                             data-testid="domain-feature-card"
@@ -98,9 +99,10 @@
                                             <span class="domain-feature-card__after" data-testid="domain-feature-after">after @string.Join(", ", feature.BuildsOn.Select(chapter => chapter.Title))</span>
                                         }
                                     </button>
-                                    @if (notes.Count > 0)
+                                    @if (notes.Count > 0 || remarked)
                                     {
                                         <span class="domain-features__card-notes">
+                                            <DomainCardRemarks Reference="@feature.Reference" />
                                             <BrainNotesBadge Notes="@notes" OnOpen="Links.OnOpenNote" TestId="domain-feature-card-notes" />
                                         </span>
                                     }
@@ -196,6 +198,7 @@
                     @{ var covering = DomainChapterLinks.Covering(active.Reference, active.Chapter); }
                     <DomainChapterTasks References="@covering" TestId="domain-feature-tasks" />
                     <DomainChapterNotes References="@covering" />
+                    <DomainCardRemarks Reference="@active.Reference" Shape="DomainCardRemarksShape.Thread" />
                 </div>
                 <div class="domain-feature-detail__promises" data-testid="domain-feature-promises">
                     <h4 class="domain-feature-detail__promises-label">What it promises</h4>
@@ -270,6 +273,11 @@
     /// unset — the storybook, a test, no Brain — a card carries no badge.</summary>
     [CascadingParameter]
     public DomainChapterLinks? Cascaded { get; set; }
+
+    /// <summary>The person's remarks the host read; a card's mark beside it says
+    /// whether its chapter has any. Unset, a card carries no mark.</summary>
+    [CascadingParameter]
+    public DomainChapterRemarks? Remarks { get; set; }
 
     [Parameter]
     public string AriaLabel { get; set; } = "Features";

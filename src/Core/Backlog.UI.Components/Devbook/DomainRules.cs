@@ -58,6 +58,12 @@ public sealed record DomainRuleGroup(string Title, string? Type, string Referenc
     /// shown beside its heading. Empty for a concept's group, whose heading is
     /// the concept.</summary>
     public IReadOnlyList<DomainRuleLink> Links { get; init; } = [];
+
+    /// <summary>The invariants chapter the group's rules are written under, as
+    /// <c>path#anchor</c>: the written group's own, or the one a concept's rules all
+    /// sit under. The card carries its remarks. Empty where the rules sit under
+    /// several chapters, or under one an earlier group's card already carries.</summary>
+    public string Chapter { get; init; } = string.Empty;
 }
 
 /// <summary>One thing a written group of rules is about.</summary>
@@ -134,12 +140,12 @@ public static partial class DomainUnits
         var concepts = Concepts([page, .. domainFiles]);
         var unitConcept = new Concept(unit.Chapter.Title, unit.Type, unit.Reference);
 
-        IEnumerable<(DomainChapter Rule, DomainChapter? Written, Concept Fallback)> found;
+        IEnumerable<(DomainChapter Rule, DomainChapter? Written, Concept Fallback, DomainChapter? Holder)> found;
         if (unit.Kind == DomainUnitKind.Shared)
         {
             found = SharedChapters(unit.Chapter, page, rules)
                 .SelectMany(chapter => InvariantsUnder(chapter)
-                    .Select(rule => (rule.Rule, rule.Group, SharedConcept(unit, chapter, page, rules))));
+                    .Select(rule => (rule.Rule, rule.Group, SharedConcept(unit, chapter, page, rules), (DomainChapter?)(rule.Group ?? chapter))));
         }
         else
         {
@@ -153,16 +159,17 @@ public static partial class DomainUnits
             // chapters are called, and a rule written straight under its title is
             // one of them too.
             var invariants = chapters.Count > 0
-                ? chapters.SelectMany(InvariantsUnder)
+                ? chapters.SelectMany(chapter => Held(chapter))
                 : IsSplit(page)
-                    ? rules.Chapters.SelectMany(chapter => IsInvariant(chapter) ? [(chapter, null)] : InvariantsUnder(chapter))
+                    ? rules.Chapters.SelectMany(chapter => IsInvariant(chapter) ? [(chapter, null, null)] : Held(chapter))
                     : [];
-            found = invariants.Select(rule => (rule.Rule, rule.Group, unitConcept));
+            found = invariants.Select(rule => (rule.Rule, rule.Group, unitConcept, rule.Holder));
         }
 
         var titles = Titles([page, .. domainFiles, rules]);
         var groups = new List<(Concept Concept, IReadOnlyList<DomainRuleLink> Links, List<DomainRule> Rules)>();
-        foreach (var (chapter, written, fallback) in found)
+        var holders = new Dictionary<DomainRule, DomainChapter?>(ReferenceEqualityComparer.Instance);
+        foreach (var (chapter, written, fallback, holder) in found)
         {
             var named = NamedConcept(Rule(chapter).EnforcedAt, concepts);
             var rule = Rule(chapter) with
@@ -181,15 +188,35 @@ public static partial class DomainUnits
                 groups.Add(group);
             }
             group.Rules.Add(rule);
+            holders[rule] = holder;
         }
 
         // Written groups read in the chapter's order. Where the chapter writes
         // none, the unit's own group leads.
         var anyWritten = groups.Any(group => group.Concept.Type is null);
+        // A chapter whose rules several groups share is the first one's card, so its
+        // remarks stand on one card.
+        var claimed = new HashSet<DomainChapter>();
         var ordered = groups
             .OrderBy(group => !anyWritten && group.Concept.Reference == unitConcept.Reference ? 0 : 1)
-            .Select(group => new DomainRuleGroup(group.Concept.Title, group.Concept.Type, group.Concept.Reference, group.Rules) { Links = group.Links });
-        return [.. ordered];
+            .Select(group => new DomainRuleGroup(group.Concept.Title, group.Concept.Type, group.Concept.Reference, group.Rules)
+            {
+                Links = group.Links,
+                Chapter = HolderOf(group.Rules, holders) is { } holder && claimed.Add(holder) ? rules.ReferenceTo(holder) : string.Empty
+            })
+            .ToList();
+        return ordered;
+
+        IEnumerable<(DomainChapter Rule, DomainChapter? Group, DomainChapter? Holder)> Held(DomainChapter chapter) =>
+            InvariantsUnder(chapter).Select(rule => (rule.Rule, rule.Group, (DomainChapter?)(rule.Group ?? chapter)));
+    }
+
+    /// <summary>The chapter every one of <paramref name="rules"/> is written under,
+    /// or <see langword="null"/> where they sit under several, or under none.</summary>
+    private static DomainChapter? HolderOf(List<DomainRule> rules, Dictionary<DomainRule, DomainChapter?> holders)
+    {
+        var holder = holders[rules[0]];
+        return holder is not null && rules.All(rule => ReferenceEquals(holders[rule], holder)) ? holder : null;
     }
 
     private sealed record Concept(string Title, string? Type, string Reference);

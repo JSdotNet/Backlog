@@ -1,0 +1,122 @@
+@page "/devbook/domain-card-remarks"
+
+<PageTitle>Card remarks — Backlog UI Storybook</PageTitle>
+
+<StoryPage Title="Card remarks"
+           Summary="A subpage of Devbook: `DomainCardRemarks`, the person's own remarks on a Domain view card's chapter — every block from its heading to the next heading of its level — as the remark mark beside the card and as the thread where the card's From your Brain box goes."
+           Guidelines="@Rules">
+
+    <Story Name="Mark and thread"
+           Description="The host cascades a `DomainChapterRemarks`: each chapter file's blocks, the remarks shown on it, and the host's callbacks. Capture carries a remark on its heading, an open one on its second paragraph and a resolved one, so its mark reads 2; Triage's remark is not Capture's. Add remark starts an empty remark on Capture's heading, the block As written draws it beside, and opens it in its editor; reply, resolve, edit and delete are the read view's own."
+           Code="@ThreadCode"
+           Source="@Features">
+        <CascadingValue Value="@_remarks">
+            <div class="sb-row">
+                <span>Capture</span>
+                <DomainCardRemarks Reference="@Capture" Shape="DomainCardRemarksShape.Mark" />
+            </div>
+            <DomainCardRemarks Reference="@Capture" Shape="DomainCardRemarksShape.Thread" />
+        </CascadingValue>
+    </Story>
+
+    <Story Name="Read only"
+           Description="With no callbacks — the host's archived repository — the card shows its remarks and their count, and offers nothing to add, reply, edit, resolve or delete with. A chapter with no remarks then draws no thread at all."
+           Code="@ReadOnlyCode"
+           Source="@Features">
+        <CascadingValue Value="@ReadOnly">
+            <div class="sb-row">
+                <span>Capture</span>
+                <DomainCardRemarks Reference="@Capture" Shape="DomainCardRemarksShape.Mark" />
+            </div>
+            <DomainCardRemarks Reference="@Capture" Shape="DomainCardRemarksShape.Thread" />
+        </CascadingValue>
+    </Story>
+</StoryPage>
+
+@code {
+    private static readonly DesignGuideline[] Rules =
+    [
+        new("interaction-guidelines.md#devbook-status-marks", "How the remark mark says open and resolved by shape as well as colour."),
+        new("accessibility.md#iconography-accessibility", "Why the mark's drawing is hidden and its count is read in words.")
+    ];
+
+    private const string Path = ".domain/catalog/features.md";
+    private const string Capture = ".devbook/domain/catalog/features.md#capture";
+
+    private const string Features = """
+        # Features
+
+        ## Capture
+
+        A thought is written down before it is lost.
+
+        It lands in the inbox, untriaged.
+
+        ## Triage
+
+        Each inbox item is sorted once.
+        """;
+
+    private static readonly IReadOnlyList<MdBlock> Blocks = MarkdownPreview.ParseDocument(Features);
+
+    private static readonly IReadOnlyList<MarkdownComment> Sample =
+    [
+        new("heading", 1, "Still true?", "You", "2 hours ago"),
+        new("paragraph", 3, "Untriaged, or new?", "You", "yesterday"),
+        new("resolved", 2, "Reworded.", "You", "last week", Resolved: true),
+        new("triage", 5, "Once, or once a day?", "You", "yesterday")
+    ];
+
+    private static readonly DomainChapterRemarks ReadOnly = new() { Files = [new DomainRemarkedFile(Path, Blocks, Sample)] };
+
+    private List<MarkdownComment> _comments = [.. Sample];
+    private DomainChapterRemarks _remarks = DomainChapterRemarks.None;
+    private int _added;
+
+    protected override void OnInitialized() => Redraw();
+
+    private void Redraw() =>
+        _remarks = new DomainChapterRemarks
+        {
+            Files = [new DomainRemarkedFile(Path, Blocks, [.. _comments])],
+            OnAdd = EventCallback.Factory.Create<DomainRemarkStart>(this, start => Change(() =>
+                _comments.Add(new($"added-{++_added}", start.Start.BlockIndex, "", "You", "just now", BlockHash: MdBlockDigest.Of(Blocks, start.Start.BlockIndex))))),
+            OnResolve = EventCallback.Factory.Create<string>(this, id => Change(() =>
+                Replace(id, comment => comment with { Resolved = !comment.Resolved }))),
+            OnEdit = EventCallback.Factory.Create<MarkdownComment>(this, edited => Change(() =>
+                Replace(edited.Id, comment => comment with { Body = edited.Body }))),
+            OnReply = EventCallback.Factory.Create<MarkdownCommentReplied>(this, reply => Change(() =>
+                Replace(reply.CommentId, comment => comment with { Replies = [.. comment.Replies ?? [], new MarkdownCommentReply("You", reply.Body, When: "just now")] }))),
+            OnDelete = EventCallback.Factory.Create<string>(this, id => Change(() =>
+                _comments.RemoveAll(comment => comment.Id == id)))
+        };
+
+    private void Change(Action change)
+    {
+        change();
+        Redraw();
+    }
+
+    private void Replace(string id, Func<MarkdownComment, MarkdownComment> change) =>
+        _comments = [.. _comments.Select(comment => comment.Id == id ? change(comment) : comment)];
+
+    private const string ThreadCode = """
+        <CascadingValue Value="@remarks">
+            <DomainCardRemarks Reference="@reference" Shape="DomainCardRemarksShape.Mark" />
+            <DomainCardRemarks Reference="@reference" Shape="DomainCardRemarksShape.Thread" />
+        </CascadingValue>
+
+        remarks = new DomainChapterRemarks
+        {
+            Files = [new DomainRemarkedFile(path, MarkdownPreview.ParseDocument(text), comments)],
+            OnAdd = …, OnResolve = …, OnEdit = …, OnReply = …, OnDelete = …
+        };
+        """;
+
+    private const string ReadOnlyCode = """
+        <CascadingValue Value="@(new DomainChapterRemarks { Files = [new DomainRemarkedFile(path, blocks, comments)] })">
+            <DomainCardRemarks Reference="@reference" Shape="DomainCardRemarksShape.Mark" />
+            <DomainCardRemarks Reference="@reference" Shape="DomainCardRemarksShape.Thread" />
+        </CascadingValue>
+        """;
+}

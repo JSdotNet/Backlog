@@ -292,7 +292,7 @@ from a list as well as a pointer.
 type: feature
 feature-flag: .devbook/domain/devbook/context.md#new-domain-view
 depends-on: [.devbook/domain/devbook/features.md#rendered-devbook-documents]
-related: [.devbook/domain/devbook/requirements.md#domain-view-by-unit, .devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md, .devbook/design/color-scheme.md#domain-view-element-tones, .devbook/design/color-scheme.md#the-brains-accent, .devbook/design/interaction-guidelines.md#devbook-status-marks, .devbook/domain/brain/features.md#repo-links-and-backlinks]
+related: [.devbook/domain/devbook/requirements.md#domain-view-by-unit, .devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md, .devbook/design/color-scheme.md#domain-view-element-tones, .devbook/design/color-scheme.md#the-brains-accent, .devbook/design/interaction-guidelines.md#devbook-status-marks, .devbook/domain/brain/features.md#repo-links-and-backlinks, .devbook/domain/devbook/features.md#remarks-on-a-chapter]
 ```
 
 Read a repository's domain one unit at a time: the context map, then each bounded
@@ -301,8 +301,9 @@ and the page it opens is drawn for the kind of file it is: a context's neighbour
 and overview, its domain units with the rules that hold for them, its features, its
 requirements with their proof, and its model. A reader who wants to know what a
 context does reads its functional pages in the chapters' own words; a reader who
-wants field types reads Model. Each page also shows the Brain notes and tasks that
-link to it.
+wants field types reads Model. Each page also shows the Brain notes and tasks
+linking to it, and each card [its chapter's
+remarks](requirements.md#requirement-a-card-carries-the-remarks-of-its-chapter).
 
 ### Behaviour view
 
