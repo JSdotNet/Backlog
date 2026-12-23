@@ -27,5 +27,5 @@ Inherited from the organization's app-defaults ADR 0015 (dated 2026-12-20,
 ## Deviations and gaps
 
 - **Automation stays in `build/*.ps1`, `.tools/scripts/*.ps1` and `tools/**/*.mjs`**, with no `scripts/` folder at the root
-  ([local ADR 0062](../0062-repository-automation-stays-powershell-and-node.md), still proposed). The
+  ([local ADR 0062](../0062-repository-automation-stays-powershell-and-node.md)). The
   devbook and MCP tooling is Node, a language the decision does not name.

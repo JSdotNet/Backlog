@@ -20,8 +20,10 @@ engine from it.
 
 Accepted in part. Plan `backlog-solution-refactor` merged five records into this one on 2026-12-20,
 and the merge accepted nothing new. ADR 0038 was accepted on 2026-11-02, ADR 0041 on 2026-10-29 and
-ADR 0051 on 2026-11-11, and those parts stand. [Proposed](#proposed) lists the parts no person has
-accepted.
+ADR 0051 on 2026-11-11, and those parts stand. On
+2026-12-23 a person accepted the parts of §2, §4, §9 and §10 that were still proposed, the start of a
+resume and a ship request (§1), and that the dialog always opens (§8). [Proposed](#proposed) lists the
+parts no person has accepted.
 
 Built, except what the table below names. Being built accepts nothing.
 
@@ -51,13 +53,9 @@ Decision describes it.
 
 | § | Still proposed | From |
 | --- | --- | --- |
-| 1 | The start of a resume, a ship request and an update fixer; a project manager's grant cannot queue | ADR 0081 §6; ADR 0038 §6; ADR 0080 §2 |
-| 2 | The Resume and Ship kinds, and the limits of a ship watch | ADR 0081 §6; ADR 0038 §2 |
-| 4 | The session-host port: five operations, an adapter and plugin per host, a dispatcher started by hand | ADR 0038 §4 |
+| 1 | The start of an update fixer; a project manager's grant cannot queue | ADR 0038 §6; ADR 0080 §2 |
 | 6 | The update fixer, the merge order, and at most two fixers a tick; not the update fixer's cap | ADR 0038 §6; ADR 0080 §1, §2 |
-| 8 | The dialog always opens, so Backlog is a second place to answer; a project manager may answer | ADR 0041 §1; ADR 0080 §3 |
-| 9 | Every answer from Backlog is a delivery, the first answer wins, and Deliver starts a turn and is retried | ADR 0041 §3 |
-| 10 | Backlog installs the hooks from its own Settings, in each Claude folder the page lists; the Dev PC tool list holds no `backlog` row | [ADR 0103 §9](0103-dev-pcs-is-a-second-app-in-this-repository.md#9-what-stays-in-backlog), still proposed |
+| 8 | A project manager may answer | ADR 0080 §3 |
 | 12 | The project managers check in | ADR 0080 §2 |
 | 15 to 21, 29 | The whole section | ADR 0080 |
 | 22 to 28 | The whole section | ADR 0081 |
@@ -143,8 +141,8 @@ flowchart LR
 ```meta
 ```
 
-**[Proposed](#proposed) in part:** the start of a resume, a ship request and an update fixer, and
-that a project manager's grant cannot queue.
+**[Proposed](#proposed) in part:** the start of an update fixer, and that a project manager's grant
+cannot queue.
 
 A request lives in the app's local database. It carries the entry id or the plan tag, the repository
 as `owner/name` and its clone folder here. No title, body or note is copied into it.
@@ -170,8 +168,6 @@ entry ([Tasks](../../domain/work/features.task.md#filing-a-follow-up-after-an-en
 
 ```meta
 ```
-
-**[Proposed](#proposed) in part:** the Resume and Ship kinds, and the limits of a ship watch.
 
 | Kind | Created on | Brief |
 | --- | --- | --- |
@@ -230,9 +226,6 @@ stateDiagram-v2
 
 ```meta
 ```
-
-**[Proposed](#proposed) in part:** the session-host port, its adapters and plugins, and a dispatcher
-started by hand.
 
 **The wait is an HTTP route,** `GET /session-requests/wait`, on the MCP listener behind the same
 checks (ADR 0093 §1). It answers the request at the head of the queue, or holds the call for up to
@@ -331,8 +324,7 @@ through `get_plan_items`.
 ```meta
 ```
 
-**[Proposed](#proposed) in part:** that the dialog always opens, and that a project manager
-may answer.
+**[Proposed](#proposed) in part:** that a project manager may answer.
 
 ```mermaid
 stateDiagram-v2
@@ -368,9 +360,6 @@ stays in the session. A session with an open question reads
 ```meta
 ```
 
-**[Proposed](#proposed) in part:** that every answer is a delivery, that the first wins, and
-how Deliver works.
-
 ```mermaid
 sequenceDiagram
   participant S as Session
@@ -403,9 +392,6 @@ sequenceDiagram
 
 ```meta
 ```
-
-**[Proposed](#proposed) in part:** that Backlog's own Settings installs the hooks, in each Claude
-folder the page lists, and that the Dev PC tool list holds no `backlog` row.
 
 The app writes the hook script to its own folder on every start, so it updates with the app.
 Backlog's own Settings › MCP server installs the hooks at user scope, beside the server's
@@ -1149,6 +1135,7 @@ The factory:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-23 | A person accepted the start of a resume and a ship request (§1), the Resume and Ship kinds and a ship watch's limits (§2), the session-host port and a dispatcher started by hand (§4), that the dialog always opens (§8), how an answer is delivered (§9), and, with ADR 0103, that Backlog's own Settings installs the hooks (§10). The update fixer, everything about the project managers, and §15 to §29 stay proposed. No decision text changes. | The person, on [PR #2806](https://github.com/JSdotNet/Backlog/pull/2806): nothing in §15 to §21 has run live from end to end, so those parts wait. |
 | 2026-12-23 | Carried from ADR 0080 as amended on `main` (`7dbd6eb59`, PR #2859, landed by `4d08d2a30`). Status: the Delivery tab's Plan view and Projects read only the plan file (§29), built in the `backlog-delivery` and `backlog-projects` herdr mods (`plan-file.js`), `herdr-ide` 0.63.0. §29 stays proposed: being built accepts nothing. No decision changes. | Neither calls a Backlog tool any more; the Queue still reads `get_plan_items`. |
 | 2026-12-23 | Carried from ADR 0041 §4 as amended on `main` (`8586805df`, PR #2787, landed by `2ea88ff9e`). §10: Settings › MCP server writes the `backlog` registration and the question hooks, in this person's Claude folder and each herdr account folder it lists. The Dev PC tool list holds no `backlog` row. ADR 0103, which decides it, is still proposed, so §10 is marked proposed in part. | Plan `dev-pcs-app`, entry `cut-ties`: Dev PCs must run without Backlog, and a herdr account reads its own Claude folder. |
 | 2026-12-23 | Status: accepted in part, where it said accepted and took the proposed sections over as built. Proposed added: it lists the parts no person has accepted, and each section it names says so. Not built loses the path check that lets a requirement or invariant chapter pass, built in PR #2779 and landed by PR #2780. No decision changes. | ADRs 0080 and 0081 and some amendments of ADRs 0038 and 0041 were still proposed when this record merged them. Being built is not being accepted. |

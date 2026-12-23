@@ -57,7 +57,9 @@ unexpected technical fault inside a handler stays an exception.
 
 - **The pipeline is Backlog's own and has two more steps for a command**, inside the three above: a unit of
   work, and the events the command raised (local ADR 0085 §12). The decision has the handler save.
-  `JSdotNet.Handlers` and `JSdotNet.UnitOfWork` are not referenced.
+  A person kept the
+  pipeline on 2026-12-23. `JSdotNet.Handlers` and `JSdotNet.UnitOfWork` are not referenced; taking them
+  is a question of its own.
 - **Two conditions of the sync replica travel as exceptions**, "the store is still starting" and "that
   continuation is older than the feed reaches". Neither answers the question a handler asked.
   `ReplicaFaultFilter` turns each into the problem body every other failure gets.

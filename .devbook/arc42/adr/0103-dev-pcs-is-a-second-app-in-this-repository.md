@@ -17,7 +17,7 @@ date. Backlog keeps the machine list and its own MCP registration, and opens Dev
 ```meta
 ```
 
-Proposed, 2026-12-20. The person agreed every point on 20 December 2026 in the Dev PCs app
+Accepted, 2026-12-23. The person agreed every point on 20 December 2026 in the Dev PCs app
 specification. Built by the entries of the plan `+dev-pcs-app` on `plan/dev-pcs-app`; each later
 entry implements one section below and cites it.
 
@@ -238,6 +238,7 @@ This record amends:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-23 | Accepted as it stands, with its amendments of ADR 0085 §3, ADR 0093 §3 and ADR 0094 §10. | The person agreed every point in the specification, and confirmed the record on [PR #2806](https://github.com/JSdotNet/Backlog/pull/2806). |
 | 2026-12-23 | References only: ADRs 0012, 0041, 0067 and 0073 are merged into 0093, 0094 and 0085. No decision changes. | Plan `backlog-solution-refactor`. |
 | 2026-12-22 | §7 widened: disk space shows Docker's usage beside the worktrees and cleans up stopped containers, untagged images and build cache the person confirmed, never a volume; each Docker call has a deadline, and the harness simulates Docker (§1). | The person, testing the harness, asked that disk space cover Docker (plan `+dev-pcs-app`). |
 | 2026-12-21 | Built: the four ties in *Context* are cut. The Machine and the machine list are in Sessions (§9), Backlog registers its MCP server and question hooks from its own Settings, and the Dev PC adapters read a catalog path instead of `ITaskStore`. The pane's preferences are in `DevPCs\settings.json` (§5). The app itself is not built. | Plan `dev-pcs-app`, entry `cut-ties`: the modules must reference no other Backlog module before a second head can reuse them. |
