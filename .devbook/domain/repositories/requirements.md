@@ -66,7 +66,7 @@ The system SHALL suggest Archive on a repository's row when GitHub reports the r
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.An_archived_repository_is_not_read_and_names_no_failure, seam:dotnet:Backlog.Desktop.UI.UnitTests.WorkInProgressReaderTests.A_link_into_an_archived_repository_is_read_again_once_it_is_unarchived]
+tests: [seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.An_archived_repository_is_not_read_and_names_no_failure, seam:dotnet:Backlog.Desktop.UI.UnitTests.WorkInProgressReaderTests.A_link_into_an_archived_repository_is_read_again_once_it_is_unarchived]
 ```
 
 The system SHALL read nothing from GitHub for an archived repository in the Pull requests pane, the Goals view or the dashboard's activity, and report no failure for it there.
@@ -553,7 +553,7 @@ The system SHALL carry a repository's evidence source to every paired device wit
 ```meta
 type: requirement
 related: [.devbook/domain/repositories/features.md#the-detail-panel-of-a-pull-request]
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_branch_with_published_evidence_wears_the_chip_and_its_detail_draws_the_frames, seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Without_a_manifest_reader_no_row_wears_the_chip, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_evidence_is_read_from_its_own_evidence_ref_from_the_index_alone, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_with_no_published_manifest_has_no_evidence, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_frames_come_from_its_latest_run_failures_first, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_naming_another_branch_is_not_this_branch_s, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_frames_stop_at_six_and_skip_what_lies_outside_the_evidence, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookFolderSourceBranchTests.A_branch_evidence_ref_is_read_whole_beside_the_configured_one, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookFolderSourceBranchTests.The_configured_and_a_branch_evidence_ref_are_cached_apart, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookFolderSourceBranchTests.A_branch_evidence_ref_that_lands_announces_nothing, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookFolderSourceBranchTests.An_archived_repository_s_branch_evidence_is_served_as_it_is]
+tests: [seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.A_branch_with_published_evidence_wears_the_chip_and_its_detail_draws_the_frames, seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.Without_a_manifest_reader_no_row_wears_the_chip, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_evidence_is_read_from_its_own_evidence_ref_from_the_index_alone, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_with_no_published_manifest_has_no_evidence, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_frames_come_from_its_latest_run_failures_first, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_manifest_naming_another_branch_is_not_this_branch_s, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunEvidenceFramesTests.A_branch_s_frames_stop_at_six_and_skip_what_lies_outside_the_evidence, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookFolderSourceBranchTests.A_branch_evidence_ref_is_read_whole_beside_the_configured_one, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookFolderSourceBranchTests.The_configured_and_a_branch_evidence_ref_are_cached_apart, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookFolderSourceBranchTests.A_branch_evidence_ref_that_lands_announces_nothing, integration:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookFolderSourceBranchTests.An_archived_repository_s_branch_evidence_is_served_as_it_is]
 ```
 
 The system SHALL show an Evidence chip on a pull request's row only when its branch's own `evidence/<branch-slug>` holds a published manifest, and draw that branch's latest frames in its detail, failures first, at most six.
@@ -639,7 +639,7 @@ related: [.devbook/domain/repositories/features.md#pull-request-status, .devbook
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusModelTests.Every_check_passed_reads_passed_and_14_of_14, unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusModelTests.Checks_still_running_read_running_and_9_of_14, unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusModelTests.One_failed_check_reads_failing_even_while_others_run, unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusModelTests.One_failure_among_twelve_passed_reads_1_of_13_failing, unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusTests.A_running_or_failing_check_draws_its_own_glyph, seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.The_row_carries_the_status_line_and_the_review_is_said_in_the_detail]
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusModelTests.Every_check_passed_reads_passed_and_14_of_14, unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusModelTests.Checks_still_running_read_running_and_9_of_14, unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusModelTests.One_failed_check_reads_failing_even_while_others_run, unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusModelTests.One_failure_among_twelve_passed_reads_1_of_13_failing, unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusTests.A_running_or_failing_check_draws_its_own_glyph, seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.The_row_carries_the_status_line_and_the_review_is_said_in_the_detail]
 ```
 
 The system SHALL show on every open pull request row an icon and its checks as `passed/total`, in a running variant while a check runs and a failing variant once one fails.
@@ -667,7 +667,7 @@ The system SHALL show on every open pull request row an icon and its checks as `
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusModelTests.One_of_two_approvals_is_short, unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusModelTests.No_required_total_shows_the_received_count_alone, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientRequiredApprovalCountTests.A_ruleset_pull_request_rule_gives_its_count, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientRequiredApprovalCountTests.The_larger_of_the_protection_rule_and_every_ruleset_rule_is_required, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientRequiredApprovalCountTests.A_base_branch_with_no_rule_has_no_required_total, seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.The_row_reads_its_base_branchs_required_approvals_into_a_verdict]
+tests: [unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusModelTests.One_of_two_approvals_is_short, unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusModelTests.No_required_total_shows_the_received_count_alone, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientRequiredApprovalCountTests.A_ruleset_pull_request_rule_gives_its_count, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientRequiredApprovalCountTests.The_larger_of_the_protection_rule_and_every_ruleset_rule_is_required, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientRequiredApprovalCountTests.A_base_branch_with_no_rule_has_no_required_total, seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.The_row_reads_its_base_branchs_required_approvals_into_a_verdict]
 ```
 
 The system SHALL show an icon and `approvals/required` on every open pull request row, with required the larger of the base branch's protection rule and rulesets' pull request rules, and none where no rule asks.
@@ -711,7 +711,7 @@ The system SHALL name the checks and approvals marks with the words "checks" and
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientPullRequestFactsTests.A_pending_request_naming_the_viewer_is_a_request_for_their_review, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.FileSystem.RepositoriesGoalPullRequestsTests.The_repository_is_archived, unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusModelTests.Your_review_shows_on_an_open_or_draft_pull_request_that_asks_for_it, unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusTests.A_pull_request_asking_for_your_review_ends_on_your_review_after_the_approvals, seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.The_viewer_is_asked, seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Only_a_team_or_another_person_is_asked, seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.The_pull_request_has_merged]
+tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientPullRequestFactsTests.A_pending_request_naming_the_viewer_is_a_request_for_their_review, seam:dotnet:Backlog.Modules.Work.UnitTests.Goals.FileSystem.RepositoriesGoalPullRequestsTests.The_repository_is_archived, unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusModelTests.Your_review_shows_on_an_open_or_draft_pull_request_that_asks_for_it, unit:dotnet:Backlog.UI.Components.UnitTests.PullRequestStatusTests.A_pull_request_asking_for_your_review_ends_on_your_review_after_the_approvals, seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.The_viewer_is_asked, seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.Only_a_team_or_another_person_is_asked, seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.The_pull_request_has_merged]
 ```
 
 The system SHALL end an open or draft pull request's marks with "your review" only when a pending review request names the viewer directly, not a team, and its repository is not archived.
@@ -745,7 +745,7 @@ The system SHALL end an open or draft pull request's marks with "your review" on
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.No_check_has_run_yet
+tests: seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.No_check_has_run_yet
 ```
 
 The system SHALL draw no checks mark on an open pull request row while no check has run on its head commit.
@@ -760,7 +760,7 @@ The system SHALL draw no checks mark on an open pull request row while no check 
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_merged_pull_request
+tests: seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.A_merged_pull_request
 ```
 
 The system SHALL show "merged" in place of the checks and approvals marks on a merged pull request's row.
@@ -775,7 +775,7 @@ The system SHALL show "merged" in place of the checks and approvals marks on a m
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Rules_hidden_from_the_reader
+tests: seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.Rules_hidden_from_the_reader
 ```
 
 The system SHALL show only the approvals received, neither short nor met, on a pull request row whose base branch's rules GitHub will not show.
@@ -817,7 +817,7 @@ related: [.devbook/domain/repositories/features.md#pull-request-readiness, .devb
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_pull_request_behind_its_base
+tests: seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.A_pull_request_behind_its_base
 ```
 
 The system SHALL show on each pane row the repository's identity edge, the number, the verdict chip, the title, the head branch, how long ago it was updated, and its status marks.
@@ -832,7 +832,7 @@ The system SHALL show on each pane row the repository's identity edge, the numbe
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Choosing_Mine
+tests: seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.Choosing_Mine
 ```
 
 The system SHALL list under Mine only the reader's own pull requests and those related to one of the reader's tasks.
@@ -847,7 +847,7 @@ The system SHALL list under Mine only the reader's own pull requests and those r
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_repository_filtering_on_a_label
+tests: seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.A_repository_filtering_on_a_label
 ```
 
 The system SHALL list only the pull requests carrying one of a repository's filter labels when that repository sets a label filter in Settings.
@@ -863,7 +863,7 @@ The system SHALL list only the pull requests carrying one of a repository's filt
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_pinned_pull_request_merges
+tests: seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.A_pinned_pull_request_merges
 ```
 
 The system SHALL keep a pinned pull request in a Pinned group at the top of the list, past every filter and lane, until it is unpinned, even after it merges or closes.
@@ -879,7 +879,7 @@ The system SHALL keep a pinned pull request in a Pinned group at the top of the 
 ```meta
 type: requirement
 related: [.devbook/domain/repositories/requirements.md#requirement-github-reads-skip-an-archived-repository]
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_pin_in_a_repository_no_longer_registered, seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_pin_outside_the_scope, seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_pin_in_an_archived_repository]
+tests: [seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.A_pin_in_a_repository_no_longer_registered, seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.A_pin_outside_the_scope, seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.A_pin_in_an_archived_repository]
 ```
 
 The system SHALL read a pinned pull request by its repository's `owner/name` even when that repository is unregistered or out of scope, unless the repository is [archived](domain.md#archived-repository).
@@ -909,7 +909,7 @@ The system SHALL read a pinned pull request by its repository's `owner/name` eve
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_pinned_stack
+tests: seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.A_pinned_stack
 ```
 
 The system SHALL indent a stacked pull request and name its [stack parent](domain.md#stack-parent), in the Pinned group as in the list.
@@ -924,7 +924,7 @@ The system SHALL indent a stacked pull request and name its [stack parent](domai
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Mine_and_Needs_you
+tests: seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.Mine_and_Needs_you
 ```
 
 The system SHALL count each lane tile over the rows the other filters leave, so a pressed tile lists every pull request it counted.
@@ -939,7 +939,7 @@ The system SHALL count each lane tile over the rows the other filters leave, so 
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Pressing_a_tile_twice
+tests: seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.Pressing_a_tile_twice
 ```
 
 The system SHALL narrow the list to the lane last pressed, and widen it to every lane when that tile is pressed again.
@@ -954,7 +954,7 @@ The system SHALL narrow the list to the lane last pressed, and widen it to every
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Opening_Recently_merged
+tests: seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.Opening_Recently_merged
 ```
 
 The system SHALL show no lane tiles in the Recently merged view, because a merged pull request is in no lane.
@@ -969,7 +969,7 @@ The system SHALL show no lane tiles in the Recently merged view, because a merge
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.One_failure_among_running_checks, seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Changes_requested_where_no_review_is_required]
+tests: [seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.One_failure_among_running_checks, seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.Changes_requested_where_no_review_is_required]
 ```
 
 The system SHALL give Failing checks while other checks still run, and Changes requested even where the repository asks for no review.
@@ -991,7 +991,7 @@ The system SHALL give Failing checks while other checks still run, and Changes r
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Not_yet_mergeable
+tests: seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.Not_yet_mergeable
 ```
 
 The system SHALL offer Merge when ready instead of Merge on a Ready pull request that GitHub still reports not mergeable.
@@ -1006,7 +1006,7 @@ The system SHALL offer Merge when ready instead of Merge on a Ready pull request
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Three_commits_behind
+tests: seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.Three_commits_behind
 ```
 
 The system SHALL give Ready to a pull request behind a base that does not require an up-to-date branch, with a reason naming how many commits behind it is.
@@ -1022,7 +1022,7 @@ The system SHALL give Ready to a pull request behind a base that does not requir
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_lane_hides_the_pick
+tests: seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.A_lane_hides_the_pick
 ```
 
 The system SHALL show in the detail panel the first row the list shows until the reader picks another, and return to it when the filters hide the pick.
@@ -1037,7 +1037,7 @@ The system SHALL show in the detail panel the first row the list shows until the
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_draft_with_an_auto_merge
+tests: seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.A_draft_with_an_auto_merge
 ```
 
 The system SHALL offer in the banner to cancel an auto-merge GitHub holds for the pull request, beside the acts of its verdict.
@@ -1052,7 +1052,7 @@ The system SHALL offer in the banner to cancel an auto-merge GitHub holds for th
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Conflicts_in_three_files
+tests: seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.Conflicts_in_three_files
 ```
 
 The system SHALL say on the mergeable line only whether the pull request has conflicts, without a count of conflicted files.
@@ -1067,7 +1067,7 @@ The system SHALL say on the mergeable line only whether the pull request has con
 
 ```meta
 type: requirement
-tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.Fourteen_checks
+tests: seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.Fourteen_checks
 ```
 
 The system SHALL list a pull request's checks in the detail panel with failures first, then the running ones, showing six and counting the rest.
@@ -1083,7 +1083,7 @@ The system SHALL list a pull request's checks in the detail panel with failures 
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.The_seventieth_check_failed, seam:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientHeadChecksTests.The_seventieth_check_failed]
+tests: [seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.The_seventieth_check_failed, seam:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientHeadChecksTests.The_seventieth_check_failed]
 ```
 
 The system SHALL read every check of the head commit when its counts report a failed check past the first fifty listed.
@@ -1098,7 +1098,7 @@ The system SHALL read every check of the head commit when its counts report a fa
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.A_fork_s_pull_request, seam:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientHeadChecksTests.A_fork_s_pull_request]
+tests: [seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.A_fork_s_pull_request, seam:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientHeadChecksTests.A_fork_s_pull_request]
 ```
 
 The system SHALL show no count of commits behind its base for a pull request from a fork.
@@ -1114,7 +1114,7 @@ The system SHALL show no count of commits behind its base for a pull request fro
 ```meta
 type: requirement
 related: [.devbook/domain/repositories/features.md#re-run-failed]
-tests: seam:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.GitHub_refuses_one_run
+tests: seam:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.GitHub_refuses_one_run
 ```
 
 The system SHALL ask each workflow run behind a failed check to re-run once, go on to the rest when GitHub refuses one, and say how many started again.

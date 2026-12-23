@@ -195,6 +195,9 @@
     <Compile Include="..\Shared\TestDoubles\RecordingLogger.cs" Link="Shared\TestDoubles\RecordingLogger.cs" />
     <!-- The pane-header shape the shell panes share with the Sessions pane. -->
     <Compile Include="..\Shared\PaneHeaderAssertions.cs" Link="Shared\PaneHeaderAssertions.cs" />
+    <!-- The pull requests pane's host, shared with the pane's own tests in
+         Backlog.Modules.Repositories.UnitTests. -->
+    <Compile Include="..\Shared\Repositories\PullRequestsPaneFixture.cs" Link="Shared\Repositories\PullRequestsPaneFixture.cs" />
     <!-- The race-safe gestures the Sessions pane's tests use too. -->
     <Compile Include="..\Shared\RaceSafeTestHelpers.cs" Link="Shared\RaceSafeTestHelpers.cs" />
   </ItemGroup>

@@ -2,7 +2,7 @@ using Backlog.Desktop.Composition;
 using Backlog.Modules.Repositories.GitHub;
 using AngleSharp.Dom;
 using Backlog.Desktop.UI.Devbook.Extensions;
-using Backlog.Desktop.UI.PullRequests;
+using Backlog.Modules.Repositories.UI.PullRequests;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.GitHub;
@@ -2379,7 +2379,7 @@ public sealed class HomeWorkspaceSurfaceTests
         });
     }
 
-    private static PullRequestTaskQuestion PullRequestSubject(string repository, int number, string title = "A pull request", string head = "feature") =>
+    private static PullRequestTaskSubject PullRequestSubject(string repository, int number, string title = "A pull request", string head = "feature") =>
         new(repository, number, title, head, [], SessionId: null);
 
     // --- What a change draws again ------------------------------------------

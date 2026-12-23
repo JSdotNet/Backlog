@@ -6,11 +6,14 @@
     feature key; the IPullRequests contract over its one cache and its commands,
     against fakes of the ports GitHub, the registry and the settled-fact memory answer;
     and the adapters folded into the module (local ADR 0085 §8) — GitHub/, FileSystem/,
-    Sync/ and the list_repositories tool — which were Backlog.Modules.Repositories.Adapters.UnitTests.
+    Sync/ and the list_repositories tool — which were Backlog.Modules.Repositories.Adapters.UnitTests;
+    and the pull requests pane under UI/, rendered over the real module.
   -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Repositories\Backlog.Modules.Repositories\Backlog.Modules.Repositories.csproj" />
     <ProjectReference Include="..\..\src\Modules\Repositories\Backlog.Modules.Repositories.Contracts\Backlog.Modules.Repositories.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Repositories\Backlog.Modules.Repositories.UI\Backlog.Modules.Repositories.UI.csproj" />
+    <PackageReference Include="bunit" />
     <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <!-- The proof kit (local ADR 0079 §4): the environment rule's [ProofFact] (Rules/) runs with the
          rule on and knocked out, and the coverage gate fails a rule without one. -->
@@ -22,6 +25,12 @@
          tests link it too. -->
     <Compile Include="..\Shared\TestDoubles\InMemoryPullRequestProposals.cs" Link="Shared\TestDoubles\InMemoryPullRequestProposals.cs" />
     <Compile Include="..\Shared\TestDoubles\StubProbe.cs" Link="Shared\TestDoubles\StubProbe.cs" />
+    <!-- UI/: the pull requests pane's host, shared with the shell's tests, and the session
+         list it matches a pull request against. -->
+    <Compile Include="..\Shared\Repositories\PullRequestsPaneFixture.cs" Link="Shared\Repositories\PullRequestsPaneFixture.cs" />
+    <Compile Include="..\Shared\TestDoubles\StubSessionSource.cs" Link="Shared\TestDoubles\StubSessionSource.cs" />
+    <!-- bUnit's default wait for this process, set before any test runs; the file says why. -->
+    <Compile Include="..\Shared\BunitWaitTimeout.cs" Link="Shared\BunitWaitTimeout.cs" />
     <!-- GitHub/: a binding that travelled is proved by the credential it resolves to. -->
     <Compile Include="..\Shared\TestDoubles\StubGhCliAccountSource.cs" Link="Shared\TestDoubles\StubGhCliAccountSource.cs" />
   </ItemGroup>

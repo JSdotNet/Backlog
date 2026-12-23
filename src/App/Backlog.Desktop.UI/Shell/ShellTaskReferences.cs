@@ -1,3 +1,4 @@
+using Backlog.Modules.Repositories.UI.PullRequests;
 using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Sessions.Contracts;
@@ -97,8 +98,20 @@ public sealed class ShellTaskReferences
     /// tasks are asked — open ones — which is what the list's "Mine" adds to the pull
     /// requests I opened myself.
     /// </summary>
-    public DeliveryRunReference? PullRequestTaskFor(PullRequestTaskQuestion pull, bool mineOnly) =>
-        TaskRunReference(_lookup?.TaskForPullRequest(pull, mineOnly));
+    public DeliveryRunReference? PullRequestTaskFor(PullRequestTaskSubject pull, bool mineOnly)
+    {
+        ArgumentNullException.ThrowIfNull(pull);
+
+        return TaskRunReference(_lookup?.TaskForPullRequest(
+            new PullRequestTaskQuestion(
+                pull.RepositoryFullName,
+                pull.Number,
+                pull.Title,
+                pull.HeadRefName,
+                [.. pull.ClosingIssues.Select(issue => new TaskIssueReference(issue.RepositoryFullName, issue.Number))],
+                pull.SessionId),
+            mineOnly));
+    }
 
     /// <summary>
     /// Whether an entry belongs to the plan a run names: the plan id Import stamps, or
