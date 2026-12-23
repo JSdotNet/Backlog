@@ -55,7 +55,7 @@ public static class SettingsPages
             CardTitles: ["Where the backlog is stored", "Branch snapshot folder", "Backup", "Checkpoints", "Change history", "Brain"]),
         new(McpServer, "MCP server", 4, typeof(McpServerSettingsPage),
             Group: SettingsGroup.Workspace,
-            CardTitles: [McpServerSettingsPage.EndpointCardTitle, McpServerSettingsPage.AgentsCardTitle, McpServerSettingsPage.RemoteConnectorCardTitle, McpServerSettingsPage.ActivityCardTitle, McpServerSettingsPage.BackgroundCardTitle]),
+            CardTitles: [McpServerSettingsPage.EndpointCardTitle, McpServerSettingsPage.RegistrationCardTitle, McpServerSettingsPage.AgentsCardTitle, McpServerSettingsPage.RemoteConnectorCardTitle, McpServerSettingsPage.ActivityCardTitle, McpServerSettingsPage.BackgroundCardTitle]),
         new(Ai, "AI providers", 0, typeof(AiSettingsPage),
             Group: SettingsGroup.Ai,
             CardTitles: AiCardTitles(usageMetrics: true)),

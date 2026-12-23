@@ -1,161 +1,371 @@
 {
+  "format": 2,
+  "diskSpace": {
+    "worktreeScript": "clear-gitworktrees.ps1"
+  },
   "claude": {
     "marketplaces": [
       {
-        "name": "jsdotnet-copilot",
-        "source": "JSdotNet/Copilot"
+        "name": "jsdotnet-ai-plugins",
+        "source": "https://github.com/JSdotNet/ai-plugins.git",
+        "previousNames": [
+          "jsdotnet-copilot"
+        ]
+      },
+      {
+        "name": "jsdotnet-devbook",
+        "source": "https://github.com/JSdotNet/devbook.git",
+        "previousNames": [
+          "jsdotnet"
+        ]
+      },
+      {
+        "name": "jsdotnet-backlog",
+        "source": "https://github.com/JSdotNet/Backlog.git",
+        "previousNames": [
+          "backlog-tools"
+        ]
+      },
+      {
+        "name": "jsdotnet-app-defaults",
+        "source": "https://github.com/JSdotNet/app-defaults.git"
       }
     ]
   },
   "plugins": [
     {
       "name": "copilot-app",
-      "source": "JSdotNet/Copilot:plugins/copilot-app",
-      "hosts": [ "copilot" ],
-      "enabled": true,
-      "installedVersion": "1.0.0",
-      "availableVersion": "1.1.0"
+      "source": "JSdotNet/ai-plugins:plugins/copilot-app",
+      "hosts": [
+        "copilot"
+      ],
+      "enabled": false
     },
     {
       "name": "copilot-app-canvases",
-      "source": "JSdotNet/Copilot:plugins/copilot-app",
+      "source": "JSdotNet/ai-plugins:plugins/copilot-app",
       "kind": "repository-canvases",
       "repoPath": "%USERPROFILE%\\.copilot\\repos\\copilot-plugin-source",
       "extensionsPath": "plugins\\copilot-app\\extensions",
-      "hosts": [ "copilot" ],
-      "enabled": true,
-      "installedVersion": "1.0.0",
-      "availableVersion": "1.1.0"
+      "hosts": [
+        "copilot"
+      ],
+      "enabled": false
+    },
+    {
+      "name": "claude-desktop",
+      "source": "JSdotNet/ai-plugins:plugins/claude-desktop",
+      "hosts": [
+        "claude",
+        "herdr"
+      ],
+      "enabled": false
+    },
+    {
+      "name": "claude-desktop-mods",
+      "source": "JSdotNet/ai-plugins:plugins/claude-desktop-mods",
+      "hosts": [
+        "claude",
+        "herdr"
+      ],
+      "enabled": [
+        "claude"
+      ]
     },
     {
       "name": "architecture",
-      "source": "JSdotNet/Copilot:plugins/architecture",
-      "enabled": true,
-      "installedVersion": "1.0.0",
-      "availableVersion": "1.1.0"
+      "source": "JSdotNet/ai-plugins:plugins/architecture",
+      "enabled": [
+        "claude",
+        "herdr"
+      ]
     },
     {
       "name": "domain-design",
-      "source": "JSdotNet/Copilot:plugins/domain-design",
-      "enabled": true,
-      "installedVersion": "1.0.0",
-      "availableVersion": "1.1.0"
+      "source": "JSdotNet/ai-plugins:plugins/domain-design",
+      "enabled": [
+        "claude",
+        "herdr"
+      ]
     },
     {
-      "name": "copilot-plugin-manager",
-      "source": "JSdotNet/Copilot:plugins/copilot-plugin-manager",
-      "enabled": false,
-      "installedVersion": "1.0.0",
-      "availableVersion": "1.1.0"
-    },
-    {
-      "name": "copilot-spec-builder",
-      "source": "JSdotNet/Copilot:plugins/copilot-spec-builder",
-      "hosts": [ "copilot" ],
-      "enabled": true,
-      "installedVersion": "1.0.0",
-      "availableVersion": "1.1.0"
-    },
-    {
-      "name": "development",
-      "source": "JSdotNet/Copilot:plugins/development",
-      "enabled": false,
-      "installedVersion": "1.0.0",
-      "availableVersion": "1.1.0"
+      "name": "spec-builder",
+      "source": "JSdotNet/ai-plugins:plugins/spec-builder",
+      "enabled": [
+        "claude"
+      ]
     },
     {
       "name": "documentation",
-      "source": "JSdotNet/Copilot:plugins/documentation",
-      "enabled": true,
-      "installedVersion": "1.0.0",
-      "availableVersion": "1.1.0"
+      "source": "JSdotNet/ai-plugins:plugins/documentation",
+      "enabled": [
+        "claude",
+        "herdr"
+      ]
     },
     {
       "name": "product-owner",
-      "source": "JSdotNet/Copilot:plugins/product-owner",
-      "enabled": true,
-      "installedVersion": "1.0.0",
-      "availableVersion": "1.1.0"
+      "source": "JSdotNet/ai-plugins:plugins/product-owner",
+      "enabled": false
     },
     {
       "name": "qa",
-      "source": "JSdotNet/Copilot:plugins/qa",
-      "enabled": true,
-      "installedVersion": "1.0.0",
-      "availableVersion": "1.1.0"
+      "source": "JSdotNet/ai-plugins:plugins/qa",
+      "enabled": [
+        "claude",
+        "herdr"
+      ]
     },
     {
       "name": "review",
-      "source": "JSdotNet/Copilot:plugins/review",
-      "enabled": true,
-      "installedVersion": "1.0.0",
-      "availableVersion": "1.1.0"
+      "source": "JSdotNet/ai-plugins:plugins/review",
+      "enabled": false
     },
     {
       "name": "wip-convention",
-      "source": "JSdotNet/Copilot:plugins/wip-convention",
-      "enabled": true,
-      "installedVersion": "1.0.0",
-      "availableVersion": "1.1.0"
+      "source": "JSdotNet/ai-plugins:plugins/wip-convention",
+      "enabled": false
     },
     {
       "name": "aikido",
-      "source": "JSdotNet/Copilot:plugins/aikido",
-      "enabled": false,
-      "installedVersion": "1.0.0",
-      "availableVersion": "1.1.0"
-    },
-    {
-      "name": "fincent",
-      "source": "JSdotNet/Copilot:plugins/fincent",
-      "enabled": true,
-      "installedVersion": "1.0.0",
-      "availableVersion": "1.1.0"
+      "source": "JSdotNet/ai-plugins:plugins/aikido",
+      "enabled": false
     },
     {
       "name": "github",
-      "source": "JSdotNet/Copilot:plugins/github",
-      "enabled": false,
-      "installedVersion": "1.0.0",
-      "availableVersion": "1.1.0"
+      "source": "JSdotNet/ai-plugins:plugins/github",
+      "enabled": [
+        "claude",
+        "herdr"
+      ]
     },
     {
       "name": "jira",
-      "source": "JSdotNet/Copilot:plugins/jira",
-      "enabled": true,
-      "installedVersion": "1.0.0",
-      "availableVersion": "1.1.0"
+      "source": "JSdotNet/ai-plugins:plugins/jira",
+      "enabled": [
+        "claude",
+        "herdr"
+      ]
     },
     {
       "name": "ux-design",
-      "source": "JSdotNet/Copilot:plugins/ux-design",
-      "enabled": true,
-      "installedVersion": "1.0.0",
-      "availableVersion": "1.1.0"
-    },
-    {
-      "name": "worktree-parallel",
-      "source": "JSdotNet/Copilot:plugins/worktree-parallel",
-      "enabled": false,
-      "installedVersion": "1.0.0",
-      "availableVersion": "1.1.0"
+      "source": "JSdotNet/ai-plugins:plugins/ux-design",
+      "enabled": [
+        "claude",
+        "herdr"
+      ]
     },
     {
       "name": "csharp-coding",
-      "source": "JSdotNet/Copilot:plugins/csharp-coding",
+      "source": "JSdotNet/ai-plugins:plugins/csharp-coding",
       "kind": "repository",
-      "enabled": true,
-      "installedVersion": "1.0.0",
-      "availableVersion": "1.1.0"
+      "enabled": [
+        "claude",
+        "herdr"
+      ]
     },
     {
-      "name": "automations",
-      "source": "JSdotNet/Copilot:plugins/automations",
-      "kind": "repository",
-      "hosts": [ "copilot" ],
-      "enabled": false,
-      "installedVersion": "1.0.0",
-      "availableVersion": "1.1.0"
+      "name": "react-coding",
+      "source": "JSdotNet/ai-plugins:plugins/react-coding",
+      "enabled": false
+    },
+    {
+      "name": "devbook",
+      "source": "JSdotNet/devbook:plugins/devbook",
+      "claudeMarketplace": "jsdotnet-devbook",
+      "enabled": [
+        "claude",
+        "herdr"
+      ]
+    },
+    {
+      "name": "devbook-config",
+      "source": "JSdotNet/devbook:plugins/devbook-config",
+      "claudeMarketplace": "jsdotnet-devbook",
+      "enabled": [
+        "claude",
+        "herdr"
+      ]
+    },
+    {
+      "name": "devbook-config-view",
+      "source": "JSdotNet/devbook:plugins/devbook-config-view",
+      "claudeMarketplace": "jsdotnet-devbook",
+      "hosts": [
+        "claude",
+        "herdr"
+      ],
+      "enabled": [
+        "claude"
+      ]
+    },
+    {
+      "name": "devbook-skills",
+      "source": "JSdotNet/devbook:plugins/devbook-skills",
+      "claudeMarketplace": "jsdotnet-devbook",
+      "enabled": [
+        "claude",
+        "herdr"
+      ]
+    },
+    {
+      "name": "devbook-openspec",
+      "source": "JSdotNet/devbook:plugins/devbook-openspec",
+      "claudeMarketplace": "jsdotnet-devbook",
+      "enabled": false
+    },
+    {
+      "name": "devbook-changes",
+      "source": "JSdotNet/devbook:plugins/devbook-changes",
+      "claudeMarketplace": "jsdotnet-devbook",
+      "enabled": [
+        "claude",
+        "herdr"
+      ]
+    },
+    {
+      "name": "delivery",
+      "source": "JSdotNet/devbook:plugins/delivery",
+      "claudeMarketplace": "jsdotnet-devbook",
+      "enabled": [
+        "claude",
+        "herdr"
+      ]
+    },
+    {
+      "name": "delivery-surface-dashboard",
+      "source": "JSdotNet/devbook:plugins/delivery-surface-dashboard",
+      "claudeMarketplace": "jsdotnet-devbook",
+      "enabled": false
+    },
+    {
+      "name": "delivery-surface-backlog",
+      "source": "JSdotNet/devbook:plugins/delivery-surface-backlog",
+      "claudeMarketplace": "jsdotnet-devbook",
+      "enabled": [
+        "claude",
+        "herdr"
+      ]
+    },
+    {
+      "name": "delivery-run-view",
+      "source": "JSdotNet/devbook:plugins/delivery-run-view",
+      "claudeMarketplace": "jsdotnet-devbook",
+      "hosts": [
+        "claude",
+        "herdr"
+      ],
+      "enabled": [
+        "claude"
+      ]
+    },
+    {
+      "name": "delivery-surface-collector",
+      "source": "JSdotNet/devbook:plugins/delivery-surface-collector",
+      "claudeMarketplace": "jsdotnet-devbook",
+      "enabled": false
+    },
+    {
+      "name": "delivery-schedule",
+      "source": "JSdotNet/devbook:plugins/delivery-schedule",
+      "claudeMarketplace": "jsdotnet-devbook",
+      "enabled": [
+        "claude"
+      ]
+    },
+    {
+      "name": "delivery-backlog",
+      "claudeMarketplace": "jsdotnet-devbook",
+      "enabled": false
+    },
+    {
+      "name": "delivery-surface-canvas",
+      "source": "JSdotNet/devbook:plugins/delivery-surface-canvas",
+      "kind": "repository-canvases",
+      "repoPath": "%USERPROFILE%\\.copilot\\repos\\devbook",
+      "extensionsPath": "plugins\\delivery-surface-canvas\\extensions",
+      "hosts": [
+        "copilot"
+      ],
+      "enabled": false
+    },
+    {
+      "name": "backlog-tools",
+      "source": "JSdotNet/Backlog:plugins/backlog-tools",
+      "claudeMarketplace": "jsdotnet-backlog",
+      "enabled": [
+        "claude",
+        "herdr"
+      ],
+      "claudePermissions": {
+        "allow": [
+          "Bash(gh pr *)",
+          "PowerShell(gh pr *)",
+          "Bash(gh repo view *)",
+          "PowerShell(gh repo view *)",
+          "Bash(git fetch *)",
+          "PowerShell(git fetch *)",
+          "Bash(git worktree *)",
+          "PowerShell(git worktree *)",
+          "Bash(git merge *)",
+          "PowerShell(git merge *)",
+          "Bash(git rebase *)",
+          "PowerShell(git rebase *)",
+          "Bash(git push *)",
+          "PowerShell(git push *)",
+          "Bash(git ls-remote *)",
+          "PowerShell(git ls-remote *)",
+          "Bash(dotnet *)",
+          "PowerShell(dotnet *)",
+          "Bash(aspire *)",
+          "PowerShell(aspire *)",
+          "Bash(node *)",
+          "PowerShell(node *)",
+          "mcp__backlog",
+          "mcp__plugin_delivery-surface-backlog_delivery-surface-backlog"
+        ],
+        "deny": [
+          "Bash(gh pr merge * --admin*)",
+          "PowerShell(gh pr merge * --admin*)",
+          "Bash(git push --force *)",
+          "PowerShell(git push --force *)",
+          "Bash(git push -f *)",
+          "PowerShell(git push -f *)"
+        ]
+      }
+    },
+    {
+      "name": "backlog-desktop",
+      "source": "JSdotNet/Backlog:plugins/backlog-desktop",
+      "claudeMarketplace": "jsdotnet-backlog",
+      "hosts": [
+        "claude",
+        "herdr"
+      ],
+      "enabled": [
+        "claude"
+      ]
+    },
+    {
+      "name": "backlog-herdr",
+      "source": "JSdotNet/Backlog:plugins/backlog-herdr",
+      "claudeMarketplace": "jsdotnet-backlog",
+      "hosts": [
+        "claude",
+        "herdr"
+      ],
+      "enabled": [
+        "herdr"
+      ]
+    },
+    {
+      "name": "app-defaults",
+      "source": "JSdotNet/app-defaults:plugins/app-defaults",
+      "claudeMarketplace": "jsdotnet-app-defaults",
+      "enabled": [
+        "claude",
+        "herdr"
+      ]
     },
     {
       "name": "jsdotnet-project-guidelines",
@@ -163,11 +373,10 @@
       "kind": "repository-skills",
       "repoPath": "%USERPROFILE%\\.copilot\\repos\\project-guidelines-mcp",
       "skillsPath": "plugins\\guidelines\\skills",
-      "hosts": [ "copilot" ],
-      "disabledReason": "Retired 2026-08-27; guidance imported into .devbook/arc42/adr/guidelines/ and .devbook/design/.",
-      "enabled": false,
-      "installedVersion": "1.0.0",
-      "availableVersion": "1.1.0"
+      "hosts": [
+        "copilot"
+      ],
+      "enabled": false
     },
     {
       "name": "jsdotnet-project-design",
@@ -175,14 +384,63 @@
       "kind": "repository-skills",
       "repoPath": "%USERPROFILE%\\.copilot\\repos\\project-guidelines-mcp",
       "skillsPath": "plugins\\design\\skills",
-      "hosts": [ "copilot" ],
-      "disabledReason": "Retired 2026-08-27; guidance imported into .devbook/arc42/adr/guidelines/ and .devbook/design/.",
-      "enabled": false,
-      "installedVersion": "1.0.0",
-      "availableVersion": "1.1.0"
+      "hosts": [
+        "copilot"
+      ],
+      "enabled": false
+    }
+  ],
+  "cliTools": [
+    {
+      "name": "openspec",
+      "npmPackage": "@fission-ai/openspec",
+      "enabled": true
+    },
+    {
+      "name": "playwright-cli",
+      "npmPackage": "@playwright/cli",
+      "enabled": true
+    },
+    {
+      "name": "aspire",
+      "command": "%USERPROFILE%\\.aspire\\bin\\aspire.exe",
+      "updateArgs": [
+        "update",
+        "--self",
+        "--yes",
+        "--non-interactive"
+      ],
+      "installScript": "https://aspire.dev/install.ps1",
+      "enabled": true
+    },
+    {
+      "name": "aspire-dotnet-tool",
+      "dotnetTool": "Aspire.Cli",
+      "enabled": false
     }
   ],
   "mcpServers": [
+    {
+      "name": "jsdotnet-app-defaults",
+      "command": "dnx",
+      "args": [
+        "JSdotNet.AppDefaults.Mcp",
+        "--yes"
+      ],
+      "hosts": [
+        "claude",
+        "herdr"
+      ],
+      "claude": {
+        "name": "jsdotnet-app-defaults",
+        "command": "dnx",
+        "args": [
+          "JSdotNet.AppDefaults.Mcp",
+          "--yes"
+        ]
+      },
+      "enabled": true
+    },
     {
       "name": "jsdotnet-project-guidelines",
       "packageId": "JSdotNet.MCP.Guidelines",
@@ -190,10 +448,7 @@
         "name": "jsdotnet-coding-guidelines",
         "command": "jsdotnet-guidelines-mcpserver"
       },
-      "disabledReason": "Retired 2026-08-27; guidance imported into .devbook/arc42/adr/guidelines/ and .devbook/design/.",
-      "enabled": false,
-      "installedVersion": "0.9.0",
-      "availableVersion": "1.1.0"
+      "enabled": false
     },
     {
       "name": "jsdotnet-project-design",
@@ -202,10 +457,16 @@
         "name": "jsdotnet-design-ux-guidelines",
         "command": "jsdotnet-design-mcpserver"
       },
-      "disabledReason": "Retired 2026-08-27; guidance imported into .devbook/arc42/adr/guidelines/ and .devbook/design/.",
-      "enabled": false,
-      "installedVersion": "0.9.0",
-      "availableVersion": "1.1.0"
+      "enabled": false
+    },
+    {
+      "name": "jsdotnet-publish-results",
+      "packageId": "JSdotNet.MCP.Publish",
+      "claude": {
+        "name": "jsdotnet-publish-results",
+        "command": "jsdotnet-publish-mcpserver"
+      },
+      "enabled": false
     },
     {
       "name": "aspire",
@@ -215,489 +476,1103 @@
         "mcp"
       ],
       "enabled": true
-    },
-    {
-      "name": "backlog",
-      "type": "http",
-      "url": "http://127.0.0.1:${BACKLOG_MCP_PORT}/mcp",
-      "headersHelper": "${BACKLOG_MCP_HEADERS_HELPER}",
-      "hosts": [
-        "claude"
-      ],
-      "enabled": true
     }
   ],
   "applications": [
-      {
-        "id": "Microsoft.PowerShell",
-        "name": "PowerShell 7",
-        "provider": "winget",
-        "group": "Developer Configurations baseline",
-        "probe": {
-          "command": "pwsh",
-          "args": [
-            "--version"
-          ]
-        },
-        "enabled": true
+    {
+      "id": "windows-first-sign-in",
+      "name": "First sign-in and region",
+      "provider": "manual",
+      "group": "Windows",
+      "guideHeading": "Complete Windows onboarding",
+      "enabled": true
+    },
+    {
+      "id": "windows-update-clear",
+      "name": "Windows Update has nothing pending",
+      "provider": "manual",
+      "group": "Windows",
+      "needs": [
+        "windows-first-sign-in"
+      ],
+      "guideHeading": "Run Windows Update",
+      "note": "MsrcSeverity comes back empty on every pending update in practice, so \"nothing critical pending\" cannot be determined at all, elevated or not.",
+      "enabled": true
+    },
+    {
+      "id": "oem-software-removed",
+      "name": "Manufacturer's software removed",
+      "provider": "manual",
+      "group": "Windows",
+      "needs": [
+        "windows-first-sign-in"
+      ],
+      "guideHeading": "Remove the manufacturer's software",
+      "enabled": true
+    },
+    {
+      "id": "bios-virtualization",
+      "name": "Virtualization on in the BIOS",
+      "provider": "manual",
+      "group": "Windows",
+      "guideHeading": "Turn on virtualization in the BIOS",
+      "enabled": true
+    },
+    {
+      "id": "dev-drive",
+      "name": "Dev Drive configured",
+      "provider": "command",
+      "group": "Windows",
+      "guideHeading": "Create a Dev Drive",
+      "detect": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-Command",
+          "(Get-Volume -DriveLetter D).FileSystemType"
+        ],
+        "expect": "ReFS"
       },
-      {
-        "id": "Git.Git",
-        "name": "Git",
-        "provider": "winget",
-        "group": "Developer Configurations baseline",
-        "probe": {
-          "command": "git",
-          "args": [
-            "--version"
-          ]
-        },
-        "enabled": true
+      "note": "A heuristic. The authoritative per-volume flag, fsutil devdrv query D:, needs elevation and returns Access Denied without it, so this checks for ReFS on D: instead.",
+      "enabled": true
+    },
+    {
+      "id": "wsl2-prerequisites",
+      "name": "Windows features for WSL 2",
+      "provider": "command",
+      "group": "Windows",
+      "needs": [
+        "bios-virtualization"
+      ],
+      "needsAdmin": true,
+      "needsRestart": true,
+      "script": "enable-wsl2prerequisites.ps1",
+      "check": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "test-developerlaptopsetup.ps1",
+          "-Step",
+          "wsl2-prerequisites"
+        ]
       },
-      {
-        "id": "GitHub.cli",
-        "name": "GitHub CLI",
-        "provider": "winget",
-        "group": "Developer Configurations baseline",
-        "probe": {
-          "command": "gh",
-          "args": [
-            "--version"
-          ]
-        },
-        "enabled": true
+      "guideHeading": "Turn on the Windows features for WSL 2",
+      "detect": {
+        "command": "wsl",
+        "args": [
+          "--status"
+        ],
+        "encoding": "utf-16le"
       },
-      {
-        "id": "Microsoft.Coreutils",
-        "name": "Coreutils for Windows",
-        "provider": "winget",
-        "group": "Developer Configurations baseline",
-        "enabled": true
+      "enabled": true
+    },
+    {
+      "id": "worktree-folders",
+      "name": "Worktree folders on the Dev Drive",
+      "provider": "command",
+      "group": "Windows",
+      "needs": [
+        "dev-drive"
+      ],
+      "script": "set-worktreefolders.ps1",
+      "check": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "test-developerlaptopsetup.ps1",
+          "-Step",
+          "worktree-folders"
+        ]
       },
-      {
-        "id": "Microsoft.WSL",
-        "name": "Windows Subsystem for Linux",
-        "provider": "winget",
-        "group": "Developer Configurations baseline",
-        "probe": {
-          "command": "wsl",
-          "args": [
-            "--version"
-          ],
-          "encoding": "utf-16le"
-        },
-        "enabled": true
+      "guideHeading": "Create the worktree folders",
+      "detect": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-Command",
+          "Test-Path 'D:\\worktrees\\claude'"
+        ],
+        "expect": "True"
       },
-      {
-        "id": "Microsoft.VCRedist.2015+.x64",
-        "name": "VC++ Redistributable 2015+ (x64)",
-        "provider": "winget",
-        "group": "Developer Configurations baseline",
-        "note": "winget configure fails with an internal error in a non-elevated shell until this is installed.",
-        "enabled": true
+      "enabled": true
+    },
+    {
+      "id": "Microsoft.VCRedist.2015+.x64",
+      "name": "VC++ Redistributable 2015+ (x64)",
+      "provider": "winget",
+      "group": "Developer Configurations baseline",
+      "guideHeading": "Apply the Windows Developer Configurations baseline",
+      "note": "winget configure fails with an internal error in a non-elevated shell until this is installed.",
+      "enabled": true
+    },
+    {
+      "id": "Microsoft.PowerShell",
+      "name": "PowerShell 7",
+      "provider": "winget",
+      "group": "Developer Configurations baseline",
+      "guideHeading": "Apply the Windows Developer Configurations baseline",
+      "probe": {
+        "command": "pwsh",
+        "args": [
+          "--version"
+        ]
       },
-      {
-        "id": "Microsoft.Office",
-        "name": "Microsoft 365 apps",
-        "provider": "winget",
-        "group": "Microsoft 365 and productivity",
-        "note": "Click-to-Run updates on its own channel, so the winget manifest version routinely reads lower than what is installed. Sign-in and activation are interactive.",
-        "detectOnly": true,
-        "enabled": true
+      "enabled": true
+    },
+    {
+      "id": "Git.Git",
+      "name": "Git",
+      "provider": "winget",
+      "group": "Developer Configurations baseline",
+      "guideHeading": "Apply the Windows Developer Configurations baseline",
+      "probe": {
+        "command": "git",
+        "args": [
+          "--version"
+        ]
       },
-      {
-        "id": "Microsoft.Teams",
-        "name": "Microsoft Teams",
-        "provider": "winget",
-        "group": "Microsoft 365 and productivity",
-        "enabled": true
+      "enabled": true
+    },
+    {
+      "id": "GitHub.cli",
+      "name": "GitHub CLI",
+      "provider": "winget",
+      "group": "Developer Configurations baseline",
+      "guideHeading": "Apply the Windows Developer Configurations baseline",
+      "probe": {
+        "command": "gh",
+        "args": [
+          "--version"
+        ]
       },
-      {
-        "id": "AgileBits.1Password",
-        "name": "1Password",
-        "provider": "winget",
-        "group": "Microsoft 365 and productivity",
-        "enabled": true
+      "enabled": true
+    },
+    {
+      "id": "Microsoft.Coreutils",
+      "name": "Coreutils for Windows",
+      "provider": "winget",
+      "group": "Developer Configurations baseline",
+      "guideHeading": "Apply the Windows Developer Configurations baseline",
+      "enabled": true
+    },
+    {
+      "id": "Microsoft.WSL",
+      "name": "Windows Subsystem for Linux",
+      "provider": "winget",
+      "group": "Developer Configurations baseline",
+      "needs": [
+        "wsl2-prerequisites"
+      ],
+      "guideHeading": "Apply the Windows Developer Configurations baseline",
+      "probe": {
+        "command": "wsl",
+        "args": [
+          "--version"
+        ],
+        "encoding": "utf-16le"
       },
-      {
-        "id": "Microsoft.WindowsTerminal",
-        "name": "Windows Terminal",
-        "provider": "winget",
-        "group": "Microsoft 365 and productivity",
-        "enabled": true
+      "enabled": true
+    },
+    {
+      "id": "Microsoft.DotNet.SDK.10",
+      "name": ".NET SDK 10",
+      "provider": "winget",
+      "group": "Developer Configurations baseline",
+      "guideHeading": "Install the .NET SDK",
+      "probe": {
+        "command": "dotnet",
+        "args": [
+          "--version"
+        ]
       },
-      {
-        "id": "Microsoft.VisualStudioCode",
-        "name": "Visual Studio Code",
-        "provider": "winget",
-        "group": "Team developer tools",
-        "probe": {
-          "command": "code",
-          "args": [
-            "--version"
-          ],
-          "shell": true
-        },
-        "enabled": true
+      "note": "Several SDK bands register under this one package id; winget reports the newest.",
+      "enabled": true
+    },
+    {
+      "id": "OpenJS.NodeJS.LTS",
+      "name": "Node.js LTS",
+      "provider": "winget",
+      "group": "Developer Configurations baseline",
+      "guideHeading": "Install Node.js",
+      "probe": {
+        "command": "node",
+        "args": [
+          "--version"
+        ]
       },
-      {
-        "id": "Anthropic.Claude",
-        "name": "Claude Desktop",
-        "provider": "winget",
-        "group": "Team developer tools",
-        "installerType": "exe",
-        "note": "The MSIX distribution versions independently of the winget exe manifest, so the installed version routinely reads ahead of the available one. That is not an update. The exe installer is pinned so the install stays on the manifest the version columns are read against.",
-        "enabled": true
+      "note": "The Windows Developer Configurations baseline does not install Node.js, so it is a row of its own.",
+      "enabled": true
+    },
+    {
+      "id": "Microsoft.Office",
+      "name": "Microsoft 365 apps",
+      "provider": "winget",
+      "group": "Microsoft 365 and productivity",
+      "guideHeading": "Set up Microsoft 365",
+      "detectOnly": true,
+      "note": "Click-to-Run updates on its own channel, so the winget manifest version routinely reads lower than what is installed. Sign-in and activation are interactive.",
+      "enabled": true
+    },
+    {
+      "id": "Microsoft.Teams",
+      "name": "Microsoft Teams",
+      "provider": "winget",
+      "group": "Microsoft 365 and productivity",
+      "guideHeading": "Set up Microsoft 365",
+      "enabled": true
+    },
+    {
+      "id": "Microsoft.Outlook",
+      "name": "Outlook for Windows",
+      "provider": "winget",
+      "group": "Microsoft 365 and productivity",
+      "guideHeading": "Set up Microsoft 365",
+      "enabled": true
+    },
+    {
+      "id": "Microsoft.WindowsTerminal",
+      "name": "Windows Terminal",
+      "provider": "winget",
+      "group": "Microsoft 365 and productivity",
+      "guideHeading": "Set up the shell and terminal",
+      "enabled": true
+    },
+    {
+      "id": "Microsoft.VisualStudioCode",
+      "name": "Visual Studio Code",
+      "provider": "winget",
+      "group": "Team developer tools",
+      "guideHeading": "Install Visual Studio Code",
+      "probe": {
+        "command": "code",
+        "args": [
+          "--version"
+        ],
+        "shell": true
       },
-      {
-        "id": "Anthropic.ClaudeCode",
-        "name": "Claude Code",
-        "provider": "winget",
-        "group": "Team developer tools",
-        "enabled": true
+      "enabled": true
+    },
+    {
+      "id": "Anthropic.Claude",
+      "name": "Claude Desktop",
+      "provider": "winget",
+      "group": "Team developer tools",
+      "guideHeading": "Install Claude",
+      "installerType": "exe",
+      "note": "The MSIX distribution versions independently of the winget exe manifest, so the installed version routinely reads ahead of the available one. That is not an update. The exe installer is pinned so the install stays on the manifest the version columns are read against.",
+      "enabled": true
+    },
+    {
+      "id": "Anthropic.ClaudeCode",
+      "name": "Claude Code",
+      "provider": "winget",
+      "group": "Team developer tools",
+      "guideHeading": "Install Claude",
+      "enabled": true
+    },
+    {
+      "id": "Microsoft.Aspire",
+      "name": "Aspire CLI",
+      "provider": "winget",
+      "group": "Team developer tools",
+      "needs": [
+        "Microsoft.DotNet.SDK.10"
+      ],
+      "guideHeading": "Install the Aspire CLI",
+      "probe": {
+        "command": "aspire",
+        "args": [
+          "--version"
+        ]
       },
-      {
-        "id": "Microsoft.Aspire",
-        "name": "Aspire CLI",
-        "provider": "winget",
-        "group": "Team developer tools",
-        "probe": {
-          "command": "aspire",
-          "args": [
-            "--version"
-          ]
-        },
-        "enabled": true
+      "enabled": true
+    },
+    {
+      "id": "Microsoft.Azure.StorageExplorer",
+      "name": "Azure Storage Explorer",
+      "provider": "winget",
+      "group": "Team developer tools",
+      "guideHeading": "Install the optional tools",
+      "enabled": true
+    },
+    {
+      "id": "GitHub.GitHubDesktop",
+      "name": "GitHub Desktop",
+      "provider": "winget",
+      "group": "Team developer tools",
+      "guideHeading": "Install the optional tools",
+      "note": "Marked \"if needed\" in the guide, so catalogued, not expected on every machine.",
+      "enabled": false
+    },
+    {
+      "id": "Atlassian.Sourcetree",
+      "name": "Sourcetree",
+      "provider": "winget",
+      "group": "Team developer tools",
+      "guideHeading": "Install the optional tools",
+      "note": "Marked \"if needed\" in the guide. Installs silently, then requires interactive account setup on first run.",
+      "enabled": false
+    },
+    {
+      "id": "Microsoft.VisualStudio.Enterprise",
+      "name": "Visual Studio 2026 Enterprise",
+      "provider": "winget",
+      "group": "Visual Studio family",
+      "guideHeading": "Install Visual Studio",
+      "detectOnly": true,
+      "note": "winget installs the shell only; workloads need --override and 20-60 minutes. The 2026 products dropped the year from the package id, unlike 2017/2019/2022.",
+      "enabled": true
+    },
+    {
+      "id": "Microsoft.SQLServerManagementStudio.22",
+      "name": "SQL Server Management Studio 22",
+      "provider": "winget",
+      "group": "Visual Studio family",
+      "guideHeading": "Install SQL Server Management Studio",
+      "detectOnly": true,
+      "note": "Runs the Visual Studio bootstrapper; a very long install.",
+      "enabled": true
+    },
+    {
+      "id": "JetBrains.ReSharper",
+      "name": "ReSharper",
+      "provider": "winget",
+      "group": "Visual Studio family",
+      "needs": [
+        "Microsoft.VisualStudio.Enterprise"
+      ],
+      "guideHeading": "Install ReSharper",
+      "detectOnly": true,
+      "note": "Only if your team uses it. Installs, but Visual Studio integration and licence activation are interactive.",
+      "enabled": false
+    },
+    {
+      "id": "vs-extensions-installed",
+      "name": "Visual Studio extensions",
+      "provider": "manual",
+      "group": "Visual Studio family",
+      "needs": [
+        "Microsoft.VisualStudio.Enterprise"
+      ],
+      "guideHeading": "Install the Visual Studio extensions",
+      "note": "'.github + MCP', 'Open in Visual Studio Code', 'Output enhancer', 'PlantUML Editor', 'Rainbow Braces', 'Visual Studio Snapshot Debugger'.",
+      "enabled": true
+    },
+    {
+      "id": "ms-dotnettools.vscode-dotnet-runtime",
+      "name": ".NET Install Tool",
+      "provider": "vscode-extension",
+      "group": "VS Code extensions",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
+    },
+    {
+      "id": "microsoft-aspire.aspire-vscode",
+      "name": "Aspire",
+      "provider": "vscode-extension",
+      "group": "VS Code extensions",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
+    },
+    {
+      "id": "ms-vscode.azurecli",
+      "name": "Azure CLI Tools",
+      "provider": "vscode-extension",
+      "group": "VS Code extensions",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
+    },
+    {
+      "id": "ms-azure-devops.azure-pipelines",
+      "name": "Azure Pipelines",
+      "provider": "vscode-extension",
+      "group": "VS Code extensions",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
+    },
+    {
+      "id": "ms-dotnettools.csharp",
+      "name": "C#",
+      "provider": "vscode-extension",
+      "group": "VS Code extensions",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
+    },
+    {
+      "id": "ms-dotnettools.csdevkit",
+      "name": "C# Dev Kit",
+      "provider": "vscode-extension",
+      "group": "VS Code extensions",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
+    },
+    {
+      "id": "streetsidesoftware.code-spell-checker",
+      "name": "Code Spell Checker",
+      "provider": "vscode-extension",
+      "group": "VS Code extensions",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
+    },
+    {
+      "id": "GitHub.vscode-pull-request-github",
+      "name": "GitHub Pull Requests",
+      "provider": "vscode-extension",
+      "group": "VS Code extensions",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
+    },
+    {
+      "id": "yzane.markdown-pdf",
+      "name": "Markdown PDF",
+      "provider": "vscode-extension",
+      "group": "VS Code extensions",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
+    },
+    {
+      "id": "DavidAnson.vscode-markdownlint",
+      "name": "markdownlint",
+      "provider": "vscode-extension",
+      "group": "VS Code extensions",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
+    },
+    {
+      "id": "jebbs.plantuml",
+      "name": "PlantUML",
+      "provider": "vscode-extension",
+      "group": "VS Code extensions",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
+    },
+    {
+      "id": "ms-vscode.PowerShell",
+      "name": "PowerShell",
+      "provider": "vscode-extension",
+      "group": "VS Code extensions",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
+    },
+    {
+      "id": "esbenp.prettier-vscode",
+      "name": "Prettier - Code formatter",
+      "provider": "vscode-extension",
+      "group": "VS Code extensions",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
+    },
+    {
+      "id": "Docker.DockerDesktop",
+      "name": "Docker Desktop",
+      "provider": "winget",
+      "group": "Container workflow",
+      "needs": [
+        "wsl2-prerequisites",
+        "Microsoft.WSL"
+      ],
+      "needsAdmin": true,
+      "script": "install-dockerdesktop.ps1",
+      "check": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "test-developerlaptopsetup.ps1",
+          "-Step",
+          "Docker.DockerDesktop",
+          "-SkipDockerHelloWorld"
+        ]
       },
-      {
-        "id": "Microsoft.Azure.StorageExplorer",
-        "name": "Azure Storage Explorer",
-        "provider": "winget",
-        "group": "Team developer tools",
-        "enabled": true
+      "guideHeading": "Install Docker Desktop",
+      "probe": {
+        "command": "docker",
+        "args": [
+          "--version"
+        ]
       },
-      {
-        "id": "GitHub.GitHubDesktop",
-        "name": "GitHub Desktop",
-        "provider": "winget",
-        "group": "Team developer tools",
-        "note": "Marked \"if needed\" in the HowTo — catalogued, not expected on every machine.",
-        "enabled": false
+      "note": "Needs elevation, and runs after the restart the WSL 2 features ask for. The script also writes .wslconfig, keeping a backup of the old one, and creates the folder for the disk image; moving the disk image there stays a step by hand.",
+      "enabled": true
+    },
+    {
+      "id": "docker-disk-location",
+      "name": "Docker's disk image on the Dev Drive",
+      "provider": "manual",
+      "group": "Container workflow",
+      "needs": [
+        "Docker.DockerDesktop",
+        "dev-drive"
+      ],
+      "guideHeading": "Move Docker's disk image to the Dev Drive",
+      "enabled": true
+    },
+    {
+      "id": "package-caches-on-dev-drive",
+      "name": "NuGet and npm caches on the Dev Drive",
+      "provider": "command",
+      "group": "Dev Drive and package caches",
+      "needs": [
+        "dev-drive",
+        "Microsoft.DotNet.SDK.10",
+        "OpenJS.NodeJS.LTS"
+      ],
+      "script": "set-devdrivepackagecaches.ps1",
+      "check": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "test-developerlaptopsetup.ps1",
+          "-Step",
+          "package-caches-on-dev-drive"
+        ]
       },
-      {
-        "id": "Atlassian.Sourcetree",
-        "name": "Sourcetree",
-        "provider": "winget",
-        "group": "Team developer tools",
-        "note": "Marked \"if needed\" in the HowTo. Installs silently, then requires interactive account setup on first run.",
-        "enabled": false
+      "guideHeading": "Put the package caches on the Dev Drive",
+      "detect": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-Command",
+          "[Environment]::GetEnvironmentVariable('NUGET_PACKAGES', 'User')"
+        ],
+        "expect": "D:\\"
       },
-      {
-        "id": "Microsoft.VisualStudio.Professional",
-        "name": "Visual Studio 2026 Professional",
-        "provider": "winget",
-        "group": "Visual Studio family",
-        "note": "winget installs the shell only; workloads need --override and 20-60 minutes. The 2026 products dropped the year from the package id, unlike 2017/2019/2022.",
-        "detectOnly": true,
-        "enabled": true
+      "enabled": true
+    },
+    {
+      "id": "nuget-cache-on-dev-drive",
+      "name": "NuGet cache on Dev Drive",
+      "provider": "command",
+      "group": "Dev Drive and package caches",
+      "needs": [
+        "package-caches-on-dev-drive"
+      ],
+      "guideHeading": "Put the package caches on the Dev Drive",
+      "detect": {
+        "command": "dotnet",
+        "args": [
+          "nuget",
+          "locals",
+          "global-packages",
+          "--list"
+        ],
+        "expect": "D:\\"
       },
-      {
-        "id": "Microsoft.SQLServerManagementStudio.22",
-        "name": "SQL Server Management Studio 22",
-        "provider": "winget",
-        "group": "Visual Studio family",
-        "note": "Runs the Visual Studio bootstrapper; a very long install.",
-        "detectOnly": true,
-        "enabled": true
+      "enabled": true
+    },
+    {
+      "id": "npm-cache-on-dev-drive",
+      "name": "npm cache on Dev Drive",
+      "provider": "command",
+      "group": "Dev Drive and package caches",
+      "needs": [
+        "package-caches-on-dev-drive"
+      ],
+      "guideHeading": "Put the package caches on the Dev Drive",
+      "detect": {
+        "command": "npm",
+        "args": [
+          "config",
+          "get",
+          "cache"
+        ],
+        "expect": "D:\\"
       },
-      {
-        "id": "JetBrains.ReSharper",
-        "name": "ReSharper",
-        "provider": "winget",
-        "group": "Visual Studio family",
-        "note": "Marked \"if your team uses it\" in the HowTo. Installs, but Visual Studio integration and licence activation are interactive.",
-        "detectOnly": true,
-        "enabled": false
+      "note": "The guide scopes this to \"when npm is installed\", so an absent npm is not a failure.",
+      "enabled": true
+    },
+    {
+      "id": "git-pull-rebase",
+      "name": "git pull.rebase is true",
+      "provider": "command",
+      "group": "Git configuration",
+      "needs": [
+        "Git.Git"
+      ],
+      "guideHeading": "Configure Git",
+      "detect": {
+        "command": "git",
+        "args": [
+          "config",
+          "--global",
+          "pull.rebase"
+        ],
+        "expect": "true"
       },
-      {
-        "id": "ms-dotnettools.vscode-dotnet-runtime",
-        "name": ".NET Install Tool",
-        "provider": "vscode-extension",
-        "group": "VS Code extensions",
-        "enabled": true
+      "install": {
+        "command": "git",
+        "args": [
+          "config",
+          "--global",
+          "pull.rebase",
+          "true"
+        ]
       },
-      {
-        "id": "microsoft-aspire.aspire-vscode",
-        "name": "Aspire",
-        "provider": "vscode-extension",
-        "group": "VS Code extensions",
-        "enabled": true
+      "note": "An unset key exits 1 with empty output. That is \"not configured\", not an error.",
+      "enabled": true
+    },
+    {
+      "id": "git-rebase-autostash",
+      "name": "git rebase.autoStash is true",
+      "provider": "command",
+      "group": "Git configuration",
+      "needs": [
+        "Git.Git"
+      ],
+      "guideHeading": "Configure Git",
+      "detect": {
+        "command": "git",
+        "args": [
+          "config",
+          "--global",
+          "rebase.autoStash"
+        ],
+        "expect": "true"
       },
-      {
-        "id": "ms-vscode.azurecli",
-        "name": "Azure CLI Tools",
-        "provider": "vscode-extension",
-        "group": "VS Code extensions",
-        "enabled": true
+      "install": {
+        "command": "git",
+        "args": [
+          "config",
+          "--global",
+          "rebase.autoStash",
+          "true"
+        ]
       },
-      {
-        "id": "ms-azure-devops.azure-pipelines",
-        "name": "Azure Pipelines",
-        "provider": "vscode-extension",
-        "group": "VS Code extensions",
-        "enabled": true
+      "enabled": true
+    },
+    {
+      "id": "gh-authenticated",
+      "name": "GitHub CLI signed in",
+      "provider": "command",
+      "group": "Git configuration",
+      "needs": [
+        "GitHub.cli"
+      ],
+      "guideHeading": "Sign in to GitHub",
+      "detect": {
+        "command": "gh",
+        "args": [
+          "auth",
+          "status"
+        ],
+        "expect": "Logged in"
       },
-      {
-        "id": "ms-dotnettools.csharp",
-        "name": "C#",
-        "provider": "vscode-extension",
-        "group": "VS Code extensions",
-        "enabled": true
+      "enabled": true
+    },
+    {
+      "id": "plugin-programs-closed",
+      "name": "Close the programs that lock plugin files",
+      "provider": "command",
+      "group": "AI tools",
+      "script": "stop-pluginprocesses.ps1",
+      "guideHeading": "Close the programs that lock plugin files",
+      "detect": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-Command",
+          "-not (Get-Process | Where-Object { $_.Name -in 'claude', 'copilot' -or $_.Path -like ($env:USERPROFILE + '\\.dotnet\\tools\\*') })"
+        ],
+        "expect": "True"
       },
-      {
-        "id": "ms-dotnettools.csdevkit",
-        "name": "C# Dev Kit",
-        "provider": "vscode-extension",
-        "group": "VS Code extensions",
-        "enabled": true
+      "note": "Ends Claude Desktop, Claude Code, the Copilot CLI and running MCP servers without asking, so it has no check: a setup run includes it only when you tick it. Save your work in them first.",
+      "enabled": true
+    },
+    {
+      "id": "renamed-marketplaces",
+      "name": "Claude marketplaces under their present name",
+      "provider": "manual",
+      "group": "AI tools",
+      "needs": [
+        "Anthropic.ClaudeCode",
+        "Git.Git"
+      ],
+      "script": "update-renamedmarketplaces.ps1",
+      "check": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "update-renamedmarketplaces.ps1",
+          "-Check"
+        ]
       },
-      {
-        "id": "streetsidesoftware.code-spell-checker",
-        "name": "Code Spell Checker",
-        "provider": "vscode-extension",
-        "group": "VS Code extensions",
-        "enabled": true
+      "guideHeading": "Follow a renamed marketplace",
+      "note": "Replaces a marketplace registered under one of its previousNames, and installs its plugins again from the new name.",
+      "enabled": true
+    },
+    {
+      "id": "herdr-plugins",
+      "name": "Plugins in herdr's accounts",
+      "provider": "manual",
+      "group": "AI tools",
+      "needs": [
+        "Anthropic.ClaudeCode",
+        "Git.Git",
+        "renamed-marketplaces"
+      ],
+      "script": "update-herdrplugins.ps1",
+      "check": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "update-herdrplugins.ps1",
+          "-Check"
+        ]
       },
-      {
-        "id": "GitHub.vscode-pull-request-github",
-        "name": "GitHub Pull Requests",
-        "provider": "vscode-extension",
-        "group": "VS Code extensions",
-        "enabled": true
+      "guideHeading": "Install the plugins for herdr",
+      "note": "herdr's account folders are this PC's: name them in Dev PCs' Settings, never in this list. Without any there is nothing to do.",
+      "enabled": true
+    },
+    {
+      "id": "claude-permissions",
+      "name": "Claude's allow and deny rules",
+      "provider": "manual",
+      "group": "AI tools",
+      "needs": [
+        "Anthropic.ClaudeCode",
+        "Microsoft.PowerShell",
+        "herdr-plugins"
+      ],
+      "script": "merge-claudepermissions.ps1",
+      "check": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "merge-claudepermissions.ps1",
+          "-Check"
+        ]
       },
-      {
-        "id": "yzane.markdown-pdf",
-        "name": "Markdown PDF",
-        "provider": "vscode-extension",
-        "group": "VS Code extensions",
-        "enabled": true
+      "guideHeading": "Merge Claude's allow and deny rules",
+      "note": "Adds the claudePermissions of each installed plugin and never takes a rule out. It fails while a plugin that is on is not installed yet: a setup run does not install Claude's own plugins, so install that one from its row and try again.",
+      "enabled": true
+    },
+    {
+      "id": "project-plugin-duplicates",
+      "name": "No plugin installed a second time by a project",
+      "provider": "manual",
+      "group": "AI tools",
+      "needs": [
+        "Anthropic.ClaudeCode",
+        "herdr-plugins"
+      ],
+      "script": "remove-duplicateprojectplugins.ps1",
+      "check": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "remove-duplicateprojectplugins.ps1",
+          "-Check"
+        ]
       },
-      {
-        "id": "DavidAnson.vscode-markdownlint",
-        "name": "markdownlint",
-        "provider": "vscode-extension",
-        "group": "VS Code extensions",
-        "enabled": true
+      "guideHeading": "Remove plugins a project installs twice",
+      "note": "Takes the plugin out of that project's .claude settings, so a project that keeps them in Git shows a change.",
+      "enabled": true
+    },
+    {
+      "id": "backlog-checkout",
+      "name": "Backlog checkout on the Dev Drive",
+      "provider": "command",
+      "group": "AI tools",
+      "needs": [
+        "Git.Git",
+        "dev-drive"
+      ],
+      "script": "new-backlogcheckout.ps1",
+      "check": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "test-developerlaptopsetup.ps1",
+          "-Step",
+          "backlog-checkout"
+        ]
       },
-      {
-        "id": "jebbs.plantuml",
-        "name": "PlantUML",
-        "provider": "vscode-extension",
-        "group": "VS Code extensions",
-        "enabled": true
+      "guideHeading": "Clone the Backlog repository",
+      "detect": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-Command",
+          "Test-Path 'D:\\Repos\\Backlog\\plugins\\backlog-herdr'"
+        ],
+        "expect": "True"
       },
-      {
-        "id": "ms-vscode.PowerShell",
-        "name": "PowerShell",
-        "provider": "vscode-extension",
-        "group": "VS Code extensions",
-        "enabled": true
+      "note": "install-herdr.ps1 installs herdr's mods from this checkout, since the app reads the scripts from a copy of the list. The repository is public, so cloning needs no sign-in; an existing checkout is left as it is.",
+      "enabled": true
+    },
+    {
+      "id": "herdr",
+      "name": "herdr, its mods and layout",
+      "provider": "command",
+      "group": "AI tools",
+      "needs": [
+        "backlog-checkout",
+        "Git.Git",
+        "worktree-folders"
+      ],
+      "script": "install-herdr.ps1",
+      "check": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "test-developerlaptopsetup.ps1",
+          "-Step",
+          "herdr"
+        ]
       },
-      {
-        "id": "esbenp.prettier-vscode",
-        "name": "Prettier - Code formatter",
-        "provider": "vscode-extension",
-        "group": "VS Code extensions",
-        "enabled": true
+      "guideHeading": "Install herdr",
+      "detect": {
+        "command": "hc",
+        "args": [
+          "ls"
+        ]
       },
-      {
-        "id": "Docker.DockerDesktop",
-        "name": "Docker Desktop",
-        "provider": "winget",
-        "group": "Container workflow",
-        "note": "Needs elevation, and a reboot for the WSL 2 backend.",
-        "probe": {
-          "command": "docker",
-          "args": [
-            "--version"
-          ]
-        },
-        "enabled": true
+      "enabled": true
+    },
+    {
+      "id": "claude-worktree-folder",
+      "name": "Claude Desktop's worktree folder",
+      "provider": "manual",
+      "group": "AI tools",
+      "needs": [
+        "Anthropic.Claude",
+        "worktree-folders"
+      ],
+      "guideHeading": "Point Claude Desktop at the worktree folder",
+      "enabled": true
+    },
+    {
+      "id": "claude-second-instance",
+      "name": "A second Claude Desktop instance",
+      "provider": "command",
+      "group": "AI tools",
+      "needs": [
+        "Anthropic.Claude"
+      ],
+      "script": "setup-claude-instance.ps1",
+      "guideHeading": "Add a second Claude Desktop instance",
+      "detect": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-Command",
+          "Test-Path 'D:\\.claude-instances'"
+        ],
+        "expect": "True"
       },
-      {
-        "id": "dev-drive",
-        "name": "Dev Drive configured",
-        "provider": "command",
-        "group": "Dev Drive and package caches",
-        "note": "A heuristic. The authoritative per-volume flag, fsutil devdrv query D:, needs elevation and returns Access Denied without it, so this checks for ReFS on D: instead.",
-        "detect": {
-          "command": "powershell",
-          "args": [
-            "-NoProfile",
-            "-Command",
-            "(Get-Volume -DriveLetter D).FileSystemType"
-          ],
-          "expect": "ReFS"
-        },
-        "enabled": true
+      "note": "Only when you keep two Claude accounts apart. The script takes the instance name as its first argument.",
+      "enabled": false
+    },
+    {
+      "id": "office-signed-in",
+      "name": "Office apps activated and signed in",
+      "provider": "manual",
+      "group": "Manual verification",
+      "needs": [
+        "Microsoft.Office"
+      ],
+      "guideHeading": "Set up Microsoft 365",
+      "enabled": true
+    },
+    {
+      "id": "outlook-teams-sync",
+      "name": "Outlook and Teams sign in and sync",
+      "provider": "manual",
+      "group": "Manual verification",
+      "needs": [
+        "Microsoft.Teams",
+        "Microsoft.Outlook"
+      ],
+      "guideHeading": "Set up Microsoft 365",
+      "enabled": true
+    },
+    {
+      "id": "onenote-available",
+      "name": "OneNote available",
+      "provider": "manual",
+      "group": "Manual verification",
+      "needs": [
+        "Microsoft.Office"
+      ],
+      "guideHeading": "Set up Microsoft 365",
+      "note": "No standalone winget package exists: OneNote ships inside Microsoft.Office. The only standalone is a Store package, which needs a signed-in Store account.",
+      "enabled": true
+    },
+    {
+      "id": "todo-planner-available",
+      "name": "Microsoft To Do and Planner set up",
+      "provider": "manual",
+      "group": "Manual verification",
+      "guideHeading": "Set up Microsoft 365",
+      "enabled": true
+    },
+    {
+      "id": "resharper-in-vs",
+      "name": "ReSharper visible and enabled in Visual Studio",
+      "provider": "manual",
+      "group": "Manual verification",
+      "needs": [
+        "JetBrains.ReSharper"
+      ],
+      "guideHeading": "Install ReSharper",
+      "enabled": false
+    },
+    {
+      "id": "ssms-connects",
+      "name": "SSMS connects to an expected SQL Server endpoint",
+      "provider": "manual",
+      "group": "Manual verification",
+      "needs": [
+        "Microsoft.SQLServerManagementStudio.22"
+      ],
+      "guideHeading": "Install SQL Server Management Studio",
+      "enabled": true
+    },
+    {
+      "id": "storage-explorer-subscription",
+      "name": "Storage Explorer reaches an expected subscription",
+      "provider": "manual",
+      "group": "Manual verification",
+      "needs": [
+        "Microsoft.Azure.StorageExplorer"
+      ],
+      "guideHeading": "Install the optional tools",
+      "enabled": true
+    },
+    {
+      "id": "open-with-code",
+      "name": "Open with Code appears in the Explorer context menu",
+      "provider": "manual",
+      "group": "Manual verification",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Add Open with Code to Explorer",
+      "note": "The registry key HKCU:\\Software\\Classes\\Directory\\shell\\VSCode proves the key exists, not that the menu renders, so this stays manual.",
+      "enabled": true
+    },
+    {
+      "id": "wslconfig-limits",
+      "name": "WSL 2 resource limits",
+      "provider": "manual",
+      "group": "Manual verification",
+      "needs": [
+        "Docker.DockerDesktop"
+      ],
+      "guideHeading": "Check the WSL 2 resource limits",
+      "enabled": true
+    },
+    {
+      "id": "dev-tools-first-run",
+      "name": "Dev tools open without first-run errors",
+      "provider": "manual",
+      "group": "Manual verification",
+      "guideHeading": "Check the finished PC",
+      "enabled": true
+    },
+    {
+      "id": "developer-pc-check",
+      "name": "The whole PC passes its check",
+      "provider": "manual",
+      "group": "Manual verification",
+      "needs": [
+        "package-caches-on-dev-drive",
+        "worktree-folders",
+        "herdr",
+        "Docker.DockerDesktop"
+      ],
+      "script": "test-developerlaptopsetup.ps1",
+      "check": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-NonInteractive",
+          "-ExecutionPolicy",
+          "Bypass",
+          "-File",
+          "test-developerlaptopsetup.ps1",
+          "-SkipDockerHelloWorld"
+        ]
       },
-      {
-        "id": "nuget-cache-on-dev-drive",
-        "name": "NuGet cache on Dev Drive",
-        "provider": "command",
-        "group": "Dev Drive and package caches",
-        "detect": {
-          "command": "dotnet",
-          "args": [
-            "nuget",
-            "locals",
-            "global-packages",
-            "--list"
-          ],
-          "expect": "D:\\"
-        },
-        "enabled": true
-      },
-      {
-        "id": "npm-cache-on-dev-drive",
-        "name": "npm cache on Dev Drive",
-        "provider": "command",
-        "group": "Dev Drive and package caches",
-        "note": "The HowTo scopes this to \"when npm is installed\", so an absent npm is not a failure.",
-        "detect": {
-          "command": "npm",
-          "args": [
-            "config",
-            "get",
-            "cache"
-          ],
-          "expect": "D:\\"
-        },
-        "enabled": true
-      },
-      {
-        "id": "git-pull-rebase",
-        "name": "git pull.rebase is true",
-        "provider": "command",
-        "group": "Git configuration",
-        "note": "An unset key exits 1 with empty output. That is \"not configured\", not an error.",
-        "detect": {
-          "command": "git",
-          "args": [
-            "config",
-            "--global",
-            "pull.rebase"
-          ],
-          "expect": "true"
-        },
-        "install": {
-          "command": "git",
-          "args": [
-            "config",
-            "--global",
-            "pull.rebase",
-            "true"
-          ]
-        },
-        "enabled": true
-      },
-      {
-        "id": "git-rebase-autostash",
-        "name": "git rebase.autoStash is true",
-        "provider": "command",
-        "group": "Git configuration",
-        "detect": {
-          "command": "git",
-          "args": [
-            "config",
-            "--global",
-            "rebase.autoStash"
-          ],
-          "expect": "true"
-        },
-        "install": {
-          "command": "git",
-          "args": [
-            "config",
-            "--global",
-            "rebase.autoStash",
-            "true"
-          ]
-        },
-        "enabled": true
-      },
-      {
-        "id": "windows-update-clear",
-        "name": "Windows Update has nothing pending",
-        "provider": "manual",
-        "group": "Manual verification",
-        "note": "MsrcSeverity comes back empty on every pending update in practice, so \"nothing critical pending\" cannot be determined at all, elevated or not.",
-        "enabled": true
-      },
-      {
-        "id": "office-signed-in",
-        "name": "Office apps activated and signed in",
-        "provider": "manual",
-        "group": "Manual verification",
-        "enabled": true
-      },
-      {
-        "id": "outlook-teams-sync",
-        "name": "Outlook and Teams sign in and sync",
-        "provider": "manual",
-        "group": "Manual verification",
-        "enabled": true
-      },
-      {
-        "id": "onepassword-vaults",
-        "name": "1Password unlocks and the required vaults are visible",
-        "provider": "manual",
-        "group": "Manual verification",
-        "enabled": true
-      },
-      {
-        "id": "onenote-available",
-        "name": "OneNote available",
-        "provider": "manual",
-        "group": "Manual verification",
-        "note": "No standalone winget package exists — OneNote ships inside Microsoft.Office. The only standalone is the Store package XPFFZHVGQWWLHB, which needs a signed-in Store account.",
-        "enabled": true
-      },
-      {
-        "id": "resharper-in-vs",
-        "name": "ReSharper visible and enabled in Visual Studio",
-        "provider": "manual",
-        "group": "Manual verification",
-        "enabled": false
-      },
-      {
-        "id": "ssms-connects",
-        "name": "SSMS connects to an expected SQL Server endpoint",
-        "provider": "manual",
-        "group": "Manual verification",
-        "enabled": true
-      },
-      {
-        "id": "storage-explorer-subscription",
-        "name": "Storage Explorer reaches an expected subscription",
-        "provider": "manual",
-        "group": "Manual verification",
-        "enabled": true
-      },
-      {
-        "id": "open-with-code",
-        "name": "Open with Code appears in the Explorer context menu",
-        "provider": "manual",
-        "group": "Manual verification",
-        "note": "The registry key HKCU:\\Software\\Classes\\Directory\\shell\\VSCode proves the key exists, not that the menu renders, so this stays manual.",
-        "enabled": true
-      },
-      {
-        "id": "dev-tools-first-run",
-        "name": "Dev tools open without first-run errors",
-        "provider": "manual",
-        "group": "Manual verification",
-        "enabled": true
-      }
-    ]
+      "guideHeading": "Check the finished PC",
+      "enabled": true
+    }
+  ]
 }

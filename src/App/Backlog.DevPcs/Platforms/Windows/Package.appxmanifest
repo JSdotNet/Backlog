@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
+  IgnorableNamespaces="uap rescap desktop6">
+
+  <!-- The package name is fixed (local ADR 0103 §8, Consequences): changing it later needs a reinstall. -->
+  <Identity Name="JSdotNet.DevPcs" Publisher="CN=JSdotNet" Version="0.0.0.0" />
+
+  <Properties>
+    <DisplayName>Dev PCs</DisplayName>
+    <PublisherDisplayName>JSdotNet</PublisherDisplayName>
+    <Logo>$placeholder$.png</Logo>
+    <!-- Off, so the app writes its settings to %LOCALAPPDATA%\DevPCs itself (local ADR 0103 §5)
+         rather than a redirected LocalCache folder nobody was told about. -->
+    <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
+    <!-- Off, so the RunOnce value that opens the app after the setup run's restart is the one Windows
+         reads at sign-in. -->
+    <desktop6:RegistryWriteVirtualization>disabled</desktop6:RegistryWriteVirtualization>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Universal" MinVersion="10.0.17763.0" MaxVersionTested="10.0.22621.0" />
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.22621.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="x-generate" />
+  </Resources>
+
+  <Applications>
+    <Application Id="App" Executable="$targetnametoken$.exe" EntryPoint="$targetentrypoint$">
+      <uap:VisualElements
+        DisplayName="Dev PCs"
+        Description="Sets up this PC from your tool list and keeps it up to date."
+        Square150x150Logo="$placeholder$.png"
+        Square44x44Logo="$placeholder$.png"
+        BackgroundColor="#121214">
+        <uap:DefaultTile Square71x71Logo="$placeholder$.png" Wide310x150Logo="$placeholder$.png" Square310x310Logo="$placeholder$.png" />
+        <uap:SplashScreen Image="$placeholder$.png" />
+      </uap:VisualElements>
+      <!--
+        devpcs:// is how Backlog opens this app, and the only connection between the two (local
+        ADR 0103 §8). Windows starts a process per link; one that finds the app already running
+        hands it the activation and ends (DevPcsInstance.cs). Unpackaged (Debug), nothing
+        registers the scheme.
+      -->
+      <Extensions>
+        <uap:Extension Category="windows.protocol">
+          <uap:Protocol Name="devpcs">
+            <uap:DisplayName>Dev PCs</uap:DisplayName>
+          </uap:Protocol>
+        </uap:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <!-- What the two disabled virtualizations above require. -->
+    <rescap:Capability Name="unvirtualizedResources" />
+  </Capabilities>
+
+</Package>

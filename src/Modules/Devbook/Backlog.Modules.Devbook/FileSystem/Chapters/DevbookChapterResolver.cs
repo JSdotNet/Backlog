@@ -1,6 +1,7 @@
 using Backlog.Modules.Devbook.Contracts;
 
 using Backlog.Modules.Devbook.Chapters;
+using Backlog.SharedKernel.Devbook;
 namespace Backlog.Modules.Devbook.FileSystem.Chapters;
 
 /// <summary>
@@ -146,6 +147,27 @@ internal static class DevbookChapterPaths
     /// the remark left on it have to normalize alike, or they are two different
     /// chapters.</summary>
     internal static string Normalize(string path) => DevbookChapterKey.Normalize(path);
+
+    /// <summary>
+    /// The full path of a repository-relative <c>.devbook/…</c> path, or null for any
+    /// other path and for one whose <c>..</c> leads out of the <c>.devbook/</c> folder:
+    /// a demo field names a devbook page's demo, never another file of the repository.
+    /// </summary>
+    internal static string? ResolveUnderDevbook(string? repositoryRoot, string path)
+    {
+        const string prefix = DevbookPaths.DevbookRoot + "/";
+
+        if (string.IsNullOrWhiteSpace(repositoryRoot)) return null;
+
+        var relative = DevbookPaths.NormalizeKeepingDotFolder(path);
+        return relative.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)
+            ? ResolveWithin(Path.Combine(repositoryRoot, DevbookPaths.DevbookRoot), relative[prefix.Length..])
+            : null;
+    }
+
+    /// <summary><see cref="ResolveUnderDevbook"/>'s file when it is on disk, else null.</summary>
+    internal static string? ExistingUnderDevbook(string? repositoryRoot, string path) =>
+        ResolveUnderDevbook(repositoryRoot, path) is { } fullPath && File.Exists(fullPath) ? fullPath : null;
 
     /// <summary>The full path of a relative path under a root, or null when it
     /// does not stay there. A rooted relative path is the case that makes this

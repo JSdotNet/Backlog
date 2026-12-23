@@ -10,8 +10,9 @@ code: [src/Modules/Sessions]
 
 The Sessions context owns the record of what the AI coding agents have been doing. It
 says which sessions an environment has run and which agent ran each one. It also says
-where each worked, when it was last active, and whether it is still going. It owns no
-work item, machine or repository. Each of those belongs to a supplier context, and this one holds only the
+where each worked, when it was last active, and whether it is still going. From
+the records it also answers the [machine list](domain.md#machine-registry). It owns no
+work item or repository. Each of those belongs to a supplier context, and this one holds only the
 identifier it was given.
 
 ```mermaid
@@ -56,7 +57,7 @@ a third kind of evidence; the [Session Log](domain.session-log.md#session-log) s
 does not change when records replicate.
 
 "Which agent, in which repository, for how long" is this context's question. "How is
-this PC configured" is [Dev PC Management](../dev-pc-management/domain.md#machine-registry)'s,
+this PC configured" is [Dev PC Management](../dev-pc-management/context.md)'s,
 and that context models no sessions.
 
 Pull requests are outside it too. A session or a delivery run often opens one, but

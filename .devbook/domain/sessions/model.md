@@ -131,6 +131,16 @@ classDiagram
         disabled
         degraded
     }
+    class MachineRegistry {
+        <<aggregate root>>
+        +Machine current
+        +Machine[] machines(since)
+    }
+    class Machine {
+        <<entity>>
+        +MachineId machine_id
+        +string name
+    }
     class LivenessAssessment {
         <<domain service>>
         +SessionState assess(ActivityWindow, now)
@@ -175,6 +185,8 @@ classDiagram
     SessionIdentity --> Agent : issued by
     SessionActivityStream "1" *-- "0..*" SessionActivityEntry : orders
     SessionEnrichmentSummary --> ReportingCapability : reports
+    MachineRegistry "1" --> "1..*" Machine : lists
+    MachineRegistry ..> SessionLog : reads the machines from
     LivenessAssessment ..> ActivityWindow : reads
     LivenessAssessment ..> SessionState : yields
     SessionView ..> AgentSession : reads

@@ -20,7 +20,7 @@ related: [.devbook/arc42/05-building-block-view.md#desktop-app]
 | [Work](../work/domain.plan.md#roadmap-item) | Customer/Supplier (Work = supplier) | Infrastructure adapter | `.devbook/domain/work/domain.plan.md#roadmap-item` | Each plan's done and planned effort and the pace in use. |
 | [Devbook](../devbook/domain.md#sync-verdict) | Customer/Supplier (Devbook = supplier) | Infrastructure adapter | `.devbook/domain/devbook/domain.md#sync-verdict` | The sync units that drifted. |
 | [Repositories](../repositories/domain.md#repository-registry) | Customer/Supplier (Repositories = supplier) | Infrastructure adapter ([Desktop App](../../arc42/05-building-block-view.md#desktop-app)) | `.devbook/domain/repositories/domain.md#repository-registry` | The registered repositories, archived ones skipped. |
-| [Dev PC Management](../dev-pc-management/domain.md#machine) | Customer/Supplier (Dev PC Management = supplier) | In-process read of a published port; not built | `.devbook/domain/dev-pc-management/domain.md#machine` | The machine a figure came from. |
+| [Sessions](../sessions/domain.md#machine-registry), the machine list | Customer/Supplier (Sessions = supplier) | In-process read of a published port | `.devbook/domain/sessions/domain.md#machine-registry` | The machines the machine filter offers. |
 | Anthropic Claude (external) | Conformist (Insights accepts Anthropic's report shape) | Vendor report read | `.devbook/domain/insights/features.md#ai-vendor-usage-import` | Measured token and cost evidence. |
 | GitHub Copilot (external) | Conformist (Insights accepts GitHub's report shape) | Vendor report read | `.devbook/domain/insights/features.md#ai-vendor-usage-import` | Copilot activity evidence. |
 
@@ -34,8 +34,6 @@ related: [.devbook/arc42/05-building-block-view.md#desktop-app]
   adapter, for the Tasks or Devbook tab and Needs you.
 - **Repositories:** The registered repositories are read through an adapter, for
   the dashboard's scope.
-- **Dev PC Management:** Not built. The machine filter reads machines off the session
-  records until Dev PCs owns the Machine (local ADR 0085 §3).
 - **Anthropic Claude and GitHub Copilot:** Anthropic's reports are read with an
   organization's Admin API key, and GitHub's only by an organization's owner. The reports are organization-scoped. Anthropic does not offer them to individual accounts, and GitHub publishes no endpoint for an individual subscriber's usage.
 

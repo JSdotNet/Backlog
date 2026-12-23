@@ -23,7 +23,9 @@ internal static class ChapterDemos
     /// </summary>
     /// <param name="chapterPath">The chapter as the caller named it, normalized.</param>
     /// <param name="chapterFile">The chapter's full path on disk.</param>
-    internal static IReadOnlyList<string> BesidePage(string chapterPath, string chapterFile)
+    /// <param name="files">What lists the folder: the disk for a clone, the branch's
+    /// listing for a snapshot, which holds files not fetched.</param>
+    internal static IReadOnlyList<string> BesidePage(string chapterPath, string chapterFile, IDevbookFileTree files)
     {
         var directory = Path.GetDirectoryName(chapterFile);
         if (directory is null) return [];
@@ -31,7 +33,7 @@ internal static class ChapterDemos
         string[] names;
         try
         {
-            names = [.. Directory.EnumerateFiles(directory).Select(Path.GetFileName).OfType<string>()];
+            names = [.. files.EnumerateFiles(directory, "*").Select(Path.GetFileName).OfType<string>()];
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -53,7 +55,7 @@ internal static class ChapterDemos
     /// <param name="blocks">The full parse, indexed as the payload's blocks are.</param>
     /// <param name="besidePage">From <see cref="BesidePage"/>.</param>
     /// <param name="exists">Whether a repository-relative demo path is there, or
-    /// null when that cannot be told — a branch snapshot fetched only the chapter.</param>
+    /// null when that cannot be told — a branch snapshot without its listing.</param>
     internal static IReadOnlyList<ChapterDemoPayload> Of(
         IReadOnlyList<MdBlock> blocks,
         IReadOnlyList<string> besidePage,

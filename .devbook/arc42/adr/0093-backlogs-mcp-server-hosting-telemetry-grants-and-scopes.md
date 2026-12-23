@@ -1,8 +1,8 @@
 # ADR 0093: Backlog's MCP server: hosting, telemetry, grants and scopes
 
 ```meta
-date: 2026-12-22
-related: [".devbook/arc42/03-context-and-scope.md#access-channels-scope", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/guidelines/0011-setting-up-mcp.md", ".devbook/design/settings-pages.md", ".devbook/domain/dev-pc-management/features.md#configuration-and-tool-version-tracking", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/sessions/domain.md#claude-api-request-log", ".devbook/domain/sessions/features.md#cost-as-claude-code-reports-it", ".devbook/domain/work/domain.task.md#task"]
+date: 2026-12-23
+related: [".devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md", ".devbook/arc42/03-context-and-scope.md#access-channels-scope", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/guidelines/0011-setting-up-mcp.md", ".devbook/design/settings-pages.md", ".devbook/domain/dev-pc-management/features.md#configuration-and-tool-version-tracking", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/sessions/domain.md#claude-api-request-log", ".devbook/domain/sessions/features.md#cost-as-claude-code-reports-it", ".devbook/domain/work/domain.task.md#task"]
 c4: [backlog.desktop, backlog.desktop.mcp, backlog.cloud]
 c4-touches: [backlog.mobile, backlog.taskStore, backlog.desktop.work, backlog.desktop.sessions, claude, codingAgents, github]
 ```
@@ -29,6 +29,10 @@ text as an MCP prompt and a read-only resource, so a client without the plugin c
 would hold the served text to the plugin's file. Org ADR 0011 asks for such a skill. It is not
 built: the server serves no prompt and no resource.
 
+**Backlog writes its own user-scope registration** (§3). It is built, and it follows
+[ADR 0103 §9](0103-dev-pcs-is-a-second-app-in-this-repository.md#9-what-stays-in-backlog), whose
+Status is still proposed.
+
 ## Status
 
 ```meta
@@ -36,7 +40,8 @@ built: the server serves no prompt and no resource.
 
 Accepted, 2026-12-20, in plan `backlog-solution-refactor`, and built, except what Proposed names.
 Keeping grants over OAuth on the local listener (§10) was still proposed in the record it comes
-from, and this record takes it over as built.
+from, and this record takes it over as built. Backlog's own registration (§3) is built and still
+proposed.
 
 Two exceptions stand:
 
@@ -135,9 +140,14 @@ Both hosts reference `Backlog.Channel.Mcp`, which lists every tool set once and 
 ```
 
 A project's `.mcp.json` and the user-scope registration use the same name, so the tools are
-`mcp__backlog__*` in every host and a skill can name one. The Tools pane finds, replaces and reports
-a registration by that name. The committed Dev PC catalog carries placeholders from a closed set,
-which the app fills in when it applies the row.
+`mcp__backlog__*` in every host and a skill can name one.
+
+**[Proposed](#proposed), built: Backlog writes its own user-scope registration** (ADR 0103 §9). Settings › MCP server writes
+`mcpServers.backlog` into this person's Claude folder and into each herdr account folder the page
+lists, with the endpoint and a `headersHelper` for the delivery grant, never a token. Without a
+delivery grant it refuses, because every call would get a `401`. It finds the entry by name, replaces
+it when its address or helper drifted, and leaves a project's own `backlog` alone. The Dev PC tool
+list holds no `backlog` row.
 
 ### 4. Scope is a `repository` argument, never the working directory
 
@@ -248,7 +258,8 @@ sequenceDiagram
 ```
 
 A **grant** is one registration. The app keeps grants in `mcp-grants.json`, each with a sealed
-secret (ADR 0102 §7). A registration carries only the grant's id, which is a label and not a password.
+secret (ADR 0102 §7). A registration carries only the grant's id, which is a label and not a password,
+so one copied to another machine grants nothing.
 
 - **The broker is a named pipe that admits only the person's Windows SID.** The OS has authenticated
   the caller, so there is no prompt. `headersHelper` asks it at connect and after any `401`.
@@ -271,7 +282,8 @@ The app makes its own grants on start, each once, and never makes a revoked one 
 | Project manager · owner/name | `work:read`, `devbook:read`, and the fixed list of §11 | That repository's project manager (ADR 0094 §16) |
 
 The person creates, edits and revokes grants on the **Agents** card of the MCP server's Settings
-page, by `.devbook/design/settings-pages.md`. Nothing in the Dev PC catalog or the Tools pane does.
+page, by `.devbook/design/settings-pages.md`. The Tools pane reads nothing of a
+grant.
 
 **The escape hatch is for development and CI.** The listener accepts the app process's
 `BACKLOG_MCP_TOKEN` only under the hand-edited setting
@@ -591,6 +603,7 @@ scope.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-23 | Carried from ADRs 0012 and 0058 as amended on `main` (`8586805df`, PR #2787, landed by `2ea88ff9e`). §3: Backlog writes its user-scope `backlog` registration from Settings › MCP server, as a `headersHelper` entry in each Claude folder, and refuses without a delivery grant. The Dev PC tool list holds no `backlog` row, and its `${BACKLOG_MCP_*}` placeholders are gone. §10: a registration copied to another machine grants nothing, and the Tools pane reads nothing of a grant. ADR 0103, which decides §3's part, is still proposed, so §3 is marked proposed. | Plan `dev-pcs-app`, entry `cut-ties` (ADR 0103 §9): Dev PCs must run without Backlog. |
 | 2026-12-22 | §2: both hosts reference the channel project `Backlog.Channel.Mcp`, which holds the one tool list, rather than `Backlog.Desktop.UI` (ADR 0085 §8). | Plan `backlog-solution-refactor`, entry `r18a-adr-0085-amend`: the shell stops referencing every module. |
 | 2026-12-20 | §5: `transition` moves the task through its own status change, and a refusal carries the rule's id. It no longer rewrites the status token or asks the lifecycle graph itself. | Plan step `r5-status-through-aggregate`: the tool, not the task, applied the lifecycle rule. |
 | 2026-12-20 | The project manager's list names `devbook_list_chapters` and `devbook_read_chapter`; the old names still answer as aliases (ADR 0085 §4). | The tools were renamed for the devbook. |

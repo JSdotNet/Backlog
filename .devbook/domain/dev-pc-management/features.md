@@ -23,6 +23,9 @@ machine's:
 A heartbeat tracks whether the machine is online, sleeping or offline, and the
 registration is removed after a period of inactivity.
 
+Not built. The Dev PCs app needs no machine identity, and the machine list is
+[Sessions'](../sessions/domain.md#machine-registry), which session records fill.
+
 ## Wake-on-LAN
 
 ```meta
@@ -55,6 +58,9 @@ sequenceDiagram
 A wake counts as done only when the PC's heartbeat resumes. A request that needs
 the relay waits in the cloud's queue until it can be sent.
 
+Not built, and left out of the Dev PCs app: waking another PC needs more than an
+app on one PC.
+
 ## Remote desktop session
 
 ```meta
@@ -65,6 +71,8 @@ depends-on: [.devbook/domain/dev-pc-management/features.md#pc-registration]
 Start a remote desktop session to any online PC, over RDP with VNC as the
 fallback. The cloud brokers the connection details, and a relay can tunnel the
 session to a machine behind NAT or a firewall.
+
+Not built, and left out of the Dev PCs app.
 
 ## Machine status dashboard
 
@@ -121,6 +129,21 @@ somebody installing it by hand gets it from, or
 [import a whole catalog](requirements.md#requirement-an-import-replaces-the-whole-catalog-or-nothing)
 from a file or pasted text.
 
+### Tool list format
+
+```meta
+type: sub-feature
+feature-flag: .devbook/domain/dev-pc-management/context.md#system-tools
+depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
+related: [.devbook/domain/dev-pc-management/requirements.md#tool-list-format]
+```
+
+Keep one maintained tool list for every machine, older catalogs readable. A row
+is [on for the hosts it names](requirements.md#requirement-a-row-is-on-for-the-hosts-its-list-names),
+herdr among them, and carries the fields a [setup run](#setup-run) needs: command-line
+tools, Claude's rules, a marketplace's earlier names, and per row what it needs first,
+its script and its check. The setup run runs them.
+
 ### System tools pane
 
 ```meta
@@ -175,6 +198,9 @@ depends-on: [.devbook/domain/dev-pc-management/features.md#configuration-and-too
 Trigger single, targeted, or bulk tool updates from the dashboard. Updates queue
 for offline PCs.
 
+Not built, and left out of the Dev PCs app, which updates only the PC it runs on, through
+[local tool enablement and updates](#local-tool-enablement-and-updates).
+
 **Tool update lifecycle**
 
 ```mermaid
@@ -221,6 +247,131 @@ Keep the last run this machine finished, whether an Update all, Update, Install
 or Clear stale cache, so its outcome, each tool's step and the whole transcript
 survive an app restart. Only the latest is kept: a new run replaces it once it
 finishes.
+
+## Setup run
+
+```meta
+type: feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
+related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+```
+
+```mermaid
+flowchart LR
+    Check[Check the PC] --> Groups[Group: app installs, administrator, by hand]
+    Groups --> Run[Run in the order the needs give]
+    Run --> Admin[Administrator step: own elevated process]
+    Run --> Restart[Restart needed: save the place]
+    Restart --> Resume[Continue after sign-in]
+    Admin --> Run
+    Resume --> Run
+    Run --> Done[Done, failed, and the checklist by hand]
+```
+
+Set up a new PC from start to finish with the app alone. Each row of the list names the rows
+it needs, and the run follows that order; a failed step holds back only the steps that need
+it. Windows asks once per administrator step while the app itself runs without those rights.
+When a step needs a restart, the run continues after sign-in. The person can restart later;
+only the steps that need the restart wait for it.
+
+### Script steps
+
+```meta
+type: sub-feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#setup-run]
+```
+
+Run a script from the list's scripts folder as a step, read before its first run and after
+it changes. A script asks nothing, can run again, and ends done, failed or restart needed.
+A check says whether a step is done; without one, the person ticks it. Plugin rows stay
+read-only while the AI tools script is a step.
+
+### Claude steps
+
+```meta
+type: sub-feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#script-steps]
+related: [.devbook/domain/dev-pc-management/requirements.md#claude-steps]
+```
+
+Do for Claude and the herdr accounts what a plugin row does not, each a script step: close the
+programs that lock plugin files, follow a renamed marketplace, install herdr's plugins, add the
+list's allow and deny rules, and remove a plugin a project installs a second time. Claude's own
+and Copilot's plugins are installed from their rows.
+
+### Setup guide in the app
+
+```meta
+type: sub-feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#setup-run]
+```
+
+Read the setup guide where a step needs it: how to do a step by hand, and what to try when a
+step fails, else its output. A Guide page shows the whole guide, split into what the person does
+and what the app does. A heading the guide lost opens the whole guide.
+
+## Tool list page
+
+```meta
+type: feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#tool-list-format]
+related: [.devbook/domain/dev-pc-management/requirements.md#tool-list-page, .devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+```
+
+```mermaid
+flowchart LR
+    List[Tool list page] --> Entries[Add, import, remove entries]
+    List --> Switch[Switch an entry on or off here]
+    Overview[Overview] --> Check[Check again, Update all, Update, Install]
+    Overview --> Hand[Done here, Undo]
+    Overview --> Cache[Clear the stale cache]
+    Overview --> Output[Last run output]
+    Setup[Set up this PC] --> Run[Review, Install, Finish by hand]
+```
+
+Keep the list in Dev PCs on a page of its own: one tab per kind, the host and name filters, and
+per entry its hosts, notes and setup fields, its on-or-off switch for this PC and, where the list
+can be edited, Remove; Add, Import and Create sit beside it. Nothing on it checks, installs or
+updates this PC. Backlog's own tools pane keeps all of it until it leaves (local ADR 0103 §9).
+
+## Disk space
+
+```meta
+type: feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#setup-run]
+related: [.devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+```
+
+Notice a drive running full and free space without losing work. The app checks each drive on
+start and every hour while open, and warns under Needs you below a limit per drive: 15% free
+at first, a guess the person can change in settings. The warning opens the worktrees that can
+go, each with its size, beside those that stay and why. The person chooses and confirms; the
+app shows the space freed and what it could not remove, to try again. It deletes nothing by
+itself, and the branches stay. A worktree can go when it has no open changes and its branch
+is merged or gone on the remote.
+
+### Worktrees in use
+
+```meta
+type: sub-feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#disk-space]
+```
+
+Leave a worktree somebody is working in off the list: one where a file, or a Claude or
+Copilot session log for that folder, changed in the last 24 hours. It shows under what stays,
+as used in the last 24 hours, and is asked again just before a removal. Caches come later.
+
+### Docker data
+
+```meta
+type: sub-feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#disk-space]
+```
+
+See what Docker holds beside the worktrees: images, containers, volumes and build cache, each
+with its size. Clean up stopped containers, untagged images and the build cache after
+confirming the list. When Docker is missing or silent, the card says so and the worktrees
+still work.
 
 ## Security
 

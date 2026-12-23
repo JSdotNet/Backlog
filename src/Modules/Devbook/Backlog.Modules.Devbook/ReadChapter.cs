@@ -110,15 +110,9 @@ public static class ReadChapter
                     $"No chapter at '{normalized}' in '{scope.Id}'."));
             }
 
-            // A clone can be listed and asked about any file in it. A branch snapshot
-            // fetched this one chapter and nothing beside it, so a listing there would
-            // report the demos as missing when what is missing is the fetch: it pairs
-            // nothing by name and says nothing about whether a named demo is there.
-            var clone = location.Source is DevbookSourceKind.LocalFolder ? location.RootPath : null;
-
             return await ChapterAnswers.BuildChapterAsync(
                     annotations, 
-                scope.Id, scope.Alias, folder.Key, normalized, fullPath, clone, location.Branch, review, cancellationToken).ConfigureAwait(false);
+                scope.Id, scope.Alias, folder.Key, normalized, fullPath, ChapterAnswers.DemoFiles(folders, location), location.Branch, review, cancellationToken).ConfigureAwait(false);
         }
     }
 

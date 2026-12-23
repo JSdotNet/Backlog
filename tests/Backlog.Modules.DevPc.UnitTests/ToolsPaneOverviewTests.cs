@@ -344,7 +344,7 @@ public sealed class ToolsPaneOverviewTests
         var pane = context.Render<ToolsPane>();
 
         Assert.Equal(
-            ["Plugins 2/3", "Marketplaces 0/0", "MCP servers 0/0", "Applications 1/3", "Checklist 0/1"],
+            ["Plugins 2/3", "Marketplaces 0/0", "MCP servers 0/0", "Applications 1/3", "Checklist 0/1", "Command lines 0/0"],
             pane.FindAll(".tools-overview-kinds__link").Select(link => Squash(
                 link.QuerySelector(".tools-overview-kinds__name")!.TextContent + " " + link.QuerySelector(".tools-overview-kinds__ratio")!.TextContent)));
         Assert.NotNull(pane.Find("[data-testid='tools-overview-legend']"));
