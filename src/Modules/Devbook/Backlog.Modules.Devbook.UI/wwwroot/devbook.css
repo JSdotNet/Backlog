@@ -80,6 +80,16 @@
     align-self: flex-start;
 }
 
+/* A demo in a window of its own: the window's surface hands the demo all its
+   height, and the window scrolls only below the demo's least height. */
+.devbook-demo-surface {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+    overflow: auto;
+}
+
 /*
     The Technology pane clips instead of scrolling: the header keeps its own
     height, and the tab strip takes everything that is left. Which view scrolls

@@ -1031,6 +1031,9 @@ control, and each MUST look and act as its kind:
     exposes its pressed state to UI Automation as a toggle.
   - A plain press on a chip scopes that one, and a press on the only one in scope
     clears it. The chips narrow this window alone, never the main window's scope.
+  - A click demo's window draws the chips, but a press changes nothing it shows:
+    the demo belongs to its page, so its repository travels under `repo`, which
+    the chips do not rewrite (local ADR 0098 §9).
   - The title bar's colours come from `color-scheme.md`'s dark tokens, legible
     while the window is active and inactive.
   - The footer band and toasts MUST show in the window as in the main one, except

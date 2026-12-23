@@ -377,6 +377,57 @@ public sealed class DomainViewDemoTests : IDisposable
         Assert.Empty(view.FindAll("[data-testid='demo-view']"));
     }
 
+    [Fact]
+    public async Task New_window_on_the_shown_demo_opens_it_at_the_place_picked()
+    {
+        await using var harness = CreateHarness();
+        var windows = new RecordingDemoWindows();
+        harness.Context.Services.AddSingleton<IDevbookDemoWindows>(windows);
+
+        var view = RenderView(harness, "tasks/features.md");
+        view.WaitForAssertion(() => Assert.Single(view.FindAll(DemoOption)), Patience);
+        await view.InvokeAsync(() => view.Find(DemoOption).Click());
+        view.WaitForAssertion(() => Assert.Single(view.FindAll("[data-testid='demo-view-window']")), Patience);
+        await view.InvokeAsync(() => Assert.Single(view.FindAll("[data-testid='demo-view-place']")).Click());
+
+        await view.InvokeAsync(() => view.Find("[data-testid='demo-view-window']").Click());
+
+        Assert.Equal(
+            [(harness.RepositoryAlias, "tasks/features.md", ".domain/tasks/features.demo.html", (string?)"walkthrough/capture")],
+            windows.Opened);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_host_that_opens_no_windows_offers_no_New_window_on_the_demo(bool registered)
+    {
+        await using var harness = CreateHarness();
+        if (registered) harness.Context.Services.AddSingleton<IDevbookDemoWindows>(new RecordingDemoWindows(canOpen: false));
+
+        var view = RenderView(harness, "tasks/features.md");
+        view.WaitForAssertion(() => Assert.Single(view.FindAll(DemoOption)), Patience);
+        await view.InvokeAsync(() => view.Find(DemoOption).Click());
+        view.WaitForAssertion(() => Assert.Single(view.FindAll("[data-testid='demo-view']")), Patience);
+
+        Assert.Empty(view.FindAll("[data-testid='demo-view-window']"));
+    }
+
+    /// <summary>The windows a demo's New window asked for, in order.</summary>
+    private sealed class RecordingDemoWindows(bool canOpen = true) : IDevbookDemoWindows
+    {
+        public List<(string Alias, string Page, string Demo, string? Place)> Opened { get; } = [];
+
+        public bool CanOpen => canOpen;
+
+        public void Open(string repositoryAlias, string page, string demoPath, string? place) =>
+            Opened.Add((repositoryAlias, page, demoPath, place));
+
+        public void SetTitle(string title)
+        {
+        }
+    }
+
     /// <summary>A demo file read that throws what no read is expected to.</summary>
     private sealed class ThrowingChapterFileReader : DevbookChapterFileReader
     {

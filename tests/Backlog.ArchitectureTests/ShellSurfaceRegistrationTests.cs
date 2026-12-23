@@ -34,6 +34,7 @@ public partial class ShellSurfaceRegistrationTests
         {
             "DevbookSurface", "TasksSurface", "BoardSurface", "CalendarSurface", "RoadmapSurface", "GoalsSurface",
             "InboxSurface", "WeeklyReviewSurface", "EventsSurface", "SessionsSurface", "InsightsSurface", "NotificationsSurface", "ToolsSurface", "AtlasSurface",
+            "DevbookDemoSurface",
         })
         {
             Assert.Contains(components, component => component.Name == expected);
@@ -59,6 +60,7 @@ public partial class ShellSurfaceRegistrationTests
 
     [Theory]
     [InlineData("AddDevbookSurface(")]
+    [InlineData("AddDevbookDemoSurface(")]
     [InlineData("AddTasksSurfaces(")]
     [InlineData("AddCalendarSurface(")]
     [InlineData("AddRoadmapSurface(")]

@@ -394,6 +394,13 @@ sample demo.
   the height left under the chips. A demo inside running content leaves it off and
   keeps the fixed height. Its review surface is *Diagrams* → **A click demo
   filling its container**.
+- **`OnOpenInWindow` draws New window:** beside Full screen, and only when the
+  host passes a delegate, so a host that cannot open a window offers none. A
+  press hands the host the place the reader last picked, or null for a demo with
+  no places. **`OpensAt`** opens the demo at one of its places rather than the
+  first, so the window a press opens carries that place over; a place the demo
+  does not name opens the first. Its review surface is *Diagrams* → **A click
+  demo that opens in a new window**.
 
 ## Risks and Gaps
 
