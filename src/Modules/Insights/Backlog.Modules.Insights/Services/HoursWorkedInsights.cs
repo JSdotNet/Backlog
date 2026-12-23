@@ -20,7 +20,7 @@ internal sealed class HoursWorkedInsights(IHoursWorkedSource source, TimeProvide
         ArgumentNullException.ThrowIfNull(scope);
 
         var today = DateOnly.FromDateTime(time.GetLocalNow().DateTime);
-        var first = CalendarWeek.MondayOf(today.AddDays(-7 * scope.Weeks));
+        var first = MondayWeek.MondayOf(today.AddDays(-7 * scope.Weeks));
 
         IReadOnlyList<HoursWorkedDay>? read;
         try
@@ -46,7 +46,7 @@ internal sealed class HoursWorkedInsights(IHoursWorkedSource source, TimeProvide
             .ToList();
 
         var weeks = days
-            .GroupBy(day => CalendarWeek.MondayOf(day.From))
+            .GroupBy(day => MondayWeek.MondayOf(day.From))
             .Select(week => new HoursWorkedPeriod(
                 week.Key,
                 week.Max(day => day.Through),

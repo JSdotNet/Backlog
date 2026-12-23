@@ -24,7 +24,12 @@ namespace Backlog.ArchitectureTests;
 ///
 /// <para>The exception lists were a ratchet, seeded with every offender on the
 /// day the rules landed and emptied by the <c>+infra-by-technology</c> moves.
-/// The ratchet is closed: every list is empty, and a new offender fails.</para>
+/// The ratchet is closed: every infrastructure list is empty, and a new offender fails.</para>
+///
+/// <para>Plan entry <c>r20-kernel-names-no-context</c> holds <c>src/Core</c> to the naming rule too: the kernel and the component
+/// library name no context in a folder or namespace, and no kernel type begins with a context's
+/// name. What still does is listed with the reason it stays (<see cref="CoreContextNameExceptions"/>,
+/// <see cref="KernelContextTypeExceptions"/>); a new one fails.</para>
 /// </summary>
 public class InfrastructureKnowsNoContextTests
 {
@@ -233,6 +238,196 @@ public class InfrastructureKnowsNoContextTests
             + "Sync.Contracts/Services answered in the owner's .Adapters/Sync (local ADR 0085 §11)");
     }
 
+    /// <summary>
+    /// The context names still carried in <c>src/Core</c>, which plan entry
+    /// <c>r20-kernel-names-no-context</c> brings under this rule. A row is keyed the way
+    /// <see cref="ContextNameExceptions"/> is. Unlike the infrastructure lists, a row is kept with
+    /// the reason it stays rather than emptied by a planned move: most name a reader that may not
+    /// reach the owner's <c>.Contracts</c> or <c>.UI</c> (local ADR 0085 §5); the rest name the
+    /// step a move still waits on.
+    /// </summary>
+    internal static readonly (string Name, string Reason)[] CoreContextNameExceptions =
+    [
+        ("Backlog.SharedKernel/Devbook", KernelDevbookReason),
+        ("Backlog.UI.Components/Brain",
+            "BrainNoteChip is rendered by the Desktop shell's, Devbook's and Work's screens; one context's .UI may not be "
+            + "what three others reference (local ADR 0085 §5)"),
+        ("Backlog.UI.Components/Devbook",
+            "Devbook's, the Brain's and Work's screens render these chapter components; one context's .UI may not be what "
+            + "the others reference (local ADR 0085 §5)"),
+        ("Backlog.UI.Components/Capture",
+            "read only by the phone's Backlog.Mobile.UI and its stories; it can move to Backlog.Modules.Capture.UI, but the "
+            + "phone head does not build on this machine and the Storybook harness references only the library, so the move "
+            + "waits for the plan's review-plan entry to file it"),
+        ("Backlog.UI.Components/Notifications",
+            "read only by Backlog.Modules.Notifications.UI and its stories; it can move there once the Storybook harness may "
+            + "reference a module's .UI, which no decision record allows yet, so the move waits for the plan's review-plan "
+            + "entry to file it"),
+    ];
+
+    /// <summary>
+    /// The kernel types outside an excepted folder whose name begins with a context's, kept with their
+    /// reason. A new one fails: it belongs in its owner's <c>.Contracts</c>, or under a name no context
+    /// owns, as <c>MondayWeek</c> is. A type in a folder <see cref="CoreContextNameExceptions"/>
+    /// lists is that row's.
+    /// </summary>
+    internal static readonly (string Type, string Reason)[] KernelContextTypeExceptions =
+    [
+        ("BrainNoteAddress",
+            "Work.Contracts parses and formats #brain: addresses (FinishedProjectNote, IDevbookReferenceResolver, RepositoryScope); "
+            + "a .Contracts project references only the kernel (local ADR 0085 §5)"),
+        ("BrainScope",
+            "Insights.Contracts (RepositoryFocus) and Backlog.UI.Components (RepositorySelector, BrainNoteChip) read the Brain's "
+            + "reserved scope member; neither may reference Backlog.Modules.Brain.Contracts (local ADR 0085 §5)"),
+        ("EventsDecorator",
+            "the handler pipeline's domain-events step (local ADR 0085 §12), named for domain events, not for the Events context"),
+    ];
+
+    private const string KernelDevbookReason =
+        "Backlog.UI.Components renders the chapter model (Markdown, Metadata, Layout and Devbook folders), and "
+        + "Backlog.Infrastructure.GitHub reads the folder settings, paths, source kinds and review folder; neither may "
+        + "reference Backlog.Modules.Devbook.Contracts (local ADR 0085 §5, Nothing_in_core_depends_on_the_solution)";
+
+    private const string KernelName = "Backlog.SharedKernel";
+
+    [Fact]
+    public void No_core_project_folder_or_namespace_names_a_context()
+    {
+        var contexts = Contexts();
+        var core = Repository.ProjectsUnder("src", "Core").ToList();
+
+        Assert.NotEmpty(contexts);
+        Assert.Contains(core, project => Name(project) == KernelName);
+
+        var missing = new List<string>();
+        var found = core
+            .SelectMany(project => ContextNamesIn(project, contexts, missing))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        AssertBuilt(missing);
+        AssertRatchet(
+            found,
+            CoreContextNameExceptions.Select(row => row.Name),
+            nameof(CoreContextNameExceptions),
+            "The kernel and the component library name no context (local ADR 0085 §5): move a kernel type to its "
+            + "owner's .Contracts and a component to its context's .UI, or name it for what it is");
+    }
+
+    [Fact]
+    public void No_kernel_type_is_named_for_a_context()
+    {
+        var contexts = Contexts();
+        var kernel = Repository.ProjectsUnder("src", "Core").Single(project => Name(project) == KernelName);
+
+        var missing = new List<string>();
+        var types = CompiledTypes(kernel, missing).ToList();
+        AssertBuilt(missing);
+        Assert.NotEmpty(types);
+
+        var excusedFolders = CoreContextNameExceptions
+            .Where(row => row.Name.StartsWith(KernelName + "/", StringComparison.Ordinal))
+            .Select(row => KernelName + "." + row.Name[(KernelName.Length + 1)..].Replace('/', '.'))
+            .ToList();
+
+        var found = types
+            .Where(type => !excusedFolders.Any(ns => type.Namespace == ns || type.Namespace.StartsWith(ns + ".", StringComparison.Ordinal)))
+            .Select(type => type.Name)
+            .Where(name => StartsWithAContext(name, contexts))
+            .ToHashSet(StringComparer.Ordinal);
+
+        AssertRatchet(
+            found,
+            KernelContextTypeExceptions.Select(row => row.Type),
+            nameof(KernelContextTypeExceptions),
+            "A kernel type is named for no context (local ADR 0085 §5): move it to its owner's .Contracts, or name it "
+            + "for what it is");
+    }
+
+    [Fact]
+    public void Every_core_exception_gives_its_reason()
+    {
+        var unexplained = CoreContextNameExceptions.Select(row => (Key: row.Name, row.Reason))
+            .Concat(KernelContextTypeExceptions.Select(row => (Key: row.Type, row.Reason)))
+            .Where(row => string.IsNullOrWhiteSpace(row.Reason))
+            .Select(row => row.Key)
+            .ToList();
+
+        Assert.True(unexplained.Count == 0, "These src/Core exceptions give no reason:\n" + string.Join('\n', unexplained));
+    }
+
+    [Theory]
+    [InlineData("BrainNoteAddress", true)]
+    [InlineData("CalendarWeek", true)]
+    [InlineData("IDevbookFolderSource", true)]
+    [InlineData("DevPcTool", true)]
+    [InlineData("MondayWeek", false)]
+    [InlineData("Synchronizer", false)]
+    [InlineData("Inboxes", false)]
+    [InlineData("IShellNavigation", false)]
+    public void A_type_names_a_context_by_its_first_word(string type, bool matches)
+    {
+        string[] contexts = ["Brain", "Calendar", "Devbook", "DevPc", "Sync", "Inbox"];
+
+        Assert.Equal(matches, StartsWithAContext(type, contexts.ToHashSet(StringComparer.Ordinal)));
+    }
+
+    /// <summary>The kernel's own compiled types, nested ones too, as the rule reads them: their
+    /// generic arity dropped, and what the compiler generated left out. Fed the kernel itself, it
+    /// finds delegates and implicitly internal types a scan of the source would miss.</summary>
+    [Fact]
+    public void The_kernel_type_scan_reads_the_compiled_assembly()
+    {
+        var kernel = Repository.ProjectsUnder("src", "Core").Single(project => Name(project) == KernelName);
+
+        var missing = new List<string>();
+        var names = CompiledTypes(kernel, missing).Select(type => type.Name).ToHashSet(StringComparer.Ordinal);
+        AssertBuilt(missing);
+
+        Assert.Contains("C4IncludeResolver", names);   // a delegate
+        Assert.Contains("DevbookSyncPlace", names);    // a readonly record struct
+        Assert.Contains("MondayWeek", names);
+        Assert.DoesNotContain(names, name => name.Contains('<') || name.Contains('`'));
+    }
+
+    /// <summary>Whether a type's name, an interface's <c>I</c> left off, begins with a context's
+    /// name as a whole PascalCase word: <c>DevbookFolder</c> names Devbook's, <c>Inboxes</c> and
+    /// <c>Synchronizer</c> name none. A singular (<c>Session</c>, <c>Repository</c>) is not read as
+    /// its plural context.</summary>
+    internal static bool StartsWithAContext(string type, IReadOnlySet<string> contexts)
+    {
+        var name = type.Length > 1 && type[0] == 'I' && char.IsUpper(type[1]) ? type[1..] : type;
+
+        return contexts.Any(context =>
+            name.StartsWith(context, StringComparison.Ordinal)
+            && (name.Length == context.Length || char.IsUpper(name[context.Length])));
+    }
+
+    /// <summary>The <c>Backlog.*</c> types a project's built assembly defines, with the namespace
+    /// of the outermost type for a nested one.</summary>
+    private static IEnumerable<(string Namespace, string Name)> CompiledTypes(FileInfo project, List<string> missing)
+    {
+        var path = AssemblyOf(project, missing);
+        if (path is null) return [];
+
+        using var stream = File.OpenRead(path);
+        using var image = new PEReader(stream);
+        var metadata = image.GetMetadataReader();
+
+        string NamespaceOf(TypeDefinition definition)
+        {
+            while (definition.GetDeclaringType() is { IsNil: false } outer) definition = metadata.GetTypeDefinition(outer);
+            return metadata.GetString(definition.Namespace);
+        }
+
+        return [.. metadata.TypeDefinitions
+            .Select(handle => metadata.GetTypeDefinition(handle))
+            .Select(definition => (Namespace: NamespaceOf(definition), Name: metadata.GetString(definition.Name)))
+            .Where(type => type.Namespace.StartsWith("Backlog.", StringComparison.Ordinal))
+            .Where(type => !type.Name.Contains('<'))
+            .Select(type => (type.Namespace, Name: type.Name.Split('`')[0]))
+            .Distinct()];
+    }
+
     /// <summary>A ratchet row that does not say which move removes it is a
     /// permanent exception in disguise.</summary>
     [Fact]
@@ -353,7 +548,7 @@ public class InfrastructureKnowsNoContextTests
     internal static bool NamesAContext(string name, IReadOnlySet<string> contexts) =>
         name.Split(['.', '/', '\\'], StringSplitOptions.RemoveEmptyEntries).Any(contexts.Contains);
 
-    /// <summary>Every context name one infrastructure project carries, as the
+    /// <summary>Every context name one infrastructure or core project carries, as the
     /// keys <see cref="ContextNameExceptions"/> uses.</summary>
     private static IEnumerable<string> ContextNamesIn(FileInfo project, IReadOnlySet<string> contexts, List<string> missing)
     {
