@@ -19,8 +19,7 @@ public partial class DesktopUiReferenceRatchetTests
     public void The_shell_references_no_technology_project()
     {
         var technology = References()
-            .Where(name => name.StartsWith("Backlog.Infrastructure.", StringComparison.Ordinal)
-                || name.EndsWith(".Adapters", StringComparison.Ordinal))
+            .Where(IsTechnology)
             .ToList();
 
         Assert.True(
@@ -33,8 +32,7 @@ public partial class DesktopUiReferenceRatchetTests
     public void The_shell_references_no_module_implementation()
     {
         var implementations = References()
-            .Where(name => name.StartsWith("Backlog.Modules.", StringComparison.Ordinal)
-                && name.Count(character => character == '.') == 2)
+            .Where(IsModuleImplementation)
             .ToList();
 
         Assert.True(
@@ -50,7 +48,7 @@ public partial class DesktopUiReferenceRatchetTests
     public void The_shell_reaches_the_mcp_channel_only_through_contracts()
     {
         var channel = References()
-            .Where(name => name is "Backlog.Channel.Mcp" or "Backlog.Infrastructure.Mcp")
+            .Where(name => IsChannel(name) || name is "Backlog.Infrastructure.Mcp")
             .ToList();
 
         Assert.True(
@@ -59,8 +57,7 @@ public partial class DesktopUiReferenceRatchetTests
             + ". A screen reaches it through the ports in Backlog.SharedKernel.Mcp.");
     }
 
-    /// <summary>A project reference is not the only way in: a module's <c>.UI</c> brings its own
-    /// implementation and technology along, so a shell file could still name them. None does — no
+    /// <summary>The same rule read off the source, so a breach names the file: no
     /// <c>using</c>, and no fully qualified name, of a technology or channel namespace, or of a
     /// module namespace outside its <c>.Contracts</c> and <c>.UI</c>.</summary>
     [Fact]
@@ -129,10 +126,15 @@ public partial class DesktopUiReferenceRatchetTests
         Assert.Equal(forbidden, IsForbiddenAssembly(assembly));
 
     private static bool IsForbiddenAssembly(string name) =>
-        name.StartsWith("Backlog.Infrastructure.", StringComparison.Ordinal)
-        || name.StartsWith("Backlog.Channel.", StringComparison.Ordinal)
-        || name.EndsWith(".Adapters", StringComparison.Ordinal)
-        || (name.StartsWith("Backlog.Modules.", StringComparison.Ordinal) && name.Count(character => character == '.') == 2);
+        IsTechnology(name) || IsChannel(name) || IsModuleImplementation(name);
+
+    private static bool IsTechnology(string name) =>
+        name.StartsWith("Backlog.Infrastructure.", StringComparison.Ordinal) || name.EndsWith(".Adapters", StringComparison.Ordinal);
+
+    private static bool IsChannel(string name) => name.StartsWith("Backlog.Channel.", StringComparison.Ordinal);
+
+    private static bool IsModuleImplementation(string name) =>
+        name.StartsWith("Backlog.Modules.", StringComparison.Ordinal) && name.Count(character => character == '.') == 2;
 
     /// <summary>The Compilation Metadata References record of a portable PDB: per reference its
     /// file name and its aliases, each null-terminated, then a flags byte, a timestamp, an image
