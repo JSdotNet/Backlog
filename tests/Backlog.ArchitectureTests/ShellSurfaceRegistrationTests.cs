@@ -28,12 +28,11 @@ public partial class ShellSurfaceRegistrationTests
         var components = RegisteredSurfaceComponents().ToList();
 
         // The five views and the takeovers a module draws register one each; an empty
-        // list would pass for the wrong reason. The pull requests list is the shell's
-        // own, so it is not among them.
+        // list would pass for the wrong reason.
         foreach (var expected in new[]
         {
             "DevbookSurface", "TasksSurface", "BoardSurface", "CalendarSurface", "RoadmapSurface", "GoalsSurface",
-            "InboxSurface", "WeeklyReviewSurface", "EventsSurface", "SessionsSurface", "InsightsSurface", "NotificationsSurface", "ToolsSurface", "AtlasSurface",
+            "InboxSurface", "WeeklyReviewSurface", "EventsSurface", "SessionsSurface", "PullRequestsSurface", "InsightsSurface", "NotificationsSurface", "ToolsSurface", "AtlasSurface",
             "DevbookDemoSurface",
         })
         {

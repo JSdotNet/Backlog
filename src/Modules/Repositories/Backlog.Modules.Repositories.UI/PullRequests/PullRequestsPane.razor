@@ -1,19 +1,15 @@
-@using Backlog.Modules.Sessions.Contracts
-@using Backlog.Modules.Repositories.Contracts
-@using Backlog.Modules.Repositories.Contracts.DataTransferObjects
-@using Backlog.Modules.Repositories.Contracts.Services
-@using Backlog.UI.Components.Integrations
-@using Backlog.UI.Components.Goals
+@using global::Backlog.Modules.Sessions.Contracts
+@using global::Backlog.Modules.Repositories.Contracts
+@using global::Backlog.Modules.Repositories.Contracts.DataTransferObjects
+@using global::Backlog.Modules.Repositories.Contracts.Services
+@using global::Backlog.UI.Components.Integrations
+@using global::Backlog.UI.Components.Goals
 @* The status line component and Repositories' status share a name; in
    code the name is the module's record, and in markup the tag is the component. The
    component library's reference record shares one too, and is not used here. *@
-@using PullRequestStatus = Backlog.Modules.Repositories.Contracts.DataTransferObjects.PullRequestStatus
-@using PullRequestReference = Backlog.Modules.Repositories.Contracts.DataTransferObjects.PullRequestReference
-@* Which task a pull request belongs to is Work's answer (local ADR 0102, V8), asked
-   in Work's own words; the shell hands the question on. *@
-@using PullRequestTaskQuestion = Backlog.Modules.Work.Contracts.Tasks.Services.PullRequestTaskQuestion
-@using TaskIssueReference = Backlog.Modules.Work.Contracts.Tasks.Services.TaskIssueReference
-@using Backlog.SharedKernel
+@using PullRequestStatus = global::Backlog.Modules.Repositories.Contracts.DataTransferObjects.PullRequestStatus
+@using PullRequestReference = global::Backlog.Modules.Repositories.Contracts.DataTransferObjects.PullRequestReference
+@using global::Backlog.SharedKernel
 @inject IServiceProvider Services
 @inject IJSRuntime JS
 @implements IDisposable
@@ -38,9 +34,8 @@
     registered repository, drawn from that context's status and verdict, which the
     session card and a task's row read too. It reads and acts only through that
     context's contract, IPullRequests, so the pane, a task's row and Goals share
-    one read of each pull request. It lives in the shell project for now because that
-    context has no UI project yet; the GitHub adapter is still asked for the
-    registry's aliases, colours and label filters, which are no pull request's.
+    one read of each pull request. The registry's aliases, colours and label filters,
+    which are no pull request's, it reads through IPullRequestRepositories.
 
     Like the sessions pane it owns its own loading and is not a monitor: it reads
     when it opens — from the cache when another reader read within the minute —
@@ -398,8 +393,8 @@
 
     /// <summary>What a repository is called here — the configured alias for an
     /// <c>owner/name</c> — or null for one this workspace does not know. The shell's
-    /// to answer, as it is for the session list; without it the pane asks the
-    /// adapter's own registry, which is the same list.</summary>
+    /// to answer, as it is for the session list; without it the pane asks
+    /// <see cref="IPullRequestRepositories"/>, which reads the same list.</summary>
     [Parameter]
     public Func<string?, string?>? RepositoryAlias { get; set; }
 
@@ -415,7 +410,7 @@
     /// entries belong to Tasks.
     /// </summary>
     [Parameter]
-    public Func<PullRequestTaskQuestion, bool, DeliveryRunReference?>? PullRequestTask { get; set; }
+    public Func<PullRequestTaskSubject, bool, DeliveryRunReference?>? PullRequestTask { get; set; }
 
     /// <summary>How the shell opens that entry. Without it the task renders as inert
     /// text rather than as a control that would have to refuse the click.</summary>
@@ -538,8 +533,7 @@
         // Each one optional, the way the session list resolves its record keeper: a
         // host without Repositories is the not-configured state, a host
         // without sessions simply links no session, and a host without toasts gets the
-        // inline line. The GitHub adapter is still asked for the registry's aliases,
-        // colours and label filters, which are no pull request's.
+        // inline line.
         _pullRequests = Services.GetService<IPullRequests>();
         _registry = Services.GetService<IPullRequestRepositories>();
         _sessionSource = Services.GetService<IAgentSessionSource>();
@@ -1026,26 +1020,26 @@
     private string LabelFilterSentence =>
         string.Join(" ", LabelFiltered.Select(filter => $"Label filter on {filter.Repository}: {string.Join(" or ", filter.Labels)}."));
 
-    /// <summary>The pull request as Work's lookup asks about it, with the session this
+    /// <summary>The pull request as the host is asked about its task, with the session this
     /// pane matched it to.</summary>
-    private PullRequestTaskQuestion TaskQuestion(PullRequestStatus pull) =>
+    private PullRequestTaskSubject TaskQuestion(PullRequestStatus pull) =>
         TaskQuestion(pull.RepositoryFullName, pull.Number, pull.Title, pull.Url, pull.HeadRefName, pull.ClosingIssues);
 
-    private PullRequestTaskQuestion TaskQuestion(MergedPullRequest pull) =>
+    private PullRequestTaskSubject TaskQuestion(MergedPullRequest pull) =>
         TaskQuestion(pull.RepositoryFullName, pull.Number, pull.Title, pull.Url, pull.HeadRefName, pull.ClosingIssues);
 
-    private PullRequestTaskQuestion TaskQuestion(
+    private PullRequestTaskSubject TaskQuestion(
         string repositoryFullName, int number, string title, string url, string headRefName, IReadOnlyList<IssueReference> closingIssues) =>
         new(
             repositoryFullName,
             number,
             title,
             headRefName,
-            [.. closingIssues.Select(issue => new TaskIssueReference(issue.RepositoryFullName, issue.Number))],
+            closingIssues,
             SessionFor(url, headRefName, repositoryFullName)?.Id);
 
     /// <summary>Mine: the reader opened it, or it is related to one of their tasks.</summary>
-    private bool IsMine(bool viewerDidAuthor, Func<PullRequestTaskQuestion> subject) =>
+    private bool IsMine(bool viewerDidAuthor, Func<PullRequestTaskSubject> subject) =>
         viewerDidAuthor || PullRequestTask?.Invoke(subject(), true) is not null;
 
     /// <summary>Everything the open view can draw: the open list, plus each pinned pull

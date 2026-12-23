@@ -71,8 +71,7 @@ A session's detail panel shows, on each pull request the session produced, the
 context publishes. The desktop shell composes that card, so this context holds only
 the pull request's number and references nothing of Repositories. Local
 [ADR 0102](../../arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md#11-every-reader-goes-through-a-port-of-its-own)
-decides it. The shell composes the pane, which reads Repositories'
-contract, and its flag is declared as `RepositoriesFeatures.PullRequests`.
+decides it. The pane is Repositories' own screen, and its flag is declared as `RepositoriesFeatures.PullRequests`.
 
 ## Sessions area
 

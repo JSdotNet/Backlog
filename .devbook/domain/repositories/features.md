@@ -158,7 +158,7 @@ Beside the number sit two marks, checks passed over total and approvals over req
 type: feature
 feature-flag: .devbook/domain/repositories/context.md#pull-requests
 related: [.devbook/domain/repositories/requirements.md#pull-request-readiness, .devbook/domain/repositories/features.md#pull-request-status, .devbook/domain/sessions/features.md#the-detail-of-one-session, .devbook/domain/sessions/features.md#the-work-a-run-is-linked-to, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests, unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestVerdictTests, unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestLabelFilterTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientHeadChecksTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubIntegrationPullRequestListTests]
+tests: [unit:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests, unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestVerdictTests, unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestLabelFilterTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientHeadChecksTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubIntegrationPullRequestListTests]
 ```
 
 Follow each open pull request of the registered repositories to its merge, whether a session, a delivery run or a person opened it. The pull requests pane is a triage list grouped by [lane](#lanes-that-filter-the-list), each row giving [one verdict](#one-verdict-per-pull-request) on what it waits on, so a reader scanning twenty need not open each. The one picked opens in [a detail panel](#the-detail-panel-of-a-pull-request) beside the list.
@@ -170,7 +170,7 @@ Open and Recently merged views, a Mine or Everyone's choice and a per-repository
 ```meta
 type: sub-feature
 related: [.devbook/domain/repositories/features.md#one-verdict-per-pull-request, .devbook/domain/repositories/requirements.md#pull-request-readiness]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests]
+tests: [unit:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests]
 ```
 
 Four lane tiles, Needs you, Ready to merge, Waiting and Drafts, count the pull requests in each lane and say what put them there, such as "conflicts · failing checks". Pressing one narrows the list to that lane. Mine says whose pull requests to look at, a lane which to look at first, so the two combine.
@@ -180,7 +180,7 @@ Four lane tiles, Needs you, Ready to merge, Waiting and Drafts, count the pull r
 ```meta
 type: sub-feature
 related: [.devbook/domain/repositories/domain.md#readiness-verdict, .devbook/domain/repositories/requirements.md#pull-request-readiness, .devbook/design/color-scheme.md]
-tests: [unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestVerdictTests, unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestStacksTests, unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestMergesTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionPullRequestStatusesTests]
+tests: [unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestVerdictTests, unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestStacksTests, unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestMergesTests, unit:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionPullRequestStatusesTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestVerdictAcrossScreensTests]
 ```
 
 Give each open pull request one [readiness verdict](domain.md#readiness-verdict) rather than a row of badges, because a reader acts on one thing at a time. Where several apply, the one that blocks the most wins: a conflict before failing checks, failing checks before review. The verdict sets the row's lane, its chip and its banner's acts.
@@ -190,7 +190,7 @@ Give each open pull request one [readiness verdict](domain.md#readiness-verdict)
 ```meta
 type: sub-feature
 related: [.devbook/domain/sessions/features.md#the-detail-of-one-session, .devbook/domain/repositories/requirements.md#pull-request-readiness]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientHeadChecksTests]
+tests: [unit:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientHeadChecksTests]
 ```
 
 Pick a pull request to see what stands between it and its merge in one place. A banner gives its verdict and the act that fits. Below it sit a merge-readiness list of checks, review, up to date and mergeable, then its checks with failures first, its latest published evidence, its stack, and the task and session behind it.

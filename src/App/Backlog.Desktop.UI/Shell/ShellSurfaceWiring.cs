@@ -7,6 +7,7 @@ using Backlog.Modules.Insights.UI;
 using Backlog.Modules.Inbox.UI;
 using Backlog.Modules.Notifications.UI;
 using Backlog.Modules.Repositories.Contracts.Services;
+using Backlog.Modules.Repositories.UI.PullRequests;
 using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.UI;
 using Backlog.Modules.Work.Contracts.Tasks.Connectors;
@@ -27,6 +28,9 @@ namespace Backlog.Desktop.UI.Shell;
 /// <remarks>Decision: local ADR 0098 §5</remarks>
 public static class ShellSurfaceWiring
 {
+    /// <summary>The test id of the toast when the session list is switched off.</summary>
+    public const string SessionsOffTestId = "tasks-session-sessions-off";
+
     public static IServiceCollection AddShellSurfaceWiring(this IServiceCollection services, ServiceLifetime windowStateLifetime)
     {
         ArgumentNullException.ThrowIfNull(services);
@@ -79,6 +83,24 @@ public static class ShellSurfaceWiring
                             });
                         return Task.CompletedTask;
                     },
+                };
+            },
+            windowStateLifetime));
+
+        services.Add(new ServiceDescriptor(
+            typeof(PullRequestsSurfaceWiring),
+            sp =>
+            {
+                var state = sp.GetRequiredService<TasksDesktopState>();
+                var references = sp.GetRequiredService<ShellTaskReferences>();
+                return new PullRequestsSurfaceWiring
+                {
+                    RepositoryScope = () => state.SelectedRepositoryAliases,
+                    RepositoryAlias = state.RepositoryAliasFor,
+                    RepositoryColour = state.RepositoryColourFor,
+                    PullRequestTask = references.PullRequestTaskFor,
+                    OpenTask = references.OpenTaskAsync,
+                    OpenSession = sessionId => OpenSession(sp, sessionId),
                 };
             },
             windowStateLifetime));
@@ -179,5 +201,23 @@ public static class ShellSurfaceWiring
             windowStateLifetime));
 
         return services;
+    }
+
+    /// <summary>A pull request's session: the session list on that session, in this window. A
+    /// list switched off is said out loud rather than forced open over a setting the reader
+    /// chose.</summary>
+    private static void OpenSession(IServiceProvider services, string sessionId)
+    {
+        if (!services.GetRequiredService<ISurfaceCatalog>().TryGet(SessionsSurfaceRegistration.SurfaceId, out _))
+        {
+            services.GetService<IToastChannel>()?.Publish(ToastMessage.Warning(
+                "The sessions list is switched off, so this session cannot be opened here.",
+                SessionsOffTestId));
+            return;
+        }
+
+        services.GetRequiredService<ISurfaceNavigator>().Show(
+            SessionsSurfaceRegistration.SurfaceId,
+            new Dictionary<string, string>(StringComparer.Ordinal) { [SessionsSurfaceRegistration.SessionKey] = sessionId });
     }
 }

@@ -2,7 +2,7 @@ using Backlog.Desktop.Composition;
 using Backlog.Modules.Repositories.GitHub;
 using AngleSharp.Dom;
 using Backlog.Desktop.UI.Devbook.Extensions;
-using Backlog.Desktop.UI.PullRequests;
+using Backlog.Modules.Repositories.UI.PullRequests;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.GitHub;
@@ -27,7 +27,6 @@ using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.Modules.Work.UI.Goals;
 using Backlog.Modules.Work.UI.Tasks;
 using ITaskLookupCandidates = Backlog.Modules.Work.Contracts.Tasks.Services.ITaskLookupCandidates;
-using PullRequestTaskQuestion = Backlog.Modules.Work.Contracts.Tasks.Services.PullRequestTaskQuestion;
 using Backlog.SharedKernel.Changes;
 using Bunit;
 using Microsoft.AspNetCore.Components.Sections;
@@ -2379,7 +2378,7 @@ public sealed class HomeWorkspaceSurfaceTests
         });
     }
 
-    private static PullRequestTaskQuestion PullRequestSubject(string repository, int number, string title = "A pull request", string head = "feature") =>
+    private static PullRequestTaskSubject PullRequestSubject(string repository, int number, string title = "A pull request", string head = "feature") =>
         new(repository, number, title, head, [], SessionId: null);
 
     // --- What a change draws again ------------------------------------------

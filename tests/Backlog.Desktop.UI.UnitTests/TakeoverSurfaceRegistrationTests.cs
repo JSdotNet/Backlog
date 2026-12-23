@@ -1,5 +1,5 @@
 using Backlog.Desktop.UI.Devbook.Extensions;
-using Backlog.Desktop.UI.PullRequests;
+using Backlog.Modules.Repositories.UI.PullRequests;
 using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Insights.Contracts;
 using Backlog.Modules.Insights.UI.Extensions;
@@ -85,6 +85,14 @@ public sealed class TakeoverSurfaceRegistrationTests
         // The demo window is opened from a demo and never drawn in the header, so it
         // orders after every takeover the header places.
         Assert.Equal(["inbox", "weekly-review", "devbook", "factory", "events", "sessions", "pull-requests", "insights", "notifications", "tools", "atlas", "devbook-demo"], order);
+    }
+
+    /// <summary>The session list names the pull requests list by an id of its own, since
+    /// neither module's screens reference the other's.</summary>
+    [Fact]
+    public void The_session_list_and_Repositories_name_the_pull_requests_list_by_one_id()
+    {
+        Assert.Equal(PullRequestsSurfaceRegistration.SurfaceId, SessionsSurfaceRegistration.PullRequestsSurfaceId);
     }
 
     private static List<ShellSurface> Registered() =>

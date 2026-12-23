@@ -172,7 +172,8 @@ public partial class SharedTestDoubleTests
     /// A shared double implements a product interface, so it can only compile
     /// in a project that references that interface. It is linked into each
     /// project that uses it rather than into every test project from
-    /// <c>tests/Directory.Build.props</c>.
+    /// <c>tests/Directory.Build.props</c>. A shared fixture a project links counts as
+    /// that project's own source, since it compiles there.
     /// </summary>
     [Theory]
     [MemberData(nameof(SharedDoubles))]
@@ -188,6 +189,7 @@ public partial class SharedTestDoubleTests
             .Where(project => project.Directory!
                 .EnumerateFiles("*.cs", SearchOption.AllDirectories)
                 .Where(file => !Generated(file))
+                .Concat(LinkedFixtures(project))
                 // Constructed, called, passed, or the type of a field or local that a
                 // target-typed new() initialises, which names the double only there.
                 .Any(file => Regex.IsMatch(File.ReadAllText(file.FullName), $@"\bnew\s+{name}\b|\b{name}\s*[\(\{{<\[.,;)]|\b{name}\s+\w+\s*[=;]")))
@@ -202,6 +204,17 @@ public partial class SharedTestDoubleTests
             File.ReadAllText(RepositoryRoot.File("tests", "Directory.Build.props")),
             StringComparison.Ordinal);
     }
+
+    /// <summary>The files under <c>tests/Shared</c> a project links, the doubles themselves
+    /// left out.</summary>
+    private static IEnumerable<FileInfo> LinkedFixtures(FileInfo project) =>
+        XDocument.Load(project.FullName)
+            .Descendants("Compile")
+            .Select(compile => ((string?)compile.Attribute("Include") ?? string.Empty).Replace('\\', '/'))
+            .Where(include => include.StartsWith("../Shared/", StringComparison.Ordinal)
+                && !include.Contains("/TestDoubles/", StringComparison.Ordinal))
+            .Select(include => Path.Combine(project.Directory!.FullName, include))
+            .SelectMany(path => new DirectoryInfo(Path.GetDirectoryName(path)!).EnumerateFiles(Path.GetFileName(path)));
 
     /// <summary>
     /// Two clocks coexisted: a hand-rolled <c>FixedClock</c> in a dozen files and

@@ -150,7 +150,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.desktop.shell -> backlog.desktop.notifications "Offers the pane"
         backlog.desktop.shell -> backlog.desktop.sync "Offers the Devices settings and draws the footer's sync status"
         backlog.desktop.shell -> backlog.desktop.components "Renders through"
-        backlog.desktop.shell -> backlog.desktop.repositories "Reads pull-request status and verdict; runs the merge commands"
+        backlog.desktop.shell -> backlog.desktop.repositories "Offers the pull requests pane and the settings pages; reads pull-request status and verdict"
         backlog.desktop.shell -> backlog.desktop.factory "Offers the Factory surface, behind the factory flag"
 
         backlog.desktop.work -> backlog.desktop.persistence "Reads and writes entries, planned work, goals and impediments"
@@ -334,6 +334,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
         backlog.desktop.brain -> backlog.desktop.repositories "Customer/Supplier: repo registry lookup by alias"
         backlog.desktop.work -> backlog.desktop.devbook "Customer/Supplier: chapters by tag and ref, and their registered effort"
         backlog.desktop.repositories -> backlog.desktop.devbook "Customer/Supplier: every registered devbook's tech/, read-only, for portfolio adoption; not built"
+        backlog.desktop.repositories -> backlog.desktop.sessions "Customer/Supplier: the session and the evidence of a pull request in the pull requests pane, IAgentSessionSource and IDeliveryRunEvidence (local ADR 0085 §5)"
         backlog.desktop.work -> backlog.desktop.insights "OHS + Published Language: AIWorkLogged; StatusChanged, TaskProjected, TaskCompleted and RoadmapItemScheduled are not built"
         backlog.desktop.work -> backlog.desktop.insights "Customer/Supplier: reads productivity summaries"
         backlog.desktop.insights -> backlog.desktop.work "Customer/Supplier: plan progress, pace and working week"
