@@ -6,7 +6,7 @@ namespace Backlog.Modules.Devbook.Abstractions;
 /// Devbook asks rather than opens them; a host that opens no windows answers
 /// <see cref="CanOpen"/> false, and the demo offers no New window.
 /// </summary>
-/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-chosen-demo-takes-the-pages-place</remarks>
+/// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-shown-demo-opens-in-a-window-of-its-own</remarks>
 public interface IDevbookDemoWindows
 {
     /// <summary>Whether this host opens windows at all.</summary>
