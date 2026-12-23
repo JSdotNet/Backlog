@@ -895,6 +895,28 @@ The Devbook menu and the arc42 navigation SHALL mark each non-Brain row whose pa
 - **Then** the page row shows the resolved mark with no count
 - **And** the menu was not reopened
 
+### Requirement: The open count in the menu goes to the first open remark
+
+```meta
+type: requirement
+related: [.devbook/domain/devbook/domain.md#remark, .devbook/design/interaction-guidelines.md#devbook-status-marks]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuRemarksTests.The_first_open_remarks_are_the_first_pages_in_menu_order_past_resolved_ones, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRemarkMarkTests.Pressing_a_pages_count_opens_it_as_written_at_its_open_remarks, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRemarkMarkTests.Pressing_a_folders_count_opens_the_first_page_beneath_it_with_an_open_remark, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRemarkMarkTests.Pressing_the_count_again_goes_to_the_remark_again, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRemarkMarkTests.Pressing_the_count_leaves_a_comparison_the_page_is_read_in, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneRemarkMarkTests.A_page_with_only_resolved_remarks_has_no_count_to_press, unit:dotnet:Backlog.UI.Components.UnitTests.BacklogRevealHeadingScriptTests.The_first_drawn_of_the_named_remarks_is_scrolled_to_and_focused]
+```
+
+When the reader presses an open count in the Devbook menu of an area that shows remarks, the system SHALL open the first page at or beneath that row with an open remark, at its first one.
+
+#### Scenario: A page's count
+
+- **Given** a domain page with a resolved remark and, further down, an open one
+- **When** the reader presses the page's count in the Devbook menu
+- **Then** the page opens as written, scrolled to the open remark
+
+#### Scenario: A folder's count
+
+- **Given** a collapsed folder whose second page has the only open remark
+- **When** the reader presses the folder's count
+- **Then** the folder expands and its second page opens at that remark
+
 ### Requirement: A remark keeps the passage the reader selected
 
 ```meta

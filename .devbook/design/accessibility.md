@@ -312,6 +312,16 @@ title bar's 32 px height, not 44 px (`interaction-guidelines.md#shell-header`).
   - The exception covers these two toggles only. Any other control in the title
     bar needs its own exception here.
 
+**Exception — the open remark count in the Devbook menu.** It is a button 44 px
+wide and 28 px tall, the height of its row
+(`interaction-guidelines.md#devbook-status-marks`).
+
+- **Why:** the menu's rows are 28 px tall, so a 44 px target would cover the counts
+  of the rows above and below it.
+- **Bounds:**
+  - The page stays reachable by pressing its row, and the count by keyboard.
+  - The exception covers this count only, at no less than 44 × 28 px.
+
 ## Iconography Accessibility
 
 ```meta

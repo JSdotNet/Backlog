@@ -165,6 +165,25 @@
             return null;
         };
 
+        // A scenario part its page has marked is that page's to reveal.
+        const taken = scope => scope.querySelector('[data-testid="devbook-scenario-part"][aria-current="true"]') !== null;
+
+        revealWhenDrawn(scopeSelector, find, taken);
+    };
+
+    // The first of the named remarks in the order the reading draws them — the
+    // Devbook menu's remark count, pressed — brought to the top of the reading as a
+    // heading is. Named by id, so a remark in the file the reading is leaving is
+    // never the one found.
+    window.backlogRevealRemark = (scopeSelector, ids) => {
+        if (!ids?.length) return;
+        const cards = ids.map(id => `[data-testid="markdown-comment-body-${id}"]`).join(', ');
+        revealWhenDrawn(scopeSelector, scope => scope.querySelector(cards), () => false);
+    };
+
+    // The waiting, settling and focus both reveals above share: find answers the
+    // element in the scope or null, taken whether the scope is someone else's to scroll.
+    const revealWhenDrawn = (scopeSelector, find, taken) => {
         const scrollerOf = heading => {
             let container = heading.parentElement;
             while (container && container !== document.body) {
@@ -183,7 +202,7 @@
 
         const attempt = (waitLeft, settleLeft, found) => {
             const scope = document.querySelector(scopeSelector);
-            if (!scope || readerMoved || scope.querySelector('[data-testid="devbook-scenario-part"][aria-current="true"]')) return done();
+            if (!scope || readerMoved || taken(scope)) return done();
 
             if (watched !== scope) {
                 done();

@@ -777,6 +777,18 @@ else
                 _asWritten = true;
             }
 
+            // As written draws every remark of the file beside its own block; a card's
+            // thread may be folded, or on another page of the context.
+            if (focus.Remarks.Count > 0)
+            {
+                if (!_asWritten) _writtenSince = focus.Sequence - 1;
+                _asWritten = true;
+                _demoShown = null;
+                _followed = null;
+                _asked = null;
+                return;
+            }
+
             var followed = _followed;
             _followed = null;
             if (followed is not null
