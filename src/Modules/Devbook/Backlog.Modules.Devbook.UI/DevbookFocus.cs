@@ -21,4 +21,9 @@ public sealed record DevbookFocus(string Anchor, int Sequence)
     /// the Quality tab — so a page that draws no Proof fold opens the file as written,
     /// where the fold is.</summary>
     public bool OpenProof { get; init; }
+
+    /// <summary>The open remarks the reader asked to be taken to, the first drawn being
+    /// the one shown; empty for any other focus. A page that draws no remarks opens the
+    /// file as written, where they are.</summary>
+    public IReadOnlyList<Guid> Remarks { get; init; } = [];
 }

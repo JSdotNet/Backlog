@@ -1745,7 +1745,7 @@ problems, the button and the label go with it. Cancelling keeps all three.
 ## Devbook Status Marks
 
 ```meta
-related: [".devbook/design/accessibility.md", ".devbook/design/color-scheme.md", ".devbook/domain/devbook/features.md", ".devbook/domain/devbook/requirements.md#remarks-on-a-chapter"]
+related: [".devbook/design/accessibility.md", ".devbook/design/color-scheme.md", ".devbook/domain/devbook/features.md", ".devbook/domain/devbook/requirements.md#remarks-on-a-chapter", ".devbook/domain/devbook/requirements.md#requirement-a-card-carries-the-remarks-of-its-chapter"]
 ```
 
 **Run-state dots.** A scenarios file's dot in the Devbook menu reads one of four
@@ -1766,6 +1766,29 @@ the open counts summed.
 
 The drawing is hidden from a screen reader, which hears ", 2 open remarks" or ",
 remarks resolved" after the row's label. Brain rows carry no mark.
+
+In a Devbook menu whose area shows remarks, the open pill is a button of its own over
+the row's end: it opens the page at its first open remark. Pressing the rest of the row
+works as before. The resolved ring is never a button, nor is a pill in the arc42 navigation.
+
+**Card remarks.** A Domain view card drawn from a chapter carries
+[its chapter's remarks](../domain/devbook/requirements.md#requirement-a-card-carries-the-remarks-of-its-chapter)
+as the same mark as a menu row, beside its heading and outside the card's button: a
+feature card's sits at its top-right corner beside the Brain notes badge, a Behaviour
+node's beside its fold's trigger line. In Always true a rule's mark ends its claim's
+line, and a group's stays beside its heading while the about links keep the far edge.
+A parent card counts its sub-chapters' remarks too, except those drawn as other cards on
+the same page.
+
+The thread opens under the card's body, or where its detail opens, `--spacing-sm` below
+it like the From your Brain box. It lists only the remarked passages, with the read
+view's controls, and ends in a small ghost "Add remark" button named "Add a remark on" and the heading,
+which anchors the remark to the chapter's heading, where As written draws it.
+Each control is a button reached by Tab. A remark shows in exactly one thread per
+page: a parent's thread leaves out the sub-chapters that draw their own. In Always true
+a group's thread holds its rules' remarks until "Show where each is enforced" opens one
+under each row; a group with no chapter always does. On an archived repository the mark
+and thread only read, and a thread with no remarks is not drawn.
 
 ## Materialization
 

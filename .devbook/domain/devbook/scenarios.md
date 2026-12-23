@@ -102,3 +102,41 @@ architecture, so a model they cannot walk leaves its chapters without a map.
 - **Then** the Containers view opens with Desktop App selected
 
 ![The Containers view again, Desktop App still selected](shot:zoomed-out)
+
+## Leave and resolve a remark on a feature card
+
+```meta
+type: scenario
+related: [.devbook/domain/devbook/features.md#domain-view-by-unit, .devbook/domain/devbook/features.md#remarks-on-a-chapter]
+```
+
+A reader of `backlog`'s own devbook leaves a remark on the *Technology view* card of the
+devbook context's Features page, finds it again in As written, and resolves it from the card. A
+card is where a reader of the Domain view meets a chapter, so a remark left there must be the same
+remark the chapter's text shows, and resolving it must quiet the card's mark. The journey writes to
+the reader's remark store, so it starts from no remark on that chapter.
+
+### The card counts the remark left on it
+
+- **Given** the chapter *Technology view* in the devbook context's `features.md` has no remark
+- **When** the reader opens the devbook context's Features page in Unit view
+- **And** leaves the remark "Still true?" on the *Technology view* card
+- **Then** the card shows the remark
+- **And** the card's remark mark reads 1
+
+![The Technology view card with its remark and a mark reading 1](shot:card-remark-left)
+
+### As written shows the remark beside the chapter's heading
+
+- **When** the reader opens `features.md` As written
+- **Then** "Still true?" shows beside the *Technology view* heading
+
+![As written with the remark beside the Technology view heading](shot:card-remark-as-written)
+
+### Resolving it from the card leaves the resolved ring
+
+- **Given** the reader is back on the Features page in Unit view
+- **When** the reader resolves "Still true?" on the *Technology view* card
+- **Then** the card's remark mark is a hollow ring with no count
+
+![The Technology view card whose mark is the resolved ring](shot:card-remark-resolved)
