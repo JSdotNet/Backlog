@@ -1,6 +1,3 @@
-using System.Reflection;
-using Backlog.Modules.Work.Contracts.Tasks.Services;
-
 namespace Backlog.Modules.DevPc.UnitTests;
 
 /// <summary>
@@ -25,7 +22,7 @@ public sealed class DevToolPcConfigPathTests : IDisposable
     [Fact]
     public async Task The_desktop_host_names_the_choices_file_when_there_is_no_catalog_yet()
     {
-        var service = new DevToolService(configPath: Path.Combine(ToolFolder, "ai-tools.json")) { Machine = TestMachine.DevPc };
+        var service = new DevToolService(configPath: Path.Combine(ToolFolder, "ai-tools.json")) { Pc = TestMachine.DevPc };
 
         var catalog = await service.ListAsync(TestContext.Current.CancellationToken);
 
@@ -36,7 +33,7 @@ public sealed class DevToolPcConfigPathTests : IDisposable
     [Fact]
     public async Task The_catalog_only_host_names_the_choices_file_when_there_is_no_catalog_yet()
     {
-        var catalog = await new CatalogOnlyDevTools(StoreAt(_temp.Path), TestMachine.DevPc).ListAsync(TestContext.Current.CancellationToken);
+        var catalog = await new CatalogOnlyDevTools(CatalogPath, TestMachine.DevPc).ListAsync(TestContext.Current.CancellationToken);
 
         Assert.False(catalog.CatalogExists);
         Assert.Equal(ExpectedPcConfigPath, catalog.PcConfigPath, ignoreCase: true);
@@ -51,28 +48,28 @@ public sealed class DevToolPcConfigPathTests : IDisposable
             """{ "plugins": [], "mcpServers": [] }""",
             TestContext.Current.CancellationToken);
 
-        var catalog = await new CatalogOnlyDevTools(StoreAt(_temp.Path), TestMachine.DevPc).ListAsync(TestContext.Current.CancellationToken);
+        var catalog = await new CatalogOnlyDevTools(CatalogPath, TestMachine.DevPc).ListAsync(TestContext.Current.CancellationToken);
 
         Assert.True(catalog.CatalogExists);
         Assert.Equal(ExpectedPcConfigPath, catalog.PcConfigPath, ignoreCase: true);
     }
 
-    private static ITaskStore StoreAt(string root)
+    /// <summary>Both hosts hand the adapter the catalog under the task store's root; the path
+    /// they build is the one the storage-root paths name.</summary>
+    [Fact]
+    public void The_catalog_path_under_a_root_is_the_one_its_storage_root_paths_name()
     {
-        var store = DispatchProxy.Create<ITaskStore, RootOnlyStore>();
-        ((RootOnlyStore)(object)store).Root = root;
-        return store;
+        Assert.Equal(CatalogPath, DevToolConfigurationPaths.CatalogPathUnder(_temp.Path));
+        Assert.Equal(DevToolConfigurationPaths.FromStorageRoot(_temp.Path, TestMachine.DevPc).CatalogPath, DevToolConfigurationPaths.CatalogPathUnder(_temp.Path));
     }
 
-    /// <summary>A store that answers only where it lives: that is all the
-    /// catalog-only host reads from it.</summary>
-    public class RootOnlyStore : DispatchProxy
+    /// <summary>The catalog-only composition still knows the catalog it was given, so a member
+    /// that reads the path before delegating reads a real one.</summary>
+    [Fact]
+    public void The_catalog_only_composition_is_keyed_by_the_catalog_it_was_given()
     {
-        public string Root { get; set; } = "";
-
-        protected override object? Invoke(MethodInfo? targetMethod, object?[]? args) =>
-            targetMethod?.Name == "get_" + nameof(ITaskStore.RootDirectory)
-                ? Root
-                : throw new NotSupportedException(targetMethod?.Name);
+        Assert.Throws<ArgumentException>(() => DevToolService.CatalogOnly(" ", TestMachine.DevPc));
     }
+
+    private string CatalogPath => Path.Combine(ToolFolder, "ai-tools.json");
 }

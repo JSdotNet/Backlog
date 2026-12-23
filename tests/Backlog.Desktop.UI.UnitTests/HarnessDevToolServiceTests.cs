@@ -1,5 +1,3 @@
-using Backlog.Modules.Work.Contracts.Tasks.Services;
-
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
@@ -366,12 +364,9 @@ public sealed class HarnessDevToolServiceTests : IDisposable
     /// The rule this harness is held to whatever else changes: it expands
     /// nothing.
     ///
-    /// <para>There is no <c>IMcpEndpointSource</c> here and there deliberately
-    /// never will be — no settings, no listener, no port, and an implementation
-    /// that resolved <c>${BACKLOG_MCP_TOKEN}</c> would have to mint one, which is
-    /// to say write a credential to a machine from a development host. So the
-    /// placeholders stay exactly as the file spells them, everywhere the row
-    /// carries them, and the row says which host can answer instead.</para>
+    /// <para>This harness registers nothing, so it has nothing to expand a
+    /// placeholder for. The placeholders stay exactly as the file spells them,
+    /// everywhere the row carries them, and the row says nothing here registers it.</para>
     /// </summary>
     [Fact]
     public async Task An_http_server_is_reported_unexpanded()
@@ -384,7 +379,7 @@ public sealed class HarnessDevToolServiceTests : IDisposable
         Assert.Contains("${BACKLOG_MCP_PORT}", row.InstalledVersion, StringComparison.Ordinal);
         Assert.All(row.HostStates, state => Assert.DoesNotContain("Bearer", state.InstalledVersion, StringComparison.OrdinalIgnoreCase));
         Assert.DoesNotContain("Bearer", row.Status, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("resolved in the desktop app", row.Status, StringComparison.Ordinal);
+        Assert.Contains("nothing here registers this row", row.Status, StringComparison.Ordinal);
     }
 
     /// <summary>AC8. A mechanism nobody here knows is read the way an unknown
@@ -602,10 +597,7 @@ public sealed class HarnessDevToolServiceTests : IDisposable
             Path.Combine(root, ".tools", DevToolConfigurationPaths.CatalogFileName),
             catalog);
 
-        return (DevToolService.CatalogOnly(TaskStoreFor(root), TestMachine.DevPc), DevToolConfigurationPaths.FromStorageRoot(root, TestMachine.DevPc));
+        var paths = DevToolConfigurationPaths.FromStorageRoot(root, TestMachine.DevPc);
+        return (DevToolService.CatalogOnly(paths.CatalogPath, TestMachine.DevPc), paths);
     }
-
-    private static ITaskStore TaskStoreFor(string root) =>
-        TasksTestHost.TaskStoreFor(
-            new WorkspaceSettingsStore(root, Path.Combine(root, "settings.json")));
 }

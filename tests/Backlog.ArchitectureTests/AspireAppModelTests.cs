@@ -43,7 +43,7 @@ public class AspireAppModelTests
     /// <summary>The MAUI heads. A <c>ProjectReference</c> to one of them makes the
     /// AppHost build resolve <c>net11.0-android</c>, which it cannot, so every
     /// registration that names a head names it by path.</summary>
-    private static readonly string[] MauiHeads = ["Backlog.Mobile", "Backlog.Desktop"];
+    private static readonly string[] MauiHeads = ["Backlog.Mobile", "Backlog.Desktop", "Backlog.DevPcs"];
 
     /// <summary>The procedures a flow run reads before it touches the running app:
     /// the <c>run</c> recipe for how the app starts and what healthy looks like,
@@ -187,6 +187,7 @@ public class AspireAppModelTests
     [Theory]
     [InlineData("AddDotnetProject(\"desktop-web-harness\"")]
     [InlineData("AddDotnetProject(\"mobile-web-harness\"")]
+    [InlineData("AddDotnetProject(\"devpcs-web-harness\"")]
     [InlineData("AddDotnetProject(\"ui-storybook\"")]
     public void Every_frontend_sends_its_browser_logs_to_the_dashboard(string anchor)
     {

@@ -289,6 +289,7 @@ public sealed class UseCaseFileTests
         Assert.True(tools.Count >= area.Tools, $"Only {tools.Count} {name} tools found.");
 
         var misplaced = tools
+            .Where(tool => !ToolsOfAnotherAppsServer.ContainsKey(tool))
             .Where(tool => tool.Name != "Tool" || tool.DeclaringType is not { } useCase || !UseCases(area).Contains(useCase))
             .Select(tool => tool.FullName)
             .ToList();
@@ -297,6 +298,14 @@ public sealed class UseCaseFileTests
             misplaced.Count == 0,
             $"A {name} tool is the nested Tool of its use case's static class:\n" + string.Join('\n', misplaced));
     }
+
+    /// <summary>The tool classes another app's MCP server serves, off Backlog's one tool list, and why
+    /// each is not a <c>Tool</c> per use case: a written exception to local ADR 0085 §6.</summary>
+    private static readonly IReadOnlyDictionary<Type, string> ToolsOfAnotherAppsServer = new Dictionary<Type, string>
+    {
+        [typeof(Backlog.Modules.DevPc.Mcp.DevPcsMcpTools)] =
+            "Dev PCs' own server (local ADR 0103 §6) reads the list the app has open, which Backlog's hosts do not compose, so its handlers could not join AddDevPcUseCases."
+    };
 
     /// <summary>
     /// A tool takes one constructor argument, the handler of its own use case's request, and

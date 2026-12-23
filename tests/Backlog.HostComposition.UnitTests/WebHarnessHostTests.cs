@@ -289,9 +289,9 @@ public class WebHarnessHostTests
         using var harness = new Harness<DesktopHarness::Program>();
 
         AssertSingleton<Backlog.Modules.Insights.Contracts.Services.IRepositoryDirectory>(harness.Services);
-        AssertSingleton<Backlog.Modules.DevPc.Contracts.IMachineRegistry>(harness.Services);
-        Assert.IsType<Backlog.Modules.DevPc.FileSystem.SessionMachineRegistry>(
-            harness.Services.GetRequiredService<Backlog.Modules.DevPc.Contracts.IMachineRegistry>());
+        AssertSingleton<Backlog.Modules.Sessions.Contracts.IMachineRegistry>(harness.Services);
+        Assert.IsType<Backlog.Modules.Sessions.FileSystem.SessionMachineRegistry>(
+            harness.Services.GetRequiredService<Backlog.Modules.Sessions.Contracts.IMachineRegistry>());
         AssertSingleton<Backlog.Modules.Insights.Contracts.Services.IActivitySource>(harness.Services);
         AssertSingleton<Backlog.Modules.Insights.Contracts.Services.IActivityBaselineSource>(harness.Services);
         AssertSingleton<Backlog.Modules.Insights.Contracts.Services.IClaudeSpendSource>(harness.Services);

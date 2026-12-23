@@ -16,11 +16,15 @@
       DevToolStatus               a row's status line and version columns
 
     Its adapters folded in from Backlog.Modules.DevPc.Adapters (local ADR 0085 §8), each in a
-    folder named for what it does: Cli/ the one DevToolService both hosts compose, which shells
-    out to the copilot, claude, dotnet, winget and code CLIs and asks the VS Code gallery for
-    published versions (the web harness composes it catalog-only: it reads the catalog JSON and
-    starts no process); FileSystem/ the last-run record, Claude's question hooks, the tools view
-    preferences and the machine registry over Sessions' records; Extensions/ the registrations.
+    folder named for what it does: Cli/ what starts a process - the one DevToolService both apps
+    compose, which shells out to the copilot, claude, dotnet, winget and code CLIs (a web harness
+    composes it catalog-only: it reads the catalog JSON and starts none), with the drive, worktree
+    and Docker readers in Cli/Disk/ and the setup steps in Cli/Setup/; ToolList/ the list the Dev
+    PCs app reads, from a checkout or GitHub; Mcp/ the MCP server that app publishes; FileSystem/
+    the last-run record, the tools view preferences and the Dev PCs app's own files; Extensions/
+    the registrations and the Dev PCs app's composition. Disk/ and Setup/ hold the rules those
+    readers and steps run under.
+    It reads no other Backlog module: the Dev PCs app ships without them (local ADR 0103).
     DevPc holds no aggregate - a tool is a row of a catalog file the person edits by hand - so it
     has no Domain/ folder.
   -->
@@ -35,14 +39,12 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <ProjectReference Include="..\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
-    <!-- ITaskStore, for its RootDirectory: the storage root the per-PC config is
-         resolved from (Cli/). -->
-    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
-    <!-- Sessions' published record, for the machines its sessions name (FileSystem/SessionMachineRegistry). -->
-    <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
-    <!-- The file-store primitives and the workspace settings store its workspace stores
-         write with (local ADR 0085 §8). -->
-    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The tools the Dev PCs app publishes over MCP (Mcp/, local ADR 0103 §6). The
+         dependency-injection half of the SDK only: the app's own process hosts it. -->
+    <PackageReference Include="ModelContextProtocol" />
   </ItemGroup>
 
   <ItemGroup>

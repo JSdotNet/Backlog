@@ -1044,13 +1044,11 @@
       "backlog.modules.devpc": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Infrastructure.FileSystem": "[1.0.0, )",
           "Backlog.Modules.DevPc.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Sessions.Contracts": "[1.0.0, )",
-          "Backlog.Modules.Work.Contracts": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )"
+          "JSdotNet.Results": "[1.0.23, )",
+          "ModelContextProtocol": "[2.5.0, )"
         }
       },
       "backlog.modules.devpc.contracts": {
@@ -1202,8 +1200,8 @@
       "backlog.modules.insights.ui": {
         "type": "Project",
         "dependencies": {
-          "Backlog.Modules.DevPc.Contracts": "[1.0.0, )",
           "Backlog.Modules.Insights.Contracts": "[1.0.0, )",
+          "Backlog.Modules.Sessions.Contracts": "[1.0.0, )",
           "Backlog.SharedKernel": "[1.0.0, )",
           "Backlog.UI.Components": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",

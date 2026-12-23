@@ -352,6 +352,44 @@ public sealed class DomainDevbookStore : IDisposable
     }
 
     /// <summary>
+    /// Puts repository-relative files of the repository's other devbook folders on disk,
+    /// each through the enabled folder whose path it lies under, the innermost: a branch snapshot
+    /// fetched the domain folder alone. A clone has every file already, and a path no
+    /// folder holds or the branch's listing lacks is not asked for.
+    /// </summary>
+    public async Task PrepareRepositoryFilesAsync(string? repositoryAlias, IReadOnlyList<string> paths, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(paths);
+
+        var folders = source.Folders(repositoryAlias)
+            .Where(folder => folder.Enabled)
+            .Select(folder => (folder.Key, Prefix: DevbookPaths.NormalizeKeepingDotFolder(folder.EffectivePath).TrimEnd('/')))
+            .Where(folder => folder.Prefix.Length > 0)
+            .OrderByDescending(folder => folder.Prefix.Length)
+            .ToList();
+
+        var byFolder = paths
+            .Select(path => DevbookPaths.NormalizeKeepingDotFolder(path))
+            .Select(path => (Path: path, Folder: folders.FirstOrDefault(folder => path.StartsWith(folder.Prefix + "/", StringComparison.OrdinalIgnoreCase))))
+            .Where(file => file.Folder.Key is not null)
+            .GroupBy(file => file.Folder);
+
+        foreach (var group in byFolder)
+        {
+            var location = await source.PrepareListingAsync(group.Key.Key, repositoryAlias, cancellationToken).ConfigureAwait(false);
+            if (!location.Available || location.FullPath is null || location.Source is not DevbookSourceKind.Branch) continue;
+
+            var files = source.FileTree(location);
+            var wanted = group
+                .Select(file => file.Path[(group.Key.Prefix.Length + 1)..])
+                .Where(relative => files.FileExists(Path.Combine(location.FullPath, relative.Replace('/', Path.DirectorySeparatorChar))))
+                .ToList();
+
+            if (wanted.Count > 0) await source.PrepareContentAsync(group.Key.Key, repositoryAlias, wanted, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>
     /// A chapter of the architecture folder beside <paramref name="view"/>'s domain
     /// folder — <c>.devbook/arc42/</c> beside <c>.devbook/domain/</c>, or the legacy
     /// <c>.arc42/</c> beside <c>.domain/</c> — as its repository-relative path, which

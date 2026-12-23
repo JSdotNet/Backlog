@@ -15,14 +15,18 @@ type: model
 classDiagram
     class MachineRegistry {
         <<aggregate root>>
-        +Map~MachineId,Machine~ machines
+        +PcFolder[] pc_folders
         +TeamToolsBaseline baselines
         +FleetAnalytics analytics
     }
-    class Machine {
+    class PcFolder {
+        <<value object>>
+        +String key
+        +String name
+    }
+    class FleetRecord {
         <<entity>>
         +MachineId machine_id
-        +String name
         +String os
         +String os_version
         +String ip_local
@@ -77,19 +81,23 @@ classDiagram
         offline
     }
 
-    MachineRegistry "1" *-- "0..*" Machine : manages
+    MachineRegistry "1" *-- "0..*" PcFolder : keeps choices in
+    MachineRegistry "1" *-- "0..*" FleetRecord : would keep per Machine
     MachineRegistry "1" *-- "1" TeamToolsBaseline : enforces
     MachineRegistry "1" *-- "1" FleetAnalytics : aggregates
-    Machine "1" *-- "0..*" ToolVersion : has installed
-    Machine "1" *-- "0..*" PendingUpdate : queues
-    Machine "1" *-- "0..*" UptimeMetric : records daily
-    Machine "1" *-- "0..*" ComplianceSnapshot : records daily
-    Machine "1" *-- "0..*" UpdateRecord : logs
-    Machine --> MachineStatus : has status
+    FleetRecord "1" *-- "0..*" ToolVersion : has installed
+    FleetRecord "1" *-- "0..*" PendingUpdate : queues
+    FleetRecord "1" *-- "0..*" UptimeMetric : records daily
+    FleetRecord "1" *-- "0..*" ComplianceSnapshot : records daily
+    FleetRecord "1" *-- "0..*" UpdateRecord : logs
+    FleetRecord --> MachineStatus : has status
 ```
 
 ## Relationship notes
 
+- `FleetRecord` is no term of this context and is not built. It stands for what the
+  [Machine Registry](domain.md#machine-registry) would keep for one Machine. The Machine
+  itself is [Sessions'](../sessions/domain.md#machine), referred to by its `MachineId`.
 - Queued and executed updates are deliberately split
   (`PendingUpdate` → `UpdateRecord`), as the
   [Tool update lifecycle](features.md#remote-tool-updates) shows.

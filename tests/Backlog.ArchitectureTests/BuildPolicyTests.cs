@@ -295,12 +295,13 @@ public partial class BuildPolicyTests
             .ToList();
     }
 
-    /// <summary>The two MAUI heads, the only solution projects without a lock
+    /// <summary>The MAUI heads, the only solution projects without a lock
     /// file: their restore graph changes with the runtime identifier each
     /// workflow passes, so one committed file could not match them all.</summary>
     private static readonly string[] AppHeads =
     [
         "src/App/Backlog.Desktop/Backlog.Desktop.csproj",
+        "src/App/Backlog.DevPcs/Backlog.DevPcs.csproj",
         "src/App/Backlog.Mobile/Backlog.Mobile.csproj",
     ];
 
@@ -357,6 +358,7 @@ public partial class BuildPolicyTests
     /// reader of it sees why, rather than by a condition at the root.</summary>
     [Theory]
     [InlineData("src/App/Backlog.Desktop/Backlog.Desktop.csproj")]
+    [InlineData("src/App/Backlog.DevPcs/Backlog.DevPcs.csproj")]
     [InlineData("src/App/Backlog.Mobile/Backlog.Mobile.csproj")]
     public void Each_app_head_opts_out_of_lock_files(string head)
     {

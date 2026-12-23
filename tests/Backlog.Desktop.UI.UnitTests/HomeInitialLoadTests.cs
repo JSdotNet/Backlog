@@ -50,6 +50,19 @@ public sealed class HomeInitialLoadTests
         });
     }
 
+    /// <summary>Dev PCs is opened from the header, outside the group of takeovers: it leaves the
+    /// window rather than taking its screen (local ADR 0103 §8).</summary>
+    [Fact]
+    public async Task The_header_links_to_dev_pcs_outside_the_surface_switcher()
+    {
+        using var harness = await CreateHarnessAsync("# Seeded entry");
+        harness.Context.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var component = harness.Context.Render<Home>();
+
+        Assert.Single(component.FindAll(".app-header__nav > [data-testid='dev-pcs-link']"));
+    }
+
     /// <summary>
     /// Once the list is on screen, a Done entry's pull request that was never read
     /// is asked about in the background — but only while the GitHub integration is

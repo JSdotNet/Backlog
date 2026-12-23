@@ -43,8 +43,9 @@ comes from a plugin, out of three marketplaces:
 - **Limits** — `devbook-derived` is not used, because local ADR 0089 §1 keeps the derived layer a
   build output and commits nothing under `_meta/`. Neither the `knowledge-base` nor the
   `claude-desktop` plugin appears in the repository or in any instruction file.
-  `.tools/ai-tools.json` still records the retired `JSdotNet/Copilot` marketplace and its
-  plugin set: a stale inventory, not a description of what runs.
+  `.tools/ai-tools.json` is the one tool list a development PC is set up from, with its scripts
+  and setup guide beside it; it names the marketplaces and plugins the PC installs, not the
+  ones this repository's sessions enable.
 
 ## Skills loaded on demand
 

@@ -1,5 +1,6 @@
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.FileSystem.Chapters;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Storage;
@@ -153,15 +154,36 @@ internal static class ChapterAnswers
         return await BuildChapterAsync(
             annotations,
             PersonalScope.Value, BrainScope.Value, PersonalFolderKey, normalized, fullPath,
-            location.FullPath, branch: null, review, cancellationToken).ConfigureAwait(false);
+            (location.FullPath, DevbookDiskFileTree.Instance), branch: null, review, cancellationToken).ConfigureAwait(false);
     }
+
+    /// <summary>A demo path's file under the repository root; a <c>.devbook/…</c> path
+    /// only while it stays in <c>.devbook/</c>, as the Domain view reads it.</summary>
+    private static string? DemoFile(string root, string demoPath) =>
+        ChapterPaths.Normalize(demoPath).StartsWith(DevbookPaths.DevbookRoot + "/", StringComparison.OrdinalIgnoreCase)
+            ? DevbookChapterPaths.ResolveUnderDevbook(root, demoPath)
+            : ChapterPaths.ResolveWithin(root, demoPath);
+
+    /// <summary>
+    /// The repository root a chapter's demos are looked for under, and what lists it:
+    /// the disk for a clone, the branch's listing for a snapshot. Null for a snapshot
+    /// with no listing on this machine — its disk holds only what was fetched, so it
+    /// would report a demo missing when what is missing is the fetch.
+    /// </summary>
+    internal static (string Root, IDevbookFileTree Files)? DemoFiles(IDevbookFolderSource folders, DevbookFolderLocation location)
+    {
+        if (location.RootPath is not { } root) return null;
+        if (location.Source is DevbookSourceKind.LocalFolder) return (root, DevbookDiskFileTree.Instance);
+
+        return folders.FileTree(location) is var files and not DevbookDiskFileTree ? (root, files) : null;
+    }
+
     /// <summary>
     /// A chapter file already found, read and answered: the step a repository
     /// chapter and a Brain note share once each has decided which file it is.
     /// </summary>
-    /// <param name="clone">The local root a chapter's demos are looked for
-    /// under, or null where the folder is a branch snapshot and nothing beside
-    /// the chapter was fetched.</param>
+    /// <param name="demoFiles">From <see cref="DemoFiles"/>, or null where nothing
+    /// can say which demos are there.</param>
     /// <param name="branch">The branch the chapter was read from, which its notes
     /// are kept under: null for a clone, the default branch and the Brain.</param>
     internal static async Task<ChapterPayload> BuildChapterAsync(
@@ -171,7 +193,7 @@ internal static class ChapterAnswers
         string contextKey,
         string normalized,
         string fullPath,
-        string? clone,
+        (string Root, IDevbookFileTree Files)? demoFiles,
         string? branch,
         bool review,
         CancellationToken cancellationToken)
@@ -196,12 +218,12 @@ internal static class ChapterAnswers
             ? ChapterReading.Notes(annotations, repositoryAlias, normalized, branch)
             : [];
 
-        var besidePage = clone is null ? [] : ChapterDemos.BesidePage(normalized, fullPath);
+        var besidePage = demoFiles is { } listed ? ChapterDemos.BesidePage(normalized, fullPath, listed.Files) : [];
 
         return ChapterReading.Build(
             repositoryId, repositoryAlias, contextKey, normalized, markdown, review, notes,
             besidePage,
-            demoPath => clone is null ? null : ChapterPaths.ResolveWithin(clone, demoPath) is { } file && File.Exists(file));
+            demoPath => demoFiles is not { } files ? null : DemoFile(files.Root, demoPath) is { } file && files.Files.FileExists(file));
     }
     /// <summary>
     /// The scope a call names, as the id its answer carries and the alias the

@@ -13,6 +13,7 @@ an Android emulator.
 |---|---|---|
 | `Backlog.Desktop.WebHarness` | `src/App/Backlog.Desktop.UI` | `desktop-web-harness` |
 | `Backlog.Mobile.WebHarness` | `src/App/Backlog.Mobile.UI` (phone width) | `mobile-web-harness` |
+| `Backlog.DevPcs.WebHarness` | the Dev PCs screens in `src/Modules/DevPc/Backlog.Modules.DevPc.UI`, rendered by `src/App/Backlog.DevPcs`; installs nothing | `devpcs-web-harness` |
 | `Backlog.UI.Storybook` | `src/Core/Backlog.UI.Components` and the modules' own UI parts, on their own | `ui-storybook` |
 
 `Backlog.UI.Storybook` is the odd one out: it hosts no app UI. It references the shared

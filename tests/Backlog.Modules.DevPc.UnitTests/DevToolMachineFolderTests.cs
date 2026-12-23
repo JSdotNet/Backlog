@@ -1,18 +1,16 @@
-using System.Reflection;
-using Backlog.Modules.Work.Contracts.Tasks.Services;
-using Backlog.SharedKernel;
 
 namespace Backlog.Modules.DevPc.UnitTests;
 
 /// <summary>
-/// The per-PC folder keyed by Dev PCs' Machine rather than the machine's name (local
-/// ADR 0085 §3), and the compatibility read that adopts a folder an older build named
-/// after the machine.
+/// The per-PC folder keyed by the PC's key the host hands Dev PC rather than the PC's name
+/// (local ADR 0085 §3, local ADR 0103), and the compatibility read that adopts a folder an
+/// older build named after the machine.
 /// </summary>
 public sealed class DevToolMachineFolderTests : IDisposable
 {
-    private static readonly Machine Tower = Machine.FromDevice(
-        new DeviceIdentity(new Guid("6b8e6f0c-1a4f-4a2e-9f4b-6a2c0f5d3a71"), "DEV-TOWER"));
+    private const string TowerKey = "6b8e6f0c-1a4f-4a2e-9f4b-6a2c0f5d3a71";
+
+    private static readonly PcFolder Tower = new(TowerKey, "DEV-TOWER");
 
     private readonly TemporaryDirectory _temp = new("backlog-machine-folder");
 
@@ -24,7 +22,7 @@ public sealed class DevToolMachineFolderTests : IDisposable
 
     private string LegacyFolder => Path.Combine(ToolFolder, "dev-tower");
 
-    private string MachineFolder => Path.Combine(ToolFolder, Tower.Id.ToString());
+    private string MachineFolder => Path.Combine(ToolFolder, TowerKey);
 
     [Fact]
     public void The_per_pc_folder_is_the_machines_id_and_the_name_is_the_legacy_folder()
@@ -107,10 +105,7 @@ public sealed class DevToolMachineFolderTests : IDisposable
         await File.WriteAllTextAsync(Path.Combine(ToolFolder, DevToolConfigurationPaths.CatalogFileName), """{"plugins":[],"mcpServers":[]}""", Ct);
         await File.WriteAllTextAsync(Path.Combine(LegacyFolder, DevToolConfigurationPaths.CatalogFileName), """{"plugins":[]}""", Ct);
 
-        var store = DispatchProxy.Create<ITaskStore, DevToolPcConfigPathTests.RootOnlyStore>();
-        ((DevToolPcConfigPathTests.RootOnlyStore)(object)store).Root = _temp.Path;
-
-        var catalog = await DevToolService.CatalogOnly(store, Tower).ListAsync(Ct);
+        var catalog = await DevToolService.CatalogOnly(Path.Combine(ToolFolder, DevToolConfigurationPaths.CatalogFileName), Tower).ListAsync(Ct);
 
         Assert.Equal(Path.Combine(MachineFolder, DevToolConfigurationPaths.CatalogFileName), catalog.PcConfigPath);
         Assert.True(File.Exists(catalog.PcConfigPath));
@@ -122,7 +117,7 @@ public sealed class DevToolMachineFolderTests : IDisposable
         Directory.CreateDirectory(LegacyFolder);
         await File.WriteAllTextAsync(Path.Combine(LegacyFolder, DevToolConfigurationPaths.CatalogFileName), """{"plugins":[]}""", Ct);
 
-        var service = new DevToolService(configPath: Path.Combine(ToolFolder, DevToolConfigurationPaths.CatalogFileName)) { Machine = Tower };
+        var service = new DevToolService(configPath: Path.Combine(ToolFolder, DevToolConfigurationPaths.CatalogFileName)) { Pc = Tower };
 
         var catalog = await service.ListAsync(Ct);
 

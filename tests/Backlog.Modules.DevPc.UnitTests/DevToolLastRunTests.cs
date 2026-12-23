@@ -153,7 +153,7 @@ public sealed class DevToolLastRunTests : IDisposable
     [Fact]
     public async Task The_port_reads_none_on_a_fresh_machine_and_the_saved_run_after_one_finishes()
     {
-        var service = new DevToolService(configPath: Paths.CatalogPath) { Machine = TestMachine.DevPc };
+        var service = new DevToolService(configPath: Paths.CatalogPath) { Pc = TestMachine.DevPc };
 
         Assert.Null(await service.ReadLastRunAsync(Ct));
 
@@ -257,50 +257,15 @@ public sealed class DevToolLastRunTests : IDisposable
     }
 
     [Fact]
-    public async Task The_port_keeps_the_last_run_without_this_machines_token_and_mints_none()
+    public async Task The_port_keeps_the_last_run_with_its_credentials_masked()
     {
-        var mcp = new TokenEndpoint(McpToken);
-        var service = new DevToolService(Paths.CatalogPath, mcp) { Machine = TestMachine.DevPc };
+        var service = new DevToolService(Paths.CatalogPath) { Pc = TestMachine.DevPc };
 
-        await service.SaveLastRunAsync(Run(DevToolRunKind.Update, $"$ claude mcp get backlog\n    X-Backlog-Token: {McpToken}"), Ct);
+        await service.SaveLastRunAsync(Run(DevToolRunKind.Update, $"$ claude mcp get tracker\n    Authorization: Bearer {McpToken}"), Ct);
 
         var onDisk = await File.ReadAllTextAsync(DevToolConfigurationPaths.FromCatalogPath(Paths.CatalogPath, TestMachine.DevPc).LastRunPath, Ct);
         Assert.DoesNotContain(McpToken, onDisk, StringComparison.Ordinal);
-        Assert.Contains("X-Backlog-Token: [redacted]", (await service.ReadLastRunAsync(Ct))!.Transcript, StringComparison.Ordinal);
-        Assert.Equal(0, mcp.TokensMinted);
-    }
-
-    /// <summary>A machine that already has a token. Counts mints, because keeping
-    /// a secret out of a file must never be what writes one to the machine.</summary>
-    private sealed class TokenEndpoint(string token) : IMcpEndpointSource
-    {
-        public int TokensMinted { get; private set; }
-
-        public int Port => 5123;
-
-        public string? Unavailable => null;
-
-        public bool IsListening => true;
-
-        public Uri? Endpoint => new($"http://127.0.0.1:{Port}/mcp");
-
-        public string? SetPort(int port) => throw new NotSupportedException();
-
-        public void Retry() => throw new NotSupportedException();
-
-        public string? CurrentToken => token;
-
-        public string EnsureToken()
-        {
-            TokensMinted++;
-            return token;
-        }
-
-        public event Action? Changed
-        {
-            add { }
-            remove { }
-        }
+        Assert.Contains("Bearer [redacted]", (await service.ReadLastRunAsync(Ct))!.Transcript, StringComparison.Ordinal);
     }
 
     private static DevToolLastRun Run(DevToolRunKind kind, string transcript) =>

@@ -1,0 +1,81 @@
+<Project Sdk="Microsoft.NET.Sdk.Razor">
+
+  <!--
+    Dev PCs (local ADR 0103 §1): the second app in this repository, which sets up and keeps up to
+    date the PC it runs on from the one tool list under .tools/. A .NET MAUI Blazor head for
+    Windows; its screens are Backlog.Modules.DevPc.UI's, which its harness,
+    src/Harness/Backlog.DevPcs.WebHarness, renders in a browser too. It references no Backlog
+    module but Dev PC Management's own, and opens neither Backlog's database nor its folders.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net11.0-windows10.0.26100.0</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>Backlog.DevPcs</RootNamespace>
+    <UseMaui>true</UseMaui>
+    <SingleProject>true</SingleProject>
+    <EnableDefaultCssItems>false</EnableDefaultCssItems>
+    <MauiXamlInflator>SourceGen</MauiXamlInflator>
+    <ApplicationTitle>Dev PCs</ApplicationTitle>
+    <ApplicationId>com.jsdotnet.devpcs</ApplicationId>
+    <ApplicationDisplayVersion Condition="'$(ApplicationDisplayVersion)' == ''">1.0.0</ApplicationDisplayVersion>
+    <ApplicationVersion Condition="'$(ApplicationVersion)' == ''">1</ApplicationVersion>
+    <WindowsPackageType>None</WindowsPackageType>
+    <SupportedOSPlatformVersion>10.0.17763.0</SupportedOSPlatformVersion>
+    <TargetPlatformMinVersion>10.0.17763.0</TargetPlatformMinVersion>
+    <!-- No lock file, as the other heads: the restore graph changes with the runtime
+         identifier and the MSIX properties a build passes. -->
+    <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
+    <!-- Platforms\Windows\Program.cs is the entry point: it hands a second launch, a devpcs://
+         link included, to the instance already running before the XAML framework starts. -->
+    <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
+  </PropertyGroup>
+
+  <!-- Release + Windows builds the signed MSIX, identity JSdotNet.DevPcs (local ADR 0103 §8);
+       the certificate comes from the command line or CI, never from here. -->
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' and '$(Configuration)' == 'Release'">
+    <WindowsPackageType>MSIX</WindowsPackageType>
+    <AppxPackageSigningEnabled>true</AppxPackageSigningEnabled>
+    <AppxBundle>Never</AppxBundle>
+    <UapAppxPackageBuildMode>SideloadOnly</UapAppxPackageBuildMode>
+    <GenerateAppxPackageOnBuild>true</GenerateAppxPackageOnBuild>
+  </PropertyGroup>
+
+  <!-- WindowsAppSDK issue #3337: the RID is set through an override property. -->
+  <PropertyGroup Condition="$([MSBuild]::GetTargetPlatformIdentifier('$(TargetFramework)')) == 'windows' and '$(RuntimeIdentifierOverride)' != ''">
+    <RuntimeIdentifier>$(RuntimeIdentifierOverride)</RuntimeIdentifier>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Backlog's mark for now, so BrandAssetTests holds the three heads to one set of assets;
+         color-background (#121214) from .devbook/design/color-scheme.md. -->
+    <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#121214" />
+    <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#121214" BaseSize="128,128" />
+    <MauiFont Include="Resources\Fonts\*" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Maui.Controls" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" />
+    <!-- Dev PCs' own MCP listener (local ADR 0103 §6), hosted in this process as Backlog's is
+         (local ADR 0093 §2): the SDK's ASP.NET Core half, which carries the framework reference
+         below. This head is a Windows-only WinExe nothing references, so the reference stops
+         here. The framework supplies Microsoft.Extensions.Logging.Debug, so it is no package. -->
+    <PackageReference Include="ModelContextProtocol.AspNetCore" />
+    <!-- The implicit reference the framework brings, replaced as Backlog.Desktop replaces it;
+         why the version is pinned is at its PackageVersion in Directory.Packages.props. -->
+    <PackageReference Include="Microsoft.AspNetCore.App.Internal.Assets" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Dev PC Management: its screens, the tools service that runs the CLIs, and the port. -->
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.UI\Backlog.Modules.DevPc.UI.csproj" />
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc\Backlog.Modules.DevPc.csproj" />
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
+    <ProjectReference Include="..\..\Aspire\Backlog.Aspire.ServiceDefaults\Backlog.Aspire.ServiceDefaults.csproj" />
+  </ItemGroup>
+
+</Project>
