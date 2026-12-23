@@ -402,6 +402,7 @@ related: [.devbook/arc42/05-building-block-view.md]
 | Devbook | The devbook convention (local ADR 0089 §2) and the [planning fields](../domain/devbook/domain.md#shared-value-objects) a chapter carries | Brain, Work |
 | Devbook | The devbook database of each registered repository, read through Devbook's reader (local ADR 0089 §6) | Brain, read-only, for the [Lobes atlas](../domain/brain/features.md#lobes-atlas); Repositories, read-only, for [portfolio technology adoption](../domain/repositories/features.md#portfolio-technology-adoption) (not built) |
 | Sessions | `Machine`, `MachineId` and `IMachineRegistry` in `Backlog.Modules.Sessions.Contracts`, under `.devbook/domain/sessions/domain.md#machine` (local ADR 0085 §3) | Insights, for its machine filter; the desktop shell, for the key of Dev PC's per-PC folder |
+| Sessions | `IAgentSessionSource` and `IDeliveryRunEvidence` in `Backlog.Modules.Sessions.Contracts` | Repositories, for the session and the evidence of a pull request in its pane (local ADR 0085 §5) |
 | Dev PC Management | `.devbook/domain/dev-pc-management/domain.md#machinestatuschanged`, `.devbook/domain/dev-pc-management/domain.md#complianceupdated` | Insights (not built) |
 | Repositories | The pull request contract (`.devbook/domain/repositories/domain.md#pull-request-status`, `.devbook/domain/repositories/domain.md#readiness-verdict`, `.devbook/domain/repositories/domain.md#merge-command`), through `IPullRequests` in `Backlog.Modules.Repositories.Contracts` (local ADR 0102) | Work through adapters, Sessions through the shell |
 | Work | `ITaskLookup` in `Backlog.Modules.Work.Contracts` (local ADR 0102 §11), from a session id or a pull request to its task | The desktop shell, for Repositories' and Sessions' screens |
@@ -488,8 +489,9 @@ related: [.devbook/arc42/05-building-block-view.md]
   Every reader goes through its contract:
   - `Work`, for a task and for a goal, through an adapter that answers its own
     port, so it never references Repositories;
-  - the pull requests pane, the session card and a task's side panel through the
-    desktop shell, which composes them.
+  - the pull requests pane, which is Repositories' own screen;
+  - the session card and a task's side panel through the desktop shell, which
+    composes them.
 
   No module screen reads pull request state from the GitHub adapter or sends a
   merge command there. The reverse question, which task a session or a pull request
