@@ -46,6 +46,35 @@ public sealed class DevbookRemarkMarkTests
     }
 
     [Fact]
+    public void An_open_count_that_can_be_pressed_is_a_button_named_by_where_it_goes()
+    {
+        using var context = new BunitContext();
+        var pressed = 0;
+
+        var mark = context.Render<DevbookRemarkMark>(parameters => parameters
+            .Add(component => component.Open, 2)
+            .Add(component => component.Subject, "Glossary")
+            .Add(component => component.OnOpen, () => pressed++));
+
+        var button = mark.Find("button[data-testid='devbook-remark-mark']");
+        Assert.Equal("2 open remarks, go to the first in Glossary", button.GetAttribute("aria-label"));
+        button.Click();
+        Assert.Equal(1, pressed);
+    }
+
+    [Fact]
+    public void A_resolved_ring_is_never_a_button()
+    {
+        using var context = new BunitContext();
+
+        var mark = context.Render<DevbookRemarkMark>(parameters => parameters
+            .Add(component => component.Resolved, 1)
+            .Add(component => component.OnOpen, () => { }));
+
+        Assert.Empty(mark.FindAll("button"));
+    }
+
+    [Fact]
     public void No_remarks_draw_nothing()
     {
         using var context = new BunitContext();

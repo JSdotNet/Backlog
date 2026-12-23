@@ -220,6 +220,14 @@
         {
             _focusSeen = focus.Sequence;
             _wantedFile = focus.File ?? SelectedPath;
+
+            // The editor and the comparison stand where the remarks are drawn; leaving
+            // the editor keeps what was typed.
+            if (focus.Remarks.Count > 0)
+            {
+                _comparing = false;
+                if (_editing) await OnEditingChangedAsync(false);
+            }
         }
 
         if (_loaded == (RepositoryAlias, SelectedPath))

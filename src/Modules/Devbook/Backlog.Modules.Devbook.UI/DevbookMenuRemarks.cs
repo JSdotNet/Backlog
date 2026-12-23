@@ -21,15 +21,22 @@ public sealed class DevbookMenuRemarks
 
     private readonly Dictionary<RowKey, DevbookRemarkTally> _rows;
 
-    private DevbookMenuRemarks(Dictionary<RowKey, DevbookRemarkTally> rows) => _rows = rows;
+    private readonly Dictionary<RowKey, DevbookOpenRemarks> _firstOpen;
+
+    private DevbookMenuRemarks(Dictionary<RowKey, DevbookRemarkTally> rows, Dictionary<RowKey, DevbookOpenRemarks> firstOpen) =>
+        (_rows, _firstOpen) = (rows, firstOpen);
 
     /// <summary>Nothing marked: a Brain, or a pane with no store.</summary>
-    public static DevbookMenuRemarks None { get; } = new([]);
+    public static DevbookMenuRemarks None { get; } = new([], []);
 
     /// <summary>What <paramref name="node"/> is marked with; none for a row the tally
     /// never met or that has no remarks.</summary>
     public DevbookRemarkTally For(DevbookMenuNode node) =>
         _rows.TryGetValue(RowKey.Of(node), out var tally) ? tally : DevbookRemarkTally.None;
+
+    /// <summary>The first row at or beneath <paramref name="node"/>, in menu order, whose
+    /// page has an open remark, with those remarks; null when none has.</summary>
+    public DevbookOpenRemarks? FirstOpen(DevbookMenuNode node) => _firstOpen.GetValueOrDefault(RowKey.Of(node));
 
     /// <summary>
     /// The key the read view keeps <paramref name="node"/>'s remarks under, or null for a
@@ -66,30 +73,42 @@ public sealed class DevbookMenuRemarks
         ArgumentNullException.ThrowIfNull(store);
 
         var pages = new Dictionary<string, DevbookRemarkTally>(StringComparer.OrdinalIgnoreCase);
+        var openOn = new Dictionary<string, IReadOnlyList<Guid>>(StringComparer.OrdinalIgnoreCase);
         var rows = new Dictionary<RowKey, DevbookRemarkTally>();
+        var firstOpen = new Dictionary<RowKey, DevbookOpenRemarks>();
 
         foreach (var root in tree.Roots) Walk(root);
 
-        return rows.Count == 0 ? None : new DevbookMenuRemarks(rows);
+        return rows.Count == 0 ? None : new DevbookMenuRemarks(rows, firstOpen);
 
         // The pages with remarks at or beneath a row, by key, so a file two rows open
         // is one page to the folder above them.
         HashSet<string> Walk(DevbookMenuNode node)
         {
             var marked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            DevbookOpenRemarks? first = null;
 
             if (ChapterKey(node) is { } key)
             {
                 if (!pages.TryGetValue(key, out var own))
                 {
-                    own = DevbookRemarkTally.Of(store.List(repositoryAlias, key, branch));
+                    var remarks = store.List(repositoryAlias, key, branch);
+                    own = DevbookRemarkTally.Of(remarks);
                     pages[key] = own;
+                    openOn[key] = [.. remarks.Where(remark => DevbookRemarkTally.Of([remark]).Open > 0).Select(remark => remark.Id)];
                 }
 
                 if (!own.IsNone) marked.Add(key);
+                if (own.Open > 0 && node.Available) first = new DevbookOpenRemarks(node, openOn[key]);
             }
 
-            foreach (var child in node.Children) marked.UnionWith(Walk(child));
+            foreach (var child in node.Children)
+            {
+                marked.UnionWith(Walk(child));
+                first ??= firstOpen.GetValueOrDefault(RowKey.Of(child));
+            }
+
+            if (first is not null) firstOpen[RowKey.Of(node)] = first;
 
             if (marked.Count > 0)
             {
@@ -135,3 +154,7 @@ public sealed class DevbookMenuRemarks
         public static RowKey Of(DevbookMenuNode node) => new(node.AreaKey, node.Key, node.Path, node.Kind);
     }
 }
+
+/// <summary>The menu row whose page the reader is taken to, and the open remarks on it,
+/// in no order: the reading decides which is first.</summary>
+public sealed record DevbookOpenRemarks(DevbookMenuNode Row, IReadOnlyList<Guid> Remarks);
