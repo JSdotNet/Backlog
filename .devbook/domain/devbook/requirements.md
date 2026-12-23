@@ -3779,10 +3779,15 @@ The system SHALL show on each card drawn from a chapter the remarks on all its b
 
 #### Scenario: Leaving a remark on a card
 
-- **Given** the chapter *Capture* in `features.md` has no remark
-- **When** the reader leaves the remark "Still true?" on Capture's card on Features
-- **Then** the card shows it and its remark count reads 1
-- **And** As written shows it beside Capture's heading
+Proved by: scenarios.md#the-card-counts-the-remark-left-on-it
+
+#### Scenario: A remark left on a card shows in As written
+
+Proved by: scenarios.md#as-written-shows-the-remark-beside-the-chapters-heading
+
+#### Scenario: Resolving a card's only remark
+
+Proved by: scenarios.md#resolving-it-from-the-card-leaves-the-resolved-ring
 
 #### Scenario: A remark left in As written on the heading
 
