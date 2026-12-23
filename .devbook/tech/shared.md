@@ -513,7 +513,7 @@ The logging abstraction, plus the debug provider on the two MAUI heads.
 ```meta
 rating: adopted
 type: package
-version: "1.0.23"
+version: "1.0.32"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
 related: [".devbook/arc42/building-blocks/jsdotnet-domain.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/tech/tooling.md#nuget"]
 ```

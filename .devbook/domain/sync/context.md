@@ -303,7 +303,7 @@ client branches on. A handler's error is a `Result`'s `Error`, from the
 | A body missing a field its request record marks `[Required]` | built-in minimal-API validation (`AddValidation()`) | 400, with an `errors` extension |
 | A body that is not JSON | the framework, through the exception handler | 400 |
 | No valid device token | the bearer handler's challenge | 401 |
-| A handler's `Error` | `SyncResults`, one switch over its code, then its `ErrorType` | 400, 404 or 409 by type; 401, 403, 413, 415, 429, 502 or 503 for named codes |
+| A handler's `Error` | `SyncResults`, one switch over its code, then its `ErrorType` | 400, 403, 404 or 409 by type; 401, 403, 413, 415, 429, 502 or 503 for named codes |
 | An exception nobody expected | the exception handler | 500, without internals |
 
 - **Validation stays at the edge:** the attributes say only that a field is present. What a

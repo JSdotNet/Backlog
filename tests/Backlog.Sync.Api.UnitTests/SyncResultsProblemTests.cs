@@ -56,6 +56,7 @@ public sealed class SyncResultsProblemTests : IDisposable
     /// <summary>The org table for a code the service does not single out: the type decides.</summary>
     [Theory]
     [InlineData(ErrorType.Validation, 400)]
+    [InlineData(ErrorType.Forbidden, 403)]
     [InlineData(ErrorType.NotFound, 404)]
     [InlineData(ErrorType.Conflict, 409)]
     [InlineData(ErrorType.Failure, 500)]
