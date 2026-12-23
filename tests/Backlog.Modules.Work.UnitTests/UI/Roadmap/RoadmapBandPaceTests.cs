@@ -13,7 +13,7 @@ using Bunit;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// The reader's paces. Their own — "Mine" — typed once in the roadmap's heading, the

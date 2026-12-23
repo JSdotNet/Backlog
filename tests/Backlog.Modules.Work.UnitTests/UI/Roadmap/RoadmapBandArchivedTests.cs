@@ -6,7 +6,7 @@ using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// The band over a registry with an archived repository (local ADR 0102,

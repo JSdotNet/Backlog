@@ -4,7 +4,7 @@ using Backlog.Modules.Work.UI.Roadmap;
 
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// What the roadmap item editor draws for the work an item has already gathered: the

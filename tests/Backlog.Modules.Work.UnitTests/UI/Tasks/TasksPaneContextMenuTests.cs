@@ -4,7 +4,7 @@ using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Microsoft.AspNetCore.Components.Web;
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The menu a right-click on an entry row opens.

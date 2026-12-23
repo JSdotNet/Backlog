@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.UI.Tasks;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The arithmetic behind the Tasks pane's open-work summary and the report it opens.

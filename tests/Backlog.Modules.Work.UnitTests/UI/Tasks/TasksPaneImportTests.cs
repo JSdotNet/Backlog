@@ -1,6 +1,6 @@
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// Import as the pane wires it: the button beside "New entry", the dialog it

@@ -3,7 +3,7 @@ using Backlog.Modules.Work.Tasks.Services;
 
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// An open band reads the backlog again when a task it draws from is written. Found

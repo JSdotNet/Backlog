@@ -1,7 +1,7 @@
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// Requirement "A synced change waits for the editing to end",

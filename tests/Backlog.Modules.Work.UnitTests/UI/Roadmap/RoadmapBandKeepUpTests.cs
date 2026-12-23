@@ -5,7 +5,7 @@ using Backlog.UI.Components.Roadmap;
 
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// The keep-up projection where the band reads the plan: opening the roadmap and a task

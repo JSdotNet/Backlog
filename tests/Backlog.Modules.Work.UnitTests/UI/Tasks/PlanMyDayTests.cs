@@ -3,7 +3,7 @@ using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// A whole plan on My Day (local ADR 0097 §15; <c>.devbook/domain/work/features.task.md#my-day</c>):

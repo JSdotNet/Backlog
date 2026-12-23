@@ -1,6 +1,6 @@
 using Backlog.UI.Components.Roadmap;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// An item whose tasks hand over between repositories is drawn as that sequence — a

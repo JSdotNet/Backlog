@@ -11,7 +11,7 @@ using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.UI.Tasks;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The task row through Repositories' one contract (local ADR 0102 §11, V10):

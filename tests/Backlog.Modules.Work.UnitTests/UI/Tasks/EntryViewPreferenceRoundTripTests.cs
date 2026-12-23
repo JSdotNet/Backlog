@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.GitHub;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The <c>view:</c> token has to survive the whole way round, and "the whole way

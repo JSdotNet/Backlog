@@ -3,7 +3,7 @@ using Backlog.Modules.Work.Tasks.Domain;
 using Bunit;
 using Microsoft.AspNetCore.Components.Web;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The My Day scope in the filter bar.

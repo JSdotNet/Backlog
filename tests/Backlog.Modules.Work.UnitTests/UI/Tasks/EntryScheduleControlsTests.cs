@@ -2,7 +2,7 @@ using System.Globalization;
 using Microsoft.AspNetCore.Components.Web;
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The scheduling and dependency controls on an entry: due date, reminder, repeat,

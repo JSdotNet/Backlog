@@ -4,7 +4,7 @@ using Backlog.UI.Components.Selects;
 
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The whole point of the roadmap→backlog tag join: every tag the plan uses is

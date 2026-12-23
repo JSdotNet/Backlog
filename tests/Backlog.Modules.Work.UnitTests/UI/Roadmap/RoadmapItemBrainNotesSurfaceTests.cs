@@ -5,7 +5,7 @@ using Backlog.UI.Components.Brain;
 
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// A roadmap item's Brain notes in its editor (local ADR 0092 §13): a group of their own,

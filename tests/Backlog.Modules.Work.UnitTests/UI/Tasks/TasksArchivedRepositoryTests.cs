@@ -3,7 +3,7 @@ using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.UI.Components.Tasks;
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// An archived repository in the Tasks pane (local ADR 0102 §2;

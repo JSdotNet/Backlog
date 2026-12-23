@@ -3,7 +3,7 @@ using Backlog.Modules.Work.UI.Roadmap;
 
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// A repository band folded to one lane stays folded: the choice is how the reader last

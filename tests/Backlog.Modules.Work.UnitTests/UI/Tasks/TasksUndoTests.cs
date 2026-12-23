@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// Ctrl+Z on the Tasks pane (<c>.devbook/design/interaction-guidelines.md#undo-and-history</c>):

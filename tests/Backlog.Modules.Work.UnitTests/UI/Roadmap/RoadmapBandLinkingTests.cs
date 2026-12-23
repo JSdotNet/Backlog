@@ -3,7 +3,7 @@ using Backlog.UI.Components.Roadmap;
 
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// A dependency drawn on the chart — the handle past one bar's end dropped on another —

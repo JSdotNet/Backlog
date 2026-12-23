@@ -17,7 +17,7 @@ using Backlog.Modules.Work.Plans.Extensions;
 using Backlog.SharedKernel.Handlers;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// Both hosts compose the roadmap/backlog use cases and the adapters that answer

@@ -3,7 +3,7 @@ using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel.Devbook;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// Tasks' repository directory, over the repositories Settings

@@ -1,6 +1,6 @@
 using Backlog.SharedKernel.Changes;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The Tasks pane's undo stacks on their own: what joins one step, what starts a
