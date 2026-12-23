@@ -70,7 +70,7 @@ five packages:
 
 | Package | Holds |
 | --- | --- |
-| `JSdotNet.Results` | `Result`, `Result<T>`, `Ok`, `Ok<T>`, `Error`, `Failure` and `ErrorType`, in the namespace `JSdotNet.Results`. It depends on no package. Under `analyzers/dotnet/cs` it carries the Roslyn rules `JSRES001` and `JSRES002` over how a result is read (§2), built from the unpackable `JSdotNet.Results.Analyzers` project |
+| `JSdotNet.Results` | `Result`, `Result<T>`, `Ok`, `Ok<T>`, `Error`, `Failure` and `ErrorType`, in the namespace `JSdotNet.Results`, and `HttpResults`, which reads an HTTP answer back into a `Result<T>` and which nothing here calls yet. It depends on no package. Under `analyzers/dotnet/cs` it carries the Roslyn rules `JSRES001` and `JSRES002` over how a result is read (§2), built from the unpackable `JSdotNet.Results.Analyzers` project |
 | `JSdotNet.Domain` | `Entity<TId>`, `AggregateRoot<TId>` and `ImmutableAggregateRoot<TSelf, TId>` with Id, Version and typed domain events; the memberless markers `IEntity`, `IAggregateRoot` and `IDomainEvent`; `IEntity<TId>`, an `IEntity` with its Id; `IVersionedAggregateRoot`, an `IAggregateRoot` with the version and events both aggregate bases carry; the named `Guard<T>` and `Effect` rules. Under `analyzers/dotnet/cs` it also carries the Roslyn rules `JSDOM001`–`JSDOM003` over rule ids and their use and `JSDOM004`–`JSDOM009` over immutable aggregates (§10), built from the unpackable `JSdotNet.Domain.Analyzers` project, and the `RuleCatalog` source generator from `JSdotNet.Domain.Generators` |
 | `JSdotNet.Domain.Testing` | `[ProofFact]`, the knockout scope, the verdicts and the `RuleCoverageGate` |
 | `JSdotNet.Validation` | `[Rule<T>]` and the mapping from a rule violation to a validation result, for the UI and API edge |
