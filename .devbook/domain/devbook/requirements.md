@@ -3878,6 +3878,22 @@ The system SHALL draw every feature, requirement, case, journey and part folded,
 - **Then** *Capture* shows its title, its first sentence and its weakest mark
 - **And** its requirements are hidden until it is unfolded
 
+### Requirement: An unfolded feature's line drops its first sentence
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.An_unfolded_feature_s_line_drops_its_first_sentence_its_lead_opens_with]
+```
+
+The system SHALL show a feature's first sentence under its title only while the feature is folded, and an unfolded feature's line only its title, counts and weakest mark, because its body opens with the full lead.
+
+#### Scenario: An unfolded feature's line drops its first sentence its lead opens with
+
+- **Given** a folded feature *Capture* showing its first sentence
+- **When** the reader unfolds it
+- **Then** its line shows its title, counts and weakest mark only
+- **And** its body opens with that sentence
+
 ### Requirement: Unfold one level opens the next level down
 
 ```meta
