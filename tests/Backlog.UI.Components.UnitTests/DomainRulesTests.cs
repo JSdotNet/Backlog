@@ -258,6 +258,21 @@ public sealed class DomainRulesTests
     }
 
     [Fact]
+    public void A_group_carries_the_invariants_chapter_its_rules_are_written_under_once()
+    {
+        // Order and Order Line split the rules of one chapter: the first group's card
+        // carries it, so its remarks stand on one card.
+        Assert.Equal([InvariantsPath + "#order", ""], RulesOf("order").Select(group => group.Chapter));
+
+        // A written group carries its own heading, and the rule outside every group
+        // the chapter they all sit in.
+        var grouped = DomainUnits.Parse(GroupedInvariants, InvariantsPath);
+        Assert.Equal(
+            [InvariantsPath + "#how-an-order-moves", InvariantsPath + "#lines-and-money", InvariantsPath + "#order"],
+            RulesOf("order", null, grouped).Select(group => group.Chapter));
+    }
+
+    [Fact]
     public void The_older_invariants_md_spelling_is_read_too()
     {
         var older = DomainUnits.Parse(Invariants, ".devbook/domain/ordering/invariants.md");

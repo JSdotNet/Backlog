@@ -575,7 +575,7 @@ any scenario evidence.
 type: feature
 depends-on: [.devbook/domain/sessions/features.md#how-each-stage-of-a-run-ran]
 related: [.devbook/domain/sessions/features.md#what-a-run-cost-reported-by-the-session-itself, .devbook/domain/sessions/domain.md#delivery-run-telemetry, .devbook/domain/insights/features.md#what-the-sessions-cost-and-shipped]
-tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunCostsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunBaselinesTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WeeklyUsageTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.ClaudeCodeOtlpLogsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.ModelPriceSettingsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests]
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunCostsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunBaselinesTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.WeeklyUsageTests, unit:dotnet:Backlog.Channel.Mcp.UnitTests.ClaudeCodeOtlpLogsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.ModelPriceSettingsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneDetailTests]
 ```
 
 A run and each of its stages show what they cost in money, and whether that was usual. A
@@ -592,7 +592,7 @@ zero.
 ```meta
 type: sub-feature
 related: [.devbook/domain/sessions/domain.md#delivery-run-telemetry, .devbook/domain/sessions/domain.md#claude-api-request-log, .devbook/domain/sessions/domain.md#cost-attribution, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/sessions/context.md]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.ClaudeCodeOtlpLogsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunCostsTests]
+tests: [unit:dotnet:Backlog.Channel.Mcp.UnitTests.ClaudeCodeOtlpLogsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliveryRunCostsTests]
 ```
 
 ```mermaid

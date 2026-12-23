@@ -119,6 +119,9 @@
             {
                 <div class="domain-file__body" data-testid="domain-file-chapter-body">@Markdown(chapter.Prose)</div>
             }
+            <DomainCardRemarks Reference="@File.ReferenceTo(chapter)"
+                               Shape="DomainCardRemarksShape.Thread"
+                               Excluding="@([.. chapter.Children.Where(child => child.Type is not null).Select(File.ReferenceTo)])" />
             @foreach (var child in chapter.Children.Where(child => child.Type is not null))
             {
                 @Section(child)
