@@ -342,8 +342,7 @@ read directly after the file it is named after, in filename order among its
 siblings, and in that file's place when the file itself is gone. An invariants
 subpage reads directly after its page: `domain.md`, `domain.invariants.md`,
 `domain.order.md`, `domain.order.invariants.md`.
-Adding a context or a file needs no declaration anywhere; just regenerate
-`_meta/`. See `devbook-chapter-metadata.md`.
+Adding a context or a file needs no declaration anywhere. See `devbook-chapter-metadata.md`.
 ## File responsibilities
 
 - **context.md** — The bounded context as a whole: its boundary, its
