@@ -160,19 +160,20 @@ public static partial class MauiProgram
             PullRequestPins = _ => new PullRequestPinsStore(),
             ClaudeSettings = _ => new ClaudeSettingsStore(),
             AzureMapsSettings = _ => new AzureMapsSettingsStore(),
-            // The desktop head's tools adapter runs the CLIs, and reads this head's
-            // MCP endpoint - registered below - to describe the Backlog server's row.
-            // Its backlog row installs the question hooks naming this build's own script,
-            // the one written below under this build's app data folder (local ADR 0041).
+            // The desktop head's tools adapter runs the CLIs over the shared tool list under
+            // the task store's root, which this head works out so the module reads a path and
+            // nothing of Work (local ADR 0103).
             DevToolService = sp => new DevToolService(
-                sp.GetRequiredService<ITaskStore>(),
-                sp.GetRequiredService<IMcpEndpointSource>(),
+                DevToolConfigurationPaths.CatalogPathUnder(sp.GetRequiredService<ITaskStore>().RootDirectory),
                 sp.GetService<ILogger<DevToolService>>())
             {
-                QuestionHookScriptPath = AskBacklogHook.PathUnder(appData),
-                // Dev PCs' Machine keys the per-PC folder (local ADR 0073 §7).
-                Machine = sp.GetRequiredService<IMachineRegistry>().Current
+                // Sessions' Machine names the PC whose per-PC folder Dev PC keeps, by its
+                // device identity (local ADR 0073 §7, local ADR 0103).
+                Pc = PcFolderOf(sp.GetRequiredService<IMachineRegistry>().Current)
             },
+            // The Dev PC app's own settings file (local ADR 0103 §5), its Debug build's apart
+            // so a debug head does not move the installed pane's choices.
+            DevPcSettingsPath = Path.Combine(Backlog.SharedKernel.Storage.AppDataPaths.LocalApplicationData, DevPcsFolderName, "settings.json"),
             // Beside settings.json in the same per-user folder, and never in the
             // Brain folder itself (local ADR 0026).
             BrainSettings = _ => new BrainSettingsStore(Path.Combine(appData, BrainSettingsStore.FileName)),
@@ -279,6 +280,8 @@ public static partial class MauiProgram
         // Starting at sign-in (local ADR 0043 §5): the packaged head's MSIX startup
         // task, which an unpackaged build answers as unavailable.
         builder.Services.TryAddSingleton<IStartupRegistration, WindowsStartupRegistration>();
+        // The header's Dev PCs link: the app through devpcs://, or its install page (local ADR 0103 §8).
+        builder.Services.TryAddSingleton<IDevPcsLauncher, WindowsDevPcsLauncher>();
         // The Brain card's Browse: this head has a window to open the Windows
         // folder picker over, so it is the one host that registers one. One per
         // window, so it stands over the window whose Settings asked for it.
@@ -318,6 +321,12 @@ public static partial class MauiProgram
             new DesktopClaudeCodeTelemetryEndpoint(
                 sp.GetRequiredService<IMcpEndpointSource>(),
                 sp.GetRequiredService<WorkspaceSettingsStore>()));
+        // Backlog's own registration in this user's and each herdr account's Claude folder, which
+        // Settings › MCP server writes (local ADR 0103); its hooks run the script this build installs.
+        builder.Services.TryAddSingleton(sp => new BacklogClaudeRegistrar(
+            sp.GetRequiredService<IMcpEndpointSource>(),
+            sp.GetRequiredService<WorkspaceSettingsStore>(),
+            AskBacklogHook.PathUnder(WorkspaceSettingsStore.DefaultAppDataDirectory)));
 
 #if DEBUG
         builder.Services.AddBlazorWebViewDeveloperTools();
@@ -562,6 +571,18 @@ public static partial class MauiProgram
 
         return app;
     }
+
+    /// <summary>The Dev PC app's folder under <c>%LOCALAPPDATA%</c>: <c>DevPCs.Debug</c> for a
+    /// Debug build, <c>DevPCs</c> for a Release one.</summary>
+#if DEBUG
+    private const string DevPcsFolderName = "DevPCs.Debug";
+#else
+    private const string DevPcsFolderName = "DevPCs";
+#endif
+
+    /// <summary>The per-PC folder Dev PC keeps for <paramref name="machine"/>: its device
+    /// identity in the <c>D</c> form, so every build and every host name the same folder.</summary>
+    private static PcFolder PcFolderOf(Machine machine) => new(machine.Id.ToString(), machine.Name);
 
 #if DEBUG
     private static void ConfigureWebView2RemoteDebugging()

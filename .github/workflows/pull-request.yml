@@ -160,6 +160,7 @@ jobs:
         run: |
           $heads = @(
             'src\App\Backlog.Desktop\Backlog.Desktop.csproj',
+            'src\App\Backlog.DevPcs\Backlog.DevPcs.csproj',
             'src\App\Backlog.Mobile\Backlog.Mobile.csproj'
           )
           # Backlog.slnx writes forward slashes; the filter and $heads use backslashes.
@@ -455,6 +456,7 @@ jobs:
         shell: pwsh
         run: |
           dotnet workload restore src\App\Backlog.Desktop\Backlog.Desktop.csproj
+          dotnet workload restore src\App\Backlog.DevPcs\Backlog.DevPcs.csproj
           dotnet workload restore src\App\Backlog.Mobile\Backlog.Mobile.csproj
 
       # Not --locked-mode, unlike the dotnet job: the heads keep no lock file,
@@ -464,6 +466,11 @@ jobs:
         shell: pwsh
         run: |
           dotnet restore src\App\Backlog.Desktop\Backlog.Desktop.csproj `
+            -p:RuntimeIdentifierOverride=win-x64 `
+            -p:WindowsPackageType=None `
+            -p:AppxPackageSigningEnabled=false `
+            -p:GenerateAppxPackageOnBuild=false
+          dotnet restore src\App\Backlog.DevPcs\Backlog.DevPcs.csproj `
             -p:RuntimeIdentifierOverride=win-x64 `
             -p:WindowsPackageType=None `
             -p:AppxPackageSigningEnabled=false `
@@ -485,6 +492,17 @@ jobs:
       - name: Build the Windows head
         run: >
           dotnet build src\App\Backlog.Desktop\Backlog.Desktop.csproj
+          --no-restore
+          --configuration Release
+          -p:RuntimeIdentifierOverride=win-x64
+          -p:WindowsPackageType=None
+          -p:AppxPackageSigningEnabled=false
+          -p:GenerateAppxPackageOnBuild=false
+
+      # Dev PCs (local ADR 0103 §1): the second Windows head, built the same way.
+      - name: Build the Dev PCs head
+        run: >
+          dotnet build src\App\Backlog.DevPcs\Backlog.DevPcs.csproj
           --no-restore
           --configuration Release
           -p:RuntimeIdentifierOverride=win-x64

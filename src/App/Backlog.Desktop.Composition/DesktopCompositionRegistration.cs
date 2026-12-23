@@ -666,11 +666,13 @@ public static partial class DesktopCompositionRegistration
         // when the sync service is newer than this app. One per window, like the
         // footer that listens.
         services.Add(new ServiceDescriptor(typeof(AppUpdateWindowRequests), typeof(AppUpdateWindowRequests), options.WindowStateLifetime));
-        services.AddSingleton(options.DevToolService);
-        // The tools pane's tab and host filter, kept per device in the shell's own
-        // navigation file beside the surface it reopens on.
-        services.AddSingleton<Backlog.Modules.DevPc.Abstractions.IToolsViewPreferences>(sp =>
-            new ToolsViewPreferences(sp.GetService<ShellNavigationStore>()));
+        // Read-only for the list itself, which is changed in Dev PCs so only one app writes it
+        // (local ADR 0103, Consequences); installs and updates on this PC still go through.
+        services.AddSingleton<Backlog.Modules.DevPc.Abstractions.IDevToolService>(sp =>
+            new Backlog.Modules.DevPc.Adapters.ToolList.ListChangedInDevPcsToolService(options.DevToolService(sp)));
+        // The tools pane's tab and host filter, kept per device in Dev PC Management's own file.
+        services.AddSingleton<Backlog.Modules.DevPc.Abstractions.IToolsViewPreferences>(_ =>
+            new ToolsViewPreferences(options.DevPcSettingsPath));
         // The Devbook pane's view choices that outlive it — the C4 zoom navigation's dismissed
         // hint — kept in the same per-device navigation file.
         services.AddSingleton<Backlog.Modules.Devbook.Abstractions.IDevbookViewPreferences>(sp =>
@@ -744,9 +746,10 @@ public static partial class DesktopCompositionRegistration
         // AddInsightsAdapters() registered, which resolves it when first asked.
         services.AddAgentActivitySource();
 
-        // Dev PCs' machines: this device and the machines Sessions' records name, read by
-        // the Insights filter and, for this device, by the tools pane (local ADR 0073 §7).
-        services.AddDevPcAdapters();
+        // Sessions' machines: this device and the machines Sessions' records name, read by
+        // the Insights filter and, for this device, by the heads that key the tools pane's
+        // per-PC folder (local ADR 0073 §7, local ADR 0103).
+        services.AddMachineRegistry();
 
         return services;
     }

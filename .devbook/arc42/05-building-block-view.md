@@ -41,7 +41,7 @@ flowchart TB
       BrainSvc["Brain\n(personal notes)"]
       EventsSvc["Events\n(knowledge events)"]
       InsightsSvc["Insights\n(dashboard)"]
-      DevPCSvc["Dev PC Management\n(registry, compliance)"]
+      DevPCSvc["Dev PC Management\n(tool catalog, updates)"]
       SessionsSvc["Sessions\n(agent session record)"]
       RepoMgmtSvc["Repositories\n(repo registry, health)"]
     end
@@ -97,9 +97,8 @@ flowchart TB
   WorkSvc -->|prep and harvest tasks| EventsSvc
   EventsSvc -.->|harvested Talk notes| BrainSvc
   WorkSvc -->|plan progress, pace| InsightsSvc
-  SessionsSvc -->|session facts| InsightsSvc
+  SessionsSvc -->|session facts, machine list| InsightsSvc
   RepoMgmtSvc -->|registered repositories| InsightsSvc
-  DevPCSvc -->|machine registry| InsightsSvc
   DevbookSvc -.->|tech/ ratings| RepoMgmtSvc
 
   IDEBrowse -->|read| WorkSvc
@@ -300,6 +299,8 @@ Their `RootedSqlite*` repositories bind the tables to the person's workspace roo
 **Background workers** are in-process hosted services: the sync workers, `BackupWorker`, `McpServerWorker`, `LinkedTaskSyncWorker` and the Events harvest worker. Fetching stays local, which keeps external credentials off the cloud (quality goal 2). Capture runs on demand, not as a worker; email capture and stale-item detection are designed as further workers and not built.
 
 **MCP server** is hosted by `McpServerWorker` on its own Kestrel listener bound to `127.0.0.1` and `::1`, never a wildcard address (local ADR 0012). `Backlog.Infrastructure.Mcp` holds its context-free half: the tool group and catalog shapes, the feature and scope gating, and the channel's own tools. Agents and IDE extensions on the machine reach the contexts through it, as the [MCP channel](#mcp-channel) draws; `McpServerRegistrationTests` holds the binding.
+
+The shell also registers that server with Claude, from the **Claude registration** card on Settings › MCP server. `BacklogClaudeRegistrar` writes the entry and the [question hooks](#sessions-adapters) into this person's Claude folder and into each herdr account folder the setting `mcpServer.herdrAccounts` names. The entry is `mcpServers.backlog`: the endpoint and a `headersHelper`, never a token. `BacklogClaudeRegistration` refuses to register before the app has its delivery grant, and changes the hooks only once the entry is written. Only the desktop head composes the registrar, so the web harness registers nothing.
 
 ### MCP channel
 
@@ -537,9 +538,9 @@ related: [".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/
 - **Grouping.** `AgentSessionGrouping` in `Backlog.Modules.Sessions.Abstractions` carves the rows. `AgentsFirst` builds the leading section, key `agents`, and `ScheduledApart` the trailing one, key `scheduled`.
 - **Presence.** The context reads it through `IPresence`: `IsAway`, `LastInputAt` and `LastPromptAt(sessionId)`. The Windows desktop head answers from `GetLastInputInfo`, sampled when asked, and from the session-switch events Windows raises on lock and unlock. The last prompt per session comes from the `UserPromptSubmit` events the hook telemetry endpoint receives, kept in memory and forgotten on `SessionEnd` or a restart.
 - **The hook script.** The desktop app ships `ask-backlog.mjs` and writes it to `hooks\ask-backlog.mjs` under its app data folder on every start; the MCP listener also serves it at `GET /hooks/ask-backlog.mjs`. Its first argument names the hook: `pre` and `post` for `AskUserQuestion`, `stop`, `prompt` for `UserPromptSubmit`, `end` for `SessionEnd`. `pre` registers the dialog's questions through `ask` and returns at once with no output, so the dialog always opens; it never polls `get_answer`. It keeps the ids it was given in a file per session beside it, which `post`, `prompt` and `end` close from.
-- **The hook registration.** Each hook runs `node "$LOCALAPPDATA/Backlog/hooks/ask-backlog.mjs" <mode>`. `PreToolUse` on `AskUserQuestion` runs `pre`, and `PostToolUse` runs `post`; these, `Stop`, `UserPromptSubmit` and `SessionEnd` all time out at 10 seconds. The Dev PC catalog's `backlog` row merges them into Claude's user `settings.json` and takes exactly those out again. The path is the release app's folder, so a debug build, which writes under `Backlog.Debug`, leaves its hooks without a script and Claude reports a non-blocking hook error.
+- **The hook registration.** Each hook runs `node "<path>/hooks/ask-backlog.mjs" <mode>`, where the path is the app data folder of the build that registered it. `PreToolUse` on `AskUserQuestion` runs `pre`, and `PostToolUse` runs `post`; these, `Stop`, `UserPromptSubmit` and `SessionEnd` all time out at 10 seconds. `ClaudeQuestionHooks`, in `Backlog.Desktop.UI/Mcp`, merges them into the `settings.json` of each Claude folder that Settings › MCP server registers, and takes all five out again on Unregister, leaving every other hook. An entry that runs another build's script is replaced, so one Backlog answers each question.
 - **The relay.** The MCP channel reaches the Question Relay through `IQuestionRelay` in `Backlog.Modules.Sessions.Abstractions`.
-- **The machines.** `SessionMachineRegistry`, in `Backlog.Modules.DevPc.Adapters/FileSystem/`, reads `IAgentSessionSource` back to a horizon for the machines other than this one that the records name.
+- **The machines.** `SessionMachineRegistry`, in `Backlog.Modules.Sessions.Adapters/FileSystem/`, answers `IMachineRegistry`. It lists this device, then reads `IAgentSessionSource` back to a horizon for the other machines the records name. `AddMachineRegistry()` registers it.
 
 #### Sync and Notifications adapters
 
@@ -594,6 +595,8 @@ related: [".devbook/domain/brain/context.md#brain-folder", ".devbook/domain/inbo
 | `IRepositoryDirectory` | `SettingsRepositoryDirectory` | the registered repositories |
 
 - **The device identity.** The shared kernel's `IDeviceIdentitySource` (`Backlog.SharedKernel/DeviceIdentity.cs`) answers the installation identity a Machine, an Environment and a sync Device are built over.
+- **Dev PC's own ground.** `Backlog.Modules.DevPc.Adapters` references only its module and that module's abstractions; `DevPcAdapterTests` holds it there. The host passes `DevToolService` the catalog's path and a `PcFolder`, whose key names the folder of this PC's choices and last run. The desktop head fills the key from the Sessions Machine's device identity.
+- **The tools pane's settings file.** `ToolsViewPreferences` keeps the pane's tab and host filter, as `pane.tab` and `pane.hostFilter`, in `%LOCALAPPDATA%\DevPCs\settings.json`. A debug build uses `DevPCs.Debug`. A file it cannot read is never rewritten.
 
 ### UI Components
 

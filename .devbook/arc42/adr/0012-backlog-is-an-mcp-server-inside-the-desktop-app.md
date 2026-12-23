@@ -1,7 +1,7 @@
 # ADR 0012: Backlog is an MCP server hosted inside the running desktop application
 
 ```meta
-date: 2026-11-24
+date: 2026-12-21
 related: [".devbook/arc42/03-context-and-scope.md#access-channels-scope", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/adr/0002-backlog-module-owns-the-entry-text-language.md", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md", ".devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md", ".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md", ".devbook/arc42/adr/guidelines/0007-minimal-apis-over-controllers.md", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/dev-pc-management/features.md#configuration-and-tool-version-tracking", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
 c4: [backlog.desktop.mcp]
 c4-touches: [backlog.mobile, backlog.desktop.work, backlog.desktop.sessions]
@@ -13,7 +13,7 @@ Accepted on 2026-09-22, **written ahead of the code and now partly built**: this
 record went in first so that the `backlog-mcp-server` plan's implementation items
 had a decision to build against rather than one to reconstruct afterwards.
 Decisions 1, 2, 3, 4 and 7 have since landed — the in-process host, its tool-group flags,
-the `backlog` registration the Dev PC catalog now carries, and the caller-supplied
+the `backlog` registration, and the caller-supplied
 scope on every tool. With them, the server publishes the delivery engine's
 `delivery.surface.lifecycle@1`, so a flow can report a run into the pane instead
 of falling through to a dashboard. Each decision below names the code it stands
@@ -228,9 +228,7 @@ machine-specific id. The question hook takes its grant the same way (local ADR 0
 process's `BACKLOG_MCP_TOKEN` only when `settings.json` has
 `"mcpServer": { "acceptEnvironmentToken": true }`, which the app never writes. Its caller
 holds every grantable scope except `telemetry:write` and `agents:grant`, and is audited as
-`shared token`. The Dev PC catalog's
-`${BACKLOG_MCP_TOKEN}` placeholder resolves only then; otherwise the row reports it
-unresolved.
+`shared token`.
 
 **Settled for `backlog-tools` (2026-11-24):** its `hooks/telemetry-forwarder.mjs` and
 `skills/dispatch-sessions/assets/wait-logic.mjs` call through `hooks/backlog-grant.mjs`,
@@ -268,11 +266,10 @@ The server is registered under the name **`backlog`** wherever it is
 registered — a project-scope `.mcp.json` and the user-scope Claude CLI
 registration alike — so its tools are `mcp__backlog__*` in every host and a
 skill can name one without knowing which registration is in force.
-`DevToolService` is why the name has to be one: it finds a Claude registration
-by name (`GetClaudeMcpServerAsync(cli, name, …)`), leaves a same-named
-registration in another scope alone, and removes-and-re-adds by name when the
-command drifts. One name is what lets one Tools-pane row say what state the
-server is in on every host.
+`BacklogClaudeRegistration` is why the name has to be one: it finds the
+user-scope registration by name, leaves a same-named project-scope one alone,
+and replaces the entry when its address or helper drifted. One name is what lets
+Settings › MCP server say what state the registration is in for every Claude folder.
 
 ### 4. Scope is a `repository` argument, never the working directory
 
@@ -456,7 +453,7 @@ day this record was accepted. A row marked **Built** is one the plan has closed.
 |---|---|
 | 1 — in-process HTTP host | **Built.** `McpServerWorker` holds the loopback listener, `McpLoopbackGuard` enforces the absent-or-loopback `Origin` and the bearer token, and `WorkspaceSettingsStore` carries `McpServerPort` (default 5757) and the app's grant ids; since 2026-11-12 it keeps no token. A port collision is reported on the row and never retried elsewhere, as this decision requires. |
 | 2 — host code placement | **Built.** `Backlog.Desktop.csproj` carries the `Microsoft.AspNetCore.App` framework reference and nothing else does; `ModelContextProtocol.AspNetCore` is referenced by the two hosts alone, and since 2026-11-18 by the sync service for its own remote `/mcp` (ADR 0058 §8), which registers none of these tools. `AddBacklogMcpServer` in `Backlog.Desktop.UI` is the one registration both hosts call, and each adds its own transport — so the tools stay one implementation with two hosts. |
-| 3 — `backlog` server id | **Built.** `.mcp.json` at the repository root declares the project-scope registration, its bearer token supplied by the `headersHelper` `tools/mcp/backlog-mcp-headers.mjs` — `BACKLOG_MCP_TOKEN`, else a broker token for the `mcpServer.grants.delivery` grant the app's `settings.json` names, fetched again by Claude Code after a 401 — rather than a static `${BACKLOG_MCP_TOKEN}` header, which left every session whose environment lacked the variable unauthorized. The Dev PC catalog carries a `backlog` row that `DevToolService` applies as `claude mcp add --transport http --scope user backlog <url> --header "Authorization: Bearer <token>"`. `DevToolMcpMechanism` gained `Http` beside `DotNetTool`, `Command` and `Manual`. The catalog holds `${BACKLOG_MCP_PORT}`/`${BACKLOG_MCP_TOKEN}` placeholders rather than literals — it is committed and resolves out of a synced folder — and the host expands them at apply time, from a closed vocabulary that never reads the environment. Since 2026-11-12 `${BACKLOG_MCP_TOKEN}` resolves only under the escape hatch of decision 1, and the app's start rewrites a registration that still carries the retired token to `headersHelper --grant`. |
+| 3 — `backlog` server id | **Built.** `.mcp.json` at the repository root declares the project-scope registration, its bearer token supplied by the `headersHelper` `tools/mcp/backlog-mcp-headers.mjs` — `BACKLOG_MCP_TOKEN`, else a broker token for the `mcpServer.grants.delivery` grant the app's `settings.json` names, fetched again by Claude Code after a 401 — rather than a static `${BACKLOG_MCP_TOKEN}` header, which left every session whose environment lacked the variable unauthorized. The user-scope registration is Backlog's own: Settings › MCP server writes `mcpServers.backlog`, with the endpoint and a `headersHelper` for the delivery grant and never a token, into this person's Claude folder and each herdr account folder it lists (local ADR 0103 §9). On start the app rewrites a registration that still carries the retired token to `headersHelper --grant`. |
 | 4 — `repository` argument | **Built.** `IRepositoryDirectory.Resolve` does the mapping and `RepositoryScope.Resolve` is what every repository-scoped tool calls before it reads or writes, so an unregistered `owner/name` is a refusal rather than an empty answer. `run-plan-item` step 2 now reads `repository` off the git remote and carries it on every connector call — the half this row recorded as missing. The delivery surface's eight tools are the documented exception and take a **`worktree`** instead: a run belongs to a checkout rather than to a repository, two worktrees of one clone hold two independent runs, and `start_run` reattaches per skill *within* a worktree. That is the same rule, not a departure from it — the caller still names the scope and the server still infers nothing. The devbook tools carry a second exception: they also take `#brain`, the Brain (local ADR 0027), matched before `RepositoryScope.Resolve` asks the directory. The caller still names the scope; `#brain` cannot be an `owner/name`, so it shadows no repository, and an empty argument is still refused rather than read as the Brain. |
 | 5 — status is a token | `EntryTextParser.WithStatus`, `SaveFromTextAsync` and `TaskItem.IsTransitionAllowed` all exist, and `EntryStatusFlow.NextFrom` lists the legal next statuses. `TaskItem.ChangeStatus`, the throwing form, has no caller in `src/`; the tool uses the predicate, not this method. Nothing today refuses a jump on the save path, so the refusal is the tool's to make. |
 | 6 — two annotation kinds | `IDevbookAnnotationStore` has `List`, `Find` and `SetResolved`. `annotations.mjs` is not installed in this repository: the checked-in generator under `.github/tools/knowledge-meta/` predates it, and the installed copy arrives with the devbook contract v6 adoption (`devbook-sync`), a standing follow-up. Until then a session writes the fence with the plugin's own copy of the tool. Since 2026-11-02 (plan entry 6), `devbook_post_note` writes a remark and no fence, and a repository's open fences on its default branch are imported once into remarks (local ADR 0011). `list_annotations` lists the remarks of the branch the repository is configured to read. |
@@ -503,6 +500,7 @@ day this record was accepted. A row marked **Built** is one the plan has closed.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-21 | §3 and Deviations row 3: Backlog writes its user-scope `backlog` registration from Settings › MCP server, as a `headersHelper` entry in each Claude folder. The Dev PC tool list holds no `backlog` row, and its `${BACKLOG_MCP_TOKEN}` and `${BACKLOG_MCP_PORT}` placeholders are gone. | Plan `dev-pcs-app`, entry `cut-ties` (local ADR 0103 §9): Dev PCs must run without Backlog. |
 | 2026-11-24 | §1: the `BACKLOG_MCP_TOKEN` escape hatch no longer holds `telemetry:write` or `agents:grant`. The `backlog-tools` telemetry forwarder and dispatch-sessions call under the Telemetry and Manager grants, and the grant list names Manager. | Plan `zero-trust-auth` final check, PR #1971 (local ADR 0058 §3). |
 | 2026-11-19 | Context, §5 and Deviations row 5 name `EntryStatusFlow.NextFrom` for the legal next statuses. `TaskItem.NextStatusesFrom`, which only tests used, was deleted in PR #1911. The decision is unchanged. | Plan `codebase-pruning` step 3 deleted the member, and step 17 brought this record level with the code. |
 | 2026-11-18 | Built: the MCP listener outlives the main window. Closing the window hides it to the tray and the listener keeps answering; Quit, sign-out, shutdown and an MSIX update still stop it. | Plan `tray-keep-alive`, step 5 (`review-plan`), checked what landed. |

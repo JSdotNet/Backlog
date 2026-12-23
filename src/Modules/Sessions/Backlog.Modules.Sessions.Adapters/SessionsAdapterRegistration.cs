@@ -1,6 +1,7 @@
 using Backlog.Modules.Devbook.Abstractions;
 using Backlog.Modules.Notifications.Abstractions;
 using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Adapters.FileSystem;
 using Backlog.Modules.Work.Abstractions.Tasks.Services;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
@@ -237,6 +238,23 @@ public static class SessionsAdapterRegistration
                 sp.GetService<ILogger<SessionValidationAnswers>>(),
                 new ScopedTaskFollowUps(sp.GetRequiredService<IServiceScopeFactory>()),
                 sp.GetService<QuestionRelay>())));
+
+        return services;
+    }
+
+    /// <summary>
+    /// Wires <see cref="IMachineRegistry"/>, the machines this installation knows, over the
+    /// kernel's device identity and the session records (local ADR 0073 §7, local ADR 0103).
+    /// A host must register <see cref="IDeviceIdentitySource"/> first. The session source is
+    /// optional: a host that composes none still knows this machine.
+    /// </summary>
+    public static IServiceCollection AddMachineRegistry(this IServiceCollection services)
+    {
+        ArgumentNullException.ThrowIfNull(services);
+
+        services.AddSingleton<IMachineRegistry>(sp => new SessionMachineRegistry(
+            sp.GetRequiredService<IDeviceIdentitySource>(),
+            sp.GetService<IAgentSessionSource>()));
 
         return services;
     }

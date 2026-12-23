@@ -16,13 +16,6 @@
         "requested": "[1.0.23, )",
         "resolved": "1.0.23",
         "contentHash": "fs+TsLNNCbPIcSN/iH9BtKHoLjzmAdwADoY41dvv2itmFmLdRpcRnOf9+vOYucaDcOXl2GO/s79Eti6Z+bSXpw=="
-      },
-      "backlog.sharedkernel": {
-        "type": "Project",
-        "dependencies": {
-          "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )"
-        }
       }
     }
   }

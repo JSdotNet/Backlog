@@ -11,11 +11,13 @@ namespace Backlog.Modules.DevPc.Adapters;
 /// <param name="Encoding">How to read both redirected streams.</param>
 /// <param name="WorkingDirectory">Where to start it, or nothing to inherit this
 /// process's own.</param>
+/// <param name="Environment">Variables set for it on top of this process's own; null for none.</param>
 internal sealed record DevToolProcessLaunch(
     string FileName,
     IReadOnlyList<string> Arguments,
     Encoding Encoding,
-    string? WorkingDirectory);
+    string? WorkingDirectory,
+    IReadOnlyDictionary<string, string>? Environment = null);
 
 /// <summary>What one command printed and how it exited.</summary>
 internal sealed record DevToolProcessResult(int ExitCode, string Output, string Error);
@@ -64,6 +66,11 @@ internal sealed class DevToolProcessRunner : IDevToolProcessRunner
         foreach (var argument in launch.Arguments)
         {
             process.StartInfo.ArgumentList.Add(argument);
+        }
+
+        foreach (var (name, value) in launch.Environment ?? new Dictionary<string, string>())
+        {
+            process.StartInfo.Environment[name] = value;
         }
 
         // A CLI that is not on this machine throws Win32Exception here, and it is

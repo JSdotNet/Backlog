@@ -9,6 +9,7 @@
     <Project Path="src/App/Backlog.Desktop.Composition/Backlog.Desktop.Composition.csproj" />
     <Project Path="src/App/Backlog.Desktop.UI/Backlog.Desktop.UI.csproj" />
     <Project Path="src/App/Backlog.Desktop/Backlog.Desktop.csproj" />
+    <Project Path="src/App/Backlog.DevPcs/Backlog.DevPcs.csproj" />
     <Project Path="src/App/Backlog.Mobile.UI/Backlog.Mobile.UI.csproj" />
     <Project Path="src/App/Backlog.Mobile/Backlog.Mobile.csproj" />
   </Folder>
@@ -22,6 +23,7 @@
   </Folder>
   <Folder Name="/src/Harness/">
     <Project Path="src/Harness/Backlog.Desktop.WebHarness/Backlog.Desktop.WebHarness.csproj" />
+    <Project Path="src/Harness/Backlog.DevPcs.WebHarness/Backlog.DevPcs.WebHarness.csproj" />
     <Project Path="src/Harness/Backlog.Mobile.WebHarness/Backlog.Mobile.WebHarness.csproj" />
     <Project Path="src/Harness/Backlog.UI.Storybook/Backlog.UI.Storybook.csproj" />
   </Folder>

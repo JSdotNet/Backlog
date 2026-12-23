@@ -317,15 +317,18 @@ flowchart LR
 ## Release
 
 ```meta
-related: [".devbook/arc42/07-deployment-view.md#installation-and-updates", ".devbook/arc42/07-deployment-view.md#installation-and-updates-mobile", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/tech/tooling.md#github-actions", ".devbook/tech/desktop.md#msix-packaging", ".devbook/tech/mobile.md#apk-packaging"]
+related: [".devbook/arc42/07-deployment-view.md#installation-and-updates", ".devbook/arc42/07-deployment-view.md#installation-and-updates-mobile", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/tech/tooling.md#github-actions", ".devbook/tech/desktop.md#msix-packaging", ".devbook/tech/mobile.md#apk-packaging", ".devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md"]
 ```
 
 One workflow, Release All (`.github/workflows/release-all.yml`), releases every channel from one commit under one number. Each publishing run creates one GitHub Release `vX.Y.Z` carrying:
 
 - the desktop MSIX;
 - its `.appinstaller`;
-- the public signing certificate (`.cer`);
+- the Dev PCs MSIX, identity `JSdotNet.DevPcs`, and its `DevPCs.appinstaller`;
+- the public signing certificate (`.cer`), which signs both MSIX packages;
 - the Android APK.
+
+Dev PCs is a second desktop app with a build job of its own beside desktop and mobile, under the same number and on the same release page, until it moves to its own repository ([ADR 0103](adr/0103-dev-pcs-is-a-second-app-in-this-repository.md#8-released-with-backlog-linked-and-nothing-more)). It installs beside Backlog and is not built yet.
 
 The same run deploys the sync service under that number.
 
@@ -335,8 +338,10 @@ flowchart LR
     Plan --> Pre["sync-preflight\nbacklog-sync environment"]
     Pre --> Desktop["desktop\nsigned MSIX"]
     Pre --> Mobile["mobile\nsigned APK"]
+    Pre --> DevPcs["devpcs\nsigned MSIX, not built yet"]
     Desktop --> Sync["sync\nDeploy Sync, service mode"]
     Mobile --> Sync
+    DevPcs --> Sync
     Sync --> Publish["publish\nGitHub Release vX.Y.Z"]
 ```
 
