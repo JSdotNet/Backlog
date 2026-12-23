@@ -316,6 +316,9 @@ public sealed class HomeWorkspaceSurfaceTests
             Assert.NotNull(option.Closest(".header-surface-item")?.QuerySelector(".header-surface-item__pop")));
         Assert.Equal(items.Length, component.FindAll(".header-surface-item__pop").Count);
 
+        // A demo's window opens from the demo; the header offers no option for it.
+        Assert.Empty(component.FindAll("[data-testid='devbook-demo-header-item']"));
+
         component.Find("[data-testid='roadmap-pop-out']").Click();
         component.Find("[data-testid='tasks-pop-out']").Click();
         component.Find("[data-testid='inbox-pop-out']").Click();

@@ -895,6 +895,8 @@
     private static readonly HashSet<string> PlacedTakeovers = new(StringComparer.Ordinal)
     {
         InboxSurfaceId, WeeklyReviewSurfaceId, SessionsSurfaceId, PullRequestsSurfaceId, InsightsSurfaceId, NotificationsSurfaceId, ToolsSurfaceId, AtlasSurfaceId,
+        // A demo's window is opened from the demo, never from the header.
+        global::Backlog.Desktop.UI.Devbook.DevbookDemoSurfaceQuery.SurfaceId,
         // The agent request window is opened on a request, never from the header (local ADR 0058 §5).
         global::Backlog.Desktop.UI.Mcp.AgentRequestSurface.SurfaceId,
     };
