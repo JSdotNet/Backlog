@@ -253,7 +253,7 @@ role of its own, so two dialogs never nest.
 ## Iconography
 
 ```meta
-related: [".devbook/design/accessibility.md#target-sizes-and-text"]
+related: [".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/design/interaction-guidelines.md#factory-map"]
 ```
 
 Icon library: **Lucide** (outline, 2 px stroke, 24×24 base grid). Substitutions
@@ -295,6 +295,16 @@ Rules:
   takes the tab's colour; on an option it is `color-text-secondary`. The glyph is
   `aria-hidden`; the tab's label, or a visually-hidden "Changes <area>" on the
   option, says it in words.
+- A Factory step card's runner line leads with `cpu` when an agent runs the
+  phase and `sparkles` when a skill does
+  ([Map Layout](interaction-guidelines.md#map-layout)). The glyph is 14 px,
+  between `icon-xs` and `icon-sm`, so it matches the line's `font-size-sm` text.
+  It is `color-text-secondary` and `aria-hidden`; the runner's name says it in
+  words, and a skill's card is also dashed.
+
+  The two glyphs also mark Technology and AI in the devbook-area map above. The
+  Factory tab is a takeover, so no Devbook pane shows beside it, and the two
+  meanings never meet on one screen.
 - Standard status icons: `check-circle` (success), `alert-triangle` (warning),
   `x-circle` (error), `info` (info), `loader-2` (loading). The drag grip is the
   `⠿` text glyph, not an icon (`interaction-guidelines.md#drag-affordances`).
