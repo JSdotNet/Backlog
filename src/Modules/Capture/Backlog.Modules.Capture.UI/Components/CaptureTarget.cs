@@ -1,4 +1,4 @@
-namespace Backlog.UI.Components.Capture;
+namespace Backlog.Modules.Capture.UI.Components;
 
 /// <summary>
 /// Where a capture made on the phone's capture sheet goes: the Inbox to be

@@ -174,7 +174,7 @@ Development-time hosts live under `src/Harness/` so runnable project hosts stay 
 | `src/Modules/Sync/Backlog.Modules.Sync.UI` | Sync module's desktop face — the Devices page on the settings screen: registering and pairing this device, the sync service address, and the task and session sync loops |
 | `src/Harness/Backlog.Desktop.WebHarness` | **Test harness, not shipped** — Blazor Server host of `Backlog.Desktop.UI` for Aspire/Playwright |
 | `src/Harness/Backlog.Mobile.WebHarness` | **Test harness, not shipped** — Blazor Server host of `Backlog.Mobile.UI` at phone width |
-| `src/Harness/Backlog.UI.Storybook` | **Test harness, not shipped** — the shared control library rendered on its own, with each page's governing `.devbook/design` rule beside it |
+| `src/Harness/Backlog.UI.Storybook` | **Test harness, not shipped** — the shared control library, and the parts modules keep in their own `.UI`, rendered on their own, with each page's governing `.devbook/design` rule beside it |
 | `tests/Backlog.SharedKernel.UnitTests` | Unit tests for the shared kernel — the shared paths, the JSON file store, the Markdown preview, the surface catalog and the wire tokens |
 | `tests/Backlog.Aspire.EndToEndTests` | Closed-box tests that start the AppHost through `Aspire.Hosting.Testing` and observe it from outside — the worktree label on its containers; skipped unless `BACKLOG_E2E=1` |
 | `tests/Backlog.Aspire.ServiceDefaults.UnitTests` | Unit tests for the service defaults — how a clone, a worktree and a detached head are told apart |

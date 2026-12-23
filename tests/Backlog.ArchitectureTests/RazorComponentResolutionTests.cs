@@ -72,7 +72,8 @@ public class RazorComponentResolutionTests
     }
 
     /// <summary>Component name to the namespace its folder implies, for everything the
-    /// shared library ships. Underscore-prefixed files are Razor infrastructure
+    /// shared library ships and every part a module keeps in its .UI project's Components/ folder
+    /// (local ADR 0085 §5). Underscore-prefixed files are Razor infrastructure
     /// (<c>_Imports</c>), never components.</summary>
     private static Dictionary<string, string> LibraryComponents()
     {
@@ -88,6 +89,11 @@ public class RazorComponentResolutionTests
             var suffix = folder == "." ? string.Empty : "." + folder.Replace(Path.DirectorySeparatorChar, '.');
 
             map[Path.GetFileNameWithoutExtension(file.Name)] = "Backlog.UI.Components" + suffix;
+        }
+
+        foreach (var part in Repository.ModuleParts())
+        {
+            map[Path.GetFileNameWithoutExtension(part.File.Name)] = part.Namespace;
         }
 
         return map;

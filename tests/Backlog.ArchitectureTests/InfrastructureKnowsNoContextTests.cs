@@ -242,9 +242,8 @@ public class InfrastructureKnowsNoContextTests
     /// The context names still carried in <c>src/Core</c>, which plan entry
     /// <c>r20-kernel-names-no-context</c> brings under this rule. A row is keyed the way
     /// <see cref="ContextNameExceptions"/> is. Unlike the infrastructure lists, a row is kept with
-    /// the reason it stays rather than emptied by a planned move: most name a reader that may not
-    /// reach the owner's <c>.Contracts</c> or <c>.UI</c> (local ADR 0085 §5); the rest name the
-    /// step a move still waits on.
+    /// the reason it stays rather than emptied by a planned move: each names a reader that may not
+    /// reach the owner's <c>.Contracts</c> or <c>.UI</c> (local ADR 0085 §5).
     /// </summary>
     internal static readonly (string Name, string Reason)[] CoreContextNameExceptions =
     [
@@ -255,14 +254,6 @@ public class InfrastructureKnowsNoContextTests
         ("Backlog.UI.Components/Devbook",
             "Devbook's, the Brain's and Work's screens render these chapter components; one context's .UI may not be what "
             + "the others reference (local ADR 0085 §5)"),
-        ("Backlog.UI.Components/Capture",
-            "read only by the phone's Backlog.Mobile.UI and its stories; it can move to Backlog.Modules.Capture.UI, but the "
-            + "phone head does not build on this machine and the Storybook harness references only the library, so the move "
-            + "waits for the plan's review-plan entry to file it"),
-        ("Backlog.UI.Components/Notifications",
-            "read only by Backlog.Modules.Notifications.UI and its stories; it can move there once the Storybook harness may "
-            + "reference a module's .UI, which no decision record allows yet, so the move waits for the plan's review-plan "
-            + "entry to file it"),
     ];
 
     /// <summary>

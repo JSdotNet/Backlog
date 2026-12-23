@@ -216,14 +216,16 @@ public class StorybookCoverageTests
             : character is ' ' or '-' ? "-"
             : string.Empty));
 
-    /// <summary>Every component the library offers a host: one .razor file each,
-    /// minus _Imports, which is compiler plumbing rather than a component.</summary>
+    /// <summary>Every component the library offers a host, and every part a module keeps in its
+    /// .UI project's Components/ folder (local ADR 0085 §5): one .razor file each, minus
+    /// _Imports, which is compiler plumbing rather than a component.</summary>
     private static IEnumerable<string> ComponentNames() =>
         Library.EnumerateFiles("*.razor", SearchOption.AllDirectories)
             .Where(file => !file.FullName.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                         && !file.FullName.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}"))
             .Select(file => Path.GetFileNameWithoutExtension(file.Name))
-            .Where(name => !name.StartsWith('_'));
+            .Where(name => !name.StartsWith('_'))
+            .Concat(Repository.ModuleParts().Select(part => Path.GetFileNameWithoutExtension(part.File.Name)));
 
     private static string StoryMarkup() =>
         string.Join('\n', StorybookPages.EnumerateFiles("*.razor").Select(file => File.ReadAllText(file.FullName)));

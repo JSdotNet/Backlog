@@ -3,19 +3,29 @@
   <!--
     Capture's run and the adapters folded into the module (local ADR 0085 §8), which were
     Backlog.Modules.Capture.Adapters.UnitTests: the feed, page, event-page and import readers,
-    the Inbox delivery, the Events flag and the workspace stores.
+    the Inbox delivery, the Events flag and the workspace stores. UI/ renders the module's
+    parts, the quick capture sheet and row, on their own.
   -->
   <ItemGroup>
     <!-- FakeTimeProvider: the run stamps when it happened, and a clock that can be moved a day
          fires any timer set on it, so a test can show that nothing reads a page until a run is
          asked for. -->
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="bunit" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Modules\Capture\Backlog.Modules.Capture\Backlog.Modules.Capture.csproj" />
     <ProjectReference Include="..\..\src\Modules\Capture\Backlog.Modules.Capture.Contracts\Backlog.Modules.Capture.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Capture\Backlog.Modules.Capture.UI\Backlog.Modules.Capture.UI.csproj" />
     <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\src\Core\Backlog.UI.Components\Backlog.UI.Components.csproj" />
+  </ItemGroup>
+
+  <!-- bUnit's default wait for this process, set before any test runs; the file
+       says why. Linked per project because only the bUnit projects reference bUnit. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\BunitWaitTimeout.cs" Link="Shared\BunitWaitTimeout.cs" />
   </ItemGroup>
 
   <!-- The scripted wire the Web suite drives the fetcher over, compiled in rather
