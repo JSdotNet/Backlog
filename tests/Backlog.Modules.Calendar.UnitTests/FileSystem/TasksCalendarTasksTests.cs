@@ -156,13 +156,13 @@ public sealed class TasksCalendarTasksTests
     [Fact]
     public void A_task_written_or_the_store_moving_says_the_tasks_changed()
     {
-        var signal = new TaskChangeSignal();
+        var notice = new TaskChangeNotice();
         var store = new FakeTaskStore();
-        using var calendar = Calendar(new FakeTaskItems(), signal, store);
+        using var calendar = Calendar(new FakeTaskItems(), notice, store);
         var said = 0;
         calendar.Changed += () => said++;
 
-        signal.Raise();
+        notice.Raise();
         store.Move();
 
         Assert.Equal(2, said);
@@ -171,14 +171,14 @@ public sealed class TasksCalendarTasksTests
     [Fact]
     public void Disposing_stops_listening()
     {
-        var signal = new TaskChangeSignal();
+        var notice = new TaskChangeNotice();
         var store = new FakeTaskStore();
-        var calendar = Calendar(new FakeTaskItems(), signal, store);
+        var calendar = Calendar(new FakeTaskItems(), notice, store);
         var said = 0;
         calendar.Changed += () => said++;
 
         calendar.Dispose();
-        signal.Raise();
+        notice.Raise();
         store.Move();
 
         Assert.Equal(0, said);
@@ -204,7 +204,7 @@ public sealed class TasksCalendarTasksTests
     public void AddCalendarAdapters_answers_the_calendars_tasks_over_the_tasks_port_one_per_scope()
     {
         var services = new FakeTaskItems().RegisterIn(new ServiceCollection())
-            .AddSingleton<ITaskChangeSignal, TaskChangeSignal>()
+            .AddSingleton<ITaskChangeNotice, TaskChangeNotice>()
             .AddCalendarAdapters()
             .AddCalendarAdapters();
         Assert.Single(services, descriptor => descriptor.ServiceType == typeof(ICalendarTaskReads));
@@ -263,6 +263,6 @@ public sealed class TasksCalendarTasksTests
     }
 
     /// <summary>The adapter over <paramref name="tasks"/>, which answers the list it reads.</summary>
-    private static TasksCalendarTasks Calendar(TaskHandlersDouble tasks, ITaskChangeSignal? signal = null, ITaskStore? store = null) =>
-        new(tasks, signal, store);
+    private static TasksCalendarTasks Calendar(TaskHandlersDouble tasks, ITaskChangeNotice? notice = null, ITaskStore? store = null) =>
+        new(tasks, notice, store);
 }

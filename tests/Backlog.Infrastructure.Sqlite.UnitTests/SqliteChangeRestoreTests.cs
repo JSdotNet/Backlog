@@ -9,7 +9,11 @@ using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Plans.Domain;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Domain;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Tasks.Extensions;
+using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Changes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Infrastructure.Sqlite.UnitTests;
 
@@ -73,6 +77,36 @@ public sealed class SqliteChangeRestoreTests : IDisposable
         Assert.Equal("Restore of agent run", restore.Label);
         Assert.Equal(outcome.RestoreChangeSetId, Assert.Single(entries, entry => entry.ChangeSet.Id == agent.Id).ChangeSet.UndoneBy);
         Assert.Equal(outcome.RestoreChangeSetId, (await _restore.PlanAsync(agent.Id, Token))!.UndoneBy);
+    }
+
+    /// <summary>A restore runs in no command, and still shows on screen and reaches the sync loop:
+    /// both a task written back and one the change set created, which is tombstoned.</summary>
+    [Fact]
+    public async Task A_restored_task_is_announced_and_forwarded_to_sync()
+    {
+        await using var provider = new ServiceCollection()
+            .AddBacklogSqlite(_ => _temp.Path)
+            .AddTasksModule()
+            .BuildServiceProvider();
+        var restore = new SqliteChangeRestore(_temp.Path, [.. provider.GetServices<SqliteJournalledKind>()]);
+        var task = await AddAsync("Plan the trip", "Book the train.");
+        var renamed = await AgentAsync("renamed", async () =>
+        {
+            var held = await ReloadAsync(task);
+            held.Rename("Plan the trip (agent)");
+            await _tasks.SaveAsync(held, Token);
+        });
+        var created = await AgentAsync("created", () =>
+            _tasks.SaveAsync(new TaskItem("Made by an agent", string.Empty, EntryType.Task), Token));
+        var heard = new List<string>();
+        provider.GetRequiredService<ITaskChangeNotice>().Changed += () => heard.Add("screens");
+        provider.GetRequiredService<LocalTaskChanges>().Changed += () => heard.Add("sync");
+
+        Assert.Equal(1, (await restore.RestoreAsync(renamed.Id, NoOverrides, Token)).Restored);
+        Assert.Equal(["screens", "sync"], heard);
+
+        Assert.Equal(1, (await restore.RestoreAsync(created.Id, NoOverrides, Token)).Restored);
+        Assert.Equal(["screens", "sync", "screens", "sync"], heard);
     }
 
     [Fact]

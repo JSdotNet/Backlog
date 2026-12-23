@@ -19,6 +19,10 @@ public interface ITaskRepository
     /// Applies only while the store still holds <see cref="TaskItem.LoadedUpdatedAt"/>; a task
     /// with no loaded stamp is written unconditionally. On success the loaded stamp moves to
     /// what it saved, so the same instance can be saved again.
+    /// </para>
+    /// <para>
+    /// The store tracks the task once it is written (<c>UnitOfWork.Track</c>), so the command hands
+    /// on the events it raised.
     /// </para></summary>
     /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-write-made-on-an-older-version-is-refused</remarks>
     /// <exception cref="StaleTaskWriteException">The store holds a later version.</exception>

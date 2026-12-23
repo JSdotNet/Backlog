@@ -26,8 +26,10 @@ using Backlog.Modules.Work.Goals.FileSystem;
 using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.SpecManager;
 using Backlog.Modules.Work.Sync;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Services;
 using Backlog.Modules.Work.UI.Tasks;
+using Backlog.SharedKernel.Handlers;
 using Backlog.UI.Components.AppUpdate;
 using Backlog.UI.Components.Feedback;
 using Microsoft.Extensions.DependencyInjection;
@@ -275,11 +277,30 @@ public sealed class MauiDesktopCompositionTests : IDisposable
         Assert.True(captive.Count == 0, "A singleton reaches a window's state from the root:\n" + string.Join("\n", captive));
     }
 
+    /// <summary>Every listener the task change signal had is a handler of both events a task raises
+    /// (local ADR 0086 §6), so neither an edit nor a status move misses a screen or the push.</summary>
+    [Fact]
+    public void The_maui_head_hands_every_task_change_to_each_of_its_listeners()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            Assert.Skip("The MAUI head and its DPAPI credential store are Windows-only.");
+            return;
+        }
+
+        using var provider = BuildMauiShaped(validateScopes: true);
+        using var scope = provider.CreateScope();
+        string[] listeners = ["AnnounceRoadmapWorkChange", "AnnounceTaskChange", "ForwardTaskChangeToSync", "SweepFinishedSessionRequests"];
+
+        Assert.Equal(listeners, scope.ServiceProvider.GetServices<IDomainEventHandler<TaskChanged>>().Select(handler => handler.GetType().Name).Order());
+        Assert.Equal(listeners, scope.ServiceProvider.GetServices<IDomainEventHandler<TaskStatusChanged>>().Select(handler => handler.GetType().Name).Order());
+    }
+
     /// <summary>
     /// One set of window state per window (local ADR 0098 §7): each scope, as each
     /// window's BlazorWebView opens one, gets its own panes' state, and inside a window
     /// every pane, the footer and the toast tray ask for the same one. The data under
-    /// them is the process's: the task change signal is one object for every window.
+    /// them is the process's: the task change notice is one object for every window.
     /// </summary>
     [Fact]
     public void The_maui_head_holds_each_windows_state_in_its_scope()
@@ -323,8 +344,8 @@ public sealed class MauiDesktopCompositionTests : IDisposable
             first.ServiceProvider.GetRequiredService<AppUpdateWindowRequests>(),
             second.ServiceProvider.GetRequiredService<AppUpdateWindowRequests>());
         Assert.Same(
-            first.ServiceProvider.GetRequiredService<ITaskChangeSignal>(),
-            second.ServiceProvider.GetRequiredService<ITaskChangeSignal>());
+            first.ServiceProvider.GetRequiredService<ITaskChangeNotice>(),
+            second.ServiceProvider.GetRequiredService<ITaskChangeNotice>());
         // So is the delivery run change signal: the MCP listener raises it from the root,
         // and the Sessions pane in every window listens on the same one.
         Assert.Same(

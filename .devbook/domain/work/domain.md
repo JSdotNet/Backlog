@@ -93,13 +93,14 @@ aggregate instance, which an aggregate cannot do to itself.
 
 Invocation semantics: called synchronously by the use case that completes the
 task. It is deliberately not an event-triggered policy, unlike the intended
-`Projection`. The events this context emits are [GoalChanged](#goalchanged) and
-[PlanChanged](#planchanged).
+`Projection`. The events this context emits are [GoalChanged](#goalchanged),
+[PlanChanged](#planchanged), [TaskChanged](#taskchanged) and
+[TaskStatusChanged](#taskstatuschanged).
 
 The handler pipeline now carries domain events
 ([local ADR 0086 §6](../../arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#6-domain-events)),
-but no task raises one yet, so `OccurrenceSpawned` below is documented rather than emitted. The
-spawn does not wait on it; an event would only tell a consumer.
+but `OccurrenceSpawned` below is documented rather than emitted. The new occurrence raises
+`TaskChanged` like any other new task. The spawn waits on neither; an event only tells a consumer.
 
 The new occurrence carries over what the repeat is of:
 
@@ -513,6 +514,65 @@ Both in process, inside the command's unit of work, and both act after its commi
 - A plan pulled from another device is written as it arrived and raises no `PlanChanged`, so it is
   never pushed back. The readers still hear it, through the same notice.
 - A command that fails or rolls back raises nothing a consumer hears.
+
+## TaskChanged
+
+```meta
+type: domain-event
+related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.md#taskstatuschanged, .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#6-domain-events]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.TaskChangedTests, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskReplicaMergeTests.Applying_a_pulled_document_does_not_announce_a_local_change, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskReplicaMergeTests.An_occurrence_a_pulled_tick_spawned_is_announced_as_a_local_change, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteChangeRestoreTests.A_restored_task_is_announced_and_forwarded_to_sync]
+```
+
+Raised by a [Task](domain.task.md#task) when it is created, edited, reordered, used, restored or
+deleted. A task raises one per save, however much the command changed, and none beside a
+[TaskStatusChanged](#taskstatuschanged) it already raised. A task read back from storage raises none.
+It replaced the task's change signal, which every task save used to raise.
+
+### Payload
+
+- `task_id` - the task that changed. Nothing else: a consumer reads the task as it stands.
+
+### Consumers
+
+All in process, inside the command's unit of work. Each acts once per command, after its commit:
+
+- The readers of tasks, through the notice they re-read on: the Tasks pane, the Calendar's tasks
+  layer and an event's prep and harvest tasks.
+- The sync loop, which pushes the task to the other devices.
+- The Roadmap band, which draws the work its items gather.
+- The session queue, which closes a request whose work is finished.
+
+### Published language rules
+
+- A task pulled from another device raises no `TaskChanged`, so it is never pushed back. Unlike a
+  pulled goal or plan, its readers do not hear it either: they read it at their next load.
+- A command that fails or rolls back raises nothing a consumer hears.
+
+## TaskStatusChanged
+
+```meta
+type: domain-event
+related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.md#taskchanged, .devbook/domain/work/domain.md#statuschanged, .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#6-domain-events]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.TaskChangedTests.A_status_move_raises_TaskStatusChanged_and_no_TaskChanged_beside_it, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.TaskChangedTests.A_status_command_hands_on_the_move]
+```
+
+Raised by a [Task](domain.task.md#task) when its status moves. Setting the status it already has
+raises none. It stays inside this context; [StatusChanged](#statuschanged) is the event Insights
+would read, and is not emitted yet.
+
+### Payload
+
+- `task_id` - the task that moved.
+- `from` - the status it left.
+- `to` - the status it took.
+
+### Consumers
+
+- Every consumer of [TaskChanged](#taskchanged): a move is a change. None reads the two statuses yet.
+
+### Published language rules
+
+- The rules of [TaskChanged](#taskchanged) hold for a move too.
 
 ## My Day
 

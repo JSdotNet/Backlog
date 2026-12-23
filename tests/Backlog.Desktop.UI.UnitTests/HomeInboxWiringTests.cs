@@ -651,11 +651,11 @@ public sealed class HomeInboxWiringTests
         context.Services.AddCaptureModule();
         InboxTestHost.AddCaptureDelivery(context.Services);
 
-        // One change signal and one set of use cases for the pane and for the
+        // One change notice and one set of use cases for the pane and for the
         // test's writes outside it, which is how the hosts compose them: the
         // MCP server's tools and the pane both hold the singleton TaskHandlersDouble.
-        var taskWrites = new TaskChangeSignal();
-        var entries = TasksTestHost.EntriesFor(TasksTestHost.RepositoryFor(store, taskWrites));
+        var taskWrites = new TaskChangeNotice();
+        var entries = TasksTestHost.EntriesFor(TasksTestHost.RepositoryFor(store), changes: taskWrites);
 
         TasksTestHost.AddToastChannel(context.Services);
         context.Services.AddScoped(sp => new TasksDesktopState(

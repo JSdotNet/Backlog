@@ -5,11 +5,10 @@ namespace Backlog.ArchitectureTests;
 /// <summary>
 /// A module's change signal is raised by the module after the save, as Work's <c>ImpedimentChanges</c> does, and never by a
 /// storage adapter, a tool or any other <c>.Adapters</c> type (local ADR 0085 §8). A module signal's <c>Raise()</c> takes
-/// no argument — <c>ITaskChangeSignal</c>, <c>InboxChangeNotice</c>, <c>IDeliveryRunChangeSignal</c>, <c>ImpedimentSaved</c>
+/// no argument — <c>TaskChangeNotice</c>, <c>InboxChangeNotice</c>, <c>IDeliveryRunChangeSignal</c>, <c>ImpedimentSaved</c>
 /// and the rest — so no code line in an <c>.Adapters</c> project, or in the adapter folders of a module whose adapters
 /// folded in (<see cref="Repository.FoldedModules"/>), may call a parameterless <c>Raise()</c>, or hand
-/// <c>.Raise</c> on as a method group. Comments and string literals are left out of the match. A <c>Suppress()</c>
-/// scope for pulled replicas stays allowed: it silences the module's raise, it raises nothing.
+/// <c>.Raise</c> on as a method group. Comments and string literals are left out of the match.
 /// </summary>
 public sealed partial class ChangeSignalRaiserTests
 {
@@ -36,7 +35,7 @@ public sealed partial class ChangeSignalRaiserTests
     /// raise over from an adapter, so a rule that passes on the adapters passes for the right reason.</summary>
     [Theory]
     [InlineData("Work/Backlog.Modules.Work/Goals/Services/ImpedimentChanges.cs")]
-    [InlineData("Work/Backlog.Modules.Work/Tasks/Services/SignalledTaskRepository.cs")]
+    [InlineData("Work/Backlog.Modules.Work/Tasks/Services/TaskChangeNotice.cs")]
     [InlineData("Inbox/Backlog.Modules.Inbox/Services/InboxChangeNotice.cs")]
     [InlineData("Sessions/Backlog.Modules.Sessions/DeliveryRunWrites.cs")]
     public void The_modules_still_raise_their_signals(string module)
@@ -56,7 +55,7 @@ public sealed partial class ChangeSignalRaiserTests
     [InlineData("        Raise(alert);", false)]
     [InlineData("        Impediment.Raise(title, now);", false)]
     [InlineData("        // the module calls Raise() after the save", false)]
-    [InlineData("        /// raises <see cref=\"ITaskChangeSignal.Raise\"/>", false)]
+    [InlineData("        /// raises <see cref=\"TaskChangeNotice.Raise\"/>", false)]
     [InlineData("        Log(\"Raise() later\"); // then Raise()", false)]
     public void The_match_reads_code_only(string line, bool raises) =>
         Assert.Equal(raises, Raises(Code(line)));
@@ -93,7 +92,7 @@ public sealed partial class ChangeSignalRaiserTests
         Assert.Contains("src/Modules/Work/Backlog.Modules.Work/Tasks/TransitionItem.cs", scanned);
         Assert.DoesNotContain("src/Modules/Work/Backlog.Modules.Work/Tasks/ChangeTaskStatus.cs", scanned);
         Assert.Contains("src/Modules/Work/Backlog.Modules.Work/Sync/TaskReplication.cs", scanned);
-        Assert.DoesNotContain("src/Modules/Work/Backlog.Modules.Work/Tasks/Services/SignalledTaskRepository.cs", scanned);
+        Assert.DoesNotContain("src/Modules/Work/Backlog.Modules.Work/Tasks/Services/TaskChangeNotice.cs", scanned);
         Assert.DoesNotContain("src/Modules/Work/Backlog.Modules.Work/Goals/Services/ImpedimentChanges.cs", scanned);
     }
 

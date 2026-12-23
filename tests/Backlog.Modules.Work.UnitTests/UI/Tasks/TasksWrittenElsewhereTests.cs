@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 /// <summary>
 /// The list hearing task writes it did not make — and only those.
 /// <para>
-/// One repository raising one <see cref="ITaskChangeSignal"/>, and for most cases
+/// One module raising one <see cref="ITaskChangeNotice"/>, and for most cases
 /// one set of use cases that both the list and the out-of-band writer hold. A
 /// write from a second use-case graph would pass whether or not the list could
 /// tell its own writes apart, because the question only exists when both go
@@ -53,7 +53,7 @@ public sealed class TasksWrittenElsewhereTests : IDisposable
 
     /// <summary>
     /// Every way the list writes — an editor closing, a status control, a
-    /// keystroke's debounced save on a timer thread — raises the signal, because
+    /// keystroke's debounced save on a timer thread — raises the notice, because
     /// sync has to hear them, and none of them is announced back to the list: it
     /// already holds the row it saved, and a reload would replace every row under
     /// the reader for nothing.
@@ -61,10 +61,10 @@ public sealed class TasksWrittenElsewhereTests : IDisposable
     [Fact]
     public async Task The_lists_own_writes_are_not_announced_back_to_it()
     {
-        var (state, entries, signal) = await BuildAsync();
+        var (state, entries, notice) = await BuildAsync();
 
         var raised = 0;
-        signal.Changed += () => Interlocked.Increment(ref raised);
+        notice.Changed += () => Interlocked.Increment(ref raised);
         var announced = 0;
         state.WrittenElsewhere += () => Interlocked.Increment(ref announced);
 
@@ -76,7 +76,7 @@ public sealed class TasksWrittenElsewhereTests : IDisposable
             async () => (await entries.ListAsync()).Single().Title == "Written in the list, then retitled",
             () => "The debounced save never landed.");
 
-        Assert.True(Volatile.Read(ref raised) >= 3, $"The signal was raised {raised} time(s); sync would not have heard the list.");
+        Assert.True(Volatile.Read(ref raised) >= 3, $"The notice was raised {raised} time(s); sync would not have heard the list.");
         Assert.Equal(0, Volatile.Read(ref announced));
     }
 
@@ -99,12 +99,12 @@ public sealed class TasksWrittenElsewhereTests : IDisposable
     /// <summary>
     /// Two windows, each with its own list (local ADR 0098 §7): window state is
     /// scoped, so each window composes its own <see cref="TasksDesktopState"/> over
-    /// its own use cases, and the one process-wide <see cref="ITaskChangeSignal"/>
+    /// its own use cases, and the one process-wide <see cref="ITaskChangeNotice"/>
     /// is what carries a write from one to the other. A save in either list is
     /// announced to the other one only, and the other's reload shows it.
     /// </summary>
     [Fact]
-    public async Task Two_windows_lists_reload_for_each_others_writes_through_the_task_signal()
+    public async Task Two_windows_lists_reload_for_each_others_writes_through_the_task_notice()
     {
         var (first, second) = await BuildTwoWindowsAsync();
 
@@ -136,7 +136,7 @@ public sealed class TasksWrittenElsewhereTests : IDisposable
     // --- Composition --------------------------------------------------------
 
     /// <summary>Two windows' lists in the shape a head with scoped window state gives
-    /// them, built by hand: one workspace, one repository and one change signal for the
+    /// them, built by hand: one workspace, one repository and one change notice for the
     /// process, and a list and use cases per window.</summary>
     private async Task<(TasksDesktopState First, TasksDesktopState Second)> BuildTwoWindowsAsync()
     {
@@ -150,15 +150,15 @@ public sealed class TasksWrittenElsewhereTests : IDisposable
         var settings = new GitHubSettingsStore(Path.Combine(root, "github.json"));
         var integration = new GitHubIntegration(settings, new StubGitHubClient(), new StubProbe());
 
-        var signal = new TaskChangeSignal();
-        var repository = TasksTestHost.RepositoryFor(store, signal);
+        var notice = new TaskChangeNotice();
+        var repository = TasksTestHost.RepositoryFor(store);
         var taskStore = TasksTestHost.TaskStoreFor(store);
 
         TasksDesktopState Window() => new(
             taskStore,
-            TasksTestHost.EntriesFor(repository).DesktopHandlers(),
+            TasksTestHost.EntriesFor(repository, changes: notice).DesktopHandlers(),
             integration,
-            taskWrites: signal);
+            taskWrites: notice);
 
         var first = Window();
         var second = Window();
@@ -170,7 +170,7 @@ public sealed class TasksWrittenElsewhereTests : IDisposable
         return (first, second);
     }
 
-    private async Task<(TasksDesktopState State, TaskHandlersDouble Entries, TaskChangeSignal Signal)> BuildAsync()
+    private async Task<(TasksDesktopState State, TaskHandlersDouble Entries, TaskChangeNotice Notice)> BuildAsync()
     {
         var temp = new TemporaryDirectory("backlog-written-elsewhere");
         _tempDirs.Add(temp);
@@ -182,18 +182,18 @@ public sealed class TasksWrittenElsewhereTests : IDisposable
         var settings = new GitHubSettingsStore(Path.Combine(root, "github.json"));
         var integration = new GitHubIntegration(settings, new StubGitHubClient(), new StubProbe());
 
-        var signal = new TaskChangeSignal();
-        var entries = TasksTestHost.EntriesFor(TasksTestHost.RepositoryFor(store, signal));
+        var notice = new TaskChangeNotice();
+        var entries = TasksTestHost.EntriesFor(TasksTestHost.RepositoryFor(store), changes: notice);
         var state = new TasksDesktopState(
             TasksTestHost.TaskStoreFor(store),
             entries.DesktopHandlers(),
             integration,
-            taskWrites: signal);
+            taskWrites: notice);
 
         _states.Add(state);
         await state.InitializeAsync();
 
-        return (state, entries, signal);
+        return (state, entries, notice);
     }
 
     private static async Task<EntryRow> WriteEntryAsync(TasksDesktopState state, string text)

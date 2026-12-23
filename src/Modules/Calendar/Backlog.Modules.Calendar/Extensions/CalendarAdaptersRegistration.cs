@@ -64,14 +64,14 @@ public static class CalendarAdaptersRegistration
                 : new NoCalendarEvents());
 
         // The Tasks layer's read port, read through Work's published handler — Scoped,
-        // because the task handlers are: one per window. It hears the task signal and the store
+        // because the task handlers are: one per window. It hears the task notice and the store
         // moving, as the Tasks pane does. A host composed without Tasks has no handler to ask:
         // its Calendar is answered Off and still draws its plans and events.
         services.TryAddScoped<ICalendarTaskReads>(sp =>
             sp.GetService<IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>>>() is { } list
                 ? new TasksCalendarTasks(
                     list,
-                    sp.GetService<ITaskChangeSignal>(),
+                    sp.GetService<ITaskChangeNotice>(),
                     sp.GetService<ITaskStore>())
                 : new NoCalendarTasks());
         return services;

@@ -3,7 +3,9 @@ using Backlog.Infrastructure.Sqlite.Changes;
 using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Changes;
+using Backlog.SharedKernel.Handlers;
 using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Work.Plans.Storage;
 using Backlog.Modules.Work.Storage;
 
@@ -16,7 +18,10 @@ namespace Backlog.Modules.Work.Tasks.Storage;
 /// <see cref="Tasks.Domain.TaskItem.Supersede"/> stamps it later than the version it
 /// replaces; a task the change set created is tombstoned, so the deletion travels.
 /// </summary>
-public sealed class TaskJournalledKind(ITaskRepository tasks) : SqliteJournalledKind
+/// <param name="tasks">The head's task store.</param>
+/// <param name="scopes">Where the handlers of a restored task's events are resolved: a restore runs in
+/// no command. Null in a composition with none, where a restore announces nothing.</param>
+public sealed class TaskJournalledKind(ITaskRepository tasks, IServiceScopeFactory? scopes = null) : SqliteJournalledKind
 {
     /// <summary>What <c>revisions.document_kind</c> calls a task.</summary>
     internal const string TaskKind = "task";
@@ -84,7 +89,12 @@ public sealed class TaskJournalledKind(ITaskRepository tasks) : SqliteJournalled
 
     /// <summary>A stale save is a conflict, kept; any other exception the save throws
     /// reaches the caller, which counts it failed.</summary>
-    public override async Task<bool> RestoreAsync(SqliteRestoreRequest request, CancellationToken cancellationToken)
+    public override Task<bool> RestoreAsync(SqliteRestoreRequest request, CancellationToken cancellationToken) =>
+        scopes is null
+            ? WriteBackAsync(request, cancellationToken)
+            : WriteOutsideCommand.RunAsync(scopes, () => WriteBackAsync(request, cancellationToken));
+
+    private async Task<bool> WriteBackAsync(SqliteRestoreRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
 

@@ -1,10 +1,8 @@
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Infrastructure.Sqlite.Changes;
 using Backlog.Modules.Notifications.Contracts;
-using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Plans;
 using Backlog.Modules.Work.Tasks;
-using Backlog.Modules.Work.Tasks.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Backlog.Modules.Work.Plans.Storage;
@@ -25,8 +23,7 @@ public static class WorkSqliteRegistration
     /// journal reads and restores them through.
     /// </summary>
     /// <remarks>
-    /// The change signal is taken lazily through <c>GetService</c>, so registration order with
-    /// <c>AddTasksModule()</c> does not matter. One plan instance answers every roadmap port, so the
+    /// One plan instance answers every roadmap port, so the
     /// plan the module loads and the replica (local ADR 0088 §4) never follow two roots.
     /// </remarks>
     public static IServiceCollection AddWorkSqlite(this IServiceCollection services, Func<IServiceProvider, string> rootDirectory)
@@ -39,17 +36,13 @@ public static class WorkSqliteRegistration
             BootstrapOrder,
             [SqliteTaskRepository.Schema, SqliteTaskRepository.JournalSchema, SqliteRoadmapPlanRepository.Schema, SqliteRoadmapPlanRepository.JournalSchema]));
 
-        // The store behind the module's SignalledTaskRepository, which raises the change
-        // signal after each write (local ADR 0085 §8): the adapter only stores.
         services.AddSingleton<ITaskRepository>(sp =>
-            new SignalledTaskRepository(
-                new RootedSqliteTaskRepository(
-                    () => rootDirectory(sp),
-                    // Resolved when a task ends rather than here, so a context whose answer
-                    // handler writes tasks cannot make the two singletons wait on each other.
-                    sp.GetService<NotificationPublishing>,
-                    sp.GetService<ILogger<RootedSqliteTaskRepository>>()),
-                sp.GetService<ITaskChangeSignal>()));
+            new RootedSqliteTaskRepository(
+                () => rootDirectory(sp),
+                // Resolved when a task ends rather than here, so a context whose answer
+                // handler writes tasks cannot make the two singletons wait on each other.
+                sp.GetService<NotificationPublishing>,
+                sp.GetService<ILogger<RootedSqliteTaskRepository>>()));
 
         // The read side beside it, over the same root: the Tasks queries project through it
         // and never load a task (local ADR 0085 §6). It raises nothing and writes nothing.
@@ -64,7 +57,7 @@ public static class WorkSqliteRegistration
         // it and never load the plan (local ADR 0085 §6).
         services.AddSingleton<IPlanReads>(sp => new SqlitePlanReads(() => rootDirectory(sp)));
 
-        services.AddSingleton<SqliteJournalledKind>(sp => new TaskJournalledKind(sp.GetRequiredService<ITaskRepository>()));
+        services.AddSingleton<SqliteJournalledKind>(sp => new TaskJournalledKind(sp.GetRequiredService<ITaskRepository>(), sp.GetRequiredService<IServiceScopeFactory>()));
 
         // A plan revision journalled before Tasks and Roadmap Planning merged into Work
         // (local ADR 0085 §4) keeps its old kind, and restores into the renamed table.

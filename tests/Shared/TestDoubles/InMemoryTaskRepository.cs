@@ -33,6 +33,7 @@ internal sealed class InMemoryTaskRepository(params IEnumerable<TaskItem> entrie
         Writes++;
         Entries[task.Id] = task;
         SavedUnder[task.Id] = Backlog.SharedKernel.Changes.ChangeContext.Current;
+        Backlog.SharedKernel.Handlers.UnitOfWork.Track(task, "task", task.Id.ToString());
         return Task.CompletedTask;
     }
 

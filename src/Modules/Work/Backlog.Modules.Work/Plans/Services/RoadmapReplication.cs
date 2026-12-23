@@ -15,7 +15,7 @@ namespace Backlog.Modules.Work.Plans.Services;
 /// through the <see cref="Domain.RoadmapPlan"/>, so it raises no <see cref="Domain.PlanChanged"/> and is
 /// never pushed back; the screens hear it through the <see cref="PlanChangeNotice"/>. The pace notice a
 /// pulled pace raises is silenced for this port's listeners alone by an async-local depth counter, as
-/// <c>TaskChangeSignal</c> does.
+/// <c>TaskChangeNotice</c> does.
 /// </remarks>
 internal sealed class RoadmapReplication : IRoadmapReplication
 {

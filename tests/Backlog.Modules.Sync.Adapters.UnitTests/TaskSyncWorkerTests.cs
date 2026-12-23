@@ -482,7 +482,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         Assert.Empty(fixture.PushedBodies);
 
         fixture.Tasks.Seed(TaskChanges.Task("Just typed", Noon.AddMinutes(1)));
-        fixture.Changes.Raise();
+        fixture.Changes.Forward();
 
         // Not yet: the delay has not elapsed, and the tick is minutes away.
         fixture.Clock.Advance(TaskSyncWorker.ChangeSettleDelay - TimeSpan.FromMilliseconds(1));
@@ -509,11 +509,11 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         await first.WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken);
 
         fixture.Tasks.Seed(TaskChanges.Task("First keystroke", Noon.AddMinutes(1)));
-        fixture.Changes.Raise();
+        fixture.Changes.Forward();
         fixture.Clock.Advance(TaskSyncWorker.ChangeSettleDelay / 2);
 
         fixture.Tasks.Seed(TaskChanges.Task("Second keystroke", Noon.AddMinutes(2)));
-        fixture.Changes.Raise();
+        fixture.Changes.Forward();
         fixture.Clock.Advance(TaskSyncWorker.ChangeSettleDelay / 2);
 
         // The first write's delay has elapsed, but the second pushed it back.
@@ -535,7 +535,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         using var fixture = Fixture.Create(featureOn: true, paired: false);
 
         fixture.Tasks.Seed(TaskChanges.Task("Kept here", Noon));
-        fixture.Changes.Raise();
+        fixture.Changes.Forward();
         fixture.Clock.Advance(Fixture.WellPastSeveralCycles);
 
         Assert.Empty(fixture.Handler.Requests);
@@ -1472,11 +1472,11 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         /// container hands them its singleton.</summary>
         public RecordingRoadmapReplication? Roadmap { get; }
 
-        /// <summary>What the host's repository would raise on a local write. The
+        /// <summary>What a local write forwards to. The
         /// in-memory store here raises nothing of its own, so a test that wants a
-        /// write announced raises this by hand - which is also what keeps the
-        /// tests above, none of which are about the signal, exactly as they were.</summary>
-        public TaskChangeSignal Changes { get; } = new();
+        /// write heard forwards it by hand - which is also what keeps the
+        /// tests above, none of which are about hearing one, exactly as they were.</summary>
+        public LocalTaskChanges Changes { get; } = new();
 
         public StubHttpMessageHandler Handler { get; }
 

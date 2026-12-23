@@ -137,8 +137,8 @@ public sealed class RoadmapReplicationTests
     }
 
     /// <summary>A taken copy redraws the roadmap — the band listens to the plan's own
-    /// change notice — but is not announced as a local change, for the loop reason
-    /// <c>ITaskChangeSignal.Suppress</c> gives (ADR 0088 §2).</summary>
+    /// change notice — but is not announced as a local change, since a loop
+    /// that heard it would start a cycle after every cycle that took one (ADR 0088 §2).</summary>
     [Fact]
     public async Task A_taken_copy_redraws_the_roadmap_without_announcing_a_local_change()
     {

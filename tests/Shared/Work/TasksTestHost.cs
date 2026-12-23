@@ -31,10 +31,9 @@ namespace Backlog.Tests;
 /// </summary>
 internal static class TasksTestHost
 {
-    /// <summary>The store behind the module's <see cref="SignalledTaskRepository"/>, as every head registers it,
-    /// so a write raises <paramref name="changes"/> where a test passes one.</summary>
-    public static ITaskRepository RepositoryFor(WorkspaceSettingsStore store, ITaskChangeSignal? changes = null) =>
-        new SignalledTaskRepository(new RootedSqliteTaskRepository(() => store.RootDirectory), changes);
+    /// <summary>The task store, as every head registers it.</summary>
+    public static ITaskRepository RepositoryFor(WorkspaceSettingsStore store) =>
+        new RootedSqliteTaskRepository(() => store.RootDirectory);
 
     public static ModuleTasks EntriesFor(WorkspaceSettingsStore store) =>
         EntriesFor(RepositoryFor(store));
@@ -56,11 +55,17 @@ internal static class TasksTestHost
     /// that forgets every registration when none is given.</param>
     /// <param name="reads">The read port the queries project through; by default the SQLite one over
     /// the database <paramref name="repository"/> writes, which is what a host composes.</param>
-    public static ModuleTasks EntriesFor(ITaskRepository repository, IRepositoryDirectory? repositories = null, ITaskReads? reads = null) =>
+    /// <param name="changes">The process-wide notice the use cases raise; one of their own when none is given.</param>
+    public static ModuleTasks EntriesFor(
+        ITaskRepository repository,
+        IRepositoryDirectory? repositories = null,
+        ITaskReads? reads = null,
+        TaskChangeNotice? changes = null) =>
         new(new ServiceCollection()
             .AddSingleton(repository)
             .AddSingleton(reads ?? ReadsOver(repository))
             .AddSingleton(repositories ?? new NoRepositoryDirectory())
+            .AddSingleton(changes ?? new TaskChangeNotice())
             .AddTasksModule()
             .BuildServiceProvider());
 
@@ -74,7 +79,7 @@ internal static class TasksTestHost
     /// passes its own <see cref="ITaskReads"/>.
     /// </summary>
     public static ITaskReads ReadsOver(ITaskRepository repository) =>
-        (repository is SignalledTaskRepository signalled ? signalled.Store : repository) switch
+        repository switch
         {
             RootedSqliteTaskRepository rooted => new SqliteTaskReads(() => Path.GetDirectoryName(rooted.DatabasePath)!),
             SqliteTaskRepository sqlite => new SqliteTaskReads(() => Path.GetDirectoryName(sqlite.DatabasePath)!),
@@ -170,9 +175,9 @@ internal static class TasksTestHost
     public static IImportedPlanSource ImportedPlansFor(WorkspaceSettingsStore store) =>
         new Backlog.Modules.Work.Services.ImportedPlanSource(EntriesFor(store), new NoRepositoryDirectory());
 
-    /// <summary>The roadmap's change signal with no task signal behind it: a band
+    /// <summary>The roadmap's change signal with no task write behind it: a band
     /// under test reloads only when the test raises it.</summary>
-    public static Backlog.Modules.Work.Services.RoadmapWorkChanges WorkChanges() => new(null);
+    public static Backlog.Modules.Work.Services.RoadmapWorkChanges WorkChanges() => new();
 
     public static TasksDesktopState StateFor(
         WorkspaceSettingsStore store,
@@ -189,9 +194,9 @@ internal static class TasksTestHost
         IMyDayPreferences? myDayPreferences = null,
         ILinkedPullRequestStates? pullRequestStates = null,
         IPullRequestFinishMemory? finishMemory = null,
-        ITaskChangeSignal? taskWrites = null)
+        TaskChangeNotice? taskWrites = null)
     {
-        var entries = EntriesFor(RepositoryFor(store, taskWrites));
+        var entries = EntriesFor(RepositoryFor(store), changes: taskWrites);
         return new(TaskStoreFor(store), (storeCalls?.Watch(entries) ?? entries).DesktopHandlers(), gitHub, copilot, roadmapTags, toasts, timeProvider: clock, devbookReferences: devbookReferences, linkedSources: linkedSources, sessionStates: sessionStates, showArchived: showArchived, myDayPreferences: myDayPreferences, pullRequestStates: pullRequestStates ?? PullRequestStatesOver(gitHub, clock), finishMemory: finishMemory, taskWrites: taskWrites);
     }
 
