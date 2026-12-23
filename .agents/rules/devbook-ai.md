@@ -381,8 +381,3 @@ domain chapter beside it.
 - **Move `date` with `rating`.** The rating and the day it was set are one edit,
   and **Moves up when** goes with them: write it when a chapter enters `trial`
   or `candidate`, drop it when it reaches `adopted`.
-
-## Reference
-
-- `devbook-chapter-metadata.md` — required `meta` block fields.
-- `devbook-tech.md` — the technology registry `ai/` links into.
