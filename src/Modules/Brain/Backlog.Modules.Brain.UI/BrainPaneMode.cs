@@ -1,13 +1,13 @@
 using Backlog.Desktop.UI.Devbook;
-using Backlog.Modules.Brain.Abstractions;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Brain.Contracts;
+using Backlog.Modules.Devbook.Contracts;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Brain.UI;
 
-/// <summary>The Brain as a mode of the Devbook pane (local ADR 0040 §2): Devbook draws the pane, and this draws the note panel, Capture, Show hidden,
+/// <summary>The Brain as a mode of the Devbook pane (local ADR 0092 §8): Devbook draws the pane, and this draws the note panel, Capture, Show hidden,
 /// the status bodies, the From your Brain box and the Brain's atlas.</summary>
 /// <remarks>The optional Brain ports, all singletons, are resolved on every ask rather than injected: a host that composes no writer offers no Capture,
 /// one with no Show hidden draws no switch.</remarks>
@@ -144,7 +144,7 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
     public RenderFragment? StripAction(DevbookPaneModeContext context)
     {
         ArgumentNullException.ThrowIfNull(context);
-        if (!context.Readable || Writer is not { } writer) return null;
+        if (!context.Readable || Writer is null) return null;
 
         // No receiver: the pane's OpenNoteAsync re-renders the pane itself.
         var onCaptured = new EventCallback<BrainNoteWrite>(null, (Func<BrainNoteWrite, Task>)(written => OnCapturedAsync(written, context)));
@@ -152,8 +152,7 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
         return builder =>
         {
             builder.OpenComponent<BrainCaptureDialog>(0);
-            builder.AddComponentParameter(1, nameof(BrainCaptureDialog.Writer), writer);
-            builder.AddComponentParameter(2, nameof(BrainCaptureDialog.OnCaptured), onCaptured);
+            builder.AddComponentParameter(1, nameof(BrainCaptureDialog.OnCaptured), onCaptured);
             builder.CloseComponent();
         };
     }
@@ -188,7 +187,7 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
     private IBrainJournal? Journal => services.GetService<IBrainJournal>();
 
     /// <summary>Whether <paramref name="tab"/> is drawn whole, with no chapter tree: the Books shelf (<c>.devbook/domain/brain/features.md#books</c>), the Meetings, People and Events views
-    /// (<c>.devbook/domain/brain/features.md#collections</c>), the journal (local ADR 0076 §7), and the inbox area as a clarify queue (local ADR 0076 §5),
+    /// (<c>.devbook/domain/brain/features.md#collections</c>), the journal (local ADR 0092 §15), and the inbox area as a clarify queue (local ADR 0092 §14),
     /// that area picked as <see cref="BrainNoteText.InboxArea"/> picks it. Each only where the host composed its port.</summary>
     /// <remarks>Asked on every render: a name compare, no disk walk.</remarks>
     public bool DrawsWholeTab(DevbookTab tab) => IsShelf(tab) || IsMeetings(tab) || IsPeople(tab) || IsEvents(tab) || IsJournal(tab) || IsInboxQueue(tab);
@@ -367,7 +366,7 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
     };
 
     /// <summary>The Brain notes linking to the chapter on screen, for this reader
-    /// only (local ADR 0027 §6).</summary>
+    /// only (local ADR 0092 §10).</summary>
     public RenderFragment? BelowRepositoryChapter(string repositoryAlias, string chapterPath, EventCallback<string> onOpenNote) => builder =>
     {
         builder.OpenComponent<BrainBacklinksBox>(0);
@@ -378,7 +377,7 @@ internal sealed class BrainPaneMode(IServiceProvider services, IDevbookPersonalS
     };
 
     /// <summary>Every link the Brain holds into the repository, for the Domain
-    /// view's badges and boxes (local ADR 0047), in Devbook's own words.</summary>
+    /// view's badges and boxes (local ADR 0090 §4), in Devbook's own words.</summary>
     public async Task<IReadOnlyList<DevbookChapterNote>> ChapterNotesAsync(string repositoryAlias, CancellationToken cancellationToken = default)
     {
         if (services.GetService<IBrainBacklinks>() is not { } backlinks) return [];

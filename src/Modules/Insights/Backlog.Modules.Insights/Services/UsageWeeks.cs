@@ -1,5 +1,5 @@
 using System.Globalization;
-using Backlog.Modules.Insights.Abstractions.Insights;
+using Backlog.Modules.Insights.Contracts.Insights;
 using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Insights.Services;
@@ -61,7 +61,7 @@ internal sealed class UsageWeeks
     {
         var local = TimeZoneInfo.ConvertTime(now, zone);
         var date = DateOnly.FromDateTime(local.DateTime);
-        var monday = CalendarWeek.MondayOf(date).ToDateTime(TimeOnly.MinValue);
+        var monday = MondayWeek.MondayOf(date).ToDateTime(TimeOnly.MinValue);
 
         return new UsageWeeks(new DateTimeOffset(monday, zone.GetUtcOffset(monday)), zone, WeekSource.Calendar);
     }

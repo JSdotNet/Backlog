@@ -18,8 +18,8 @@ namespace Backlog.Infrastructure.FileSystem;
 /// with what it points at is no pointer. Only the folder is a module port; devbook rows
 /// a settings file still carries are ignored.
 /// </summary>
-/// <remarks>Decision: local ADR 0060 §3 (the backup repository follows a relabel)</remarks>
-public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
+/// <remarks>Decision: local ADR 0102 §4 (the backup repository follows a relabel)</remarks>
+public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore, IWorkspaceStorage, IDesktopHostSettings
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -31,7 +31,7 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
 
     /// <summary>Serializes the file's writes, and the backup repository's
     /// read-modify-write, between the UI thread and the alias follower's (local ADR
-    /// 0060 §3). Re-entrant, so a setter that holds it may save.</summary>
+    /// 0102 §4). Re-entrant, so a setter that holds it may save.</summary>
     private readonly Lock _settingsGate = new();
 
     private readonly Func<string, SyncedFolderMatch?> _detectSyncedFolder;
@@ -98,7 +98,7 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
         BackupSchedule = settings?.BackupSchedule?.ToSchedule() ?? BackupSchedule.Off;
 
         // Absent reads as the default port. The shared tokens an earlier build kept here
-        // are read only to be retired (local ADR 0058, Phase 1): the listener accepts none
+        // are read only to be retired (local ADR 0093 §10): the listener accepts none
         // of them, and the save after the migration has run drops them.
         McpServerPort = settings?.McpServer?.ToPort() ?? DefaultMcpServerPort;
         _retiredMcpTokenFields = (Clean(settings?.McpServer?.Token), Clean(settings?.McpServer?.HookToken), Clean(settings?.McpServer?.TelemetryToken));
@@ -112,15 +112,15 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
         _devbookCacheOverride = Clean(settings?.DevbookCacheDirectory) ?? Clean(settings?.KnowledgeCacheDirectory);
 
         // Kept as read: whether the row reads as settings, and what an absent value
-        // defaults to, is the Sessions adapters' call (local ADR 0041).
+        // defaults to, is the Sessions adapters' call (local ADR 0094 §8).
         StoredPresence = settings?.Notifications?.ToStored();
 
-        // Absent reads as on, and as no hint shown yet (local ADR 0043 §5).
+        // Absent reads as on, and as no hint shown yet (local ADR 0098 §7).
         KeepRunningInTray = settings?.Tray?.KeepRunning ?? true;
         TrayHintShown = settings?.Tray?.HintShown ?? false;
 
         // Absent, or a number that is not one of the offered periods, reads as the
-        // default (local ADR 0071 §6).
+        // default (local ADR 0086 §11).
         ChangeHistoryDays = ChangeHistoryRetention.Normalize(settings?.ChangeHistoryDays);
 
         ActivityCacheDirectory = Path.Combine(appData, ActivityCacheFolderName);
@@ -166,7 +166,7 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// Detection is heuristic, so null means "nothing recognised", not "not synced";
     /// the Storage screen warns and the root stays the user's choice.
     /// </summary>
-    /// <remarks>Rule: .devbook/arc42/11-risks-and-technical-debt.md#architectural-risks (R9); decision: local ADR 0005</remarks>
+    /// <remarks>Rule: .devbook/arc42/11-risks-and-technical-debt.md#architectural-risks (R9); decision: local ADR 0087</remarks>
     public SyncedFolderMatch? SyncedRoot { get; private set; }
 
     /// <summary>The GitHub repository the backlog is backed up to, or null while
@@ -189,7 +189,7 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     public event Action? BackupChanged;
 
     /// <summary>How many days the change journal keeps a revision and its change
-    /// set (local ADR 0071 §6): one of <see cref="ChangeHistoryRetention.Offered"/>,
+    /// set (local ADR 0086 §11): one of <see cref="ChangeHistoryRetention.Offered"/>,
     /// <see cref="ChangeHistoryRetention.DefaultDays"/> until somebody chooses
     /// otherwise.</summary>
     public int ChangeHistoryDays { get; private set; }
@@ -199,7 +199,7 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     public event Action? ChangeHistoryChanged;
 
     /// <summary>The loopback port the MCP server listens on when nothing
-    /// overrides it. Local ADR 0012 §1 names 5757, and names it in the same
+    /// overrides it. Local ADR 0093 §1 names 5757, and names it in the same
     /// breath as the reason it is configurable: "a collision at start is
     /// reported on the row, not retried on another port, because every
     /// registration names the port".</summary>
@@ -221,7 +221,7 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// <summary>
     /// The shared tokens an earlier build kept in <c>settings.json</c> — <c>mcpServer.token</c>,
     /// <c>hookToken</c> and <c>telemetryToken</c> — read so the migration can recognise the
-    /// registrations that still carry one (local ADR 0058, Phase 1). Empty once
+    /// registrations that still carry one (local ADR 0093 §10). Empty once
     /// <see cref="ForgetRetiredMcpTokens"/> has run, or in a file that never had one. The
     /// listener accepts none of them: they are kept only until what names them has been
     /// rewritten, then dropped from the file.
@@ -234,7 +234,7 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     private (string? Token, string? Hook, string? Telemetry) _retiredMcpTokenFields;
 
     /// <summary>
-    /// The grants the app made for what it installs itself (local ADR 0058, Phase 1): the
+    /// The grants the app made for what it installs itself (local ADR 0093 §10): the
     /// delivery registration, the question hook, the telemetry exporter, the dispatch-sessions
     /// Manager and the herdr mods. Null until the
     /// first start after the upgrade has made them. Ids only — a grant id is a label, not a
@@ -251,7 +251,7 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     public bool McpServerAcceptsEnvironmentToken { get; private set; }
 
     /// <summary>
-    /// The Unauthenticated row's scopes (local ADR 0059 §1): what the loopback listener admits a
+    /// The Unauthenticated row's scopes (local ADR 0093 §13): what the loopback listener admits a
     /// call with no <c>Authorization</c> header under. Empty until the person opens one, so a
     /// fresh or upgraded install answers such a call with a bare 401. Never a grant, so the
     /// broker can never mint a token for it. Only <see cref="McpScopes.UnauthenticatedOfferable"/>
@@ -301,7 +301,7 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// <summary>
     /// The notification settings row the question relay's timings are kept in on this
     /// desktop: away after and notify after, in whole minutes, as the file
-    /// holds them (local ADR 0041). Null when the file holds none. What the row means —
+    /// holds them (local ADR 0094 §8). Null when the file holds none. What the row means —
     /// its defaults and the ranges it must fall in — is the Sessions context's, read by
     /// its <c>WorkspacePresenceSettings</c> adapter. Kept in this machine-local file
     /// because presence is read on the desktop only and never travels.
@@ -314,7 +314,7 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     public event Action? PresenceChanged;
 
     /// <summary>Whether closing the main window hides it to the notification area and
-    /// keeps the app — and the MCP server — running (local ADR 0043 §5). On until
+    /// keeps the app — and the MCP server — running (local ADR 0098 §7). On until
     /// somebody turns it off; off, closing the main window quits the app.</summary>
     public bool KeepRunningInTray { get; private set; }
 
@@ -355,7 +355,7 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// <summary>
     /// Where the Insights view's merged-pull-request detail is kept: beside the
     /// per-user settings, never under the backlog root, whose syncing is the hazard
-    /// local ADR 0005 removes. A disposable copy of GitHub's answers; kilobytes, so
+    /// local ADR 0087 removes. A disposable copy of GitHub's answers; kilobytes, so
     /// not configurable.
     /// </summary>
     public string ActivityCacheDirectory { get; }
@@ -405,7 +405,7 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     private const string SpendCacheFolderName = "spend-cache";
 
     /// <summary>The usage read log's file name. Stored, and Insights' usage read log
-    /// keeps the same literal (local ADR 0074 §6); its tests pin the two together.</summary>
+    /// keeps the same literal (local ADR 0085 §4); its tests pin the two together.</summary>
     private const string UsageReadsFileName = "usage-reads.json";
 
     private static string? Clean(string? path) => string.IsNullOrWhiteSpace(path) ? null : path.Trim();
@@ -432,10 +432,10 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// database: the inbox folder, the shared repository registry, the
     /// tools catalog when it was put here, the Devbook remarks, the
     /// workflow state of the devbook subjects and the Factory's configurations
-    /// and autonomy records (local ADR 0081 §1). This list is the whole of what a
+    /// and autonomy records (local ADR 0094 §22). This list is the whole of what a
     /// move carries: anything else in the root is the person's and stays.</summary>
     /// <remarks>The tools catalog's and the Devbook stores' folders are written as the
-    /// literals their owners keep (local ADR 0074 §6), so this project sees no context;
+    /// literals their owners keep (local ADR 0085 §4), so this project sees no context;
     /// the DevPc and Devbook adapters' tests pin each to its owner's name.</remarks>
     public static IReadOnlyList<string> OwnedRootFolders { get; } =
     [
@@ -843,7 +843,7 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
         return saveError;
     }
 
-    // --- A relabelled repository (local ADR 0060 §3) --------------------------
+    // --- A relabelled repository (local ADR 0102 §4) --------------------------
 
     AliasKeyedStoreKind IRepositoryAliasKeyedStore.Kind => AliasKeyedStoreKind.Local;
 
@@ -976,7 +976,7 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// <summary>
     /// Changes which loopback port the MCP server listens on. A port outside the
     /// usable range is answered with a sentence; whether it can be bound is the
-    /// worker's to report (local ADR 0012 §1). The in-memory value moves even when
+    /// worker's to report (local ADR 0093 §1). The in-memory value moves even when
     /// the write fails, as every setter here does.
     /// </summary>
     public string? SetMcpServerPort(int port)
@@ -995,7 +995,7 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     }
 
     /// <summary>
-    /// Records the grants the migration made (local ADR 0058, Phase 1). Answers null, or
+    /// Records the grants the migration made (local ADR 0093 §10). Answers null, or
     /// the sentence saying they hold for this run but could not be saved for next time — the
     /// next start then makes them again, and the ones made now stay on the Agents card.
     /// </summary>
@@ -1010,12 +1010,12 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     }
 
     /// <summary>
-    /// Sets the Unauthenticated row's scopes (local ADR 0059 §1). A scope the row never offers —
+    /// Sets the Unauthenticated row's scopes (local ADR 0093 §13). A scope the row never offers —
     /// one of <see cref="McpScopes.NeverUnauthenticated"/>, or one the app does not know — is
     /// refused with a sentence and the row does not move. Otherwise the row moves even when the
     /// write fails, as every setter here does, and <see cref="McpChanged"/> is raised.
     /// This method asks nobody: the caller must have had Windows Hello confirm each scope it
-    /// adds (local ADR 0059 §4).
+    /// adds (local ADR 0093 §13).
     /// </summary>
     public string? SetMcpServerUnauthenticatedScopes(IEnumerable<string> scopes)
     {
@@ -1058,7 +1058,7 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
 
     /// <summary>The scopes of <paramref name="scopes"/> the Unauthenticated row offers, once each,
     /// in <see cref="McpScopes.All"/>'s order. A row saved under a scope's old name (local ADR
-    /// 0073 §10) holds it under its new one.</summary>
+    /// 0085 §4) holds it under its new one.</summary>
     private static IReadOnlyList<string> OfferableUnauthenticated(IEnumerable<string?> scopes)
     {
         var held = McpScopes.Resolve(scopes.OfType<string>()).ToHashSet(StringComparer.Ordinal);
@@ -1067,7 +1067,7 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
 
     /// <summary>
     /// Drops the retired shared tokens from <c>settings.json</c>, once what named them has been
-    /// rewritten (local ADR 0058, Phase 1). Answers null, or the sentence saying the file still
+    /// rewritten (local ADR 0093 §10). Answers null, or the sentence saying the file still
     /// carries them, in which case they are kept so the next start can try again.
     /// </summary>
     public string? ForgetRetiredMcpTokens()
@@ -1347,11 +1347,11 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
 
             var at = TimeOnly.TryParseExact(At, "HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed)
                 ? parsed
-                : FileSystem.BackupSchedule.Off.At;
+                : SharedKernel.Storage.BackupSchedule.Off.At;
 
             var day = Enum.TryParse<DayOfWeek>(Day, ignoreCase: true, out var parsedDay)
                 ? parsedDay
-                : FileSystem.BackupSchedule.Off.Day;
+                : SharedKernel.Storage.BackupSchedule.Off.Day;
 
             return new BackupSchedule(cadence, at, day);
         }
@@ -1367,7 +1367,7 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// <summary>
     /// The MCP server's row in the settings file: which loopback port it listens on, the
     /// grants the app made for what it installs, and the escape hatch's debug setting. No
-    /// secret: since local ADR 0058, Phase 1, a grant's secret is sealed in
+    /// secret: since local ADR 0093 §10, a grant's secret is sealed in
     /// <c>mcp-grants.json</c> and this row names grants by id only.
     /// </summary>
     private sealed record StoreMcpServerSettings
@@ -1398,7 +1398,7 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public bool? AcceptEnvironmentToken { get; init; }
 
-        /// <summary>The Unauthenticated row's scopes (local ADR 0059), written only while it
+        /// <summary>The Unauthenticated row's scopes (local ADR 0093 §13), written only while it
         /// holds one. Scope names, not secrets.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public IReadOnlyList<string?>? UnauthenticatedScopes { get; init; }
@@ -1459,7 +1459,7 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
         public string? HerdrMods { get; init; }
 
         /// <summary>One project manager grant per repository, keyed <c>owner/name</c> (local ADR
-        /// 0080 §2); the herdr <c>project-manager</c> skill reads its repository's.</summary>
+        /// 0094 §16); the herdr <c>project-manager</c> skill reads its repository's.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public Dictionary<string, string>? ProjectManagers { get; init; }
 
@@ -1506,4 +1506,29 @@ public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
             return new GitHubRepositoryRef(GitHubRepositoryRef.NormalizeAlias(alias), Owner, Name);
         }
     }
+
+    // ---- The Storage and MCP server settings pages' ports (local ADR 0085 §5) ----
+
+    string? IWorkspaceStorage.SyncedRootProvider => SyncedRoot?.ProviderName;
+
+    IPreparedWorkspaceRoot IWorkspaceStorage.PrepareUseRoot(string? path) => PrepareUseRoot(path);
+
+    IPreparedWorkspaceRoot IWorkspaceStorage.PrepareMoveRoot(string? path) => PrepareMoveRoot(path);
+
+    WorkspaceRootChange IWorkspaceStorage.CommitRoot(IPreparedWorkspaceRoot prepared)
+    {
+        var outcome = CommitRoot(prepared as PreparedRoot
+            ?? throw new ArgumentException("A folder change is committed by the store that prepared it.", nameof(prepared)));
+        return new WorkspaceRootChange(outcome.Moved, outcome.CopiedData, outcome.Error);
+    }
+
+    string? IWorkspaceStorage.BackupRepositoryName => RootRepository?.FullName;
+
+    string? IWorkspaceStorage.BackupRepositoryLine => RootRepository?.ToLine();
+
+    string? IWorkspaceStorage.TrySetBackupRepository(string? repository) => TrySetRepository(repository);
+
+    string? IWorkspaceStorage.ClearBackupRepository() => ClearRepository();
+
+    IReadOnlyList<int> IWorkspaceStorage.OfferedChangeHistoryDays => ChangeHistoryRetention.Offered;
 }

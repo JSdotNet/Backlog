@@ -4,7 +4,7 @@ using Microsoft.Data.Sqlite;
 namespace Backlog.Infrastructure.Sqlite.Changes;
 
 /// <summary>
-/// Keeps the change journal bounded (local ADR 0071 §6): drops the revisions and
+/// Keeps the change journal bounded (local ADR 0086 §11): drops the revisions and
 /// change sets older than the retention period, or all of them when the person
 /// clears the history, then vacuums so the live file shrinks. A database file that
 /// is not there yet is left alone.
@@ -68,7 +68,7 @@ public static class SqliteChangeHistory
     /// <summary>
     /// Empties the journal in a <em>copy</em> of the database and vacuums it, so the
     /// file shrinks by what the journal held — what the backup worker does to its
-    /// temporary copy before reading the bytes (local ADR 0071 §6). Runs no schema setup
+    /// temporary copy before reading the bytes (local ADR 0086 §11). Runs no schema setup
     /// and pools no connection, so the file is free the moment this returns; the tables
     /// and triggers stay, so a restored copy journals again at its next write.
     /// </summary>
@@ -136,8 +136,9 @@ public static class SqliteChangeHistory
         string? cutoff,
         CancellationToken cancellationToken)
     {
+        // Its own connection even inside a unit of work: VACUUM refuses to run in a transaction.
         await using var connection = await SqliteSchema
-            .OpenAsync(databasePath, SqliteChangeSets.Schema, cancellationToken).ConfigureAwait(false);
+            .OpenOwnAsync(databasePath, SqliteChangeSets.Schema, cancellationToken).ConfigureAwait(false);
         await SqliteJournal.EnsureAsync(connection, cancellationToken).ConfigureAwait(false);
 
         await using var transaction = (SqliteTransaction)await connection

@@ -4,7 +4,7 @@ namespace Backlog.SharedKernel.Devbook;
 /// One configured devbook folder: which area it is, what it is called, where
 /// it conventionally sits, and whether somebody has pointed it somewhere else.
 /// Devbook's published language, in the kernel so the GitHub technology project
-/// that stores the list references no module (local ADR 0074 §1).
+/// that stores the list references no module (local ADR 0085 §9).
 /// </summary>
 public sealed record DevbookFolderSetting(string Key, string DisplayName, string DefaultRelativePath, bool SupportsPathOverride = true)
 {
@@ -23,7 +23,7 @@ public sealed record DevbookFolderSetting(string Key, string DisplayName, string
     /// Where the section sat at the repository root before the devbook layout —
     /// <c>.arc42</c> for <c>.devbook/arc42</c> — or empty for a section with no
     /// folder of its own. The fallback an unconfigured folder is looked for in (local
-    /// ADR 0016), and the prefix of every canonical chapter key, so remarks already
+    /// ADR 0089 §2), and the prefix of every canonical chapter key, so remarks already
     /// filed against <c>.arc42/…</c> are not orphaned.
     /// </summary>
     public string LegacyRelativePath { get; init; } = string.Empty;

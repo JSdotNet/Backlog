@@ -1,15 +1,17 @@
 using System.Globalization;
 using Backlog.Infrastructure.Sqlite.Changes;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.SharedKernel.Changes;
 using Microsoft.Data.Sqlite;
-using Backlog.Modules.Work.Adapters.Sqlite;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
 
 namespace Backlog.Infrastructure.Sqlite.UnitTests;
 
 /// <summary>
-/// The change journal stays bounded (local ADR 0071 §6): a prune drops the revisions
+/// The change journal stays bounded (local ADR 0086 §11): a prune drops the revisions
 /// and change sets older than the cutoff and keeps the rest, and a clear drops all.
 /// </summary>
 [Collection(SqlitePoolClearingCollection.Name)]

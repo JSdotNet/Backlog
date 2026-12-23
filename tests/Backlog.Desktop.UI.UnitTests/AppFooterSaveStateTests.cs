@@ -1,3 +1,4 @@
+using Backlog.Modules.Repositories.GitHub;
 using Backlog.UI.Components.AppUpdate;
 using Backlog.Infrastructure.GitHub;
 using Bunit;
@@ -120,7 +121,6 @@ public sealed class AppFooterSaveStateTests
     private static BunitContext Context(ISaveStatusSource? status)
     {
         var context = new BunitContext();
-
         // The update window and the feedback dialog both reach for JS; nothing
         // here is about either.
         context.JSInterop.Mode = JSRuntimeMode.Loose;
@@ -130,11 +130,11 @@ public sealed class AppFooterSaveStateTests
         context.Services.AddSingleton<IAppUpdateService>(new UnsupportedAppUpdateService(currentVersion: "1.2.3"));
         context.Services.AddSingleton<IAppFeatureSettings>(
             new AppFeatureSettingsStore(AppFeatures.All, Path.Combine(root, "features.json")));
-        context.Services.AddSingleton(new FeedbackReporter(
+        context.Services.AddSingleton(new FeedbackReporter(new GitHubIssueFiling(
             new GitHubIntegration(
                 new GitHubSettingsStore(Path.Combine(root, "github.json")),
                 new StubGitHubClient(),
-                new StubProbe())));
+                new StubProbe()))));
         context.Services.AddSingleton<FeedbackReportChannel>();
 
         if (status is not null) context.Services.AddSingleton(status);

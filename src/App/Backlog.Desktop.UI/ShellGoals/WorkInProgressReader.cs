@@ -1,7 +1,7 @@
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
-using Backlog.Modules.Repositories.Abstractions.Services;
-using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
+using Backlog.Modules.Repositories.Contracts.Services;
+using Backlog.Modules.Sessions.Contracts;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 namespace Backlog.Desktop.UI.ShellGoals;
 
@@ -12,7 +12,7 @@ namespace Backlog.Desktop.UI.ShellGoals;
 /// is said, not thrown. Linked pull requests the open list missed are read by number
 /// (<see cref="LinkedPullRequests"/>) through <see cref="IPullRequests"/>.
 /// </summary>
-/// <remarks>Rule: .devbook/domain/sessions/features.md#what-a-linked-pull-request-is-read-for; local ADR 0042</remarks>
+/// <remarks>Rule: .devbook/domain/sessions/features.md#what-a-linked-pull-request-is-read-for; local ADR 0102</remarks>
 /// <param name="linked">The pull requests the tasks link, asked at the start of every read;
 /// null reads none by number.</param>
 public sealed class WorkInProgressReader(
@@ -28,7 +28,7 @@ public sealed class WorkInProgressReader(
     /// <summary>A reader over whatever the host composed — each source optional, the
     /// way the pull requests list resolves them — so the shell that owns it names
     /// neither. The pull requests tasks link are Work's answer
-    /// (<see cref="ITaskLookup.LinkedPullRequests"/>, local ADR 0042 V8); a host that
+    /// (<see cref="ITaskLookup.LinkedPullRequests"/>, local ADR 0102 V8); a host that
     /// composes no lookup reads none by number.</summary>
     public static WorkInProgressReader From(IServiceProvider services)
     {

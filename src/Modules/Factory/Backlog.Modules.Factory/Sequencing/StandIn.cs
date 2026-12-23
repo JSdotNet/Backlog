@@ -1,4 +1,4 @@
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 
 namespace Backlog.Modules.Factory.Sequencing;
 
@@ -24,7 +24,7 @@ public enum StandInOutcome
 public sealed record StandInVerdict(StandInOutcome Outcome, string Reason, string? Provider = null, string? Model = null);
 
 /// <summary>
-/// Who answers Personal Validation at Factory and Dark (local ADR 0081 §5; devbook's engine
+/// Who answers Personal Validation at Factory and Dark (local ADR 0094 §26; devbook's engine
 /// contract, <b>Autonomy</b>): a reviewer on another provider plus every merge check, unless a
 /// switch sends the change to the person. Pure: the facts are its caller's to read.
 /// </summary>
@@ -36,12 +36,12 @@ public static class StandIn
         [".devbook/config.json", ".github/workflows/**", "LICENSE", "LICENSE.*", "infra/**", "**/*.bicep"];
 
     /// <summary>The devbook, decision records included: a change touching it is the person's to
-    /// approve, except under <see cref="Specs"/> (local ADR 0080 §3). Ask
+    /// approve, except under <see cref="Specs"/> (local ADR 0094 §17). Ask
     /// <see cref="IsDecisionRecord"/>, which reads both.</summary>
     public static IReadOnlyList<string> DecisionRecords { get; } = [".devbook/**"];
 
     /// <summary>The requirement and invariant chapters, which <see cref="DecisionRecords"/> leaves
-    /// out: they are proof, not a decision (local ADR 0080 §3).</summary>
+    /// out: they are proof, not a decision (local ADR 0094 §17).</summary>
     public static IReadOnlyList<string> Specs { get; } =
         [".devbook/domain/**/requirements*.md", ".devbook/domain/**/*invariants*.md"];
 
@@ -73,7 +73,7 @@ public static class StandIn
 
         if (record.Switches.DevbookChanges)
         {
-            // Even when it touches requirements and invariants alone: local ADR 0081 §5.
+            // Even when it touches requirements and invariants alone: local ADR 0094 §26.
             if (flow == "flow-spec")
             {
                 return new(StandInOutcome.ToPerson, "A run on the spec lane waits for the person: the devbook-changes switch is on.");

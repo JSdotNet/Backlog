@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
+using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 using Bunit;
 using Microsoft.AspNetCore.Components.Web;
 

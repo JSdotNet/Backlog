@@ -1,10 +1,11 @@
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Plans;
 using JSdotNet.Domain.Testing;
 
-namespace Backlog.Modules.Work.Plans.UnitTests.Rules;
+namespace Backlog.Modules.Work.UnitTests.Plans.Rules;
 
 /// <summary>
 /// One proving test per rule of Roadmap Item Gathering and of an item's completion reading
@@ -32,7 +33,7 @@ public sealed class RoadmapGatheringRuleProofs
             Tag: "sync",
             CompletedOn: completedOn);
 
-    private static TaskItemDto Entry(Guid id, string title, string[] tags, EntryStatus status = EntryStatus.Ready, IReadOnlyList<string>? dependsOn = null) =>
+    private static TaskView Entry(Guid id, string title, string[] tags, EntryStatus status = EntryStatus.Ready, IReadOnlyList<string>? dependsOn = null) =>
         new(
             id,
             title,

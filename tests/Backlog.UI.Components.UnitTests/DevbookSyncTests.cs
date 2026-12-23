@@ -169,7 +169,7 @@ public sealed class DevbookSyncTests
         DevbookMetadataFindings.For(folder, level, MetadataReader.Parse(block), fileName);
 
     // Contract 38 took sync out of the Markdown into Backlog's direction map
-    // (local ADR 0044), so the vocabulary is pinned to the last rule that wrote it.
+    // (local ADR 0089 §11), so the vocabulary is pinned to the last rule that wrote it.
     private static readonly string Rule = File.ReadAllText(RepositoryRoot.File(["tests", "Fixtures", "devbook-rules", "contract-36", "devbook-chapter-metadata.md"]))
         .Replace("\r\n", "\n", StringComparison.Ordinal);
 

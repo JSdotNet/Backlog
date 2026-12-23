@@ -21,7 +21,7 @@ related: [".devbook/arc42/03-context-and-scope.md#business-context"]
 ## Architectural Risks
 
 ```meta
-related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0030-stored-credentials-go-through-the-os-protected-envelope.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
+related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
 ```
 
 | # | Risk | Mitigation direction |
@@ -29,17 +29,17 @@ related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbo
 | R5 | **Last-write-wins** edit conflicts can silently lose concurrent edits across devices. | Surface conflicts to the user; consider field-level merge for high-value fields. |
 | R6 | The generated devbook database can lag the markdown it is built from. | A reader serves a drifted file from its markdown, and a background check rebuilds the database (`.devbook/arc42/08-crosscutting-concepts.md#devbook-database`). |
 | R7 | Multiple candidate stacks are still open for some channels, especially mobile (.NET MAUI vs. Blazor PWA/Hybrid). | Decide and record the remaining stack choices via ADRs before deep implementation to avoid rework. |
-| R8 | The device holds external credentials, listed below the table. | Local ADR 0030 seals every one with the OS. |
-| R9 | **File-syncing the local SQLite store corrupts it.** | Local ADR 0005 replaces file sync with the sync service. Keep the workspace root on a local disk. |
+| R8 | The device holds external credentials, listed below the table. | Local ADR 0102 §7 seals every one with the OS. |
+| R9 | **File-syncing the local SQLite store corrupts it.** | Local ADR 0087 replaces file sync with the sync service. Keep the workspace root on a local disk. |
 | R10 | **A replica of personal task content moves into Azure**, which changes the threat model. | Partition-scoped device tokens, managed identity with a Cosmos data-plane role, and Key Vault. |
-| R11 | **Two agents editing one entry** on one device: the later save silently overwrites the earlier. | A task save, delete or reorder refuses a write based on an older `updated_at` (local ADR 0071 §7). |
+| R11 | **Two agents editing one entry** on one device: the later save silently overwrites the earlier. | A task save, delete or reorder refuses a write based on an older `updated_at` (local ADR 0086 §12). |
 
-- **R5:** [Local ADR 0005](adr/0005-azure-hosted-task-replica-for-multi-device-sync.md) accepts the loss: it resolves whole documents, not fields.
+- **R5:** [Local ADR 0087](adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md) accepts the loss: it resolves whole documents, not fields.
 - **R7:** The desktop client is intended to be Windows-only and close to the .NET stack.
-- **R8:** The credentials are GitHub tokens, Claude keys, and the spec-manager tokens. [Local ADR 0030](adr/0030-stored-credentials-go-through-the-os-protected-envelope.md) says how each is sealed and what the seal does not stop. [Local ADR 0058](adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md) replaces a sync device's secret with a non-exportable key and retires the MCP loopback token.
-- **R9:** This has happened: a workspace root on OneDrive produced conflicted database copies and silently reverted committed status edits. [Local ADR 0005](adr/0005-azure-hosted-task-replica-for-multi-device-sync.md) tells the failure, rejects a per-device database filename, and puts detection on the root. The sync service is built and provisioned by hand, but its delivery pipeline and a second device's real use are unproven (`.devbook/arc42/07-deployment-view.md#provisioning-and-delivery`). `SyncedFolderDetector` warns without preventing, and misses a provider folder moved away from `%USERPROFILE%`, Google Drive mounted as a drive letter, and non-Windows machines. A backup ([local ADR 0010](adr/0010-backup-is-the-database-committed-to-a-repository.md)) makes the loss recoverable without lessening the hazard.
-- **R10:** See [local ADR 0005](adr/0005-azure-hosted-task-replica-for-multi-device-sync.md).
-- **R11:** See [local ADR 0071](adr/0071-agent-changes-are-restorable-through-a-change-journal-beside-the-store.md) §7.
+- **R8:** The credentials are GitHub tokens, Claude keys, and the spec-manager tokens. [Local ADR 0102 §7](adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md) says how each is sealed and what the seal does not stop. [Local ADR 0093 §10](adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#10-a-local-agent-holds-a-grant-and-a-broker-mints-its-tokens) replaces a sync device's secret with a non-exportable key and retires the MCP loopback token.
+- **R9:** This has happened: a workspace root on OneDrive produced conflicted database copies and silently reverted committed status edits. [Local ADR 0087](adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md) tells the failure, rejects a per-device database filename, and puts detection on the root. The sync service is built and provisioned by hand, but its delivery pipeline and a second device's real use are unproven (`.devbook/arc42/07-deployment-view.md#provisioning-and-delivery`). `SyncedFolderDetector` warns without preventing, and misses a provider folder moved away from `%USERPROFILE%`, Google Drive mounted as a drive letter, and non-Windows machines. A backup ([local ADR 0086 §14](adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md)) makes the loss recoverable without lessening the hazard.
+- **R10:** See [local ADR 0087](adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md).
+- **R11:** See [local ADR 0086 §12](adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#12-a-checkpoint-and-a-stale-save-is-refused).
 
 ## Technical Debt
 
@@ -58,7 +58,7 @@ Debt that belongs to no single decision:
 | D3 | ~~**No migration mechanism for the local SQLite store**~~ — **story written, residual gap narrowed.** | **There is no mechanism for a non-additive change.** |
 | D4 | ~~**Archify artifacts are invisible on a branch-sourced repository.**~~ — **resolved by retiring Archify.** | None: every diagram is drawn by Mermaid, from a branch or a clone. |
 | D5 | **The devbook check still prints warnings, and a set of prose findings stands deliberately** (2026-09-26). | The check is not a zero-warning signal, and agents read the deferred prose as current. |
-| D6 | **The side panel reads sessions outside `ILinkedSessionStates`** (2026-11-02, the follow-up local ADR 0042 named). | One session's badge and side panel card can briefly disagree, and each refresh reads the record twice. |
+| D6 | **The side panel reads sessions outside `ILinkedSessionStates`** (2026-11-02, the follow-up local ADR 0102 named). | One session's badge and side panel card can briefly disagree, and each refresh reads the record twice. |
 | D7 | **The save indicator builds three of the five states, under different words** (2026-11-30, [TDR 0005](tdr/0005-the-save-indicator-builds-three-of-five-states-under-other-words.md)). | The words a person reads differ from the vocabulary the design states, and a reader of the code and of the guideline meets two names for the failed state. |
 | D8 | **The save indicator has no Offline or Conflict state** (2026-11-30, [TDR 0006](tdr/0006-the-save-indicator-has-no-offline-or-conflict-state.md)). | A save that cannot reach the sync service, or meets a concurrent edit, has no state of its own to show. |
 | D9 | **The icon set has no size tokens and lacks the status icons** (2026-11-30, [TDR 0007](tdr/0007-the-icon-set-has-no-size-tokens-and-lacks-the-status-icons.md)). | Icon sizes are set per component rather than from the scale, the save indicator falls back to a dot, and emoji glyphs render differently per platform. |
@@ -85,12 +85,12 @@ Debt that belongs to no single decision:
 
 - **D1:** See [TDR 0002](tdr/0002-coding-and-testing-conventions-have-no-checked-in-home.md).
 - **D2:** The screen told the user to point the folder at a synced one, the instruction behind R9. It now says the backlog is one SQLite database that must stay on a local disk, and `SettingsStorageCopyTests` pins that.
-- **D3:** [Local ADR 0006](adr/0006-additive-schema-bootstrapping-is-the-local-migration-mechanism.md) records the additive mechanism and the gap it leaves; the first non-additive change supersedes it.
-- **D4:** See [TDR 0001](tdr/0001-archify-artifacts-are-invisible-on-a-branch-snapshot.md), resolved by [local ADR 0057](adr/0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md).
+- **D3:** [Local ADR 0086 §4](adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md) records the additive mechanism and the gap it leaves; the first non-additive change supersedes it.
+- **D4:** See [TDR 0001](tdr/0001-archify-artifacts-are-invisible-on-a-branch-snapshot.md), resolved by [local ADR 0091 §1](adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md).
 - **D5:** See [TDR 0003](tdr/0003-the-devbook-check-is-not-a-zero-warning-signal.md).
 - **D6:** See [TDR 0004](tdr/0004-the-side-panel-reads-sessions-outside-ilinkedsessionstates.md).
 - **D7–D25:** The design guidelines' known gaps: [TDRs 0005–0023](tdr/README.md#records).
 - **D26–D28:** The Sessions chapters that run ahead of the code: [TDRs 0024–0026](tdr/README.md#records).
-- **D29:** See [TDR 0027](tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md), which [local ADR 0010](adr/0010-backup-is-the-database-committed-to-a-repository.md) links from its Consequences.
+- **D29:** See [TDR 0027](tdr/0027-the-backups-sha-lookup-sends-the-default-media-type.md), which [local ADR 0086 §14](adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md) links from its Consequences.
 
 New concrete debt is recorded as a TDR under `tdr/` and linked here; `tdr/README.md` is the index.

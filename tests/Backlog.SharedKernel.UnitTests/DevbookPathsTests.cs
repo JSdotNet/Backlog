@@ -5,7 +5,7 @@ namespace Backlog.SharedKernel.UnitTests;
 /// <summary>
 /// The conventional spelling of a devbook path, in the kernel so that a context
 /// beside Devbook can compare a path the way Devbook does without referencing it
-/// (local ADR 0040): the devbook layout's <c>.devbook/&lt;folder&gt;/</c> becomes
+/// (local ADR 0092 §7): the devbook layout's <c>.devbook/&lt;folder&gt;/</c> becomes
 /// the root layout's <c>.&lt;folder&gt;/</c>, and anything else only loses its
 /// backslashes and its leading <c>./</c>.
 /// </summary>

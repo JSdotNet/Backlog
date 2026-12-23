@@ -51,7 +51,7 @@ Enforced at: `GitHubSettingsStore.LastActiveRepositoryStays` (`repositories.repo
 ```meta
 type: invariant
 rule: repositories.repository-registry.default-repository-is-first-active
-tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.Rules.RepositoryRegistryRuleProofs.An_archived_first_entry_is_skipped_for_the_default, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryArchiveTests.The_default_repository_skips_an_archived_first_entry, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubIntegrationPullRequestListTests.The_active_repositories_leave_the_archived_ones_out, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.FileSystem.DevbookFolderSourceBranchTests.An_unscoped_question_falls_back_to_the_first_active_repository]
+tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.Rules.RepositoryRegistryRuleProofs.An_archived_first_entry_is_skipped_for_the_default, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryArchiveTests.The_default_repository_skips_an_archived_first_entry, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubIntegrationPullRequestListTests.The_active_repositories_leave_the_archived_ones_out, unit:dotnet:Backlog.Modules.Devbook.UnitTests.FileSystem.DevbookFolderSourceBranchTests.An_unscoped_question_falls_back_to_the_first_active_repository]
 ```
 
 The default repository is the first repository in the registry's order that is not archived, never an archived one.
@@ -74,7 +74,7 @@ Enforced at: `GitHubSettingsStore.RenameKeepsArchived` (`repositories.repository
 
 ```meta
 type: invariant
-related: [.devbook/domain/repositories/domain.md#repository-alias, .devbook/arc42/adr/0060-a-renamed-repository-takes-its-new-name-as-its-alias-and-its-data-follows.md]
+related: [.devbook/domain/repositories/domain.md#repository-alias, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 rule: repositories.repository-registry.rename-relabels-only-an-old-name-alias
 tests: [unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.Rules.RepositoryRegistryRuleProofs.A_rename_keeps_an_alias_somebody_chose, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_rename_relabels_a_repository_whose_alias_is_its_old_name_and_records_the_move, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_rename_keeps_a_custom_alias_and_records_no_move, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_change_of_owner_or_of_case_alone_records_no_move, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_rename_onto_a_name_another_repository_answers_to_takes_the_owner_name_form, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.RepositoryAliasMoveTests.A_merge_moves_the_renamed_alias_to_the_kept_one_even_when_it_was_custom]
 ```

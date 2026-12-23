@@ -42,7 +42,7 @@ Apply the gate literally:
 
 Whatever the engine: never skip Personal Validation, and never mark a pull request ready or
 call a run complete without the person's explicit approval, or a project manager's delegated
-approval of work the person queued (local ADR 0080 §3). The draft the review handoff opens needs
+approval of work the person queued (local ADR 0094 §17). The draft the review handoff opens needs
 neither.
 
 ## What the flows lean on

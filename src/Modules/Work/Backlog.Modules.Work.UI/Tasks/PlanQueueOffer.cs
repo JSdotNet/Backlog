@@ -1,10 +1,10 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks;
 
 namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>Whether the pressed plan filter, or the roadmap item dialog's plan icon, offers
-/// its queue icon, and where the session would start (local ADR 0038 §2;
+/// its queue icon, and where the session would start (local ADR 0094 §2;
 /// <c>.devbook/domain/sessions/features.md#start-a-session-from-an-entry</c>).</summary>
 /// <remarks>The session starts in the plan's first repository, in its roadmap item's order,
 /// that has a clone folder here; with none the icon is offered disabled with the reason.</remarks>
@@ -22,7 +22,7 @@ public sealed record PlanQueueOffer(string Tag, string? Repository, string? Clon
     public bool IsEnabled => DisabledReason is null;
 
     /// <summary>Why a plan entry's own queue is refused: a plan is queued only as a
-    /// whole (local ADR 0072 §4) — the tooltip
+    /// whole (local ADR 0097 §14) — the tooltip
     /// <c>.devbook/domain/sessions/features.md#start-a-session-from-an-entry</c> words.</summary>
     public const string QueueThePlanAsAWhole = SessionStartRules.QueueThePlanAsAWhole;
 

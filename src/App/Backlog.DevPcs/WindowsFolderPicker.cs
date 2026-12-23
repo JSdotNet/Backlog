@@ -1,4 +1,4 @@
-using Backlog.Modules.DevPc.Abstractions;
+using Backlog.Modules.DevPc.Contracts;
 
 #if WINDOWS
 using Microsoft.Maui.ApplicationModel;

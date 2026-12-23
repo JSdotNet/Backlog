@@ -1,7 +1,7 @@
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios;
+using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Devbook.FileSystem.Scenarios;
 using Bunit;
 
 namespace Backlog.Desktop.UI.UnitTests;

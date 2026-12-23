@@ -1,7 +1,7 @@
 @*
     One thing that can reach the owner's backlog and can be shut out of it, as a row of a
-    settings card: an agent on the MCP server page's Agents card (local ADR 0058 §3), and a
-    paired device on the Devices page's Paired devices card (§6). Its name, one line saying
+    settings card: an agent on the MCP server page's Agents card (local ADR 0093 §10), and a
+    paired device on the Devices page's Paired devices card (§17). Its name, one line saying
     what it is - for an agent its role, where it was added, when it was last used - and, for
     an agent, its scopes as chips, so the row says what the agent may do without opening it.
     A device has no scopes, so its host turns them off (ShowScopes) rather than drawing a
@@ -149,7 +149,7 @@
     public bool CanEditScopes { get; set; } = true;
 
     /// <summary>Whether the row offers Revoke. Off for a row that holds no token, so has
-    /// nothing to revoke - the Unauthenticated row (local ADR 0059 §1), which is closed by
+    /// nothing to revoke - the Unauthenticated row (local ADR 0093 §13), which is closed by
     /// switching its scopes off - and for a device this device may not revoke.</summary>
     [Parameter]
     public bool CanRevoke { get; set; } = true;

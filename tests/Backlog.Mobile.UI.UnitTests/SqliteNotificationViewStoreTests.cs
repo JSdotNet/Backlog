@@ -1,7 +1,7 @@
-using Backlog.Modules.Notifications.Adapters.Sync;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
 using Backlog.Mobile.UI.Notifications;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Notifications.Sync;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.Notifications;
 
 namespace Backlog.Mobile.UI.UnitTests;
 
@@ -87,7 +87,7 @@ public sealed class SqliteNotificationViewStoreTests : IDisposable
     public async Task A_notifications_origin_survives_the_store()
     {
         var ct = TestContext.Current.CancellationToken;
-        var origin = new Modules.Notifications.Abstractions.NotificationOrigin(
+        var origin = new Modules.Notifications.Contracts.NotificationOrigin(
             "spec-manager", "Billing · #7 Rounding in invoices", "Ada Lovelace", "Agent session", "https://spec-manager.example/q/7");
         var question = TestNotifications.Question("Which rounding rule?", T0) with { Origin = origin };
 

@@ -1,8 +1,8 @@
 using System.Text.Json;
 
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Repositories.Contracts;
+using Backlog.Modules.Sync.Contracts;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -10,7 +10,7 @@ public sealed class AppFeatureSettingsStoreTests
 {
     /// <summary>
     /// A choice stored under <c>"pull-requests"</c> before the key moved from Sessions to
-    /// Repositories (local ADR 0042) still decides the pull requests pane after
+    /// Repositories (local ADR 0102) still decides the pull requests pane after
     /// it: the string is the persisted value, and the move kept it.
     /// </summary>
     [Theory]
@@ -59,7 +59,7 @@ public sealed class AppFeatureSettingsStoreTests
         Assert.Equal(
             [
                 // Product areas
-                Backlog.Modules.Work.Abstractions.Goals.GoalsFeatures.WeeklyReview,
+                Backlog.Modules.Work.Contracts.Goals.GoalsFeatures.WeeklyReview,
                 DevbookFeatures.LobesAtlas,
                 DevbookFeatures.Search,
                 DevbookFeatures.Editing,
@@ -70,9 +70,9 @@ public sealed class AppFeatureSettingsStoreTests
                 RepositoriesFeatures.PullRequests,
                 SessionFeatures.SessionRequests,
                 SyncFeatures.Sync,
-                Backlog.Modules.Notifications.Abstractions.NotificationsFeatures.Notifications,
-                Backlog.Modules.Factory.Abstractions.FactoryFeatures.Factory,
-                Backlog.Modules.Events.Abstractions.EventsFeatures.Events,
+                Backlog.Modules.Notifications.Contracts.NotificationsFeatures.Notifications,
+                Backlog.Modules.Factory.Contracts.FactoryFeatures.Factory,
+                Backlog.Modules.Events.Contracts.EventsFeatures.Events,
 
                 // Cross-cutting
                 TasksFeatures.GitHubIntegration,
@@ -145,13 +145,13 @@ public sealed class AppFeatureSettingsStoreTests
         Assert.Equal(AppFeatureGroup.Domain, feature.Group);
     }
 
-    /// <summary>Events is a product area still being built (local ADR 0050): marked Dev and
+    /// <summary>Events is a product area still being built (local ADR 0101): marked Dev and
     /// off until a person asks for it, so nothing of it shows by default. The key is a
     /// persisted value and is pinned as a literal.</summary>
     [Fact]
     public void Events_is_a_dev_product_area_that_starts_off()
     {
-        var feature = Assert.Single(AppFeatures.All, feature => feature.Key == Backlog.Modules.Events.Abstractions.EventsFeatures.Events);
+        var feature = Assert.Single(AppFeatures.All, feature => feature.Key == Backlog.Modules.Events.Contracts.EventsFeatures.Events);
 
         Assert.Equal("events", feature.Key);
         Assert.Equal("Events", feature.Name);
@@ -197,7 +197,7 @@ public sealed class AppFeatureSettingsStoreTests
     {
         using var temp = new TemporaryDirectory("backlog-feature-tests");
         var path = temp.Combine("features.json");
-        const string weeklyReview = Backlog.Modules.Work.Abstractions.Goals.GoalsFeatures.WeeklyReview;
+        const string weeklyReview = Backlog.Modules.Work.Contracts.Goals.GoalsFeatures.WeeklyReview;
 
         var store = new AppFeatureSettingsStore(AppFeatures.All, path);
 
@@ -261,8 +261,8 @@ public sealed class AppFeatureSettingsStoreTests
 
     /// <summary>
     /// The C4 switches are retired: the architecture surface is always on, the only
-    /// reading of the C4 model (local ADR 0046). So is <c>"archify-diagrams"</c>, with
-    /// Archify itself (local ADR 0057). A file written while any of them was on still
+    /// reading of the C4 model (local ADR 0090 §1). So is <c>"archify-diagrams"</c>, with
+    /// Archify itself (local ADR 0091 §1). A file written while any of them was on still
     /// loads, the choices beside them keep, and the next save carries no retired key.
     /// </summary>
     [Fact]
@@ -332,7 +332,7 @@ public sealed class AppFeatureSettingsStoreTests
     {
         using var temp = new TemporaryDirectory("backlog-feature-tests");
         var path = temp.Combine("features.json");
-        const string weeklyReview = Backlog.Modules.Work.Abstractions.Goals.GoalsFeatures.WeeklyReview;
+        const string weeklyReview = Backlog.Modules.Work.Contracts.Goals.GoalsFeatures.WeeklyReview;
 
         File.WriteAllText(path, JsonSerializer.Serialize(new Dictionary<string, string[]>
         {

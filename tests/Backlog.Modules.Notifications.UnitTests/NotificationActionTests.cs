@@ -1,5 +1,5 @@
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Notifications.DomainModels;
+using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Notifications.Domain;
 using Backlog.Modules.Notifications.Services;
 
 using Microsoft.Extensions.Time.Testing;
@@ -95,9 +95,9 @@ public sealed class NotificationActionTests
     public async Task The_centre_hands_an_alerts_actions_to_its_screens()
     {
         var time = new FakeTimeProvider(Now);
-        var store = new ObservedNotificationRepository(new InMemoryNotificationRepository());
-        using var owner = new OwnerNotifications(store, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), new AnswerDelivery([], store, time), time);
-        using var centre = new NotificationCentre(store, owner, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), time);
+        var store = new InMemoryNotificationRepository();
+        using var owner = new ComposedNotifications(store, new StubDeviceIdentity(new(Owner, "WORKSTATION-01")), new AnswerDelivery([], store, time), time);
+        using var centre = owner;
 
         await owner.PublishAsync(Alert() with { Actions = [OpenRun, OpenSchedules] }, Ct);
 

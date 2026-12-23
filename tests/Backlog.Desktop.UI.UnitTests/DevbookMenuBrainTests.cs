@@ -1,9 +1,9 @@
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Devbook menu over the Brain (local ADR 0026 §2, ADR 0027 §4): one root per
+/// The Devbook menu over the Brain (local ADR 0092 §2): one root per
 /// area the Brain's <c>CONVENTIONS.md</c> declares, in its order, or the PARA set,
 /// each listing that area folder's notes — and keyed apart from every repository
 /// area, so no repository special case reaches a Brain folder that happens to share
@@ -179,7 +179,7 @@ public sealed class DevbookMenuBrainTests : IDisposable
         Assert.Equal(["_inbox/idea.md"], tree.Roots[0].Children.Select(node => node.Path));
     }
 
-    /// <summary>Show hidden on (local ADR 0026 §2): the ignored folders and the
+    /// <summary>Show hidden on (local ADR 0092 §2): the ignored folders and the
     /// dot-folders follow every other root, by folder name, and every area lists
     /// its dot-entries — while a <c>_</c> entry inside an area stays unlisted.</summary>
     [Fact]

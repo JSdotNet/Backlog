@@ -1,10 +1,7 @@
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
-using Backlog.Modules.Inbox.DomainModels;
-using Backlog.Modules.Inbox.Features.EditNote;
-using Backlog.Modules.Inbox.Features.ListPendingNotes;
-using Backlog.Modules.Inbox.Features.ReceiveNote;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
+using Backlog.Modules.Inbox.Domain;
 using Backlog.Modules.Inbox.Services;
 
 using Microsoft.Extensions.Time.Testing;
@@ -45,11 +42,11 @@ public sealed class MeetingTests
         var meeting = Meeting("Weekly sync", Items.Noon);
         await Receive(store, meeting);
 
-        var edited = await new EditNoteCommandHandler(store, new FakeTimeProvider(Arrival))
-            .Handle(new EditNoteCommand(meeting.Id, "Weekly sync", "decided to ship"), Cancellation);
+        var edited = await new EditNoteHandler(store, new FakeTimeProvider(Arrival))
+            .Handle(new EditNote.Command(meeting.Id, "Weekly sync", "decided to ship"), Cancellation);
 
         Assert.IsType<Ok>(edited.Value);
-        var pending = await new ListPendingNotesQueryHandler(store).Handle(new ListPendingNotesQuery(), Cancellation);
+        var pending = await new ListPendingNotes.Handler(new InboxReads(store, store)).Handle(new ListPendingNotes.Query(), Cancellation);
         var pushed = Assert.Single(Assert.IsType<Ok<IReadOnlyList<InboxNoteDto>>>(pending.Value).Value);
         Assert.Equal("decided to ship", pushed.BodyMd);
         Assert.Equal("meeting", pushed.Kind);
@@ -61,9 +58,9 @@ public sealed class MeetingTests
         var store = new InMemoryInboxStore();
         var note = Meeting("Standup", Items.Noon) with { Kind = "note" };
         await Receive(store, note);
-        store.Items[note.Id].EditNote("Standup", "desk", Arrival);
+        store.Items[note.Id].EditNote(new EditNote.Command(Guid.Empty, "Standup", "desk"), Arrival);
 
-        var pending = await new ListPendingNotesQueryHandler(store).Handle(new ListPendingNotesQuery(), Cancellation);
+        var pending = await new ListPendingNotes.Handler(new InboxReads(store, store)).Handle(new ListPendingNotes.Query(), Cancellation);
 
         Assert.Equal("note", Assert.Single(Assert.IsType<Ok<IReadOnlyList<InboxNoteDto>>>(pending.Value).Value).Kind);
     }
@@ -124,7 +121,7 @@ public sealed class MeetingTests
         var store = new InMemoryInboxStore();
         var capture = new InboxCaptureDto(Guid.CreateVersion7(), "Not really a meeting", "mobile", Items.Noon, Items.Noon, null, Kind: "meeting");
 
-        await new InboxIntake(new Features.ReceiveCapture.ReceiveCaptureCommandHandler(store, new FakeTimeProvider(Arrival)))
+        await new InboxIntake(new ReceiveCapture.Handler(store, new FakeTimeProvider(Arrival)))
             .ReceiveAsync(capture, Cancellation);
 
         Assert.Equal(ContentKind.Text, Assert.Single(store.Items.Values).Kind);
@@ -136,9 +133,9 @@ public sealed class MeetingTests
     private static async Task<InboxIntakeOutcome> Receive(InMemoryInboxStore store, InboxNoteDto note)
     {
         var replication = new InboxNoteReplication(
-            new ReceiveNoteCommandHandler(store, new FakeTimeProvider(Arrival)),
-            new ListPendingNotesQueryHandler(store),
-            new MarkNotesPushedCommandHandler(store));
+            new ReceiveNote.Handler(store, new FakeTimeProvider(Arrival)),
+            new ListPendingNotes.Handler(new InboxReads(store, store)),
+            new MarkNotesPushed.Handler(store));
 
         return await replication.ReceiveAsync(note, Cancellation);
     }

@@ -1,5 +1,5 @@
 using System.Globalization;
-using Backlog.Modules.DevPc.Abstractions;
+using Backlog.Modules.DevPc.Contracts;
 
 namespace Backlog.Modules.DevPc.UI.DevPcs;
 

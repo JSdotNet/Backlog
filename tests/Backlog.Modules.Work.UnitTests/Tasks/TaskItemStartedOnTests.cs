@@ -1,9 +1,9 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Tasks.DomainModels;
-using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Tasks;
+using Backlog.Modules.Work.Tasks.Domain;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// <see cref="TaskItem.StartedOn"/> records the local day work first moved to
@@ -53,7 +53,7 @@ public sealed class TaskItemStartedOnTests
     {
         var entry = new TaskItem("Title", string.Empty, EntryType.Task);
 
-        entry.SetStatus(EntryStatus.InProgress, Day);
+        entry.OverrideStatus(EntryStatus.InProgress, Day);
 
         Assert.Equal(Day, entry.StartedOn);
     }
@@ -67,7 +67,7 @@ public sealed class TaskItemStartedOnTests
     {
         var entry = new TaskItem("Title", string.Empty, EntryType.Task);
 
-        entry.SetStatus(status, Day);
+        entry.OverrideStatus(status, Day);
 
         Assert.Null(entry.StartedOn);
     }
@@ -85,8 +85,8 @@ public sealed class TaskItemStartedOnTests
         entry.ChangeStatus(EntryStatus.InProgress, NextDay);
         Assert.Equal(Day, entry.StartedOn);
 
-        entry.SetStatus(EntryStatus.Draft, NextDay);
-        entry.SetStatus(EntryStatus.InProgress, NextDay);
+        entry.OverrideStatus(EntryStatus.Draft, NextDay);
+        entry.OverrideStatus(EntryStatus.InProgress, NextDay);
         Assert.Equal(Day, entry.StartedOn);
     }
 
@@ -103,8 +103,8 @@ public sealed class TaskItemStartedOnTests
         entry.ChangeStatus(EntryStatus.InProgress, Day);
         Assert.Equal(first, entry.StartedOn);
 
-        entry.SetStatus(EntryStatus.Draft, Day);
-        entry.SetStatus(EntryStatus.InProgress, Day);
+        entry.OverrideStatus(EntryStatus.Draft, Day);
+        entry.OverrideStatus(EntryStatus.InProgress, Day);
         Assert.Equal(first, entry.StartedOn);
     }
 
@@ -145,10 +145,10 @@ public sealed class TaskItemStartedOnTests
 
     private static async Task<Guid> Save(InMemoryTaskRepository store, Guid? id, string rawText)
     {
-        var result = await new SaveTaskFromTextCommandHandler(store, new FakeRepositoryDirectory())
-            .Handle(new SaveTaskFromTextCommand(id, rawText, 0));
+        var result = await new SaveTaskFromTextHandler(store, new FakeRepositoryDirectory())
+            .Handle(new SaveTaskFromText.Command(id, rawText, 0));
 
-        var ok = Assert.IsType<Ok<SavedTaskDto>>(result.Value);
+        var ok = Assert.IsType<Ok<SaveTaskFromText.Response>>(result.Value);
         return ok.Value.Entry.Id;
     }
 }

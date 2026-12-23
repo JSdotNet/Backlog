@@ -1,12 +1,8 @@
 using System.Security.Cryptography;
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Sync.DomainModels;
-using Backlog.Modules.Sync.Features.AcknowledgeInboxItem;
-using Backlog.Modules.Sync.Features.CaptureInboxItem;
-using Backlog.Modules.Sync.Features.PushTasks;
-using Backlog.Modules.Sync.Features.StoreAttachment;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Ports;
 using Backlog.Modules.Sync.Services;
 using Microsoft.Extensions.Logging;
@@ -18,7 +14,7 @@ namespace Backlog.Modules.Sync.UnitTests;
 /// <summary>
 /// The attachment slices against the in-memory store: the upload's cap and
 /// digest, a capture's refusal of files it was never given, and the release on
-/// acknowledgement that must never fail the acknowledgement (local ADR 0014).
+/// acknowledgement that must never fail the acknowledgement (local ADR 0087 §9).
 /// </summary>
 public sealed class AttachmentStoreHandlerTests
 {
@@ -35,7 +31,7 @@ public sealed class AttachmentStoreHandlerTests
     {
         var bytes = Bytes(100);
 
-        var result = Assert.IsType<Ok<StoreAttachmentOutcome>>((await Upload(Guid.CreateVersion7(), bytes, maxBytes: 1_000)).Value).Value;
+        var result = Assert.IsType<Ok<StoreAttachment.Response>>((await Upload(Guid.CreateVersion7(), bytes, maxBytes: 1_000)).Value).Value;
 
         Assert.True(result.Created);
         Assert.Equal(100, result.Attachment.SizeBytes);
@@ -59,7 +55,7 @@ public sealed class AttachmentStoreHandlerTests
     [Fact]
     public async Task An_upload_at_exactly_the_cap_is_stored()
     {
-        Assert.IsType<Ok<StoreAttachmentOutcome>>((await Upload(Guid.CreateVersion7(), Bytes(1_000), maxBytes: 1_000)).Value);
+        Assert.IsType<Ok<StoreAttachment.Response>>((await Upload(Guid.CreateVersion7(), Bytes(1_000), maxBytes: 1_000)).Value);
     }
 
     [Fact]
@@ -69,7 +65,7 @@ public sealed class AttachmentStoreHandlerTests
 
         var result = Assert.IsType<Failure>((await Upload(id, Bytes(10), maxBytes: 1_000, sha256: Sha256(Bytes(10, seed: 2)))).Value).Error;
 
-        Assert.Equal(StoreAttachmentCommandHandler.StoredBytesMatchTheirDigest.Id, result.Code);
+        Assert.Equal(StoreAttachment.Handler.StoredBytesMatchTheirDigest.Id, result.Code);
         Assert.Contains(SyncRoutes.AttachmentSha256Header, result.Message, StringComparison.Ordinal);
         Assert.Null(await _store.Find(Scope.OwnerId, id, Cancellation));
     }
@@ -83,8 +79,8 @@ public sealed class AttachmentStoreHandlerTests
         var bytes = Bytes(10);
         await Upload(id, bytes, maxBytes: 1_000);
 
-        var repeat = Assert.IsType<Ok<StoreAttachmentOutcome>>((await new StoreAttachmentCommandHandler(_store).Handle(
-            new StoreAttachmentCommand(Scope, id, "image/png", Sha256(bytes), new UnreadableStream(), 1_000),
+        var repeat = Assert.IsType<Ok<StoreAttachment.Response>>((await new StoreAttachment.Handler(_store).Handle(
+            new StoreAttachment.Command(Scope, id, "image/png", Sha256(bytes), new UnreadableStream(), 1_000),
             Cancellation)).Value).Value;
 
         Assert.False(repeat.Created);
@@ -95,9 +91,9 @@ public sealed class AttachmentStoreHandlerTests
     {
         var missing = new AttachmentMetadata(Guid.CreateVersion7(), "a.png", "image/png", 10, Sha256(Bytes(10)));
 
-        var result = Assert.IsType<Failure>((await Capture(new CaptureInboxItemCommand(Scope, "Keynote", "phone", Attachments: [missing]))).Value).Error;
+        var result = Assert.IsType<Failure>((await Capture(new CaptureInboxItem.Command(Scope, "Keynote", "phone", Attachments: [missing]))).Value).Error;
 
-        Assert.Equal(CaptureInboxItemCommandHandler.AttachmentsNamedAreStored.Id, result.Code);
+        Assert.Equal(CaptureInboxItem.Handler.AttachmentsNamedAreStored.Id, result.Code);
         Assert.Equal(ErrorType.Validation, result.Type);
         Assert.Contains(missing.Id.ToString("D"), result.Message, StringComparison.Ordinal);
         Assert.Null(await _replica.Find(Scope.OwnerId, missing.Id, Cancellation));
@@ -106,7 +102,7 @@ public sealed class AttachmentStoreHandlerTests
     [Fact]
     public async Task A_two_field_capture_needs_no_store_and_carries_no_attachments()
     {
-        var result = Assert.IsType<Ok<CaptureOutcome>>((await Capture(new CaptureInboxItemCommand(Scope, "Call the dentist", "phone"))).Value).Value;
+        var result = Assert.IsType<Ok<CaptureInboxItem.Response>>((await Capture(new CaptureInboxItem.Command(Scope, "Call the dentist", "phone"))).Value).Value;
 
         Assert.Null(result.Item.Attachments);
         Assert.Null((await _replica.Find(Scope.OwnerId, result.Item.Id, Cancellation))!.Change.Task.Attachments);
@@ -136,25 +132,24 @@ public sealed class AttachmentStoreHandlerTests
         var file = new AttachmentMetadata(fileId, "slide.png", "image/png", bytes.Length, Sha256(bytes));
         var noteId = Guid.CreateVersion7();
         var now = _clock.GetUtcNow();
-        var push = new PushTasksCommandHandler(
+        var push = new PushTasks.Handler(
             _replica,
             new CaptureAttachmentRelease(_store, new RecordingLogger<CaptureAttachmentRelease>()),
-            NullLogger<PushTasksCommandHandler>.Instance);
+            NullLogger<PushTasks.Handler>.Instance);
 
-        await push.Handle(new PushTasksCommand(Scope, [NoteChange(noteId, now, null, file)]), Cancellation);
-        await push.Handle(new PushTasksCommand(Scope, [NoteChange(noteId, now.AddMinutes(1), null, file)]), Cancellation);
+        await push.Handle(new PushTasks.Command(Scope, [NoteChange(noteId, now, null, file)]), Cancellation);
+        await push.Handle(new PushTasks.Command(Scope, [NoteChange(noteId, now.AddMinutes(1), null, file)]), Cancellation);
 
         Assert.NotNull(await _store.Find(Scope.OwnerId, fileId, Cancellation));
 
-        await push.Handle(new PushTasksCommand(Scope, [NoteChange(noteId, now.AddMinutes(2), now.AddMinutes(2), file)]), Cancellation);
+        await push.Handle(new PushTasks.Command(Scope, [NoteChange(noteId, now.AddMinutes(2), now.AddMinutes(2), file)]), Cancellation);
 
         Assert.Null(await _store.Find(Scope.OwnerId, fileId, Cancellation));
     }
 
     /// <summary>A note edit that drops a file releases it once the replica holds the edit
-    /// (local ADR 0049 §6): the desktop removes a meeting recording from its note after the
-    /// transcript is written. A stale edit the replica refuses releases nothing, and a file
-    /// the edit keeps stays.</summary>
+    /// (local ADR 0087 §9), as a recording's write-back would (local ADR 0095 §8).
+    /// A stale edit the replica refuses releases nothing, and a file the edit keeps stays.</summary>
     [Fact]
     public async Task A_note_edit_that_drops_a_file_releases_that_file_once_it_lands()
     {
@@ -165,16 +160,16 @@ public sealed class AttachmentStoreHandlerTests
         var photo = new AttachmentMetadata(photoId, "board.png", "image/png", bytes.Length, Sha256(bytes));
         var at = _clock.GetUtcNow();
         await _replica.Upsert(Scope, [NoteChange(noteId, at.AddMinutes(1), null, recording, photo)], Cancellation);
-        var push = new PushTasksCommandHandler(
+        var push = new PushTasks.Handler(
             _replica,
             new CaptureAttachmentRelease(_store, new RecordingLogger<CaptureAttachmentRelease>()),
-            NullLogger<PushTasksCommandHandler>.Instance);
+            NullLogger<PushTasks.Handler>.Instance);
 
         // Stale: older than what the replica holds, so it is refused and nothing is released.
-        await push.Handle(new PushTasksCommand(Scope, [NoteChange(noteId, at, null, photo)]), Cancellation);
+        await push.Handle(new PushTasks.Command(Scope, [NoteChange(noteId, at, null, photo)]), Cancellation);
         Assert.NotNull(await _store.Find(Scope.OwnerId, recording.Id, Cancellation));
 
-        await push.Handle(new PushTasksCommand(Scope, [NoteChange(noteId, at.AddMinutes(2), null, photo)]), Cancellation);
+        await push.Handle(new PushTasks.Command(Scope, [NoteChange(noteId, at.AddMinutes(2), null, photo)]), Cancellation);
 
         Assert.Null(await _store.Find(Scope.OwnerId, recording.Id, Cancellation));
         Assert.NotNull(await _store.Find(Scope.OwnerId, photoId, Cancellation));
@@ -192,14 +187,14 @@ public sealed class AttachmentStoreHandlerTests
     {
         var (noteId, file) = await LiveNoteWithFile();
         var busy = new SyncReplicaException(SyncErrorCodes.ReplicaBusy, "The task replica is busy. Try again shortly.");
-        var push = new PushTasksCommandHandler(
+        var push = new PushTasks.Handler(
             new PartlyWrittenReplica(_replica, busy),
             new CaptureAttachmentRelease(_store, new RecordingLogger<CaptureAttachmentRelease>()),
-            NullLogger<PushTasksCommandHandler>.Instance);
+            NullLogger<PushTasks.Handler>.Instance);
         var at = _clock.GetUtcNow().AddMinutes(1);
 
         var thrown = await Assert.ThrowsAsync<SyncReplicaException>(
-            () => push.Handle(new PushTasksCommand(Scope, [NoteChange(noteId, at, at, file)]), Cancellation));
+            () => push.Handle(new PushTasks.Command(Scope, [NoteChange(noteId, at, at, file)]), Cancellation));
 
         Assert.Same(busy, thrown);
         Assert.Null(await _store.Find(Scope.OwnerId, file.Id, Cancellation));
@@ -213,14 +208,14 @@ public sealed class AttachmentStoreHandlerTests
     {
         var (noteId, file) = await LiveNoteWithFile();
         var busy = new SyncReplicaException(SyncErrorCodes.ReplicaBusy, "The task replica is busy. Try again shortly.");
-        var push = new PushTasksCommandHandler(
+        var push = new PushTasks.Handler(
             new PartlyWrittenReplica(_replica, busy, unreadableAfterward: true),
             new CaptureAttachmentRelease(_store, new RecordingLogger<CaptureAttachmentRelease>()),
-            NullLogger<PushTasksCommandHandler>.Instance);
+            NullLogger<PushTasks.Handler>.Instance);
         var at = _clock.GetUtcNow().AddMinutes(1);
 
         var thrown = await Assert.ThrowsAsync<SyncReplicaException>(
-            () => push.Handle(new PushTasksCommand(Scope, [NoteChange(noteId, at, at, file)]), Cancellation));
+            () => push.Handle(new PushTasks.Command(Scope, [NoteChange(noteId, at, at, file)]), Cancellation));
 
         Assert.Same(busy, thrown);
     }
@@ -257,16 +252,16 @@ public sealed class AttachmentStoreHandlerTests
         Assert.Equal(LogLevel.Warning, Assert.Single(logger.Levels));
     }
 
-    private async Task<Result<StoreAttachmentOutcome>> Upload(Guid id, byte[] bytes, long maxBytes, string? sha256 = null) =>
-        await new StoreAttachmentCommandHandler(_store).Handle(
-            new StoreAttachmentCommand(Scope, id, "image/png", sha256 ?? Sha256(bytes), new MemoryStream(bytes), maxBytes),
+    private async Task<Result<StoreAttachment.Response>> Upload(Guid id, byte[] bytes, long maxBytes, string? sha256 = null) =>
+        await new StoreAttachment.Handler(_store).Handle(
+            new StoreAttachment.Command(Scope, id, "image/png", sha256 ?? Sha256(bytes), new MemoryStream(bytes), maxBytes),
             Cancellation);
 
-    private Task<Result<CaptureOutcome>> Capture(CaptureInboxItemCommand command) =>
-        new CaptureInboxItemCommandHandler(_replica, _store, _clock).Handle(command, Cancellation);
+    private Task<Result<CaptureInboxItem.Response>> Capture(CaptureInboxItem.Command command) =>
+        new CaptureInboxItem.Handler(_replica, _store, _clock).Handle(command, Cancellation);
 
     private Task<Result> Acknowledge(Guid id, CaptureAttachmentRelease release) =>
-        new AcknowledgeInboxItemCommandHandler(_replica, release, _clock).Handle(new AcknowledgeInboxItemCommand(Scope, id), Cancellation);
+        new AcknowledgeInboxItem.Handler(_replica, release, _clock).Handle(new AcknowledgeInboxItem.Command(Scope, id), Cancellation);
 
     private async Task<InboxItem> CaptureWithAttachment()
     {
@@ -274,7 +269,7 @@ public sealed class AttachmentStoreHandlerTests
         var id = Guid.CreateVersion7();
         await Upload(id, bytes, maxBytes: 1_000);
 
-        var result = Assert.IsType<Ok<CaptureOutcome>>((await Capture(new CaptureInboxItemCommand(
+        var result = Assert.IsType<Ok<CaptureInboxItem.Response>>((await Capture(new CaptureInboxItem.Command(
             Scope, "Keynote", "phone", Attachments: [new AttachmentMetadata(id, "slide.png", "image/png", bytes.Length, Sha256(bytes))]))).Value).Value;
 
         return result.Item;

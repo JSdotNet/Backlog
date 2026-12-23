@@ -1,6 +1,6 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
 using Backlog.SharedKernel;
@@ -87,7 +87,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     private const string DevbookRefusedTestId = "entry-devbook-refused";
 
     private readonly ITaskStore _store;
-    private readonly ITaskItems _entryUseCases;
+    private readonly TasksDesktopHandlers _tasks;
     private readonly GitHubIntegration _gitHub;
     private readonly TasksIssues _issues;
     private readonly TasksCopilotCli _copilot;
@@ -103,7 +103,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     private readonly ILinkedSessionStates? _sessionStates;
 
     /// <summary>Where the pull requests a task links to are read and merged:
-    /// Repositories' contract, through Work's own port (local ADR 0042 §4), so the task
+    /// Repositories' contract, through Work's own port (local ADR 0102 §11), so the task
     /// list shares the one cache every other reader of a pull request reads. Null in a
     /// list built with none, as <see cref="_sessionStates"/> is: nothing is read, kept or
     /// acted on, and the badges draw with no state. See <see cref="ReadPullRequestsAsync"/>.</summary>
@@ -130,21 +130,21 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>Where every task write on this machine is announced, or null in a
     /// host that composes none. See <see cref="OnTaskWritten"/>.</summary>
-    private readonly ITaskChangeSignal? _taskWrites;
+    private readonly ITaskChangeNotice? _taskWrites;
 
-    /// <summary>Show archived, per device (local ADR 0029, §3); null in a host that
+    /// <summary>Show archived, per device (local ADR 0102 §2); null in a host that
     /// composes none, where <see cref="_showArchivedHere"/> holds it for this instance.</summary>
     private readonly IShowArchivedRepositories? _showArchived;
     private bool _showArchivedHere;
     /// <summary>The person's Clear My Day overnight switch, which decides how a
-    /// <c>myday:</c> stamp from an earlier day reads (local ADR 0032, §5).
+    /// <c>myday:</c> stamp from an earlier day reads (local ADR 0088 §9).
     /// <see cref="DefaultMyDayPreferences"/> in a host that keeps none, which reads
     /// every stamp the way the list always has. See <see cref="IsInMyDay"/>.</summary>
     private readonly IMyDayPreferences _myDayPreferences;
 
     /// <summary>Set inside the asynchronous flow of each write this list makes,
     /// so the signal that write raises can be told from one raised by somebody
-    /// else. See <see cref="SelfAttributedTaskItems"/>.</summary>
+    /// else. See <see cref="WritingHereAsync{T}"/>.</summary>
     private readonly AsyncLocal<bool> _writingHere = new();
 
     /// <summary>Where a failure the reader may not be looking at is announced, or
@@ -156,8 +156,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <summary>The last saved state of each persisted row, as the module
     /// describes it. Held so a badge or a GitHub link can be read without
     /// re-parsing text — never to change an entry, which only ever happens by
-    /// saving its text through <see cref="ITaskItems"/>.</summary>
-    private readonly Dictionary<Guid, TaskItemDto> _entries = new();
+    /// saving its text through the <c>SaveTaskFromText</c> handler.</summary>
+    private readonly Dictionary<Guid, TaskView> _entries = new();
 
     /// <summary>What Ctrl+Z takes back. See <see cref="UndoAsync"/>.</summary>
     private readonly TaskUndoHistory _history = new();
@@ -264,14 +264,51 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// running alongside it is still recorded.</summary>
     private readonly AsyncLocal<bool> _outsideHistory = new();
 
+    /// <summary>
+    /// Runs one write this list makes, marked as its own so the signal it raises is
+    /// told from one raised by somebody else, inside the person's change set unless
+    /// one is open (local ADR 0086 §7).
+    /// </summary>
+    /// <remarks>The mark is an <see cref="AsyncLocal{T}"/> set inside the write: the notice is
+    /// raised on the writer's own flow after its commit, and the sync loop still hears it.</remarks>
+    private async Task<T> WritingHereAsync<T>(string what, Func<Task<T>> write)
+    {
+        _writingHere.Value = true;
+        using var change = ChangeContext.BeginIfNone(ChangeActor.Person, what);
+        return await write();
+    }
+
+    /// <summary>A write of this list's own that joins whatever change set is open: a
+    /// usage record, or the repository-id housekeeping nobody asked for.</summary>
+    private async Task<T> WritingHereAsync<T>(Func<Task<T>> write)
+    {
+        _writingHere.Value = true;
+        return await write();
+    }
+
+    /// <inheritdoc cref="WritingHereAsync{T}(Func{Task{T}})"/>
+    private async Task WritingHereAsync(Func<Task> write)
+    {
+        _writingHere.Value = true;
+        await write();
+    }
+
+    /// <summary>The entry a use case answered with, or its refusal.</summary>
+    private static Result<TaskView> EntryOf<T>(Result<T> result, Func<T, TaskView> entry) => result switch
+    {
+        Ok<T>(var value) => entry(value),
+        Failure failure => failure.Error,
+        _ => throw new InvalidOperationException("A result is either a value or a failure."),
+    };
+
     public TasksDesktopState(
         ITaskStore store,
-        ITaskItems entryUseCases,
+        TasksDesktopHandlers tasks,
         GitHubIntegration gitHub,
         TasksCopilotCli? copilot = null,
         IRoadmapTagSource? roadmapTags = null,
         IToastChannel? toasts = null,
-        ITaskChangeSignal? taskWrites = null,
+        ITaskChangeNotice? taskWrites = null,
         TimeProvider? timeProvider = null,
         IDevbookReferenceResolver? devbookReferences = null,
         LinkedTaskSources? linkedSources = null,
@@ -287,7 +324,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         _store = store;
         _timeProvider = timeProvider ?? TimeProvider.System;
-        _entryUseCases = new SelfAttributedTaskItems(entryUseCases, _writingHere);
+        _tasks = tasks;
         _gitHub = gitHub;
         _issues = new TasksIssues(gitHub);
         _copilot = copilot ?? TasksCopilotCli.Unavailable;
@@ -321,7 +358,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// the one rule both heads read (<see cref="MyDay.Includes"/>). The caller says what
     /// today is: the clock is the pane's.</summary>
     /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-an-unfinished-task-carries-over-when-my-day-is-kept
-    /// (local ADR 0032 §5).</remarks>
+    /// (local ADR 0088 §9).</remarks>
     public bool IsInMyDay(EntryRow row, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -380,7 +417,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// The task type the view is narrowed to — prompts, tasks, ideas or tests — or
     /// null for every type. A scope like the source: a task has exactly one type, so
     /// pressing another lets go of the first, and it narrows the one set of rows the
-    /// list and the Board read; the Calendar draws every type (local ADR 0056 §4). Held here with the other filters,
+    /// list and the Board read; the Calendar draws every type (local ADR 0099 §4). Held here with the other filters,
     /// so switching views keeps it.
     /// </summary>
     public EntryType? SelectedType { get; private set; }
@@ -562,7 +599,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <summary>Whether the Brain — everything filed against no repository — is in the scope,
     /// as the reserved <see cref="BrainScope.Value"/> member of
     /// <see cref="SelectedRepositoryAliases"/>.</summary>
-    /// <remarks>Decision: local ADR 0027.</remarks>
+    /// <remarks>Decision: local ADR 0092 §9.</remarks>
     public bool BrainInScope => _selectedRepositoryAliases.Contains(BrainScope.Value, StringComparer.Ordinal);
 
     /// <summary>Whether the Brain is the scope's anchor — the first chip taken.</summary>
@@ -593,7 +630,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// sort are off while it is on. Composes with every other scope, and the area chips
     /// (<see cref="AreaFilters"/>) narrow it by <see cref="SelectedArea"/>.</summary>
     /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-next-actions-are-grouped-by-their-first-context
-    /// (local ADR 0054 §4).</remarks>
+    /// (local ADR 0100 §4).</remarks>
     public bool NextActionsOnly { get; private set; }
 
     /// <summary>Whether the list is drawn in an order that is not the rank — the
@@ -751,7 +788,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>
     /// True while the view is narrowed to the plan rail's <b>Now, across plans</b>: the
-    /// entries in a session in any plan (local ADR 0072 §2), read as
+    /// entries in a session in any plan (local ADR 0097 §13), read as
     /// <see cref="IsInPlanSession"/>.
     /// </summary>
     public bool NowAcrossPlansOnly { get; private set; }
@@ -767,7 +804,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>
     /// True while the view is narrowed to the plan rail's <b>Without plan</b>: the open
-    /// entries that carry no <c>+plan</c> tag (local ADR 0072 §3), read as
+    /// entries that carry no <c>+plan</c> tag (local ADR 0097 §13), read as
     /// <see cref="IsOpenUnplanned"/>.
     /// </summary>
     public bool WithoutPlanOnly { get; private set; }
@@ -795,7 +832,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>
     /// The rail is drawn for the first time in this window: it opens on Now, across
-    /// plans (local ADR 0072 §1), unless something already picked what the list shows —
+    /// plans (local ADR 0097 §13), unless something already picked what the list shows —
     /// a plan shown from elsewhere, a rail item, My Day, a queue item, or an entry opened
     /// from elsewhere, which Now would hide. Once per window, so a pane drawn again keeps
     /// what the person selected since.
@@ -822,7 +859,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     }
 
     /// <summary>
-    /// Selects one item of the plan rail (local ADR 0072 §2): the list then shows that
+    /// Selects one item of the plan rail (local ADR 0097 §13): the list then shows that
     /// plan, the plan work in a session, or the open work in no plan. One item at a
     /// time, so selecting one lets go of the others, and of the header's My Day;
     /// selecting the one already selected lets go of it, and the list is everything
@@ -861,7 +898,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>
     /// The state <paramref name="row"/> shows because its plan is queued only as a
-    /// whole (local ADR 0072 §4), or null when the row is in no plan. The one answer
+    /// whole (local ADR 0097 §14), or null when the row is in no plan. The one answer
     /// the row, the plan sections and My Day read: waiting is this state's own
     /// <see cref="IsNotWaiting"/>, and <paramref name="run"/> is the plan's session
     /// request and run — see <see cref="PlanEntryState.For"/>.
@@ -877,7 +914,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// The plan <paramref name="row"/> is queued with, <c>+</c> and all, or null: its
     /// plan tag when a roadmap item carries it (<see cref="RoadmapTags"/>). Such an
     /// entry's own queue is refused, since the plan is queued only as a whole (local ADR
-    /// 0072 §4); a plan tag no roadmap item carries has no plan queue to send it to, so
+    /// 0097 §14); a plan tag no roadmap item carries has no plan queue to send it to, so
     /// its entry keeps its own.
     /// </summary>
     public string? QueuedOnlyWithPlan(EntryRow row)
@@ -970,19 +1007,20 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <summary>
     /// The repositories the scope chips, the Board's columns and the pickers offer, in
     /// the configured order: every one while <see cref="ShowArchivedRepositories"/> is
-    /// on, the active ones otherwise (local ADR 0029, §3). An archived one stays
+    /// on, the active ones otherwise (local ADR 0102 §2). An archived one stays
     /// configured either way: its tasks still resolve, wear its hue and count. It is
-    /// only not offered.
+    /// only not offered. In Work's own terms, since the shell reads this list too and
+    /// sees no GitHub type (local ADR 0085 §5).
     /// </summary>
-    public IReadOnlyList<GitHubRepositoryRef> Repositories =>
-        ShowArchivedRepositories ? _gitHub.Repositories : _gitHub.ActiveRepositories;
+    public IReadOnlyList<TasksRepositoryRef> Repositories =>
+        [.. (ShowArchivedRepositories ? _gitHub.Repositories : _gitHub.ActiveRepositories).Select(SettingsRepositoryDirectory.ToTasks)];
 
     /// <summary>Whether any configured repository is archived: the show archived switch
     /// has something to show only then.</summary>
     public bool HasArchivedRepositories => _gitHub.Repositories.Any(repository => repository.Archived);
 
     /// <summary>
-    /// Show archived (local ADR 0029, §3): whether the archived repositories, and the
+    /// Show archived (local ADR 0102 §2): whether the archived repositories, and the
     /// tasks filed only under them, are offered where they are otherwise hidden. Read
     /// from the device's choice on every access rather than held, so a shell the Router
     /// built afresh draws what was left.
@@ -1038,7 +1076,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <summary>
     /// Whether the row is filed only under archived repositories while show archived is
     /// off. Such a task leaves the list, the Board and the Calendar with its repository
-    /// (local ADR 0029; the person's answer on the task list). A row that also names an
+    /// (local ADR 0102; the person's answer on the task list). A row that also names an
     /// active repository stays, under that one; a row that resolves to none is the
     /// Brain's.
     /// </summary>
@@ -1114,10 +1152,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// Whether a task filed under <paramref name="repositoryIds"/> — the ids its text
     /// names, as a row's <c>PreviewRepoIds</c> — is in this window's repository scope,
     /// by the rules the list itself narrows by: one filed only under archived
-    /// repositories is out while show archived is off (local ADR 0029); an empty scope
+    /// repositories is out while show archived is off (local ADR 0102); an empty scope
     /// takes every other; the Brain takes one that resolves to no repository (local ADR
-    /// 0027); a repository takes one that names it. What the Calendar asks of the window
-    /// (local ADR 0056 §2), which has ids rather than a row.
+    /// 0092 §9); a repository takes one that names it. What the Calendar asks of the window
+    /// (local ADR 0099 §2), which has ids rather than a row.
     /// </summary>
     public bool RepositoriesInScope(IReadOnlyList<string> repositoryIds)
     {
@@ -1138,7 +1176,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <summary>The band colour of the first of <paramref name="repositories"/> — ids,
     /// aliases or <c>owner/name</c> — that the window colours, or null when none does and
     /// for every one while the colours are hidden. What the Calendar marks a chip, an
-    /// hours block and a plan bar with (local ADR 0056 §2).</summary>
+    /// hours block and a plan bar with (local ADR 0099 §2).</summary>
     public int? RepositoryColourForAny(IReadOnlyList<string> repositories)
     {
         ArgumentNullException.ThrowIfNull(repositories);
@@ -1485,7 +1523,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>Whether <see cref="InitializeAsync"/> has read the list once in this
     /// window. A surface shown in a window whose shell loads nothing — a popped-out
-    /// one (local ADR 0043 §4) — loads it while this is false.</summary>
+    /// one (local ADR 0098 §6) — loads it while this is false.</summary>
     public bool HasLoaded { get; private set; }
 
     public void SetStatusFilter(string? wire)
@@ -1547,7 +1585,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// Widens the repository scope so <paramref name="row"/> is in it: its repository —
     /// or the Brain, for an entry filed against none — joins the ones already scoped,
     /// and every one already there stays. What an entry opened from outside the list
-    /// asks for (local ADR 0043 §6, <c>entry=</c>). Nothing changes, and nothing is
+    /// asks for (local ADR 0098 §9, <c>entry=</c>). Nothing changes, and nothing is
     /// announced, when the scope is every repository or already holds the row; any
     /// other filter in the row's way is <see cref="Reveal"/>'s.
     /// </summary>
@@ -1624,7 +1662,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         if (!RepositoryRegistryReadable) return;
 
         // A repository archived since is dropped the same way while show archived is
-        // off (local ADR 0029, §3): there is no chip for it to be pressed on.
+        // off (local ADR 0102 §2): there is no chip for it to be pressed on.
         if (!ReplaceRepositoryScope(FollowedRepositoryScope(repositoryAliases))) return;
 
         ApplyFilter();
@@ -1633,7 +1671,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>
     /// The scope as the registry names it now: each alias as its repository answers
-    /// to it, so one relabelled since (local ADR 0060) is named by its new alias in
+    /// to it, so one relabelled since (local ADR 0102) is named by its new alias in
     /// its place, and one that resolves to nothing, or is archived and not shown, is
     /// left out. <see cref="SelectedRepositoryAliases"/> follows a relabel only at the
     /// next filter; this is what to write down before then, so a superseded alias is
@@ -1729,7 +1767,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         ApplyFilter();
     }
 
-    /// <summary>The entry a docked session queue item was selected for (local ADR 0072 §6),
+    /// <summary>The entry a docked session queue item was selected for (local ADR 0097 §14),
     /// or null: while set the list holds that entry alone.</summary>
     public Guid? QueueFocusEntry { get; private set; }
 
@@ -1793,7 +1831,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <summary>
     /// Lets go of the plan rail's selection — a pressed plan, No plan, a plan
     /// <see cref="ShowPlan"/> holds, Now across plans and Without plan — for My Day,
-    /// which shows over the whole of today rather than one rail item (local ADR 0072 §2).
+    /// which shows over the whole of today rather than one rail item (local ADR 0097 §13).
     /// People and general tags, and My Day, stay.
     /// </summary>
     public void LetGoOfPlanSelection()
@@ -1975,7 +2013,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         var seedRepository = AnchorRepositoryAlias.Length > 0 ? AnchorRepositoryAlias : null;
         var seedStatus = status is { } wanted && wanted != EntryStatus.Draft ? wanted : (EntryStatus?)null;
-        // The plan selected on the rail, which the new entry joins (local ADR 0072 §2).
+        // The plan selected on the rail, which the new entry joins (local ADR 0097 §13).
         var seedPlan = TagText.Kind(planTag) is TagKind.Plan ? planTag : null;
 
         if (seedRepository is not null || MyDayOn is not null || seedStatus is not null || SelectedType is not null || seedPlan is not null)
@@ -2043,7 +2081,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     }
 
     /// <summary>Saves a new task titled <paramref name="title"/> and answers with its id, for
-    /// the Goals view's "New task" row (local ADR 0035 §6), which attaches it to the goal
+    /// the Goals view's "New task" row (local ADR 0097 §2), which attaches it to the goal
     /// itself. It starts as <see cref="NewRow"/> starts an entry, filed in the anchored
     /// repository, its title on one line with line breaks folded to spaces. The row is in
     /// <see cref="Rows"/> when this answers; a refusal leaves no row behind.</summary>
@@ -2077,7 +2115,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     }
 
     /// <summary>Brings in a plan — a block of entry text naming one or more prompts — as
-    /// backlog entries in one step, through the module's use case (local ADR 0007), then
+    /// backlog entries in one step, through the module's use case (local ADR 0096), then
     /// reloads the rows so they show. The dialog's repository matches and default
     /// repository pass through untouched.</summary>
     /// <returns>The sentence the dialog reports, on failure and on success alike.</returns>
@@ -2090,10 +2128,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     {
         SetSaveState(AppSaveState.Saving);
 
-        Result<ImportPlanResultDto> result;
+        Result<ImportPlan.Response> result;
         try
         {
-            result = await _entryUseCases.ImportPlanAsync(rawText, defaultRepo, repoMatches, layOutOnRoadmap: layOutOnRoadmap);
+            result = await WritingHereAsync("importing a plan", () => _tasks.ImportPlan.Handle(new ImportPlan.Command(rawText, defaultRepo, repoMatches, LayOutOnRoadmap: layOutOnRoadmap)));
         }
         catch
         {
@@ -2105,11 +2143,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         return result switch
         {
-            Ok<ImportPlanResultDto>(var imported) => await ImportedAsync(imported),
+            Ok<ImportPlan.Response>(var imported) => await ImportedAsync(imported),
             Failure { Error: var error } => error.Message,
         };
 
-        async Task<string> ImportedAsync(ImportPlanResultDto imported)
+        async Task<string> ImportedAsync(ImportPlan.Response imported)
         {
             await ReloadRowsAsync();
             Changed?.Invoke();
@@ -2220,7 +2258,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         if (row.IsReadOnly) return;
 
         // The delete and the renumbering after it are one gesture, so one change set
-        // (local ADR 0071 §2), as they are one Ctrl+Z.
+        // (local ADR 0086 §7), as they are one Ctrl+Z.
         using var change = ChangeContext.BeginIfNone(ChangeActor.Person, $"deleting “{row.PreviewTitle}”");
 
         if (await DeleteOneAsync(row) is Failure) return;
@@ -2250,7 +2288,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
                 // Somebody saved the entry between the read the delete was made on
                 // and its write, so nothing was deleted: the row stays, reloaded as
                 // the store holds it, and says so, as a stale save does.
-                var deleted = await _entryUseCases.DeleteAsync(id);
+                var deleted = await WritingHereAsync("deleting an entry", () => _tasks.Delete.Handle(new DeleteTask.Command(id)));
                 Error? refusal = deleted switch
                 {
                     Failure failure => failure.Error,
@@ -2412,7 +2450,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// the editor closes it, so one typing session is one Ctrl+Z.
     /// </para>
     /// </summary>
-    private void RecordSave(TaskItemDto entry, bool created, string? before, bool open)
+    private void RecordSave(TaskView entry, bool created, string? before, bool open)
     {
         if (_replaying || _outsideHistory.Value) return;
 
@@ -2912,7 +2950,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// Unticking a finished entry clears the date and moves Done back to Ready in one save;
     /// Archived keeps its status. Ticking an open entry is <see cref="ToggleCompletedAsync"/>'s tick.</summary>
     /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-a-task-row-in-a-plan-is-checked-off-like-any-task
-    /// (local ADR 0072 §5).</remarks>
+    /// (local ADR 0097 §13).</remarks>
     public async Task TogglePlanEntryFinishedAsync(EntryRow row, DateOnly today)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -2977,7 +3015,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         // The repository the picker shows, which is the one a pick replaces: the first
         // one offered right now, so an archived repository hidden by show archived is
-        // kept rather than silently swapped out (local ADR 0029, §3).
+        // kept rather than silently swapped out (local ADR 0102 §2).
         var shown = ShownRepositoryFor(row) ?? RepositoryFor(row);
 
         var targets = new List<string>();
@@ -3156,7 +3194,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     private readonly RowsReading<IReadOnlyList<TaskLookupCandidate>> _lookupCandidates = new();
 
     /// <summary>The rows as the Tasks lookup matches over them, for the screens that ask which
-    /// task a session or a pull request belongs to (local ADR 0042). The same list instance
+    /// task a session or a pull request belongs to (local ADR 0102). The same list instance
     /// until something it was read from may have moved (<see cref="RowsReading{T}"/>);
     /// every <see cref="Changed"/> counts, since links, source or status change in place.</summary>
     IReadOnlyList<TaskLookupCandidate> ITaskLookupCandidates.Candidates =>
@@ -3214,7 +3252,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     // Every one of these is the matching single-row method run down a list, and
     // that shape is the whole point rather than a shortcut. There is no field
     // setter anywhere behind this pane: a change rewrites the entry's metadata
-    // line and saves the text (ADR 0002 — the module owns the entry text
+    // line and saves the text (ADR 0096 — the module owns the entry text
     // language), and TaskEntryFields.ApplyToExisting reads an absent token as
     // "clear that field". So each row is rewritten from *its own* RawText. One
     // metadata line built once and applied to twenty rows would silently wipe
@@ -3436,10 +3474,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         try
         {
-            var version = await _entryUseCases.GetUpdatedAtAsync(id);
+            var version = await _tasks.Version.Handle(new GetTaskVersion.Query(id));
             if (version is null) return (false, null);
 
-            var stored = await _entryUseCases.GetAsync(id);
+            var stored = await _tasks.Get.Handle(new GetTask.Query(id));
             if (stored is null) return (false, null);
 
             var changed = !string.Equals(
@@ -3456,7 +3494,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     }
 
     /// <summary>Writes every save still waiting on its debounce, then disposes whether or not
-    /// the flush did: the end a window's scope gives its state (local ADR 0043 §5).
+    /// the flush did: the end a window's scope gives its state (local ADR 0098 §7).
     /// <see cref="Dispose"/> alone is the synchronous end and writes nothing.</summary>
     /// <remarks>The main window's own close is not covered: MAUI ends its scope without
     /// waiting while the app quits.</remarks>
@@ -3903,10 +3941,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     {
         SetSaveState(AppSaveState.Saving);
 
-        Result<TaskItemDto> saved;
+        Result<TaskView> saved;
         try
         {
-            saved = await _entryUseCases.SetDevbookReferencesAsync(id, references, _untilDisposed);
+            saved = EntryOf(await WritingHereAsync("setting Devbook references", () => _tasks.SetDevbookReferences.Handle(new SetDevbookReferences.Command(id, references), _untilDisposed)), answered => answered.Entry);
         }
         catch (OperationCanceledException) when (_untilDisposed.IsCancellationRequested)
         {
@@ -3920,11 +3958,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         await (saved switch
         {
-            Ok<TaskItemDto>(var entry) => Saved(entry),
+            Ok<TaskView>(var entry) => Saved(entry),
             Failure { Error: var error } => Refused(error),
         });
 
-        Task Saved(TaskItemDto entry)
+        Task Saved(TaskView entry)
         {
             _entries[entry.Id] = entry;
 
@@ -3959,7 +3997,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         ArgumentNullException.ThrowIfNull(row);
         ArgumentNullException.ThrowIfNull(reference);
 
-        // A Brain address (#brain:…, local ADR 0053) names no repository page; it is
+        // A Brain address (#brain:…, local ADR 0092 §13) names no repository page; it is
         // compared in its one spelling, the one the task stores.
         if (Backlog.SharedKernel.BrainNoteAddress.TryParse(reference, out var brain)) return brain.Value;
         if (reference.Length == 0 || reference[0] is '.' or '/' or '#') return reference;
@@ -4034,10 +4072,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     {
         SetSaveState(AppSaveState.Saving);
 
-        Result<TaskItemDto> saved;
+        Result<TaskView> saved;
         try
         {
-            saved = await _entryUseCases.SetPlannedHoursAsync(id, blocks, _untilDisposed);
+            saved = EntryOf(await WritingHereAsync("planning hours", () => _tasks.SetPlannedHours.Handle(new SetPlannedHours.Command(id, blocks), _untilDisposed)), answered => answered.Entry);
         }
         catch (OperationCanceledException) when (_untilDisposed.IsCancellationRequested)
         {
@@ -4054,11 +4092,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         return saved switch
         {
-            Ok<TaskItemDto>(var entry) => Saved(entry),
+            Ok<TaskView>(var entry) => Saved(entry),
             Failure { Error: var error } => Refused(error),
         };
 
-        Result Saved(TaskItemDto entry)
+        Result Saved(TaskView entry)
         {
             _entries[entry.Id] = entry;
 
@@ -4129,10 +4167,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         if (await FlushBeforeWorkLinkAsync(row, "Save the entry before linking work to it.") is { } refused) return refused;
 
-        Result<TaskItemDto> linked;
+        Result<TaskView> linked;
         try
         {
-            linked = await _entryUseCases.LinkToIssueAsync(id, repo, key, targetType, _untilDisposed);
+            linked = EntryOf(await WritingHereAsync("linking an entry", () => _tasks.Link.Handle(new LinkTaskToIssue.Command(id, repo, key, targetType), _untilDisposed)), answered => answered.Entry);
         }
         catch (Exception) when (!_untilDisposed.IsCancellationRequested)
         {
@@ -4143,11 +4181,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         return linked switch
         {
-            Ok<TaskItemDto>(var updated) => Linked(updated),
+            Ok<TaskView>(var updated) => Linked(updated),
             Failure { Error: var error } => NotLinked(error),
         };
 
-        string? Linked(TaskItemDto updated)
+        string? Linked(TaskView updated)
         {
             _entries[id] = updated;
 
@@ -4176,7 +4214,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     }
 
     /// <summary>Takes an AI session or a pull request off an entry, by hand, through
-    /// <see cref="ITaskItems.UnlinkFromIssueAsync"/>, the counterpart of
+    /// the <c>UnlinkTaskFromIssue</c> handler, the counterpart of
     /// <see cref="LinkWorkAsync"/>. A link the entry does not hold is answered as done.
     /// Returns null on success, else the sentence to show.</summary>
     /// <param name="repository">The repository the link was recorded under, as
@@ -4196,10 +4234,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         if (await FlushBeforeWorkLinkAsync(row, "Save the entry before unlinking work from it.") is { } refused) return refused;
 
-        Result<TaskItemDto> unlinked;
+        Result<TaskView> unlinked;
         try
         {
-            unlinked = await _entryUseCases.UnlinkFromIssueAsync(id, repo, key, targetType, _untilDisposed);
+            unlinked = EntryOf(await WritingHereAsync("unlinking an entry", () => _tasks.Unlink.Handle(new UnlinkTaskFromIssue.Command(id, repo, key, targetType), _untilDisposed)), answered => answered.Entry);
         }
         catch (Exception) when (!_untilDisposed.IsCancellationRequested)
         {
@@ -4210,11 +4248,11 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         return unlinked switch
         {
-            Ok<TaskItemDto>(var updated) => Unlinked(updated),
+            Ok<TaskView>(var updated) => Unlinked(updated),
             Failure { Error: var error } => NotUnlinked(error),
         };
 
-        string? Unlinked(TaskItemDto updated)
+        string? Unlinked(TaskView updated)
         {
             _entries[id] = updated;
             RefreshRowFromEntry(row, updated, rewriteText: true);
@@ -4288,13 +4326,13 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
             // GitHub made the issue; the module is what remembers it, and hands
             // back the entry with the projection already on it.
-            var linked = await _entryUseCases.LinkToIssueAsync(
+            var linked = await WritingHereAsync("linking an entry", () => _tasks.Link.Handle(new LinkTaskToIssue.Command(
                 id,
                 link.RepoFullName,
                 link.IssueNumber.ToString(),
-                EntryProjectionDto.IssueTargetType);
+                EntryProjectionDto.IssueTargetType)));
 
-            if (linked is Ok<TaskItemDto>(var updated))
+            if (linked is Ok<LinkTaskToIssue.Response>({ Entry: var updated }))
             {
                 _entries[id] = updated;
 
@@ -4559,9 +4597,9 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <summary>Reads the pull requests <paramref name="wanted"/> picks out of the list in one
     /// read through <see cref="ILinkedPullRequestStates"/>, and writes each answer onto every
     /// row that records it, looked up again by id after every write. A pull request of an
-    /// archived repository is not read (local ADR 0029), nor a number GitHub does not know;
+    /// archived repository is not read (local ADR 0102), nor a number GitHub does not know;
     /// a read another overtook while it was out is dropped.</summary>
-    /// <remarks>Decision: local ADR 0042 §4. One read per repository, never one per pull
+    /// <remarks>Decision: local ADR 0102 §11. One read per repository, never one per pull
     /// request in list order, so a new merge never waits behind every older one.</remarks>
     /// <param name="wanted">Which of each row's pull requests to read.</param>
     /// <param name="fresh">True when a person asked — the sync button: GitHub is asked
@@ -4737,7 +4775,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             if (KnownFinal(row, pr)) return false;
 
             // A close stays closed for the run, as it always has. Not kept across a
-            // restart (local ADR 0042 §3 keeps only the merge), so a launch reads it once.
+            // restart (local ADR 0102 §10 keeps only the merge), so a launch reads it once.
             if (state == LinkedPullRequestState.Closed) return false;
         }
 
@@ -5024,7 +5062,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     public Task MergeNowAsync(EntryRow row, EntryPullRequestLink pr) =>
         ActOnPullRequestAsync(row, pr, (states, key) => states.MergeNowAsync(key), "Couldn't merge the pull request.");
 
-    /// <summary>One merge act, through Repositories' contract (local ADR 0042 §3), and the
+    /// <summary>One merge act, through Repositories' contract (local ADR 0102 §10), and the
     /// read that follows it whether the act worked or not, so the link shows the outcome
     /// or a status that moved since the menu was drawn. A refusal is a toast naming the
     /// entry, never the row's GitHub line, which is the issue's.</summary>
@@ -5154,7 +5192,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         try
         {
             await _copilot.StartFromEntryAsync(row.RawText, _store.RootDirectory);
-            await _entryUseCases.RecordUsageAsync(id, TasksCopilotCli.UsageAction);
+            await WritingHereAsync(() => _tasks.RecordUsage.Handle(new RecordTaskUsage.Command(id, TasksCopilotCli.UsageAction)));
             SetSaveState(AppSaveState.Saved);
         }
         catch (CopilotCliException ex)
@@ -5205,7 +5243,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     {
         try
         {
-            _ = await _entryUseCases.ReconcileRepositoryIdsAsync();
+            _ = await WritingHereAsync(() => _tasks.ReconcileRepositoryIds.Handle(new ReconcileRepositoryIds.Command()));
         }
         catch (Exception)
         {
@@ -5357,10 +5395,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     {
         if (row.Id is not { } id || !_entries.TryGetValue(id, out var loaded)) return;
 
-        TaskItemDto? stored;
+        TaskView? stored;
         try
         {
-            stored = (await _entryUseCases.ListAsync()).FirstOrDefault(entry => entry.Id == id);
+            stored = (await _tasks.List.Handle(new ListTasks.Query())).FirstOrDefault(entry => entry.Id == id);
         }
         catch (Exception)
         {
@@ -5408,7 +5446,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             : null;
         var created = row.Id is null;
 
-        // The change set this save writes under (local ADR 0071 §2): the open typing
+        // The change set this save writes under (local ADR 0086 §7): the open typing
         // session's when this save continues one, else the gesture's around it, else
         // one of its own. Opened here rather than in the use cases, so it is still
         // current when the history records the step and keeps it for the next save.
@@ -5417,13 +5455,13 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             ChangeActor.Person,
             created ? "adding an entry" : $"editing “{row.PreviewTitle}”");
 
-        Result<SavedTaskDto> saved;
+        Result<SaveTaskFromText.Response> saved;
         try
         {
             var order = Math.Max(Rows.IndexOf(row), 0);
             saved = row.Id is { } pinnedId && expectedUpdatedAt is { } version
-                ? await _entryUseCases.SaveFromTextAsync(pinnedId, text, order, version)
-                : await _entryUseCases.SaveFromTextAsync(row.Id, text, order);
+                ? await WritingHereAsync("saving an entry", () => _tasks.Save.Handle(new SaveTaskFromText.Command(pinnedId, text, order, ExpectedUpdatedAt: version)))
+                : await WritingHereAsync("saving an entry", () => _tasks.Save.Handle(new SaveTaskFromText.Command(row.Id, text, order)));
         }
         catch (Exception exception)
         {
@@ -5433,13 +5471,13 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             // A save is a background act everywhere else on this pane — the
             // indicator above is the whole of what a typist is told — but a
             // reader who just asked for one field on twenty rows is owed a count
-            // of the ones that did not take (guideline 0004).
+            // of the ones that did not take (guideline 0007).
             return Result.Failure(Error.Unexpected("entry.save_failed", exception.Message));
         }
 
         return saved switch
         {
-            Ok<SavedTaskDto>(var savedTask) => Applied(savedTask),
+            Ok<SaveTaskFromText.Response>(var savedTask) => Applied(savedTask),
             Failure { Error: var error } => await RefusedAsync(error),
         };
 
@@ -5448,7 +5486,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             // A plan entry is the one refusal here that a person has to be told
             // about. The two below are states somebody is passing through; this
             // is the module saying no to text that is finished and on screen
-            // (ADR 0013 ruling 2), and nothing about the row would show it — the
+            // (ADR 0096 §4), and nothing about the row would show it — the
             // text stays put and a band reading "Saved" would be asserting
             // something untrue about work the reader can see.
             //
@@ -5491,7 +5529,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             return error;
         }
 
-        Result Applied(SavedTaskDto savedTask)
+        Result Applied(SaveTaskFromText.Response savedTask)
         {
             // Out of the refusal, so the next one is announced again.
             row.PlanRefused = false;
@@ -5537,10 +5575,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
         if (row.Id is { } id)
         {
-            TaskItemDto? stored = null;
+            TaskView? stored = null;
             try
             {
-                stored = await _entryUseCases.GetAsync(id);
+                stored = await _tasks.Get.Handle(new GetTask.Query(id));
             }
             catch (Exception)
             {
@@ -5597,7 +5635,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         Result reordered;
         try
         {
-            reordered = await _entryUseCases.ReorderAsync(ids);
+            reordered = await WritingHereAsync("reordering", () => _tasks.Reorder.Handle(new ReorderTasks.Command(ids)));
         }
         catch
         {
@@ -5634,10 +5672,10 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     {
         _storeMayBeAhead = true;
 
-        IReadOnlyList<TaskItemDto> stored;
+        IReadOnlyList<TaskView> stored;
         try
         {
-            stored = await _entryUseCases.ListAsync();
+            stored = await _tasks.List.Handle(new ListTasks.Query());
         }
         catch (Exception)
         {
@@ -5758,7 +5796,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         Changed?.Invoke();
     }
 
-    private static void RefreshRowFromEntry(EntryRow row, TaskItemDto entry, bool rewriteText)
+    private static void RefreshRowFromEntry(EntryRow row, TaskView entry, bool rewriteText)
     {
         row.Type = entry.Type;
         row.Priority = entry.Priority;
@@ -5806,7 +5844,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         var rows = new List<EntryRow>();
         var previous = Rows.Where(r => r.Id is not null).DistinctBy(r => r.Id).ToDictionary(r => r.Id!.Value);
 
-        foreach (var entry in await _entryUseCases.ListAsync())
+        foreach (var entry in await _tasks.List.Handle(new ListTasks.Query()))
         {
             _entries[entry.Id] = entry;
 
@@ -5857,7 +5895,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// what Repositories keeps, so the list opens with its merged links coloured before
     /// GitHub is asked, and offline too. Only the merge: a restored link draws no checks
     /// mark and offers no merge until it is read. A read already on the row wins.</summary>
-    /// <remarks>Decision: local ADR 0042 §3. A restored merge counts as acted on only for the
+    /// <remarks>Decision: local ADR 0102 §10. A restored merge counts as acted on only for the
     /// entries <see cref="SettleMerge"/> settled; any other is owed the move
     /// (.devbook/domain/work/requirements.task.md#requirement-a-merge-moves-a-prompt-entry-to-done-once).</remarks>
     private void RestoreRememberedOutcomes(EntryRow row)
@@ -5949,7 +5987,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         IEnumerable<EntryRow> rows = Rows;
 
         // Before every scope: a task filed only under an archived repository is out of
-        // view while show archived is off, whatever the chips hold (local ADR 0029).
+        // view while show archived is off, whatever the chips hold (local ADR 0102).
         if (!ShowArchivedRepositories)
         {
             rows = rows.Where(row => !RowHiddenWithArchivedRepository(row));
@@ -5991,7 +6029,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             rows = rows.Where(IsInPlanSession);
         }
 
-        // And the rail's Without plan, on the same terms again (local ADR 0072 §3).
+        // And the rail's Without plan, on the same terms again (local ADR 0097 §13).
         if (WithoutPlanOnly)
         {
             rows = rows.Where(IsOpenUnplanned);
@@ -6177,7 +6215,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// (<see cref="BrainScope.Value"/>), which names no repository. A relabelled repository
     /// stays under the alias it now answers to; two merged ones leave the kept one once.</summary>
     /// <remarks>Rule: .devbook/domain/work/requirements.task.md#requirement-the-repository-scope-is-remembered-on-this-device
-    /// (local ADR 0029 §3, local ADR 0060). Applied at the next filter rather than on a
+    /// (local ADR 0102 §2, local ADR 0102). Applied at the next filter rather than on a
     /// registry event; the shell writes <see cref="FollowedRepositoryAliases"/> meanwhile.</remarks>
     private void ForgetStaleRepositoryScope() =>
         ReplaceRepositoryScope(FollowedRepositoryScope(_selectedRepositoryAliases));
@@ -6258,7 +6296,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// a type or a source — narrowed the bar. The Plans rail's <c>done/total</c> and
     /// progress line read this, so a plan reads the same in every rail selection, as its
     /// run state already does; the chip on the bar keeps counting what the slice left
-    /// (local ADR 0072 §2). The plan <see cref="ShowPlan"/> holds is counted by what it
+    /// (local ADR 0097 §13). The plan <see cref="ShowPlan"/> holds is counted by what it
     /// gathers, as its chip is. Any other option comes back as it is.
     /// </summary>
     public TagFilterOption WholePlanChip(TagFilterOption option)
@@ -6291,7 +6329,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// <see cref="ScopedRows"/>, whatever slice narrows the list. Ordered as the bar's plan
     /// chips: by name, the held or pressed plan first, the held plan kept while nothing open carries it.</summary>
     /// <remarks>Not off <see cref="TagFilters"/>, built after the slices: My Day would empty
-    /// the rail and leave nothing to press (local ADR 0072 §2).</remarks>
+    /// the rail and leave nothing to press (local ADR 0097 §13).</remarks>
     public IReadOnlyList<TagFilterOption> RailPlanChips()
     {
         var tags = ScopedRows
@@ -6680,7 +6718,7 @@ public sealed class EntryRow
     /// is absent. Never in the entry's text or its replica, for the reason
     /// <see cref="Snapshot"/> is not. A merge is Repositories' settled fact,
     /// kept on this device in app storage, so a restart draws it before GitHub is asked
-    /// (<see cref="ILinkedPullRequestStates.Kept"/>, local ADR 0042 §3); any other state
+    /// (<see cref="ILinkedPullRequestStates.Kept"/>, local ADR 0102 §10); any other state
     /// is read again each launch.</summary>
     public IReadOnlyDictionary<EntryPullRequestLink, LinkedPullRequestState> PullRequestStates { get; set; } =
         new Dictionary<EntryPullRequestLink, LinkedPullRequestState>();

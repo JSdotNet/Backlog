@@ -1,5 +1,5 @@
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.FileSystem.Scenarios;
 using Backlog.SharedKernel.Devbook;
 using Backlog.UI.Components.Devbook;
 

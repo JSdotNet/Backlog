@@ -4,12 +4,12 @@
     a test question from this desktop, and follow the last test as it travels — published, pushed
     to the phone, answered or acknowledged, closed.
 
-    The status reads the centre (INotificationCentre), not a copy of its own: the page finds the
-    last test among the centre's notifications when it opens, and follows INotificationCentre.Changed
+    The status reads the centre (NotificationScreen), not a copy of its own: the page finds the
+    last test among the centre's notifications when it opens, and follows NotificationScreen.Changed
     from then on, so an answer given on the phone moves the list while the page is open. Clear test
-    closes the test through INotifications, the way any publisher closes what it raised.
+    closes the test through NotificationPublishing, the way any publisher closes what it raised.
 
-    The second card holds the question relay's two timings (local ADR 0041): away after and notify
+    The second card holds the question relay's two timings (local ADR 0094 §8): away after and notify
     after, through INotificationTimingSettings, which the desktop answers over its
     workspace settings file. Each field commits on change, the way the spend budgets do, so a
     half-typed number never reaches the store, and a refused one stays on screen to correct.
@@ -17,11 +17,11 @@
 @using global::Backlog.UI.Components.Settings
 @using global::Backlog.UI.Components.Inputs
 @implements IDisposable
-@inject INotifications Notifications
-@inject INotificationCentre Centre
+@inject NotificationPublishing Notifications
+@inject NotificationScreen Centre
 @inject INotificationTimingSettings Timings
 
-<SettingsHeadline>@Headline(_test, Centre.ThisDevice.Id)</SettingsHeadline>
+<SettingsHeadline>@Headline(_test, Centre.Device.Current.Id)</SettingsHeadline>
 
 <div class="setting-columns">
 <SettingsCard Title="@TestCardTitle"
@@ -58,7 +58,7 @@
         </p>
 
         <ul class="setting__check" data-testid="notifications-test-status" role="status" aria-label="Last test">
-            @foreach (var step in Steps(_test, Centre.ThisDevice.Id))
+            @foreach (var step in Steps(_test, Centre.Device.Current.Id))
             {
                 <li class="setting__check-step @(step.Done ? "setting__check-step--passed" : "setting__check-step--skipped")"
                     data-testid="notifications-test-step-@step.Key">
@@ -279,11 +279,11 @@
 
     protected override async Task OnInitializedAsync()
     {
-        Centre.Changed += OnCentreChanged;
+        Centre.Notice.Changed += OnCentreChanged;
         Timings.Changed += OnTimingsChanged;
 
         // The centre lists newest first: the first test in it is the last one sent.
-        var listed = await Centre.ListAsync();
+        var listed = await Centre.List.Handle(new ListNotifications.Query());
         var last = listed.FirstOrDefault(view => TestNotifications.IsTest(view.Source));
 
         // A change that landed while the list was read is newer than the list's copy of the same test.
@@ -301,7 +301,7 @@
             // waits for an answer that Clear test cannot reach.
             if (_test is { IsOpen: true } previous)
             {
-                var withdrawn = await Notifications.CloseAsync(previous.Id, TestNotifications.ReplacedReason);
+                var withdrawn = await Notifications.Close.Handle(new CloseNotification.Command(previous.Id, TestNotifications.ReplacedReason));
                 if (withdrawn is Failure { Error: var withdrawError } && NotificationsPublishedCodes.For(withdrawError) != NotificationsPublishedCodes.AlreadySettled)
                 {
                     _error = withdrawError.Message;
@@ -311,7 +311,7 @@
 
             var subject = TestNotifications.NewSubject();
             var draft = kind == NotificationKind.Question ? TestNotifications.Question(subject) : TestNotifications.Alert(subject);
-            var published = await Notifications.PublishAsync(draft);
+            var published = await Notifications.Publish.Handle(new PublishNotification.Command(draft)).ToIdAsync();
             await (published switch
             {
                 Ok<Guid>(var publishedId) => ShownAsync(publishedId),
@@ -329,7 +329,7 @@
             // the centre covers a store that raised none.
             if (_test?.Id != publishedId)
             {
-                var listed = await Centre.ListAsync();
+                var listed = await Centre.List.Handle(new ListNotifications.Query());
                 if (listed.FirstOrDefault(view => view.Id == publishedId) is { } view) _test = view;
             }
         }
@@ -350,7 +350,7 @@
 
         try
         {
-            var closed = await Notifications.CloseAsync(test.Id, TestNotifications.ClearedReason);
+            var closed = await Notifications.Close.Handle(new CloseNotification.Command(test.Id, TestNotifications.ClearedReason));
             if (closed is Failure { Error: var firstError }) _error = firstError.Message;
         }
         finally
@@ -375,7 +375,7 @@
 
     public void Dispose()
     {
-        Centre.Changed -= OnCentreChanged;
+        Centre.Notice.Changed -= OnCentreChanged;
         Timings.Changed -= OnTimingsChanged;
     }
 }

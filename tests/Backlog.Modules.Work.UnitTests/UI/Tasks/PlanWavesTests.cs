@@ -1,15 +1,15 @@
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
-/// One plan's waves view (local ADR 0072 §7;
+/// One plan's waves view (local ADR 0097 §13;
 /// <c>.devbook/domain/work/requirements.task.md#requirement-a-plans-waves-follow-its-dependencies</c>):
 /// wave n holds the entries whose longest <c>after:</c> chain inside the plan is n − 1
 /// long, the current wave is the first not all done, and the view opened from the

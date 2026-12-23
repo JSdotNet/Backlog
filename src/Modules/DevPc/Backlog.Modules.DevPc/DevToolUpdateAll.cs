@@ -1,4 +1,4 @@
-using Backlog.Modules.DevPc.Abstractions;
+using Backlog.Modules.DevPc.Contracts;
 
 namespace Backlog.Modules.DevPc;
 
@@ -7,7 +7,7 @@ namespace Backlog.Modules.DevPc;
 /// runs, and the steps the last-run record keeps.
 ///
 /// <para>The rule moved out of the adapter's <c>DevToolService</c> (local ADR
-/// 0074 §3). The adapter lists the catalog and applies one tool when asked;
+/// 0085 §10). The adapter lists the catalog and applies one tool when asked;
 /// everything about the sweep itself is decided here.</para>
 /// </summary>
 public static class DevToolUpdateAll

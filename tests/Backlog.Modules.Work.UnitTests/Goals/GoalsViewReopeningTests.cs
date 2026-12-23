@@ -1,6 +1,6 @@
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
-using Backlog.Modules.Work.Adapters.Goals.FileSystem;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.Services;
+using Backlog.Modules.Work.Goals.FileSystem;
 using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.Modules.Work.Goals.Services;
@@ -37,7 +37,9 @@ public sealed class GoalsViewReopeningTests : IDisposable
         context.Services.AddSingleton<TimeProvider>(_time);
         context.Services.AddSingleton(settings);
         context.Services.AddSingleton<IGoalRepository>(new InMemoryGoalRepository());
+        context.Services.AddSingleton<IGoalReads>(sp => new AggregateGoalReads(sp.GetRequiredService<IGoalRepository>()));
         context.Services.AddSingleton<IImpedimentRepository>(new InMemoryImpedimentRepository());
+        context.Services.AddSingleton<IImpedimentReads>(sp => new AggregateImpedimentReads(sp.GetRequiredService<IImpedimentRepository>()));
         context.Services.AddSingleton<GoalTasks>(new FakeTaskSource());
         context.Services.AddSingleton<IGoalPullRequestReader>(new FakePullRequests());
         context.Services.AddGoalsModule();

@@ -1,11 +1,11 @@
-using Backlog.Modules.Events.DomainModels;
+using Backlog.Modules.Events.Domain;
 
 namespace Backlog.Modules.Events;
 
 /// <summary>
 /// Local-first persistence for the <see cref="KnowledgeEvent"/> aggregate: whole-event load and
-/// save, because a knowledge event is one consistency boundary (guideline ADR 0014).
-/// The host registers the adapter (local ADR 0050 §2). A removed event
+/// save, because a knowledge event is one consistency boundary (.devbook/arc42/adr/guidelines/0005-persistence.md).
+/// The host registers the adapter (local ADR 0101 §2). A removed event
 /// (<see cref="KnowledgeEvent.IsRemoved"/>) stays stored as a tombstone so the removal replicates;
 /// neither <see cref="GetAsync"/> nor <see cref="ListAsync"/> answers it.
 /// </summary>

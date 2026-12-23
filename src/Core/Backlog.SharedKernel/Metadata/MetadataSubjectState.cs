@@ -4,7 +4,7 @@ namespace Backlog.SharedKernel.Metadata;
 /// A devbook subject's state as a record's headline draws it: a decision record's
 /// or a debt record's state, who set it and on which day. Every value is display
 /// text, handed down by a panel from the subject store, never read from the
-/// <c>meta</c> fence (local ADR 0044 §2).
+/// <c>meta</c> fence (local ADR 0089 §9).
 /// </summary>
 /// <param name="Kind">The subject's kind as the contract names it —
 /// <c>decision</c>, <c>debt</c> — which leads the statement.</param>

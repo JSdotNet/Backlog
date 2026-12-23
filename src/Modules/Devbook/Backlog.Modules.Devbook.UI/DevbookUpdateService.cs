@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.Devbook;
@@ -41,7 +41,7 @@ public sealed class DevbookUpdateService(
 
     /// <summary>
     /// Whether this scope has a latest version at all: not for no scope, which has no
-    /// remote, nor for an archived repository (local ADR 0029 §4); a branch snapshot has
+    /// remote, nor for an archived repository (local ADR 0102 §2); a branch snapshot has
     /// one. The pane leaves the control out where there is none.
     /// </summary>
     public bool CanCheck(string? repositoryAlias) => Updatable(repositoryAlias) is not null;

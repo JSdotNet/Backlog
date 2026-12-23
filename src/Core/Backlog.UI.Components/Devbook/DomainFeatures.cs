@@ -59,7 +59,7 @@ public sealed record DomainFeatureGate(DomainFeatureGateKind Kind, DomainNamedCh
 
 /// <summary>A decision record a feature's <c>related</c> names.</summary>
 /// <param name="Label">The record by its number, its folder named:
-/// <c>ADR 0047</c>, or <c>Guideline ADR 0012</c> for one under
+/// <c>ADR 0090</c>, or <c>Guideline ADR 0012</c> for one under
 /// <c>adr/guidelines/</c>.</param>
 /// <param name="Words">The file name's slug read as words: <c>The domain view
 /// reads by unit</c>.</param>
@@ -78,7 +78,7 @@ public sealed record DomainProofTally(int Count, int Proved)
 }
 
 /// <summary>
-/// One feature as the Features page draws it (local ADR 0047): a card in the
+/// One feature as the Features page draws it (local ADR 0090 §4): a card in the
 /// column of what it builds on, and the detail picking it opens.
 /// </summary>
 /// <param name="Key">The chapter's anchor, unique on the page.</param>
@@ -133,7 +133,7 @@ public sealed record DomainFeatureColumn(int Depth, IReadOnlyList<DomainFeature>
 
 /// <summary>
 /// Reads the Features page of the Domain view from a context's files, from what the
-/// chapters already say (local ADR 0047). Pure: text in, records out, so the storybook
+/// chapters already say (local ADR 0090 §4). Pure: text in, records out, so the storybook
 /// draws the page the app draws from a repository.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-features-stand-in-columns-by-what-they-build-on</remarks>

@@ -1,8 +1,8 @@
 using System.Globalization;
 using System.Text;
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Scenarios;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Devbook.FileSystem.Scenarios;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.Devbook;

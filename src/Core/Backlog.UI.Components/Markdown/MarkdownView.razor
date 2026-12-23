@@ -166,7 +166,7 @@
    Labelled, because a dashed rule alone said "adrift" only to someone who
    already knew the convention. The line under the label names what the reader
    can do with the tools on each remark; there is no Re-attach here, since the
-   store has no verb that moves a remark's anchor (local ADR 0011).
+   store has no verb that moves a remark's anchor (local ADR 0087 §8).
 
    In margin mode nothing is here: each remark and each proposal is in the
    margin, level with the block it last named, and a proposal that names no
@@ -460,7 +460,7 @@
     /// <summary>
     /// The floating button beside a selection was pressed, or Ctrl+Alt+M: a remark
     /// on the block the selection starts in, exactly as that block's corner button
-    /// would ask for. The anchor stays the block (ADR 0011); the selected words,
+    /// would ask for. The anchor stays the block (ADR 0087 §8); the selected words,
     /// clipped to that block, travel with it as the remark's quote — context for
     /// whoever reads it later, never where it is anchored.
     /// </summary>
@@ -810,7 +810,7 @@
     /// <summary>
     /// The orphaned remarks drawn in one row's margin cell, in margin mode: placed by
     /// the index the remark was stored with, clamped into the chapter. Presentation only;
-    /// the anchor is never rewritten (local ADR 0011). A row that stands in for the block
+    /// the anchor is never rewritten (local ADR 0087 §8). A row that stands in for the block
     /// after it takes that block's guesses too, as <see cref="NotesOn"/> does.
     /// </summary>
     private IReadOnlyList<MarkdownComment> ApproximatesOn(int index)
@@ -1935,7 +1935,7 @@
     /// review note is a remark on somebody's question rather than on the chapter,
     /// and a rewrite of one would be this app writing an <c>annotation</c> fence —
     /// which it never does: the fence's one writer is the devbook plugin's
-    /// <c>annotations.mjs</c> (local ADR 0012 §6). The index still counts, so
+    /// <c>annotations.mjs</c> (local ADR 0093 §6). The index still counts, so
     /// every block after the note keeps the anchor a remark was left on.</para>
     /// </summary>
     private bool IsReviewNote(int index) =>

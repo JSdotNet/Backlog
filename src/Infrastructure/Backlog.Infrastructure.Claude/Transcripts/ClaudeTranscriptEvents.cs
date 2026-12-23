@@ -85,7 +85,7 @@ public sealed class ClaudeTranscriptEvents
         //    before it had a name, and giving it one must not move a figure.
         //
         // 6. A HUMAN TURN IS `origin.kind` BEING "human", OR THE ANSWER TO AN
-        //    `AskUserQuestion` CALL (ADR 0019 §6). Not promptSource: the desktop app
+        //    `AskUserQuestion` CALL (ADR 0096 §11). Not promptSource: the desktop app
         //    writes `sdk` on the person's own prompts. Every build on this machine
         //    since 2.1.229 writes `origin` — `human`, `task-notification`, `peer` —
         //    and the 466 prompts that carry promptSource and no origin at all were

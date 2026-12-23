@@ -1,6 +1,7 @@
 using System.Text.Json.Nodes;
 
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
+using Backlog.Modules.Factory.Extensions;
 using Backlog.Modules.Factory.Checking;
 using Backlog.Modules.Factory.Services;
 using Backlog.Modules.Factory.UI;
@@ -29,6 +30,7 @@ public sealed class FactoryMapLayoutTests : IDisposable
     public FactoryMapLayoutTests()
     {
         var configurations = new FactoryConfigurations(new InMemoryFactoryLocalStore(), _files, new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero)));
+        _context.Services.AddFactoryUseCases();
         _context.JSInterop.Mode = JSRuntimeMode.Loose;
         _context.Services.AddSingleton<IFactoryConfigurations>(configurations);
         _context.Services.AddSingleton(new FactorySurfaceWiring { RepositoryAlias = () => Repository, Author = () => "Tester" });

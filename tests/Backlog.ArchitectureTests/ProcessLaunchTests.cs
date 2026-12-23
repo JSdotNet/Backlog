@@ -32,7 +32,7 @@ public class ProcessLaunchTests
     /// where the terminal is the point. It is not redirected and not read: the
     /// window it opens is the thing the user was handed.</item>
     /// <item><c>ConsoleEnvironmentCommandRunner.cs</c> — runs an environment's
-    /// command (local ADR 0073 §3) in a console of its own, so the person sees what
+    /// command (local ADR 0085 §1) in a console of its own, so the person sees what
     /// it prints and closes it themselves. Not redirected and not read.</item>
     /// </list>
     /// </summary>

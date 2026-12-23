@@ -7,7 +7,7 @@ using Backlog.SharedKernel.Mcp;
 namespace Backlog.Infrastructure.FileSystem;
 
 /// <summary>
-/// The agents' access requests (local ADR 0058 §5), in <c>mcp-access-requests.json</c> beside
+/// The agents' access requests (local ADR 0093 §12), in <c>mcp-access-requests.json</c> beside
 /// <c>mcp-grants.json</c> in the installation's app-data folder. Legible JSON and nothing
 /// secret: a request names a grant id, which is a label, and what the agent said about itself.
 /// Read and written as <see cref="FileMcpGrantStore"/> is. A file that does not parse reads as
@@ -172,7 +172,7 @@ public sealed class FileMcpAccessRequestStore : IMcpAccessRequestStore
         record.GrantId!,
         record.Kind,
         record.Name ?? string.Empty,
-        // A request made under a scope's old name asks for it under the new one (local ADR 0073 §10).
+        // A request made under a scope's old name asks for it under the new one (local ADR 0085 §4).
         [.. McpScopes.Resolve(record.Scopes ?? [])],
         record.Executable,
         record.Folder,

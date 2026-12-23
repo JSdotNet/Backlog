@@ -20,7 +20,7 @@ Store notes, references, ideas and learnings as Markdown from inbox triage, manu
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#knowledge-capture]
-related: [.devbook/domain/brain/domain.md#para-category, .devbook/domain/brain/features.md#brain-folder-setup, .devbook/domain/brain/requirements.md#para-default-gains-someday, .devbook/domain/brain/requirements.md#tabs-lens-folders-and-collections, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+related: [.devbook/domain/brain/domain.md#para-category, .devbook/domain/brain/features.md#brain-folder-setup, .devbook/domain/brain/requirements.md#para-default-gains-someday, .devbook/domain/brain/requirements.md#tabs-lens-folders-and-collections, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 Organize notes into [areas](domain.md#para-category), one top folder and one tab each, so a note is found where it was filed. The areas the Brain's conventions declare come first. A Brain that declares none uses the PARA set: an inbox, Projects, Areas, Resources, Someday and Archive ([PARA default gains someday](requirements.md#para-default-gains-someday)). Every other top folder holding a note follows as its own area, so a new folder shows at once ([Tabs, lens folders and collections](requirements.md#tabs-lens-folders-and-collections)). People and the journal are [collections](#collections), not areas.
@@ -51,7 +51,7 @@ These discovery tags are the context's own [tags](domain.md#tag), not a chapter'
 
 ```meta
 type: feature
-related: [.devbook/domain/brain/requirements.md#bi-directional-linking, .devbook/domain/brain/domain.md#task-link, .devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md, .devbook/domain/brain/domain.invariants.md#cross-linking, .devbook/domain/work/features.task.md#search-filter-and-organize]
+related: [.devbook/domain/brain/requirements.md#bi-directional-linking, .devbook/domain/brain/domain.md#task-link, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/domain.invariants.md#cross-linking, .devbook/domain/work/features.task.md#search-filter-and-organize]
 ```
 
 Link a Brain note to the tasks it is about, and see the link from both ends, so a note and its work find each other. A note names its tasks by id ([Task Link](domain.md#task-link)). The open note shows them as chips that open the task; an id this backlog does not hold reads *not in this backlog*, since one Brain is read beside several backlogs. A task row carries a badge counting the notes that name it, which opens the note or lists them to pick from.
@@ -62,7 +62,7 @@ The link lives in the note alone. [Create task](requirements.md#requirement-crea
 
 ```meta
 type: feature
-related: [.devbook/domain/brain/requirements.md#brain-scope, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/design/interaction-guidelines.md#shell-header, .devbook/domain/notifications/context.md#owner-screens, .devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it]
+related: [.devbook/domain/brain/requirements.md#brain-scope, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/work/features.task.md#search-filter-and-organize, .devbook/design/interaction-guidelines.md#shell-header, .devbook/domain/notifications/context.md#owner-screens, .devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it]
 ```
 
 Pick the Brain the way a repository is picked, so work filed against no repository has a home. The header's repository scope leads with a teal **Brain** chip, set off by a divider. It stays put and needs no repository, so the scope works for a person who has configured none.
@@ -74,7 +74,7 @@ Pressed alone, Brain narrows the task views and the notification centre to what 
 ```meta
 type: feature
 setting: .devbook/domain/brain/context.md#brain-folder
-related: [.devbook/domain/brain/requirements.md#brain-folder-setup, .devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md, .devbook/domain/brain/domain.md#para-category, .devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it]
+related: [.devbook/domain/brain/requirements.md#brain-folder-setup, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/domain.md#para-category, .devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it]
 ```
 
 Choose where the Brain lives, once, in Settings › Storage: a folder outside every repository, synced by the person's own sync product, OneDrive the expected one. [Brain folder](context.md#brain-folder) says what the field accepts. The Brain card says whether the folder is synced, where its search database lives, and whether the folder's readme and conventions are there.
@@ -85,7 +85,7 @@ Choose where the Brain lives, once, in Settings › Storage: a folder outside ev
 
 ```meta
 type: feature
-related: [.devbook/domain/brain/requirements.md#brain-mode-of-the-devbook-pane, .devbook/domain/devbook/features.md#area-selection-and-scope, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/design/interaction-guidelines.md#shell-header, .devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it]
+related: [.devbook/domain/brain/requirements.md#brain-mode-of-the-devbook-pane, .devbook/domain/devbook/features.md#area-selection-and-scope, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/design/interaction-guidelines.md#shell-header, .devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it]
 ```
 
 Read and write the Brain in the pane that reads a repository's devbook, so notes and chapters work alike. On the Brain it shows one tab per area, then the [collections](#collections), filtered by the [life lens](#life-lens). **Show hidden** brings back what the Brain hides, and **Setup** lists the note templates, the conventions and the hidden folders.
@@ -97,7 +97,7 @@ Every note is editable, its fields drawn as a Properties panel beside it. From a
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
-related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#life, .devbook/domain/brain/domain.md#para-category, .devbook/domain/brain/features.md#para-organization, .devbook/domain/brain/requirements.md#life-lens, .devbook/domain/brain/domain.md#lens-folder]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/domain.md#life, .devbook/domain/brain/domain.md#para-category, .devbook/domain/brain/features.md#para-organization, .devbook/domain/brain/requirements.md#life-lens, .devbook/domain/brain/domain.md#lens-folder]
 ```
 
 See only the work notes, or only the personal ones, in one Brain, so one folder holds both lives. The pane carries an **All / Work / Personal** lens beside its tabs that filters every tab, collections included. All, the default, shows every note.
@@ -109,7 +109,7 @@ A note's [life](domain.md#life) comes from the note itself, else from the folder
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
-related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#collection, .devbook/domain/brain/features.md#brain-folder-setup, .devbook/domain/brain/features.md#books, .devbook/domain/brain/features.md#journal, .devbook/domain/brain/features.md#people, .devbook/domain/brain/features.md#events, .devbook/domain/brain/requirements.md#tabs-lens-folders-and-collections]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/domain.md#collection, .devbook/domain/brain/features.md#brain-folder-setup, .devbook/domain/brain/features.md#books, .devbook/domain/brain/features.md#journal, .devbook/domain/brain/features.md#people, .devbook/domain/brain/features.md#events, .devbook/domain/brain/requirements.md#tabs-lens-folders-and-collections]
 ```
 
 See every note of one kind together, wherever it is filed, without moving a file. A [collection](domain.md#collection) is a tab after the area tabs that lists every note of its type; a dated one lists newest first. The shipped conventions declare Journal, People, Meetings, Books and Events. A Brain that declares its own areas, or an empty collections table, has none until it declares them.
@@ -121,7 +121,7 @@ A note under a hidden folder stays out until **Show hidden** brings it back, and
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
-related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md, .devbook/domain/brain/features.md#capture-into-the-brain, .devbook/domain/brain/requirements.md#filing-an-inbox-note]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/features.md#capture-into-the-brain, .devbook/domain/brain/requirements.md#filing-an-inbox-note]
 ```
 
 File a note from the Brain's inbox where tend-brain suggested, without leaving the app. A note with a suggested home offers **File it** on its [clarify queue](#clarify-queue) card. The press does what tend-brain does: it writes a copy at that home and sets the original aside, stamped and still findable.
@@ -133,7 +133,7 @@ The app proposes no home of its own: without a suggestion, the reader picks one 
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
-related: [.devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/features.md#filing-an-inbox-note, .devbook/domain/brain/features.md#journal, .devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/requirements.md#clarify-queue]
+related: [.devbook/arc42/adr/0100-inbox-capture-and-clarify.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/features.md#filing-an-inbox-note, .devbook/domain/brain/features.md#journal, .devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/requirements.md#clarify-queue]
 ```
 
 Clarify what waits in the Brain's inbox, one note at a time, and send each to its one home, so nothing captured is left unsorted. The inbox tab is a queue, its count after its name: every note in the inbox, grouped by kind, searchable and narrowed by the [life lens](#life-lens).
@@ -145,7 +145,7 @@ The picked note shows its words unchanged, the lines that read as actions, its s
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#collections]
-related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#book, .devbook/domain/brain/requirements.md#books-shelf]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/domain.md#book, .devbook/domain/brain/requirements.md#books-shelf]
 ```
 
 Keep a shelf of the books read and wished for, and see what to read next. A [book](domain.md#book) is a note filed anywhere, and the Books tab is the shelf itself: **Up next**, **Read** and **Wishlist**, with a search, author and series chips, and covers or a table.
@@ -157,7 +157,7 @@ Up next works out, from what was read, the new books in a series, the next one t
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#collections]
-related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#meeting-note, .devbook/domain/brain/features.md#clarify-queue, .devbook/domain/brain/features.md#filing-an-inbox-note, .devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/requirements.md#meetings-view]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/domain.md#meeting-note, .devbook/domain/brain/features.md#clarify-queue, .devbook/domain/brain/features.md#filing-an-inbox-note, .devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/requirements.md#meetings-view]
 ```
 
 See every meeting per customer, and which still wait to be processed. A [meeting note](domain.md#meeting-note) is to process while it waits in the inbox and processed once filed.
@@ -169,7 +169,7 @@ The Meetings tab lists them by month under **To process**, **Processed** and **A
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#collections]
-related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#person-note, .devbook/domain/brain/features.md#meetings, .devbook/domain/brain/features.md#atlas-edges, .devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/requirements.md#people-view]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/domain.md#person-note, .devbook/domain/brain/features.md#meetings, .devbook/domain/brain/features.md#atlas-edges, .devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/requirements.md#people-view]
 ```
 
 See everyone the person keeps a note on, per organisation, with the meetings they were in and the notes that name them. Only a [person note](domain.md#person-note) makes a card; a name in a meeting's attendees does not.
@@ -181,7 +181,7 @@ The People tab groups the cards by organisation and searches name, organisation 
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#collections]
-related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#conference-note, .devbook/domain/brain/domain.md#conference-session, .devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/requirements.md#events-view]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/domain.md#conference-note, .devbook/domain/brain/domain.md#conference-session, .devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/requirements.md#events-view]
 ```
 
 Look back on a conference, day by day, with the notes and slide photos taken in each session. A [conference session](domain.md#conference-session) names its [conference note](domain.md#conference-note), and together they make one event.
@@ -193,7 +193,7 @@ The Events tab picks an event, newest first, and lists its sessions by day and t
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#collections]
-related: [.devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/domain/brain/domain.md#journal-day, .devbook/domain/inbox/features.md#journal-on-the-phone, .devbook/domain/inbox/domain.md#journal, .devbook/domain/brain/requirements.md#journal, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
+related: [.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/domain.md#journal-day, .devbook/domain/inbox/features.md#journal-on-the-phone, .devbook/domain/inbox/domain.md#journal, .devbook/domain/brain/requirements.md#journal, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
 ```
 
 ```mermaid
@@ -213,7 +213,7 @@ The Journal tab opens on today with its days listed, and its entry box adds a li
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
-related: [.devbook/domain/brain/requirements.md#repo-links-and-backlinks, .devbook/domain/brain/domain.md#repo-link, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it]
+related: [.devbook/domain/brain/requirements.md#repo-links-and-backlinks, .devbook/domain/brain/domain.md#repo-link, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/scenarios.md#set-up-a-brain-and-file-into-it]
 ```
 
 Point a Brain note at the repository chapter it is about. A [repo link](domain.md#repo-link) renders as a chip naming the repository and the chapter. A gold chip opens that chapter; a dashed one says the repository is not on this machine, or the chapter is not in its devbook. An unresolved link is no error, since one Brain is read on machines with different repositories.
@@ -250,8 +250,8 @@ It draws the header's repository scope: the Brain in the middle with each devboo
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
-related: [.devbook/domain/brain/requirements.md#capture-into-the-brain, .devbook/domain/inbox/features.md#route-to-brain, .devbook/domain/inbox/domain.md#itemtriaged, .devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md, .devbook/domain/brain/domain.md#cross-linking]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainCaptureTests, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteWriterTests, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainNoteTextTests, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainNoteDestinationsTests, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_capture_lands_in_the_inbox_area_and_reads_back_as_written]
+related: [.devbook/domain/brain/requirements.md#capture-into-the-brain, .devbook/domain/inbox/features.md#route-to-brain, .devbook/domain/inbox/domain.md#itemtriaged, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/domain/brain/domain.md#cross-linking]
+tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainCaptureTests, unit:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainNoteWriterTests, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainNoteTextTests, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainNoteDestinationsTests, unit:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.A_capture_lands_in_the_inbox_area_and_reads_back_as_written]
 ```
 
 ```mermaid
@@ -271,8 +271,8 @@ Typed text stays text, a target outside the Brain's areas writes nothing, and a 
 ```meta
 type: feature
 depends-on: [.devbook/domain/brain/features.md#capture-into-the-brain]
-related: [.devbook/domain/brain/requirements.md#mcp-brain-scope, .devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md, .devbook/domain/devbook/features.md#review-notes-in-a-chapter, .devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md, .devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md, .devbook/arc42/adr/0053-a-plan-or-a-task-may-reference-a-brain-note.md, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/domain/work/domain.plan.md#knowledge-ref, .devbook/domain/work/features.plan.md#archiving-a-finished-plans-project-note, .devbook/domain/inbox/features.md#work-the-queue-over-mcp, .devbook/domain/brain/context.md#over-mcp]
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.Mcp.BrainReviewToolTests, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.DevbookToolsCreationTests.A_host_without_the_brain_ports_still_builds_the_devbook_tools]
+related: [.devbook/domain/brain/requirements.md#mcp-brain-scope, .devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/devbook/features.md#review-notes-in-a-chapter, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md, .devbook/domain/work/domain.plan.md#knowledge-ref, .devbook/domain/work/features.plan.md#archiving-a-finished-plans-project-note, .devbook/domain/inbox/features.md#work-the-queue-over-mcp, .devbook/domain/brain/context.md#over-mcp]
+tests: [unit:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests, unit:dotnet:Backlog.Modules.Brain.UnitTests.Mcp.BrainReviewToolTests, unit:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.DevbookToolsCreationTests.A_host_without_the_brain_ports_still_builds_the_devbook_tools]
 ```
 
 Let an assistant read and write the Brain through the same tools it uses on a repository devbook. The knowledge tools take the Brain as a reserved scope in place of a repository, spelled so that no repository and no forgotten argument can stand for it. They list its contexts, read a note by its path inside the Brain, and list and resolve the reader's [remarks](../devbook/domain.md#remark) on it.

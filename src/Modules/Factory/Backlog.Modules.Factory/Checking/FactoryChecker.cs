@@ -1,6 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 
 namespace Backlog.Modules.Factory.Checking;
 
@@ -11,7 +11,7 @@ namespace Backlog.Modules.Factory.Checking;
 /// refusal found is reported. An <c>agent</c> or <c>skill</c> is checked for shape only: Backlog
 /// cannot see a machine's plugins, and the runner resolves the name when the phase starts.
 /// </summary>
-/// <remarks>Rule: local ADR 0081 §1; held to the vectors under <c>tests/Fixtures/factory-conformance/</c>.</remarks>
+/// <remarks>Rule: local ADR 0094 §22; held to the vectors under <c>tests/Fixtures/factory-conformance/</c>.</remarks>
 public static class FactoryChecker
 {
     private static readonly JsonDocumentOptions ParseOptions = new() { MaxDepth = 64 };

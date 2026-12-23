@@ -1,4 +1,4 @@
-using Backlog.Modules.Notifications.DomainModels;
+using Backlog.Modules.Notifications.Domain;
 
 namespace Backlog.Modules.Notifications;
 
@@ -8,7 +8,7 @@ namespace Backlog.Modules.Notifications;
 /// <para>
 /// An internal port, deliberately not registered by <c>AddNotificationsModule()</c>: which
 /// adapter implements it is the host's decision — today one row per notification in the same
-/// SQLite database the tasks live in (<c>notifications</c>), as local ADR 0003 does for tasks
+/// SQLite database the tasks live in (<c>notifications</c>), as local ADR 0086 §1 does for tasks
 /// and ADR 0039 §3 asks of the owner.
 /// </para>
 /// </summary>
@@ -24,10 +24,6 @@ public interface INotificationRepository
     /// <paramref name="settledSince"/> in any other state, newest first — what the notification
     /// centre lists.</summary>
     Task<IReadOnlyList<Notification>> ListOpenOrSettledSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default);
-
-    /// <summary>The id of every notification in any state but Open, last written at or after
-    /// <paramref name="settledSince"/>, in no set order; empty for none.</summary>
-    Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default);
 
     /// <summary>Every notification with an accepted answer its handler has not taken yet,
     /// oldest first.</summary>

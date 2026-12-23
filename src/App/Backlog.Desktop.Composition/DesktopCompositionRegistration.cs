@@ -2,78 +2,84 @@ using Backlog.Desktop.UI.Changes;
 using Backlog.Desktop.UI.Devbook;
 using Backlog.Desktop.UI.Devbook.Extensions;
 using Backlog.Desktop.UI.PullRequests;
+using Backlog.Modules.Repositories.UI.PullRequests;
 using Backlog.Desktop.UI.Review;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Desktop.UI.ShellGoals;
-using Backlog.Modules.Events.Adapters.AzureMaps;
-using Backlog.Modules.Brain.Adapters;
+using Backlog.Desktop.Composition.Shell;
+using Backlog.Modules.Events.AzureMaps;
+using Backlog.Modules.Brain.Extensions;
+using Backlog.Modules.Brain.FileSystem;
+using Backlog.Modules.Brain.Storage;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.Copilot;
-using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.Storage;
 using Backlog.Modules.Devbook.Contracts.Database;
-using Backlog.Modules.Devbook.Adapters.Remarks;
-using Backlog.Modules.Devbook.Adapters.Sync;
+using Backlog.Modules.Devbook.Remarks;
+using Backlog.Modules.Devbook.Sync;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Calendar.Adapters;
-using Backlog.Modules.DevPc.Adapters;
-using Backlog.Modules.Events.Adapters;
-using Backlog.Modules.Factory.Adapters;
-using Backlog.Modules.Work.Adapters.Goals;
-using Backlog.Modules.Work.Adapters.Goals.FileSystem;
-using Backlog.Modules.Work.Adapters;
+using Backlog.Modules.DevPc.Cli;
+using Backlog.Modules.DevPc.Extensions;
+using Backlog.Modules.Events.Extensions;
+using Backlog.Modules.Factory.Extensions;
+using Backlog.Modules.Work.Goals.Extensions;
+using Backlog.Modules.Work.Goals.FileSystem;
+using Backlog.Modules.Work.Extensions;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions;
-using Backlog.Modules.Sessions.Adapters;
-using Backlog.Modules.Work.Adapters.SpecManager;
+using Backlog.Modules.Sessions.DeliveryRuns;
+using Backlog.Modules.Sessions.Extensions;
+using Backlog.Modules.Sessions.FileSystem;
+using Backlog.Modules.Sessions.GitHub;
+using Backlog.Modules.Sessions.Mcp;
+using Backlog.Modules.Sessions.Storage;
+using Backlog.Modules.Sessions.Subjects;
+using Backlog.Modules.Sessions.Sync;
+using Backlog.Modules.Sessions.Transcripts;
+using Backlog.Modules.Work.SpecManager;
 using Backlog.Infrastructure.Sqlite;
 using Backlog.Infrastructure.Sqlite.Mcp;
-using Backlog.Modules.Events.Adapters.Sqlite;
-using Backlog.Modules.Work.Adapters.Goals.Sqlite;
-using Backlog.Modules.Inbox.Adapters.Sqlite;
-using Backlog.Modules.Notifications.Adapters.Mcp;
-using Backlog.Modules.Notifications.Adapters.Sqlite;
-using Backlog.Modules.Notifications.Adapters.Sync;
-using Backlog.Modules.Sessions.Adapters.Sqlite;
-using Backlog.Modules.Work.Adapters.Sqlite;
-using Backlog.Modules.Work.Adapters.Sync;
+using Backlog.Modules.Events.Storage;
+using Backlog.Modules.Work.Goals.Storage;
+using Backlog.Modules.Inbox.Storage;
+using Backlog.Modules.Notifications.Mcp;
+using Backlog.Modules.Notifications.Storage;
+using Backlog.Modules.Notifications.Sync;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
+using Backlog.Modules.Work.Sync;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.Extensions;
-using Backlog.Modules.Calendar.Abstractions.Services;
+using Backlog.Modules.Calendar.Contracts.Services;
 using Backlog.Modules.Calendar.Extensions;
 using Backlog.Modules.Calendar.UI;
-using Backlog.Modules.Capture.Adapters.Extensions;
 using Backlog.Modules.Capture.Extensions;
-using Backlog.Modules.Inbox.Adapters;
-using Backlog.Modules.Insights.Adapters;
+using Backlog.Modules.Inbox.Extensions;
 using Backlog.Modules.Insights.Extensions;
-using Backlog.Modules.Repositories.Adapters;
-using Backlog.Modules.Repositories.Adapters.Sync;
-using Backlog.Modules.Inbox.Adapters.Sync;
-using Backlog.Modules.Events.Adapters.Sync;
-using Backlog.Modules.Sessions.Adapters.Sync;
-using Backlog.Modules.Work.Extensions;
+using Backlog.Modules.Repositories.Extensions;
+using Backlog.Modules.Repositories.Sync;
+using Backlog.Modules.Repositories.UI;
+using Backlog.Modules.Inbox.Sync;
+using Backlog.Modules.Events.Sync;
 using Backlog.Modules.Insights.UI.Extensions;
-using Backlog.Modules.Brain.Abstractions;
+using Backlog.Modules.Brain.Contracts;
 using Backlog.Modules.Brain.UI.Extensions;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.DevPc.UI;
-using Backlog.Modules.Events.Extensions;
 using Backlog.Modules.Events.UI;
 using Backlog.Modules.Factory.UI;
-using Backlog.Modules.Inbox.Extensions;
 using Backlog.Modules.Inbox.UI;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.Extensions;
 using Backlog.Modules.Notifications.UI;
-using Backlog.Modules.Repositories.Abstractions.Services;
-using Backlog.Modules.Repositories.Extensions;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Repositories.Contracts.Services;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.UI;
 using Backlog.Modules.Sessions.UI.Extensions;
 using Backlog.Modules.Sync.UI;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Goals.Extensions;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Plans.Extensions;
 using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.Modules.Work.UI.Goals;
@@ -88,13 +94,12 @@ using Backlog.UI.Components.Feedback;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
-using Backlog.Modules.DevPc.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Repositories.Adapters.FileSystem;
-using Backlog.Modules.Insights.Adapters.FileSystem;
-using Backlog.Modules.Sessions.Adapters.FileSystem;
-using Backlog.Modules.Work.Adapters.FileSystem;
-using Backlog.Modules.Work.Adapters.GitHub;
+using Backlog.Modules.DevPc.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Repositories.FileSystem;
+using Backlog.Modules.Insights.FileSystem;
+using Backlog.Modules.Work.FileSystem;
+using Backlog.Modules.Work.GitHub;
 
 namespace Backlog.Desktop.Composition;
 
@@ -106,7 +111,7 @@ namespace Backlog.Desktop.Composition;
 /// </summary>
 /// <remarks>
 /// Shared so a test starting the web harness puts the MAUI head's registrations in front of
-/// provider validation; nothing asks which head it runs in. Decision: local ADR 0067.
+/// provider validation; nothing asks which head it runs in. Decision: local ADR 0085 §5.
 /// </remarks>
 public static partial class DesktopCompositionRegistration
 {
@@ -137,7 +142,7 @@ public static partial class DesktopCompositionRegistration
         // IPlanningVelocitySettings over this store (AddWorkAdapters).
         // And which surface the shell was last showing, so it reopens there.
         // The roadmap counts the same week, and its pace document carries it between
-        // devices (local ADR 0019): resolving the week resolves the pace store too, so
+        // devices (local ADR 0096): resolving the week resolves the pace store too, so
         // a change made on the settings screen is always written into the document.
         services.AddSingleton(options.WorkingHoursSettings);
         services.AddSingleton<IWorkingHoursSettings>(sp =>
@@ -148,7 +153,7 @@ public static partial class DesktopCompositionRegistration
         services.AddSingleton(options.UsageResetSettings);
         services.AddSingleton(options.SpendBudgetSettings);
         services.AddSingleton(options.PlanningVelocitySettings);
-        // One store behind both My Day ports (local ADR 0032, §2): the screens read and
+        // One store behind both My Day ports (local ADR 0088 §9): the screens read and
         // set the switch, and the sync client — which takes the replication port as an
         // optional parameter of the merge, the session and the loop — carries it.
         services.AddSingleton(options.MyDayPreferences);
@@ -160,7 +165,7 @@ public static partial class DesktopCompositionRegistration
         // resolve the concrete type it attaches to while every caller sees the port.
         services.AddSingleton<SessionsSurfaceActivator>();
         services.AddSingleton<ISessionsSurfaceActivator>(sp => sp.GetRequiredService<SessionsSurfaceActivator>());
-        // How a popped-out window reaches the main window's shell (local ADR 0043 §4):
+        // How a popped-out window reaches the main window's shell (local ADR 0098 §6):
         // process-wide, because each window has a scope of its own.
         services.AddSingleton<MainWindowSurfaces>();
         // Which machine this installation is. Sessions stamps every record with it
@@ -183,12 +188,12 @@ public static partial class DesktopCompositionRegistration
             .AddSessionsSqlite(databaseRoot);
         services.AddTasksModule();
 
-        // Linked tasks (local ADR 0020): the head decides where the connected
+        // Linked tasks (local ADR 0096): the head decides where the connected
         // targets are kept, and the module brings the sync and its timer. Each
         // connector is added with AddTaskConnector<T>(): GitHub issues through the
         // GitHub adapter registered below, and spec-manager with the head saying
         // where its sign-in is kept and which installation it talks to — the
-        // SpecManager section of the head's configuration, bound here (ADR 0018). The
+        // SpecManager section of the head's configuration, bound here (inherited ADR 0003). The
         // spec-manager adapter also brings its questions in as notifications; the heads
         // start SpecManagerQuestionSource once the container is built.
         services.AddSingleton(options.ConnectedTargets);
@@ -199,20 +204,20 @@ public static partial class DesktopCompositionRegistration
             configuration: options.Configuration?.GetSection(SpecManagerOptions.SectionName));
 
         services.AddRoadmapModule();
-        // Where the task and the plan meet inside Work (local ADR 0073 §1), after both
+        // Where the task and the plan meet inside Work (local ADR 0085 §1), after both
         // halves of the module so the scoped ports the joins capture exist.
         services.AddWorkJoins();
 
-        // Goals (local ADR 0035): goals, impediments and the stand-up, always on
-        // (§10).
+        // Goals (local ADR 0097): goals, impediments and the stand-up, always on
+        // (§9).
         services.AddGoalsModule();
 
-        // Repositories (local ADR 0042): the one contract and cache every
+        // Repositories (local ADR 0102): the one contract and cache every
         // reader of a pull request goes through. GitHub and the settled-fact memory are
         // put behind it below, once AddGitHub() and AddWorkspaceCaches() have run.
         services.AddRepositoriesModule();
         // An environment's command runs in a console window of its own on this machine,
-        // in place of the module's refusal (local ADR 0073 §3).
+        // in place of the module's refusal (local ADR 0085 §1).
         services.Replace(ServiceDescriptor.Singleton<IEnvironmentCommandRunner, ConsoleEnvironmentCommandRunner>());
 
         // Notifications (local ADR 0039): this desktop owns what it publishes, kept in the
@@ -231,22 +236,22 @@ public static partial class DesktopCompositionRegistration
         services.AddNotificationSubjectProbe<PairingSubjectProbe>();
         services.AddSingleton(sp => new PullRequestSubjects(
             () => sp.GetService<IPullRequests>(),
-            sp.GetService<INotifications>,
+            sp.GetService<NotificationPublishing>,
             sp.GetService<ILogger<PullRequestSubjects>>()));
         services.AddSingleton<ISessionPullRequestStates>(sp => sp.GetRequiredService<PullRequestSubjects>());
         // And while the app runs: an open Personal Validation question closes once its run's
         // pull request merged or closed, or every session of the run is archived, through the
         // same Sessions probe. The heads resolve it once, as they do the relay's timer.
         services.AddSingleton(sp => new RunSubjectWatch(
-            sp.GetService<INotificationSnapshots>,
+            sp.GetService<NotificationSnapshotReads>,
             sp.GetServices<INotificationSubjectProbe>().First(probe => probe is SessionSubjectProbe),
-            sp.GetService<INotifications>,
+            sp.GetService<NotificationPublishing>,
             sp.GetService<TimeProvider>(),
             sp.GetService<ILogger<RunSubjectWatch>>()));
         // The MCP ask tool's questions: the asking session polls get_answer, so its handler
         // only takes the answer, which stops the startup pass replaying it on every start.
         services.AddNotificationAnswerHandler<McpNotificationAnswers>();
-        // An agent's restore proposal (local ADR 0071 §5): Restore shows the Changes view on
+        // An agent's restore proposal (local ADR 0086 §10): Restore shows the Changes view on
         // the change set's confirmation panel, which still asks; Keep does nothing.
         services.TryAddEnumerable(ServiceDescriptor.Singleton<INotificationAnswerHandler, RestoreProposalAnswers>(sp => new RestoreProposalAnswers(
             sp.GetRequiredService<MainWindowSurfaces>(),
@@ -259,21 +264,25 @@ public static partial class DesktopCompositionRegistration
         // the device that redeemed this desktop's pairing code, which Refuse
         // revokes.
         services.AddSessionValidationAnswers();
+
+        // Sessions' use cases (local ADR 0085 §6): each MCP tool's handler, in the pipeline, over
+        // the ports the registrations above and below compose.
+        services.AddSessionsModule();
         services.AddNotificationAnswerHandler<PairingAnswers>();
 
-        // Events (local ADR 0050): the module's one registration point. Its two stores are
+        // Events (local ADR 0101): the module's one registration point. Its two stores are
         // the events_knowledge_events and events_series tables AddSqlite registered above.
-        // It publishes IKnowledgeEvents, which the Inbox's To Event route reaches through
+        // It publishes SpotKnowledgeEvent, which the Inbox's To Event route reaches through
         // the adapter AddInboxAdapters registers, offered while the `events`
         // feature is on. Its pane is the Events takeover AddEventsSurface registers below,
         // behind the same feature; it has no settings section yet.
-        // Its two map ports over Azure Maps (local ADR 0061 §4), before the module whose own
+        // Its two map ports over Azure Maps (local ADR 0101 §9), before the module whose own
         // registrations are TryAdd: the geocoder an address is sent to once on save, and the
         // tile source the map draws from, both silent until the person enters a key in Settings.
         services.AddAzureMaps(options.AzureMapsSettings);
         services.AddEventsModule();
 
-        // Calendar (local ADR 0055, local ADR 0056): it owns no data, and its services are
+        // Calendar (local ADR 0099, local ADR 0099): it owns no data, and its services are
         // the Tasks, Plans and Events layers' read policies, one per window. Its view is
         // the surface AddCalendarSurface registers below, which draws its own grid.
         services.AddCalendarModule();
@@ -291,7 +300,7 @@ public static partial class DesktopCompositionRegistration
         // context's published surface. Scoped where they capture a module service.
         services.AddWorkAdapters();
 
-        // The Calendar's Tasks layer over Work's published ITaskItems (local ADR 0056 §2), its
+        // The Calendar's Tasks layer over Work's published task queries (local ADR 0099 §2), its
         // Plans layer and working week, answered over Work's plan ports, and its Events layer
         // over Events' read contract, offering nothing while the `events` area is off; after
         // the Roadmap module and its adapters, whose ports these resolve. Each resolves its
@@ -299,7 +308,7 @@ public static partial class DesktopCompositionRegistration
         services.AddCalendarAdapters();
 
         // The pull requests goals count, read through Repositories' contract; the tasks
-        // goals name are Work's own and read in process (local ADR 0075 §3).
+        // goals name are Work's own and read in process (local ADR 0097 §1).
         services.AddGoalsAdapters();
 
         // The reader's routing rules, which Settings writes and Classification reads.
@@ -341,7 +350,7 @@ public static partial class DesktopCompositionRegistration
         // The device half of cloud sync and this device's replication progress, per
         // machine and never in the workspace root: a workspace root can be a folder
         // some other product syncs, at which point another device would adopt this
-        // one's watermark and skip its own unpushed work (ADR 0005). AddSyncClient
+        // one's watermark and skip its own unpushed work (ADR 0087). AddSyncClient
         // registers no store of its own, so a head without one would have the
         // session registered and unconstructable.
         services.AddSingleton(options.DeviceCredentialStore);
@@ -352,25 +361,25 @@ public static partial class DesktopCompositionRegistration
         // Devbook subject state's progress sits beside the annotation progress, in its
         // own file: the folder is the per-installation one, the feed is separate.
         services.AddDevbookSubjectSyncStore(options.AnnotationSyncFolder);
-        // And each repository's factory configuration feed's (local ADR 0081 §1), in its own file.
+        // And each repository's factory configuration feed's (local ADR 0094 §22), in its own file.
         services.AddFactoryConfigurationSyncStore(options.AnnotationSyncFolder);
-        // And the knowledge event feed's (local ADR 0050 §2), beside them in its own file.
+        // And the knowledge event feed's (local ADR 0101 §2), beside them in its own file.
         services.AddKnowledgeEventSyncStore(options.AnnotationSyncFolder);
         services.AddNotificationSyncStore(options.NotificationSyncFolder ?? options.AnnotationSyncFolder);
         // What the last backup did, per installation. The worker reads the
         // repository and the schedule off the workspace settings and uploads through
         // the same GitHub client the feedback dialog commits screenshots with.
         services.AddSingleton<IBackupStateStore>(_ => new FileBackupStateStore(options.BackupStatePath));
-        // The MCP audit log (local ADR 0058, Phase 0), per installation like the backup
+        // The MCP audit log (local ADR 0093 §14), per installation like the backup
         // state: one record per tool call, written by the call filter both hosts install.
         services.AddSingleton<IMcpAuditLog>(_ => new SqliteMcpAuditLog(options.McpAuditLogPath));
         services.AddSingleton<BackupWorker>();
-        // The change journal's daily prune and its clear action (local ADR 0071 §6),
+        // The change journal's daily prune and its clear action (local ADR 0086 §11),
         // over the same workspace settings and clock.
         services.AddSingleton<ChangeHistoryWorker>();
         // The checkpoint the MCP server takes before an agent's write (AgentCheckpointFilter):
         // a folder beside backlog.db, following the root as the stores it copies do, and
-        // holding the per-user settings files the change journal leaves out (local ADR 0071 §8).
+        // holding the per-user settings files the change journal leaves out (local ADR 0086 §13).
         services.AddSingleton(sp => new AgentCheckpoints(
             () => sp.GetRequiredService<WorkspaceSettingsStore>().RootDirectory,
             sp.GetService<TimeProvider>(),
@@ -386,16 +395,16 @@ public static partial class DesktopCompositionRegistration
         services.AddSyncClient(SyncServiceAddress);
         services.AddTaskSyncClient(SyncServiceAddress);
         // Work's half of it: the task store above, mapped to and from the feed's documents
-        // behind ITaskReplication (local ADR 0074 §2).
+        // behind ITaskReplication (local ADR 0085 §8).
         services.AddWorkSync();
         // The Inbox's half: captures and notes, and the files they name, behind
-        // INoteReplication and over ISyncAttachmentDownloads (local ADR 0078).
+        // INoteReplication and over ISyncAttachmentDownloads (local ADR 0085 §11).
         services.AddInboxSync();
         // Events' half: knowledge events and series, and the phone's attachment requests, behind
-        // IEventReplication (local ADR 0078). Asked by the knowledge event exchange too.
+        // IEventReplication (local ADR 0085 §11). Asked by the knowledge event exchange too.
         services.AddEventsSync();
         // Where the owner signs in to register this desktop as a first device or to
-        // recover (local ADR 0058 §1): the person's own browser, back to a loopback.
+        // recover (local ADR 0093 §15): the person's own browser, back to a loopback.
         // A phone composes none and pairs by code.
         services.AddSingleton<ISystemBrowser, ShellSystemBrowser>();
         // The version compared with the sync service's: the one the update window
@@ -404,7 +413,7 @@ public static partial class DesktopCompositionRegistration
         services.AddSyncAppVersion(sp => sp.GetRequiredService<IAppUpdateService>().CurrentVersion);
 
         // The Inbox's joins with Tasks and Events and its workspace files; no recording
-        // transcriber (local ADR 0083 §2). A host that wants a stand-in replaces a
+        // transcriber (local ADR 0095 §6). A host that wants a stand-in replaces a
         // registration after the call.
         services.AddInboxAdapters(options.WindowStateLifetime);
 
@@ -423,7 +432,7 @@ public static partial class DesktopCompositionRegistration
 
         // Work's own adapter: an imported plan resolves a `repo:` name against the
         // repositories somebody has configured, and registers one it names that
-        // nobody has (ADR 0007).
+        // nobody has (ADR 0096).
         services.AddTasksAdapters();
 
         services.AddSingleton<FeedbackReporter>();
@@ -437,7 +446,7 @@ public static partial class DesktopCompositionRegistration
         // module says which port it starts through; the domain store lives as long
         // as one window's state does.
         AddDevbookAdapters(services);
-        // The Brain (local ADR 0026, ADR 0040), through its one registration: its
+        // The Brain (local ADR 0092 §1 and §7), through its one registration: its
         // settings file, its folder source beside the repository source, the note
         // writer, the readers over its database, Show hidden, the Inbox's To Brain
         // target, the watch that ties the setting to the devbook refresher just
@@ -446,11 +455,11 @@ public static partial class DesktopCompositionRegistration
         services.AddBrainModule(options.BrainSettings);
         services.AddDevbookModule(options.CopilotCliLauncher, options.WindowStateLifetime);
 
-        // The shell's surfaces (local ADR 0043 §1): each module's .UI registers its
+        // The shell's surfaces (local ADR 0098 §2): each module's .UI registers its
         // ShellSurface, one catalog holds them, and each window jumps between them
         // through a navigator of its own (§3). The five views — Tasks and Board from
         // Tasks, the Calendar from its own module, which draws its own grid from the
-        // layers it reads (local ADR 0056), the Roadmap, Goals — and the takeovers: the
+        // layers it reads (local ADR 0099), the Roadmap, Goals — and the takeovers: the
         // Inbox, the Devbook, the Factory, Events, Sessions, Insights, the notification centre,
         // Tools and the Lobes atlas from their modules, and the pull requests from the
         // shell's own project, which reads GitHub for them.
@@ -461,7 +470,7 @@ public static partial class DesktopCompositionRegistration
         services.AddCalendarSurface();
         services.AddRoadmapSurface();
         services.AddGoalsSurface();
-        // The change journal read back (local ADR 0071): a view the shell's own
+        // The change journal read back (local ADR 0086 §7): a view the shell's own
         // project draws, since no module owns the journal.
         global::Backlog.Desktop.UI.Changes.ChangesSurfaceRegistration.AddChangesSurface(services);
         services.AddDevbookSurface();
@@ -477,7 +486,7 @@ public static partial class DesktopCompositionRegistration
         services.AddNotificationsSurface();
         services.AddToolsSurface();
         services.AddAtlasSurface();
-        // The agent request window (local ADR 0058 §5), opened on a request and never offered
+        // The agent request window (local ADR 0093 §12), opened on a request and never offered
         // in the header. Its desk is the desktop head's; a host without one says so in it.
         global::Backlog.Desktop.UI.Mcp.AgentRequestSurfaceRegistration.AddAgentRequestSurface(services);
         // What those takeovers read from the window they are shown in — its scope,
@@ -489,18 +498,18 @@ public static partial class DesktopCompositionRegistration
         services.Add(new ServiceDescriptor(typeof(CurrentShellWindow), typeof(CurrentShellWindow), options.WindowStateLifetime));
         // What the views read beside the list: the Board's columns, per device, from the
         // shell's navigation file — the list keeps no grouping, it always draws the plan
-        // rail (local ADR 0072 §1); the Calendar's range, Show plans and Show events; and
+        // rail (local ADR 0097 §13); the Calendar's range, Show plans and Show events; and
         // the Goals view's candidates from the window's own task list and reader of pull
         // requests.
         services.Add(new ServiceDescriptor(
             typeof(ITasksViewPreferences),
             sp => new ShellTasksViewPreferences(sp.GetRequiredService<ShellNavigationStore>()),
             options.WindowStateLifetime));
-        // The Calendar's own view choices (local ADR 0055 §1, §4) — its range, Show plans
+        // The Calendar's own view choices (local ADR 0099 §1 and §6) — its range, Show plans
         // and Show events — in the same per-device file, under the names they always had.
         services.AddSingleton<ICalendarViewPreferences>(sp =>
             new ShellCalendarViewPreferences(sp.GetRequiredService<ShellNavigationStore>()));
-        // The Factory tab's settings panel, collapsed or not (local ADR 0081 §2), in the same
+        // The Factory tab's settings panel, collapsed or not (local ADR 0094 §23), in the same
         // per-device file.
         services.AddSingleton<IFactoryViewPreferences>(sp =>
             new ShellFactoryViewPreferences(sp.GetRequiredService<ShellNavigationStore>()));
@@ -540,13 +549,13 @@ public static partial class DesktopCompositionRegistration
             typeof(IDevbookWindowScope),
             sp => new ShellDevbookWindowScope(sp.GetRequiredService<TasksDesktopState>()),
             options.WindowStateLifetime));
-        // A demo's New window (local ADR 0043 §4): the head's windows where it has any.
+        // A demo's New window (local ADR 0098 §6): the head's windows where it has any.
         services.Add(new ServiceDescriptor(
             typeof(IDevbookDemoWindows),
             sp => new ShellDevbookDemoWindows(sp.GetService<IShellWindows>(), sp.GetService<CurrentShellWindow>()),
             options.WindowStateLifetime));
         // The window's scope chips and colours, which narrow and mark the Calendar's Tasks
-        // layer and colour its plan bars (local ADR 0056 §2).
+        // layer and colour its plan bars (local ADR 0099 §2).
         services.Add(new ServiceDescriptor(
             typeof(ICalendarWindowScope),
             sp => new ShellCalendarWindowScope(sp.GetRequiredService<TasksDesktopState>()),
@@ -555,44 +564,58 @@ public static partial class DesktopCompositionRegistration
         // One window's state, and what reads it. The panes' state captures the
         // modules' scoped services; see WindowStateLifetime for why that makes it
         // scoped, one per window, in both heads.
+        // The Tasks handlers it sends its commands and queries to, resolved with it.
+        services.Add(new ServiceDescriptor(typeof(TasksDesktopHandlers), typeof(TasksDesktopHandlers), options.WindowStateLifetime));
         services.Add(new ServiceDescriptor(typeof(TasksDesktopState), typeof(TasksDesktopState), options.WindowStateLifetime));
         // Which task a session or a pull request belongs to, asked of Tasks over this
-        // window's rows (local ADR 0042, V8): the window's state answers the candidates,
+        // window's rows (local ADR 0102, V8): the window's state answers the candidates,
         // and the lookup lives as long as it does.
         services.Add(new ServiceDescriptor(typeof(ITaskLookupCandidates), provider => provider.GetRequiredService<TasksDesktopState>(), options.WindowStateLifetime));
         services.AddTaskLookup(options.WindowStateLifetime);
+        // The Inbox handlers it sends its commands and queries to, resolved with it.
+        services.Add(new ServiceDescriptor(typeof(InboxDesktopHandlers), InboxDesktopHandlers.From, options.WindowStateLifetime));
         services.Add(new ServiceDescriptor(typeof(InboxDesktopState), typeof(InboxDesktopState), options.WindowStateLifetime));
         // The Inbox's page on the settings screen: the routing rules. The shell draws
         // it only because it is registered here, and holds no copy of its own.
         services.AddInboxSettings();
+        // Repositories' pages on the settings screen: the repositories and the GitHub
+        // accounts, and the tasks and inbox items that follow a repository through them,
+        // answered by the shell with Work's and the Inbox's handlers (local ADR 0085 §5).
+        // Transient, so the handlers come from the window that asks.
+        services.AddRepositoriesSettings();
+        services.AddTransient<IRepositoryFollowers>(sp => new ShellRepositoryFollowers(sp));
         // The Claude Code page: where this app receives Claude Code's telemetry and
-        // the settings block that sends it there (local ADR 0024).
+        // the settings block that sends it there (local ADR 0093 §8).
         services.AddSessionsSettings();
         // The Connectors page: connect a repository or a product and set how it
         // syncs. Drawn from the connectors' descriptors, so it needs no change when
         // one is added.
         services.AddTaskConnectorSettings();
         // The Tasks page: My Day's Clear My Day overnight switch, over the
-        // preferences store registered with the sync ports (local ADR 0032).
+        // preferences store registered with the sync ports (local ADR 0088 §9).
         services.AddTasksSettings();
         // The Devices page: register or pair this device, where the sync service
         // is, and the task and session loops. Offered behind the sync switch.
         services.AddSyncSettings();
+        // The status phrase on the footer band and the Sync activity window it opens: Sync's
+        // screen, which the footer draws as a ShellFooterItem (local ADR 0085 §5). It draws
+        // nothing on a head that composes no sync loop.
+        services.AddSyncFooter();
         // The Notifications page: send a test alert or question and follow it. Offered
         // behind the notifications switch.
         services.AddNotificationsSettings();
-        // Its question relay timings (local ADR 0041), kept in the workspace settings file
+        // Its question relay timings (local ADR 0094 §8), kept in the workspace settings file
         // beside the rest of this desktop's settings.
         services.AddSingleton<INotificationTimingSettings>(sp =>
             new WorkspaceNotificationTimingSettings(sp.GetRequiredService<WorkspacePresenceSettings>()));
         // The last prompt per Claude session, which the hook telemetry route feeds and the
-        // head's presence reads (local ADR 0041). Read on this desktop only.
+        // head's presence reads (local ADR 0094 §8). Read on this desktop only.
         services.AddSingleton(_ => new SessionPrompts());
-        // When a dispatcher last waited on the session-request route (local ADR 0038 §4),
+        // When a dispatcher last waited on the session-request route (local ADR 0094 §4),
         // which the route records and the Tasks pane's session queue reads. In memory and
         // on this desktop only, like the prompts above: a restart forgets it.
         services.AddSingleton(sp => new DispatcherContact(sp.GetService<TimeProvider>()));
-        // The question relay (local ADR 0041): the waiting questions in backlog.db, the
+        // The question relay (local ADR 0094 §8): the waiting questions in backlog.db, the
         // route from the head's presence — none reads as at the keyboard — and "notify
         // after" read from the workspace settings on every question. Its escalation timer
         // is resolved by the head at startup, like SpecManagerQuestionSource.
@@ -603,7 +626,7 @@ public static partial class DesktopCompositionRegistration
                 sp.GetRequiredService<IWaitingQuestionStore>(),
                 sp.GetService<IPresence>(),
                 () => settings.Presence.NotifyAfter,
-                sp.GetService<INotifications>,
+                sp.GetService<NotificationPublishing>,
                 sp.GetService<TimeProvider>(),
                 sp.GetService<ILogger<QuestionRelay>>(),
                 () => sp.GetService<IAppFeatureSettings>()?.IsEnabled(NotificationsFeatures.Notifications) ?? true,
@@ -611,23 +634,23 @@ public static partial class DesktopCompositionRegistration
                 // questions, which must not happen in the middle of this publish.
                 () => sp.GetKeyedService<IAgentSessionSource>(SessionsAdapterRegistration.LocalSourceKey),
                 // Only an answer from a device paired now becomes a delivery for the Manager; one
-                // from a revoked or unknown device is dropped and audited (ADR 0058, Phase 2).
+                // from a revoked or unknown device is dropped and audited (ADR 0093 §16).
                 sp.GetService<IPairedDevices>,
                 sp.GetService<IMcpAuditLog>,
                 // While a project manager is checked in for the session's repository, its
-                // question goes to it first and is held for one of its ticks (local ADR 0080 §3).
+                // question goes to it first and is held for one of its ticks (local ADR 0094 §17).
                 sp.GetService<IProjectManagerPresence>);
         });
         // The same relay as the port the MCP ask, get_answer and close tools reach it through.
         services.AddSingleton<IQuestionRelay>(sp => sp.GetRequiredService<QuestionRelay>());
         // And as the questions it holds for a project manager, which list_needs_you and
-        // answer_question reach for a project manager's grant (local ADR 0080 §3).
+        // answer_question reach for a project manager's grant (local ADR 0094 §17).
         services.AddSingleton<IHeldQuestions>(sp => sp.GetRequiredService<QuestionRelay>());
         services.AddSingleton(sp => new QuestionRelayEscalation(
             sp.GetRequiredService<QuestionRelay>(),
             sp.GetService<TimeProvider>(),
             sp.GetService<ILogger<QuestionRelayEscalation>>()));
-        // The schedule and loop alerts (local ADR 0051 §5): raised in the notification centre,
+        // The schedule and loop alerts (local ADR 0094 §14): raised in the notification centre,
         // and so on Windows, when a schedule or a loop session needs the person, and closed when
         // the cause clears. Behind the sessions flag; its timer is started by the head at startup,
         // like the relay's escalation.
@@ -635,17 +658,17 @@ public static partial class DesktopCompositionRegistration
             sp.GetService<IScheduleRegister>(),
             sp.GetService<ILoopRegister>(),
             sp.GetService<IAgentSessionSource>(),
-            sp.GetService<INotifications>,
-            sp.GetService<INotificationCentre>,
+            sp.GetService<NotificationPublishing>,
+            sp.GetService<NotificationScreen>,
             () => sp.GetService<IAppFeatureSettings>()?.IsEnabled(SessionFeatures.Sessions) ?? true,
             sp.GetService<ISessionRequestStore>(),
             sp.GetService<IWaitingQuestionStore>(),
             sp.GetService<TimeProvider>(),
             sp.GetService<ILogger<SessionAlertPublisher>>(),
-            sp.GetService<INotificationSnapshots>));
+            sp.GetService<NotificationSnapshotReads>));
         // "Attach to goal" on the screens outside Work — the pull requests pane and the
         // shared plan shelf and work links. Work's own screens draw it in process, and
-        // the plan rail reads impediments in process too (local ADR 0075 §3).
+        // the plan rail reads impediments in process too (local ADR 0097 §1).
         services.AddGoalControls();
         // The band under every route reads the backlog's save state through the
         // library's interface, and the toast tray in MainLayout reads the channel a
@@ -662,30 +685,30 @@ public static partial class DesktopCompositionRegistration
         services.AddSingleton(options.FolderEditorLauncher);
 
         services.AddSingleton(options.AppUpdateService);
-        // How a page asks the footer's update window to open — the Devices page,
-        // when the sync service is newer than this app. One per window, like the
-        // footer that listens.
+        // How a page asks the footer's update window to open — the Devices page and
+        // the Sync activity window, when the sync service is newer than this app. One
+        // per window, like the footer that listens.
         services.Add(new ServiceDescriptor(typeof(AppUpdateWindowRequests), typeof(AppUpdateWindowRequests), options.WindowStateLifetime));
         // Read-only for the list itself, which is changed in Dev PCs so only one app writes it
         // (local ADR 0103, Consequences); installs and updates on this PC still go through.
-        services.AddSingleton<Backlog.Modules.DevPc.Abstractions.IDevToolService>(sp =>
-            new Backlog.Modules.DevPc.Adapters.ToolList.ListChangedInDevPcsToolService(options.DevToolService(sp)));
+        services.AddSingleton<Backlog.Modules.DevPc.Contracts.IDevToolService>(sp =>
+            new Backlog.Modules.DevPc.ToolList.ListChangedInDevPcsToolService(options.DevToolService(sp)));
         // The tools pane's tab and host filter, kept per device in Dev PC Management's own file.
-        services.AddSingleton<Backlog.Modules.DevPc.Abstractions.IToolsViewPreferences>(_ =>
+        services.AddSingleton<Backlog.Modules.DevPc.Contracts.IToolsViewPreferences>(_ =>
             new ToolsViewPreferences(options.DevPcSettingsPath));
         // The Devbook pane's view choices that outlive it — the C4 zoom navigation's dismissed
         // hint — kept in the same per-device navigation file.
-        services.AddSingleton<Backlog.Modules.Devbook.Abstractions.IDevbookViewPreferences>(sp =>
+        services.AddSingleton<Backlog.Modules.Devbook.Contracts.IDevbookViewPreferences>(sp =>
             new DevbookViewPreferences(sp.GetService<ShellNavigationStore>()));
-        // The iteration the Goals view and the stand-up read in (local ADR 0036, §3): one
+        // The iteration the Goals view and the stand-up read in (local ADR 0088 §10): one
         // store behind the screens' port and the replication port the sync client takes
         // as an optional parameter of the merge, the session and the loop.
         services.AddSingleton(options.IterationSettings);
-        services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettings>(sp =>
-            new Backlog.Modules.Work.Adapters.Goals.FileSystem.IterationSettings(sp.GetRequiredService<IterationSettingsStore>()));
-        services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettingsReplication>(sp =>
+        services.AddSingleton<Backlog.Modules.Work.Contracts.Goals.Services.IIterationSettings>(sp =>
+            new Backlog.Modules.Work.Goals.FileSystem.IterationSettings(sp.GetRequiredService<IterationSettingsStore>()));
+        services.AddSingleton<Backlog.Modules.Work.Contracts.Goals.Services.IIterationSettingsReplication>(sp =>
             sp.GetRequiredService<IterationSettingsStore>());
-        // Show archived (local ADR 0029, §3): whether the archived repositories are
+        // Show archived (local ADR 0102 §2): whether the archived repositories are
         // offered in the scope, the Board and the pickers, kept per device in the same file.
         services.AddSingleton<Backlog.SharedKernel.IShowArchivedRepositories>(sp =>
             new ShowArchivedRepositories(sp.GetService<ShellNavigationStore>()));
@@ -699,20 +722,20 @@ public static partial class DesktopCompositionRegistration
         // after the readers they push from; both answer to the same Sync switch as
         // the task loop.
         services.AddSessionSyncClient(SyncServiceAddress);
-        // Sessions' half of it (local ADR 0078): which sessions go and as what, the records
+        // Sessions' half of it (local ADR 0085 §11): which sessions go and as what, the records
         // pulled from the feed — kept in the same per-installation folder as the exchange's
         // progress — and the sources that show them.
         services.AddSessionsSync(options.SessionSyncFolder);
         services.AddAnnotationSyncClient(SyncServiceAddress);
-        // Devbook's half of it (local ADR 0074 §2): the remark mapping and its rule.
+        // Devbook's half of it (local ADR 0085 §8): the remark mapping and its rule.
         services.AddDevbookSync();
         // And devbook subject state, the annotations' sibling: the states the panels and
         // the MCP tools set travel to this person's other desktops on the same switch.
         services.AddDevbookSubjectSyncClient(SyncServiceAddress);
-        // And each repository's factory configuration (local ADR 0081 §1): the lanes saved on
+        // And each repository's factory configuration (local ADR 0094 §22): the lanes saved on
         // one desktop reach this person's others on the same switch, the later save winning whole.
         services.AddFactoryConfigurationSyncClient(SyncServiceAddress);
-        // And knowledge events and their series (local ADR 0050 §2): each desktop pushes what
+        // And knowledge events and their series (local ADR 0101 §2): each desktop pushes what
         // it saved and takes the later copy of what another saved, and the phone reads the
         // same feed. Answers to the sync switch and to the events switch.
         services.AddKnowledgeEventSyncClient(SyncServiceAddress);
@@ -726,7 +749,7 @@ public static partial class DesktopCompositionRegistration
         // through its own scope rather than the window's rows. Each port is asked for per
         // push, so one this head did not compose leaves its notifications not known.
         services.AddSingleton<INotificationRepositorySource>(PublishedNotificationRepositories.Compose);
-        // Notifications' half of it (local ADR 0078): what each notification is pushed as, its
+        // Notifications' half of it (local ADR 0085 §11): what each notification is pushed as, its
         // screenshots, the owner check and the reply gate behind INotificationReplication, the
         // pairing questions behind IPairingNotices, and the screenshot files the centre draws.
         services.AddNotificationsSync();
@@ -748,8 +771,15 @@ public static partial class DesktopCompositionRegistration
 
         // Sessions' machines: this device and the machines Sessions' records name, read by
         // the Insights filter and, for this device, by the heads that key the tools pane's
-        // per-PC folder (local ADR 0073 §7, local ADR 0103).
+        // per-PC folder (local ADR 0085 §3, local ADR 0103).
         services.AddMachineRegistry();
+
+        // The use cases the tools pane sends (local ADR 0085 §6), over the IDevToolService above.
+        services.AddDevPcModule();
+
+        // The ports the shell's screens read and write its stores through (local ADR 0085 §5),
+        // over the stores registered above.
+        services.AddShellStorePorts();
 
         return services;
     }
@@ -757,9 +787,9 @@ public static partial class DesktopCompositionRegistration
     /// <summary>
     /// The per-user settings files an agent checkpoint copies, asked of the stores this
     /// composition holds so a head that scopes them elsewhere is copied where they are: the
-    /// GitHub accounts (local ADR 0021), the pace (ADR 0018), My Day (ADR 0032), the iteration
-    /// settings (ADR 0036), then <paramref name="headFiles"/>, which the head keeps alone - the
-    /// MCP grants (ADR 0058 §3). The repository registry sits under the root and is the
+    /// GitHub accounts (local ADR 0088 §7), the pace (ADR 0088 §5), My Day (ADR 0088 §9), the iteration
+    /// settings (ADR 0088 §10), then <paramref name="headFiles"/>, which the head keeps alone - the
+    /// MCP grants (ADR 0093 §10). The repository registry sits under the root and is the
     /// checkpoint's own. A store this head does not compose names nothing.
     /// </summary>
     public static IReadOnlyList<string?> CheckpointedSettingsFiles(IServiceProvider services, IEnumerable<string> headFiles)
@@ -803,9 +833,9 @@ public static partial class DesktopCompositionRegistration
 
         // The devbook database: built by the app into the same cache folder as the
         // snapshots, one per repository path, in the background when a repository
-        // is first read (local ADR 0015). Each head resolves it after Build(), which
+        // is first read (local ADR 0089 §8). Each head resolves it after Build(), which
         // is what points every database reader at that folder. No chapter is
-        // embedded (local ADR 0083).
+        // embedded (local ADR 0089 §6).
         // The workspace store is resolved here, not in the delegate: the delegate
         // is read through a process-wide resolver, by any host in the process, and
         // must not touch this host's provider once it is being disposed.
@@ -824,9 +854,9 @@ public static partial class DesktopCompositionRegistration
             sp.GetRequiredService<WorkspaceSettingsStore>(),
             sp.GetRequiredService<IDevbookSnapshotCache>()));
 
-        // Retrieval by words, the only tier (local ADR 0083). An adapter over the
+        // Retrieval by words, the only tier (local ADR 0089 §6). An adapter over the
         // generated database rather than over the Markdown: search is the one
-        // capability ADR 0004's ladder does not let degrade to a corpus scan, so
+        // capability ADR 0089 §8's ladder does not let degrade to a corpus scan, so
         // where there is no database it reports that in words instead of
         // answering slowly or answering nothing.
         services.AddSingleton<IDevbookSearch>(sp =>
@@ -835,7 +865,7 @@ public static partial class DesktopCompositionRegistration
         // the MCP reference tools: Work's port, answered over the same database and
         // folders, falling back to the Markdown where there is no database. A
         // #brain: reference is answered from the owner's own Brain where this host
-        // composes one, and is never looked up in a repository (local ADR 0053).
+        // composes one, and is never looked up in a repository (local ADR 0092 §13).
         services.AddSingleton<IDevbookReferenceResolver>(sp =>
             new BrainDevbookReferenceResolver(
                 new DevbookReferenceResolver(sp.GetRequiredService<IDevbookFolderSource>()),
@@ -859,15 +889,15 @@ public static partial class DesktopCompositionRegistration
                 () => sp.GetRequiredService<WorkspaceSettingsStore>().RootDirectory,
                 folders: sp.GetRequiredService<IDevbookFolderSource>(),
                 journal: sp.GetService<IDocumentRevisionJournal>()));
-        // Journalled beside backlog.db (local ADR 0071 §2), so a restore writes a remark
+        // Journalled beside backlog.db (local ADR 0086 §7), so a restore writes a remark
         // back through this store.
         services.AddSingleton<IJournalledDocumentStore>(sp => sp.GetRequiredService<DevbookAnnotationStore>());
         services.AddSingleton<IDevbookAnnotationStore>(sp =>
             new RemarkNotificationStore(
                 sp.GetRequiredService<DevbookAnnotationStore>(),
-                sp.GetService<INotifications>,
+                sp.GetService<NotificationPublishing>,
                 sp.GetService<ILogger<RemarkNotificationStore>>()));
-        // Devbook's rule for a remark another device changed (local ADR 0074 §3): the
+        // Devbook's rule for a remark another device changed (local ADR 0085 §10): the
         // annotation exchange hands each copy here, and it is written through the store above
         // only when it is a later version.
         services.AddSingleton<IDevbookAnnotationReplication>(sp =>
@@ -891,7 +921,7 @@ public static partial class DesktopCompositionRegistration
         services.AddSingleton<IDevbookSubjectStateStore>(sp => sp.GetRequiredService<DevbookSubjectStateStore>());
         services.AddSingleton<IDevbookSyncDirectionStore>(sp => sp.GetRequiredService<DevbookSubjectStateStore>());
 
-        // Each repository's factory configuration (local ADR 0081 §1): a store of the
+        // Each repository's factory configuration (local ADR 0094 §22): a store of the
         // Factory's own, one JSON file per repository under the storage folder, following the
         // root as the subject states above do; the module over it; and its half of the factory
         // exchange, which AddFactoryConfigurationSyncClient's loop reads through.
@@ -927,7 +957,7 @@ public static partial class DesktopCompositionRegistration
 
     /// <summary>
     /// Every store kept under a repository alias, and the follower that re-keys them when
-    /// the registry relabels a repository (local ADR 0060 §3). Each port answer is the
+    /// the registry relabels a repository (local ADR 0102 §4). Each port answer is the
     /// singleton already registered, never a second instance, so a re-key lands in what
     /// the app reads. The roadmap plan's store is not here: <c>AddRoadmapModule</c> brings
     /// it, over the plan repository <c>AddSqlite</c> registers. The heads start the

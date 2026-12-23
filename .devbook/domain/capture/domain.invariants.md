@@ -23,19 +23,19 @@ tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.CaptureRuleProofs.A_cap
 
 A capture names only attachments already stored for its owner, each with the size and SHA-256 the capture claims; otherwise the whole capture is refused, naming the ids.
 
-Enforced at: `CaptureInboxItemCommandHandler.AttachmentsNamedAreStored` (`capture.capture.attachments-named-are-stored`), checked for each named attachment in `CaptureInboxItemCommandHandler`, which refuses the capture with `inbox.capture_attachment_missing`
+Enforced at: `CaptureInboxItem.Handler.AttachmentsNamedAreStored` (`capture.capture.attachments-named-are-stored`), checked for each named attachment in `CaptureInboxItem.Handler`, which refuses the capture with `inbox.capture_attachment_missing`
 
 ### Invariant: Metadata travels, bytes do not
 
 ```meta
 type: invariant
 rule: capture.capture.metadata-travels-bytes-do-not
-tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.CaptureRuleProofs.A_capture_naming_an_uploaded_file_carries_its_metadata_on_its_document, unit:dotnet:Backlog.Modules.Sync.Api.UnitTests.AttachmentSyncEndpointTests.A_capture_naming_an_uploaded_attachment_carries_its_metadata_to_the_pull_and_the_list]
+tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.CaptureRuleProofs.A_capture_naming_an_uploaded_file_carries_its_metadata_on_its_document, unit:dotnet:Backlog.Sync.Api.UnitTests.AttachmentSyncEndpointTests.A_capture_naming_an_uploaded_attachment_carries_its_metadata_to_the_pull_and_the_list]
 ```
 
 A capture carries its attachments' metadata and never their bytes.
 
-Enforced at: `CaptureInboxItemCommandHandler.MetadataTravels` (`capture.capture.metadata-travels-bytes-do-not`), applied in `CaptureInboxItemCommandHandler`, which writes the metadata to `TaskPayload.Attachments`
+Enforced at: `CaptureInboxItem.Handler.MetadataTravels` (`capture.capture.metadata-travels-bytes-do-not`), applied in `CaptureInboxItem.Handler`, which writes the metadata to `TaskPayload.Attachments`
 
 ### Invariant: Stored bytes match their digest
 
@@ -47,7 +47,7 @@ tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.CaptureRuleProofs.Bytes
 
 An attachment's bytes are stored only when they hash to the digest the upload declared and fit the per-file cap; a refused upload leaves nothing stored.
 
-Enforced at: `StoreAttachmentCommandHandler.StoredBytesMatchTheirDigest` (`capture.capture.stored-bytes-match-their-digest`), checked in `StoreAttachmentCommandHandler` before the staged bytes are committed, which refuses the upload with `sync.attachment_invalid`; the per-file cap is the handler's `DigestingStream`
+Enforced at: `StoreAttachment.Handler.StoredBytesMatchTheirDigest` (`capture.capture.stored-bytes-match-their-digest`), checked in `StoreAttachment.Handler` before the staged bytes are committed, which refuses the upload with `sync.attachment_invalid`; the per-file cap is the handler's `DigestingStream`
 
 ### Invariant: Acknowledging releases the held attachments
 
@@ -59,7 +59,7 @@ tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.CaptureRuleProofs.Ackno
 
 Acknowledging a capture releases the attachments the held capture named, never ones its [tombstone](../work/domain.md#tombstone) names. A failed release never fails the acknowledgement.
 
-Enforced at: `CaptureAttachmentRelease.AcknowledgingReleasesHeldAttachments` (`capture.capture.acknowledging-releases-held-attachments`), applied in `CaptureAttachmentRelease.Release()`, which `AcknowledgeInboxItemCommandHandler` and `PushTasksCommandHandler` hand the held document
+Enforced at: `CaptureAttachmentRelease.AcknowledgingReleasesHeldAttachments` (`capture.capture.acknowledging-releases-held-attachments`), applied in `CaptureAttachmentRelease.Release()`, which `AcknowledgeInboxItem.Handler` and `PushTasks.Handler` hand the held document
 
 ### Invariant: An edit changes only a waiting capture's title and body
 
@@ -71,7 +71,7 @@ tests: [unit:dotnet:Backlog.Modules.Sync.UnitTests.Rules.CaptureRuleProofs.An_ed
 
 An edit replaces the title and body of a live capture of its owner, stamped on the service's clock or one tick after the held stamp, and keeps its id, capture instant, source, tags, person and attachments. Anything else is not found (`inbox.item_not_found`).
 
-Enforced at: `EditCaptureCommandHandler.EditChangesOnlyAWaitingCapture` (`capture.capture.edit-changes-only-a-waiting-capture`), checked in `EditCaptureCommandHandler` on the document the owner's lookup found, which answers a violation `inbox.item_not_found`
+Enforced at: `EditCapture.Handler.EditChangesOnlyAWaitingCapture` (`capture.capture.edit-changes-only-a-waiting-capture`), checked in `EditCapture.Handler` on the document the owner's lookup found, which answers a violation `inbox.item_not_found`
 
 ### Invariant: A capture's tombstone is final
 

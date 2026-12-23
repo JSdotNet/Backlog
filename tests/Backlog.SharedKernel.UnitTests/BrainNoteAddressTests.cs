@@ -1,7 +1,7 @@
 namespace Backlog.SharedKernel.UnitTests;
 
 /// <summary>
-/// The address a plan writes to name a note in its owner's Brain (local ADR 0053 §1):
+/// The address a plan writes to name a note in its owner's Brain (local ADR 0092 §13):
 /// <c>#brain:&lt;path&gt;</c>, optionally followed by <c>#&lt;slug&gt;</c>. One spelling,
 /// shared by Roadmap, Import and the MCP tools, so no reader can mistake a Brain note
 /// for a repository chapter.
@@ -40,7 +40,7 @@ public sealed class BrainNoteAddressTests
     [Theory]
     [InlineData(".devbook/domain/tasks/domain.md#task")]
     [InlineData("domain/x.md#y")]
-    [InlineData("arc42/adr/0053-a-plan-or-a-task-may-reference-a-brain-note.md")]
+    [InlineData("arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md")]
     [InlineData("#task")]
     public void A_repository_reference_is_never_a_brain_address(string reference)
     {

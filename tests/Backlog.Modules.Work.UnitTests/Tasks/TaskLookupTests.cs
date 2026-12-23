@@ -1,4 +1,5 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.Modules.Work.Tasks.Services;
 
@@ -6,11 +7,11 @@ using Microsoft.Extensions.DependencyInjection;
 
 using Xunit;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// Which task a session or a pull request belongs to, and which pull requests the tasks
-/// link, as Tasks answers the shell through <see cref="ITaskLookup"/> (local ADR 0042,
+/// link, as Tasks answers the shell through <see cref="ITaskLookup"/> (local ADR 0102,
 /// V8). A pull request's task is found in order of how sure the match is: the task's
 /// own record of the pull request, then a GitHub issue the pull request closes, then
 /// the task's external key in the pull request's title or branch, then the task that

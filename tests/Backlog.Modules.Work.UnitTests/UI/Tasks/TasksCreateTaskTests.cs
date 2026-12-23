@@ -1,5 +1,5 @@
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// <see cref="TasksDesktopState.CreateTaskAsync"/>: the task the Goals view's "New task"

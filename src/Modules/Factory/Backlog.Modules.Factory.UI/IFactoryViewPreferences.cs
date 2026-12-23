@@ -16,7 +16,7 @@ public enum FactoryMapOrientation
 }
 
 /// <summary>
-/// The Factory tab's own view choices on this device (local ADR 0081 §2): whether the settings
+/// The Factory tab's own view choices on this device (local ADR 0094 §23): whether the settings
 /// panel beside the map is collapsed, so the map has the pane's full width, the Map or the Grid,
 /// and which way the map runs. Kept by the host; a window whose host registers none holds each
 /// choice in the tab for as long as it is shown.

@@ -7,7 +7,7 @@ namespace Backlog.Modules.Sync.Adapters.FactoryConfigurations;
 /// without holding the configurations back; a file without it reads
 /// <see cref="DateTimeOffset.MinValue"/>.
 /// </summary>
-/// <remarks>Decision: local ADR 0081 §1</remarks>
+/// <remarks>Decision: local ADR 0094 §22</remarks>
 public sealed record FactoryConfigurationSyncState(
     DateTimeOffset PushWatermark,
     string? PullCursor,

@@ -1,7 +1,7 @@
 namespace Backlog.Tests;
 
 /// <summary>
-/// The actual hours a roadmap's begun heads show (local ADR 0019, §6), answered from
+/// The actual hours a roadmap's begun heads show (local ADR 0096 §11), answered from
 /// what a test scripts rather than from agent sessions. By default it answers that the
 /// host cannot state them — <see langword="null"/> — so a band drawn by a test that is
 /// not about actual hours reads exactly as it did before there were any.

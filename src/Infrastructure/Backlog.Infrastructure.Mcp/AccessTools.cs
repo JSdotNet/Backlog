@@ -16,7 +16,7 @@ namespace Backlog.Infrastructure.Mcp;
 /// </summary>
 /// <param name="call">The principal the listener put on this call.</param>
 /// <param name="requests">The host's requests, or null in a host that keeps no grants.</param>
-/// <remarks>Decision: local ADR 0058 §5</remarks>
+/// <remarks>Decision: local ADR 0093 §12</remarks>
 [McpServerToolType]
 public sealed class AccessTools(McpCallContext call, IAgentAccessRequests? requests = null)
 {

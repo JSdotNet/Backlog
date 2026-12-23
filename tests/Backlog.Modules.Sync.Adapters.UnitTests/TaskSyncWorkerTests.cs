@@ -1,16 +1,16 @@
-using Backlog.Modules.Work.Adapters.Sync;
 using System.Net;
 using System.Text.Json;
+using Backlog.Modules.Work.Sync;
 
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.Services;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 using Backlog.Modules.Work.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Changes;
 
@@ -302,7 +302,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
     }
 
     /// <summary>
-    /// Inherited ADR 0015, from the worker's side: the one extra cycle is spent
+    /// Inherited ADR 0013, from the worker's side: the one extra cycle is spent
     /// on a token that was dropped, not on a credential the service refuses. A
     /// second refusal is the answer, and it is shown rather than asked again.
     /// </summary>
@@ -482,7 +482,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         Assert.Empty(fixture.PushedBodies);
 
         fixture.Tasks.Seed(TaskChanges.Task("Just typed", Noon.AddMinutes(1)));
-        fixture.Changes.Raise();
+        fixture.Changes.Forward();
 
         // Not yet: the delay has not elapsed, and the tick is minutes away.
         fixture.Clock.Advance(TaskSyncWorker.ChangeSettleDelay - TimeSpan.FromMilliseconds(1));
@@ -509,11 +509,11 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         await first.WaitAsync(Fixture.Patience, TestContext.Current.CancellationToken);
 
         fixture.Tasks.Seed(TaskChanges.Task("First keystroke", Noon.AddMinutes(1)));
-        fixture.Changes.Raise();
+        fixture.Changes.Forward();
         fixture.Clock.Advance(TaskSyncWorker.ChangeSettleDelay / 2);
 
         fixture.Tasks.Seed(TaskChanges.Task("Second keystroke", Noon.AddMinutes(2)));
-        fixture.Changes.Raise();
+        fixture.Changes.Forward();
         fixture.Clock.Advance(TaskSyncWorker.ChangeSettleDelay / 2);
 
         // The first write's delay has elapsed, but the second pushed it back.
@@ -535,14 +535,14 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         using var fixture = Fixture.Create(featureOn: true, paired: false);
 
         fixture.Tasks.Seed(TaskChanges.Task("Kept here", Noon));
-        fixture.Changes.Raise();
+        fixture.Changes.Forward();
         fixture.Clock.Advance(Fixture.WellPastSeveralCycles);
 
         Assert.Empty(fixture.Handler.Requests);
         Assert.Equal(0, fixture.SessionsResolved);
     }
 
-    // --- The roadmap's documents (local ADR 0018) -------------------------------
+    // --- The roadmap's documents (local ADR 0088 §4) -------------------------------
 
     /// <summary>A plan saved or a pace set here is pushed after the same settle
     /// delay a task write is, so the window in which two PCs overwrite each
@@ -568,7 +568,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         Assert.Equal("work-plan", Assert.Single(Pushed(Assert.Single(fixture.PushedBodies))).Task.Type);
     }
 
-    /// <summary>ADR 0021, Decision §4: a binding set or an account added here is
+    /// <summary>ADR 0088 §2: a binding set or an account added here is
     /// pushed after the same settle delay a task write is.</summary>
     [Fact]
     public async Task A_github_settings_change_runs_a_cycle_after_the_settle_delay()
@@ -625,7 +625,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         Assert.False(github.HasListeners);
     }
 
-    // --- The My Day preferences (local ADR 0032) -------------------------------
+    // --- The My Day preferences (local ADR 0088 §9) -------------------------------
 
     /// <summary>The switch flipped here is pushed after the same settle delay a task
     /// write is.</summary>
@@ -666,7 +666,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
     }
 
     /// <summary>
-    /// ADR 0032 Verification 10: a device upgraded to a build that knows the
+    /// ADR 0088 §3: a device upgraded to a build that knows the
     /// preferences reads the feed from the start once, so it takes a document its
     /// cursor had already passed while it skipped the kind. The replay is recorded, so
     /// it happens once.
@@ -762,7 +762,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         Assert.False(fixture.State.Current.HasReplayedFeedFor(MyDayReplicaDocuments.PreferencesType));
     }
 
-    // --- Goals and impediments (local ADR 0035 §9) ----------------------------
+    // --- Goals and impediments (local ADR 0097 §8) ----------------------------
 
     /// <summary>
     /// A build from before goals rode the feed skipped a <c>goal</c> document and saved
@@ -907,7 +907,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
             hasMore = false
         });
 
-    // --- The iteration settings (local ADR 0036) ---------------------------------
+    // --- The iteration settings (local ADR 0088 §10) ---------------------------------
 
     /// <summary>A length chosen here is pushed after the same settle delay a task write
     /// is.</summary>
@@ -948,7 +948,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
     }
 
     /// <summary>
-    /// ADR 0036 Verification 6: a device upgraded to a build that knows the iteration
+    /// ADR 0088 §3: a device upgraded to a build that knows the iteration
     /// settings reads the feed from the start once, so it takes a document its cursor had
     /// already passed while it skipped the kind. The replay is recorded, so it happens
     /// once.
@@ -989,7 +989,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         Assert.Single(iteration.Offered);
     }
 
-    /// <summary>ADR 0036 Verification 6: a device that has replayed for the iteration
+    /// <summary>ADR 0088 §3: a device that has replayed for the iteration
     /// settings already — this build, started again — keeps its cursor.</summary>
     [Fact]
     public async Task A_device_that_has_replayed_for_the_iteration_settings_keeps_its_cursor_when_it_starts_again()
@@ -1103,7 +1103,7 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         Assert.Equal("work-plan", Assert.Single(Pushed(Assert.Single(fixture.PushedBodies))).Task.Type);
     }
 
-    /// <summary>ADR 0018, Consequences: the roadmap's first read follows a pull. On a
+    /// <summary>ADR 0088 §4: the roadmap's first read follows a pull. On a
     /// device that is not replicating there is no pull to wait for, so it returns at
     /// once and runs nothing.</summary>
     [Fact]
@@ -1472,11 +1472,11 @@ public sealed class TaskSyncWorkerTests : CredentialGatedSyncWorkerTests
         /// container hands them its singleton.</summary>
         public RecordingRoadmapReplication? Roadmap { get; }
 
-        /// <summary>What the host's repository would raise on a local write. The
+        /// <summary>What a local write forwards to. The
         /// in-memory store here raises nothing of its own, so a test that wants a
-        /// write announced raises this by hand - which is also what keeps the
-        /// tests above, none of which are about the signal, exactly as they were.</summary>
-        public TaskChangeSignal Changes { get; } = new();
+        /// write heard forwards it by hand - which is also what keeps the
+        /// tests above, none of which are about hearing one, exactly as they were.</summary>
+        public LocalTaskChanges Changes { get; } = new();
 
         public StubHttpMessageHandler Handler { get; }
 

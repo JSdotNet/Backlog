@@ -30,7 +30,10 @@ public class ModuleAssemblyReferenceTests
     [Fact]
     public void No_module_reaches_infrastructure_through_its_compiled_references()
     {
-        var domain = DomainProjects().ToList();
+        // A module whose adapters folded in reaches technology by design (local ADR 0085 §8); the folder
+        // rule ModuleBoundaryTests.Nothing_under_a_folded_modules_Domain_folder_uses_a_technology_namespace
+        // holds it instead.
+        var domain = DomainProjects().Where(project => !Repository.IsFoldedModule(project)).ToList();
 
         Assert.NotEmpty(domain);
 
@@ -172,16 +175,15 @@ public class ModuleAssemblyReferenceTests
     }
 
     /// <summary>The projects that own a decision: everything under
-    /// <c>src/Modules</c> but the <c>.UI</c> screens, the <c>.Api</c> host and the
-    /// <c>.Adapters</c> (local ADR 0074 §2) — the same set
+    /// <c>src/Modules</c> but the <c>.UI</c> screens and the
+    /// <c>.Adapters</c> (local ADR 0085 §8) — the same set
     /// <see cref="ModuleBoundaryTests"/> holds to its csproj rule.</summary>
     private static IEnumerable<FileInfo> DomainProjects() =>
         Repository.ProjectsUnder("src", "Modules")
             .Where(project => !Repository.IsUserInterface(project)
-                           && !project.Name.EndsWith(".Api.csproj", StringComparison.OrdinalIgnoreCase)
                            && !project.Name.EndsWith(".Adapters.csproj", StringComparison.OrdinalIgnoreCase));
 
-    private static DirectoryInfo BuildOutputOf(FileInfo project) =>
+    internal static DirectoryInfo BuildOutputOf(FileInfo project) =>
         new(Path.Combine(project.DirectoryName!, "bin", Configuration, TargetFramework));
 
     /// <summary>The folder this test runs from is

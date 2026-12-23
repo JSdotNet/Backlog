@@ -10,7 +10,7 @@ namespace Backlog.EndToEndTests.Journeys;
 /// a reader leaves a remark on the <i>Technology view</i> card of the devbook context's
 /// Features page, finds it again in As written, and resolves it from the card.
 ///
-/// <para>Remarks are the person's own data in the app's database (local ADR 0011), and
+/// <para>Remarks are the person's own data in the app's database (local ADR 0087), and
 /// the database is the shared <c>Backlog.Debug</c> workspace. The journey starts from no
 /// remark on the chapter, so it clears the chapter's default-branch remarks through the
 /// harness's <c>/mcp</c> — resolve every open one, then remove the resolved — before

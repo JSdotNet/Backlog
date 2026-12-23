@@ -1,5 +1,5 @@
 using Backlog.Mobile.UI.Tasks;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 namespace Backlog.Mobile.UI.UnitTests;
 
@@ -129,7 +129,7 @@ public sealed class TaskFoldTests
         Assert.Empty(rows);
     }
 
-    /// <summary>ADR 0018 Verification 8: the phone never lists the roadmap's two
+    /// <summary>ADR 0088 §1: the phone never lists the roadmap's two
     /// documents, so its view store keeps no row for either.</summary>
     [Theory]
     [InlineData("work-plan")]
@@ -145,7 +145,7 @@ public sealed class TaskFoldTests
         Assert.Empty(rows);
     }
 
-    /// <summary>ADR 0021 Verification 10: the phone ignores the repository registry
+    /// <summary>ADR 0088 §1: the phone ignores the repository registry
     /// and the GitHub accounts, so its view store keeps no row for either.</summary>
     [Theory]
     [InlineData("repository-registry")]
@@ -173,7 +173,7 @@ public sealed class TaskFoldTests
         Assert.Empty(rows);
     }
 
-    /// <summary>A goal a desktop synced (local ADR 0035 §9) is never listed as a task.</summary>
+    /// <summary>A goal a desktop synced (local ADR 0097 §8) is never listed as a task.</summary>
     [Fact]
     public void A_goal_document_is_never_a_row()
     {
@@ -185,7 +185,7 @@ public sealed class TaskFoldTests
         Assert.Empty(rows);
     }
 
-    /// <summary>ADR 0032 Verification 5: the phone keeps the My Day preferences as a
+    /// <summary>ADR 0088 §9: the phone keeps the My Day preferences as a
     /// document of its own, never as a task row the Tasks tab would list.</summary>
     [Fact]
     public void The_my_day_preferences_document_is_never_a_row()
@@ -198,7 +198,7 @@ public sealed class TaskFoldTests
         Assert.Empty(rows);
     }
 
-    /// <summary>ADR 0036 Verification 8: the iteration settings a desktop writes are never
+    /// <summary>ADR 0088 §1: the iteration settings a desktop writes are never
     /// a task row on the phone, which reads the iteration from the stand-up context.</summary>
     [Fact]
     public void The_iteration_settings_document_is_never_a_row()

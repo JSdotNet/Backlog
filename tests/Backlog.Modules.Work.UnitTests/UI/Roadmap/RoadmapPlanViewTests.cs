@@ -1,6 +1,6 @@
 ﻿using Backlog.UI.Components.Roadmap;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// How a stored plan becomes a picture: which band something lands in, what a lane
@@ -833,7 +833,7 @@ public class RoadmapPlanViewTests
         Assert.Null(RoadmapPlanView.NodeIdOf("not-an-id"));
     }
 
-    // --- Steps inside an item (ADR 0013, ruling 6) ------------------------------
+    // --- Steps inside an item (ADR 0096 §8) ------------------------------
 
     private static RoadmapGatheredLink Task(
         string key,
@@ -960,7 +960,7 @@ public class RoadmapPlanViewTests
         Paces = Forecast.Paces with { Week = SharedKernel.WorkingHours.Default }
     };
 
-    /// <summary>Local ADR 0019: work in flight on a Saturday is forecast from the
+    /// <summary>Local ADR 0096 §9: work in flight on a Saturday is forecast from the
     /// Monday, counting the working hours — 3 points at 7 a week need 18.2 hours, so the
     /// Monday, the Tuesday and into the Wednesday. Drawn from the Tuesday its work
     /// began.</summary>
@@ -976,7 +976,7 @@ public class RoadmapPlanViewTests
         Assert.Equal(new DateOnly(2026, 1, 14), bar.End);
     }
 
-    /// <summary>Local ADR 0019 Verification 1, as drawn: an item nobody started, sized
+    /// <summary>Local ADR 0096 §10, as drawn: an item nobody started, sized
     /// by its effort, laid out from today — a Saturday, so from the Monday — 10 points at
     /// 5 a week, ends on the next week's Friday.</summary>
     [Fact]
@@ -1157,7 +1157,7 @@ public class RoadmapPlanViewTests
         Assert.False(bar.Locked);
     }
 
-    // --- Sized by effort, read at the pace in use (local ADR 0018) --------------
+    // --- Sized by effort, read at the pace in use (local ADR 0088 §5) --------------
 
     [Fact]
     public void AnEffortPlacedItemNobodyStarted_IsDrawnAtThePaceInUse_FromToday_AndCanBeMoved()

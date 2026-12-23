@@ -1,25 +1,26 @@
-@using global::Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects
-@using global::Backlog.Modules.Work.Abstractions.Goals.Services
+@using global::Backlog.Modules.Work.Contracts.Goals
+@using global::Backlog.Modules.Work.Contracts.Goals.DataTransferObjects
+@using global::Backlog.Modules.Work.Contracts.Goals.Services
 @using global::Backlog.SharedKernel.Changes
 @using global::Backlog.UI.Components.Goals
 @implements IDisposable
 @*
-    The goal control for one piece of work, with the goal port behind it
+    The goal control for one piece of work, with the goal handlers behind it
     (.devbook/domain/work/features.goals.md#attaching-work-to-a-goal). Work's own
     screens, the Tasks pane (into the task panel) and the roadmap item editor, draw it in
-    process through WorkGoalControl (local ADR 0075 §3). The shell cascades it through a
+    process through WorkGoalControl (local ADR 0097 §1). The shell cascades it through a
     GoalControlSlot (AddGoalControls) to the pull requests pane and the shared library's
     plan shelf and work links, which draw it without seeing Work.
 
-    It asks the port which goal holds the work and which goals are open, draws the
-    library's GoalControl and GoalPicker over that, and writes every attach through
-    IGoals. Work another goal holds is moved, never attached twice: the picker says so
+    It asks FindGoalOf which goal holds the work and ListGoals which goals are open, draws
+    the library's GoalControl and GoalPicker over that, and writes every attach through
+    AttachToGoal (GoalsDesktopHandlers). Work another goal holds is moved, never attached twice: the picker says so
     before the move, and the attach asks for it. A refusal stays in the picker in the
     module's words.
 
-    With no goal port composed, nothing is drawn. A goal
+    With no goals composed, nothing is drawn. A goal
     stored anywhere else — another screen, another device through the sync — raises
-    IGoals.Changed and the control reads again.
+    IGoalChangeNotice and the control reads again.
 *@
 @if (_shown)
 {
@@ -44,7 +45,8 @@
     [Parameter, EditorRequired]
     public GoalSubject Subject { get; set; } = default!;
 
-    private IGoals? _port;
+    private GoalsDesktopHandlers? _port;
+    private IGoalChangeNotice? _notice;
     private GoalSubject? _readFor;
     private bool _shown;
     private GoalDto? _current;
@@ -65,8 +67,9 @@
 
     protected override void OnInitialized()
     {
-        _port = Services.GetService(typeof(IGoals)) as IGoals;
-        if (_port is not null) _port.Changed += OnChanged;
+        _port = GoalsDesktopHandlers.From(Services);
+        _notice = _port is null ? null : Services.GetService(typeof(IGoalChangeNotice)) as IGoalChangeNotice;
+        if (_notice is not null) _notice.Changed += OnChanged;
     }
 
     protected override async Task OnParametersSetAsync()
@@ -99,9 +102,9 @@
         if (_port is { } port)
         {
             var item = GoalSubjects.ToItem(Subject);
-            var held = await port.FindGoalOfAsync(item);
-            var listed = await port.ListAsync();
-            if (held is Ok<GoalDto?>(var heldBy) && listed is Ok<IReadOnlyList<GoalSummaryDto>>(var all))
+            var held = await port.FindGoalOf.Handle(new FindGoalOf.Query(item));
+            var all = await port.List.Handle(new ListGoals.Query());
+            if (held is Ok<GoalDto?>(var heldBy))
             {
                 shown = true;
                 current = heldBy;
@@ -135,27 +138,32 @@
         // and pressing Attach again is a retry of the attach, not a second goal.
         if (_created is { } earlier && earlier.Draft == draft) return await AttachToAsync(port, earlier.Id);
 
-        var created = await port.CreateAsync(new SetGoalRequest(draft.Title, null, draft.DueDate));
-        if (created is not Ok<GoalDto>(var goal)) return created;
+        var created = await port.Create.Handle(new CreateGoal.Command(draft.Title, null, draft.DueDate));
+        if (created is not Ok<CreateGoal.Response>({ Goal: var goal })) return created is Failure failure ? failure : throw new InvalidOperationException();
 
         _created = (draft, goal.Id);
         return await AttachToAsync(port, goal.Id);
     });
 
-    private async Task<Result<GoalDto>> AttachToAsync(IGoals port, Guid goalId)
+    private async Task<Result<GoalDto>> AttachToAsync(GoalsDesktopHandlers port, Guid goalId)
     {
         var moving = _current is { } current && current.Id != goalId;
-        return await port.AttachAsync(goalId, GoalSubjects.ToItem(Subject), moveFromOtherGoal: moving);
+        var attached = await port.Attach.Handle(new AttachToGoal.Command(goalId, GoalSubjects.ToItem(Subject), MoveFromOtherGoal: moving));
+        return attached switch
+        {
+            Ok<AttachToGoal.Response>({ Goal: var goal }) => goal,
+            Failure failure => failure,
+        };
     }
 
-    private async Task WriteAsync(Func<IGoals, Task<Result<GoalDto>>> write)
+    private async Task WriteAsync(Func<GoalsDesktopHandlers, Task<Result<GoalDto>>> write)
     {
         if (_port is not { } port || _writing) return;
 
         _writing = true;
         try
         {
-            // The person's gesture (local ADR 0071 §3): a New goal… and its attach are one
+            // The person's gesture (local ADR 0086 §8): a New goal… and its attach are one
             // change set, joining any the host already opened.
             Result<GoalDto> written;
             using (ChangeContext.BeginIfNone(ChangeActor.Person, "attaching to a goal"))
@@ -199,6 +207,6 @@
 
     public void Dispose()
     {
-        if (_port is not null) _port.Changed -= OnChanged;
+        if (_notice is not null) _notice.Changed -= OnChanged;
     }
 }

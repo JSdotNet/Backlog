@@ -3,13 +3,14 @@
 ```meta
 type: context
 c4: [backlog.desktop.insights]
-related: [.devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#2-insights]
+related: [.devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts]
+code: [src/Modules/Insights]
 ```
 
 Insights turns the work the person and their agents do into personal insight for
 that one person, on the [dashboard](features.md#personal-productivity-dashboard),
 and owns none of the work it reads. Monitoring & Dashboard merged into it under
-[local ADR 0073 §2](../../arc42/adr/0073-the-bounded-contexts-are-redrawn.md#2-insights);
+[local ADR 0085 §1](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts);
 its code is `Backlog.Modules.Insights`. The screen and its settings page are named
 Insights; a surface id, settings address or shell file stored as `dashboard` by an older
 build still reads as Insights (§10).
@@ -22,9 +23,9 @@ and the choices that shape how a week is read. Those choices are the weekly rese
 of the assistant's allowance and the monthly spend budget for each assistant, and
 they stay on each device. The hour grids outline the reader's
 [working week](../work/context.md#working-week), which [Work](../work/context.md)
-owns with the rest of capacity (local ADR 0073 §1).
+owns with the rest of capacity (local ADR 0085 §1).
 
-Outside it: task and plan work, repository state and completion decisions, which [Work](../work/context.md) and [Repositories](../repositories/domain.md#repository-registry) answer; agent session facts, which [Sessions](../sessions/domain.session-log.md#session-log) answers; drift verdicts, which [Devbook](../devbook/domain.md#sync-verdict) answers. Insights writes into none of them: an item on the dashboard only points at the tab that holds its evidence. Team monitoring and scanning across repositories are not part of it (local ADR 0073 §2). The model is in [domain.md](domain.md).
+Outside it: task and plan work, repository state and completion decisions, which [Work](../work/context.md) and [Repositories](../repositories/domain.md#repository-registry) answer; agent session facts, which [Sessions](../sessions/domain.session-log.md#session-log) answers; drift verdicts, which [Devbook](../devbook/domain.md#sync-verdict) answers. Insights writes into none of them: an item on the dashboard only points at the tab that holds its evidence. Team monitoring and scanning across repositories are not part of it (local ADR 0085 §1). The model is in [domain.md](domain.md).
 
 ## Weekly usage reset
 
@@ -34,7 +35,7 @@ key: usage-reset.json
 scope: user
 default: unset
 related: [.devbook/domain/insights/features.md#personal-productivity-dashboard]
-tests: [unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.UsageResetSettingsStoreTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.Under_a_usage_reset_the_grid_says_it_is_a_calendar_week_beside_reset_columns, unit:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.A_grid_is_a_calendar_week_and_names_the_usage_week_beginning_in_it]
+tests: [unit:dotnet:Backlog.Modules.Insights.UnitTests.FileSystem.UsageResetSettingsStoreTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.Under_a_usage_reset_the_grid_says_it_is_a_calendar_week_beside_reset_columns, unit:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.A_grid_is_a_calendar_week_and_names_the_usage_week_beginning_in_it]
 ```
 
 When the assistant's weekly usage allowance starts again: a day of the week and a time, recurring every seven days.
@@ -101,6 +102,10 @@ The record is this device's runtime state, kept in `usage-reads.json` in the per
 
 The AI providers settings page builds its overview from that record. GitHub's figure is the identities usage is read as: every configured account, or this machine's own sign-in when there is none. Several Claude organizations show the most recent failure while any is failing, and the most recent success otherwise. Claude and GitHub are offered with this flag, so a tile stands only over a card that is there.
 
+## Use cases
+
+Each figure a dashboard part reads is a query (local ADR 0085 §6), from `GetProductivityHeadline` to `GetNeedsYou`, and each refresh a command — `RefreshProductivity`, `RefreshAssistantSessions`, `RefreshDrift`, `RefreshSpend` — published in `Backlog.Modules.Insights.Contracts`, with its `<UseCase>Handler` at the module's root over the derivation that computes the figure. Insights owns no data, so a query reads that derivation rather than a read port, and a refresh, which drops what the derivation cached, runs in no unit of work.
+
 ## Runtime
 
 How the [dashboard](features.md#personal-productivity-dashboard) reads its sources, where no requirement states it:
@@ -117,4 +122,4 @@ How the [dashboard](features.md#personal-productivity-dashboard) reads its sourc
 
 ## Over MCP
 
-This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0073 §6). It reads run usage, which `list_run_usage` answers from [Sessions](../sessions/context.md#over-mcp).
+This context has no tool group on the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). It reads run usage, which `list_run_usage` answers from [Sessions](../sessions/context.md#over-mcp).

@@ -1,5 +1,5 @@
-using Backlog.Modules.Insights.Abstractions.Insights;
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Insights.Contracts.Insights;
+using Backlog.Modules.Insights.Contracts.Services;
 using Backlog.Modules.Insights.UI;
 using Backlog.Modules.Insights.UI.Extensions;
 using Backlog.SharedKernel;
@@ -23,9 +23,9 @@ public sealed class InsightsUiRegistrationTests
         var services = new ServiceCollection();
         services.AddInsightsUi();
 
-        // Sessions owns the Machine (local ADR 0073 §7, local ADR 0103): the filter reads its
+        // Sessions owns the Machine (local ADR 0085 §3, local ADR 0103): the filter reads its
         // registry, which Sessions' adapters register, so the pane registers nothing for it.
-        Assert.DoesNotContain(services, d => d.ServiceType == typeof(Backlog.Modules.Sessions.Abstractions.IMachineRegistry));
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(Backlog.Modules.Sessions.Contracts.IMachineRegistry));
 
         Assert.Equal(typeof(SettingsSection), Assert.Single(services).ServiceType);
     }
@@ -46,8 +46,8 @@ public sealed class InsightsUiRegistrationTests
         Assert.Null(section.FeatureKey);
     }
 
-    /// <summary>The working week is Work's capacity (local ADR 0073 §1), read by the
-    /// roadmap as well as the dashboard (ADR 0019), so the roadmap registers its page,
+    /// <summary>The working week is Work's capacity (local ADR 0085 §1), read by the
+    /// roadmap as well as the dashboard (ADR 0096), so the roadmap registers its page,
     /// with no switch, after the dashboard's own page — and the dashboard no longer
     /// does.</summary>
     [Fact]

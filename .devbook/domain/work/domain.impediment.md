@@ -22,7 +22,7 @@ Something outside the person's own work that holds it back, tracked until resolv
 - its history of [State Changes](#state-change);
 - the tasks, pull requests and plans it [Holds Back](#holds-back), and through them the goals it holds back.
 
-A person raises an impediment and links the work it holds back. Nothing raises one for them: [a task's blocked mark changes no impediment](requirements.goals.md#requirement-a-tasks-blocked-mark-changes-no-impediment) (local [ADR 0035](../../arc42/adr/0035-goals-and-impediments-replace-sprints.md)).
+A person raises an impediment and links the work it holds back. Nothing raises one for them: [a task's blocked mark changes no impediment](requirements.goals.md#requirement-a-tasks-blocked-mark-changes-no-impediment) (local [ADR 0097](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md)).
 
 An impediment is open until a person resolves it. Once every item it holds back is [settled](domain.md#settled), it reads [Ready to resolve](domain.md#ready-to-resolve). Its age is the working days since it was raised, counted in the person's [working week](domain.md#working-week). Its rules are in [its invariants](domain.impediment.invariants.md#impediment).
 
@@ -90,11 +90,11 @@ Equality is by kind and identity. The goals an impediment holds back are the goa
 
 ```meta
 type: domain-service
-related: [.devbook/domain/work/features.goals.md#raising-an-impediment-from-a-blocked-task, .devbook/domain/work/domain.task.md#task, .devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md]
+related: [.devbook/domain/work/features.goals.md#raising-an-impediment-from-a-blocked-task, .devbook/domain/work/domain.task.md#task, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md]
 aliases: [BlockedTaskPolicy]
 ```
 
-Retired. The policy raised a `New` impediment, titled with the task's title, whenever a task gained the blocked mark and no impediment tracked that block. It never resolved one, so the stand-up filled with impediments whose tasks were long done. A person now [raises an impediment](features.goals.md#raising-an-impediment) and links what it holds back (local [ADR 0035](../../arc42/adr/0035-goals-and-impediments-replace-sprints.md)).
+Retired. The policy raised a `New` impediment, titled with the task's title, whenever a task gained the blocked mark and no impediment tracked that block. It never resolved one, so the stand-up filled with impediments whose tasks were long done. A person now [raises an impediment](features.goals.md#raising-an-impediment) and links what it holds back (local [ADR 0097](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md)).
 
 The impediments it raised are kept. Each holds back the one task it was raised for, so it reads [Ready to resolve](domain.md#ready-to-resolve) once that task is [settled](domain.md#settled), and the person resolves it.
 

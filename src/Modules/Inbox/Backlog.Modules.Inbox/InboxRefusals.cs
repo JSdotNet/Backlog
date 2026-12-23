@@ -1,9 +1,9 @@
-using Backlog.Modules.Inbox.Abstractions;
+using Backlog.Modules.Inbox.Contracts;
 
 namespace Backlog.Modules.Inbox;
 
 /// <summary>
-/// How a handler answers a step the <see cref="DomainModels.InboxItem"/> refused. The
+/// How a handler answers a step the <see cref="Domain.InboxItem"/> refused. The
 /// aggregate codes each refusal by the rule that made it (local ADR 0079); a screen, an MCP
 /// tool and the tests match the one published code, <c>inbox.item.invalid_transition</c>, so
 /// the handler answers with that code and the aggregate's own words.

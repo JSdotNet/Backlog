@@ -1157,7 +1157,7 @@ export default class Area extends View {
     this.changeQuota(cx, field, value);
   }
 
-  // The pickup quotas: how much herdr picks up from Backlog's queue (local ADR 0080 §4, §6). Backlog's
+  // The pickup quotas: how much herdr picks up from Backlog's queue (local ADR 0094 §18 and §20). Backlog's
   // own limits hold beside them, the stricter winning.
   quotasBlock(t) {
     const q = this.quotas;

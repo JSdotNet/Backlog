@@ -10,7 +10,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// <remarks>The constructor blocks on the platform's read, because
 /// <see cref="IDeviceCredentialStore.Current"/> is synchronous; MAUI runs that read on the thread
 /// pool, so blocking is safe.</remarks>
-/// <remarks>Decision: local ADR 0030 §1</remarks>
+/// <remarks>Decision: local ADR 0102 §7</remarks>
 public sealed class SecureValueDeviceCredentialStore : IDeviceCredentialStore
 {
     /// <summary>The one key. Namespaced so a second secret this head ever keeps

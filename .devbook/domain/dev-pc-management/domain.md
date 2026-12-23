@@ -18,7 +18,7 @@ The tool setup of each PC, held against one list for the team. It holds:
 - each PC's own choices and [last run](#last-tool-run), in its [PC folder](#pc-folder).
 
 It owns no Machine. The Machine and the machine list are
-[Sessions'](../sessions/domain.md#machine-registry) (local ADR 0073 §7).
+[Sessions'](../sessions/domain.md#machine-registry) (local ADR 0085 §3).
 
 Its fleet half is not built. For each Machine, by its `MachineId`, it would keep:
 
@@ -223,7 +223,7 @@ aliases: [TeamToolsBaseline]
 The team's required versions for all tracked tools: `tools`
 (name → Tool Baseline), `last_updated`, `updated_by`. The
 [tool catalog](features.md#copilot-tool-catalog) declares it, and this context
-owns it (local ADR 0073 §5).
+owns it (local ADR 0085 §1).
 
 ### Fleet Health Snapshot
 

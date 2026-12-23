@@ -10,9 +10,13 @@
     the other. It references the shared control library rather than growing its
     own controls, which is the rule every module UI project follows.
 
-    The panel's own rules ship here too, in wwwroot/capture.css, served at
-    _content/Backlog.Modules.Capture.UI/capture.css; every host that renders the
-    panel links it after the library's components.css.
+    Components/ holds the phone's quick capture, CaptureSheet and CaptureRow, drawn
+    from their parameters alone: Backlog.Mobile.UI places them, and the storybook
+    shows them with nothing behind them (local ADR 0085 §5).
+
+    The rules of both ship here too, in wwwroot/capture.css, served at
+    _content/Backlog.Modules.Capture.UI/capture.css; every host that renders
+    either links it after the library's components.css.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Capture.UI</RootNamespace>
@@ -27,7 +31,7 @@
     <!-- The module's published surface only: the vocabulary of sources and the
          two ports the panel reads and writes — the settings and the run log.
          The run itself stays behind that line; the shell presses the button. -->
-    <ProjectReference Include="..\Backlog.Modules.Capture.Abstractions\Backlog.Modules.Capture.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Capture.Contracts\Backlog.Modules.Capture.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

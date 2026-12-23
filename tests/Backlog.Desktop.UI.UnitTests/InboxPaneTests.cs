@@ -1,7 +1,7 @@
 using AngleSharp.Dom;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.Modules.Inbox.UI;
 using Backlog.UI.Components.Feedback;
 using Bunit;
@@ -863,7 +863,7 @@ public sealed class InboxPaneTests
     // --- The acts -----------------------------------------------------------
 
     /// <summary>Beside Move to backlog the detail offers a due date and Add to
-    /// My Day, and the route asks for exactly what was chosen (local ADR 0054).</summary>
+    /// My Day, and the route asks for exactly what was chosen (local ADR 0100).</summary>
     [Fact]
     public async Task Move_to_backlog_from_the_detail_carries_the_due_date_and_my_day_chosen_beside_it()
     {
@@ -2258,7 +2258,7 @@ public sealed class InboxPaneTests
     {
         using var harness = Harness.Create();
         var items = SeedNewestFirst(harness, "One", "Two", "Three");
-        var batches = new List<InboxBatchRoutedDto>();
+        var batches = new List<RouteBatchToBacklog.Response>();
         var singles = new List<InboxRoutedDto>();
         harness.State.BatchRouted += batches.Add;
         harness.State.Routed += singles.Add;
@@ -2317,7 +2317,7 @@ public sealed class InboxPaneTests
         using var harness = Harness.Create();
         var items = SeedNewestFirst(harness, "One", "Two");
         harness.Inbox.RefuseBatch = Error.Validation("import.duplicate_item_id", "Two entries both claim it.");
-        var batches = new List<InboxBatchRoutedDto>();
+        var batches = new List<RouteBatchToBacklog.Response>();
         harness.State.BatchRouted += batches.Add;
 
         var pane = await harness.RenderAsync();
@@ -2345,7 +2345,7 @@ public sealed class InboxPaneTests
         var second = harness.Inbox.Seed("Second article", listId: reading.Id, capturedAt: harness.Inbox.Now.AddMinutes(1));
         harness.Inbox.Seed("Already routed", listId: reading.Id, status: InboxStatus.Triaged);
         harness.Inbox.Seed("Not in the list");
-        var batches = new List<InboxBatchRoutedDto>();
+        var batches = new List<RouteBatchToBacklog.Response>();
         harness.State.BatchRouted += batches.Add;
 
         var pane = await harness.RenderAsync();
@@ -2534,7 +2534,7 @@ public sealed class InboxPaneTests
         var task = new DependencyTarget(DependencyTargetKind.Task, Guid.NewGuid(), "Earlier task", "0199-earlier");
         var dropped = new ProposedDependency(items[2].Id, task, "#12");
         harness.Inbox.ProposedDependencies.AddRange([kept, dropped]);
-        var batches = new List<InboxBatchRoutedDto>();
+        var batches = new List<RouteBatchToBacklog.Response>();
         harness.State.BatchRouted += batches.Add;
 
         var pane = await harness.RenderAsync();
@@ -2586,7 +2586,7 @@ public sealed class InboxPaneTests
     [Fact]
     public async Task An_empty_repository_picker_names_the_Brain_it_files_into()
     {
-        // ADR 0027: no repository ticked routes the item into the Brain, so the
+        // ADR 0092 §9: no repository ticked routes the item into the Brain, so the
         // empty picker says where the task goes rather than what it lacks.
         using var harness = Harness.Create();
         var items = SeedNewestFirst(harness, "One", "Two");
@@ -2614,7 +2614,7 @@ public sealed class InboxPaneTests
     {
         using var harness = Harness.Create();
         var items = SeedNewestFirst(harness, "One", "Two");
-        var batches = new List<InboxBatchRoutedDto>();
+        var batches = new List<RouteBatchToBacklog.Response>();
         harness.State.BatchRouted += batches.Add;
 
         var pane = await harness.RenderAsync();

@@ -1,33 +1,70 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Capture module — the Capture bounded context (.devbook/domain/capture).
-    Clean architecture, inside out:
-      Features/      one vertical slice per use case (command + handler)
-      Ports/         ICaptureSourceAdapter, one per source kind, and ICaptureDelivery,
-                     where a capture goes — both answered in Backlog.Modules.Capture.Adapters
-      Services/      the published port, wired to the slices
-      Extensions/    AddCaptureModule() composition root for hosts
-    The adapters fetch and normalise; every rule — what is new, what a source's
-    line says — is the handler's. A source with no adapter is reported, per
-    source, rather than failing the run. This project may reference the shared
-    kernel and its own Abstractions, and nothing else in the solution. Hosts go
-    the other way: they call the facade and hold the DTOs.
+    Capture module — the Capture bounded context (.devbook/domain/capture), in the shape of local
+    ADR 0085 §5, §6 and §8. One area, so its use case sits at the project root, in the namespace
+    Backlog.Modules.Capture:
+      RunCaptureHandler.cs  the one use case, RunCapture, whose Command and Response are published
+                            in Capture.Contracts: look at every enabled source, or one import
+      Ports/        ICaptureSourceAdapter, one per source kind, and ICaptureDelivery, where a
+                    capture goes
+      Services/     the capture ids and the fallback source availability
+      Feeds/        SourceTargets, the per-target loop every web adapter shares, and FeedEntries
+      YouTube/      ICaptureSourceAdapter for a channel, over the channel's feed
+      Website/      ICaptureSourceAdapter for a page, read as a feed or through the feed it finds
+      EventPages/   ICaptureSourceAdapter for an event page: the edition's dates and place
+      Import/       ICaptureSourceAdapter for an inbox import manifest
+      Events/       ICaptureSourceAvailability over the Events area's flag
+      Inbox/        ICaptureDelivery over the Inbox's published intake
+      FileSystem/   the source settings, the run log and the target ledger, as workspace files
+      Extensions/   AddCaptureModule() and AddCaptureAdapters(), the calls the hosts make
+    The adapters fetch and normalise; every rule — what is new, what a source's line says — is
+    the handler's. The adapters were Backlog.Modules.Capture.Adapters until plan step
+    wave3-repositories-capture folded them in (local ADR 0085 §8). Fetching and parsing are
+    Backlog.Infrastructure.Web's, which returns its own model. Every fetch goes through
+    IHttpClientFactory's named client with a timeout on it (inherited ADR 0013). Of the Inbox and
+    Events the project sees only the published surface. It may reference the shared kernel, its
+    own Contracts, other contexts' published surfaces and technology projects (local ADR 0085 §5),
+    never another module's implementation.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Capture</RootNamespace>
+    <!-- The Capture component's one-line description in the C4 workspace:
+         devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
+    <Description>Source monitors for YouTube channels, website feeds, event pages and import manifests, delivering into the inbox, with their web readers and workspace stores (local ADR 0085 §8).</Description>
+    <C4Tags>Core</C4Tags>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
-    <ProjectReference Include="..\Backlog.Modules.Capture.Abstractions\Backlog.Modules.Capture.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Capture.Contracts\Backlog.Modules.Capture.Contracts.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- Feeds/, YouTube/, Website/, EventPages/: the feed and page readers and the fetcher the
+         adapters map onto the ports. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Web\Backlog.Infrastructure.Web.csproj" />
+    <!-- Inbox/: IInboxIntake and the capture the delivery hands it. The published surface only. -->
+    <ProjectReference Include="..\..\Inbox\Backlog.Modules.Inbox.Contracts\Backlog.Modules.Inbox.Contracts.csproj" />
+    <!-- Events/: the events key, and nothing else of Events: the event page source is offered
+         only while that area is on. The published surface only. -->
+    <ProjectReference Include="..\..\Events\Backlog.Modules.Events.Contracts\Backlog.Modules.Events.Contracts.csproj" />
+    <!-- FileSystem/: the file-store primitives and the workspace settings store its workspace
+         stores write with. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
+  </ItemGroup>
 
   <ItemGroup>
-    <!-- The handler and the adapter port are internal to the module's shape but
-         worth driving directly: what a run says per source is the module's
-         whole behaviour today. -->
+    <!-- The named feed client and its timeout. -->
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <!-- The standard resilience pipeline, tuned here for a button press rather than inherited
+         from the host's defaults; see CaptureAdapterRegistration. -->
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The handler, the ports and the adapters are internal but worth driving directly: what a
+         run says per source is the module's whole behaviour. -->
     <InternalsVisibleTo Include="Backlog.Modules.Capture.UnitTests" />
   </ItemGroup>
 

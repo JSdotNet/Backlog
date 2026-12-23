@@ -606,7 +606,7 @@ public sealed class DevbookStackLayoutTests
         RepositoryRoot.File("src", "App", "Backlog.Desktop.UI", "wwwroot", "app.css");
 
     private static string FindDevbookPaneCss() =>
-        RepositoryRoot.File("src", "Modules", "Devbook", "Backlog.Modules.Devbook.Contracts.UI", "wwwroot", "devbook-pane.css");
+        RepositoryRoot.File("src", "Modules", "Devbook", "Backlog.Modules.Devbook.UI", "wwwroot", "devbook-pane.css");
 
     private static string FindDevbookCss() =>
         RepositoryRoot.File("src", "Modules", "Devbook", "Backlog.Modules.Devbook.UI", "wwwroot", "devbook.css");

@@ -8,7 +8,7 @@ namespace Backlog.Modules.Sync.Observability;
 /// <see cref="Meter"/>, named for the module rather than the host. Static because an
 /// <see cref="ActivitySource"/> is inert until a host names <see cref="Name"/> in its providers.
 /// Its attribute prefix and the owner and device ids kept off metric tags:
-/// .devbook/arc42/adr/guidelines/0010-opentelemetry-observability.md#how-backlog-applies-it
+/// .devbook/arc42/adr/guidelines/0012-observability.md#how-backlog-applies-it
 /// </summary>
 public static class SyncTelemetry
 {
@@ -50,7 +50,7 @@ public static class SyncTelemetry
     /// <summary>
     /// Cursors refused, by reason. Without it a cross-owner replay answers 403
     /// into the dark: the response goes to whoever sent it and nothing is left
-    /// behind on this side. .devbook/arc42/adr/0005 asks for that attempt to be visible,
+    /// behind on this side. .devbook/arc42/adr/0087 asks for that attempt to be visible,
     /// and one counter with a low-cardinality reason tag is the whole of what
     /// that costs.
     /// </summary>
@@ -73,20 +73,20 @@ public static class SyncTelemetry
         unit: "{push}",
         description: "Android push calls that failed and were contained, tagged by operation.");
 
-    /// <summary>Remote connector access tokens issued (local ADR 0058 §8), by grant type.</summary>
+    /// <summary>Remote connector access tokens issued (local ADR 0093 §19), by grant type.</summary>
     public static readonly Counter<long> ConnectorTokensIssued = Meter.CreateCounter<long>(
         "backlog.sync.connector.tokens_issued",
         unit: "{token}",
         description: "Remote connector access tokens issued, tagged by grant type.");
 
     /// <summary>Remote connector requests refused, by the OAuth error answered (inherited ADR
-    /// 0013: every authorization failure leaves a trace, never a token).</summary>
+    /// 0011: every authorization failure leaves a trace, never a token).</summary>
     public static readonly Counter<long> ConnectorRefused = Meter.CreateCounter<long>(
         "backlog.sync.connector.refused",
         unit: "{request}",
         description: "Remote connector authorize and token requests refused, tagged by the OAuth error.");
 
-    /// <summary>Calls to the remote <c>/mcp</c> endpoint refused (local ADR 0058 §8), by
+    /// <summary>Calls to the remote <c>/mcp</c> endpoint refused (local ADR 0093 §19), by
     /// reason: <c>no_token</c>, <c>invalid_token</c> or <c>insufficient_scope</c>.</summary>
     public static readonly Counter<long> RemoteMcpRefused = Meter.CreateCounter<long>(
         "backlog.sync.mcp.refused",

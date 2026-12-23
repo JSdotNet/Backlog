@@ -6,7 +6,7 @@ using Backlog.Modules.Sync.Adapters.FactoryConfigurations;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Modules.Sync.Adapters.Sessions;
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 using Backlog.SharedKernel.Changes;
 
 using Microsoft.Extensions.Time.Testing;
@@ -14,7 +14,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
-/// The factory configuration loop's gates and schedule (local ADR 0081 §1: behind the
+/// The factory configuration loop's gates and schedule (local ADR 0094 §22: behind the
 /// <c>sync</c> flag and a paired device) — the questions
 /// <see cref="DevbookSubjectSyncWorkerTests"/> asks of the loop this one copies — and what it
 /// shows when the service is older than the client: nothing wrong.
@@ -134,7 +134,7 @@ public sealed class FactoryConfigurationSyncWorkerTests
     }
 
     /// <summary>A sync asked for inside a gesture is nobody's gesture: its cycle runs with
-    /// no change set (local ADR 0071 §2).</summary>
+    /// no change set (local ADR 0086 §7).</summary>
     [Fact]
     public async Task A_request_made_inside_a_change_set_runs_its_cycle_with_none()
     {

@@ -1,6 +1,6 @@
 using Backlog.Desktop.UI.Devbook;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Bunit;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,7 +13,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 /// not the chapter's (devbook's branch-true decision): a pick lands in the
 /// repository's direction map by the block's address and no file changes, so it
 /// is offered on a read-only branch snapshot too — and refused on an archived
-/// repository (local ADR 0029 §4), which shows the direction and offers nothing.
+/// repository (local ADR 0102 §2), which shows the direction and offers nothing.
 /// Another writer — a tool call over MCP — moving the map redraws the pane. The
 /// Domain view offers it in its As written mode, which shows the file itself.
 /// </summary>

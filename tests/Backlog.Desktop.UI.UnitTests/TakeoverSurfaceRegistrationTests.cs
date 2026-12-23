@@ -1,27 +1,27 @@
 using Backlog.Desktop.UI.Devbook.Extensions;
-using Backlog.Desktop.UI.PullRequests;
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Insights.Abstractions;
+using Backlog.Modules.Repositories.UI.PullRequests;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Insights.Contracts;
 using Backlog.Modules.Insights.UI.Extensions;
-using Backlog.Modules.DevPc.Abstractions;
+using Backlog.Modules.DevPc.Contracts;
 using Backlog.Modules.DevPc.UI;
-using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Events.UI;
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.UI;
-using Backlog.Modules.Inbox.Abstractions;
+using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.UI;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.UI;
-using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Repositories.Contracts;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.Modules.Sessions.UI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The takeovers are their modules' surfaces (local ADR 0043 §1): each registers a
+/// The takeovers are their modules' surfaces (local ADR 0098 §2): each registers a
 /// takeover-group <see cref="ShellSurface"/> behind the flag its header option has
 /// always gated on, under the id its stored name now reads as (§2), with the query keys
 /// a jump opens it on (§6). Only the Inbox keeps Escape for keys of its own.
@@ -85,6 +85,14 @@ public sealed class TakeoverSurfaceRegistrationTests
         // The demo window is opened from a demo and never drawn in the header, so it
         // orders after every takeover the header places.
         Assert.Equal(["inbox", "weekly-review", "devbook", "factory", "events", "sessions", "pull-requests", "insights", "notifications", "tools", "atlas", "devbook-demo"], order);
+    }
+
+    /// <summary>The session list names the pull requests list by an id of its own, since
+    /// neither module's screens reference the other's.</summary>
+    [Fact]
+    public void The_session_list_and_Repositories_name_the_pull_requests_list_by_one_id()
+    {
+        Assert.Equal(PullRequestsSurfaceRegistration.SurfaceId, SessionsSurfaceRegistration.PullRequestsSurfaceId);
     }
 
     private static List<ShellSurface> Registered() =>

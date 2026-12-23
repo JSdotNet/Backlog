@@ -1,16 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The MCP channel's technology half (local ADR 0012), with no transport under it:
+    The MCP channel's technology half (local ADR 0093 §1), with no transport under it:
     the tool group, tool set and catalog shapes every module's tools are declared in,
     the feature and scope gating the hosts install, the argument check, the failure
     crossing, and the channel's own tools - the agent grants and the requests for them,
-    and open_window (local ADR 0073 §6). What only a host can do - open_window's
+    and open_window (local ADR 0085 §2). What only a host can do - open_window's
     windows and link tokens - is a port here, ISurfaceWindowHost, that each host answers.
 
-    It knows no context (local ADR 0074 §1): each context's tool group ships from that
+    It knows no context (local ADR 0085 §9): each context's tool group ships from that
     context's Backlog.Modules.<Context>.Adapters/Mcp, and the channel composes them into
-    one McpToolCatalog (§2).
+    one McpToolCatalog (§8).
 
     The rule this project lives by is the one its name does not say:
     NO <FrameworkReference> OF ANY KIND, ever. ModelContextProtocol.Core is the

@@ -1,9 +1,15 @@
-using Backlog.Modules.Work.Adapters.FileSystem;
-using Backlog.Modules.Work.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Extensions;
+using Backlog.Modules.Work.FileSystem;
+using Backlog.Modules.Work.Tasks;
+using Backlog.Modules.Work.Tasks.Extensions;
+using Backlog.SharedKernel.Handlers;
 
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// An open band reads the backlog again when a task it draws from is written. Found
@@ -34,15 +40,23 @@ public sealed class RoadmapBandReloadTests : RoadmapBandHarness
     }
 
     [Fact]
-    public void A_local_task_write_is_heard_as_a_roadmap_change()
+    public async Task A_local_task_write_is_heard_as_a_roadmap_change()
     {
-        var tasks = new TaskChangeSignal();
-        using var changes = new RoadmapWorkChanges(tasks);
+        await using var provider = new ServiceCollection()
+            .AddSingleton<ITaskRepository>(new InMemoryTaskRepository())
+            .AddSingleton<IRepositoryDirectory>(new Backlog.Modules.Work.UnitTests.Tasks.FakeRepositoryDirectory())
+            .AddTasksModule()
+            .AddWorkJoins()
+            .BuildServiceProvider();
+        await using var scope = provider.CreateAsyncScope();
         var heard = 0;
-        changes.Changed += () => heard++;
+        provider.GetRequiredService<IRoadmapWorkChanges>().Changed += () => heard++;
 
-        tasks.Raise();
+        var saved = await scope.ServiceProvider
+            .GetRequiredService<ICommandHandler<SaveTaskFromText.Command, Result<SaveTaskFromText.Response>>>()
+            .Handle(new SaveTaskFromText.Command(null, "# Written elsewhere\n`task`\n", 0), TestContext.Current.CancellationToken);
 
+        Assert.IsNotType<Failure>(saved.Value);
         Assert.Equal(1, heard);
     }
 }

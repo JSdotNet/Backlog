@@ -1,7 +1,5 @@
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.DomainModels;
-using Backlog.Modules.Inbox.Features.RestoreItem;
-using Backlog.Modules.Inbox.Features.ReturnToInbox;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Domain;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -200,8 +198,8 @@ public sealed class UndoDecisionTests
         item.RouteToBacklog([Guid.CreateVersion7()], [], Items.Noon);
         store.Seed(item);
 
-        var result = await new ReturnToInboxCommandHandler(store, target, new FakeTimeProvider(Undone))
-            .Handle(new ReturnToInboxCommand(item.Id, DeleteTasks: true, MadeDone: madeDone), TestContext.Current.CancellationToken);
+        var result = await new ReturnToInboxHandler(store, target, new FakeTimeProvider(Undone))
+            .Handle(new ReturnToInbox.Command(item.Id, DeleteTasks: true, MadeDone: madeDone), TestContext.Current.CancellationToken);
 
         Assert.IsType<Ok>(result.Value);
         Assert.Equal([madeDone], target.DeletionsMadeDone);
@@ -209,10 +207,10 @@ public sealed class UndoDecisionTests
     }
 
     private static Task<Result> Restore(InMemoryInboxStore store, Guid id) =>
-        new RestoreItemCommandHandler(store, new FakeTimeProvider(Undone))
-            .Handle(new RestoreItemCommand(id), TestContext.Current.CancellationToken);
+        new RestoreItemHandler(store, new FakeTimeProvider(Undone))
+            .Handle(new RestoreItem.Command(id), TestContext.Current.CancellationToken);
 
     private static Task<Result> Return(InMemoryInboxStore store, FakeBacklogTarget target, Guid id, bool deleteTasks) =>
-        new ReturnToInboxCommandHandler(store, target, new FakeTimeProvider(Undone))
-            .Handle(new ReturnToInboxCommand(id, deleteTasks), TestContext.Current.CancellationToken);
+        new ReturnToInboxHandler(store, target, new FakeTimeProvider(Undone))
+            .Handle(new ReturnToInbox.Command(id, deleteTasks), TestContext.Current.CancellationToken);
 }

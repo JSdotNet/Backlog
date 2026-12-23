@@ -1,8 +1,8 @@
 using Backlog.Modules.Work.Services;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 namespace Backlog.Modules.Work.UnitTests.Services;
 
@@ -25,7 +25,7 @@ public class RoadmapCompletedWorkTests
     [Fact]
     public void Only_estimated_work_finished_since_the_day_is_counted()
     {
-        TaskItemDto[] backlog =
+        TaskView[] backlog =
         [
             Entry("before", completedOn: Since.AddDays(-1), effort: 5),
             Entry("on the day", completedOn: Since, effort: 3),
@@ -49,7 +49,7 @@ public class RoadmapCompletedWorkTests
     [Fact]
     public void Each_entry_carries_the_aliases_of_the_repositories_it_was_filed_under()
     {
-        TaskItemDto[] backlog =
+        TaskView[] backlog =
         [
             Entry("one", Since, 3, "JSdotNet/Backlog"),
             Entry("two", Since, 5, "jsdotnet/backlog", "JSdotNet/Site", "JSdotNet/Backlog"),
@@ -89,13 +89,13 @@ public class RoadmapCompletedWorkTests
     }
 
     /// <summary>Finished work of an archived repository still counts toward history and
-    /// pace (local ADR 0029; <c>repositories/requirements.md#finished-work-of-an-archived-repository-still-counts</c>):
+    /// pace (local ADR 0102; <c>repositories/requirements.md#finished-work-of-an-archived-repository-still-counts</c>):
     /// archiving a repository changes neither what is counted over a past range nor the
     /// alias it is counted under, and the repository is still offered for its own pace.</summary>
     [Fact]
     public void Archiving_a_repository_leaves_the_work_counted_over_a_past_range_unchanged()
     {
-        TaskItemDto[] backlog =
+        TaskView[] backlog =
         [
             Entry("backlog work", Since.AddDays(2), 3, "JSdotNet/Backlog"),
             Entry("site work", Since.AddDays(5), 5, "JSdotNet/Site"),
@@ -126,7 +126,8 @@ public class RoadmapCompletedWorkTests
     {
         // Given: site finished work last month.
         using var temp = new TemporaryDirectory("pace-after-archiving");
-        var entries = TasksTestHost.EntriesFor(new InMemoryTaskRepository(), new FixedDirectory(Configured));
+        var store = new InMemoryTaskRepository();
+        var entries = TasksTestHost.EntriesFor(store, new FixedDirectory(Configured), new Backlog.Modules.Work.UnitTests.Tasks.AggregateTaskReads(store));
         var written = await entries.ImportPlanAsync(
             "# Count the ledger\n`task` `repo:JSdotNet/Site` `effort:3` `!done` `completed:2026-09-14`\n" +
             "# Close the year\n`task` `repo:JSdotNet/Site` `effort:5` `!done` `completed:2026-09-21`\n",
@@ -136,7 +137,7 @@ public class RoadmapCompletedWorkTests
         IReadOnlyList<TasksRepositoryRef> registry = Configured;
         var work = new RoadmapCompletedWork(() => entries, () => new FixedDirectory(registry));
         var pace = TasksTestHost.PaceFor(
-            new Backlog.Modules.Work.Adapters.FileSystem.PlanningVelocitySettingsStore(Path.Combine(temp.Path, "planning-velocity.json")),
+            new Backlog.Modules.Work.FileSystem.PlanningVelocitySettingsStore(Path.Combine(temp.Path, "planning-velocity.json")),
             work,
             new Microsoft.Extensions.Time.Testing.FakeTimeProvider(new DateTimeOffset(2026, 10, 1, 12, 0, 0, TimeSpan.Zero)));
 
@@ -159,7 +160,7 @@ public class RoadmapCompletedWorkTests
             (paceAfter.LastTwoWeeks, paceAfter.LastFourWeeks, paceAfter.LastEightWeeks));
     }
 
-    private static TaskItemDto Entry(string title, DateOnly? completedOn, int? effort, params string[] repoIds) =>
+    private static TaskView Entry(string title, DateOnly? completedOn, int? effort, params string[] repoIds) =>
         new(Guid.NewGuid(), title, string.Empty, EntryType.Task, Priority.Medium,
             completedOn is null ? EntryStatus.Ready : EntryStatus.Done,
             null, [], 0, 0, 0, [],

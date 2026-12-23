@@ -1,7 +1,7 @@
-using Backlog.Modules.Work.Adapters.Sync;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Sync;
+using Backlog.Modules.Work.Tasks.Domain;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 

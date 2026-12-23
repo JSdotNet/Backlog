@@ -35,7 +35,7 @@ public class MarkdownSourceSpanTests
 
         | Tool | Port | Notes |
         |---|:---:|---:|
-        | list_entries | ITaskItems | rank order |
+        | list_entries | TaskHandlersDouble | rank order |
         | get_roadmap | IRoadmapPlanning | by alias |
 
         - A bullet

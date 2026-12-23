@@ -1,21 +1,21 @@
 using System.Globalization;
 
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.UI.Roadmap;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.UI.Components.Roadmap;
 
 using Bunit;
 
 using Microsoft.AspNetCore.Components.Web;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// A plan filed under two repositories, in the band: each repository draws its own part,
 /// a drag on one part moves the whole item, and a pin dragged on a part that does not end
-/// last moves only the part that does (ADR 0013, rulings 4 and 5 as amended on 2026-10-07).
+/// last moves only the part that does (ADR 0096 §6 and §7).
 /// Over the real stored plan and the real backlog, so the window the band stores is the one
 /// its parts make.
 /// <para>

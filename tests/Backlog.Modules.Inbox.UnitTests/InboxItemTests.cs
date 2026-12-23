@@ -1,5 +1,5 @@
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.DomainModels;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Domain;
 
 namespace Backlog.Modules.Inbox.UnitTests;
 

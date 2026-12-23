@@ -1,8 +1,8 @@
 using Backlog.Modules.Work.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Tasks.Domain;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// Direct metadata edits can jump to any status, while the domain lifecycle

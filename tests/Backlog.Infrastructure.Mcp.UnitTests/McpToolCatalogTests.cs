@@ -1,6 +1,6 @@
 namespace Backlog.Infrastructure.Mcp.UnitTests;
 
-/// <summary>The former names a <see cref="McpToolCatalog"/> takes from its sets (local ADR 0073 §10).</summary>
+/// <summary>The former names a <see cref="McpToolCatalog"/> takes from its sets (local ADR 0085 §4).</summary>
 public class McpToolCatalogTests
 {
     [Fact]

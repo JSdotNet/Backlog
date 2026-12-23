@@ -1,29 +1,68 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Repositories module — the owner of pull-request state (local ADR 0042),
-    laid out by feature slices (ADR 0009):
-      Features/    one slice per use case: the open, merged and by-number reads, and
-                   the merge, auto-merge, update-branch, mark-ready and re-run commands
-      Services/    the one cache every reader shares, the IPullRequests contract over
-                   the slices, and the fallbacks a host without GitHub gets
-      Extensions/  AddRepositoriesModule() composition root for hosts
-    GitHub, the registry and the settled-fact memory are ports in the Abstractions,
-    answered by adapters in src/Infrastructure: this project may reference the shared
-    kernel and its own Abstractions, and nothing else in the solution.
+    Repositories module — the owner of pull-request state (local ADR 0102) and the repository
+    registry's named environments, in the shape of local ADR 0085 §5, §6 and §8. One area, so its
+    use cases sit at the project root, in the namespace Backlog.Modules.Repositories:
+      X.cs           one file per use case: the open, merged and by-number reads, the merge,
+                     auto-merge, update-branch, mark-ready and re-run commands, each built by the
+                     one PullRequests over its one cache (local ADR 0102 §10), and ListRepositories,
+                     the list_repositories tool
+      IPullRequestReads.cs, IRepositoryReads.cs
+                     the read ports the queries read through
+      Services/      the one cache every reader shares, PullRequests over the use cases, the
+                     environments' rules, and the fallbacks a host without GitHub gets
+      GitHub/        the pull-request source and its status mapping, the registry, the review
+                     activity, branch checks, reverts, proposals and the environments file, over
+                     the GitHub client and its settings store
+      FileSystem/    the merged pull requests remembered across a restart, and the console that
+                     starts an environment's command
+      Sync/          GitHubSettingsReplication, the answer to Sync's GitHub settings replication
+                     port (local ADR 0088 §6 and §7), since the registry and accounts are this
+                     context's (local ADR 0085 §11)
+      Mcp/           RepositoriesMcpTools, the tool set the channel composes (local ADR 0093 §11)
+      Extensions/    AddRepositoriesModule(), AddRepositoriesAdapters(), the calls the hosts make
+    The adapters were Backlog.Modules.Repositories.Adapters until plan step
+    wave3-repositories-capture folded them in (local ADR 0085 §8). The project may reference the
+    shared kernel, its own Contracts, other contexts' published surfaces and technology projects
+    (local ADR 0085 §5), never another module's implementation.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Repositories</RootNamespace>
+    <!-- The Repositories component's one-line description in the C4 workspace:
+         devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
+    <Description>Pull-request state of the registered repositories: status, readiness verdict, stacks, merge commands and one cache, with their GitHub adapters, the settled-fact store and the registry's settings sync (local ADR 0085 §8).</Description>
+    <C4Tags>Supporting</C4Tags>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
-    <ProjectReference Include="..\Backlog.Modules.Repositories.Abstractions\Backlog.Modules.Repositories.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Repositories.Contracts\Backlog.Modules.Repositories.Contracts.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- GitHub/: the pull-request source, the registry and the stores over the GitHub client
+         and its settings store. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
+    <!-- FileSystem/: the file-store primitives and the workspace settings store its workspace
+         stores write with. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
+    <!-- Sync/: Sync's published surface, for IGitHubSettingsReplication and its document and
+         copy: the owner of the data answers Sync's replication port (local ADR 0085 §8, §11).
+         Here rather than in Sync's adapters so the phone, which composes Sync's adapters and
+         never this port, does not carry the GitHub technology assembly. -->
+    <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Contracts\Backlog.Modules.Sync.Contracts.csproj" />
+    <!-- The MCP tool nested in ListRepositories.cs and its set, Mcp/RepositoriesMcpTools, which
+         the channel composes into its catalog (local ADR 0085 §8). Backlog.Infrastructure.Mcp
+         holds the group shape and the gating; the composed-catalog checks in
+         Backlog.Infrastructure.Mcp.UnitTests read the tool name. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
+  </ItemGroup>
 
   <ItemGroup>
     <InternalsVisibleTo Include="Backlog.Modules.Repositories.UnitTests" />
+    <!-- The composed MCP catalog's checks read the tool classes' internal names. -->
+    <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />
   </ItemGroup>
 
 </Project>

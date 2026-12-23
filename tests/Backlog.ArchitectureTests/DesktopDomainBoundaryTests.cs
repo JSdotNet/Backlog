@@ -51,10 +51,10 @@ public class DesktopDomainBoundaryTests
             project => Repository.RelativePath(project.Directory!),
             StringComparer.Ordinal);
 
-    /// <summary>Every UI project folder of each context: its screens and, for
-    /// Devbook, the pane's published surface (<c>Backlog.Modules.Devbook.Contracts.UI</c>,
-    /// local ADR 0073 §9), which is the same context's code and is read by the same
-    /// rules.</summary>
+    /// <summary>Every UI project folder of each context: its screens. A context has
+    /// one since proposal R21 folded Devbook's published pane surface into
+    /// <c>Backlog.Modules.Devbook.UI</c> (local ADR 0085 §3); a second would be the same
+    /// context's code and read by the same rules.</summary>
     private static readonly Dictionary<string, string[]> ContextFolders = Repository.ProjectsUnder("src", "Modules")
         .Where(Repository.IsUserInterface)
         .GroupBy(project => project.Directory!.Parent!.Name, StringComparer.Ordinal)
@@ -104,16 +104,18 @@ public class DesktopDomainBoundaryTests
         new(ContextNamespaces.Append(new("Shell", ShellNamespace)), StringComparer.Ordinal);
 
     /// <summary>
-    /// The one context that names another in its source, with the relationship
-    /// that lets it: the Brain's screens render on the Devbook pane, so Brain.UI
+    /// The contexts that name another in their source, with the relationship
+    /// that lets each: the Brain's screens render on the Devbook pane, so Brain.UI
     /// implements the pane's mode extension point and edits its notes with the
     /// pane's editor, both from the pane's published surface. The reverse pair stays forbidden, and the Brain's own
     /// <c>_Imports.razor</c> still names no Devbook namespace — each file that
-    /// takes the edge says so itself.
+    /// takes the edge says so itself. Repositories' card offers Devbook's folder source
+    /// and source control the same way.
     /// </summary>
     private static readonly (string Context, string Named, string Relationship)[] AllowedNaming =
     [
-        ("Brain", "Devbook", "Customer/Supplier: the Brain's screens render on the Devbook pane through its mode extension point (local ADR 0040 §2; .devbook/domain/context-map.md)"),
+        ("Brain", "Devbook", "Customer/Supplier: the Brain's screens render on the Devbook pane through its mode extension point (local ADR 0092 §8; .devbook/domain/context-map.md)"),
+        ("Repositories", "Devbook", "Customer/Supplier: the repository card's devbook part takes Devbook's folder source and source control (local ADR 0085 §5; .devbook/domain/repositories/dependencies.md)"),
     ];
 
     /// <summary>Every ordered pair of two different contexts.</summary>
@@ -150,7 +152,7 @@ public class DesktopDomainBoundaryTests
     /// would leave every rule below iterating nothing — green for the wrong
     /// reason. These anchors are the contexts there are today: the three the
     /// list used to name, the ones it missed, and Work, which Tasks and Roadmap
-    /// merged into (local ADR 0073 §1).
+    /// merged into (local ADR 0085 §1).
     /// </summary>
     [Fact]
     public void The_contexts_are_read_from_the_module_folders()
@@ -379,9 +381,8 @@ public class DesktopDomainBoundaryTests
 
     /// <summary>Each context's screens: the <c>Backlog.Modules.&lt;Folder&gt;.UI</c>
     /// project of its module folder, which names the context and its namespace. A
-    /// second UI project in the folder, such as Devbook's published pane surface
-    /// (<c>Backlog.Modules.Devbook.Contracts.UI</c>, local ADR 0073 §9), is the same
-    /// context's: <see cref="ContextFolders"/> holds it, and the rules read it too.</summary>
+    /// second UI project in the folder would be the same context's:
+    /// <see cref="ContextFolders"/> holds it, and the rules read it too.</summary>
     private static IEnumerable<FileInfo> ModuleUiProjects() =>
         Repository.ProjectsUnder("src", "Modules")
             .Where(Repository.IsUserInterface)

@@ -3,14 +3,15 @@ using System.Text.RegularExpressions;
 namespace Backlog.ArchitectureTests;
 
 /// <summary>
-/// The Insights module's provider adapters live in its own adapters project, one
-/// folder per technology, and nowhere else (local ADR 0074 §2).
+/// The Insights module's provider adapters live in the module, one folder per
+/// technology, and nowhere else (local ADR 0085 §8).
 /// <para>
 /// They started in <c>Backlog.Modules.Insights.UI/Adapters</c>, which made the pane
 /// unhostable without all three provider clients and put HTTP-backed code in a screen
 /// project. They then moved into the infrastructure project each one maps from, which
-/// made GitHub and Claude each see the Insights context. Now they sit in
-/// <c>Backlog.Modules.Insights.Adapters</c> under <c>GitHub/</c> and <c>Claude/</c>,
+/// made GitHub and Claude each see the Insights context. They then sat in
+/// <c>Backlog.Modules.Insights.Adapters</c>, which folded into the module: now they sit in
+/// <c>Backlog.Modules.Insights</c> under <c>GitHub/</c> and <c>Claude/</c>,
 /// over clients that see no module. What this stops is the drift
 /// back either way: an adapter added to the UI project because the folder is still
 /// there, or to a provider project because its client is next door.
@@ -18,9 +19,10 @@ namespace Backlog.ArchitectureTests;
 /// </summary>
 public sealed class InsightsAdapterPlacementTests
 {
-    private const string InsightsAdapters = "Backlog.Modules.Insights.Adapters";
+    private const string InsightsModule = "Backlog.Modules.Insights";
+    private const string FoldedAdapters = "Backlog.Modules.Insights.Adapters";
     private const string InsightsUi = "Backlog.Modules.Insights.UI";
-    private const string InsightsAbstractions = "Backlog.Modules.Insights.Abstractions";
+    private const string InsightsAbstractions = "Backlog.Modules.Insights.Contracts";
 
     private static readonly string[] Providers =
     [
@@ -42,7 +44,7 @@ public sealed class InsightsAdapterPlacementTests
 
     [Theory]
     [MemberData(nameof(ProviderAdapters))]
-    public void A_provider_adapter_lives_in_the_insights_adapters_folder_of_its_technology(
+    public void A_provider_adapter_lives_in_the_insights_folder_of_its_technology(
         string adapter, string port, string technology)
     {
         var declaration = Declaration(adapter, port);
@@ -53,21 +55,25 @@ public sealed class InsightsAdapterPlacementTests
             .Select(file => file.FullName)
             .ToList();
 
-        Assert.True(elsewhere.Count == 0, $"{adapter} is still declared outside {InsightsAdapters}: " + string.Join(", ", elsewhere));
+        Assert.True(elsewhere.Count == 0, $"{adapter} is still declared outside {InsightsModule}: " + string.Join(", ", elsewhere));
 
-        var home = SourceFiles(ProjectFolder("src", "Modules", "Insights", InsightsAdapters, technology))
+        var home = SourceFiles(ProjectFolder("src", "Modules", "Insights", InsightsModule, technology))
             .Where(file => declaration.IsMatch(File.ReadAllText(file.FullName)))
             .ToList();
 
         Assert.True(
             home.Count == 1,
-            $"Expected {adapter} answering {port} declared once in {InsightsAdapters}/{technology}, found {home.Count}.");
+            $"Expected {adapter} answering {port} declared once in {InsightsModule}/{technology}, found {home.Count}.");
     }
 
     [Fact]
-    public void The_adapters_project_sees_the_insights_published_surface_and_the_providers_only()
+    public void The_module_sees_the_insights_published_surface_and_the_providers_and_no_screen()
     {
-        var references = Repository.ReferencedProjectNames(Project("src", "Modules", "Insights", InsightsAdapters)).ToList();
+        Assert.False(
+            ProjectFolder("src", "Modules", "Insights", FoldedAdapters).Exists,
+            $"src/Modules/Insights/{FoldedAdapters} is back; its adapters folded into {InsightsModule} (local ADR 0085 §8).");
+
+        var references = Repository.ReferencedProjectNames(Project("src", "Modules", "Insights", InsightsModule)).ToList();
 
         Assert.Contains(InsightsAbstractions, references, StringComparer.OrdinalIgnoreCase);
         foreach (var provider in Providers)
@@ -75,7 +81,6 @@ public sealed class InsightsAdapterPlacementTests
             Assert.Contains(provider, references, StringComparer.OrdinalIgnoreCase);
         }
 
-        Assert.DoesNotContain("Backlog.Modules.Insights", references, StringComparer.OrdinalIgnoreCase);
         Assert.DoesNotContain(InsightsUi, references, StringComparer.OrdinalIgnoreCase);
     }
 
@@ -105,7 +110,7 @@ public sealed class InsightsAdapterPlacementTests
     }
 
     [Fact]
-    public void AddInsightsAdapters_is_declared_once_in_the_adapters_project()
+    public void AddInsightsAdapters_is_declared_once_in_the_module()
     {
         var registration = new FileInfo(Path.Combine(
             ProjectFolder("src", "Modules", "Insights", InsightsUi).FullName, "Extensions", "InsightsAdapterRegistration.cs"));
@@ -117,8 +122,44 @@ public sealed class InsightsAdapterPlacementTests
             .Select(file => Path.GetRelativePath(Repository.Root.FullName, file.FullName).Replace('\\', '/'))
             .ToList();
 
-        Assert.Equal([$"src/Modules/Insights/{InsightsAdapters}/InsightsAdaptersRegistration.cs"], declared);
+        Assert.Equal([$"src/Modules/Insights/{InsightsModule}/Extensions/InsightsAdaptersRegistration.cs"], declared);
     }
+
+    /// <summary>
+    /// The Insights screens send the module's use cases (local ADR 0085 §6) rather than call its
+    /// derivations: no part injects <c>IProductivityInsights</c>, <c>ICostInsights</c> or another
+    /// derivation, so every read and every refresh goes through a handler and its pipeline.
+    /// </summary>
+    [Fact]
+    public void The_insights_screens_send_the_use_cases_rather_than_call_the_derivations()
+    {
+        var screens = ProjectFolder("src", "Modules", "Insights", InsightsUi);
+        var offenders = new List<string>();
+        var sending = 0;
+
+        foreach (var file in Repository.SourceFilesUnder(screens, ".razor", ".cs"))
+        {
+            var text = File.ReadAllText(file.FullName);
+            sending += SendsAUseCase.Matches(text).Count;
+
+            foreach (Match injected in InjectsADerivation.Matches(text))
+                offenders.Add($"{Repository.RelativePath(file)}: {injected.Groups["port"].Value}");
+        }
+
+        Assert.True(sending >= 18, $"Only {sending} Insights use cases are sent from the screens; the rule would pass on nothing.");
+        Assert.True(
+            offenders.Count == 0,
+            "An Insights screen injects a derivation; send the use case from Backlog.Modules.Insights.Contracts instead:\n"
+            + string.Join('\n', offenders));
+    }
+
+    /// <summary>An injection of one of the module's derivations, in a component or a constructor.</summary>
+    private static readonly Regex InjectsADerivation = new(
+        @"(@inject\s+|[(,]\s*)(?<port>I(Productivity|Session|Cost|Task|HoursWorked|Drift|Attention)Insights)\s+\w+",
+        RegexOptions.Compiled);
+
+    /// <summary>An injected handler of one of the module's use cases.</summary>
+    private static readonly Regex SendsAUseCase = new(@"@inject\s+(ICommandHandler|IQueryHandler)<", RegexOptions.Compiled);
 
     private static Regex Declaration(string adapter, string port) =>
         new($@"\bclass\s+{adapter}\b[^{{]*:\s*[^{{]*\b{port}\b", RegexOptions.Singleline);

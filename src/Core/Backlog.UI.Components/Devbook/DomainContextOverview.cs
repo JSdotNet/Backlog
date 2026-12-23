@@ -74,7 +74,7 @@ public sealed record DomainContextSwitch(string Title, bool IsSetting, string? K
 }
 
 /// <summary>
-/// What the Domain view's Overview says about one bounded context (local ADR 0047):
+/// What the Domain view's Overview says about one bounded context (local ADR 0090 §4):
 /// its boundary, chapter counts, proof, how settled it is, its flags and settings,
 /// and the pages that read it. Read from the files as written; no chapter carries a
 /// field for the view.

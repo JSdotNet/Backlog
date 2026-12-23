@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Adapters.Sync;
+using Backlog.Modules.Work.Sync;
 ﻿using System.Collections.Concurrent;
 using System.Net;
 using System.Text;
@@ -7,24 +7,24 @@ using Bunit;
 
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
+using Backlog.Modules.Capture.Contracts.Services;
+using Backlog.Modules.Sessions.Contracts;
+using Backlog.Modules.Sessions.Sync;
 using Backlog.Modules.Sync.Adapters;
 using Backlog.Modules.Sync.Adapters.Sessions;
-using Backlog.Modules.Sessions.Adapters.Sync;
-using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.UI;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.Modules.Work.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Capture.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.SharedKernel;
 
+using Backlog.Modules.Capture.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
-using Backlog.Modules.Capture.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -169,7 +169,7 @@ public sealed class SettingsDevicesTests
     }
 
     /// <summary>The time a code has left is measured on the host's clock (app-defaults
-    /// ADR 0005). The service answers with a code that expires ten minutes from the real
+    /// ADR 0007). The service answers with a code that expires ten minutes from the real
     /// now; a clock six and a half minutes ahead of it leaves three and a half, said as four.</summary>
     [Fact]
     public void The_time_a_code_has_left_is_measured_on_the_injected_clock()
@@ -1482,8 +1482,8 @@ public sealed class SettingsDevicesTests
         Assert.Null(context.SyncSettings.Current.ServiceUrl);
     }
 
-    /// <summary>A device whose key is kept in software rather than a TPM (local ADR 0058
-    /// §2) is told what that costs: a copy of the profile signs in as this device. The
+    /// <summary>A device whose key is kept in software rather than a TPM (local ADR 0093
+    /// §16) is told what that costs: a copy of the profile signs in as this device. The
     /// heading says where the key is, not why - a TPM may be missing, or merely
     /// unavailable, and the harness keeps its key in software on purpose.</summary>
     [Fact]
@@ -1805,7 +1805,7 @@ public sealed class SettingsDevicesTests
         testContext.Services.AddSingleton<IWorkingHoursSettings>(
             new WorkingHoursSettingsStore(Path.Combine(root, "working-hours", "working-hours.json")));
         testContext.Services.AddSingleton<IUsageResetSettings>(
-            new Backlog.Modules.Insights.Adapters.FileSystem.UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
+            new Backlog.Modules.Insights.FileSystem.UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
         testContext.Services.AddSingleton<ICaptureSourceSettings>(
             new CaptureSourcesSettingsStore(Path.Combine(root, "capture", "capture-sources.json")));
         testContext.Services.AddSingleton(new ClaudeSettingsStore(Path.Combine(root, "claude", "claude.json")));
@@ -1980,7 +1980,7 @@ public sealed class SettingsDevicesTests
                 LastBody = await request.Content.ReadAsStringAsync(cancellationToken);
             }
 
-            // The enrolment start a Development service answers (local ADR 0058 §1): no
+            // The enrolment start a Development service answers (local ADR 0093 §15): no
             // owner configured, so straight back to the device's loopback with a code.
             if (path.EndsWith("/enrolment/start", StringComparison.Ordinal))
             {

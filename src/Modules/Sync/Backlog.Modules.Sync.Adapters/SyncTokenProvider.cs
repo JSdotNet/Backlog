@@ -2,8 +2,8 @@
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -20,7 +20,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// <remarks>
 /// Calls the token endpoint through <see cref="HttpClientName"/>, a client with no
 /// <see cref="SyncAuthenticationHandler"/>, so it can never ask itself for a token.
-/// Renewal is single-flight; a 401 is never retried (inherited ADR 0015). Decision: local ADR 0058 §2
+/// Renewal is single-flight; a 401 is never retried (inherited ADR 0013). Decision: local ADR 0093 §16
 /// </remarks>
 public sealed partial class SyncTokenProvider : IDisposable
 {
@@ -337,7 +337,7 @@ public sealed partial class SyncTokenProvider : IDisposable
     /// secret, public key and assertion to migrate, or the secret alone with no usable
     /// key; null when it is bound to a key it cannot open or that will not sign.
     /// </summary>
-    /// <remarks>Decision: local ADR 0058 §2</remarks>
+    /// <remarks>Decision: local ADR 0093 §16</remarks>
     private DeviceTokenRequest? Proof(DeviceCredential credential)
     {
         var key = KeyOrNull();

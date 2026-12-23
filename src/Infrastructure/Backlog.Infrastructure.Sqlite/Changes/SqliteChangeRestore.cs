@@ -4,7 +4,7 @@ using Microsoft.Data.Sqlite;
 namespace Backlog.Infrastructure.Sqlite.Changes;
 
 /// <summary>
-/// Restores a change set (local ADR 0071 §4) over the database in one folder: walks its
+/// Restores a change set (local ADR 0086 §9) over the database in one folder: walks its
 /// revisions newest first and writes each document back as a new, later save through the
 /// <see cref="SqliteJournalledKind"/> or <see cref="IJournalledDocumentStore"/> its owner
 /// registered; a kind nobody registered is kept. A document whose stamp does not match the
@@ -202,11 +202,14 @@ public sealed class SqliteChangeRestore : IChangeRestore
     private async Task MarkUndoneAsync(Guid changeSetId, Guid restoreId, CancellationToken cancellationToken)
     {
         await using var connection = await SqliteJournal.OpenAsync(_databasePath, cancellationToken).ConfigureAwait(false);
+        await using var joined = await ChangeSetTransaction.BeginUnjournalledAsync(connection, cancellationToken).ConfigureAwait(false);
         await using var command = connection.CreateCommand();
+        command.Transaction = joined.Transaction;
         command.CommandText = "UPDATE change_sets SET undone_by = $restore WHERE id = $id;";
         command.Parameters.AddWithValue("$restore", restoreId.ToString());
         command.Parameters.AddWithValue("$id", changeSetId.ToString());
         await command.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+        await joined.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     // --- Reading ------------------------------------------------------------

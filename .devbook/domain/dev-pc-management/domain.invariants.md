@@ -29,7 +29,7 @@ No code yet keeps the fleet half of the registry, so its rules are not invariant
 ```meta
 type: invariant
 rule: dev-pc-management.machine-registry.per-pc-choices-follow-the-machine
-tests: [unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.Rules.DevPcRuleProofs.The_choices_kept_under_the_machines_name_are_read_under_its_id, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolMachineFolderTests]
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.Rules.DevPcRuleProofs.The_choices_kept_under_the_machines_name_are_read_under_its_id, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolMachineFolderTests]
 ```
 
 The tools pane keeps a PC's choices and last run under the key of its
@@ -45,7 +45,7 @@ Enforced at: `DevToolConfiguration.PerPcChoicesFollowTheMachine` (`dev-pc-manage
 ```meta
 type: invariant
 related: [.devbook/domain/dev-pc-management/domain.md#version-authority]
-tests: [unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolVersionAuthorityTests]
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolVersionAuthorityTests]
 ```
 
 A tool's installed and available versions are compared only when both come from the
@@ -60,7 +60,7 @@ Enforced at: structure — `DevToolHostState.ComparableAuthorities`, which `Repo
 ```meta
 type: invariant
 related: [.devbook/domain/dev-pc-management/domain.md#tool-catalog-entry]
-tests: [unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolVersionComparisonTests.An_installed_version_ahead_of_the_available_one_is_not_an_update, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolVersionComparisonTests.A_newer_available_version_is_an_update, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolVersionComparisonTests.The_same_number_at_two_widths_is_the_same_version]
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolVersionComparisonTests.An_installed_version_ahead_of_the_available_one_is_not_an_update, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolVersionComparisonTests.A_newer_available_version_is_an_update, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolVersionComparisonTests.The_same_number_at_two_widths_is_the_same_version]
 ```
 
 Between two versions made only of dotted numbers, the available one is an update only
@@ -74,7 +74,7 @@ Enforced at: structure — `DevToolInfo.VersionDiffers()`; its ordinary test is 
 ```meta
 type: invariant
 related: [.devbook/domain/dev-pc-management/domain.md#tool-catalog-entry]
-tests: [unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolVersionComparisonTests.A_version_that_is_not_a_dotted_number_compares_as_text, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolVersionComparisonTests.Two_different_commits_differ_in_either_direction, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolVersionComparisonTests.The_same_commit_twice_is_not_an_update]
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolVersionComparisonTests.A_version_that_is_not_a_dotted_number_compares_as_text, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolVersionComparisonTests.Two_different_commits_differ_in_either_direction, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolVersionComparisonTests.The_same_commit_twice_is_not_an_update]
 ```
 
 Between two versions of which at least one is not a dotted number, such as two commits,
@@ -101,7 +101,7 @@ Enforced at: structure — `DevToolOutput.ParseMarketplaceExtensionVersions()`; 
 ```meta
 type: invariant
 related: [.devbook/domain/dev-pc-management/domain.md#tool-catalog-entry, .devbook/domain/dev-pc-management/features.md#local-tool-enablement-and-updates]
-tests: [unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolRunProgressTests.Update_all_takes_a_row_behind_a_missing_marketplace_and_an_installable_application, unit:dotnet:Backlog.Modules.DevPc.Adapters.UnitTests.DevToolRunProgressTests.Update_all_leaves_out_a_missing_plugin_and_what_is_switched_off_or_not_installable]
+tests: [unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolRunProgressTests.Update_all_takes_a_row_behind_a_missing_marketplace_and_an_installable_application, unit:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolRunProgressTests.Update_all_leaves_out_a_missing_plugin_and_what_is_switched_off_or_not_installable]
 ```
 
 Update all takes every switched-on tool with an update the app can install, and a missing

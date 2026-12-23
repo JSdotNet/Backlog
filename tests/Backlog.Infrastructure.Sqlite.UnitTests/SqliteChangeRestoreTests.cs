@@ -1,18 +1,26 @@
 using Backlog.Infrastructure.Sqlite.Changes;
-using Backlog.Modules.Work.Adapters.Goals.Sqlite;
-using Backlog.Modules.Work.Adapters.Sqlite;
-using Backlog.Modules.Work.Goals.DomainModels;
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Plans.DomainModels;
+using Backlog.Modules.Work.Goals.Storage;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
+using Backlog.Modules.Work.Goals.Domain;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Plans.Domain;
 using Backlog.Modules.Work.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
+using Backlog.Modules.Notifications.Extensions;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Tasks.Extensions;
+using Backlog.Modules.Work.Tasks.Services;
+using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Infrastructure.Sqlite.UnitTests;
 
 /// <summary>
-/// Restoring a change set (local ADR 0071 §4): its revisions walked newest first, each
+/// Restoring a change set (local ADR 0086 §9): its revisions walked newest first, each
 /// document written back as a later save, a document changed since kept unless the
 /// person restores it anyway, and the restore recorded as a change set of its own that
 /// the restored one points at.
@@ -44,7 +52,7 @@ public sealed class SqliteChangeRestoreTests : IDisposable
         {
             var held = await ReloadAsync(task);
             held.Rename("Plan the trip (agent)");
-            held.SetStatus(EntryStatus.Done, new DateOnly(2026, 11, 25));
+            held.OverrideStatus(EntryStatus.Done, new DateOnly(2026, 11, 25));
             await _tasks.SaveAsync(held, Token);
         });
         var agentStamp = (await ReloadAsync(task)).UpdatedAt;
@@ -71,6 +79,39 @@ public sealed class SqliteChangeRestoreTests : IDisposable
         Assert.Equal("Restore of agent run", restore.Label);
         Assert.Equal(outcome.RestoreChangeSetId, Assert.Single(entries, entry => entry.ChangeSet.Id == agent.Id).ChangeSet.UndoneBy);
         Assert.Equal(outcome.RestoreChangeSetId, (await _restore.PlanAsync(agent.Id, Token))!.UndoneBy);
+    }
+
+    /// <summary>A restore runs in no command, and still shows on screen and reaches the sync loop:
+    /// both a task written back and one the change set created, which is tombstoned. Notifications is
+    /// composed, as in the heads, because ending a task sends its close command inside the restore.</summary>
+    [Fact]
+    public async Task A_restored_task_is_announced_and_forwarded_to_sync()
+    {
+        await using var provider = new ServiceCollection()
+            .AddBacklogSqlite(_ => _temp.Path)
+            .AddTasksModule()
+            .AddNotificationsModule()
+            .AddSingleton<IDeviceIdentitySource>(new StubDeviceIdentity())
+            .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
+        var restore = new SqliteChangeRestore(_temp.Path, [.. provider.GetServices<SqliteJournalledKind>()]);
+        var task = await AddAsync("Plan the trip", "Book the train.");
+        var renamed = await AgentAsync("renamed", async () =>
+        {
+            var held = await ReloadAsync(task);
+            held.Rename("Plan the trip (agent)");
+            await _tasks.SaveAsync(held, Token);
+        });
+        var created = await AgentAsync("created", () =>
+            _tasks.SaveAsync(new TaskItem("Made by an agent", string.Empty, EntryType.Task), Token));
+        var heard = new List<string>();
+        provider.GetRequiredService<ITaskChangeNotice>().Changed += () => heard.Add("screens");
+        provider.GetRequiredService<LocalTaskChanges>().Changed += () => heard.Add("sync");
+
+        Assert.Equal(1, (await restore.RestoreAsync(renamed.Id, NoOverrides, Token)).Restored);
+        Assert.Equal(["screens", "sync"], heard);
+
+        Assert.Equal(1, (await restore.RestoreAsync(created.Id, NoOverrides, Token)).Restored);
+        Assert.Equal(["screens", "sync", "screens", "sync"], heard);
     }
 
     [Fact]
@@ -172,17 +213,17 @@ public sealed class SqliteChangeRestoreTests : IDisposable
     public async Task A_deleted_goal_comes_back_and_a_created_one_is_tombstoned()
     {
         var goals = new SqliteGoalRepository(_temp.Path);
-        var kept = Goal.Restore(Guid.NewGuid(), "Ship the journal", "Agents can be undone", new DateOnly(2026, 12, 1), [], DateTimeOffset.UtcNow);
+        var kept = Goal.Restore(new GoalId(Guid.NewGuid()), "Ship the journal", "Agents can be undone", new DateOnly(2026, 12, 1), [], DateTimeOffset.UtcNow);
         using (ChangeContext.Begin(ChangeActor.Person, "adding"))
         {
-            await goals.SaveAsync(kept, Token);
+            await goals.SaveAsync(kept, kept.Version, Token);
         }
 
-        var made = Goal.Restore(Guid.NewGuid(), "Made by the agent", null, null, [], DateTimeOffset.UtcNow);
+        var made = Goal.Restore(new GoalId(Guid.NewGuid()), "Made by the agent", null, null, [], DateTimeOffset.UtcNow);
         var agent = await AgentAsync("goals", async () =>
         {
             await goals.DeleteAsync(kept.Id, Token);
-            await goals.SaveAsync(made, Token);
+            await goals.SaveAsync(made, made.Version, Token);
         });
         Assert.Null(await goals.GetAsync(kept.Id, Token));
 
@@ -200,21 +241,21 @@ public sealed class SqliteChangeRestoreTests : IDisposable
     [Fact]
     public async Task A_goal_revision_journalled_while_the_table_was_goals_goals_restores_into_work_goal()
     {
-        // Local ADR 0075 §5: before Goals merged into Work the goals lived in goals_goals,
+        // Local ADR 0097 §12: before Goals merged into Work the goals lived in goals_goals,
         // journalled by triggers stamped under journal:goals_goals. A revision those wrote
         // is still a step of its change set, and restoring it writes the goal into work_goal.
         var goals = new SqliteGoalRepository(_temp.Path);
-        var kept = Goal.Restore(Guid.NewGuid(), "Ship the journal", "Agents can be undone", new DateOnly(2026, 12, 1), [], DateTimeOffset.UtcNow);
+        var kept = Goal.Restore(new GoalId(Guid.NewGuid()), "Ship the journal", "Agents can be undone", new DateOnly(2026, 12, 1), [], DateTimeOffset.UtcNow);
         using (ChangeContext.Begin(ChangeActor.Person, "adding"))
         {
-            await goals.SaveAsync(kept, Token);
+            await goals.SaveAsync(kept, kept.Version, Token);
         }
 
         var agent = await AgentAsync("update_goal", async () =>
         {
             var held = (await goals.GetAsync(kept.Id, Token))!;
-            held.Rename("Renamed by the agent");
-            await goals.SaveAsync(held, Token);
+            var renamed = Assert.IsType<Ok<Goal>>(held.Rename("Renamed by the agent").Value).Value;
+            Assert.True(await goals.SaveAsync(renamed, held.Version, Token));
         });
 
         // The file as a build before the merge left it: the table, its triggers and its
@@ -246,7 +287,7 @@ public sealed class SqliteChangeRestoreTests : IDisposable
     [Fact]
     public async Task An_impediment_revision_journalled_while_the_table_was_goals_impediments_restores_into_work_impediment()
     {
-        // Local ADR 0075 §5: before Goals merged into Work the impediments lived in
+        // Local ADR 0097 §12: before Goals merged into Work the impediments lived in
         // goals_impediments, journalled by triggers stamped under journal:goals_impediments.
         // A revision those wrote is still a step of its change set, and restoring it writes
         // the impediment into work_impediment.
@@ -293,7 +334,7 @@ public sealed class SqliteChangeRestoreTests : IDisposable
     [Fact]
     public async Task A_plan_revision_journalled_under_the_kind_before_the_Work_merge_restores_into_the_renamed_table()
     {
-        // Local ADR 0073 §10: a plan revision journalled before Tasks and Roadmap Planning
+        // Local ADR 0085 §4: a plan revision journalled before Tasks and Roadmap Planning
         // merged into Work carries the kind roadmap-plan. It is still a step of its change
         // set, and restoring it writes the plan back into work_plan.
         var plans = new SqliteRoadmapPlanRepository(_temp.Path);
@@ -594,7 +635,7 @@ public sealed class SqliteChangeRestoreTests : IDisposable
     }
 
     /// <summary>What the roadmap plan is journalled under, and what a build before
-    /// Tasks and Roadmap Planning merged into Work called it (local ADR 0073 §10).</summary>
+    /// Tasks and Roadmap Planning merged into Work called it (local ADR 0085 §4).</summary>
     private const string PlanKind = "work-plan";
 
     private const string LegacyPlanKind = "roadmap-plan";

@@ -1,4 +1,4 @@
-// quota-spend.mjs: what the sessions the herdr IDE started spent, for its pickup quotas (local ADR 0080 §4).
+// quota-spend.mjs: what the sessions the herdr IDE started spent, for its pickup quotas (local ADR 0094 §18).
 //
 //   node quota-spend.mjs --app-home <dir> [--home <dir>] [--now <ms>] [--session <id>,<entry>,<agent>]...
 //

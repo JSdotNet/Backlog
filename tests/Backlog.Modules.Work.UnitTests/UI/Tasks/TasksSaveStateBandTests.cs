@@ -2,14 +2,14 @@ using Backlog.Modules.Work.UI.Tasks;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Work.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Tasks.Domain;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.UI.Components.Feedback;
 
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The save state as a band on every route rather than a line on one screen.
@@ -129,7 +129,7 @@ public sealed class TasksSaveStateBandTests : IDisposable
     }
 
     /// <summary>
-    /// A <c>plan</c> entry is refused outright (ADR 0013 ruling 2), and that is
+    /// A <c>plan</c> entry is refused outright (ADR 0096 §4), and that is
     /// not one of the failures this band holds quietly. The other two are states
     /// somebody is passing through — no title yet, or an entry deleted from under
     /// them. This is finished text, still on screen, that was not stored: a band
@@ -594,7 +594,7 @@ public sealed class TasksSaveStateBandTests : IDisposable
     // --- Composition --------------------------------------------------------
 
     private (TasksDesktopState State, WorkspaceSettingsStore Store) Build(
-        Func<ITaskItems, ITaskItems>? decorate = null,
+        Func<TaskHandlersDouble, TaskHandlersDouble>? decorate = null,
         TasksCopilotCli? copilot = null,
         IToastChannel? toasts = null,
         IRepositoryDirectory? repositories = null,
@@ -611,10 +611,13 @@ public sealed class TasksSaveStateBandTests : IDisposable
         var integration = new GitHubIntegration(settings, new StubGitHubClient(), new StubProbe());
 
         var repository = TasksTestHost.RepositoryFor(store);
-        var entries = TasksTestHost.EntriesFor(wrapRepository is null ? repository : wrapRepository(repository), repositories);
+        var entries = TasksTestHost.EntriesFor(
+            wrapRepository is null ? repository : wrapRepository(repository),
+            repositories,
+            TasksTestHost.ReadsOver(repository));
         var state = new TasksDesktopState(
             TasksTestHost.TaskStoreFor(store),
-            decorate is null ? entries : decorate(entries),
+            (decorate is null ? entries : decorate(entries)).DesktopHandlers(),
             integration,
             copilot,
             toasts: toasts,
@@ -693,46 +696,46 @@ public sealed class TasksSaveStateBandTests : IDisposable
     /// armed. Everything else delegates, so the state under test is otherwise the
     /// real one.</summary>
     // Differs from RecordingTaskItems: wraps the real module and throws on import or list when armed.
-    private sealed class Faulting(ITaskItems inner) : ITaskItems
+    private sealed class Faulting(TaskHandlersDouble inner) : TaskHandlersDouble
     {
         public bool ImportThrows { get; set; }
 
         public bool ListThrows { get; set; }
 
-        public Task<IReadOnlyList<TaskItemDto>> ListAsync(CancellationToken cancellationToken = default) =>
+        public override Task<IReadOnlyList<TaskView>> ListAsync(CancellationToken cancellationToken = default) =>
             ListThrows ? throw new InvalidOperationException("The store is not reachable.") : inner.ListAsync(cancellationToken);
 
-        public Task<Result<SavedTaskDto>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default) =>
+        public override Task<Result<SaveTaskFromText.Response>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default) =>
             inner.SaveFromTextAsync(id, rawText, order, sourceInboxId, cancellationToken);
 
-        public Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) =>
+        public override Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) =>
             inner.DeleteAsync(id, cancellationToken);
 
-        public Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) =>
+        public override Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) =>
             inner.ReorderAsync(idsInOrder, cancellationToken);
 
-        public Task<Result<TaskItemDto>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
             inner.LinkToIssueAsync(id, repoId, externalId, targetType, cancellationToken);
 
-        public Task<Result<TaskItemDto>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
             inner.UnlinkFromIssueAsync(id, repoId, externalId, targetType, cancellationToken);
 
-        public Task<Result<TaskItemDto>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default) =>
             inner.SetDevbookReferencesAsync(id, references, cancellationToken);
 
-        public Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default) =>
+        public override Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default) =>
             inner.RecordUsageAsync(id, action, cancellationToken);
 
-        public Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) =>
+        public override Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) =>
             inner.ReconcileRepositoryIdsAsync(cancellationToken);
 
-        public Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) =>
+        public override Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) =>
             inner.RenameRepositoryAsync(oldId, newId, cancellationToken);
 
-        public Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) =>
+        public override Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default) =>
             inner.RefileRepositoryTasksAsync(repositoryId, moveToId, drop, cancellationToken);
 
-        public Task<Result<ImportPlanResultDto>> ImportPlanAsync(
+        public override Task<Result<ImportPlan.Response>> ImportPlanAsync(
             string rawText,
             string? defaultRepo = null,
             IReadOnlyDictionary<string, string>? repoMatches = null,

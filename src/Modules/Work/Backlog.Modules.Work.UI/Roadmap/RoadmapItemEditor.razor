@@ -18,7 +18,7 @@
 @using global::Backlog.UI.Components.Icons
 @using global::Backlog.UI.Components.Integrations
 @* BrainNoteChip and the #brain: address its gathered Brain notes are keyed by
-   (local ADR 0053): the library's chip and the shared kernel's spelling, never a
+   (local ADR 0092 §13): the library's chip and the shared kernel's spelling, never a
    Brain project. *@
 @using global::Backlog.UI.Components.Brain
 @using BrainNoteAddress = global::Backlog.SharedKernel.BrainNoteAddress
@@ -31,7 +31,7 @@
        CssClass="roadmap-editor"
        TestId="roadmap-editor">
     <ChildContent>
-        @* The session this plan asked for and has not got yet (local ADR 0038): the
+        @* The session this plan asked for and has not got yet (local ADR 0094 §3): the
            waiting chip, with Cancel while no dispatcher has picked the request up.
            Above the fields, because it is news about the plan rather than one of
            its fields; once the session links itself it goes, and the plan's entries
@@ -120,7 +120,7 @@
             @* The stored plan's tag with its plan sigil, `+<slug>`, to copy — as the Tasks
                filter bar's plan chip copies it — and, with session requests on,
                the queue icon beside it, as a prompt entry carries one beside its copy
-               (local ADR 0038 §2). Only for a stored tag, like the goal below: a tag
+               (local ADR 0094 §2). Only for a stored tag, like the goal below: a tag
                still being typed names no plan yet. The copy follows AllowCopy and the
                queue icon the session-requests switch; neither depends on the other.
 
@@ -185,7 +185,7 @@
             }
 
             @* Free-typed chapter references — a path, or a path and a heading slug, or a
-               note in the owner's Brain written #brain:<path> (local ADR 0053). Stored
+               note in the owner's Brain written #brain:<path> (local ADR 0092 §13). Stored
                as written and never resolved, so a reference to something not yet
                written is an ordinary state rather than an error. *@
             <TagMultiSelect Label="Knowledge"
@@ -274,7 +274,7 @@
                         </div>
                     }
 
-                    @* The owner's Brain notes (local ADR 0053), apart from the repository's
+                    @* The owner's Brain notes (local ADR 0092 §13), apart from the repository's
                        chapters: they are read from this device's Brain alone. Each is a
                        Brain chip; a resolved one opens the note in the Devbook pane, an
                        unresolved one shows its address and says why it does not open. *@
@@ -432,7 +432,7 @@
     public RoadmapItemDto? Item { get; set; }
 
     /// <summary>Whether the goal control is drawn for a stored item's plan: read in
-    /// process, since a goal is Work's own (local ADR 0075 §3). With no goal port
+    /// process, since a goal is Work's own (local ADR 0097 §1). With no goal port
     /// composed, the dialog is what it was.</summary>
     private bool GoalsOffered => WorkGoalControl.IsOffered(Services);
 
@@ -457,7 +457,7 @@
     public IReadOnlyList<PlannedRepository> Repositories { get; set; } = [];
 
     /// <summary>Whether this device shows archived repositories: only then is an
-    /// archived one offered to file new work under (local ADR 0029, §3).</summary>
+    /// archived one offered to file new work under (local ADR 0102 §2).</summary>
     [Parameter]
     public bool ShowArchived { get; set; }
 
@@ -525,7 +525,7 @@
     [Parameter]
     public bool AllowCopy { get; set; } = true;
 
-    /// <summary>What the plan's queue icon offers for this item (local ADR 0038 §2), or
+    /// <summary>What the plan's queue icon offers for this item (local ADR 0094 §2), or
     /// null when it offers nothing — the action is not offered, or the item is new or
     /// has no tag. The band decides; the dialog only shows it.</summary>
     [Parameter]

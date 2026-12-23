@@ -1,6 +1,6 @@
 using Backlog.Modules.Work.UI.Roadmap;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// The line a lane's pace slider runs along: from the pace the lane measured over the

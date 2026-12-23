@@ -6,7 +6,7 @@
   </PropertyGroup>
 
   <!-- The technology alone: the account gate and the bounded batch writer. The
-       stores over them are tested in Backlog.Modules.Sync.Api.Adapters.UnitTests. -->
+       stores over them are tested in Backlog.Sync.Api.UnitTests. -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Cosmos\Backlog.Infrastructure.Cosmos.csproj" />
   </ItemGroup>

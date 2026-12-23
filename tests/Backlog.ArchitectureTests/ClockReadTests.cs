@@ -4,7 +4,7 @@ namespace Backlog.ArchitectureTests;
 
 /// <summary>
 /// Code that needs the current time asks an injected <see cref="TimeProvider"/>, and tests
-/// hand it a <c>FakeTimeProvider</c> (app-defaults ADR 0005). A direct read of the static
+/// hand it a <c>FakeTimeProvider</c> (.devbook/arc42/adr/guidelines/0007-application-layer.md). A direct read of the static
 /// clock cannot be tested at a chosen moment, and twice at the same one, which is what
 /// "today", an age or an expiry needs.
 ///
@@ -30,13 +30,13 @@ public partial class ClockReadTests
         // An Android Service the OS builds, compiled only under the Android workload the slnf leaves out.
         "src/App/Backlog.Mobile/Platforms/Android/RecordingService.cs",
         // Aggregate stamped by 3 Touch() calls; a clock through every mutator is a domain redesign.
-        "src/Modules/Inbox/Backlog.Modules.Inbox/DomainModels/InboxGroup.cs",
+        "src/Modules/Inbox/Backlog.Modules.Inbox/Domain/InboxGroup.cs",
         // Aggregate stamped by 11 Touch() calls; a clock through every mutator is a domain redesign.
-        "src/Modules/Inbox/Backlog.Modules.Inbox/DomainModels/InboxItem.cs",
+        "src/Modules/Inbox/Backlog.Modules.Inbox/Domain/InboxItem.cs",
         // Aggregate stamped by 4 Touch() calls; a clock through every mutator is a domain redesign.
-        "src/Modules/Inbox/Backlog.Modules.Inbox/DomainModels/InboxList.cs",
+        "src/Modules/Inbox/Backlog.Modules.Inbox/Domain/InboxList.cs",
         // Aggregate stamped by 40 Touch() calls and ~250 test constructions: a domain redesign.
-        "src/Modules/Work/Backlog.Modules.Work/Tasks/DomainModels/TaskItem.cs",
+        "src/Modules/Work/Backlog.Modules.Work/Tasks/Domain/TaskItem.cs",
     ];
 
     [Fact]
@@ -46,7 +46,7 @@ public partial class ClockReadTests
 
         Assert.True(
             offenders.Count == 0,
-            "These lines read the static clock, which app-defaults ADR 0005 rules out. Inject a "
+            "These lines read the static clock, which app-defaults ADR 0007 rules out. Inject a "
             + "TimeProvider and read GetUtcNow() or GetLocalNow() from it; a test passes a FakeTimeProvider:\n"
             + string.Join('\n', offenders));
     }
@@ -61,7 +61,7 @@ public partial class ClockReadTests
         Assert.True(
             offenders.Count == 0,
             "These lines read DateTime.Today or DateTimeOffset.Now/UtcNow directly. Inject a "
-            + "TimeProvider instead (app-defaults ADR 0005); the predating list only shrinks:\n"
+            + "TimeProvider instead (app-defaults ADR 0007); the predating list only shrinks:\n"
             + string.Join('\n', offenders));
     }
 

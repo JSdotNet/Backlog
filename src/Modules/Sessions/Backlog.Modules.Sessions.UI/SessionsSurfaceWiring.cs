@@ -1,10 +1,10 @@
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 
 namespace Backlog.Modules.Sessions.UI;
 
 /// <summary>
 /// What the Sessions surface reads from the window it is shown in that only the host
-/// can answer (local ADR 0043 §1, §3): the window's repository scope, what a recorded
+/// can answer (local ADR 0098 §2 and §5): the window's repository scope, what a recorded
 /// repository is called and the hue it wears, the Backlog entry that linked a session,
 /// how a pull request stands, how an entry is opened, and how a waiting question's
 /// notification is opened. One per window, filled by the host; a window whose host fills

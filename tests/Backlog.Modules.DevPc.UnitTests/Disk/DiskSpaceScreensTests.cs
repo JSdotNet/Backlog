@@ -1,5 +1,5 @@
-using Backlog.Modules.DevPc.Adapters.Disk;
-using Backlog.Modules.DevPc.Adapters.FileSystem;
+using Backlog.Modules.DevPc.Cli.Disk;
+using Backlog.Modules.DevPc.FileSystem;
 using Backlog.Modules.DevPc.Disk;
 using Backlog.Modules.DevPc.UI.DevPcs;
 using Bunit;
@@ -409,6 +409,7 @@ public sealed class DiskSpaceScreensTests : IDisposable
         context.Services.AddSingleton<IDockerSpace>(new DockerSpaceCoordinator(SimulatedDocker.Sample(_time, TimeSpan.Zero), _time));
         context.Services.AddSingleton<IDevPcsSettingsStore>(settings);
         context.Services.AddSingleton<IDevToolService>(ToolsPaneTests.FakeDevToolService.With());
+        context.Services.AddDevPcUseCases();
         context.Services.AddSingleton<IDevPcsToolList>(new NoToolList());
         return context;
     }

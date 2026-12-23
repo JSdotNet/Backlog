@@ -1,7 +1,7 @@
 @using Microsoft.JSInterop
 @using Microsoft.Extensions.DependencyInjection
 @implements IAsyncDisposable
-@inject IEventsPane Pane
+@inject EventsDesktopState Pane
 @inject IServiceProvider Services
 @inject IJSRuntime Js
 
@@ -124,7 +124,7 @@
                says how the event sits on the map. The venue saves on the pause in typing like any
                text, with the address the event holds. The four address parts are one field: the
                address is saved, and so looked up, once, when the focus leaves them or on Enter —
-               never per part, never on a pause (ADR 0061 §5). The save lands at once; the lookup
+               never per part, never on a pause (ADR 0101 §10). The save lands at once; the lookup
                runs after it, and the hint says so meanwhile. *@
             <div class="events-editor__row">
                 <Checkbox Label="Online"
@@ -896,7 +896,7 @@
 
     /// <summary>The venue's name typed: it saves on the pause in typing like any text, with the
     /// address the event holds, so the address and its point stay. A held address not looked up
-    /// yet is sent again by that save — the whole stored address, the next save ADR 0061 §5
+    /// yet is sent again by that save — the whole stored address, the next save ADR 0101 §10
     /// names — never a part still being typed.</summary>
     private void VenueInput(string value)
     {
@@ -1028,7 +1028,7 @@
 
     /// <summary>
     /// Look up now over an address edited and not saved yet: the address is saved, and that
-    /// save is what looks it up (ADR 0061 §5) — one click, one lookup, not a save's lookup and
+    /// save is what looks it up (ADR 0101 §10) — one click, one lookup, not a save's lookup and
     /// a retry behind it. The editor waits for that lookup to be over and says how it went, as
     /// Look up now does.
     /// </summary>
@@ -1058,7 +1058,7 @@
     }
 
     /// <summary>Completes once the pane has stopped looking the event's address up: at once
-    /// when it is not, else on the <see cref="IEventsPane.Changed"/> the pane raises when the
+    /// when it is not, else on the <see cref="EventsDesktopState.Changed"/> the pane raises when the
     /// lookup is over, or after half a minute at the most.</summary>
     private async Task LookUpOverAsync(Guid id)
     {

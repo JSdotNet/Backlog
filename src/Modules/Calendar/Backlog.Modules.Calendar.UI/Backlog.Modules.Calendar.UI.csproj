@@ -3,7 +3,7 @@
   <!--
     The Calendar module's UI (.devbook/domain/calendar/features.md#calendar-view): the
     Calendar the desktop shell shows as a view (CalendarSurface, registered by
-    AddCalendarSurface), which draws its own grid (CalendarGrid, local ADR 0056 §1) from
+    AddCalendarSurface), which draws its own grid (CalendarGrid, local ADR 0099 §3) from
     the layers it reads — the Tasks, Plans and Events layers and the hours worked a day —
     with the range and the Show tasks, Show plans and Show events choices it keeps
     (ICalendarViewPreferences). Its layout is the grid's rules in the shared library's
@@ -23,7 +23,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.UI.Components\Backlog.UI.Components.csproj" />
-    <ProjectReference Include="..\Backlog.Modules.Calendar.Abstractions\Backlog.Modules.Calendar.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Calendar.Contracts\Backlog.Modules.Calendar.Contracts.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,5 +1,5 @@
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.Modules.Work.UI.Goals;
 using Backlog.UI.Components.Goals;
 
@@ -55,7 +55,7 @@ public sealed class GoalsMapperTests
     private static StandUpItemDto Item(GoalAttachmentKind kind, string title, Guid taskId) =>
         new(kind, taskId, title, null, null, null, null, null);
 
-    private static readonly IReadOnlyList<GoalSummaryDto> Summaries =
+    private static readonly IReadOnlyList<ListGoals.Summary> Summaries =
     [
         new(new GoalDto(PaidId, "Customers get paid faster", null, Oct(30),
             [
@@ -196,7 +196,7 @@ public sealed class GoalsMapperTests
             .. Numbers(open).Select(number => Answer(number, LinkedPullRequestState.Open))
         ];
 
-        var card = GoalsMapper.Map(StandUp, [new GoalSummaryDto(goal, new GoalProgressDto(0, 1, 0, 0, 1, 0))], answers, new GoalsCandidates([row], [], [])).Goals[0];
+        var card = GoalsMapper.Map(StandUp, [new ListGoals.Summary(goal, new GoalProgressDto(0, 1, 0, 0, 1, 0))], answers, new GoalsCandidates([row], [], [])).Goals[0];
 
         var plan = Assert.Single(card.Plans);
         Assert.Equal(
@@ -277,7 +277,7 @@ public sealed class GoalsMapperTests
             Answer("582", LinkedPullRequestState.Merged)
         ];
 
-        var plan = Assert.Single(GoalsMapper.Map(StandUp, [new GoalSummaryDto(goal, new GoalProgressDto(0, 0, 0, 0, 0, 0))], answers, new GoalsCandidates(rows, [], [])).Goals[0].Plans);
+        var plan = Assert.Single(GoalsMapper.Map(StandUp, [new ListGoals.Summary(goal, new GoalProgressDto(0, 0, 0, 0, 0, 0))], answers, new GoalsCandidates(rows, [], [])).Goals[0].Plans);
         var bar = GoalItems.Count(GoalItems.Items(goal, [goal], tasks, [.. answers.Select(LinkedPullRequestDto.Of)]));
 
         Assert.Equal((bar.Done, bar.Total, bar.Doing, bar.Blocked, bar.ToDo), (plan.Counts.Done, plan.Counts.Total, plan.Counts.Doing, plan.Counts.Blocked, plan.Counts.ToDo));
@@ -293,7 +293,7 @@ public sealed class GoalsMapperTests
     {
         var row = new GoalsTaskCandidate(Guid.NewGuid(), "A task", GoalTaskStatus.Doing, ["bank-integration"], [], true, StoredPullRequests: [Linked("#582")]);
         var goal = new GoalDto(PaidId, "Customers get paid faster", null, Oct(30), [Attached(GoalItemDto.ForPlan("bank-integration")), Attached(GoalItemDto.ForTask(row.Id))]);
-        IReadOnlyList<GoalSummaryDto> summaries = [new GoalSummaryDto(goal, new GoalProgressDto(0, 1, 0, 0, 1, 0))];
+        IReadOnlyList<ListGoals.Summary> summaries = [new ListGoals.Summary(goal, new GoalProgressDto(0, 1, 0, 0, 1, 0))];
         var candidates = new GoalsCandidates([row], [], []);
 
         var card = GoalsMapper.Map(StandUp, summaries, [Answer("582", LinkedPullRequestState.Merged)], candidates).Goals[0];
@@ -316,7 +316,7 @@ public sealed class GoalsMapperTests
 
         var card = GoalsMapper.Map(
             StandUp,
-            [new GoalSummaryDto(goal, new GoalProgressDto(0, 1, 0, 0, 1, 0))],
+            [new ListGoals.Summary(goal, new GoalProgressDto(0, 1, 0, 0, 1, 0))],
             [Answer("1", LinkedPullRequestState.Merged)],
             new GoalsCandidates([row], [], [])).Goals[0];
 

@@ -1,11 +1,11 @@
 using System.Net;
 using System.Text.Json;
 
-using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Sessions.Adapters.Sync;
+using Backlog.Modules.Sessions.Contracts;
+using Backlog.Modules.Sessions.Sync;
 using Backlog.Modules.Sync.Adapters.Sessions;
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -40,7 +40,7 @@ public sealed class SessionSyncSessionTests
 
     /// <summary>
     /// <strong>The one test this whole slice exists to keep passing.</strong>
-    /// .devbook/arc42/adr/0005 §Session records permits sixteen fields to leave a machine and
+    /// .devbook/arc42/adr/0087 §6 permits twenty fields to leave a machine and
     /// says a whitelist and a filter fail in opposite directions. This asserts over
     /// the bytes that went out, not over the DTO: a test on the record would go on
     /// passing if somebody widened the wire contract, which is exactly the change
@@ -174,7 +174,7 @@ public sealed class SessionSyncSessionTests
 
     /// <summary>
     /// A record from another environment is not this machine's to publish.
-    /// .devbook/arc42/adr/0005 §Session records makes session records single-writer, and
+    /// .devbook/arc42/adr/0087 §6 makes session records single-writer, and
     /// re-publishing another machine's record under this device's token would
     /// attach its work to this box — and, because the watermark would then advance
     /// on a replicated stamp, do it again every cycle for ever.
@@ -197,7 +197,7 @@ public sealed class SessionSyncSessionTests
     // --- The repository alias --------------------------------------------------
 
     /// <summary>Where the machine has an alias for the repository the agent
-    /// recorded, the alias travels — that is the word .devbook/arc42/adr/0005 asks
+    /// recorded, the alias travels — that is the word .devbook/arc42/adr/0087 asks
     /// for.</summary>
     [Fact]
     public async Task A_configured_repository_travels_as_its_alias()
@@ -408,8 +408,8 @@ public sealed class SessionSyncSessionTests
     }
 
     /// <summary>
-    /// The person's human turns travel as the twentieth whitelisted field (ADR 0019
-    /// §6): instants and nothing else, so another machine can count the hours worked
+    /// The person's human turns travel as the twentieth whitelisted field (ADR 0096
+    /// §11): instants and nothing else, so another machine can count the hours worked
     /// in this session without a word of what was said in it.
     /// </summary>
     [Fact]
@@ -1004,7 +1004,7 @@ public sealed class SessionSyncSessionTests
 
     /// <summary>
     /// A correctly-signed cursor for another owner's feed is the one event
-    /// .devbook/arc42/adr/0005 §Consequences asks to be loud about, so it is not on the
+    /// .devbook/arc42/adr/0087 §11 asks to be loud about, so it is not on the
     /// list of things this device quietly starts over from.
     /// </summary>
     [Fact]
@@ -1347,7 +1347,7 @@ public sealed class SessionSyncSessionTests
 
             var source = new StubSessionSource(sessions ?? []);
 
-            // Composed through the Sessions half of the exchange (local ADR 0078), so what
+            // Composed through the Sessions half of the exchange (local ADR 0085 §11), so what
             // the push sends and what the pull keeps are asserted on the bytes and the store.
             var session = new SessionSyncSession(
                 new SessionSyncClient(http),

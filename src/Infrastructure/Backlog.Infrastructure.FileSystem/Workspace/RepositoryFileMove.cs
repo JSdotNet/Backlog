@@ -2,7 +2,7 @@ namespace Backlog.Infrastructure.FileSystem;
 
 /// <summary>
 /// Writes what an alias move did to a store kept as one file per repository (local
-/// ADR 0060 §3), in the order that never loses data to a failed write: every target
+/// ADR 0102 §4), in the order that never loses data to a failed write: every target
 /// first, then each source — rewritten while it holds something, deleted once empty —
 /// and a source only once every target its data went to was written; a source whose
 /// target failed is left as it was for the backstop to move again. A file that is both

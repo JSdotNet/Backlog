@@ -1,9 +1,10 @@
 using Backlog.DevPcs.Mcp;
-using Backlog.Modules.DevPc.Abstractions;
-using Backlog.Modules.DevPc.Adapters;
-using Backlog.Modules.DevPc.Adapters.Disk;
-using Backlog.Modules.DevPc.Adapters.Mcp;
-using Backlog.Modules.DevPc.Adapters.Setup;
+using Backlog.Modules.DevPc.Cli;
+using Backlog.Modules.DevPc.Cli.Disk;
+using Backlog.Modules.DevPc.Cli.Setup;
+using Backlog.Modules.DevPc.Contracts;
+using Backlog.Modules.DevPc.Extensions;
+using Backlog.Modules.DevPc.Mcp;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -81,6 +82,8 @@ public static class MauiProgram
         services.AddSingleton(sp => sp.GetRequiredService<DevPcsComposition>().Folders);
         services.AddSingleton(sp => sp.GetRequiredService<DevPcsComposition>().Settings);
         services.AddSingleton<IDevToolService>(sp => sp.GetRequiredService<DevPcsComposition>().ToolService);
+        // The use cases the screens send (local ADR 0085 §6), over the IDevToolService above.
+        services.AddDevPcModule();
         services.AddSingleton<IDevPcsToolList>(sp => sp.GetRequiredService<DevPcsComposition>().ToolService);
         services.AddSingleton(sp => sp.GetRequiredService<DevPcsComposition>().Import);
         services.AddSingleton(sp => sp.GetRequiredService<DevPcsComposition>().Preferences);

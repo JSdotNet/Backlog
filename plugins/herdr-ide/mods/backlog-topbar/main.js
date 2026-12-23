@@ -21,8 +21,8 @@
 //   rail (./reviews-poll.js, backlog-reviews' own, byte for byte). It sits here, as the bell's poll
 //   does, so it runs in every mode and with the Menu collapsed. It raises no toast. Until the
 //   first read of a herdr start answers, it publishes the list reviews.mjs kept on disk.
-// - The budget meter and Stop all agents are the herdr IDE's own pickup quotas (local ADR 0080 §4,
-//   §6), not Backlog's limits: ./quotas.js reads <app home>/backlog/quotas.json every POLL_MS, so a
+// - The budget meter and Stop all agents are the herdr IDE's own pickup quotas (local ADR 0094 §18 and
+//   §20), not Backlog's limits: ./quotas.js reads <app home>/backlog/quotas.json every POLL_MS, so a
 //   change the settings dialog keeps shows within seconds. The meter is today's uncached
 //   spend over the IDE's daily budget, both of the UTC day; quota-spend.mjs counts the spend every
 //   SPEND_MS from the transcripts of the sessions herdr started (./topbar.js sessionsOf). A click
@@ -412,7 +412,7 @@ export default class TopBar extends View {
         .child(String(count))));
   }
 
-  // Stop all agents (local ADR 0080 §6): sets the IDE's Stop all; once on, Release agents clears it.
+  // Stop all agents (local ADR 0094 §20): sets the IDE's Stop all; once on, Release agents clears it.
   stop(t) {
     const button = stopButton(this.quotas);
     const tip = this.quotasError ? `Not kept: ${this.quotasError}. quotas.json was read again; try once more.` : button.tip;

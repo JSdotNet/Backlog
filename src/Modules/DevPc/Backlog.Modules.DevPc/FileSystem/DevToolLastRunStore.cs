@@ -1,0 +1,82 @@
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Backlog.Modules.DevPc.Contracts;
+
+namespace Backlog.Modules.DevPc.FileSystem;
+
+/// <summary>
+/// Reads and writes the one file that holds this machine's last tool run,
+/// <see cref="DevToolConfigurationPaths.LastRunPath"/>, beside the per-PC tool
+/// choices.
+///
+/// <para>One record, overwritten whole. There is deliberately no history here:
+/// the pane shows the last run and nothing before it, and keeping more would be
+/// a trend nobody asked for growing in a synced folder.</para>
+/// </summary>
+internal static class DevToolLastRunStore
+{
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        WriteIndented = true,
+        Converters = { new JsonStringEnumConverter(allowIntegerValues: false) }
+    };
+
+    /// <summary>
+    /// The last run, or <see langword="null"/> when there is none to read.
+    ///
+    /// <para>A file that is missing, empty, not JSON, or missing what a run has to
+    /// carry all read as none. The record is hand-reachable in a synced folder, and
+    /// a half-written or hand-mangled one is a card with nothing to say rather than
+    /// a pane that cannot open.</para>
+    /// </summary>
+    public static async Task<DevToolLastRun?> ReadAsync(string path, CancellationToken ct = default)
+    {
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            var stream = File.OpenRead(path);
+            await using (stream.ConfigureAwait(false))
+            {
+                var run = await JsonSerializer.DeserializeAsync<DevToolLastRun>(stream, JsonOptions, ct).ConfigureAwait(false);
+
+                return DevToolLastRunRecord.IsWhole(run) ? run : null;
+            }
+        }
+        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException or NotSupportedException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// Replaces the last run with <paramref name="run"/>, through a temp file moved into place so a
+    /// failed write leaves the previous run. The transcript is redacted here, the one door to disk,
+    /// by <see cref="DevToolOutput.RedactTranscript"/> (.devbook/domain/dev-pc-management/domain.md#last-tool-run).
+    /// </summary>
+    /// <param name="secrets">Values to mask by value — this machine's MCP token when it has one.</param>
+    public static async Task WriteAsync(string path, DevToolLastRun run, IEnumerable<string?> secrets, CancellationToken ct = default)
+    {
+        var redacted = DevToolLastRunRecord.Redacted(run, secrets);
+
+        Directory.CreateDirectory(Path.GetDirectoryName(path) ?? Environment.CurrentDirectory);
+
+        var tempPath = path + ".tmp";
+        var stream = File.Create(tempPath);
+        await using (stream.ConfigureAwait(false))
+        {
+            await JsonSerializer.SerializeAsync(stream, redacted, JsonOptions, ct).ConfigureAwait(false);
+        }
+
+        File.Move(tempPath, path, overwrite: true);
+    }
+
+    /// <inheritdoc cref="WriteAsync(string, DevToolLastRun, IEnumerable{string?}, CancellationToken)"/>
+    /// <remarks>No value is known to be secret, so only the shapes are masked.</remarks>
+    public static Task WriteAsync(string path, DevToolLastRun run, CancellationToken ct = default) =>
+        WriteAsync(path, run, [], ct);
+}

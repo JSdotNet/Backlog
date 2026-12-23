@@ -1,12 +1,14 @@
-using Backlog.Modules.Capture.Abstractions.Services;
+using Backlog.Desktop.Composition;
+using Backlog.Modules.Repositories.GitHub;
+using Backlog.Modules.Capture.Contracts.Services;
 using Backlog.Modules.Capture.Extensions;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Capture.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Capture.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -136,7 +138,7 @@ public sealed class HomeInitialLoadTests
 
         // Written through the real use case, so the store is left exactly as the
         // app leaves it — index and all.
-        var saved = Assert.IsType<Ok<SavedTaskDto>>((await TasksTestHost.EntriesFor(store).SaveFromTextAsync(null, entryText, 0)).Value).Value;
+        var saved = Assert.IsType<Ok<SaveTaskFromText.Response>>((await TasksTestHost.EntriesFor(store).SaveFromTextAsync(null, entryText, 0)).Value).Value;
 
         var gitHubSettings = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
 
@@ -171,24 +173,25 @@ public sealed class HomeInitialLoadTests
         var devbookFolderSource = new DevbookFolderSource(gitHubSettings, store);
 
         var context = new BunitContext();
+        context.Services.AddShellStorePorts();
         context.Services.AddSingleton(store);
         context.Services.AddSingleton<IAppFeatureSettings>(featureSettings);
         context.Services.AddShellSurfaces();
         context.Services.AddSingleton(new ShellNavigationStore(Path.Combine(root, "shell", "shell-navigation.json")));
         context.Services.AddSingleton(gitHubSettings);
         context.Services.AddSingleton(gitHub);
-        context.Services.AddSingleton(new FeedbackReporter(gitHub));
+        context.Services.AddSingleton(new FeedbackReporter(new GitHubIssueFiling(gitHub)));
         context.Services.AddSingleton<IDevToolService, UnsupportedDevToolService>();
         context.Services.AddSingleton<IAppUpdateService, UnsupportedAppUpdateService>();
         context.Services.AddSingleton<IDevbookFolderSource>(devbookFolderSource);
         // The Roadmap module the way a host wires it: a real plan document under the
         // same storage root, so the band draws what was stored rather than a fixture.
-        context.Services.AddSingleton<IRoadmapPlanning>(sp =>
+        PlanCalls.AddTo(context.Services, sp =>
             TasksTestHost.PlanningFor(sp.GetRequiredService<WorkspaceSettingsStore>()));
         // The band gathers an item's linked and tagged work through this port before it
         // opens the editor, so a host that composes the band composes the rollup with it.
         context.Services.AddSingleton<IRoadmapItemRollup>(sp =>
-            new Backlog.Modules.Work.Adapters.FileSystem.RoadmapItemRollupService(
+            new Backlog.Modules.Work.FileSystem.RoadmapItemRollupService(
                 TasksTestHost.EntriesFor(sp.GetRequiredService<WorkspaceSettingsStore>()),
                 () => sp.GetRequiredService<WorkspaceSettingsStore>().RootDirectory));
         context.Services.AddSingleton<IImportedPlanSource>(sp =>
@@ -196,7 +199,7 @@ public sealed class HomeInitialLoadTests
         context.Services.AddSingleton<IRoadmapWorkChanges>(TasksTestHost.WorkChanges());
         context.Services.AddSingleton(TasksTestHost.UntouchedPace());
         context.Services.AddSingleton<IRoadmapActualHours>(new ScriptedActualHours());
-        context.Services.AddSingleton<IRoadmapViewPreferences>(new Backlog.Modules.Work.Adapters.FileSystem.RoadmapViewPreferences(null));
+        context.Services.AddSingleton<IRoadmapViewPreferences>(new Backlog.Modules.Work.FileSystem.RoadmapViewPreferences(null));
         context.Services.AddSingleton<DesignDevbookProvider>();
         context.Services.AddSingleton<AiDevbookProvider>();
         context.Services.AddSingleton<TechnologyDevbookService>();
@@ -216,7 +219,7 @@ public sealed class HomeInitialLoadTests
         // reconcile leaves a recorded pull request's owner/name as it was written.
         context.Services.AddScoped(sp => new TasksDesktopState(
             TasksTestHost.TaskStoreFor(sp.GetRequiredService<WorkspaceSettingsStore>()),
-            TasksTestHost.EntriesFor(TasksTestHost.RepositoryFor(sp.GetRequiredService<WorkspaceSettingsStore>()), new ConfiguredRepositoryDirectory()),
+            TasksTestHost.EntriesFor(TasksTestHost.RepositoryFor(sp.GetRequiredService<WorkspaceSettingsStore>()), new ConfiguredRepositoryDirectory()).DesktopHandlers(),
             sp.GetRequiredService<GitHubIntegration>(),
             TasksCopilotCli.Unavailable,
             toasts: sp.GetRequiredService<IToastChannel>(),

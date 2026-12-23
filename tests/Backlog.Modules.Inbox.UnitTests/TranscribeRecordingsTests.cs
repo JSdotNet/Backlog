@@ -1,10 +1,7 @@
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
-using Backlog.Modules.Inbox.DomainModels;
-using Backlog.Modules.Inbox.Features.ListPendingNotes;
-using Backlog.Modules.Inbox.Features.ReceiveNote;
-using Backlog.Modules.Inbox.Features.TranscribeRecordings;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
+using Backlog.Modules.Inbox.Domain;
 using Backlog.Modules.Inbox.Services;
 
 using Microsoft.Extensions.Logging;
@@ -13,7 +10,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Inbox.UnitTests;
 
 /// <summary>
-/// A meeting recording on a note, from download to removal (local ADR 0049): transcribed
+/// A meeting recording on a note, from download to removal (local ADR 0095 §7 and §8): transcribed
 /// once per sha256, the transcript and summary appended to the body as it is after the
 /// transcription — never replacing it — the recording taken off the note in the same save
 /// and pushed, nothing changed when anything fails, and a phone edit that undoes it
@@ -60,12 +57,12 @@ public sealed class TranscribeRecordingsTests
     {
         var (note, recording) = NoteWithRecording();
         _files.ThrowOnRemove = new IOException("The file is in use.");
-        var logger = new RecordingLogger<TranscribeRecordingsCommandHandler>();
+        var logger = new RecordingLogger<TranscribeRecordings.Handler>();
 
-        var written = await new TranscribeRecordingsCommandHandler(_store, new FakeTimeProvider(Now), _records, _transcriber, _files, logger)
-            .Handle(new TranscribeRecordingsCommand(note.Id), Cancellation);
+        var written = await new TranscribeRecordings.Handler(_store, new FakeTimeProvider(Now), _records, _transcriber, _files, logger)
+            .Handle(new TranscribeRecordings.Command(note.Id), Cancellation);
 
-        Assert.Equal(1, Assert.IsType<Ok<int>>(written.Value).Value);
+        Assert.Equal(1, Assert.IsType<Ok<TranscribeRecordings.Response>>(written.Value).Value.Written);
         Assert.Equal(recording.Sha256, Assert.Single(_records.Saved).Sha256);
         Assert.DoesNotContain(_store.Items[note.Id].Attachments, attachment => attachment.Id == recording.Id);
         Assert.Contains(logger.Entries, entry => entry.Level == LogLevel.Warning && entry.Exception is IOException);
@@ -391,9 +388,9 @@ public sealed class TranscribeRecordingsTests
         var recording = Recording();
         var source = new FakeAttachmentSource().Holding(recording);
         var replication = new InboxNoteReplication(
-            new ReceiveNoteCommandHandler(_store, new FakeTimeProvider(Now), source, _files),
-            new ListPendingNotesQueryHandler(_store),
-            new MarkNotesPushedCommandHandler(_store));
+            new ReceiveNote.Handler(_store, new FakeTimeProvider(Now), source, _files),
+            new ListPendingNotes.Handler(new InboxReads(_store, _store)),
+            new MarkNotesPushed.Handler(_store));
         var id = Guid.CreateVersion7();
 
         await replication.ReceiveAsync(
@@ -433,8 +430,8 @@ public sealed class TranscribeRecordingsTests
         Assert.Equal(isRecording, InboxAttachment.Named(Guid.CreateVersion7(), name, contentType, 1, new string('a', 64)).IsRecording);
 
     private async Task<int> Handle(Guid noteId) =>
-        Assert.IsType<Ok<int>>((await new TranscribeRecordingsCommandHandler(_store, new FakeTimeProvider(Now), _records, _transcriber, _files)
-            .Handle(new TranscribeRecordingsCommand(noteId), Cancellation)).Value).Value;
+        Assert.IsType<Ok<TranscribeRecordings.Response>>((await new TranscribeRecordings.Handler(_store, new FakeTimeProvider(Now), _records, _transcriber, _files)
+            .Handle(new TranscribeRecordings.Command(noteId), Cancellation)).Value).Value.Written;
 
     /// <summary>A rolled-over recording's second file, downloaded, after the note's first.</summary>
     private TestFile SecondPart(InboxItem note)

@@ -3,7 +3,7 @@ using Backlog.Desktop.UI.Shell;
 namespace Backlog.Desktop.Services;
 
 /// <summary>
-/// One toggle of a popped-out window's title bar (local ADR 0043 §4): Keep on top or
+/// One toggle of a popped-out window's title bar (local ADR 0098 §6): Keep on top or
 /// Remember this window, a glyph in a box beside the system caption buttons.
 /// </summary>
 /// <remarks>

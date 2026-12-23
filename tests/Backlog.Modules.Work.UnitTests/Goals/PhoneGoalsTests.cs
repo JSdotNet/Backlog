@@ -1,8 +1,8 @@
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.Goals;
-using Backlog.Modules.Work.Goals.DomainModels;
+using Backlog.Modules.Work.Goals.Domain;
 using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.Modules.Work.Goals.Services;
 using Backlog.SharedKernel;
@@ -12,7 +12,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Modules.Work.UnitTests.Goals;
 
 /// <summary>
-/// What the module gives the phone (local ADR 0035 §8,
+/// What the module gives the phone (local ADR 0097 §7,
 /// <c>.devbook/domain/work/features.goals.md#goals-on-the-phone</c>), as a host composes it
 /// through <c>AddGoalsModule()</c>: the stand-up context a desktop sends — the pull
 /// request statuses the goals count, the pace, the working week and the iteration choice —
@@ -36,7 +36,9 @@ public sealed class PhoneGoalsTests : IDisposable
         var services = new ServiceCollection();
         services.AddSingleton<TimeProvider>(_time);
         services.AddSingleton<IGoalRepository>(_goals);
+        services.AddSingleton<IGoalReads>(sp => new AggregateGoalReads(sp.GetRequiredService<IGoalRepository>()));
         services.AddSingleton<IImpedimentRepository>(_impediments);
+        services.AddSingleton<IImpedimentReads>(sp => new AggregateImpedimentReads(sp.GetRequiredService<IImpedimentRepository>()));
         services.AddSingleton<GoalTasks>(_tasks);
         services.AddSingleton<IGoalPullRequestReader>(_pulls);
         services.AddGoalsModule();
@@ -58,7 +60,7 @@ public sealed class PhoneGoalsTests : IDisposable
         var linked = new PullRequestRefDto("JSdotNet/Backlog", "1360");
         var task = Make.Task("Read the checks", GoalsTaskStatus.InProgress, pullRequests: linked);
         _tasks.Tasks.Add(task);
-        await _goals.SaveAsync(MakeGoal.Named("Merge without opening GitHub", MakeGoal.Task(task.Id), MakeGoal.PullRequest("JSdotNet/Backlog", 1364)), Cancellation);
+        await _goals.SaveAsync(MakeGoal.Named("Merge without opening GitHub", MakeGoal.Task(task.Id), MakeGoal.PullRequest("JSdotNet/Backlog", 1364)), expectedVersion: 0, Cancellation);
         _pulls.Known.Add(new GoalPullRequestDto("JSdotNet/Backlog", "1360", LinkedPullRequestState.Open, null,
             new GoalPullRequestChecksDto(9, 0, 5, []), new GoalPullRequestApprovalsDto(1, 2), ReviewRequested: true));
         _pulls.Known.Add(new GoalPullRequestDto("JSdotNet/Backlog", "1364", LinkedPullRequestState.Merged, new DateOnly(2026, 10, 16),
@@ -86,7 +88,7 @@ public sealed class PhoneGoalsTests : IDisposable
     [Fact]
     public async Task An_unchanged_reading_keeps_its_stamp_and_a_changed_one_is_stamped_afresh()
     {
-        await _goals.SaveAsync(MakeGoal.Named("Merge without opening GitHub", MakeGoal.PullRequest("JSdotNet/Backlog", 1364)), Cancellation);
+        await _goals.SaveAsync(MakeGoal.Named("Merge without opening GitHub", MakeGoal.PullRequest("JSdotNet/Backlog", 1364)), expectedVersion: 0, Cancellation);
         _pulls.Known.Add(new GoalPullRequestDto("JSdotNet/Backlog", "1364", LinkedPullRequestState.Open, null, new GoalPullRequestChecksDto(2, 0, 12, []), new GoalPullRequestApprovalsDto(0, 1)));
 
         var first = await Context.ReadAsync(Cancellation);
@@ -120,7 +122,7 @@ public sealed class PhoneGoalsTests : IDisposable
         open.HoldBack(Assert.IsType<Ok<HeldBackItem>>(HeldBackItem.ForPullRequest("acme/legacy-billing", 77).Value).Value);
         var resolved = MakeImpediment.Raised("Old blocker");
         resolved.HoldBack(Assert.IsType<Ok<HeldBackItem>>(HeldBackItem.ForPullRequest("acme/invoicing", 9).Value).Value);
-        Assert.IsType<Ok>(resolved.MoveTo(ImpedimentState.Resolved, MakeImpediment.Thu15).Value);
+        Assert.IsType<Ok>(resolved.MoveTo(Moves.To(ImpedimentState.Resolved), MakeImpediment.Thu15).Value);
         await _impediments.SaveAsync(open, Cancellation);
         await _impediments.SaveAsync(resolved, Cancellation);
         _pulls.Known.Add(new GoalPullRequestDto("acme/invoicing", "1344", LinkedPullRequestState.Closed, null, null, new GoalPullRequestApprovalsDto(0, null)));

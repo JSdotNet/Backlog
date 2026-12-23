@@ -167,7 +167,7 @@ stage: [decide]
 feeds: [".devbook/ai/01-plan.md#devbook-chapters-through-flow-spec: what you pick"]
 evidence: recorded
 depends-on: [".devbook/tech/ai-development.md#model-context-protocol-servers"]
-related: [".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md"]
+related: [".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
 date: 2026-09-25
 ```
 

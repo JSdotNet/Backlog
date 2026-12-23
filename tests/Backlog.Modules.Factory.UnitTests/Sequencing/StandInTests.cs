@@ -1,10 +1,10 @@
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Sequencing;
 
 namespace Backlog.Modules.Factory.UnitTests.Sequencing;
 
 /// <summary>
-/// Who answers Personal Validation at Factory and Dark (local ADR 0081 §5): a switch sends the
+/// Who answers Personal Validation at Factory and Dark (local ADR 0094 §26): a switch sends the
 /// change to the person; the run's own merge checks failing send it back; otherwise the reviewer
 /// on another provider and the draft's checks decide, and the run waits while either is
 /// missing.

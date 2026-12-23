@@ -1,22 +1,24 @@
 using Backlog.UI.Components.AppUpdate;
-using Backlog.Modules.Events.Adapters.AzureMaps;
-using Backlog.Modules.Brain.Adapters;
+using Backlog.Modules.Events.AzureMaps;
+using Backlog.Modules.Brain.Extensions;
+using Backlog.Modules.Brain.FileSystem;
+using Backlog.Modules.Brain.Storage;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.Copilot;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Work.Adapters.Goals.FileSystem;
+using Backlog.Modules.Work.Goals.FileSystem;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Work.Adapters.SpecManager;
+using Backlog.Modules.Work.SpecManager;
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Capture.Abstractions.Services;
-using Backlog.Modules.Insights.Abstractions.Services;
-using Backlog.Modules.DevPc.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.Services;
-using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
+using Backlog.Modules.Capture.Contracts.Services;
+using Backlog.Modules.Insights.Contracts.Services;
+using Backlog.Modules.DevPc.Contracts;
+using Backlog.Modules.Inbox.Contracts.Services;
+using Backlog.Modules.Sessions.Contracts;
+using Backlog.Modules.Work.Contracts.Tasks.Connectors;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 
 namespace Backlog.Desktop.Composition;
 
@@ -39,11 +41,11 @@ public sealed class DesktopCompositionOptions
     public required IDeviceIdentitySource DeviceIdentity { get; init; }
 
     /// <summary>The device half of cloud sync: where this device's registration
-    /// credential is kept. DPAPI in the installed app (ADR 0005); a file under the
+    /// credential is kept. DPAPI in the installed app (ADR 0087); a file under the
     /// content root in the harness, so it pairs as a device of its own.</summary>
     public required Func<IServiceProvider, IDeviceCredentialStore> DeviceCredentialStore { get; init; }
 
-    /// <summary>The key this device proves itself with (local ADR 0058 §2): a
+    /// <summary>The key this device proves itself with (local ADR 0093 §16): a
     /// non-exportable CNG key, TPM first, in the installed app; a DPAPI-sealed software
     /// key beside the harness's credential, so it lives exactly as long as that does.</summary>
     public required Func<IServiceProvider, IDeviceKeyStore> DeviceKeyStore { get; init; }
@@ -67,7 +69,7 @@ public sealed class DesktopCompositionOptions
     public required string BackupStatePath { get; init; }
 
     /// <summary>The database file the MCP audit log keeps its records in (local ADR
-    /// 0058, Phase 0): per installation, beside the device files, and never the
+    /// 0093 §14): per installation, beside the device files, and never the
     /// workspace's <c>backlog.db</c>, which a backup commits to GitHub.</summary>
     public required string McpAuditLogPath { get; init; }
 
@@ -86,7 +88,7 @@ public sealed class DesktopCompositionOptions
     public required Func<IServiceProvider, IAppFeatureSettings> FeatureSettings { get; init; }
 
     /// <summary>Which hours the reader means to be working. The store rather than
-    /// the port: the pace store carries the same week (local ADR 0019) and is built
+    /// the port: the pace store carries the same week (local ADR 0096) and is built
     /// over it.</summary>
     public required Func<IServiceProvider, WorkingHoursSettingsStore> WorkingHoursSettings { get; init; }
 
@@ -103,22 +105,21 @@ public sealed class DesktopCompositionOptions
     public required Func<IServiceProvider, PlanningVelocitySettingsStore> PlanningVelocitySettings { get; init; }
 
     /// <summary>The person's My Day preferences — Clear My Day overnight — which the
-    /// Tasks screens read and the task feed carries between desktops (local ADR 0032).
+    /// Tasks screens read and the task feed carries between desktops (local ADR 0088 §9).
     /// The per-user file in the installed app; one under the content root in the
     /// harness, so a switch flipped there is not the installed app's.</summary>
     public required Func<IServiceProvider, MyDayPreferencesStore> MyDayPreferences { get; init; }
 
     /// <summary>The person's iteration settings — the length and the two-week start —
     /// which the Goals view and the stand-up read and the task feed carries between
-    /// desktops (local ADR 0036), seeded once from the <see cref="ShellNavigation"/> store
-    /// an earlier build kept them in. The per-user file in the installed app; one under
+    /// desktops (local ADR 0088 §10). The per-user file in the installed app; one under
     /// the content root in the harness, so a length chosen there is not the installed
     /// app's.</summary>
     public required Func<IServiceProvider, IterationSettingsStore> IterationSettings { get; init; }
 
     /// <summary>The files only this head keeps that an agent checkpoint copies besides the
-    /// composed stores' settings files: the installed app's MCP grants (local ADR 0058 §3),
-    /// which this composition never names (§9). None in the harness.</summary>
+    /// composed stores' settings files: the installed app's MCP grants (local ADR 0093 §10),
+    /// which this composition never names (§20). None in the harness.</summary>
     public IReadOnlyList<string> CheckpointedHeadFiles { get; init; } = [];
 
     /// <summary>Which surface the shell was last showing.</summary>
@@ -135,7 +136,7 @@ public sealed class DesktopCompositionOptions
     public required Func<IServiceProvider, ICaptureTargetLedger> CaptureTargetLedger { get; init; }
 
     /// <summary>The repositories and products connected for linked tasks, with their
-    /// settings and sync progress (local ADR 0020, §9).</summary>
+    /// settings and sync progress (local ADR 0096 §18).</summary>
     public required Func<IServiceProvider, IConnectedTargets> ConnectedTargets { get; init; }
 
     /// <summary>Where the spec-manager sign-in is kept: the client registration and
@@ -145,7 +146,7 @@ public sealed class DesktopCompositionOptions
     public required Func<IServiceProvider, ISpecManagerTokenStore> SpecManagerTokenStore { get; init; }
 
     /// <summary>The head's configuration, from which the composition binds the sections
-    /// its adapters own (ADR 0018 in <c>.devbook/arc42/adr/guidelines/</c>) — today
+    /// its adapters own (ADR 0003 in <c>.devbook/arc42/adr/guidelines/</c>) — today
     /// <c>SpecManager</c>, so a harness can point the app at a local spec-manager. Null
     /// binds nothing, and every adapter keeps the defaults it ships with.</summary>
     public Microsoft.Extensions.Configuration.IConfiguration? Configuration { get; init; }
@@ -166,7 +167,7 @@ public sealed class DesktopCompositionOptions
     public required Func<IServiceProvider, ClaudeSettingsStore> ClaudeSettings { get; init; }
 
     /// <summary>The Azure Maps key the Events map's tiles and address lookups use (local ADR
-    /// 0061 §4): the per-user <c>azure-maps.json</c> in the installed app; one under the content
+    /// 0101 §9): the per-user <c>azure-maps.json</c> in the installed app; one under the content
     /// root in the harness, so a key typed there is not the installed app's.</summary>
     public required Func<IServiceProvider, AzureMapsSettingsStore> AzureMapsSettings { get; init; }
 
@@ -180,7 +181,7 @@ public sealed class DesktopCompositionOptions
     /// installed app's.</summary>
     public required string DevPcSettingsPath { get; init; }
 
-    /// <summary>Where the Brain folder setting is kept (local ADR 0026): the
+    /// <summary>Where the Brain folder setting is kept (local ADR 0092 §1): the
     /// per-user file beside the workspace settings in the installed app; one under
     /// the content root in the harness, so a folder picked there is not the
     /// installed app's.</summary>
@@ -210,7 +211,7 @@ public sealed class DesktopCompositionOptions
     /// store. <see cref="ServiceLifetime.Scoped"/> in both heads.
     /// </summary>
     /// <remarks>
-    /// One scope per window (local ADR 0043 §5) or per circuit: a singleton would show one
+    /// One scope per window (local ADR 0098 §7) or per circuit: a singleton would show one
     /// window's toasts in every other. Data and change signals stay singletons.
     /// </remarks>
     public required ServiceLifetime WindowStateLifetime { get; init; }

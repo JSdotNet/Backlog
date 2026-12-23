@@ -1,4 +1,4 @@
-// The plan file of local ADR 0080 §8, version 1: what the herdr IDE's Plan view and Projects read
+// The plan file of local ADR 0094 §29, version 1: what the herdr IDE's Plan view and Projects read
 // in place of get_plan_items. Pure — no herdr, no file system; write-plan-file.mjs writes it.
 // tests/plan-file.test.mjs holds this.
 

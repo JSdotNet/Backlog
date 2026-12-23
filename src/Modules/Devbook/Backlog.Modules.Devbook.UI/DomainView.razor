@@ -4,7 +4,7 @@
 @using Microsoft.JSInterop
 
 @*
-    The Domain area read by unit (local ADR 0047). It names the page the selected
+    The Domain area read by unit (local ADR 0090 §4). It names the page the selected
     menu row opens and draws it: Context map, Domain, Context, Features,
     Requirements and Model; any other file — actors.md, skills.md, a scenarios
     file with its journeys' runs, a page a context adds, a legacy flow.md — as
@@ -27,8 +27,8 @@
 
     Every page reads the same Brain and task links, cascaded as DomainChapterLinks:
     the owner's Brain notes linking to each chapter, read once per repository
-    (local ADR 0027 §6), and the tasks whose Devbook references name it, asked of
-    the shell (ADR 0026 §3). Teal is the Brain's alone
+    (local ADR 0092 §10), and the tasks whose Devbook references name it, asked of
+    the shell (ADR 0092 §3). Teal is the Brain's alone
     (.devbook/design/color-scheme.md#the-brains-accent): the From your Brain box
     and the notes badge wear it, the task chips are gold, and nothing else here
     does.
@@ -395,7 +395,7 @@ else
             return Task.CompletedTask;
         });
 
-        // The notes are the pane mode's (local ADR 0040 §2): the Brain supplies
+        // The notes are the pane mode's (local ADR 0092 §8): the Brain supplies
         // them, and a rebuilt Brain is announced on the mode's own source.
         _mode = Services.GetService<IDevbookPaneMode>();
         if (_mode is not null) _mode.Source.Changed += OnBrainChanged;
@@ -406,6 +406,7 @@ else
 
         _annotations = Services.GetService<IDevbookAnnotationStore>() ?? new SessionDevbookAnnotationStore();
         _annotations.Changed += OnAnnotationsChanged;
+        _writes = DevbookWrites.For(Services, _annotations);
 
         // A host that opens no windows offers no New window on the demo.
         _demoWindows = Services.GetService<IDevbookDemoWindows>() is { CanOpen: true } windows ? windows : null;
@@ -592,6 +593,7 @@ else
     // --- Remarks ---------------------------------------------------------------
 
     private IDevbookAnnotationStore _annotations = null!;
+    private DevbookWrites _writes = null!;
 
     /// <summary>A chapter file of the page's context, read whole and parsed, the
     /// block list a remark's index counts in.</summary>
@@ -703,32 +705,32 @@ else
 
     /// <summary>A remark started on a card: against its chapter's heading block, by
     /// index and digest, as As written stores one left beside that heading.</summary>
-    private void AddRemark(DomainRemarkStart start)
+    private async Task AddRemark(DomainRemarkStart start)
     {
         if (_remarkedView is not { RepositoryArchived: false } view) return;
         if (_remarkedFiles.FirstOrDefault(file => string.Equals(file.Path, start.Path, StringComparison.Ordinal)) is not { } file) return;
 
-        DomainViewRemarks.Add(_annotations, RepositoryAlias, file.Path, view.Branch, start.Start, MdBlockDigest.Of(file.Blocks, start.Start.BlockIndex));
+        await DomainViewRemarks.AddAsync(_writes, RepositoryAlias, file.Path, view.Branch, start.Start, MdBlockDigest.Of(file.Blocks, start.Start.BlockIndex));
     }
 
-    private void ResolveRemark(string id)
+    private async Task ResolveRemark(string id)
     {
-        if (_remarkedView is { RepositoryArchived: false }) DomainViewRemarks.Resolve(_annotations, id);
+        if (_remarkedView is { RepositoryArchived: false }) await DomainViewRemarks.ResolveAsync(_writes, _annotations, id);
     }
 
-    private void EditRemark(MarkdownComment edited)
+    private async Task EditRemark(MarkdownComment edited)
     {
-        if (_remarkedView is { RepositoryArchived: false }) DomainViewRemarks.Edit(_annotations, edited);
+        if (_remarkedView is { RepositoryArchived: false }) await DomainViewRemarks.EditAsync(_writes, _annotations, edited);
     }
 
-    private void ReplyToRemark(MarkdownCommentReplied reply)
+    private async Task ReplyToRemark(MarkdownCommentReplied reply)
     {
-        if (_remarkedView is { RepositoryArchived: false }) DomainViewRemarks.Reply(_annotations, reply, Services.GetService<TimeProvider>());
+        if (_remarkedView is { RepositoryArchived: false }) await DomainViewRemarks.ReplyAsync(_writes, reply, Services.GetService<TimeProvider>());
     }
 
-    private void DeleteRemark(string id)
+    private async Task DeleteRemark(string id)
     {
-        if (_remarkedView is { RepositoryArchived: false }) DomainViewRemarks.Delete(_annotations, id);
+        if (_remarkedView is { RepositoryArchived: false }) await DomainViewRemarks.DeleteAsync(_writes, id);
     }
 
     /// <summary>

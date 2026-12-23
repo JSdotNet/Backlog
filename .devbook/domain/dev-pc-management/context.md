@@ -5,6 +5,7 @@ index: root
 type: context
 c4: [backlog.desktop.devPc]
 related: [.devbook/arc42/05-building-block-view.md#desktop-app, .devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md]
+code: [src/Modules/DevPc]
 ```
 
 Dev PC Management sets up the PC it runs on and keeps it up to date. It is the context of
@@ -32,15 +33,19 @@ Outside it:
 
 - Other PCs: wake, remote desktop and remote updates are left out (ADR 0103 §10).
 - The Machine and the machine list: [Sessions](../sessions/domain.md#machine-registry)
-  keeps them, since session records fill the list (local ADR 0073 §7, amended). "Which agent
+  keeps them, since session records fill the list (local ADR 0085 §3, amended). "Which agent
   worked where" is a different question in a different language from "how is this PC
   configured", so nothing here holds session state.
 - Backlog's own `backlog` MCP registration and its question hooks: Backlog writes them from its
-  own Settings (local ADR 0041 §4, amended). Backlog opens Dev PCs through a `devpcs://` link
+  own Settings (local ADR 0094 §10, amended). Backlog opens Dev PCs through a `devpcs://` link
   and shares nothing else with it.
 
 It has no journey: the backlog works without it, and an end-to-end run cannot install on a real
 machine, so its requirements are proved below the end-to-end level.
+
+## Use cases
+
+Each read and write the tools pane sends is a use case (local ADR 0085 §6): its request — `ListDevTools`, `ReadDevToolLastRun`, `UpdateDevTool`, `UpdateAllDevTools`, `EnableDevTool`, `DisableDevTool`, `AcknowledgeDevTool`, `AddDevTool`, `RemoveDevTool`, `ImportDevTools`, `CreateDevToolCatalog`, `CreateDevToolCatalogFromMachine`, `RemoveCachedDevToolVersion`, `RemoveStaleDevToolCache`, `SaveDevToolLastRun` — in `Backlog.Modules.DevPc.Contracts`, and its `<UseCase>Handler` at the module's root. A write changes this PC's CLIs and files, which no transaction holds, so it runs in no unit of work and answers what the tools port answered. The pane keeps `IDevToolService` only to redraw on its `Changed` event.
 
 ## System tools
 
@@ -81,6 +86,6 @@ from the feature catalog in `AppFeatures.cs`, and a person's choice is kept in
 
 ## Over MCP
 
-Today this context has no tool group on Backlog's [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0073 §6). The tools pane checks the MCP servers the [tool catalog](features.md#copilot-tool-catalog) names for this machine.
+Today this context has no tool group on Backlog's [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2). The tools pane checks the MCP servers the [tool catalog](features.md#copilot-tool-catalog) names for this machine.
 
 Dev PCs runs an MCP server of its own while it is open, on its own port and without Backlog (ADR 0103 §6). An AI session can list the entries per kind and per host, read this PC's status and a step's output, and add, change or remove a list entry under the rules the screens follow. Starting an install, an update or a setup step stays a click in the app. Dev PCs registers this server with Claude from its own settings. Not built yet.

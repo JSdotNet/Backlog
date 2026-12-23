@@ -1,4 +1,5 @@
-using Backlog.Modules.Inbox.Features.RenameRepository;
+using Backlog.Modules.Inbox.Contracts;
+
 
 namespace Backlog.Modules.Inbox.UnitTests;
 
@@ -110,17 +111,17 @@ public sealed class InboxRenameRepositoryTests
     {
         var store = new InMemoryInboxStore();
 
-        var result = await new RenameRepositoryCommandHandler(store).Handle(new RenameRepositoryCommand(" ", NewId), TestContext.Current.CancellationToken);
+        var result = await new RenameRepositoryHandler(store).Handle(new RenameRepository.Command(" ", NewId), TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(RenameRepositoryCommand.BlankId, error);
+        Assert.Equal(RenameRepository.Command.BlankId, error);
     }
 
     private static async Task<int> Rename(InMemoryInboxStore store)
     {
-        var result = await new RenameRepositoryCommandHandler(store).Handle(new RenameRepositoryCommand(OldId, NewId));
+        var result = await new RenameRepositoryHandler(store).Handle(new RenameRepository.Command(OldId, NewId));
 
-        var ok = Assert.IsType<Ok<int>>(result.Value);
-        return ok.Value;
+        var ok = Assert.IsType<Ok<RenameRepository.Response>>(result.Value);
+        return ok.Value.Changed;
     }
 }

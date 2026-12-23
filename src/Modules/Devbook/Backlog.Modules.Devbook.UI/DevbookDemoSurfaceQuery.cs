@@ -1,7 +1,7 @@
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
-/// The query keys the demo window's surface accepts (local ADR 0043 §6): which
+/// The query keys the demo window's surface accepts (local ADR 0098 §9): which
 /// repository, which Domain page, which of its demos, and the place to open at.
 /// </summary>
 public static class DevbookDemoSurfaceQuery

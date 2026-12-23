@@ -16,13 +16,13 @@ namespace Backlog.EndToEndTests;
 /// column, because its fallback asked the window and not the pane. The prose track
 /// measured 16px, the block's corner affordance spilled over the notes cell, and
 /// Playwright reported the block intercepting the pointer on the remark's Save and
-/// Delete. The Devbook takes the whole screen now (local ADR 0022, amendment of
+/// Delete. The Devbook takes the whole screen now (local ADR 0098 §3, amendment of
 /// 2026-10-15), so its width is the window's, and the widths that matter are the
 /// windows'. A click without <c>Force</c> runs Playwright's actionability check,
 /// which fails when another element is on top — so each click here is the
 /// assertion that nothing is.</para>
 ///
-/// <para>Remarks live in the app's database (local ADR 0011), not in the chapter, and
+/// <para>Remarks live in the app's database (local ADR 0087 §8), not in the chapter, and
 /// every remark a run creates is deleted again, pass or fail.</para>
 /// </summary>
 [Collection(DevbookRemarkCollection.Name)]

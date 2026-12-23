@@ -1,10 +1,10 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.UI.Components.Data;
 
 namespace Backlog.Modules.Work.UI.Tasks;
 
 /// <summary>
-/// The filter bar's view of plan session requests (local ADR 0038 §2): which plan is
+/// The filter bar's view of plan session requests (local ADR 0094 §2): which plan is
 /// waiting for a session, the plan chip's queue icon press and Cancel, and the
 /// repositories each plan is filed under, which the icon's offer is made from.
 /// </summary>

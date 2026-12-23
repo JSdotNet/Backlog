@@ -1,13 +1,16 @@
-﻿using Bunit;
+﻿using Backlog.Desktop.Composition;
+using Bunit;
 using Backlog.Infrastructure.Claude;
+using ClaudeAccountCheck = Backlog.Infrastructure.Claude.ClaudeAccountCheck;
+using ClaudeAccountCheckStep = Backlog.Infrastructure.Claude.ClaudeAccountCheckStep;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Capture.Abstractions.Services;
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Capture.Contracts.Services;
+using Backlog.Modules.Insights.Contracts.Services;
 using Microsoft.Extensions.Time.Testing;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Capture.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Capture.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -510,6 +513,33 @@ public sealed class SettingsAiUsageTests
         Assert.Equal(["JSdotNet", "octocat"], probe.Asked);
     }
 
+    /// <summary>A test GitHub never answered keeps the lines it got and ends with one saying
+    /// why, rather than leaving the card without a result.</summary>
+    [Fact]
+    public void Testing_the_github_usage_connection_says_so_when_github_cannot_be_asked()
+    {
+        using var context = RenderSettings(
+            usageMetricsEnabled: true,
+            seed: store => Assert.IsType<Ok>(store.SetAccounts([new GitHubAccount("JSdotNet")]).Value),
+            connection: new GitHubConnection(true, "Connected through the GitHub CLI as JSdotNet.", "JSdotNet"),
+            gitHubAccountProbe: new RecordingGitHubAccountProbe(_ => throw new HttpRequestException("no network")));
+
+        OpenAiTab(context.Component);
+        context.Component.WaitForAssertion(() =>
+            Assert.Single(context.Component.FindAll("[data-testid='github-usage-settings']")));
+
+        context.Component.Find("[data-testid='test-github-usage-button']").Click();
+
+        context.Component.WaitForAssertion(() =>
+        {
+            var lines = context.Component.FindAll("[data-testid='github-usage-check'] [data-testid='github-usage-check-line']");
+            Assert.Equal(2, lines.Count);
+            Assert.Equal("passed", lines[0].GetAttribute("data-outcome"));
+            Assert.Equal("failed", lines[1].GetAttribute("data-outcome"));
+            Assert.Contains("Couldn't ask GitHub: no network", lines[1].TextContent, StringComparison.Ordinal);
+        });
+    }
+
     [Fact]
     public void The_github_usage_checklist_ticks_when_this_machine_can_reach_github_and_the_test_passes()
     {
@@ -856,12 +886,13 @@ public sealed class SettingsAiUsageTests
         var github = new GitHubIntegration(githubSettings, new StubGitHubClient(), new StubProbe(connection), accountProbe: gitHubAccountProbe);
 
         var testContext = new BunitContext();
+        testContext.Services.AddShellStorePorts();
         testContext.Services.AddSingleton(store);
         testContext.Services.AddSingleton<IAppFeatureSettings>(features);
         testContext.Services.AddSingleton<IWorkingHoursSettings>(
             new WorkingHoursSettingsStore(Path.Combine(root, "working-hours", "working-hours.json")));
         testContext.Services.AddSingleton<IUsageResetSettings>(
-            new Backlog.Modules.Insights.Adapters.FileSystem.UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
+            new Backlog.Modules.Insights.FileSystem.UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
         testContext.Services.AddSingleton<ICaptureSourceSettings>(
             new CaptureSourcesSettingsStore(Path.Combine(root, "capture", "capture-sources.json")));
         testContext.Services.AddSingleton(claude);

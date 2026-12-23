@@ -83,6 +83,7 @@ public sealed class DevPcsGuideScreenTests
         var context = new BunitContext();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddSingleton<IDevToolService>(tools);
+        context.Services.AddDevPcUseCases();
         context.Services.AddSingleton<IDevPcsToolList>(new NoList());
         context.Services.AddSingleton<ISetupGuideSource>(new FixedGuide(SetupGuide.Parse(Guide)));
         return context;

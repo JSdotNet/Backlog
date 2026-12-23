@@ -57,7 +57,7 @@
     <PackageReference Include="Microsoft.Maui.Controls" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebView.Maui" />
     <!-- Dev PCs' own MCP listener (local ADR 0103 §6), hosted in this process as Backlog's is
-         (local ADR 0012 §2): the SDK's ASP.NET Core half, which carries the framework reference
+         (local ADR 0093 §2): the SDK's ASP.NET Core half, which carries the framework reference
          below. This head is a Windows-only WinExe nothing references, so the reference stops
          here. The framework supplies Microsoft.Extensions.Logging.Debug, so it is no package. -->
     <PackageReference Include="ModelContextProtocol.AspNetCore" />
@@ -73,8 +73,8 @@
   <ItemGroup>
     <!-- Dev PC Management: its screens, the tools service that runs the CLIs, and the port. -->
     <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.UI\Backlog.Modules.DevPc.UI.csproj" />
-    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Adapters\Backlog.Modules.DevPc.Adapters.csproj" />
-    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc\Backlog.Modules.DevPc.csproj" />
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
     <ProjectReference Include="..\..\Aspire\Backlog.Aspire.ServiceDefaults\Backlog.Aspire.ServiceDefaults.csproj" />
   </ItemGroup>
 

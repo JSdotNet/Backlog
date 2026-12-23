@@ -1,7 +1,7 @@
 namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
-/// The day a project manager's digest is read by (local ADR 0080 §2 step 9) is the person's local
+/// The day a project manager's digest is read by (local ADR 0094 §16 step 9) is the person's local
 /// day, as the dispatcher's count of today's runs reads it: its bounds are local midnights, a
 /// midnight a clock change skips starts the day at the first moment that exists, and the wire
 /// names round-trip.

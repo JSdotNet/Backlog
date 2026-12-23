@@ -1,6 +1,6 @@
 ---
 name: weekly-review
-description: "Run the GTD weekly review over the three homes — the Inbox, the Brain and the backlog — through the backlog MCP server (local ADR 0054 §8), and report the checklist: get clear, get current, get creative, each line naming the entry or note and the action to take. Changes nothing. Use when: weekly review, review my week, GTD review, which plans are stalled, what waiting-for needs chasing, what is overdue across my Inbox, Brain and backlog."
+description: "Run the GTD weekly review over the three homes — the Inbox, the Brain and the backlog — through the backlog MCP server (local ADR 0100 §8), and report the checklist: get clear, get current, get creative, each line naming the entry or note and the action to take. Changes nothing. Use when: weekly review, review my week, GTD review, which plans are stalled, what waiting-for needs chasing, what is overdue across my Inbox, Brain and backlog."
 argument-hint: "[owner/name repositories, comma-separated; default this checkout's remote] [day YYYY-MM-DD; default today] [brain:<path to the Brain folder>]"
 ---
 

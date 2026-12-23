@@ -3,7 +3,7 @@ using Aspire.Hosting.ApplicationModel;
 namespace Backlog.Aspire.AppHost;
 
 /// <summary>
-/// What the sync service needs once it is deployed, modelled in the AppHost (org ADR 0002):
+/// What the sync service needs once it is deployed, modelled in the AppHost (org ADR 0003):
 /// its settings and secrets as AppHost parameters, its Application Insights component, and
 /// the alert that watches that component for exceptions. Values come per environment from
 /// <c>Parameters:&lt;name&gt;</c>, each naming the <c>infra/sync/main.bicep</c> setting it stands for;
@@ -84,7 +84,7 @@ internal static class SyncDeployment
         var alertEmail = builder.AddParameter("sync-alert-email")
             .WithDescription("Email address the sync exception alert notifies.");
 
-        // The exceptions alert (org ADR 0002: alert rules are modelled in the AppHost and
+        // The exceptions alert (org ADR 0003: alert rules are modelled in the AppHost and
         // deploy with it). It watches the same `exceptions` table, grouped by the same
         // problemId, that .github/workflows/app-insights-exceptions.yml files issues from,
         // so the alert says a problem is happening and the workflow files it. Aspire has no

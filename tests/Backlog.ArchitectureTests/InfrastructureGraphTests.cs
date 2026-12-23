@@ -3,7 +3,7 @@ namespace Backlog.ArchitectureTests;
 /// <summary>
 /// The shape of <c>src/Infrastructure</c> as a whole: its project references
 /// run one way. Whether a project may reference a module at all is
-/// <see cref="InfrastructureKnowsNoContextTests"/>'s rule (local ADR 0074 §5).
+/// <see cref="InfrastructureKnowsNoContextTests"/>'s rule (local ADR 0085 §13).
 ///
 /// <para><see cref="ModuleBoundaryTests.Backlog_Infrastructure_GitHub_never_reaches_for_the_file_system_adapter"/>
 /// pins one edge. <c>Backlog.Infrastructure.FileSystem</c> went on to reference

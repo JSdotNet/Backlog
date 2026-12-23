@@ -1,6 +1,6 @@
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.SharedKernel.Changes;
 using JSdotNet.Domain.Rules;
 
@@ -233,7 +233,7 @@ public sealed partial class DevbookSubjectSyncSession
         Error? Applied(PullDevbookSubjectsResponse feed)
         {
             pulled += feed.Subjects.Count;
-            // One applied page is one sync change set (local ADR 0071 §2).
+            // One applied page is one sync change set (local ADR 0086 §7).
             using (ChangeContext.Begin(ChangeActor.Sync, "applying a Devbook subject sync page"))
             {
                 applied += _merge.Apply(feed.Subjects).Applied;
@@ -301,7 +301,7 @@ public sealed partial class DevbookSubjectSyncSession
     /// <c>kind:key</c>, and <c>#pr</c> after a decision record's — so the warning
     /// names it as it did when it read the stored record.</summary>
     private static string CanonicalKey(DevbookSubjectPayload subject) =>
-        // Spelled as DevbookSubject.CanonicalKey (Backlog.Modules.Devbook.Abstractions) spells
+        // Spelled as DevbookSubject.CanonicalKey (Backlog.Modules.Devbook.Contracts) spells
         // it, switching on the kind: a decision record always carries the '#', a null pull
         // request included.
         string.Equals(subject.Kind, "decision", StringComparison.Ordinal)

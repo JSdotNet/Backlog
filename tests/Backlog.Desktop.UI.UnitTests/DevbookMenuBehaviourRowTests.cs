@@ -1,7 +1,7 @@
 using Backlog.Infrastructure.GitHub;
 
 using Microsoft.Data.Sqlite;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 

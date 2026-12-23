@@ -214,14 +214,13 @@ public class ContinuousIntegrationWorkflowTests
         var declaring = new[] { RepositoryRoot.Directory("src", "Infrastructure", "Backlog.Infrastructure.Mcp"), RepositoryRoot.Directory("src", "Modules") }
             .SelectMany(folder => Directory.EnumerateFiles(folder, "*.cs", SearchOption.AllDirectories))
             .Where(file => !file.Contains($"{separator}obj{separator}", StringComparison.Ordinal)
-                && !file.Contains($"{separator}Backlog.Modules.Sync.Api{separator}", StringComparison.Ordinal)
                 && File.ReadAllText(file).Contains("[McpServerTool(", StringComparison.Ordinal))
             .ToArray();
         Assert.NotEmpty(declaring);
 
         var read = declaring.Concat(
         [
-            RepositoryRoot.File("src", "Modules", "Sessions", "Backlog.Modules.Sessions.Abstractions", "DeliverySurface.cs"),
+            RepositoryRoot.File("src", "Modules", "Sessions", "Backlog.Modules.Sessions.Contracts", "DeliverySurface.cs"),
             RepositoryRoot.File("src", "Modules", "Work", "Backlog.Modules.Work.UI", "Goals", "WeeklyReview", "WeeklyReviewChecklistBuilder.cs"),
         ]);
         var missed = read
@@ -502,7 +501,7 @@ public class ContinuousIntegrationWorkflowTests
     {
         var gate = Step(JobText(ReleaseWorkflow, "plan"), "Check scheduled release changes");
 
-        Assert.Contains("src/Modules/Sync/Backlog.Modules.Sync.Api/Backlog.Modules.Sync.Api.csproj", gate, StringComparison.Ordinal);
+        Assert.Contains("src/App/Backlog.Sync.Api/Backlog.Sync.Api.csproj", gate, StringComparison.Ordinal);
         Assert.Contains("'azure.yaml'", gate, StringComparison.Ordinal);
         Assert.Contains("'.github/workflows/deploy-sync.yml'", gate, StringComparison.Ordinal);
         Assert.DoesNotContain("infra/sync", gate, StringComparison.Ordinal);

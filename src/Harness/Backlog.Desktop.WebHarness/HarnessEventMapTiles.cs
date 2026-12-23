@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text;
-using Backlog.Modules.Events.Abstractions;
+using Backlog.Modules.Events.Contracts;
 
 namespace Backlog.Desktop.WebHarness;
 
@@ -10,7 +10,7 @@ namespace Backlog.Desktop.WebHarness;
 /// z/x/y, so the map draws, pans and zooms with no Azure Maps key and no network. A grid labelled
 /// with its own z/x/y, not a map, so nobody mistakes it for one.
 /// </summary>
-/// <remarks>Decision: local ADR 0061</remarks>
+/// <remarks>Decision: local ADR 0101</remarks>
 public sealed class HarnessEventMapTiles : IEventMapTiles
 {
     /// <summary>The route the tiles are served on.</summary>

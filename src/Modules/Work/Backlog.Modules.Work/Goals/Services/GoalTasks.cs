@@ -1,21 +1,23 @@
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Tasks;
 
 namespace Backlog.Modules.Work.Goals.Services;
 
 /// <summary>
-/// The tasks goals and the stand-up name, read in process from Work's own task port, with
-/// the aliases their repository ids are known by. Reads and never writes (local ADR 0075 §1, §3).
+/// The tasks goals and the stand-up name, read in process through Tasks' read port
+/// <see cref="ITaskReads"/>, the one <c>ListTasks</c> answers through, with the aliases their
+/// repository ids are known by. Reads and never writes (local ADR 0097 §1, local ADR 0085 §6).
 /// </summary>
 /// <remarks>
-/// Both ports are resolved per call because they are scoped; a host that composes no task
-/// port reads no tasks. <see cref="ReadAsync"/> is virtual so tests can hand in fixed tasks.
+/// Both ports are resolved per call, so a host that composes no task store reads no tasks.
+/// <see cref="ReadAsync"/> is virtual so tests can hand in fixed tasks.
 /// </remarks>
-public class GoalTasks(Func<ITaskItems?> tasks, Func<IRepositoryDirectory?> repositories)
+public class GoalTasks(Func<ITaskReads?> tasks, Func<IRepositoryDirectory?> repositories)
 {
     /// <summary>A read with no task port behind it, for a test double to override.</summary>
     protected GoalTasks() : this(() => null, () => null)
@@ -29,15 +31,15 @@ public class GoalTasks(Func<ITaskItems?> tasks, Func<IRepositoryDirectory?> repo
 
         // A cancelled read resolves nothing: its caller may be gone, and the scope with it.
         cancellationToken.ThrowIfCancellationRequested();
-        if (tasks() is not { } items) return [];
+        if (tasks() is not { } reads) return [];
 
-        var backlog = await items.ListAsync(cancellationToken).ConfigureAwait(false);
+        var backlog = await reads.ListAsync(cancellationToken).ConfigureAwait(false);
         return Select(backlog, query, repositories()?.Repositories ?? []);
     }
 
     /// <summary>The tasks <paramref name="query"/> asks for, in the goals' words.</summary>
     internal static IReadOnlyList<GoalsTaskDto> Select(
-        IReadOnlyList<TaskItemDto> backlog,
+        IReadOnlyList<TaskView> backlog,
         GoalsTaskQuery query,
         IReadOnlyList<TasksRepositoryRef> registry)
     {
@@ -64,7 +66,7 @@ public class GoalTasks(Func<ITaskItems?> tasks, Func<IRepositoryDirectory?> repo
         // resolve them, so a slug the import left behind still finds its step.
         var index = new DependencyResolution.CandidateIndex(
             [.. backlog.Select(entry => new DependencyResolution.Candidate(entry.Id, entry.ImportItemId, entry.ImportPlanId))]);
-        var byId = new Dictionary<Guid, TaskItemDto>();
+        var byId = new Dictionary<Guid, TaskView>();
         foreach (var entry in backlog) byId.TryAdd(entry.Id, entry);
 
         return [.. selected.Select(pair => pair.Task with { WaitsOnOpenWork = WaitsOnOpenWork(pair.Entry, index, byId) })];
@@ -73,9 +75,9 @@ public class GoalTasks(Func<ITaskItems?> tasks, Func<IRepositoryDirectory?> repo
     /// <summary>Whether one of <paramref name="entry"/>'s dependencies names a task that is
     /// not done — neither Done nor completed — or names no live task at all.</summary>
     private static bool WaitsOnOpenWork(
-        TaskItemDto entry,
+        TaskView entry,
         DependencyResolution.CandidateIndex index,
-        Dictionary<Guid, TaskItemDto> byId)
+        Dictionary<Guid, TaskView> byId)
     {
         if (entry.DependsOn is not { Count: > 0 } declared) return false;
 
@@ -85,7 +87,7 @@ public class GoalTasks(Func<ITaskItems?> tasks, Func<IRepositoryDirectory?> repo
                 || (predecessor.Status != EntryStatus.Done && predecessor.CompletedOn is null));
     }
 
-    internal static GoalsTaskDto ToGoalsTask(TaskItemDto entry, IReadOnlyDictionary<string, string> aliasById) =>
+    internal static GoalsTaskDto ToGoalsTask(TaskView entry, IReadOnlyDictionary<string, string> aliasById) =>
         new(
             entry.Id,
             entry.Title,
@@ -127,11 +129,11 @@ public class GoalTasks(Func<ITaskItems?> tasks, Func<IRepositoryDirectory?> repo
 /// (<c>.devbook/domain/work/domain.md#pace</c>): the story points they get done in a
 /// working week, read in process from the plan's <see cref="IPlanningVelocity"/> — the
 /// global pace, the one every plan filed under no configured repository is placed at
-/// (local ADR 0075 §3). Resolved per call, so a host without the plan's pace answers no
+/// (local ADR 0097 §1). Resolved per call, so a host without the plan's pace answers no
 /// pace, which reads as no capacity figure. <see cref="PointsPerWeekAsync"/> is virtual
 /// so the module's tests can fix the pace.
 /// </summary>
-public class StandUpPace(Func<Abstractions.Plans.Services.IPlanningVelocity?> velocity)
+public class StandUpPace(Func<Contracts.Plans.Services.IPlanningVelocity?> velocity)
 {
     /// <summary>A pace with no plan behind it, for a test double to override.</summary>
     protected StandUpPace() : this(() => null)

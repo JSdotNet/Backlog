@@ -5,7 +5,7 @@
 @*
     A slippy map: online tiles under marks the library draws itself.
 
-    Leaflet (vendored under wwwroot/lib/leaflet, local ADR 0061 §2) draws the tiles
+    Leaflet (vendored under wwwroot/lib/leaflet, local ADR 0101 §8) draws the tiles
     and handles the pointer's pan and zoom, and nothing else. Its zoom control,
     attribution control and keyboard handler are off, and its container is
     aria-hidden: it is a picture. Everything a person interacts with — the pins,
@@ -23,7 +23,7 @@
     cannot be reached, the offline note on an opaque plate, and no pins, since they
     have nothing to stand on. With the library itself failing to load, a note that
     the map could not be drawn. The source URL is never written into the markup:
-    a tile URL can carry a key (ADR 0061 §4), so it only crosses the interop.
+    a tile URL can carry a key (ADR 0101 §9), so it only crosses the interop.
 *@
 
 <section class="@ClassValue"
@@ -87,7 +87,7 @@
 
     @* The chrome: the controls in a column of their own on the right, the legend and
        the attribution in the foot beside it, so on a narrow map the legend wraps in its
-       column rather than covering Fit all, and the attribution stays visible (ADR 0061
+       column rather than covering Fit all, and the attribution stays visible (ADR 0101
        §6). Drawn while the map starts too, so the map can measure what it covers before
        it frames the first view; the zoom buttons wait for a view to zoom. *@
     @if (ShowsControls || ShowsAttribution)

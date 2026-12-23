@@ -1,20 +1,22 @@
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Capture.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Capture.Contracts.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Capture.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Capture.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Repositories.UI;
+using Backlog.Modules.Repositories.Contracts.Services;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// Archive and Unarchive on a repository's row in Settings (local ADR 0029;
+/// Archive and Unarchive on a repository's row in Settings (local ADR 0102;
 /// requirements "Archiving a repository"): the row stays, marked Archived; the last
 /// active repository cannot be archived and says why; archiving offers to move or
 /// drop the open tasks, and Keep leaves the offer on the archived row; and GitHub's
@@ -259,7 +261,7 @@ public sealed class SettingsRepositoryArchiveTests
         Assert.Empty(settings.Component.FindAll("[data-testid='repo-table-github-hint']"));
     }
 
-    private static IReadOnlyList<TaskItemDto> ThreeOpenAndOneDoneUnder(string repositoryId) =>
+    private static IReadOnlyList<TaskView> ThreeOpenAndOneDoneUnder(string repositoryId) =>
     [
         Entry("Draft one", EntryStatus.Draft, repositoryId),
         Entry("Ready one", EntryStatus.Ready, repositoryId),
@@ -268,11 +270,11 @@ public sealed class SettingsRepositoryArchiveTests
         Entry("Elsewhere", EntryStatus.Ready, Backlog),
     ];
 
-    private static TaskItemDto Entry(string title, EntryStatus status, string repositoryId) =>
+    private static TaskView Entry(string title, EntryStatus status, string repositoryId) =>
         new(Guid.NewGuid(), title, string.Empty, EntryType.Task, Priority.Medium, status, null, [], 0, 0, 0, [], RepoIds: [repositoryId]);
 
     private static SettingsRenderContext RenderSettings(
-        IReadOnlyList<TaskItemDto>? tasks = null,
+        IReadOnlyList<TaskView>? tasks = null,
         bool refileRefuses = false,
         Dictionary<string, GitHubRepositoryState>? gitHubStates = null,
         bool archiveDocsFirst = false,
@@ -305,7 +307,7 @@ public sealed class SettingsRepositoryArchiveTests
         context.Services.AddSingleton<IWorkingHoursSettings>(
             new WorkingHoursSettingsStore(Path.Combine(root, "working-hours", "working-hours.json")));
         context.Services.AddSingleton<IUsageResetSettings>(
-            new Backlog.Modules.Insights.Adapters.FileSystem.UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
+            new Backlog.Modules.Insights.FileSystem.UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json")));
         context.Services.AddSingleton<ICaptureSourceSettings>(
             new CaptureSourcesSettingsStore(Path.Combine(root, "capture", "capture-sources.json")));
         context.Services.AddSingleton(new ClaudeSettingsStore(Path.Combine(root, "claude", "claude.json")));
@@ -314,7 +316,11 @@ public sealed class SettingsRepositoryArchiveTests
         context.Services.AddSingleton<ILocalGitRepositoryService, LocalGitRepositoryService>();
         context.Services.AddSingleton<IDevbookFolderSource>(new DevbookFolderSource(githubSettings, store));
         context.Services.AddSingleton(new DevbookSourceSelection(githubSettings, new StubBranchCatalog()));
-        context.Services.AddSingleton<ITaskItems>(taskItems);
+        taskItems.RegisterIn(context.Services);
+
+        context.Services.AddRepositoriesSettings();
+
+        context.Services.AddTransient<IRepositoryFollowers>(sp => new ShellRepositoryFollowers(sp));
 
         return new SettingsRenderContext(temp, context, context.Render<Settings>(), githubSettings, taskItems, client);
     }
@@ -322,11 +328,11 @@ public sealed class SettingsRepositoryArchiveTests
     /// <summary>Lists the tasks the test chose and records each refile it is asked
     /// for; every other member is out of this page's reach.</summary>
     // Differs from RecordingTaskItems: records refiles and can refuse them; nothing else is reachable.
-    private sealed class RefileRecordingTaskItems(IReadOnlyList<TaskItemDto> tasks, bool refuse) : ITaskItems
+    private sealed class RefileRecordingTaskItems(IReadOnlyList<TaskView> tasks, bool refuse) : TaskHandlersDouble
     {
         public List<(string RepositoryId, string? MoveToId, bool Drop)> Refiles { get; } = [];
 
-        public Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default)
+        public override Task<Result<int>> RefileRepositoryTasksAsync(string repositoryId, string? moveToId, bool drop, CancellationToken cancellationToken = default)
         {
             if (refuse) return Task.FromResult(Result.Failure<int>(Error.Unexpected("tasks.refile", "The tasks could not be refiled.")));
 
@@ -337,34 +343,34 @@ public sealed class SettingsRepositoryArchiveTests
             return Task.FromResult(Result.Success(open));
         }
 
-        public Task<IReadOnlyList<TaskItemDto>> ListAsync(CancellationToken cancellationToken = default) =>
+        public override Task<IReadOnlyList<TaskView>> ListAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(tasks);
 
-        public Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) =>
+        public override Task<Result<int>> RenameRepositoryAsync(string oldId, string newId, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result<SavedTaskDto>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default) =>
+        public override Task<Result<SaveTaskFromText.Response>> SaveFromTextAsync(Guid? id, string rawText, int order, string? sourceInboxId = null, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result> DeleteAsync(Guid id, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task<Result> ReorderAsync(IReadOnlyList<Guid> idsInOrder, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<TaskItemDto>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> LinkToIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result<TaskItemDto>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> UnlinkFromIssueAsync(Guid id, string repoId, string externalId, string targetType, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task<Result<TaskItemDto>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default) =>
+        public override Task<Result<TaskView>> SetDevbookReferencesAsync(Guid id, IReadOnlyList<string> references, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
 
-        public Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public override Task RecordUsageAsync(Guid id, string action, CancellationToken cancellationToken = default) => throw new NotSupportedException();
 
-        public Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) =>
+        public override Task<Result<int>> ReconcileRepositoryIdsAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult(Result.Success(0));
 
-        public Task<Result<ImportPlanResultDto>> ImportPlanAsync(string rawText, string? defaultRepo = null, IReadOnlyDictionary<string, string>? repoMatches = null, string? sourceInboxId = null, IReadOnlyDictionary<string, string>? sourceInboxIds = null, bool layOutOnRoadmap = false, CancellationToken cancellationToken = default) =>
+        public override Task<Result<ImportPlan.Response>> ImportPlanAsync(string rawText, string? defaultRepo = null, IReadOnlyDictionary<string, string>? repoMatches = null, string? sourceInboxId = null, IReadOnlyDictionary<string, string>? sourceInboxIds = null, bool layOutOnRoadmap = false, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
     }
 

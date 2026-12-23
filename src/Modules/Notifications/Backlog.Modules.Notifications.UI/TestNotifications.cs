@@ -1,6 +1,6 @@
 using System.Globalization;
 
-using global::Backlog.Modules.Notifications.Abstractions;
+using global::Backlog.Modules.Notifications.Contracts;
 
 namespace Backlog.Modules.Notifications.UI;
 

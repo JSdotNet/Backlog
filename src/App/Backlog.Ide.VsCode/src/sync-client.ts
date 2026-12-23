@@ -3,7 +3,7 @@
  * vscode API so node:test can drive it with a stub fetch and an in-memory
  * secret store.
  *
- * Every inbox route requires a paired device (local ADR 0005 §Identity). The
+ * Every inbox route requires a paired device (local ADR 0087 §11). The
  * extension joins the desktop's owner the way a second device does: it redeems
  * a pairing code issued from the desktop's Devices settings, keeps the
  * long-lived credential it is handed in secret storage, and trades that for a

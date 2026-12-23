@@ -1,6 +1,6 @@
-using Backlog.Modules.Insights.Abstractions;
-using Backlog.Modules.Insights.Abstractions.Insights;
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Insights.Contracts;
+using Backlog.Modules.Insights.Contracts.Insights;
+using Backlog.Modules.Insights.Contracts.Services;
 using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Insights.Services;
@@ -472,7 +472,7 @@ public sealed class SessionInsights(
 
     /// <summary>With repositories in focus only their configured bands are in, and the
     /// two folded bands are out — the Sessions list's treatment of a session it cannot
-    /// place. With the Brain in focus (local ADR 0027) the two folded bands are in: what
+    /// place. With the Brain in focus (local ADR 0092 §9) the two folded bands are in: what
     /// resolves to no configured repository is the Brain's, as it is on the list.</summary>
     private static bool InRepositoryScope(InsightsScope scope, (string Name, RepositoryBandKind Kind) band) =>
         scope.IsAllRepositories

@@ -1,7 +1,7 @@
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// Whether anything has asked to see the main window yet (local ADR 0043 §5). A start
+/// Whether anything has asked to see the main window yet (local ADR 0098 §8). A start
 /// at sign-in opens to the tray, but a launch, the tray or a link can ask for the window
 /// before it has even been created; that ask wins over the hide the start would do.
 /// Thread-safe: the ask arrives from the activation's thread, the hide runs on the

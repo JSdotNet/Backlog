@@ -1,11 +1,11 @@
-using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.UI.Components.Data;
 
 namespace Backlog.Modules.Work.UI.Roadmap;
 
 /// <summary>
 /// The roadmap's view of the plan session requests it has open: which plan is waiting
-/// for a session, the queue icon's press and Cancel (local ADR 0038). The
+/// for a session, the queue icon's press and Cancel (local ADR 0094 §1). The
 /// requests move where the band cannot hear it, so while the action is offered they
 /// are read again every <see cref="PollInterval"/>, and <see cref="Changed"/> is raised
 /// only when the answer differs — the library's <see cref="PolledSnapshot{TKey, TValue}"/>

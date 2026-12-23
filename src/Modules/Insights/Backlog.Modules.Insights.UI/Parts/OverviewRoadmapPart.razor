@@ -11,7 +11,7 @@
     part gives; an unavailable answer still draws the frame with its reason.
 *@
 @inherits InsightsPartBase<PlanInsight>
-@inject ITaskInsights Insights
+@inject IQueryHandler<GetPlanOutlook.Query, InsightResult<PlanInsight>> SendGetPlanOutlook
 
 @if (Value is not { RoadmapEnabled: false })
 {
@@ -84,14 +84,12 @@
         + (outlook == PlanOutlook.Finished ? " dashboard-overview-roadmap__fill--finished" : null);
 
     protected override Task<InsightResult<PlanInsight>> FetchAsync(CancellationToken cancellationToken) =>
-        Insights.GetPlanAsync(Scope, cancellationToken);
+        SendGetPlanOutlook.Handle(new GetPlanOutlook.Query(Scope), cancellationToken);
 
     protected override bool IsEmpty(PlanInsight value) => value.RoadmapEnabled && value.Items.Count == 0;
 
     protected override string EmptyMessage => "No roadmap item overlaps this window.";
 
     // Nothing to drop: the roadmap is read afresh on every call.
-    protected override void InvalidateSource()
-    {
-    }
+    protected override Task InvalidateSourceAsync() => Task.CompletedTask;
 }

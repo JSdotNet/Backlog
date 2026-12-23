@@ -72,7 +72,7 @@ Import token, cost and session usage from the AI vendors the person works throug
 type: sub-feature
 feature-flag: .devbook/domain/insights/context.md#ai-usage-metrics
 related: [.devbook/domain/insights/features.md#ai-vendor-usage-import, .devbook/domain/insights/context.md#ai-usage-metrics]
-tests: [unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.UsageReadLogStoreTests, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.ClaudeSpendSourceTests, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.CopilotSpendSourceReadTests]
+tests: [unit:dotnet:Backlog.Modules.Insights.UnitTests.FileSystem.UsageReadLogStoreTests, unit:dotnet:Backlog.Modules.Insights.UnitTests.ClaudeSpendSourceTests, unit:dotnet:Backlog.Modules.Insights.UnitTests.CopilotSpendSourceReadTests]
 ```
 
 See how fresh each usage figure is: the AI providers settings say when each usage source was last read, or why its last read failed. Each Claude organization and the GitHub AI-credit report is a source of its own. [AI usage metrics](context.md#ai-usage-metrics) says what counts as a read.
@@ -102,7 +102,7 @@ Accumulate usage locally for the person with no organization behind their AI sub
 ```meta
 type: feature
 setting: [.devbook/domain/work/context.md#working-week, .devbook/domain/insights/context.md#weekly-usage-reset, .devbook/domain/insights/context.md#monthly-spend-budget]
-related: [.devbook/domain/insights/requirements.md, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#2-insights]
+related: [.devbook/domain/insights/requirements.md, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts]
 ```
 
 See productivity trends as personal insight rather than team performance reporting. It shows patterns and evidence and leaves interpretation to the person.
@@ -125,8 +125,8 @@ Read the dashboard as six tabs [in a fixed order](requirements.md#requirement-th
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/insights/features.md#six-tabs-and-what-each-answers, .devbook/domain/sessions/domain.md#session-history, .devbook/domain/insights/requirements.md#the-header-and-its-controls, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#7-machine]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneHeaderTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InsightsHeadlinesTests, unit:dotnet:Backlog.Modules.Insights.UnitTests.InsightsScopeTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.MachineFilterOptionsTests, unit:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.FileSystem.SessionMachineRegistryTests]
+related: [.devbook/domain/insights/features.md#six-tabs-and-what-each-answers, .devbook/domain/sessions/domain.md#session-history, .devbook/domain/insights/requirements.md#the-header-and-its-controls, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#3-who-owns-a-shared-thing]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneHeaderTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.InsightsHeadlinesTests, unit:dotnet:Backlog.Modules.Insights.UnitTests.InsightsScopeTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.MachineFilterOptionsTests, unit:dotnet:Backlog.Modules.Sessions.UnitTests.FileSystem.SessionMachineRegistryTests]
 ```
 
 Know at a glance what a tab says: the pane's header names the tab and leads with [one templated sentence](requirements.md#requirement-headlines-and-brief-sentences-come-from-templates) over its figures, such as "41 of 55 points done, 1 behind pace". The repository chips, a Machine select and a Window toggle narrow what the tabs show; [the requirements](requirements.md#the-header-and-its-controls) say where each applies.
@@ -217,7 +217,7 @@ See how long you actually worked, and how much fell outside the hours you meant 
 ```meta
 type: sub-feature
 related: [.devbook/domain/devbook/features.md#sync-verdicts-beside-a-chapter, .devbook/domain/devbook/domain.md#sync-verdict, .devbook/ai/05-unattended-runs.md, .devbook/domain/insights/requirements.md#drift-at-a-glance, .devbook/domain/insights/context.md#runtime]
-tests: [unit:dotnet:Backlog.Modules.Insights.UnitTests.DriftInsightsTests, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.GitHubDriftIssueSourceTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientLabelledIssuesTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsDriftPartTests]
+tests: [unit:dotnet:Backlog.Modules.Insights.UnitTests.DriftInsightsTests, unit:dotnet:Backlog.Modules.Insights.UnitTests.GitHubDriftIssueSourceTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientLabelledIssuesTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsDriftPartTests]
 ```
 
 See how far each repository's devbook has drifted from its code without opening a chapter. The Devbook tab sums up the last [sync verdict](../devbook/domain.md#sync-verdict) of every [unit](../devbook/domain.md#sync-unit), lists by direction the units that need a look, and beside them the open [drift issues](../../ai/05-unattended-runs.md#scheduled-devbook-upkeep), [failed syncs first](requirements.md#requirement-failed-syncs-lead-the-drift-issues).
@@ -226,8 +226,8 @@ See how far each repository's devbook has drifted from its code without opening 
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/work/features.plan.md#placing-a-plan-in-time, .devbook/domain/work/features.plan.md#forecasting-work-in-flight, .devbook/domain/work/context.md#story-points-a-week, .devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md#5-placed_by_import-and-what-a-re-import-may-touch, .devbook/domain/insights/requirements.md#whether-each-plan-will-land-in-its-window, .devbook/domain/insights/context.md#runtime]
-tests: [unit:dotnet:Backlog.Modules.Insights.UnitTests.TaskInsightsTests, unit:dotnet:Backlog.Modules.Insights.Adapters.UnitTests.FileSystem.RoadmapPlanProgressSourceTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.An_item_in_two_repositories_says_the_pace_of_each_part_it_was_projected_at, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.A_finished_bar_ends_where_its_work_landed_not_at_its_planned_end, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsTasksTabTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsOverviewBoardTests.The_points_tile_counts_overdue_items_as_behind_as_their_chips_do]
+related: [.devbook/domain/work/features.plan.md#placing-a-plan-in-time, .devbook/domain/work/features.plan.md#forecasting-work-in-flight, .devbook/domain/work/context.md#story-points-a-week, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md#7-placed_by_import-says-which-rule-placed-a-window, .devbook/domain/insights/requirements.md#whether-each-plan-will-land-in-its-window, .devbook/domain/insights/context.md#runtime]
+tests: [unit:dotnet:Backlog.Modules.Insights.UnitTests.TaskInsightsTests, unit:dotnet:Backlog.Modules.Insights.UnitTests.FileSystem.RoadmapPlanProgressSourceTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.An_item_in_two_repositories_says_the_pace_of_each_part_it_was_projected_at, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsPaneTests.A_finished_bar_ends_where_its_work_landed_not_at_its_planned_end, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsTasksTabTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.InsightsOverviewBoardTests.The_points_tile_counts_overdue_items_as_behind_as_their_chips_do]
 ```
 
 **Each plan's outlook**

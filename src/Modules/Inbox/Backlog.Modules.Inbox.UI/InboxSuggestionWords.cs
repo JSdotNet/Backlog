@@ -1,4 +1,4 @@
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using Backlog.UI.Components.Badges;
 
 namespace Backlog.Modules.Inbox.UI;

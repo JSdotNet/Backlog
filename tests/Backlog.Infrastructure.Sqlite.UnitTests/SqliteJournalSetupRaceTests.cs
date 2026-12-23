@@ -1,6 +1,8 @@
-using Backlog.Modules.Events.Adapters.Sqlite;
-using Backlog.Modules.Inbox.Adapters.Sqlite;
-using Backlog.Modules.Work.Adapters.Sqlite;
+using Backlog.Modules.Events.Storage;
+using Backlog.Modules.Inbox.Storage;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
 
 namespace Backlog.Infrastructure.Sqlite.UnitTests;
 
@@ -8,7 +10,7 @@ namespace Backlog.Infrastructure.Sqlite.UnitTests;
 /// A journalled table's triggers are set up by whichever connection first opens an
 /// unstamped file, outside any transaction, so several connections opening a fresh
 /// <c>backlog.db</c> at once all run the same <c>DROP</c> and <c>CREATE TRIGGER</c>
-/// batch (local ADR 0071 §2). None of them may fail because another created the
+/// batch (local ADR 0086 §7). None of them may fail because another created the
 /// trigger first.
 /// </summary>
 [Collection(SqlitePoolClearingCollection.Name)]

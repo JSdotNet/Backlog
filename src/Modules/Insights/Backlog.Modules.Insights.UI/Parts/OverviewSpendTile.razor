@@ -20,7 +20,9 @@
     the budgets and the chip.
 *@
 @inherits InsightsPartBase<OverviewSpendTile.Reading>
-@inject ICostInsights Costs
+@inject IQueryHandler<GetSpendThisMonth.Query, InsightResult<SpendThisMonthInsight>> SendGetSpendThisMonth
+@inject IQueryHandler<GetSpendProjection.Query, InsightResult<SpendProjectionInsight>> SendGetSpendProjection
+@inject ICommandHandler<RefreshSpend.Command> SendRefreshSpend
 
 <OverviewTile OnRetry="RefreshAsync"
               Label="Spend this month"
@@ -94,10 +96,10 @@
 
     protected override async Task<InsightResult<Reading>> FetchAsync(CancellationToken cancellationToken)
     {
-        var month = await Costs.GetThisMonthAsync(cancellationToken);
+        var month = await SendGetSpendThisMonth.Handle(new GetSpendThisMonth.Query(), cancellationToken);
         if (!month.HasValue) return InsightResult<Reading>.Unavailable(month.Availability.Reason);
 
-        var projection = await Costs.GetProjectionAsync(cancellationToken);
+        var projection = await SendGetSpendProjection.Handle(new GetSpendProjection.Query(), cancellationToken);
 
         return InsightResult<Reading>.Ready(new Reading(
             month.Value!,
@@ -110,7 +112,7 @@
 
     protected override string EmptyMessage => "No assistant reported any spend this month.";
 
-    protected override void InvalidateSource() => Costs.Invalidate();
+    protected override Task InvalidateSourceAsync() => SendRefreshSpend.Handle(new RefreshSpend.Command());
 
     private static string Name(SpendProvider provider) => provider.DisplayName();
 

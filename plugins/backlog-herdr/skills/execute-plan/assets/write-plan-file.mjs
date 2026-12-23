@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Writes the plan file of local ADR 0080 §8 from one plan read:
+// Writes the plan file of local ADR 0094 §29 from one plan read:
 //   node write-plan-file.mjs @<answer.json> [--tag +<tag>] [--title <title>] [--source backlog]
 //   node write-plan-file.mjs -            (the answer on stdin)
 // The answer is get_plan_items' answer, or for a run from a plan file the same shape built from

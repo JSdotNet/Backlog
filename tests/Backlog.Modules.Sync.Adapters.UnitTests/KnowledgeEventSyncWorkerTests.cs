@@ -1,13 +1,13 @@
 using System.Net;
 
+using Backlog.Modules.Events.Contracts;
 using Backlog.Modules.Sync.Adapters.Annotations;
 using Backlog.Modules.Sync.Adapters.DevbookSubjects;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Sync.Adapters.Notifications;
 using Backlog.Modules.Sync.Adapters.Sessions;
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.SharedKernel.Changes;
 
 using Microsoft.Extensions.Time.Testing;
@@ -16,7 +16,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
 /// The knowledge event loop's three gates — the <c>sync</c> switch, the <c>events</c> area and
-/// a paired device (local ADR 0050 §6) — its schedule, and what it shows when the service is
+/// a paired device (local ADR 0101 §6) — its schedule, and what it shows when the service is
 /// older than the client: nothing wrong.
 /// </summary>
 public sealed class KnowledgeEventSyncWorkerTests
@@ -194,7 +194,7 @@ public sealed class KnowledgeEventSyncWorkerTests
 
     /// <summary>A sync asked for inside a gesture is nobody's gesture: its cycle runs with no
     /// change set, so what it writes outside a page is not filed under the person's (local
-    /// ADR 0071 §2).</summary>
+    /// ADR 0086 §7).</summary>
     [Fact]
     public async Task A_request_made_inside_a_change_set_runs_its_cycle_with_none()
     {

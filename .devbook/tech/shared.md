@@ -13,7 +13,7 @@ related: [".devbook/tech/technology-graph.md", ".devbook/arc42/02-constraints.md
 ```meta
 rating: adopted
 type: format
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md"]
+related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md"]
 ```
 
 The language of a task's content and of this repository's devbook folders.
@@ -23,7 +23,7 @@ The language of a task's content and of this repository's devbook folders.
   - the documents in the five `.devbook/` folders;
   - the knowledge notes the product manages.
 - **Why** — plain text is durable and diffable, and anyone can edit it without
-  the app. [ADR 0003](../arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md)
+  the app. [ADR 0086 §1](../arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md)
   draws the boundary: markdown is the *content* of a task, not its *storage
   format*.
 
@@ -65,7 +65,7 @@ The structured-metadata format embedded in Markdown documents.
 rating: adopted
 type: format
 depends-on: [".devbook/tech/shared.md#markdown"]
-related: [".devbook/arc42/adr/0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md"]
+related: [".devbook/arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md"]
 ```
 
 Diagram-as-text notation embedded directly in Markdown.
@@ -74,7 +74,7 @@ Diagram-as-text notation embedded directly in Markdown.
   `.devbook/arc42`, and domain model/flow diagrams in `.devbook/domain`.
 - **Why** — diagrams stay reviewable in the same diff as their prose, and GitHub
   and the app's Devbook viewer render them natively. The Devbook pane draws every
-  chapter diagram with Mermaid and offers no second renderer (local ADR 0057).
+  chapter diagram with Mermaid and offers no second renderer (local ADR 0091 §1).
 
 ## .NET Runtime
 
@@ -157,7 +157,7 @@ rating: adopted
 type: framework
 version: "11.0.10"
 depends-on: [".devbook/tech/desktop.md#winui-3", ".devbook/tech/mobile.md#android", ".devbook/tech/shared.md#c-language"]
-related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md"]
+related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md"]
 alternatives: ["Plain WinUI 3", "Blazor WebAssembly PWA", "Kotlin native"]
 ```
 
@@ -165,9 +165,9 @@ The native app shell for the desktop and mobile channels: a WinUI 3 head on
 Windows, native Android views on Android.
 
 - **Used for** — the desktop client's native shell (per
-  `.devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md`) and the phone
+  `.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md`) and the phone
   client's Android shell, platform integrations, and offline storage.
-- **Why** — ADR 0001 accepts it for desktop, so the whole stack launches from one
+- **Why** — ADR 0098 §1 accepts it for desktop, so the whole stack launches from one
   Aspire AppHost and Playwright can drive it.
   [Technology choices](../arc42/04-solution-strategy.md#technology-choices)
   names it as the preferred mobile stack, which keeps both channels in C# with
@@ -181,7 +181,7 @@ Windows, native Android views on Android.
 rating: adopted
 type: framework
 depends-on: [".devbook/tech/shared.md#net-maui", ".devbook/tech/shared.md#razor-components"]
-related: [".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/tech/desktop.md#webview2"]
+related: [".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/tech/desktop.md#webview2"]
 alternatives: ["XAML-only MAUI UI", "Plain WinUI 3", "Blazor WebAssembly PWA"]
 ```
 
@@ -191,7 +191,7 @@ Razor Components rendered inside the MAUI shell's embedded WebView, through
 - **Used for** — the desktop client's entire UI. The Android head renders the same
   components, with `Backlog.Mobile` hosting a `BlazorWebView` over
   `Backlog.Mobile.UI`.
-- **Why** — ADR 0001 accepts it for desktop. The UI is Razor components, not
+- **Why** — ADR 0098 §1 accepts it for desktop. The UI is Razor components, not
   XAML, so Playwright can attach over WebView2's Chrome DevTools Protocol (CDP)
   debugging port. Desktop gets a Chromium-based, Playwright-drivable surface and
   keeps full native filesystem and background-worker access.
@@ -230,7 +230,7 @@ under `src/Harness/`.
 
 - **Used for** — `desktop-web-harness` and `mobile-web-harness`, which host the
   Razor components the MAUI heads render. `ui-storybook` hosts the shared
-  component library alone, with no module or infrastructure project in its graph.
+  component library and the modules' own UI parts, with no module registered.
 - **Why** — Aspire cannot start a MAUI head as a project resource, and Playwright
   cannot drive one without an emulator. So the harnesses give the same UI a URL.
   Everything under `src/Harness/` is non-publishable and fenced off from shipping
@@ -305,7 +305,7 @@ flowchart LR
   `Aspire.Hosting.AppHost`, not a differently versioned CLI or none, and
   delegates to `aspire run`. `ASPIRE010`, the advisory for staying opted out, is
   not suppressed.
-- **Browser logs** — the three harnesses call `.WithBrowserLogs()` (org ADR 0002),
+- **Browser logs** — the three harnesses call `.WithBrowserLogs()` (org ADR 0003),
   from the preview `Aspire.Hosting.Browsers` of the same release. Each gets a
   child resource whose command opens a tracked Chromium browser and forwards its
   console, errors and network failures to the dashboard. The API is marked for
@@ -338,7 +338,7 @@ The observability stack wired into every host through `ServiceDefaults`.
   instrumentation (`OpenTelemetry.Extensions.Hosting`,
   `.Exporter.OpenTelemetryProtocol`, `.Instrumentation.Http`,
   `.Instrumentation.Runtime`).
-- **Why** — org ADR 0010 governs observability for the sync service, and QA
+- **Why** — org ADR 0012 governs observability for the sync service, and QA
   monitors the same wiring during the `phase-verify` stage of a `flow-*` run.
 
 ## SQLite
@@ -347,7 +347,7 @@ The observability stack wired into every host through `ServiceDefaults`.
 rating: adopted
 type: library
 depends-on: [".devbook/tech/shared.md#markdown"]
-related: [".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync"]
+related: [".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync"]
 alternatives: ["Markdown files with YAML frontmatter", "LiteDB", "Azure Cosmos DB"]
 ```
 
@@ -360,16 +360,16 @@ The embedded database that is the canonical local store for tasks.
   - Work keeps the plan in the `work_plan` table, one document row per
     workspace. It was `roadmap_plan` before Tasks and Roadmap Planning merged
     into Work; an older file has its row copied over on first open (local
-    ADR 0073 §10).
+    ADR 0085 §4).
   - The Inbox keeps `inbox_items`, `inbox_lists` and `inbox_groups`.
 
   The phone keeps its outbox and task view in its own SQLite file, and the
   generated devbook database is SQLite too.
 - **Why** — accepted by
-  [ADR 0003](../arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md),
+  [ADR 0086 §1](../arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md),
   which retired three files that could disagree about one task. It supersedes
   "markdown is the canonical format" for storage, leaving markdown as the
-  published entry language (ADR 0002).
+  published entry language (ADR 0096).
 
 ## Microsoft.Data.Sqlite
 
@@ -382,10 +382,10 @@ depends-on: [".devbook/tech/shared.md#sqlite", ".devbook/tech/shared.md#net-runt
 
 The ADO.NET provider the SQLite adapter is written against.
 
-- **Used for** — `Backlog.Infrastructure.Sqlite`, `Backlog.Modules.Devbook.Adapters`,
-  `Backlog.Modules.Devbook.Contracts.Database` and `Backlog.Mobile.UI`, the only four
-  projects that reference it. The contexts'
-  `.Adapters` projects that keep tables in `backlog.db` write against it through
+- **Used for** — `Backlog.Infrastructure.Sqlite`, `Backlog.Modules.Devbook`,
+  `Backlog.Modules.Devbook.Contracts` and `Backlog.Mobile.UI`, the only four
+  projects that reference it. The modules
+  that keep tables in `backlog.db` write against it through
   `Backlog.Infrastructure.Sqlite`; everything else reaches a store through a port.
 - **Why** — first-party and dependency-light. Schemas this small want no ORM.
 
@@ -421,7 +421,7 @@ depends-on: [".devbook/tech/shared.md#net-runtime"]
   - the outbound clients in `Backlog.Mobile.UI`;
   - the base every vendor adapter (GitHub, Claude) is configured
     through;
-  - the named `capture-feeds` client, registered by `Backlog.Modules.Capture.Adapters`,
+  - the named `capture-feeds` client, registered by `Backlog.Modules.Capture`,
     that `FeedFetcher` in `Backlog.Infrastructure.Web` fetches YouTube and website
     feeds on.
 - **Why** — correct socket lifetime handling, and one place to attach handlers.
@@ -433,14 +433,14 @@ rating: adopted
 type: package
 version: "11.1.0"
 depends-on: [".devbook/tech/shared.md#microsoftextensionshttp"]
-related: [".devbook/arc42/adr/guidelines/0015-resilience-for-outbound-dependencies.md"]
+related: [".devbook/arc42/adr/guidelines/0013-resilience.md"]
 ```
 
 Standard retry, timeout, and circuit-breaker handlers for HTTP clients.
 
 - **Used for** — the standard resilience handler `Backlog.Aspire.ServiceDefaults`
   applies to every registered client. The `capture-feeds` client in
-  `Backlog.Modules.Capture.Adapters` replaces it with its own pipeline: one retry,
+  `Backlog.Modules.Capture` replaces it with its own pipeline: one retry,
   a 10-second attempt timeout, and 15 seconds in total.
   `Backlog.Modules.Sync.Adapters` references the package directly, because its three
   replication clients replace the default with a pipeline that never retries a
@@ -464,7 +464,7 @@ related: [".devbook/tech/shared.md#microsoftextensionshttpresilience", ".devbook
 The resilience pipeline library under the HTTP resilience handlers.
 
 - **Used for** — a direct `Polly.Core` reference in
-  `Backlog.Modules.Sync.Adapters` and `Backlog.Modules.Work.Adapters`. Both
+  `Backlog.Modules.Sync.Adapters` and `Backlog.Modules.Work`. Both
   catch what a resilience pipeline throws when it gives up and name the cause. In
   Sync, `SyncHttp` and `SyncTokenProvider` catch `TimeoutRejectedException` and
   `ExecutionRejectedException`. In SpecManager, the sign-in reads an
@@ -513,7 +513,7 @@ The logging abstraction, plus the debug provider on the two MAUI heads.
 ```meta
 rating: adopted
 type: package
-version: "1.0.23"
+version: "1.0.32"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
 related: [".devbook/arc42/building-blocks/jsdotnet-domain.md", ".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/tech/tooling.md#nuget"]
 ```
@@ -536,7 +536,7 @@ rating: hold
 type: package
 version: "18.1.2"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md", ".devbook/arc42/adr/guidelines/0002-central-package-management.md"]
+related: [".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/guidelines/0002-package-management.md"]
 alternatives: ["Markdig", "hand-written meta-block parser"]
 ```
 
@@ -548,7 +548,7 @@ A YAML serializer that no project references, pinned only past an advisory.
   GHSA-r5w3-c3gf-w53h, and transitive pinning lifts it. Drop the pin once
   Aspire.Hosting asks for a patched version itself.
 - **Why `hold`** — it was the frontmatter serializer for the markdown task store
-  that `.devbook/arc42/adr/0003-sqlite-is-the-canonical-local-task-store.md`
+  that `.devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md`
   retired, which names its round-trip repair pass as a reason. Kept because the
   transitive dependency is still real; do not add new usage.
 

@@ -1,4 +1,5 @@
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Extensions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Autonomy;
 using Backlog.Modules.Factory.Services;
 using Backlog.Modules.Factory.UI;
@@ -13,7 +14,7 @@ namespace Backlog.Modules.Factory.UnitTests;
 
 /// <summary>
 /// The Factory map's settings panel collapses to a rail so the map has the pane's full width
-/// (local ADR 0081 §2): the collapse and the rail that reopens it, every selection the person
+/// (local ADR 0094 §23): the collapse and the rail that reopens it, every selection the person
 /// makes opening it again, the Autonomy button opening it as well, and the choice remembered
 /// through the host's <see cref="IFactoryViewPreferences"/> — held in the tab when the host
 /// keeps none.
@@ -31,6 +32,7 @@ public sealed class FactoryPanelCollapseTests : IDisposable
 
     public FactoryPanelCollapseTests()
     {
+        _context.Services.AddFactoryUseCases();
         var time = new FakeTimeProvider(new DateTimeOffset(2026, 12, 4, 9, 0, 0, TimeSpan.Zero));
         var autonomy = new FactoryAutonomy(new InMemoryAutonomyStore(), new FakeFacts(), new FakeConsent(), time);
         _context.JSInterop.Mode = JSRuntimeMode.Loose;

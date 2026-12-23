@@ -1,4 +1,4 @@
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 
 namespace Backlog.Modules.Factory;
 
@@ -15,7 +15,7 @@ public sealed record FactoryFileRead(FactoryConfigurationSource Source, string? 
 }
 
 /// <summary>
-/// Reads a repository's committed <c>.devbook/factory.json</c> (local ADR 0081 as amended):
+/// Reads a repository's committed <c>.devbook/factory.json</c> (local ADR 0094 §22):
 /// from its clone on this machine first, then from its default branch on GitHub. Never throws
 /// for a source that cannot answer: the read says
 /// <see cref="FactoryConfigurationSource.Unreadable"/>.

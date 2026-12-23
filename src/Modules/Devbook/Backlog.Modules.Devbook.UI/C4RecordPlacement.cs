@@ -58,7 +58,7 @@ public sealed record C4RecordCitation(string Path, string? Anchor, string Number
 
 /// <summary>
 /// Where an ADR or a TDR lands on the model, and where it sits among the other records:
-/// the right-hand panel of the ADR screen, read only from what the chapters say (local ADR 0046 §2).
+/// the right-hand panel of the ADR screen, read only from what the chapters say (local ADR 0090 §2).
 /// Supersession is read from <c>## History</c> rows naming another record, never from
 /// prose. A TDR's chain is the ADRs its <c>related:</c> lists; those its <c>## Origin</c>
 /// names are its <see cref="Origin"/>, the rest <see cref="Related"/>.
@@ -280,7 +280,7 @@ public sealed partial record C4RecordPlacement(
     /// <summary>
     /// Reads the section a TDR says where the debt came from: <c>## Origin</c>, or
     /// <c>## Why it exists</c> as the debt-record contract names it, up to the next
-    /// heading of its level. An ADR cited as "ADR 0008" or "local ADR 0008" is a
+    /// heading of its level. An ADR cited as "ADR 0093" or "local ADR 0093" is a
     /// local one; "guideline ADR" or "inherited ADR", the wording this repository's
     /// chapters use for <c>adr/guidelines/</c>, a guideline.
     /// </summary>

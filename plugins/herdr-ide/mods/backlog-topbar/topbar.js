@@ -73,7 +73,7 @@ Other accounts: ${others}` : ""}`;
 Other accounts: ${others}`;
 }
 
-// The herdr IDE's pickup quotas (local ADR 0080 §4, §6), as the daily budget meter and the Stop all
+// The herdr IDE's pickup quotas (local ADR 0094 §18 and §20), as the daily budget meter and the Stop all
 // agents button read them: `read` is ./quotas.js quotasFrom's answer, `spend` quota-spend.mjs's
 // document ({ day, spentTodayTokens, byEntry }), both null before the first read.
 

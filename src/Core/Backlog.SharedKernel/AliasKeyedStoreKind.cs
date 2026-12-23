@@ -1,7 +1,7 @@
 namespace Backlog.SharedKernel;
 
 /// <summary>
-/// Whether an alias-keyed store travels between devices (local ADR 0060 §3), which
+/// Whether an alias-keyed store travels between devices (local ADR 0102 §4), which
 /// decides who re-keys it when a repository is relabelled.
 /// </summary>
 public enum AliasKeyedStoreKind

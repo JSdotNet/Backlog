@@ -1,7 +1,7 @@
 using System.Globalization;
 
 using Backlog.Mobile.UI.Events;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents;
 
 namespace Backlog.Mobile.UI.Components.Events;
 

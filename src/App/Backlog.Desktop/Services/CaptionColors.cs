@@ -2,7 +2,7 @@ namespace Backlog.Desktop.Services;
 
 /// <summary>
 /// The dark tokens of <c>.devbook/design/color-scheme.md</c> a popped-out window's
-/// title bar is drawn in (local ADR 0043 §4): the bar, its toggles and the system
+/// title bar is drawn in (local ADR 0098 §6): the bar, its toggles and the system
 /// caption buttons beside them. One place, so a token change is one edit here and
 /// the caption cannot drift from itself. The product is dark only.
 /// </summary>

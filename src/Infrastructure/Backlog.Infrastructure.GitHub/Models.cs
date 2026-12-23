@@ -260,7 +260,7 @@ public sealed record GitHubOpenPullRequest(
 /// GitHub's own word on a repository: live, archived on GitHub, or not found
 /// (deleted, renamed away, or invisible to the credential). Read only to suggest
 /// Archive on the repository's row in Settings — it never archives anything, which
-/// stays the person's choice (local ADR 0029).
+/// stays the person's choice (local ADR 0102).
 /// </summary>
 public enum GitHubRepositoryState
 {

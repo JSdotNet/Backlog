@@ -7,7 +7,7 @@ namespace Backlog.Tests;
 /// where it stands, who opened it, when it merged, its checks and its reviews.
 /// <see cref="TasksPaneHost.FakeGitHubClient"/> answers the pinned read and the REST read
 /// from these. A fixture's shape, not a GitHub one: the adapter's own read by number is
-/// the pinned read (local ADR 0042).
+/// the pinned read (local ADR 0102).
 /// </summary>
 internal sealed record PullRequestByNumber(
     int Number,

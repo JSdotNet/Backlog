@@ -6,11 +6,11 @@ namespace Backlog.Infrastructure.Sqlite.Changes;
 
 /// <summary>
 /// What one owner's journalled table tells the change journal about its rows (local ADR
-/// 0071 §2 and §4): the stamp a row holds now, how a revision of it reads, and how a
+/// 0086 §7 and §9): the stamp a row holds now, how a revision of it reads, and how a
 /// restore writes it back. Each context's adapter registers the kinds it owns; a kind
 /// nobody registered reads as its stored fields and is never restored.
 /// </summary>
-/// <remarks>Decision: local ADR 0074 §1</remarks>
+/// <remarks>Decision: local ADR 0085 §9</remarks>
 public abstract class SqliteJournalledKind
 {
     /// <summary>The <c>revisions.document_kind</c> values this answers.</summary>

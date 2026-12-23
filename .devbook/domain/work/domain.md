@@ -39,8 +39,7 @@ The intended design is an event-triggered policy, or process manager, that
 reacts to `TaskProjected` and
 `TaskCompleted`; its promises are in
 [the Projection requirements](requirements.task.md#projection). Neither event is
-emitted yet; see [Occurrence Spawning](#occurrence-spawning) for why this context
-publishes none.
+emitted yet; see [Occurrence Spawning](#occurrence-spawning) for why.
 
 A `Projection Ref` recorded by hand, such as a session or pull request linked to
 a task, records the work whatever its state. A pull request that merged or
@@ -94,13 +93,14 @@ aggregate instance, which an aggregate cannot do to itself.
 
 Invocation semantics: called synchronously by the use case that completes the
 task. It is deliberately not an event-triggered policy, unlike the intended
-`Projection`. This context publishes no domain events yet.
+`Projection`. The events this context emits are [GoalChanged](#goalchanged),
+[PlanChanged](#planchanged), [TaskChanged](#taskchanged) and
+[TaskStatusChanged](#taskstatuschanged).
 
-Guideline ADR 0006
-([Lightweight CQRS, no mediator](../../arc42/adr/guidelines/0006-cqrs-for-api-projects.md))
-rejected putting a mediator behind its handlers, so `OccurrenceSpawned` below
-is documented rather than emitted until there is machinery to carry it. The spawn does not wait on
-that machinery; an event would only tell a consumer.
+The handler pipeline now carries domain events
+([local ADR 0086 §6](../../arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#6-domain-events)),
+but `OccurrenceSpawned` below is documented rather than emitted. The new occurrence raises
+`TaskChanged` like any other new task. The spawn waits on neither; an event only tells a consumer.
 
 The new occurrence carries over what the repeat is of:
 
@@ -341,7 +341,7 @@ for the Brain's owner, the Brain, and totals the registered story points over th
 - **By tag**: every Task filed under its [Roadmap Tag](domain.plan.md#roadmap-tag), and every
   devbook chapter whose own `roadmap` list names that tag. The item reaches
   these without naming them. For the Brain's owner, it also reaches every Brain
-  note whose `roadmap` list names the tag (local ADR 0053).
+  note whose `roadmap` list names the tag (local ADR 0092 §13).
 
 It is a service because none of this is in the item's own state: the tasks,
 Devbook and the Brain hold the entries, chapters and notes and register the
@@ -452,18 +452,140 @@ and on every reschedule that actually moves a date.
   published language; a consumer that wants both correlates on
   `task_id`.
 
+## GoalChanged
+
+```meta
+type: domain-event
+related: [.devbook/domain/work/domain.goal.md#goal, .devbook/domain/work/features.goals.md#syncing-goals-and-impediments, .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#6-domain-events]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalChangedTests, unit:dotnet:Backlog.Modules.Work.UnitTests.Goals.GoalReplicationTests.Only_a_persons_change_reaches_the_sync_loop_and_every_change_reaches_the_screens, unit:dotnet:Backlog.SharedKernel.UnitTests.Handlers.TrackedAggregatesTests.Two_tracked_versions_of_one_immutable_aggregate_hand_their_shared_event_on_once]
+```
+
+Raised by a [Goal](domain.goal.md#goal) when it is set, edited, moved in the person's order, given
+or relieved of an item, or deleted. A goal raises one per save, however much the command changed,
+and a goal read back from storage raises none. A goal is immutable, so each new version carries the
+event its first change raised, and the command hands it on once. It replaced the `GoalSaved` change signal, which
+every goal command used to raise after its save.
+
+### Payload
+
+- `goal_id` - the goal that changed. Nothing else: a consumer reads the goal as it stands.
+
+### Consumers
+
+Both in process, inside the command's unit of work, and both act after its commit:
+
+- The goal screens, through the notice they re-read on.
+- The sync loop, which pushes the goal to the other devices.
+
+### Published language rules
+
+- A goal pulled from another device is written as it arrived and raises no `GoalChanged`, so it is
+  never pushed back. The screens still hear it, through the same notice.
+- A command that fails or rolls back raises nothing a consumer hears.
+
+## PlanChanged
+
+```meta
+type: domain-event
+related: [.devbook/domain/work/domain.plan.md#plan, .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#6-domain-events, .devbook/domain/work/domain.md#goalchanged]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.PlanChangedTests, unit:dotnet:Backlog.Modules.Work.UnitTests.Plans.RoadmapReplicationTests.A_taken_copy_redraws_the_roadmap_without_announcing_a_local_change]
+```
+
+Raised by the [Plan](domain.plan.md#plan) when an item, a milestone or a dependency is added,
+edited, placed, moved or removed, when My Day dates on it move, or when a repository alias it keeps
+data under is relabelled. The plan raises one per save, however much the command changed; a change
+that moves nothing raises none, and a plan read back from storage raises none. It replaced the plan's
+change signal, which every plan command used to raise after its save.
+
+### Payload
+
+None: a consumer reads the plan as it stands.
+
+### Consumers
+
+Both in process, inside the command's unit of work, and both act after its commit:
+
+- The plan's readers — the Roadmap, the Tasks pane's plan tags, the Calendar's plans layer, the
+  project-note offers — through the notice they re-read on.
+- The sync loop, which pushes the plan to the other devices.
+
+### Published language rules
+
+- A plan pulled from another device is written as it arrived and raises no `PlanChanged`, so it is
+  never pushed back. The readers still hear it, through the same notice.
+- A command that fails or rolls back raises nothing a consumer hears.
+
+## TaskChanged
+
+```meta
+type: domain-event
+related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.md#taskstatuschanged, .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#6-domain-events]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.TaskChangedTests, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskReplicaMergeTests.Applying_a_pulled_document_does_not_announce_a_local_change, unit:dotnet:Backlog.Modules.Sync.Adapters.UnitTests.TaskReplicaMergeTests.An_occurrence_a_pulled_tick_spawned_is_announced_as_a_local_change, unit:dotnet:Backlog.Infrastructure.Sqlite.UnitTests.SqliteChangeRestoreTests.A_restored_task_is_announced_and_forwarded_to_sync]
+```
+
+Raised by a [Task](domain.task.md#task) when it is created, edited, reordered, used, restored or
+deleted. A task raises one per save, however much the command changed, and none beside a
+[TaskStatusChanged](#taskstatuschanged) it already raised. A task read back from storage raises none.
+It replaced the task's change signal, which every task save used to raise.
+
+### Payload
+
+- `task_id` - the task that changed. Nothing else: a consumer reads the task as it stands.
+
+### Consumers
+
+All in process, inside the command's unit of work. Each acts once per command, after its commit:
+
+- The readers of tasks, through the notice they re-read on: the Tasks pane, the Calendar's tasks
+  layer and an event's prep and harvest tasks.
+- The sync loop, which pushes the task to the other devices.
+- The Roadmap band, which draws the work its items gather.
+- The session queue, which closes a request whose work is finished.
+
+### Published language rules
+
+- A task pulled from another device raises no `TaskChanged`, so it is never pushed back. Unlike a
+  pulled goal or plan, its readers do not hear it either: they read it at their next load.
+- A command that fails or rolls back raises nothing a consumer hears.
+
+## TaskStatusChanged
+
+```meta
+type: domain-event
+related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.md#taskchanged, .devbook/domain/work/domain.md#statuschanged, .devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md#6-domain-events]
+tests: [unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.TaskChangedTests.A_status_move_raises_TaskStatusChanged_and_no_TaskChanged_beside_it, unit:dotnet:Backlog.Modules.Work.UnitTests.Tasks.TaskChangedTests.A_status_command_hands_on_the_move]
+```
+
+Raised by a [Task](domain.task.md#task) when its status moves. Setting the status it already has
+raises none. It stays inside this context; [StatusChanged](#statuschanged) is the event Insights
+would read, and is not emitted yet.
+
+### Payload
+
+- `task_id` - the task that moved.
+- `from` - the status it left.
+- `to` - the status it took.
+
+### Consumers
+
+- Every consumer of [TaskChanged](#taskchanged): a move is a change. None reads the two statuses yet.
+
+### Published language rules
+
+- The rules of [TaskChanged](#taskchanged) hold for a move too.
+
 ## My Day
 
 ```meta
 type: domain-service
 aliases: [in_my_day_on, myday, InMyDay, MyDay]
-related: [.devbook/domain/work/domain.invariants.md#my-day, .devbook/domain/work/features.task.md#my-day, .devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.plan.md#roadmap-item, .devbook/domain/work/domain.task.md#agenda-time, .devbook/domain/work/context.md#clear-my-day-overnight, .devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md, .devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#1-work]
+related: [.devbook/domain/work/domain.invariants.md#my-day, .devbook/domain/work/features.task.md#my-day, .devbook/domain/work/domain.task.md#task, .devbook/domain/work/domain.plan.md#roadmap-item, .devbook/domain/work/domain.task.md#agenda-time, .devbook/domain/work/context.md#clear-my-day-overnight, .devbook/arc42/adr/0088-what-rides-the-task-feed.md, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts]
 ```
 
 The set of tasks and plans a person picked to work on today, and the one rule that
 says which they are. Each is held as a date, not as a flag: a task's `in_my_day_on`
 on the [Task](domain.task.md#task), and a plan's on its
-[Roadmap Item](domain.plan.md#roadmap-item) (local ADR 0072). The rule reads both
+[Roadmap Item](domain.plan.md#roadmap-item) (local ADR 0097). The rule reads both
 dates the same way, from the date, the reader's current local date, whether the work
 is finished and the person's
 [Clear My Day overnight](context.md#clear-my-day-overnight) setting. It is one
@@ -544,7 +666,7 @@ type: ubiquitous-language
 ```meta
 type: term
 aliases: [EntryKind]
-related: [.devbook/domain/work/domain.task.md#task-type, .devbook/domain/work/features.task.md#import, .devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md, .devbook/domain/work/requirements.task.md#import]
+related: [.devbook/domain/work/domain.task.md#task-type, .devbook/domain/work/features.task.md#import, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/domain/work/requirements.task.md#import]
 ```
 
 Which thing a piece of entry text describes: a task, or a roadmap item. It is
@@ -619,7 +741,7 @@ already used on a task. They are suggestions: what the person types stands.
 ```meta
 type: term
 aliases: [waiting_for, waiting, followup, follow-up date]
-related: [.devbook/domain/work/domain.md#area, .devbook/domain/work/domain.md#reminder, .devbook/domain/work/domain.impediment.md#impediment, .devbook/domain/inbox/features.md#route-to-tasks, .devbook/design/content-editing.md#scheduling-and-dependency-tokens, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
+related: [.devbook/domain/work/domain.md#area, .devbook/domain/work/domain.md#reminder, .devbook/domain/work/domain.impediment.md#impediment, .devbook/domain/inbox/features.md#route-to-tasks, .devbook/design/content-editing.md#scheduling-and-dependency-tokens, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
 ```
 
 Who a task waits on, and when to chase them. It is free text naming a person or
@@ -631,7 +753,7 @@ the person's next actions until the waiting-for is cleared, which returns it.
 It is not an [Impediment](domain.impediment.md#impediment): an Impediment
 holds back a goal and has its own lifecycle, and a waiting-for
 creates none. The Inbox's **Waiting for** decision makes a task with one.
-Decided in local ADR 0054. The task stores it and the Tasks pane's
+Decided in local ADR 0100. The task stores it and the Tasks pane's
 [Waiting slice](features.task.md#waiting-for-someone) lists it. The
 [Next actions slice](features.task.md#next-actions) leaves it out.
 
@@ -640,7 +762,7 @@ Decided in local ADR 0054. The task stores it and the Tasks pane's
 ```meta
 type: term
 aliases: [context tag]
-related: [.devbook/domain/work/domain.md#area, .devbook/design/content-editing.md#structured-metadata-sigils, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/domain/work/features.task.md#next-actions]
+related: [.devbook/domain/work/domain.md#area, .devbook/design/content-editing.md#structured-metadata-sigils, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md, .devbook/domain/work/features.task.md#next-actions]
 ```
 
 Where or with what a task can be done, in GTD's sense: at the computer, on the
@@ -651,7 +773,7 @@ the title reads as a context too.
 
 It is a convention on tags, not a field, and a person who uses no contexts sees
 nothing of it. It is not an [Area](#area), which files the task, nor the bare `@`
-token of the metadata line. Decided in local ADR 0054. The
+token of the metadata line. Decided in local ADR 0100. The
 [Next actions slice](features.task.md#next-actions) groups by it.
 
 ### Due Date
@@ -775,7 +897,7 @@ id and read its progress, and it never writes to it.
 ```meta
 type: term
 aliases: [machine, PC]
-related: [.devbook/domain/work/features.task.md#multi-device-sync, .devbook/domain/sync/features.md#pairing-a-device, .devbook/domain/sync/domain.md#owner, .devbook/domain/sync/domain.md#device, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md]
+related: [.devbook/domain/work/features.task.md#multi-device-sync, .devbook/domain/sync/features.md#pairing-a-device, .devbook/domain/sync/domain.md#owner, .devbook/domain/sync/domain.md#device, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md]
 ```
 
 One machine holding the person's backlog. A device is not a user and not an
@@ -793,7 +915,7 @@ with, are the [Sync](../sync/context.md) context's: see
 
 ```meta
 type: term
-related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/features.task.md#multi-device-sync, .devbook/domain/work/features.task.md#restoring-deleted-tasks, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
+related: [.devbook/domain/work/domain.task.md#task, .devbook/domain/work/features.task.md#multi-device-sync, .devbook/domain/work/features.task.md#restoring-deleted-tasks, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 A deleted task that is kept rather than removed, marked by its `deleted_at`.
@@ -818,7 +940,7 @@ it survives only far enough for the other devices to learn that it went.
 ```meta
 type: term
 aliases: [linked tasks, external task, synced task]
-related: [.devbook/domain/work/domain.task.md#source-ref, .devbook/domain/work/domain.md#task-connector, .devbook/domain/work/features.task.md#linked-tasks, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md, .devbook/domain/work/requirements.task.md#linked-tasks]
+related: [.devbook/domain/work/domain.task.md#source-ref, .devbook/domain/work/domain.md#task-connector, .devbook/domain/work/features.task.md#linked-tasks, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/domain/work/requirements.task.md#linked-tasks]
 ```
 
 A [Task](domain.task.md#task) that carries a [Source Ref](domain.task.md#source-ref): it stands for an open
@@ -856,7 +978,7 @@ with a flag rather than deleting it.
 ```meta
 type: term
 aliases: [ITaskConnector, connector, GitHubConnector, SpecManagerConnector]
-related: [.devbook/domain/work/domain.md#linked-task, .devbook/domain/work/domain.md#connected-target, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
+related: [.devbook/domain/work/domain.md#linked-task, .devbook/domain/work/domain.md#connected-target, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 One outside system seen through the one contract Work knows,
@@ -903,7 +1025,7 @@ descriptors.
 ```meta
 type: term
 aliases: [connected repository, connected product, target]
-related: [.devbook/domain/work/domain.md#task-connector, .devbook/domain/work/domain.md#source-state, .devbook/domain/work/domain.md#tombstone, .devbook/domain/work/requirements.task.md#linked-tasks, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
+related: [.devbook/domain/work/domain.md#task-connector, .devbook/domain/work/domain.md#source-state, .devbook/domain/work/domain.md#tombstone, .devbook/domain/work/requirements.task.md#linked-tasks, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 One GitHub repository or one spec-manager product a person has connected. It
@@ -941,7 +1063,7 @@ the ones deleted one by one included.
 ```meta
 type: term
 aliases: [normalised state, SourceState]
-related: [.devbook/domain/work/domain.task.md#task-status, .devbook/domain/work/domain.md#connected-target, .devbook/domain/work/domain.task.md#task, .devbook/domain/work/requirements.task.md#linked-tasks, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
+related: [.devbook/domain/work/domain.task.md#task-status, .devbook/domain/work/domain.md#connected-target, .devbook/domain/work/domain.task.md#task, .devbook/domain/work/requirements.task.md#linked-tasks, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 An item's state at its source, normalised by its connector to one of four
@@ -1067,7 +1189,7 @@ that blocks or unblocks its date as a [day override](#day-override). See
 ```meta
 type: term
 aliases: [plan sigil]
-related: [.devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/inbox/domain.md#plan-tag, .devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md]
+related: [.devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/inbox/domain.md#plan-tag, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 The `+` a [Roadmap Tag](domain.plan.md#roadmap-tag) wears on a Task: `+release-q4`. It tells a
@@ -1076,14 +1198,14 @@ slug, the word a devbook chapter names in its `roadmap` list. The gathering
 [matches a task's tag with or without the sigil](domain.invariants.md#invariant-a-plan-tag-matches-with-or-without-its-sigil),
 so a task tagged before the sigil existed still counts. Only the adapters on the
 two edges lift the sigil: the rollup and the shelf when they read, and the intake
-when it writes (ADR 0013).
+when it writes (ADR 0096).
 
 ### Working Week
 
 ```meta
 type: term
 aliases: [working week, working hours, workingWeek, WorkingHours]
-related: [.devbook/domain/work/context.md#working-week, .devbook/domain/work/context.md#story-points-a-week, .devbook/domain/work/domain.md#day-override, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md]
+related: [.devbook/domain/work/context.md#working-week, .devbook/domain/work/context.md#story-points-a-week, .devbook/domain/work/domain.md#day-override, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 The hours the person means to work. Its **weekly pattern** is the
@@ -1098,7 +1220,7 @@ from its start, dates and overrides included. A **week** of the pace is the
 weekly pattern's total hours whatever the overrides, as
 [a measured pace](requirements.plan.md#requirement-a-measured-pace-counts-the-hours-in-its-stretch)
 counts it. A day not worked, or one whose end is not after its start, adds no
-hours (ADR 0019), and a week with no hours at all
+hours (ADR 0096), and a week with no hours at all
 [reads as the default week](requirements.plan.md#requirement-a-working-week-with-no-hours-reads-as-the-default-week).
 
 ### Day Override
@@ -1106,7 +1228,7 @@ hours (ADR 0019), and a week with no hours at all
 ```meta
 type: term
 aliases: [day override, overrides, blocked day, blocked date, unblocked day, vacation day, holiday]
-related: [.devbook/domain/work/domain.md#working-week, .devbook/domain/work/features.plan.md#blocking-and-unblocking-a-day, .devbook/domain/work/features.plan.md#setting-days-off-in-a-list, .devbook/domain/work/requirements.plan.md#blocking-and-unblocking-a-day, .devbook/domain/work/requirements.plan.md#setting-days-off-in-a-list, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md]
+related: [.devbook/domain/work/domain.md#working-week, .devbook/domain/work/features.plan.md#blocking-and-unblocking-a-day, .devbook/domain/work/features.plan.md#setting-days-off-in-a-list, .devbook/domain/work/requirements.plan.md#blocking-and-unblocking-a-day, .devbook/domain/work/requirements.plan.md#setting-days-off-in-a-list, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 One calendar date that the person works differently from their weekly pattern. A
@@ -1120,7 +1242,7 @@ An override exists only while it differs from the pattern: a date that matches
 its weekday again
 [holds none](requirements.plan.md#requirement-returning-to-the-pattern-removes-the-override).
 A weekend in the pattern is a day off, not an override; the word is kept for the
-dates that break the pattern (ADR 0019). That is why
+dates that break the pattern (ADR 0096). That is why
 [a range of days off blocks only the worked dates](requirements.plan.md#requirement-a-range-of-days-off-blocks-only-the-worked-dates).
 
 The person sets an override by pressing a date's [column head](#column-head) or
@@ -1131,7 +1253,7 @@ in the Days off dialog, which also lists them all. Both write the same override.
 ```meta
 type: term
 aliases: [actual hours, actual]
-related: [.devbook/domain/work/domain.md#working-stretch, .devbook/domain/work/features.plan.md#reading-the-near-term-closely, .devbook/domain/work/requirements.plan.md#reading-the-near-term-closely, .devbook/domain/work/dependencies.md, .devbook/domain/insights/features.md#hours-worked, .devbook/domain/insights/domain.md#office-hours, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md]
+related: [.devbook/domain/work/domain.md#working-stretch, .devbook/domain/work/features.plan.md#reading-the-near-term-closely, .devbook/domain/work/requirements.plan.md#reading-the-near-term-closely, .devbook/domain/work/dependencies.md, .devbook/domain/insights/features.md#hours-worked, .devbook/domain/insights/domain.md#office-hours, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 How long the person worked on one working day. A working day runs from 04:00
@@ -1161,7 +1283,7 @@ records only the dates it started and finished.
 ```meta
 type: term
 aliases: [working stretch, stretch of work]
-related: [.devbook/domain/work/domain.md#actual-hours, .devbook/domain/sessions/domain.md#human-turn, .devbook/domain/work/requirements.plan.md#reading-the-near-term-closely, .devbook/arc42/adr/0019-roadmap-counts-the-working-week.md]
+related: [.devbook/domain/work/domain.md#actual-hours, .devbook/domain/sessions/domain.md#human-turn, .devbook/domain/work/requirements.plan.md#reading-the-near-term-closely, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 A span of time in one session during which the person was working. Each of its
@@ -1200,7 +1322,7 @@ because a contradiction is a date problem and a cycle is not a plan.
 ```meta
 type: term
 aliases: [plus label, plan label, +label]
-related: [.devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/work/domain.md#linked-task, .devbook/domain/work/requirements.task.md#requirement-only-the-first-plan-label-files-the-task, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
+related: [.devbook/domain/work/domain.plan.md#roadmap-tag, .devbook/domain/work/domain.md#linked-task, .devbook/domain/work/requirements.task.md#requirement-only-the-first-plan-label-files-the-task, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 A label on a GitHub issue or a spec-manager item whose name starts with a plus
@@ -1217,7 +1339,7 @@ carries several source labels,
 ```meta
 type: term
 aliases: [promote, Promote to plan]
-related: [.devbook/domain/work/domain.plan.md#roadmap-item, .devbook/domain/work/features.task.md#promote-to-plan, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
+related: [.devbook/domain/work/domain.plan.md#roadmap-item, .devbook/domain/work/features.task.md#promote-to-plan, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 A dropped action that was never built. It was to turn one linked task into a
@@ -1231,16 +1353,16 @@ person places from the [shelf](features.plan.md#laying-out-a-plan-whose-tasks-ar
 ```meta
 type: term
 aliases: [delivered]
-related: [.devbook/domain/work/domain.task.md#task-status, .devbook/domain/work/domain.md#completed, .devbook/domain/sessions/domain.session-log.md#session-state, .devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#2-the-words]
+related: [.devbook/domain/work/domain.task.md#task-status, .devbook/domain/work/domain.md#completed, .devbook/domain/sessions/domain.session-log.md#session-state, .devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md#10-the-words]
 ```
 
 A task is delivered when its status is Done, or when every pull request it links is merged; either is enough. A task with no linked pull request is delivered only by its status. A pull request is delivered when merged. A plan's entry is a task, delivered the same way. An item was delivered on the day its task was [completed](#completed), or its last pull request merged.
 
-A session is delivered by its work ([ADR 0037](../../arc42/adr/0037-a-session-attaches-to-a-goal-as-its-own-item.md), not built yet), never by its [state](../sessions/domain.session-log.md#session-state): a finished session may have shipped nothing. It was delivered on the earlier of the day its branch pull request merged and the day its last linked task was delivered.
+A session is delivered by its work ([ADR 0097](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md), not built yet), never by its [state](../sessions/domain.session-log.md#session-state): a finished session may have shipped nothing. It was delivered on the earlier of the day its branch pull request merged and the day its last linked task was delivered.
 
 It is the goals' word, so a task's [status](domain.task.md#task-status) *Done* and its
 [Completed](#completed) day stay the status alone (local
-[ADR 0075 §2](../../arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md#2-the-words)).
+[ADR 0097 §10](../../arc42/adr/0097-goals-and-impediments-replace-sprints.md#10-the-words)).
 A goal's `done/total` and the stand-up's Finished block count what is delivered.
 
 ### Settled

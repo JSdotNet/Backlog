@@ -1,7 +1,6 @@
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
-using Backlog.Modules.Inbox.Features.ListPendingNotes;
-using Backlog.Modules.Inbox.Features.ReceiveNote;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
 using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Inbox.Services;
@@ -12,16 +11,16 @@ namespace Backlog.Modules.Inbox.Services;
 /// and the caller sees the value alone, as <see cref="InboxIntake"/> does.
 /// </summary>
 internal sealed class InboxNoteReplication(
-    ICommandHandler<ReceiveNoteCommand, Result<InboxIntakeOutcome>> receive,
-    IQueryHandler<ListPendingNotesQuery, Result<IReadOnlyList<InboxNoteDto>>> pending,
-    ICommandHandler<MarkNotesPushedCommand, Result> pushed)
+    ICommandHandler<ReceiveNote.Command, Result<InboxIntakeOutcome>> receive,
+    IQueryHandler<ListPendingNotes.Query, Result<IReadOnlyList<InboxNoteDto>>> pending,
+    ICommandHandler<MarkNotesPushed.Command, Result> pushed)
     : IInboxNoteReplication
 {
     public async Task<InboxIntakeOutcome> ReceiveAsync(InboxNoteDto note, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(note);
 
-        var result = await receive.Handle(new ReceiveNoteCommand(note), cancellationToken).ConfigureAwait(false);
+        var result = await receive.Handle(new ReceiveNote.Command(note), cancellationToken).ConfigureAwait(false);
 
         return result switch
         {
@@ -32,7 +31,7 @@ internal sealed class InboxNoteReplication(
 
     public async Task<IReadOnlyList<InboxNoteDto>> ListPendingAsync(CancellationToken cancellationToken = default)
     {
-        var result = await pending.Handle(new ListPendingNotesQuery(), cancellationToken).ConfigureAwait(false);
+        var result = await pending.Handle(new ListPendingNotes.Query(), cancellationToken).ConfigureAwait(false);
 
         return result switch
         {
@@ -45,6 +44,6 @@ internal sealed class InboxNoteReplication(
     {
         ArgumentNullException.ThrowIfNull(notes);
 
-        return pushed.Handle(new MarkNotesPushedCommand(notes), cancellationToken);
+        return pushed.Handle(new MarkNotesPushed.Command(notes), cancellationToken);
     }
 }

@@ -1,14 +1,14 @@
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.UI.Roadmap;
 using Backlog.UI.Components.Brain;
 
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
-/// A roadmap item's Brain notes in its editor (local ADR 0053): a group of their own,
+/// A roadmap item's Brain notes in its editor (local ADR 0092 §13): a group of their own,
 /// apart from the repository's chapters, each a Brain chip. A resolved chip opens the
 /// note, raised as its path inside the Brain; an unresolved one shows its address,
 /// opens nothing, and says why in words.

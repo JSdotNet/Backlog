@@ -1,14 +1,15 @@
-using Backlog.Modules.Work.Adapters;
+using Backlog.Modules.Repositories.GitHub;
+using Backlog.Modules.Work.Extensions;
 using Backlog.Modules.Work.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Work.Adapters.FileSystem;
+using Backlog.Modules.Work.FileSystem;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Repositories.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Repositories.Contracts.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
-using Backlog.Modules.Repositories.Adapters.FileSystem;
+using Backlog.Modules.Repositories.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -643,7 +644,7 @@ public sealed class GitHubPushFlowTests : IDisposable
         var saving = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         calls.Before = name =>
         {
-            if (name == nameof(Backlog.Modules.Work.Abstractions.Tasks.Services.ITaskItems.SaveFromTextAsync)) saving.TrySetResult();
+            if (name == nameof(TaskHandlersDouble.SaveFromTextAsync)) saving.TrySetResult();
         };
         var hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         calls.HoldSaves = hold;
@@ -664,7 +665,7 @@ public sealed class GitHubPushFlowTests : IDisposable
         Assert.Contains("`!done`", live.RawText.Split("## Step one")[0], StringComparison.Ordinal);
 
         clock.Advance(TimeSpan.FromSeconds(1));
-        TaskItemDto? stored = null;
+        TaskView? stored = null;
         await Polling.WaitUntilAsync(
             async () =>
             {
@@ -973,7 +974,7 @@ public sealed class GitHubPushFlowTests : IDisposable
     /// A list with hundreds of recorded pull requests learns where they stand from a few
     /// reads per repository, side by side — never one per pull request in list order,
     /// which is what left a merged link uncoloured for minutes behind every older one.
-    /// The read is Repositories' (local ADR 0042): batches of 25, each
+    /// The read is Repositories' (local ADR 0102): batches of 25, each
     /// answering a pull request's state and status together.
     /// </summary>
     [Fact]
@@ -1131,7 +1132,7 @@ public sealed class GitHubPushFlowTests : IDisposable
 
     /// <summary>
     /// A pull request of a repository archived in Settings is not read by the
-    /// background check or the sync — not together, not on its own (local ADR 0029) —
+    /// background check or the sync — not together, not on its own (local ADR 0102) —
     /// and its link keeps whatever it last showed.
     /// </summary>
     [Fact]
@@ -1608,7 +1609,7 @@ public sealed class GitHubPushFlowTests : IDisposable
 
     /// <summary>
     /// Closed is not final — GitHub lets a closed pull request be reopened — and only a
-    /// merge is a settled fact (local ADR 0042 §3), so a close is not kept across a
+    /// merge is a settled fact (local ADR 0102 §10), so a close is not kept across a
     /// restart: the link draws unread at launch, and the first check reads it, once.
     /// </summary>
     [Fact]
@@ -1637,7 +1638,7 @@ public sealed class GitHubPushFlowTests : IDisposable
     /// <summary>
     /// An entry the task list's old outcome memory settled stays settled when the merge
     /// itself is not among Repositories' settled facts yet — the first launch
-    /// after the move to them (local ADR 0042 §3): the merge is read once more and drawn
+    /// after the move to them (local ADR 0102 §10): the merge is read once more and drawn
     /// merged, but the entry the person took back out of Done is not moved again, because
     /// which entries a merge settled is Tasks' own fact, kept in the folder it always had.
     /// </summary>
@@ -1921,7 +1922,7 @@ public sealed class GitHubPushFlowTests : IDisposable
     public async Task Feedback_reports_upload_the_screenshot_and_link_the_real_url_in_the_issue()
     {
         var harness = Build("someone/else");
-        var screenshot = new GitHubFeedbackScreenshot(
+        var screenshot = new FeedbackScreenshot(
             "data:image/jpeg;base64,AAAA",
             "image/jpeg",
             800,
@@ -1941,7 +1942,7 @@ public sealed class GitHubPushFlowTests : IDisposable
         Assert.Contains("The pane is blank.", harness.Client.CreatedBody);
         Assert.Contains($"![Screenshot]({FakeGitHubClient.UploadedDownloadUrl})", harness.Client.CreatedBody);
         Assert.DoesNotContain("data:image", harness.Client.CreatedBody);
-        Assert.Equal("JSdotNet/Backlog", link.RepoFullName);
+        Assert.Equal("JSdotNet/Backlog", link.RepositoryFullName);
     }
 
     [Fact]
@@ -1984,7 +1985,7 @@ public sealed class GitHubPushFlowTests : IDisposable
     public async Task The_body_does_not_call_a_pasted_image_a_capture()
     {
         var harness = Build("JSdotNet/Backlog");
-        var screenshot = new GitHubFeedbackScreenshot("data:image/png;base64,AAAA", "image/png", 640, 480, 24);
+        var screenshot = new FeedbackScreenshot("data:image/png;base64,AAAA", "image/png", 640, 480, 24);
 
         await harness.Feedback.ReportAsync("Broken view", null, screenshot, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -2003,11 +2004,11 @@ public sealed class GitHubPushFlowTests : IDisposable
     {
         var harness = Build("JSdotNet/Backlog");
         harness.Client.UploadFailure = new GitHubException("GitHub refused the request — the token may lack repo scope.");
-        var screenshot = new GitHubFeedbackScreenshot($"data:{mediaType};base64,AAAA", mediaType, 800, 600, 42);
+        var screenshot = new FeedbackScreenshot($"data:{mediaType};base64,AAAA", mediaType, 800, 600, 42);
 
         var link = await harness.Feedback.ReportAsync("Broken view", "The pane is blank.", screenshot, cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal("JSdotNet/Backlog", link.RepoFullName);
+        Assert.Equal("JSdotNet/Backlog", link.RepositoryFullName);
         Assert.Contains("Screenshot upload failed:", harness.Client.CreatedBody);
         // Once, not wrapped in a second sentence about a capture that succeeded.
         Assert.DoesNotContain("Screenshot capture failed", harness.Client.CreatedBody);
@@ -2028,7 +2029,7 @@ public sealed class GitHubPushFlowTests : IDisposable
     public async Task The_committed_file_takes_its_extension_from_the_media_type(string mediaType, string extension)
     {
         var harness = Build("JSdotNet/Backlog");
-        var screenshot = new GitHubFeedbackScreenshot($"data:{mediaType};base64,AAAA", mediaType, 640, 480, 24);
+        var screenshot = new FeedbackScreenshot($"data:{mediaType};base64,AAAA", mediaType, 640, 480, 24);
 
         await harness.Feedback.ReportAsync("Broken view", null, screenshot, cancellationToken: TestContext.Current.CancellationToken);
 
@@ -2072,7 +2073,7 @@ public sealed class GitHubPushFlowTests : IDisposable
 
     /// <summary>Types <paramref name="prose"/> as the entry's body through the detail
     /// pane's markdown block and lets its debounced save land.</summary>
-    private static async Task TypeBodyAndLetItSaveAsync(Harness harness, FakeTimeProvider clock, Backlog.Modules.Work.Abstractions.Tasks.Services.ITaskItems entries, Guid id, string prose)
+    private static async Task TypeBodyAndLetItSaveAsync(Harness harness, FakeTimeProvider clock, TaskHandlersDouble entries, Guid id, string prose)
     {
         var row = harness.State.Rows.Single(r => r.Id == id);
         harness.State.ChangeBody(row, $"Do it. {prose}\n\n## Step one\n`task` `!in-progress`\n");
@@ -2120,7 +2121,7 @@ public sealed class GitHubPushFlowTests : IDisposable
         var integration = new GitHubIntegration(settings, client, new StubProbe(new GitHubConnection(true, "Connected.")));
         var toasts = new ToastChannel();
 
-        return new Harness(StateFor(store, integration, toasts, clock, storeCalls), client, store, integration, new FeedbackReporter(integration), toasts, settings);
+        return new Harness(StateFor(store, integration, toasts, clock, storeCalls), client, store, integration, new FeedbackReporter(new GitHubIssueFiling(integration)), toasts, settings);
     }
 
     /// <summary>As <see cref="Build(TimeProvider?, string[])"/>, with Repository

@@ -1,4 +1,4 @@
-// The herdr IDE's pickup quotas (mods/backlog-area/quotas.js): the file local ADR 0080 §4 defines.
+// The herdr IDE's pickup quotas (mods/backlog-area/quotas.js): the file local ADR 0094 §18 defines.
 //   node --test plugins/herdr-ide/tests/quotas.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { FIELDS, NONE, QUOTAS_FILE, parseQuota, quotaShown, quotasFrom, quotasPath, quotasText, withQuota } from "../mods/backlog-area/quotas.js";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-// The example local ADR 0080 §4 gives.
+// The example local ADR 0094 §18 gives.
 const EXAMPLE = { version: 1, dailyTokens: 2000000, itemCapTokens: 400000, sessions: 6, plans: 1, stopAll: false };
 
 test("the module imports nothing from herdr, gpui or Node", () => {

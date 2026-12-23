@@ -51,7 +51,7 @@ public static partial class MauiProgram
 		builder.Services.AddSingleton<ISecureStorage>(SecureStorage.Default);
 		builder.Services.AddSingleton<IDeviceCredentialStore, SecureStorageDeviceCredentialStore>();
 
-		// The phone's device key (local ADR 0058 §2): a non-exportable P-256 key in
+		// The phone's device key (local ADR 0093 §16): a non-exportable P-256 key in
 		// Android Keystore, StrongBox first. With it registered, pairing sends the key
 		// rather than keeping a secret, and a phone already paired on a secret moves onto
 		// the key on its next token fetch and deletes the secret above.
@@ -82,7 +82,7 @@ public static partial class MauiProgram
 		// registers WebSpeechTranscriber against the same abstraction.
 		builder.Services.AddDictation<AndroidSpeechTranscriber>();
 
-		// A meeting recording on a note (local ADR 0048): AAC in ADTS through MediaRecorder, in a
+		// A meeting recording on a note (local ADR 0095 §4): AAC in ADTS through MediaRecorder, in a
 		// microphone foreground service. Singletons, not the shell's scoped defaults: the
 		// service's notification drives the session from outside any scope, and has to reach
 		// the recording the note page started. Before AddMobileShell, whose recorder cannot record.
@@ -151,7 +151,7 @@ public static partial class MauiProgram
 		builder.Services.AddMobileShell();
 
 		// Notifications as a viewer (local ADR 0039): the phone never publishes or changes a
-		// notification, so every write through INotifications is refused here. What it shows,
+		// notification, so every write through NotificationPublishing is refused here. What it shows,
 		// and the replies it sends through the outbox, arrive with the sync exchange.
 		builder.Services.AddNotificationsModule(NotificationsRole.Viewer);
 

@@ -12,7 +12,9 @@
     the week the reader most often asks about.
 *@
 @inherits InsightsPartBase<OverviewThroughputPart.Reading>
-@inject IProductivityInsights Insights
+@inject IQueryHandler<GetProductivityHeadline.Query, InsightResult<ProductivityHeadline>> SendGetProductivityHeadline
+@inject IQueryHandler<GetRework.Query, InsightResult<ReworkInsight>> SendGetRework
+@inject ICommandHandler<RefreshProductivity.Command> SendRefreshProductivity
 
 <PartFrame Title="Throughput"
            Note="@Note"
@@ -80,10 +82,10 @@
 
     protected override async Task<InsightResult<Reading>> FetchAsync(CancellationToken cancellationToken)
     {
-        var headline = await Insights.GetHeadlineAsync(Scope, cancellationToken);
+        var headline = await SendGetProductivityHeadline.Handle(new GetProductivityHeadline.Query(Scope), cancellationToken);
         if (!headline.HasValue) return InsightResult<Reading>.Unavailable(headline.Availability.Reason);
 
-        var rework = await Insights.GetReworkAsync(Scope, cancellationToken);
+        var rework = await SendGetRework.Handle(new GetRework.Query(Scope), cancellationToken);
 
         return InsightResult<Reading>.Ready(new Reading(headline.Value!, rework.HasValue ? rework.Value : null));
     }
@@ -93,5 +95,5 @@
 
     protected override string EmptyMessage => "Nothing merged and nothing closed in this window.";
 
-    protected override void InvalidateSource() => Insights.Invalidate(Scope);
+    protected override Task InvalidateSourceAsync() => SendRefreshProductivity.Handle(new RefreshProductivity.Command(Scope));
 }

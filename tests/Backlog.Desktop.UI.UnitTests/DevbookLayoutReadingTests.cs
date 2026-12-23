@@ -1,11 +1,11 @@
 using System.Text.RegularExpressions;
 
 using Backlog.Desktop.UI.Devbook;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Documents;
-using Backlog.Modules.Devbook.Adapters.Sqlite;
+using Backlog.Modules.Devbook.FileSystem.Chapters;
+using Backlog.Modules.Devbook.FileSystem.Documents;
+using Backlog.Modules.Devbook.Storage;
 using Backlog.Modules.Devbook.Contracts.Database;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
 using Backlog.UI.Components.Diagrams.C4;
 
@@ -76,7 +76,7 @@ public sealed class DevbookLayoutReadingTests : IDisposable
         Assert.True(DevbookLayout.UsesDevbookLayout(_temp.Path));
     }
 
-    /// <summary>Local ADR 0015: in either layout the database is the app's, keyed
+    /// <summary>Local ADR 0089 §6: in either layout the database is the app's, keyed
     /// by the repository path, and a file left inside the repository by the old
     /// writer is not it.</summary>
     [Fact]
@@ -116,7 +116,7 @@ public sealed class DevbookLayoutReadingTests : IDisposable
     {
         var folder = Arrange(withDatabase: false);
 
-        // ADR 0004's last rung: nothing indexed, so the panels scan the folder.
+        // ADR 0089 §8's last rung: nothing indexed, so the panels scan the folder.
         Assert.Null(DevbookIndexDocument.TryRead(folder));
         Assert.True(File.Exists(Path.Combine(folder, "inbox", "domain.md")));
     }

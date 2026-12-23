@@ -76,7 +76,7 @@ public class McpServerRegistrationTests
     }
 
     /// <summary>
-    /// <b>The rule this suite exists for.</b> Local ADR 0012 §2 puts
+    /// <b>The rule this suite exists for.</b> Local ADR 0093 §2 puts
     /// <c>Microsoft.AspNetCore.App</c> in <c>Backlog.Desktop.csproj</c> "and
     /// nowhere else", because eleven projects compile into the
     /// <c>net11.0-android</c> head and that head cannot take it — it fails
@@ -105,7 +105,7 @@ public class McpServerRegistrationTests
 
         Assert.True(
             offenders.Count == 0,
-            "These projects declare the Microsoft.AspNetCore.App framework reference. Local ADR 0012 puts "
+            "These projects declare the Microsoft.AspNetCore.App framework reference. Local ADR 0093 §2 puts "
             + "it in src/App/Backlog.Desktop/Backlog.Desktop.csproj and nowhere else: every other project "
             + "under src/ is, or may become, one the net11.0-android head compiles, and that head fails "
             + "NETSDK1082 on this reference. `dotnet test` does not build that head, so nothing else in "
@@ -126,7 +126,7 @@ public class McpServerRegistrationTests
     /// library and the shared registration live outside the two hosts.
     /// </para>
     /// <para>
-    /// The sync service is the third listener (local ADR 0058 §8: the remote
+    /// The sync service is the third listener (local ADR 0093 §19: the remote
     /// <c>/mcp</c> endpoint). It is a Web SDK project, so it already carries the
     /// framework, and it is an executable nothing on the mobile path references.
     /// </para>
@@ -138,7 +138,7 @@ public class McpServerRegistrationTests
         [
             "src/App/Backlog.Desktop/Backlog.Desktop.csproj",
             "src/Harness/Backlog.Desktop.WebHarness/Backlog.Desktop.WebHarness.csproj",
-            "src/Modules/Sync/Backlog.Modules.Sync.Api/Backlog.Modules.Sync.Api.csproj",
+            "src/App/Backlog.Sync.Api/Backlog.Sync.Api.csproj",
             // Dev PCs' own listener and its harness (local ADR 0103 §6).
             "src/App/Backlog.DevPcs/Backlog.DevPcs.csproj",
             "src/Harness/Backlog.DevPcs.WebHarness/Backlog.DevPcs.WebHarness.csproj"
@@ -217,7 +217,7 @@ public class McpServerRegistrationTests
     /// <c>IPAddress.Loopback</c> is <c>127.0.0.1</c> and nothing else, and on
     /// Windows <c>localhost</c> resolves to <c>::1</c> first — so a registration
     /// written by hand against <c>http://localhost:5757/mcp</c> is refused while
-    /// the app is running, listening, and reporting itself as on. Local ADR 0012
+    /// the app is running, listening, and reporting itself as on. Local ADR 0093
     /// §1 forbids binding <c>0.0.0.0</c> or <c>::</c>; it asks for loopback, and
     /// loopback has two addresses.
     /// </para>

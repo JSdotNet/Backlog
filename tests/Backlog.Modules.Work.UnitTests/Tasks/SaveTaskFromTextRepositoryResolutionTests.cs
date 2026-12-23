@@ -1,10 +1,10 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Tasks.DomainModels;
-using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Tasks.Domain;
+using Backlog.Modules.Work.Tasks;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// What a <c>repo:</c> token becomes when an entry is saved.
@@ -86,7 +86,7 @@ public class SaveTaskFromTextRepositoryResolutionTests
     }
 
     /// <summary>
-    /// The line ADR 0007 draws, asserted where it is easiest to cross. Import
+    /// The line ADR 0096 draws, asserted where it is easiest to cross. Import
     /// triggers registration; a <c>repo:</c> token somebody typed does not — so a
     /// typo does not quietly add a repository to the workspace that somebody then
     /// has to go and delete.
@@ -113,10 +113,10 @@ public class SaveTaskFromTextRepositoryResolutionTests
     {
         var store = new InMemoryTaskRepository();
 
-        var result = await new SaveTaskFromTextCommandHandler(store, directory)
-            .Handle(new SaveTaskFromTextCommand(null, rawText, 0));
+        var result = await new SaveTaskFromTextHandler(store, directory)
+            .Handle(new SaveTaskFromText.Command(null, rawText, 0));
 
-        Assert.IsType<Ok<SavedTaskDto>>(result.Value);
+        Assert.IsType<Ok<SaveTaskFromText.Response>>(result.Value);
         return store.Entries.Values.Single();
     }
 }

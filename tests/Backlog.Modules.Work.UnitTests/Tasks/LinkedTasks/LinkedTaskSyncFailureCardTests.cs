@@ -1,13 +1,13 @@
 using System.Globalization;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.Connectors;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.UI.Tasks;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
+namespace Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
 
 /// <summary>
 /// A failed sync seen end to end: the sync use case against a source that does not
@@ -28,12 +28,12 @@ public sealed class LinkedTaskSyncFailureCardTests
         var tasks = new InMemoryTaskRepository();
         var targets = new InMemoryConnectedTargets(new ConnectedTarget(StubTaskConnector.Id, Repo));
         var time = new ManualTimeProvider(Now);
-        var handler = new SyncLinkedTasksCommandHandler([connector], tasks, targets, time, null);
+        var handler = new SyncLinkedTasks.Handler([connector], tasks, targets, time, null);
         connector.Items.Add(new SourceItem(
             "I_1", "#I_1", "Item I_1", "https://example.test/I_1", "Body of I_1",
             NormalisedSourceState.Open, "open", Assignee: null, UpdatedAt: Now.AddDays(-1),
             Labels: [], Effort: null, DueOn: null));
-        await handler.Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
+        await handler.Handle(new SyncLinkedTasks.Command(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
         var task = Assert.Single(tasks.Entries.Values);
         var writes = tasks.Writes;
         connector.Items[0] = connector.Items[0] with { Title = "Renamed at the source", UpdatedAt = Now };
@@ -41,7 +41,7 @@ public sealed class LinkedTaskSyncFailureCardTests
         time.Now = Now.AddMinutes(20);
 
         // When its sync runs
-        await handler.Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
+        await handler.Handle(new SyncLinkedTasks.Command(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
 
         // Then no task changes, and the card says why the sync failed and when
         Assert.Equal(writes, tasks.Writes);

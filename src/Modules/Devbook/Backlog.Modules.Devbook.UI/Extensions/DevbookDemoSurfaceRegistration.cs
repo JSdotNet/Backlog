@@ -5,7 +5,7 @@ namespace Backlog.Desktop.UI.Devbook.Extensions;
 
 /// <summary>
 /// Puts a page's click demo in the shell as a <see cref="ShellSurface"/> of its own
-/// (local ADR 0043 §1), the one a demo's New window opens. The header never offers it:
+/// (local ADR 0098 §2), the one a demo's New window opens. The header never offers it:
 /// it opens on a demo. Safe to call twice, as <c>AddDevbookSurface</c> is.
 /// </summary>
 public static class DevbookDemoSurfaceRegistration

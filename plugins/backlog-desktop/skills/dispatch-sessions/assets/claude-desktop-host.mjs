@@ -1,4 +1,4 @@
-// The Claude Desktop adapter of the session-host port (session-host-port.mjs, local ADR 0038 §4):
+// The Claude Desktop adapter of the session-host port (session-host-port.mjs, local ADR 0094 §4):
 // each of the five operations as the Claude Desktop tool call that does it. The dispatch-sessions
 // skill makes these calls itself — only a model turn reaches Claude Desktop's tools — so this
 // module is the adapter written down once: `claudeDesktopHost(invoke)` is the port over any
@@ -13,8 +13,7 @@
 //   Deliver     send_message, which wakes an idle session; "delivered" and "queued" are accepted.
 //               A dialog's answer that comes back "queued" waits behind the dialog it asked, which no
 //               message reaches: stop_session interrupts that turn, as the person's own interrupt
-//               does, so the dialog ends and the queued message runs next (local ADR 0041 §3,
-//               amended 2026-12-07)
+//               does, so the dialog ends and the queued message runs next (local ADR 0094 §9)
 
 import { portSession, sessionHost } from "./session-host-port.mjs";
 

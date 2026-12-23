@@ -1,19 +1,18 @@
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
-using Backlog.Modules.Work.Plans.DomainModels;
-using Backlog.Modules.Work.Plans.Features.ImportPlanItems;
-using Backlog.Modules.Work.Plans.Features.KeepUpWithWork;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Work.Plans;
+using Backlog.Modules.Work.Plans.Domain;
 using Backlog.Modules.Work.Plans.Services;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// The keep-up writer: an item the import sized by its effort is laid out again from
-/// its unfinished work and the moved window is stored (ADR 0013, ruling 5 as amended on
-/// 2026-09-27 and 2026-10-07; local ADR 0018, "The daily re-projection counts as a
-/// save"). Through the handler and a store that hands out a fresh plan on every load,
+/// its unfinished work and the moved window is stored (ADR 0096 §7 as amended on
+/// 2026-09-27 and 2026-10-07; local ADR 0088 §4: the daily re-projection counts
+/// as a save). Through the handler and a store that hands out a fresh plan on every load,
 /// so a run that moved nothing can be seen to have saved nothing.
 /// <para>
 /// Today is Monday 12 October 2026, on the default working week. <c>app</c> runs at 8
@@ -31,9 +30,9 @@ public class KeepUpWithWorkTests
 
     public KeepUpWithWorkTests() => _velocity.ByRepository["app"] = 8;
 
-    private Task<IReadOnlyList<RoadmapItemScheduledDto>> KeepUpAsync(DateOnly? today = null, IRoadmapCatchUp? catchUp = null) =>
-        new KeepUpWithWorkCommandHandler(_plans, _velocity, _work, _gate, catchUp)
-            .Handle(new KeepUpWithWorkCommand(today ?? Today), TestContext.Current.CancellationToken);
+    private async Task<IReadOnlyList<RoadmapItemScheduledDto>> KeepUpAsync(DateOnly? today = null, IRoadmapCatchUp? catchUp = null) =>
+        (await new KeepUpWithWorkHandler(new PlanWrites(_plans, _gate), _velocity, _work, catchUp)
+            .Handle(new KeepUpWithWork.Command(today ?? Today), TestContext.Current.CancellationToken)).Moved;
 
     /// <summary>An item as an import leaves it, filed under <c>app</c>, over
     /// <paramref name="start"/>–<paramref name="end"/>.</summary>
@@ -247,13 +246,13 @@ public class KeepUpWithWorkTests
         _work.HoldNextGather = gathering.Task;
 
         var keepUp = KeepUpAsync();
-        var import = new ImportPlanItemsCommandHandler(_plans, _velocity, _work, clock, _gate).Handle(
-            new ImportPlanItemsCommand([new PlanImportEntryDto("Plan B", "plan-b")]),
+        var import = new ImportPlanItemsHandler(new PlanWrites(_plans, _gate), _velocity, _work, clock).Handle(
+            new ImportPlanItems.Command([new PlanImportEntryDto("Plan B", "plan-b")]),
             TestContext.Current.CancellationToken);
         gathering.SetResult();
         await System.Threading.Tasks.Task.WhenAll(keepUp, import);
 
-        Assert.IsType<Ok<PlanImportResultDto>>((await import).Value);
+        Assert.IsType<Ok<ImportPlanItems.Response>>((await import).Value);
         Assert.Equal(PlannedWindow.Of(Today, new DateOnly(2026, 10, 16)), Stored(id).Window);
         Assert.Single(_plans.Current.Items, item => item.Tag == PlanningTag.Of("plan-b"));
     }

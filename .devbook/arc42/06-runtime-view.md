@@ -10,7 +10,7 @@ related: [".devbook/arc42/05-building-block-view.md"]
 related: [".devbook/arc42/05-building-block-view.md#desktop-app"]
 ```
 
-Creating a task writes its SQLite row locally first (local ADR 0003), then asynchronously creates
+Creating a task writes its SQLite row locally first (local ADR 0086 §1), then asynchronously creates
 one GitHub issue per targeted repo.
 
 ![Capturing an item and pushing it to GitHub](c4:capture-to-issue)
@@ -38,7 +38,7 @@ On the unbuilt webhook path, the service validates the HMAC signature and stores
 ## Mobile Capture and Sync
 
 ```meta
-related: [".devbook/arc42/05-building-block-view.md#mobile-app", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md"]
+related: [".devbook/arc42/05-building-block-view.md#mobile-app", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
 ```
 
 A capture is written to the phone's SQLite outbox before the network is touched, then sent in order. The phone shows the item at once, marked waiting, and delivers it when the service answers.
@@ -87,7 +87,7 @@ sequenceDiagram
 
   Kind tokens are stored values and never change.
 - **Oldest first, head of line.** A transient failure stops the flush. No network, a timeout and a 5xx count, as does a 401 from a service that restarted with a new signing key. Retries come after 2s, 4s, 8s, 16s; the fifth failure parks the entry as *waiting — tap to retry*, still first in line. A refusal (any other 4xx but 426) is set aside at once and holds nothing up.
-- **Held while the service is newer.** A 426 is the phone's own answer when the service reports a version above the app's (local ADR 0005 §Version compatibility). Nothing was sent. The head entry keeps its place and attempts, and the flush stops. It is tried again ten minutes on, so a rolled-back service takes the queue without a tap.
+- **Held while the service is newer.** A 426 is the phone's own answer when the service reports a version above the app's (local ADR 0087 §14). Nothing was sent. The head entry keeps its place and attempts, and the flush stops. It is tried again ten minutes on, so a rolled-back service takes the queue without a tap.
 - **Same id on every attempt.** The id is minted (`Guid.CreateVersion7()`) when queued. The service answers a repeat with 200 and the capture it holds, so a lost 201 delivers once.
 - **Flush triggers.** A flush starts on:
   - queuing an entry;
@@ -114,10 +114,10 @@ sequenceDiagram
 ## Capture Attachments
 
 ```meta
-related: [".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/domain/capture/domain.md#capture"]
+related: [".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/05-building-block-view.md#cloud-service", ".devbook/domain/capture/domain.md#capture"]
 ```
 
-A capture's files travel beside it (local ADR 0014). The phone uploads each file first, under an id it mints, then posts the capture naming them; the capture document carries only metadata. A note's files take this path too (**Mobile Note Sync**).
+A capture's files travel beside it (local ADR 0087 §9). The phone uploads each file first, under an id it mints, then posts the capture naming them; the capture document carries only metadata. A note's files take this path too (**Mobile Note Sync**).
 
 - **Upload, then capture.** `PUT /api/sync/attachments/{id}` carries the bytes, their `Content-Type` and their SHA-256 in `X-Attachment-Sha256`. The service stages files at `{ownerId}/{id}`. Before storing anything it refuses a type off the allowlist (415), a body over the cap (413) or a malformed digest (400). It commits only on a digest match; a mismatch is 400. The same bytes under the same id are a 200 that writes nothing; different bytes are a 409. Success is 201 `StoredAttachment`.
 - **A capture names only what is there.** `POST /api/sync/inbox` with `attachments` is refused (400 `inbox.capture_attachment_missing`, naming the ids) unless every file is stored under this owner with the claimed size and digest. Otherwise it upserts the metadata and answers 201 `InboxItem`.
@@ -181,10 +181,10 @@ sequenceDiagram
 ## Meeting Recording
 
 ```meta
-related: [".devbook/domain/capture/features.md#meeting-recording", ".devbook/domain/inbox/domain.md#meeting", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/adr/0048-meeting-audio-is-recorded-as-aac-in-an-adts-stream.md", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md", ".devbook/arc42/adr/0049-the-desktop-transcribes-a-meeting-recording-through-foundry-then-removes-the-audio.md", ".devbook/tech/mobile.md#android-mediarecorder", ".devbook/arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md"]
+related: [".devbook/domain/capture/features.md#meeting-recording", ".devbook/domain/inbox/domain.md#meeting", ".devbook/domain/inbox/requirements.md#recordings-on-a-note", ".devbook/arc42/06-runtime-view.md#talk-note-upload", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/adr/0095-model-calls-and-audio.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/tech/mobile.md#android-mediarecorder"]
 ```
 
-A meeting is an Inbox item of content kind `meeting`. It starts from the note editor's Meeting type and **Record**, or from `/notes/new?kind=meeting`, which opens a new one already recording. Only a meeting records. Its recording reaches the desktop as one more of its files and stays there as audio. The journey after Stop is the staged note-file upload of **Talk Note Upload**, and the note itself syncs as **Mobile Note Sync** describes. Local ADR 0048 decides the recording; local ADR 0049, as amended by local ADR 0083, keeps transcription as a disabled step.
+A meeting is an Inbox item of content kind `meeting`. It starts from the note editor's Meeting type and **Record**, or from `/notes/new?kind=meeting`, which opens a new one already recording. Only a meeting records. Its recording reaches the desktop as one more of its files and stays there as audio. The journey after Stop is the staged note-file upload of **Talk Note Upload**, and the note itself syncs as **Mobile Note Sync** describes. Local ADR 0095 decides the recording (§4) and keeps transcription as a disabled step (§6).
 
 ```mermaid
 sequenceDiagram
@@ -220,17 +220,17 @@ sequenceDiagram
 ```
 
 - **Started in the foreground.** Android 11 and later let a microphone service start only while the app is on screen, so Record starts it from the open note.
-- **A stream, not a container.** The file is an ADTS stream of self-contained AAC frames (local ADR 0048), so whatever was written before the app ended plays.
+- **A stream, not a container.** The file is an ADTS stream of self-contained AAC frames (local ADR 0095 §4), so whatever was written before the app ended plays.
 - **Recovered on start.** A file left in `notes/recordings/` by an ended recording is attached to its note as "Recording (interrupted)" the next time the app starts.
 - **Paused by a call.** A phone call takes the microphone; the recording pauses and resumes only on Resume.
 - **A note gone mid-recording.** When the pull hides the note because the desktop deleted it, the recording runs on and Stop saves it to a new note "Recording · <date>".
 - **The upload is the existing one.** Each part is a note file: uploaded over any connection before the note that names it, checkpointed and retried on its own. A 409, 413 or 415 on a part sets the whole note aside, as for any file. The sync service allows `audio/aac`, `audio/mp4` and `audio/x-m4a`; the deployed service must carry that before a phone build that records ships.
-- **Transcription is a disabled step.** The download transcribes nothing. Each recording row has a Transcribe button, shown disabled with "No transcription service is set up", because no transcriber is bound to `IInboxRecordingTranscriber` (local ADR 0083). Nothing is sent and the recording stays on the note. A transcriber bound later runs on that press and follows local ADR 0049: once per sha256, appended sections, then the audio removed.
+- **Transcription is a disabled step.** The download transcribes nothing. Each recording row has a Transcribe button, shown disabled with "No transcription service is set up", because no transcriber is bound to `IInboxRecordingTranscriber` (local ADR 0095 §6). Nothing is sent and the recording stays on the note. A transcriber bound later runs on that press and follows local ADR 0095 §7 and §8: once per sha256, appended sections, then the audio removed.
 
 ## Mobile My Day and Task Push
 
 ```meta
-related: [".devbook/arc42/05-building-block-view.md#mobile-app", ".devbook/arc42/06-runtime-view.md#mobile-capture-and-sync", ".devbook/domain/work/features.task.md#my-day", ".devbook/domain/work/domain.task.md#agenda-time", ".devbook/domain/work/domain.md#completed", ".devbook/arc42/adr/0032-my-day-preferences-ride-the-task-feed.md", ".devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md"]
+related: [".devbook/arc42/05-building-block-view.md#mobile-app", ".devbook/arc42/06-runtime-view.md#mobile-capture-and-sync", ".devbook/domain/work/features.task.md#my-day", ".devbook/domain/work/domain.task.md#agenda-time", ".devbook/domain/work/domain.md#completed", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md"]
 ```
 
 The phone's Today tab is My Day and nothing else. It reads the owner's task feed, not a My Day endpoint, and keeps only a projection of it. All four writes go through the device outbox:
@@ -294,15 +294,15 @@ sequenceDiagram
   - the later `UpdatedAt` wins;
   - an equal stamp goes to the higher server stamp, then to the tombstone;
   - a `DeletedAt` hides the row, which is kept so page order never changes the result;
-  - a non-task document never becomes a row: a `capture` is the Inbox's (ADR 0009), a `note` folds into its own view (ADR 0025).
-- **Preferences are kept, not folded.** A `my-day-preferences` document is taken out of the page, the later `UpdatedAt` wins, and it is saved in the same transaction. The phone never writes it and reads `clearsOvernight: true` until one arrives (ADR 0032).
-- **The roadmap plan is kept the same way.** A `work-plan` document is taken out of the page whole. Desktops write the plan under `work-plan` (local ADR 0073 §10), and the phone still reads a `roadmap-plan` one, which the replica keeps until the plan is next edited. The later `UpdatedAt` wins, and it is saved in the same transaction. The phone reads only each item's `tag` and `myDayOn` off it and never writes it (local ADR 0072 §8). A file from a build without its table pulls the feed from the start once; a file that kept it as `roadmap_plan` renames it to `work_plan` and keeps its cursor.
-- **My Day is arithmetic.** The phone applies the desktop's rule ([My Day](../domain/work/requirements.task.md#my-day), [one rule](../domain/work/domain.invariants.md#invariant-a-task-and-a-plan-are-in-my-day-by-one-rule)) over `task_view` and the kept preferences (ADR 0032 §5). A plan's stamp is the `myDayOn` of the items carrying its tag, matched by the roadmap's slug. The phone has no session queue, so a plan's run state reads off its entries alone.
+  - a non-task document never becomes a row: a `capture` is the Inbox's (ADR 0087 §7), a `note` folds into its own view (ADR 0088 §8).
+- **Preferences are kept, not folded.** A `my-day-preferences` document is taken out of the page, the later `UpdatedAt` wins, and it is saved in the same transaction. The phone never writes it and reads `clearsOvernight: true` until one arrives (ADR 0088 §9).
+- **The roadmap plan is kept the same way.** A `work-plan` document is taken out of the page whole. Desktops write the plan under `work-plan` (local ADR 0085 §4), and the phone still reads a `roadmap-plan` one, which the replica keeps until the plan is next edited. The later `UpdatedAt` wins, and it is saved in the same transaction. The phone reads only each item's `tag` and `myDayOn` off it and never writes it (local ADR 0097 §15). A file from a build without its table pulls the feed from the start once; a file that kept it as `roadmap_plan` renames it to `work_plan` and keeps its cursor.
+- **My Day is arithmetic.** The phone applies the desktop's rule ([My Day](../domain/work/requirements.task.md#my-day), [one rule](../domain/work/domain.invariants.md#invariant-a-task-and-a-plan-are-in-my-day-by-one-rule)) over `task_view` and the kept preferences (ADR 0088 §9). A plan's stamp is the `myDayOn` of the items carrying its tag, matched by the roadmap's slug. The phone has no session queue, so a plan's run state reads off its entries alone.
 - **Other rows are one open list.** Timed tasks come first by agenda start, then the untimed in My Day order, with Done today below (`.devbook/domain/work/features.task.md#my-day`). A carried row has no agenda time and sits with the untimed.
 - **A rejected cursor starts over.** `sync.cursor_malformed` or `sync.cursor_expired` drops the cursor and pulls from the beginning; kept rows fold to the same result. Any other failure keeps the list with one line saying why.
-- **Adding is a push.** The phone builds a `TaskChange` with a `Guid.CreateVersion7()` id and the typed title. It sets type `task`, status `draft` and priority `medium`, with `CreatedAt` now and `InMyDayOn` today. When the words name a clock time ("Call Kim at 3pm"), quick add takes it out of the title and sets `AgendaAt` to it and `AgendaMinutes` to 30 ([Agenda time](../domain/work/domain.task.md#agenda-time)). It is queued as outbox kind `task` and posted to `POST /api/sync/tasks` with a capture's order, backoff and waiting marker. A retry sends the same id, and the whole-document upsert makes it idempotent (ADR 0005).
+- **Adding is a push.** The phone builds a `TaskChange` with a `Guid.CreateVersion7()` id and the typed title. It sets type `task`, status `draft` and priority `medium`, with `CreatedAt` now and `InMyDayOn` today. When the words name a clock time ("Call Kim at 3pm"), quick add takes it out of the title and sets `AgendaAt` to it and `AgendaMinutes` to 30 ([Agenda time](../domain/work/domain.task.md#agenda-time)). It is queued as outbox kind `task` and posted to `POST /api/sync/tasks` with a capture's order, backoff and waiting marker. A retry sends the same id, and the whole-document upsert makes it idempotent (ADR 0087).
 - **At once, then replaced.** The `task_view` row is written at queue time with server stamp 0, marked waiting. The pull after delivery brings back the replica's copy, which replaces it.
-- **An edit is a whole document.** The later `UpdatedAt` wins whole (ADR 0005), so the phone cannot send one field. It takes the row from `task_view`, applies the edit, stamps `UpdatedAt` now and queues the whole `TaskChange` as kind `task`. If the phone's clock is behind the row's stamp, the edit is stamped one millisecond past it. An edit that changes nothing queues nothing. The edits are:
+- **An edit is a whole document.** The later `UpdatedAt` wins whole (ADR 0087), so the phone cannot send one field. It takes the row from `task_view`, applies the edit, stamps `UpdatedAt` now and queues the whole `TaskChange` as kind `task`. If the phone's clock is behind the row's stamp, the edit is stamped one millisecond past it. An edit that changes nothing queues nothing. The edits are:
   - Done, which ticks as the desktop's checkbox does;
   - Undone, which clears `completed_on`;
   - a step edit, which changes one sub-item's status;
@@ -369,7 +369,7 @@ stateDiagram-v2
 ## IDE Context-aware Capture
 
 ```meta
-related: [".devbook/arc42/05-building-block-view.md#ide-extensions", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md"]
+related: [".devbook/arc42/05-building-block-view.md#ide-extensions", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
 ```
 
 ![Capturing from the VS Code extension](c4:ide-capture)
@@ -403,7 +403,7 @@ related: [".devbook/arc42/05-building-block-view.md#ide-extensions", ".devbook/d
 ```
 
 > Not built. No `/inbox/items` route exists; agent sessions reach the desktop through
-> its MCP server (local ADR 0012). The diagram is the intended flow.
+> its MCP server (local ADR 0093 §1). The diagram is the intended flow.
 
 A GitHub Copilot App session can capture a backlog follow-up or knowledge note from
 local session metadata (`session_id`, `worktree_path`, `branch`). It goes through the
@@ -439,7 +439,7 @@ related: [".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc4
 
 > Not built. No scheduler, package-registry scan or health score exists in the
 > code; the diagram is the intended flow. Repositories publishes no signal:
-> Insights reads the health it records (local ADR 0073 §2).
+> Insights reads the health it records (local ADR 0085 §1).
 
 ```mermaid
 sequenceDiagram
@@ -506,21 +506,21 @@ sequenceDiagram
 ## Mobile Note Sync
 
 ```meta
-related: [".devbook/domain/inbox/domain.md#note", ".devbook/domain/inbox/features.md#notes", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/06-runtime-view.md#mobile-capture-and-sync", ".devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push", ".devbook/arc42/06-runtime-view.md#capture-attachments", ".devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md", ".devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md", ".devbook/arc42/adr/0025-notes-ride-the-task-feed.md"]
+related: [".devbook/domain/inbox/domain.md#note", ".devbook/domain/inbox/features.md#notes", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/06-runtime-view.md#mobile-capture-and-sync", ".devbook/arc42/06-runtime-view.md#mobile-my-day-and-task-push", ".devbook/arc42/06-runtime-view.md#capture-attachments", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md"]
 ```
 
-A note (`.devbook/domain/inbox/domain.md#note`), a meeting and a journal are the Inbox items that sync both ways; a meeting and a journal travel as a note does, with their kind beside the note type. The desktop hands each journal it pulls to the Brain, which appends the day's new lines (local ADR 0076 §7). The phone pulls every note and pushes those it creates or edits; the desktop pushes its own edits and a tombstone on archive or delete. Both sides are built. `.devbook/arc42/adr/0025-notes-ride-the-task-feed.md` records why notes ride the task feed.
+A note (`.devbook/domain/inbox/domain.md#note`), a meeting and a journal are the Inbox items that sync both ways; a meeting and a journal travel as a note does, with their kind beside the note type. The desktop hands each journal it pulls to the Brain, which appends the day's new lines (local ADR 0092 §15). The phone pulls every note and pushes those it creates or edits; the desktop pushes its own edits and a tombstone on archive or delete. Both sides are built. `.devbook/arc42/adr/0088-what-rides-the-task-feed.md` records why notes ride the task feed.
 
 ![A note syncing both ways](c4:mobile-note-sync)
 
 The phone's tab upserts the `note_view` row with `UpdatedAt` now and server stamp 0. It queues an outbox entry of kind `note` holding the whole document and posts it to `POST /api/sync/tasks` with type `note` and the same id each attempt, answered 200. The desktop pulls it with `GET /api/sync/tasks?since=cursor`, and the Inbox intake creates or updates the item, the later `UpdatedAt` winning. Desktop edits, archives and deletes go back as a note document or tombstone, which the phone folds into `note_view` on its next pull.
 
-- **A third document kind.** A note travels as a task-shaped document in the `tasks` container with `type: "note"` under the Inbox item's id, following `.devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md`. Unlike a capture, nobody acknowledges a note away: the desktop takes it in and keeps pushing it.
+- **A third document kind.** A note travels as a task-shaped document in the `tasks` container with `type: "note"` under the Inbox item's id, following `.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`. Unlike a capture, nobody acknowledges a note away: the desktop takes it in and keeps pushing it.
 - **Pulled with the task feed.** The phone folds every `note`-type document from `GET /api/sync/tasks?since=` into `note_view` as it folds tasks. The later `UpdatedAt` wins, an equal stamp goes to the higher server timestamp, and a `DeletedAt` hides the row. The note pull keeps its own cursor beside `task_view`'s. The task fold skips notes; the Inbox tab reads `note_view` on the phone, beside its own captures.
 - **Pushed through the outbox.** The row is written at once, and the entry takes every outbox entry's order, backoff and waiting marker. A retry is idempotent. Each edit is its own entry, so offline edits go out in order. An edit is never stamped earlier than the copy it replaces, so a slow phone clock cannot undo it.
 - **The desktop owns triage.** Its merge hands each `note` document to the Inbox's note port, which creates the item or applies the later edit by the note's `edited_at`. On each push the desktop sends every live note it changed itself and has not pushed yet. A flag tracks these rather than a watermark, because a note's stamp may come from the phone's clock. A note it only pulled is never sent back. A local change is stamped after the copy it replaces, whatever the clocks say.
 - **Archive and delete.** The acknowledgement outbox pushes the tombstone as a `note` document, and the phone drops the row on its next pull. A phone edit arriving after the archive or deletion leaves it standing and owes the tombstone again under a later stamp. The deleted id is kept, so no later copy remakes it. The phone never pushes a tombstone.
-- **Files keep their own path.** Photos and files travel as **Capture Attachments** describes, uploaded before the note document that names them; an edit uploads only added files. The service releases them when it takes the note's tombstone, as for a capture. A note edit that drops a file releases that file (local ADR 0049 amending ADR 0014). `PushTasksCommand` reads the dropped files from the copy the replica held before the push. It releases only those that the note the replica holds after the push no longer names, so an edit refused as stale releases nothing.
+- **Files keep their own path.** Photos and files travel as **Capture Attachments** describes, uploaded before the note document that names them; an edit uploads only added files. The service releases them when it takes the note's tombstone, as for a capture. A note edit that drops a file releases that file (local ADR 0087 §9). `PushTasks.Command` reads the dropped files from the copy the replica held before the push. It releases only those that the note the replica holds after the push no longer names, so an edit refused as stale releases nothing.
 
 ## Notification Reply
 
@@ -569,13 +569,13 @@ sequenceDiagram
 ## Talk Note Attach
 
 ```meta
-related: [".devbook/domain/events/features.md#attach-a-talk-note", ".devbook/domain/events/domain.md#attachment-request", ".devbook/arc42/adr/0050-events-is-its-own-bounded-context.md", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/05-building-block-view.md#mobile-app"]
+related: [".devbook/domain/events/features.md#attach-a-talk-note", ".devbook/domain/events/domain.md#attachment-request", ".devbook/arc42/adr/0101-events-its-own-context-and-its-map.md", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/05-building-block-view.md#mobile-app"]
 ```
 
 The phone writes no knowledge event, so it attaches a Talk note by asking a
 desktop. The request rides the task feed, as the phone's impediment edit does
-(ADR 0035 §8), and the answer comes back on the `knowledgeEvents` feed. Local
-ADR 0050 records the decision. The scenario is built.
+(ADR 0097 §7), and the answer comes back on the `knowledgeEvents` feed. Local
+ADR 0101 records the decision. The scenario is built.
 
 ```mermaid
 sequenceDiagram
@@ -584,7 +584,7 @@ sequenceDiagram
     participant Outbox as SQLite Outbox
     participant Sync as Sync Service
     participant Merge as Desktop task sync<br/>(TaskFeedMerge)
-    participant Events as Events<br/>(IEventAttachmentRequests)
+    participant Events as Events<br/>(IEventReplication, ApplyAttachmentRequest)
     participant Worker as KnowledgeEventSyncWorker
 
     ME->>Phone: Pick a note or meeting the event does not list, Attach
@@ -592,7 +592,7 @@ sequenceDiagram
     Outbox->>+Sync: POST /api/sync/tasks (same request id each attempt)
     Sync-->>-Outbox: 200, entry deleted
     Merge->>Sync: GET /api/sync/tasks?since=cursor
-    Merge->>+Events: ApplyAsync(request)
+    Merge->>+Events: ApplyAttachmentRequestAsync(change)
     alt Attached
         Events->>Events: Add a Talk Note Link, save the event
     else Already attached or incomplete
@@ -632,11 +632,11 @@ sequenceDiagram
 ## Main Window Close, Hide and Quit
 
 ```meta
-related: [".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md#5-each-window-has-its-own-view-state-closing-the-main-window-hides-it-to-the-tray", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md#1-the-server-lives-in-the-desktop-process-over-streamable-http-on-loopback", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce"]
+related: [".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#8-closing-the-main-window-hides-it-in-the-notification-area", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#1-the-server-lives-in-the-desktop-process-on-loopback", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce"]
 ```
 
 Closing the desktop app's main window hides it to a notification-area icon, so the process
-and its MCP listener keep running. Local ADR 0043 §5 records the decision, and it is built.
+and its MCP listener keep running. Local ADR 0098 §8 records the decision, and it is built.
 
 ```mermaid
 stateDiagram-v2

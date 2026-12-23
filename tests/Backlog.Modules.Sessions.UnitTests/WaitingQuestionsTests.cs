@@ -1,9 +1,9 @@
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 
 namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
-/// The Waiting Question's states and transitions (local ADR 0041,
+/// The Waiting Question's states and transitions (local ADR 0094 §8,
 /// <c>.devbook/domain/sessions/domain.invariants.md#question-relay</c>), as pure functions of
 /// the question and the clock.
 /// </summary>

@@ -3,7 +3,7 @@ using Backlog.SharedKernel.Mcp;
 namespace Backlog.Infrastructure.Mcp.UnitTests;
 
 /// <summary>
-/// The tool-to-scope table of local ADR 0058 §4 against the tools this library serves: every
+/// The tool-to-scope table of local ADR 0093 §11 against the tools this library serves: every
 /// served tool has exactly one grantable scope, the table names nothing that is not served, and
 /// no tool needs <c>devbook:decide</c>.
 /// </summary>
@@ -32,7 +32,7 @@ public sealed class McpToolScopesTests
     [Fact]
     public void Inbox_capture_is_write_only_and_serves_no_read() =>
         Assert.Equal(
-            [InboxTools.CaptureToInbox],
+            [CaptureToInbox.Tool.Name],
             McpToolScopes.All.Where(pair => pair.Value == McpScopes.InboxCapture).Select(pair => pair.Key));
 
     [Theory]

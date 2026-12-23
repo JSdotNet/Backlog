@@ -84,7 +84,7 @@ public sealed record Arc42FindHit(Arc42FindKind Kind, string Key, string Label, 
 }
 
 /// <summary>
-/// What the architecture surface (local ADR 0046) reads from the arc42 folder and the
+/// What the architecture surface (local ADR 0090 §1) reads from the arc42 folder and the
 /// C4 model besides the model itself: the chapter list with its badges, the decision
 /// log and the debt list, the chapters that document the open view, an open chapter's
 /// right-hand panel, and the find field's hits. Pure over the panel's catalogs; nothing

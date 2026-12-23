@@ -31,20 +31,18 @@
     written in the pages that need them instead.
 
     The pages beside this file - FeaturesSettingsPage, AiSettingsPage,
-    StorageSettingsPage, GitHubAccountsSettingsPage, RepositoriesSettingsPage,
-    McpServerSettingsPage, EventsSettingsPage - declare the same namespace for the same reason, and
+    StorageSettingsPage, McpServerSettingsPage, EventsSettingsPage - declare the same namespace for the same reason, and
     are named so that none of them is called Settings.
 *@
 @namespace Backlog.Desktop.UI.Shell
 @using Backlog.SharedKernel
-@using Backlog.Modules.Work.Abstractions.Tasks
-@using Backlog.Modules.Devbook.Abstractions
-@using Backlog.Modules.Brain.Abstractions
-@using Backlog.Infrastructure.Claude
-@using Backlog.Desktop.UI.Mcp
-@using Backlog.Modules.Events.Abstractions
-@using Backlog.Modules.Events.Adapters.AzureMaps
-@inject GitHubIntegration GitHub
+@using Backlog.SharedKernel.Mcp
+@using Backlog.Modules.Work.Contracts.Tasks
+@using Backlog.Modules.Devbook.Contracts
+@using Backlog.Modules.Brain.Contracts
+@using Backlog.Modules.Events.Contracts
+@using Backlog.Modules.Insights.Contracts.Services
+@using Backlog.Modules.Repositories.UI
 @inject NavigationManager Navigation
 @inject IAppFeatureSettings Features
 @inject IDevbookFolderSource DevbookFolders
@@ -130,30 +128,6 @@
                 </CascadingValue>
             }
 
-            @if (IsOpen(SettingsPages.Accounts))
-            {
-                <CascadingValue Name="@SettingsFrame.ActivePageCascade" Value="@IsShowing(SettingsPages.Accounts)">
-                    <section class="setting"
-                             hidden="@(!IsShowing(SettingsPages.Accounts))"
-                             data-testid="github-accounts-settings"
-                             aria-label="Account settings">
-                        <GitHubAccountsSettingsPage Screen="@_screen" Active="@IsShowing(SettingsPages.Accounts)" />
-                    </section>
-                </CascadingValue>
-            }
-
-            @if (IsOpen(SettingsPages.Repositories))
-            {
-                <CascadingValue Name="@SettingsFrame.ActivePageCascade" Value="@IsShowing(SettingsPages.Repositories)">
-                    <section class="setting"
-                             hidden="@(!IsShowing(SettingsPages.Repositories))"
-                             data-testid="github-settings"
-                             aria-label="Repository settings">
-                        <RepositoriesSettingsPage Screen="@_screen" Active="@IsShowing(SettingsPages.Repositories)" />
-                    </section>
-                </CascadingValue>
-            }
-
             @if (IsOpen(SettingsPages.McpServer))
             {
                 <CascadingValue Name="@SettingsFrame.ActivePageCascade" Value="@IsShowing(SettingsPages.McpServer)">
@@ -184,7 +158,8 @@
                SettingsHeadline of its own. A page whose feature is off stays in the
                menu, and shows only a note pointing at the Features page in place of
                its component - which is disposed, so switching the feature back on
-               starts it afresh. *@
+               starts it afresh. Repositories' pages take the GitHub facts the
+               screen holds by cascade (local ADR 0085 §5). *@
             @foreach (var section in OfferedSections.Where(section => IsOpen(section.Id)))
             {
                 <CascadingValue @key="section.Id" Name="@SettingsFrame.ActivePageCascade" Value="@IsShowing(section.Id)">
@@ -200,7 +175,9 @@
                         }
                         else
                         {
-                            <DynamicComponent Type="@section.Component" />
+                            <CascadingValue Value="@_screen.GitHub">
+                                <DynamicComponent Type="@section.Component" />
+                            </CascadingValue>
                         }
                     </section>
                 </CascadingValue>
@@ -291,10 +268,19 @@
 
     /// <summary>The registered sections the menu offers, lowest order first: every
     /// one, its feature on or off, but never one that would take an app-wide page's
-    /// id.</summary>
+    /// or another module's reserved id, nor one with nothing to say while the features
+    /// stand as they do.</summary>
     private IEnumerable<SettingsSection> OfferedSections => RegisteredSections
-        .Where(section => !SettingsPages.IsBuiltIn(section.Id))
+        .Where(SettingsPages.IsOfferable)
+        .Where(section => IsRegisteredPageAvailable(section.Id))
         .OrderBy(section => section.Order);
+
+    // An account serves only to authenticate a GitHub call, and the two features that
+    // make one are the integration itself and the organization usage reports. With
+    // neither on there is nothing for the page to say, so it is not offered rather than
+    // offered empty.
+    private bool IsRegisteredPageAvailable(string id) =>
+        id != SettingsPages.Accounts || Features.IsEnabled(TasksFeatures.GitHubIntegration) || UsageMetricsEnabled;
 
     /// <summary>Whether the feature a registered section's settings belong to is
     /// off: the menu says <c>Off</c> and the page shows a note instead of its
@@ -309,13 +295,13 @@
 
     /// <summary>Read off rather than injected, as the AI page's own stores are
     /// not in every host; without one its provider counts as not set up.</summary>
-    private ClaudeSettingsStore? _claude;
+    private IClaudeAccounts? _claude;
 
     /// <summary>This machine's MCP server, read off for the same reason: only the
     /// desktop head composes one, and without it the page draws no badge.</summary>
     private IMcpEndpointSource? _mcp;
 
-    /// <summary>The agents' requests for access (local ADR 0058 §5), for the MCP server badge's
+    /// <summary>The agents' requests for access (local ADR 0093 §12), for the MCP server badge's
     /// "1 waiting"; null in a host that keeps none.</summary>
     private Backlog.SharedKernel.Mcp.IMcpAccessRequestStore? _accessRequests;
 
@@ -341,14 +327,14 @@
     private string? BadgeFor(SettingsSection page) => page.Id switch
     {
         SettingsPages.Features => SettingsBadges.Features(AppFeatures.All, Features.IsEnabled),
-        SettingsPages.Repositories => SettingsBadges.Count(GitHub.Repositories.Count),
-        SettingsPages.Accounts => SettingsBadges.Count(GitHub.Settings.Current.Accounts.Count),
+        SettingsPages.Repositories => SettingsBadges.Count(_screen.GitHub.RepositoryCount),
+        SettingsPages.Accounts => SettingsBadges.Count(_screen.GitHub.AccountCount),
         SettingsPages.Ai => SettingsBadges.AiProviders(
             usageMetrics: UsageMetricsEnabled,
-            claude: _claude?.Current.IsConfigured == true,
+            claude: _claude?.IsConfigured == true,
             // Usage is read as every configured account, or as this machine's own
             // sign-in when there is none - the AI page's own rule.
-            gitHub: GitHub.Settings.Current.Accounts.Count > 0 || _screen.Connection?.IsConnected == true),
+            gitHub: _screen.GitHub.AccountCount > 0 || _screen.GitHub.IsConnected),
         SettingsPages.Storage => null,
         SettingsPages.McpServer => SettingsBadges.McpServer(_mcp?.IsListening, failed: _mcp?.Unavailable is not null, waiting: WaitingRequests),
         _ when IsSwitchedOff(page) => SettingsBadges.Off,
@@ -361,18 +347,12 @@
     {
         // The MCP server is always on while the app runs, and its page is about
         // reaching it - which matters before any feature is, not because of one.
-        SettingsPages.Features or SettingsPages.Storage or SettingsPages.Repositories or SettingsPages.McpServer => true,
+        SettingsPages.Features or SettingsPages.Storage or SettingsPages.McpServer => true,
         SettingsPages.Ai => UsageMetricsEnabled,
-
-        // An account serves only to authenticate a GitHub call, and the two
-        // features that make one are the integration itself and the organization
-        // usage reports. With neither on there is nothing for the page to say, so
-        // it is not offered rather than offered empty.
-        SettingsPages.Accounts => Features.IsEnabled(TasksFeatures.GitHubIntegration) || UsageMetricsEnabled,
 
         // The map's key is all the page holds: with Events off there is no map, and
         // a host that composes no Azure Maps store has no key to keep.
-        SettingsPages.Events => Features.IsEnabled(EventsFeatures.Events) && Services.GetService<AzureMapsSettingsStore>() is not null,
+        SettingsPages.Events => Features.IsEnabled(EventsFeatures.Events) && Services.GetService<IEventMapKey>() is not null,
         _ => false
     };
 
@@ -418,8 +398,7 @@
     protected override Task OnInitializedAsync()
     {
         _screen = new SettingsScreenContext(
-            GitHub,
-            StateHasChanged,
+            GitHubSettingsState.From(Services, () => Features.IsEnabled(TasksFeatures.GitHubIntegration), StateHasChanged),
             () =>
             {
                 EnsureActiveSettingsPage();
@@ -443,10 +422,10 @@
 
         // Every badge in the menu follows the setting behind it, wherever that
         // setting was changed - this screen, another window, a sync.
-        _claude = Services.GetService<ClaudeSettingsStore>();
+        _claude = Services.GetService<IClaudeAccounts>();
         _mcp = Services.GetService<IMcpEndpointSource>();
         Features.Changed += OnFeaturesChanged;
-        GitHub.Settings.Changed += OnBadgeChanged;
+        _screen.GitHub.SettingsChanged += OnBadgeChanged;
         if (_claude is not null) _claude.Changed += OnBadgeChanged;
         if (_mcp is not null) _mcp.Changed += OnBadgeChanged;
         _accessRequests = Services.GetService<Backlog.SharedKernel.Mcp.IMcpAccessRequestStore>();
@@ -477,12 +456,12 @@
         // this machine's identity too, so its checklist wants the answer as well.
         if (Features.IsEnabled(TasksFeatures.GitHubIntegration) || UsageMetricsEnabled)
         {
-            await _screen.CheckConnectionAsync();
+            await _screen.GitHub.CheckConnectionAsync();
         }
 
         if (Features.IsEnabled(TasksFeatures.GitHubIntegration))
         {
-            await _screen.LoadCliAccountsAsync();
+            await _screen.GitHub.LoadCliAccountsAsync();
         }
     }
 
@@ -554,7 +533,7 @@
         DevbookFolders.Changed -= OnDevbookFoldersChanged;
         Navigation.LocationChanged -= OnLocationChanged;
         Features.Changed -= OnFeaturesChanged;
-        GitHub.Settings.Changed -= OnBadgeChanged;
+        _screen.GitHub.SettingsChanged -= OnBadgeChanged;
         if (_claude is not null) _claude.Changed -= OnBadgeChanged;
         if (_mcp is not null) _mcp.Changed -= OnBadgeChanged;
         if (_accessRequests is not null) _accessRequests.Changed -= OnBadgeChanged;

@@ -42,7 +42,7 @@ the product has no save affordance.
 ### Save Timing and Debounce
 
 ```meta
-related: [".devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md"]
+related: [".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
 ```
 
 | Rule | Requirement |
@@ -58,7 +58,7 @@ The indicator must never look stuck while a save is in flight.
 
 #### Margin remarks
 
-A margin remark (local ADR 0011) follows the commit-on-leave row: no Save, no
+A margin remark (local ADR 0087 §8) follows the commit-on-leave row: no Save, no
 Cancel.
 
 | Act | Result |
@@ -145,8 +145,8 @@ related: [".devbook/arc42/05-building-block-view.md#content-editing", ".devbook/
 | Undo always available | With no save gate, **undo/redo** (Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z) MUST cover content edits and reorder actions. |
 | Reorder is undoable | A drag-and-drop or keyboard reorder MUST be a single undoable step that restores the previous order. |
 | History granularity | Undo history SHOULD be per-document and coalesce keystrokes into steps of about one word, as listed below. |
-| AI edits reversible | AI-applied changes MUST be undoable like any other edit (see `design-principles.md#ai-first-surfaces`). The person restores an agent's change set ([ADR 0071](../arc42/adr/0071-agent-changes-are-restorable-through-a-change-journal-beside-the-store.md)). |
-| Version history | Each change set's prior documents are kept 90 days ([ADR 0071](../arc42/adr/0071-agent-changes-are-restorable-through-a-change-journal-beside-the-store.md)); at minimum session-level undo MUST exist. |
+| AI edits reversible | AI-applied changes MUST be undoable like any other edit (see `design-principles.md#ai-first-surfaces`). The person restores an agent's change set ([ADR 0086 §9](../arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md)). |
+| Version history | Each change set's prior documents are kept 90 days ([ADR 0086 §11](../arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md)); at minimum session-level undo MUST exist. |
 
 In the live Markdown editor, one step lasts while the person keeps doing the same thing in
 the same place. A new step MUST start:
@@ -665,7 +665,7 @@ Which region shows a loader, and when it appears, is `#scoped-loading`'s and
 | Persistent banner | Show a calm, persistent offline banner (`color-info` surface) at the top of the viewport; auto-dismiss on reconnect. |
 | Editing continues | Reading and editing MUST continue offline; only genuinely network-only actions (e.g. GitHub sync) are disabled with explanation. |
 | Save state | The save-state indicator shows `Offline — changes saved locally` (see `#save-state-indicator-vocabulary`). |
-| Online map | Offline, the Events map shows a note in place of its tiles, on an opaque plate. The list below it keeps working, and picking a row still opens the editor (local ADR 0061). |
+| Online map | Offline, the Events map shows a note in place of its tiles, on an opaque plate. The list below it keeps working, and picking a row still opens the editor (local ADR 0101). |
 
 ## Task Rows
 
@@ -771,11 +771,11 @@ Review surface: storybook → *Task list*, and *Task list* → **Prompt tasks**.
 ### Quiet Rows
 
 ```meta
-related: [".devbook/arc42/adr/0072-the-tasks-pane-groups-by-plan-and-a-plan-is-queued-as-a-whole.md", ".devbook/design/interaction-guidelines.md#board-cards", ".devbook/design/color-scheme.md#badge-and-chip-tones", ".devbook/design/accessibility.md#target-sizes-and-text"]
+related: [".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md", ".devbook/design/interaction-guidelines.md#board-cards", ".devbook/design/color-scheme.md#badge-and-chip-tones", ".devbook/design/accessibility.md#target-sizes-and-text"]
 ```
 
 The Tasks pane lists more rows than any other screen, so its rows end in two
-small buttons (local ADR 0072 §5). The rows above
+small buttons (local ADR 0097 §13). The rows above
 hold unchanged; these rules hold only where the host asks for the quiet look.
 
 | Rule | Requirement |
@@ -793,7 +793,7 @@ hold unchanged; these rules hold only where the host asks for the quiet look.
   reads faster down a long list and is the control people already know.
 - **A plan row is a list row:** a plan view that looked unlike the list read as a
   second product. The plan state takes the status pill in the colour of the status
-  it maps to, so done rows still stand out from open ones (local ADR 0072 §5):
+  it maps to, so done rows still stand out from open ones (local ADR 0097 §13):
   Done and Landed done, In plan session in progress, Ready and Queued with plan
   ready, Held for you blocked, Waiting and Left for you draft. The circle's edge
   wears the pill's colour, as on any row. The pill is not a picker: the
@@ -804,7 +804,7 @@ hold unchanged; these rules hold only where the host asks for the quiet look.
   the title over a sub-line of type, points and dependencies or the session's
   stage, the session link, the pull request link in a column of one width, the
   repository pill in a plan across repositories, then the status pill (local
-  ADR 0072 §5).
+  ADR 0097 §13).
   - The checkbox is the one every task row has, per
     [Task Rows](#task-rows); a plan changes nothing about checking a task off.
   - The link names the latest pull request and its state, merged or open.
@@ -820,7 +820,7 @@ hold unchanged; these rules hold only where the host asks for the quiet look.
   - *Queued* is amber on a dark amber fill, and a press takes the row off the
     queue while its request is still Requested. Once a dispatcher has it, the
     button is refused with the request's state as the reason.
-  - *Plan entry* is inert: a plan is queued only as a whole (ADR 0072 §4). The
+  - *Plan entry* is inert: a plan is queued only as a whole (ADR 0097 §14). The
     button stays in place, refused, with the plan's reason on its tooltip and
     to a screen reader, because a control that vanished would read as one the
     product cannot do.
@@ -891,14 +891,14 @@ Review surface: storybook → *Task list* → **Task card**.
 ## Shell Header
 
 ```meta
-related: [".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md", ".devbook/arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/design/color-scheme.md#the-brains-accent", ".devbook/domain/brain/features.md#brain-scope", ".devbook/domain/brain/features.md#lobes-atlas", ".devbook/domain/work/features.goals.md#the-goals-view", ".devbook/domain/work/features.goals.md#the-weekly-review", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/design/design-principles.md#low-chrome-content-first", ".devbook/design/typography-and-layout.md#iconography", ".devbook/design/accessibility.md#iconography-accessibility", ".devbook/design/interaction-guidelines.md#popover-button", ".devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md#4-any-surface-pops-out-as-often-as-asked", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/design/component-libraries.md"]
+related: [".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/design/color-scheme.md#the-brains-accent", ".devbook/domain/brain/features.md#brain-scope", ".devbook/domain/brain/features.md#lobes-atlas", ".devbook/domain/work/features.goals.md#the-goals-view", ".devbook/domain/work/features.goals.md#the-weekly-review", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/interaction-guidelines.md#group-shape-says-cardinality", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/design/design-principles.md#low-chrome-content-first", ".devbook/design/typography-and-layout.md#iconography", ".devbook/design/accessibility.md#iconography-accessibility", ".devbook/design/interaction-guidelines.md#popover-button", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#6-any-surface-pops-out-as-often-as-asked", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/design/component-libraries.md"]
 ```
 
 The desktop shell's header is two regions in reading order, each answering one
 question. Below it the workspace shows one **main view** or a **takeover**, as
-local [ADR 0022](../arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md)
+local [ADR 0098 §3](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md)
 decides; any surface can also open in its own window, as local
-[ADR 0043](../arc42/adr/0043-a-surface-can-open-in-its-own-window.md) decides.
+[ADR 0098](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md) decides.
 
 | Region | Answers | Holds |
 |---|---|---|
@@ -908,7 +908,7 @@ decides; any surface can also open in its own window, as local
 - **Repository scope:** a fused group of chips led by the **Brain** chip; see
   `#focus-and-selection`, *Modifier-click scope*. The repository chips follow
   the Brain chip. The scope renders always, with the Brain chip alone when no
-  repository is configured (local ADR 0027).
+  repository is configured (local ADR 0092 §9).
   - It sits in the navigation row but is not a destination: it filters what the
     views show, which is why it follows the view switch.
 - **Status:** ambient, the quietest region. Its auto margin carries it to the
@@ -930,21 +930,21 @@ control, and each MUST look and act as its kind:
 | Sessions group | `Sessions`, `Pull requests`, each under its own flag | One fused group of takeovers: what the agents run and what they shipped; rendered while one of them is offered. |
 | Remaining takeovers | `Dashboard`, `Notifications`, `Tools`, `Atlas` | A loose group, each under its own flag, rendered while one of them is offered. |
 
-- **View switch:** a view is never closed (ADR 0022 §1, §5). Work's [Goals
+- **View switch:** a view is never closed (ADR 0098 §3). Work's [Goals
   view](../domain/work/features.goals.md#the-goals-view) leads it, always
   offered, because the plans and tasks the other options read are what reach a
-  goal (local ADR 0035 §10).
+  goal (local ADR 0097 §9).
 - **Calendar tab:** the Calendar is a surface of its own, not a layout of the
-  Tasks pane, so it stands outside the fused switch (local ADR 0056 §7). It acts
+  Tasks pane, so it stands outside the fused switch (local ADR 0099 §6). It acts
   as a view option does. Its `aria-controls` names the Calendar's own
   region. A stored last view of `calendar` reopens on it.
-- **Changes tab:** the change journal read back (local ADR 0071): who changed
+- **Changes tab:** the change journal read back (local ADR 0086 §7): who changed
   which documents, and each one's text before beside its text now. It reads what
   was written, not the tasks, so like the Calendar it stands outside the fused
   switch in the loose shape and acts as a view option does. A session's
   **Changes** action in the Sessions list opens it narrowed to that session.
 - **Inbox toggle:** Escape stays the Inbox's own key
-  ([ADR 0022, Amendment](../arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md#amendment)).
+  ([ADR 0098 §3, Amendment](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#3-one-main-view-always-a-takeover-hides-it)).
 - **Devbook toggle:** see `#workspace-panes`. The toggle is named for what the
   Devbook shows. It reads **Brain**, in the Brain's accent
   (`color-scheme.md#the-brains-accent`), while the Devbook reads or would open
@@ -963,20 +963,20 @@ control, and each MUST look and act as its kind:
 | Rule | Requirement |
 |---|---|
 | The workspace cluster sits close | The Inbox and Weekly review toggles, view switch, repository scope, Devbook toggle, Calendar tab and Events toggle MUST sit at the tighter `spacing-xs` gap. |
-| A takeover hides, it does not close | Opening a takeover MUST hide the workspace and keep the main view underneath (ADR 0022 §4). |
-| Every way back works | A takeover MUST close on Escape, a second press of its option, or a view option; the Inbox keeps Escape (ADR 0022 §4, Amendment). |
-| A surface draws no close of its own | A surface MUST NOT draw a close (✕) button that leaves the surface itself, in the main window or a popped-out one (ADR 0043 §4). A close for something inside it — an entry panel, a dialog, a sheet — stays. |
+| A takeover hides, it does not close | Opening a takeover MUST hide the workspace and keep the main view underneath (ADR 0098 §3). |
+| Every way back works | A takeover MUST close on Escape, a second press of its option, or a view option; the Inbox keeps Escape (ADR 0098 §3, Amendment). |
+| A surface draws no close of its own | A surface MUST NOT draw a close (✕) button that leaves the surface itself, in the main window or a popped-out one (ADR 0098 §6). A close for something inside it — an entry panel, a dialog, a sheet — stays. |
 | The atlas returns where it was opened | The **Atlas** takeover's Escape and second press MUST return to the surface it opened over. |
 | Nothing reads pressed under a takeover | During a takeover, or while the Inbox has the screen, no view option reads pressed. |
-| A surface pops out | Each header item a module registers as a surface MUST carry an **Open in new window** button (ADR 0043 §1, §4). |
+| A surface pops out | Each header item a module registers as a surface MUST carry an **Open in new window** button (ADR 0098 §2 and §6). |
 | A popped-out window has a slim header | A popped-out window MUST draw a slim header, with no view switch or takeover options. |
 | A popped-out window is remembered by its bookmark | A popped-out window is not remembered unless its bookmark is pressed. |
 | A docked window gives its rows to the list | A popped-out window narrower than 40rem is docked, and its layout tightens as listed below. |
 | Takeovers are exclusive | Opening a takeover MUST replace any other takeover; a group of pressed states says so. |
-| A switched-off view falls back | A view whose flag goes off MUST show Tasks, and come back with the flag (ADR 0022 §1). |
+| A switched-off view falls back | A view whose flag goes off MUST show Tasks, and come back with the flag (ADR 0098 §3). |
 | The filter bar is the task views' | The Tasks filter bar MUST show on the Tasks and Board views, nowhere else. |
 | A control acts on what is on screen | A header control whose target is off screen MUST NOT render. |
-| The shell reopens where it was left | The main view, open takeover or Inbox or Devbook, and scope MUST return on a fresh shell (ADR 0022 §6). |
+| The shell reopens where it was left | The main view, open takeover or Inbox or Devbook, and scope MUST return on a fresh shell (ADR 0098 §4). |
 | The Brain chip leads the scope | The repository scope MUST start with the **Brain** chip, then a divider, then the repository chips. |
 | The gear holds the occasional switches | The **Settings** gear MUST be a `#popover-button` named **Settings**, last in the main window's footer band. |
 | Views and work lead with a glyph | Each view-switch option, the Calendar tab and each Sessions group member MUST lead with a decorative glyph before its word. |
@@ -1014,7 +1014,7 @@ control, and each MUST look and act as its kind:
     technology.
   - A host that cannot open windows draws no button.
 - **A popped-out window has a slim header:** it has no view switch and no Ask
-  AI, which stays in the main window. How the window toggles act is ADR 0043 §5.
+  AI, which stays in the main window. How the window toggles act is ADR 0098 §7.
 
   ```text
   title bar   [window title] ............ [pin][bookmark][–][□][✕]
@@ -1033,11 +1033,11 @@ control, and each MUST look and act as its kind:
     clears it. The chips narrow this window alone, never the main window's scope.
   - A click demo's window draws the chips, but a press changes nothing it shows:
     the demo belongs to its page, so its repository travels under `repo`, which
-    the chips do not rewrite (local ADR 0043 §6).
+    the chips do not rewrite (local ADR 0098 §9).
   - The title bar's colours come from `color-scheme.md`'s dark tokens, legible
     while the window is active and inactive.
   - The footer band and toasts MUST show in the window as in the main one, except
-    in a docked window (local ADR 0043 §4, §5). The **Settings** gear stays in
+    in a docked window (local ADR 0098 §6 and §7). The **Settings** gear stays in
     the main window.
 - **A popped-out window is remembered by its bookmark:**
   - The bookmark MUST be an icon-only toggle in the title bar, between **Keep on
@@ -1066,8 +1066,8 @@ control, and each MUST look and act as its kind:
 - **Takeovers are exclusive:** the pressed states take the place of
   `aria-expanded`.
 - **The filter bar is the task views':**
-  - Those views share the Tasks pane (ADR 0022 §1).
-  - The Calendar carries no filter bar and no open task (local ADR 0056 §4).
+  - Those views share the Tasks pane (ADR 0098 §3).
+  - The Calendar carries no filter bar and no open task (local ADR 0099 §4).
     The repository scope narrows its Tasks layer, and its own layer choices,
     **Show tasks**, **Show plans** and **Show events**, switch what it draws. A
     filter set on Tasks leaves the Calendar unchanged.
@@ -1106,11 +1106,11 @@ control, and each MUST look and act as its kind:
     link to the Settings page.
   - Both switches are the shared `Toggle`, named by the visible word beside the
     track.
-  - **Colors** is listed only while a repository is configured (local ADR 0027);
+  - **Colors** is listed only while a repository is configured (local ADR 0092 §9);
     the Brain's edge is not one of its hues.
   - **Show archived** is always listed, so it can be found. While no repository
     is archived it is disabled and carries the note **No archived repositories**
-    (local ADR 0029 §3).
+    (local ADR 0102 §2).
   - Flipping either switch leaves the menu open.
   - Neither switch stands in the header row: both ask "is this layer on", narrow
     nothing, and are flipped too rarely to earn the width.
@@ -1129,12 +1129,12 @@ Review surface: storybook → *App shell* → **Desktop header navigation**.
 ## Workspace Panes
 
 ```meta
-related: [".devbook/design/interaction-guidelines.md#shell-header", ".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md#amendment", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/design/design-principles.md#low-chrome-content-first"]
+related: [".devbook/design/interaction-guidelines.md#shell-header", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#3-one-main-view-always-a-takeover-hides-it", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/design/design-principles.md#low-chrome-content-first"]
 ```
 
 The desktop shell has no side panes: the Inbox and the Devbook take the screen
 as takeovers, and a link or the Brain badge opens the Devbook the same way
-([ADR 0022, Amendment](../arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md#amendment)).
+([ADR 0098 §3, Amendment](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#3-one-main-view-always-a-takeover-hides-it)).
 
 | Rule | Requirement |
 |---|---|
@@ -1581,7 +1581,7 @@ Where the idle turn starts, stops and pauses is the recorded deviation in
 ## Collapsible Side Panel
 
 ```meta
-related: [".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md#2-the-factory-tab-is-one-page-per-repository"]
+related: [".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository"]
 ```
 
 A panel beside a map or diagram may fold away so the picture takes the full width. The
@@ -1598,10 +1598,10 @@ Factory map's settings panel is the first.
 ## Factory Map
 
 ```meta
-related: [".devbook/arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md#2-the-factory-tab-is-one-page-per-repository", ".devbook/design/interaction-guidelines.md#collapsible-side-panel", ".devbook/design/interaction-guidelines.md#save-state-indicator-vocabulary", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/design/accessibility.md#roving-button-groups", ".devbook/design/typography-and-layout.md#iconography", ".devbook/design/color-scheme.md#domain-view-element-tones"]
+related: [".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository", ".devbook/design/interaction-guidelines.md#collapsible-side-panel", ".devbook/design/interaction-guidelines.md#save-state-indicator-vocabulary", ".devbook/design/interaction-guidelines.md#focus-and-selection", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/design/accessibility.md#roving-button-groups", ".devbook/design/typography-and-layout.md#iconography", ".devbook/design/color-scheme.md#domain-view-element-tones"]
 ```
 
-The Factory map edits a repository's `.devbook/factory.json` (ADR 0081 §2). An
+The Factory map edits a repository's `.devbook/factory.json` (ADR 0094 §23). An
 edit that passes is proposed as a pull request, and one the checker refuses stays
 a draft on this device. The blocks above the map say where the edits stand.
 
@@ -1628,7 +1628,7 @@ lane's name inside, steps top to bottom.
 | Part | Rule |
 |---|---|
 | Orientation | A Horizontal / Vertical radio group beside Map / Grid, shown only in the Map view |
-| Defaults | Map and Horizontal; the device remembers both ([ADR 0081 §2](../arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md#2-the-factory-tab-is-one-page-per-repository)) |
+| Defaults | Map and Horizontal; the device remembers both ([ADR 0094 §23](../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#23-the-factory-tab-is-one-page-per-repository)) |
 | Start | Queue and the start steps flow in the lanes' direction into Which lane? |
 | Branches | One pill per lane names its route; its title holds the whole label |
 | Slots | Every lane lays its steps on the same slots, one per role, in run order |

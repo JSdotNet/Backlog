@@ -8,7 +8,7 @@ type: domain
 
 ```meta
 type: aggregate
-related: [.devbook/domain/inbox/domain.md#inbox-item, .devbook/arc42/08-crosscutting-concepts.md#shared-data-types, .devbook/domain/sync/context.md, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/domain/work/domain.task.invariants.md#task]
+related: [.devbook/domain/inbox/domain.md#inbox-item, .devbook/arc42/08-crosscutting-concepts.md#shared-data-types, .devbook/domain/sync/context.md, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/domain/work/domain.task.invariants.md#task]
 aliases: [TaskItem, task_id, BacklogEntry, backlog_entry_id, backlog_item_id]
 ```
 
@@ -46,8 +46,8 @@ stateDiagram-v2
 
 - The edges from `Draft`, `Ready` and `InProgress` to `Archived` are
   [dropping an archived repository's open tasks](../repositories/requirements.md#archiving-a-repository).
-  `RefileRepositoryTasksCommand` sets each open task filed under that
-  repository to `Archived` through `TaskItem.SetStatus`, outside the
+  `RefileRepositoryTasks.Command` sets each open task filed under that
+  repository to `Archived` through `TaskItem.OverrideStatus`, outside the
   lifecycle's own transitions, as a person's `!archived` edit does. The task
   keeps its filing and nothing is deleted. `Done` and `Archived` tasks are left
   alone.
@@ -79,7 +79,7 @@ it is one logical item with one priority and one status. The rules it holds are 
 
 A task that stands for an item in an outside system carries a [Source Ref](#source-ref)
 and is a [Linked Task](domain.md#linked-task). The source then owns its title, status
-and assignee (local ADR 0020).
+and assignee (local ADR 0096).
 
 The task also carries two attributes that place it in the person's own working
 set rather than in any external system:
@@ -187,7 +187,7 @@ reuse the mechanism of filing against a
 [the plan id keeps its sigil](domain.task.invariants.md#invariant-a-plan-id-keeps-its-sigil).
 A plan written under a general `#slug` before the sigil existed is a
 different plan from one written under `+slug`
-(`.devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md`).
+(`.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md`).
 
 A task filed as a
 [follow-up after an entry](features.task.md#filing-a-follow-up-after-an-entry) carries
@@ -225,7 +225,7 @@ problem in sharper form, which is why it leaves a [Tombstone](domain.md#tombston
 Devices reconcile with each other. The cloud
 holds a replica that carries changes between them and is never the
 authority; see
-`.devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md`.
+`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`.
 
 ### Sub-Item
 
@@ -263,7 +263,7 @@ that nothing creates yet. Equality is by value. It points outward, where the
 ```meta
 type: value-object
 aliases: [SourceRef, source_ref]
-related: [.devbook/domain/work/domain.md#linked-task, .devbook/domain/work/domain.md#task-connector, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md]
+related: [.devbook/domain/work/domain.md#linked-task, .devbook/domain/work/domain.md#task-connector, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md]
 ```
 
 Where a [Linked Task](domain.md#linked-task) came from. Equality is by value. A task has at
@@ -297,7 +297,7 @@ It also keeps what the next sync compares with and what the task shows:
   [refusal to finish the item](requirements.task.md#requirement-a-write-back-refusal-stays-until-it-is-settled).
 
 Each sync rewrites the Source Ref. It is held in an additive `source_ref`
-column (local ADR 0006) and travels in the replica payload. A
+column (local ADR 0086 §4) and travels in the replica payload. A
 [Projection Ref](#projection-ref) points the other way: at an artifact created
 from the task.
 
@@ -371,7 +371,7 @@ folder a person already keeps them in. A second place is not a second attachment
 or a different task.
 
 **A path and not a copy.** Task attachments are machine-local
-(`.devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md`):
+(`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`):
 nothing is imported or stored beside the task, and the material stays
 where its owner put it.
 

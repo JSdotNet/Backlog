@@ -3,14 +3,12 @@ using System.Globalization;
 
 using Backlog.Infrastructure.GitHub;
 using Backlog.Infrastructure.Sqlite;
+using Backlog.SharedKernel.Storage;
 
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Backlog.Infrastructure.FileSystem;
-
-/// <summary>One checkpoint on disk: when it was taken, how much it holds, and where.</summary>
-public sealed record AgentCheckpoint(DateTimeOffset TakenAt, long SizeBytes, string FolderPath);
 
 /// <summary>
 /// The safety net taken before an agent's first write: a folder
@@ -21,8 +19,8 @@ public sealed record AgentCheckpoint(DateTimeOffset TakenAt, long SizeBytes, str
 /// newest <see cref="Keep"/> are kept. A failed checkpoint is logged, its folder removed, and
 /// the write goes on. Putting one back is a file copy a person makes.
 /// </summary>
-/// <remarks>Decision: local ADR 0071 §7 and §8. Rule: .devbook/domain/work/requirements.task.md#checkpoint-before-an-agents-write</remarks>
-public sealed partial class AgentCheckpoints
+/// <remarks>Decision: local ADR 0086 §12 and §13. Rule: .devbook/domain/work/requirements.task.md#checkpoint-before-an-agents-write</remarks>
+public sealed partial class AgentCheckpoints : IAgentCheckpoints
 {
     /// <summary>The folder beside <c>backlog.db</c> the checkpoints go in.</summary>
     public const string FolderName = "checkpoints";
@@ -44,7 +42,7 @@ public sealed partial class AgentCheckpoints
 
     /// <summary>The stores copied beside the database, by their folder under the root:
     /// Devbook's subject states and remarks. Stored names, written here as the literals
-    /// the Devbook adapters keep (local ADR 0074 §6), so this project sees no context;
+    /// the Devbook adapters keep (local ADR 0085 §4), so this project sees no context;
     /// the Devbook adapters' tests pin the two to their stores' folder names.</summary>
     public static IReadOnlyList<string> CopiedFolders { get; } =
     [
@@ -376,4 +374,14 @@ public sealed partial class AgentCheckpoints
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "{File} could not be read into the checkpoint and is left out of it.")]
     private static partial void FileLeftOutOfCheckpoint(ILogger logger, Exception exception, string file);
+
+    // ---- The Storage settings page's port (local ADR 0085 §5) ----
+
+    int IAgentCheckpoints.Keep => Keep;
+
+    TimeSpan IAgentCheckpoints.MinimumInterval => MinimumInterval;
+
+    string IAgentCheckpoints.SettingsFolderName => SettingsFolderName;
+
+    string? IAgentCheckpoints.ShowInFolder(AgentCheckpoint checkpoint) => ShowInFolder(checkpoint);
 }

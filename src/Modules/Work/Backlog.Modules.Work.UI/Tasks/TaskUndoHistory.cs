@@ -6,7 +6,7 @@ namespace Backlog.Modules.Work.UI.Tasks;
 /// One change the reader can take back with Ctrl+Z, as the list saw it happen.
 /// <para>
 /// Snapshots rather than inverse operations, because every edit on this pane is
-/// already a whole-entry text save (ADR 0002): the text before and the text after
+/// already a whole-entry text save (ADR 0096): the text before and the text after
 /// are the whole of what a field change, a sub-item tick or a typing session did.
 /// </para>
 /// </summary>
@@ -72,7 +72,7 @@ internal sealed class TaskUndoHistory
     /// delete N times is still one step.
     /// </summary>
     /// <remarks>The gesture is also one change set of the change journal (local ADR
-    /// 0071 §2), made current here for the caller's flow until the outermost scope
+    /// 0086 §7), made current here for the caller's flow until the outermost scope
     /// ends — unless the caller is already inside one, which the writes then join.
     /// </remarks>
     public IDisposable Group(string label)

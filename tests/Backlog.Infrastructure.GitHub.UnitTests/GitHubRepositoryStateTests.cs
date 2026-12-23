@@ -6,7 +6,7 @@ namespace Backlog.Infrastructure.GitHub.UnitTests;
 /// <summary>
 /// GitHub's own word on a repository, read when the repository list in Settings
 /// opens: whether GitHub reports it archived, or cannot find it. The answer only
-/// raises a hint on the row; it never archives anything (local ADR 0029,
+/// raises a hint on the row; it never archives anything (local ADR 0102,
 /// Verification 7), so these tests also hold that the registry is untouched.
 /// </summary>
 public sealed class GitHubRepositoryStateTests : IDisposable
@@ -74,7 +74,7 @@ public sealed class GitHubRepositoryStateTests : IDisposable
     }
 
     /// <summary>A repository already archived here is not asked about: no GitHub call
-    /// is made for an archived repository (local ADR 0029, Verification 3).</summary>
+    /// is made for an archived repository (local ADR 0102, Verification 3).</summary>
     [Fact]
     public async Task A_repository_archived_here_is_not_asked_about()
     {

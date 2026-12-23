@@ -3,7 +3,7 @@ using Backlog.UI.Components.Roadmap;
 
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// "Open in Tasks" from a roadmap item: which plan tag and which repositories the band

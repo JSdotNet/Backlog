@@ -1,11 +1,11 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.UI.Components.Devbook;
 using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The Devbook pages and chapters an entry points at, on the open entry and on its
@@ -13,7 +13,7 @@ namespace Backlog.Modules.Work.UI.UnitTests;
 /// drop one and add another, and a way to open one in the Devbook pane.
 /// <para>
 /// The references are the entry's own field rather than tokens in its text, so
-/// every write here goes through <see cref="ITaskItems.SetDevbookReferencesAsync"/>
+/// every write here goes through <see cref="TaskHandlersDouble.SetDevbookReferencesAsync"/>
 /// and is asserted against the store, not the markdown. What a reference resolves
 /// to comes from <see cref="FakeDevbookReferenceResolver"/>; the adapter that reads a
 /// real folder is tested where it lives.
@@ -108,7 +108,7 @@ public sealed class EntryDevbookReferencesTests
         Assert.Equal("docs", host.State.DevbookRepositoryAliasFor(row));
     }
 
-    /// <summary>A note in the owner's Brain (local ADR 0053) wears the Brain's chip, not
+    /// <summary>A note in the owner's Brain (local ADR 0092 §13) wears the Brain's chip, not
     /// a repository chapter's: titled from the Brain when it resolved, the address and
     /// the reason when it did not, and removable either way.</summary>
     [Fact]

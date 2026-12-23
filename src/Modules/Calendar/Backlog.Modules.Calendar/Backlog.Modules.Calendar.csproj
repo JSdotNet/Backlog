@@ -2,23 +2,37 @@
 
   <!--
     Calendar module — the Calendar bounded context (.devbook/domain/calendar, local
-    ADR 0055). It owns no data (ADR 0055 §6): the Calendar reads layers its sources
-    answer through the ports in its Abstractions, and keeps only its view choices,
-    which the host stores.
-      Services/    CalendarPlansLayer and CalendarEventsLayer, the Plans and Events
-                   layers' read policies: when a read of ICalendarPlans or
-                   ICalendarEvents is owed, and what a failed one leaves
-      Extensions/  AddCalendarModule()
-    This project may reference the shared kernel and its own Abstractions, and
-    nothing else in the solution.
+    ADR 0099). It owns no data (ADR 0099 §3): the Calendar reads layers its sources
+    answer through the ports it declares, and keeps only its view choices, which the
+    host stores. Its adapters sit in the module (local ADR 0085 §8):
+      (root)       one file per use case (local ADR 0085 §6): GetCalendarPlans, GetCalendarTasks
+                   and GetCalendarEvents, each reading through its I…Reads port declared here,
+                   and the handlers of the writes Contracts publishes — StartShelfPlanHandler,
+                   MoveTaskDueHandler and SetDayHoursHandler — each sending the owning context's
+                   published command
+      Services/    CalendarPlansLayer, CalendarEventsLayer and CalendarTasksLayer, the
+                   layers' read policies: when a read is owed, and what a failed one leaves
+      FileSystem/  the joins that answer the read ports: the Plans layer and working week over
+                   Work's plan surface, the Tasks layer over Work's published task handlers,
+                   and the Events layer over Events' read contract (local ADR 0099 §2)
+      Extensions/  AddCalendarModule() and AddCalendarAdapters()
+    It may reference the shared kernel, its own Contracts and the published surfaces
+    of Work and Events, and nothing else in the solution.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Calendar</RootNamespace>
+    <!-- The Calendar component's one-line description in the C4 workspace:
+         devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
+    <Description>The Calendar view, which owns no data and draws the Tasks, Plans and Events layers on its days.</Description>
+    <C4Tags>Composition</C4Tags>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
-    <ProjectReference Include="..\Backlog.Modules.Calendar.Abstractions\Backlog.Modules.Calendar.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Calendar.Contracts\Backlog.Modules.Calendar.Contracts.csproj" />
+    <!-- The published surfaces the layers are read through. -->
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
+    <ProjectReference Include="..\..\Events\Backlog.Modules.Events.Contracts\Backlog.Modules.Events.Contracts.csproj" />
   </ItemGroup>
 
 

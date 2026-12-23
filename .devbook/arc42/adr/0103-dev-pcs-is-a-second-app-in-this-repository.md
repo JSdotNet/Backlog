@@ -1,8 +1,8 @@
 # ADR 0103: Dev PCs is a second app in this repository
 
 ```meta
-date: 2026-12-21
-related: [".devbook/domain/dev-pc-management/context.md", ".devbook/domain/dev-pc-management/features.md", ".devbook/arc42/07-deployment-view.md#release", ".devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/adr/0067-each-module-ships-its-own-ui-project-and-the-apps-compose-them.md", ".devbook/arc42/adr/0062-repository-automation-stays-powershell-and-node.md"]
+date: 2026-12-23
+related: [".devbook/domain/dev-pc-management/context.md", ".devbook/domain/dev-pc-management/features.md", ".devbook/arc42/07-deployment-view.md#release", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0062-repository-automation-stays-powershell-and-node.md"]
 c4-touches: [backlog.desktop.devPc, backlog.desktop.shell]
 ```
 
@@ -17,7 +17,7 @@ date. Backlog keeps the machine list and its own MCP registration, and opens Dev
 ```meta
 ```
 
-Proposed, 2026-12-20. The person agreed every point on 20 December 2026 in the Dev PCs app
+Accepted, 2026-12-23. The person agreed every point on 20 December 2026 in the Dev PCs app
 specification. Built by the entries of the plan `+dev-pcs-app` on `plan/dev-pcs-app`; each later
 entry implements one section below and cites it.
 
@@ -42,7 +42,7 @@ guide beside the app.
 **The pane needs no Backlog.** It reads only its own service and two optional ones. Its ties to
 the rest of the app are the Machine and machine list, which Insights reads and session records
 fill; the address of Backlog's own MCP server; the `backlog` catalog row and the question hooks
-(ADR 0041 §4); and `ITaskStore`, used only to find the storage folder.
+(ADR 0094 §10); and `ITaskStore`, used only to find the storage folder.
 
 ## Decision
 
@@ -112,7 +112,7 @@ identity and opens neither Backlog's database nor Backlog's folders.
 ```meta
 ```
 
-Dev PCs runs its own local MCP server while it is open, built as Backlog's is (ADR 0012), on its
+Dev PCs runs its own local MCP server while it is open, built as Backlog's is (ADR 0093 §1), on its
 own port and without Backlog. AI sessions can list the entries per kind and per host, read the
 PC's status and a step's output, and add, change or remove a list entry under the rules the
 screens follow. Starting an install, an update or a setup step stays a click in the app. Dev PCs
@@ -165,9 +165,9 @@ PC.
 
 This record amends:
 
-- **ADR 0073 §7.** The Machine and the machine list move to the Sessions module. Insights reads
+- **ADR 0085 §3.** The Machine and the machine list move to the Sessions module. Insights reads
   them from there. Dev PCs owns no Machine.
-- **ADR 0041 §4.** Backlog writes its question hooks and its `backlog` server registration from
+- **ADR 0094 §10.** Backlog writes its question hooks and its `backlog` server registration from
   its own Settings, not from a Dev PC catalog row. The list holds no `backlog` row.
 
 ## Why
@@ -177,7 +177,7 @@ This record amends:
 
 - **The pane already splits off.** Its service and screens depend on no other Backlog module once
   the four ties in *Context* move, so a second head reuses the pane, its tests and the shared UI
-  components (ADR 0067).
+  components (ADR 0085 §5).
 - **A new PC must not need Backlog.** Backlog is one of the things a new PC installs; the tool
   that sets the PC up cannot depend on it, its store or its machine identity.
 - **One list, reviewed.** In the repository every change to the list is a pull request, and a new
@@ -238,6 +238,8 @@ This record amends:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-23 | Accepted as it stands, with its amendments of ADR 0085 §3, ADR 0093 §3 and ADR 0094 §10. | The person agreed every point in the specification, and confirmed the record on [PR #2806](https://github.com/JSdotNet/Backlog/pull/2806). |
+| 2026-12-23 | References only: ADRs 0012, 0041, 0067 and 0073 are merged into 0093, 0094 and 0085. No decision changes. | Plan `backlog-solution-refactor`. |
 | 2026-12-22 | §7 widened: disk space shows Docker's usage beside the worktrees and cleans up stopped containers, untagged images and build cache the person confirmed, never a volume; each Docker call has a deadline, and the harness simulates Docker (§1). | The person, testing the harness, asked that disk space cover Docker (plan `+dev-pcs-app`). |
 | 2026-12-21 | Built: the four ties in *Context* are cut. The Machine and the machine list are in Sessions (§9), Backlog registers its MCP server and question hooks from its own Settings, and the Dev PC adapters read a catalog path instead of `ITaskStore`. The pane's preferences are in `DevPCs\settings.json` (§5). The app itself is not built. | Plan `dev-pcs-app`, entry `cut-ties`: the modules must reference no other Backlog module before a second head can reuse them. |
-| 2026-12-20 | Proposed: Dev PCs becomes a second app in this repository, sets up the whole PC from one list in `.tools/`, runs its own MCP server, adds disk space later, and releases with Backlog; the Machine moves to Sessions; amends 0073 §7 and 0041 §4. | The Dev PCs app specification the person agreed on 20 December 2026 (plan `+dev-pcs-app`, entry `record-decision`). |
+| 2026-12-20 | Proposed: Dev PCs becomes a second app in this repository, sets up the whole PC from one list in `.tools/`, runs its own MCP server, adds disk space later, and releases with Backlog; the Machine moves to Sessions; amends 0085 §3 and 0094 §10. | The Dev PCs app specification the person agreed on 20 December 2026 (plan `+dev-pcs-app`, entry `record-decision`). |

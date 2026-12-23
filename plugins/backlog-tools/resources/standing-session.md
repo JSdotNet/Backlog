@@ -20,7 +20,7 @@ In Claude Desktop, where `backlog-desktop` is loaded, it marks its session with 
 ## Check in
 
 Every tick of a skill whose row names a kind opens with the `backlog` server's `check_in` (local
-ADR 0051 §3), before any other work: `kind` its row's kind, `sessionId` the id its skill passes, `state` `listening` unless its
+ADR 0094 §12), before any other work: `kind` its row's kind, `sessionId` the id its skill passes, `state` `listening` unless its
 skill says otherwise, `heartbeatMinutes` the `/loop` interval the person gave, else its skill's
 fallback pace. The answer's `command` decides the tick:
 
@@ -36,7 +36,7 @@ fallback pace. The answer's `command` decides the tick:
 
 Backlog never stops the session itself; the loop obeys its answer.
 
-A row with no kind never checks in: it holds nothing back, so local ADR 0051 §3 gives it no kind.
+A row with no kind never checks in: it holds nothing back, so local ADR 0094 §12 gives it no kind.
 
 ## Report
 
@@ -45,6 +45,6 @@ A row with no kind never checks in: it holds nothing back, so local ADR 0051 §3
 - The **level** is the `report:<level>` word after the skill on the `/loop` line, else `brief`
   (`/loop /backlog-tools:tend-brain report:silent`). On a quiet tick `silent` says nothing, `brief` one line —
   what it checked, when it comes back — and `full` the skill's own report. Any other tick reports as its skill
-  says, at every level. The orchestrator reads `silent` as `brief`: local ADR 0080 §1 owes a report per tick.
+  says, at every level. The orchestrator reads `silent` as `brief`: local ADR 0094 §15 owes a report per tick.
 - A tick that ends by scheduling its next wake-up passes `noop: true` on a quiet tick, else `noop: false`, so the
   host folds quiet ticks into one streak. A `/loop` given an interval schedules none; the level still applies.

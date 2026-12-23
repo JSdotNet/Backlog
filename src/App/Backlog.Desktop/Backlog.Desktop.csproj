@@ -21,7 +21,7 @@
          one committed file could match them all. -->
     <RestorePackagesWithLockFile>false</RestorePackagesWithLockFile>
     <!-- Platforms\Windows\Program.cs is the entry point: it hands a backlog:// link to
-         the instance already running before the XAML framework starts (local ADR 0043 §7). -->
+         the instance already running before the XAML framework starts (local ADR 0098 §10). -->
     <DefineConstants>$(DefineConstants);DISABLE_XAML_GENERATED_MAIN</DefineConstants>
   </PropertyGroup>
 
@@ -63,7 +63,7 @@
 
   <ItemGroup>
     <!--
-      THE ONE PLACE THIS MAY APPEAR. Local ADR 0012 §2 puts
+      THE ONE PLACE THIS MAY APPEAR. Local ADR 0093 §2 puts
       Microsoft.AspNetCore.App in Backlog.Desktop.csproj "and nowhere else —
       never Backlog.Desktop.UI, never a module, an infrastructure project or
       ServiceDefaults, because every one of those is on a path the mobile head
@@ -95,7 +95,7 @@
          which is what McpServerWorker binds its loopback Kestrel listener with.
          It is this package that carries the framework reference above. -->
     <PackageReference Include="ModelContextProtocol.AspNetCore" />
-    <!-- blazor.web.js, for the pop-out pages the MCP listener serves (local ADR 0043
+    <!-- blazor.web.js, for the pop-out pages the MCP listener serves (local ADR 0098
          §7); the target below copies it out. Private, as a Web SDK project's
          implicit reference is; why the version is pinned is at its PackageVersion
          in Directory.Packages.props. -->
@@ -110,7 +110,7 @@
          AddRoadmapModule() means seeing both sides of the Roadmap module, which only
          an executable head does. -->
     <!-- The Inbox module implementation, for AddInboxModule() and its two
-         repository ports; the pane asks through the abstractions project. -->
+         repository ports; the pane sends through the contracts project. -->
     <ProjectReference Include="..\..\Modules\Inbox\Backlog.Modules.Inbox\Backlog.Modules.Inbox.csproj" />
     <!-- The Capture module implementation, for AddCaptureModule(); the same
          reasoning as the Roadmap line above. -->
@@ -121,26 +121,23 @@
     <!-- Dev PC Management's published surface: the port and the catalog format,
          from here rather than from the UI project that happens to render the
          answer. -->
-    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Abstractions\Backlog.Modules.DevPc.Abstractions.csproj" />
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Contracts\Backlog.Modules.DevPc.Contracts.csproj" />
     <!-- And its adapter, DevToolService, which answers that port against the
          Copilot, Claude, dotnet and winget CLIs. The head composes it with its
          MCP endpoint source. -->
-    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc.Adapters\Backlog.Modules.DevPc.Adapters.csproj" />
-    <!-- The Brain's published surface (local ADR 0040): this head answers its
+    <ProjectReference Include="..\..\Modules\DevPc\Backlog.Modules.DevPc\Backlog.Modules.DevPc.csproj" />
+    <!-- The Brain's published surface (local ADR 0092 §7): this head answers its
          folder picker port with the Windows folder dialog. -->
-    <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
-    <!-- The feed readers behind the Inbox's Capture button, and the delivery
-         that hands what they found to the Inbox. -->
-    <ProjectReference Include="..\..\Modules\Capture\Backlog.Modules.Capture.Adapters\Backlog.Modules.Capture.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain.Contracts\Backlog.Modules.Brain.Contracts.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Claude\Backlog.Infrastructure.Claude.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Copilot\Backlog.Infrastructure.Copilot.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
-    <!-- The Brain's adapters (local ADR 0040): this head names where the Brain
+    <!-- The Brain module and its folded adapters (local ADR 0092 §7): this head names where the Brain
          setting is kept and starts the Brain folder watch. -->
-    <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain.Adapters\Backlog.Modules.Brain.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\Brain\Backlog.Modules.Brain\Backlog.Modules.Brain.csproj" />
     <ProjectReference Include="..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
     <!-- The Sessions context's disk readers, which this head composes. -->
-    <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions.Adapters\Backlog.Modules.Sessions.Adapters.csproj" />
+    <ProjectReference Include="..\..\Modules\Sessions\Backlog.Modules.Sessions\Backlog.Modules.Sessions.csproj" />
     <!-- The device half of cloud sync: where this device keeps its registration
          credential, and the client that trades it for a short-lived token. -->
     <ProjectReference Include="..\..\Modules\Sync\Backlog.Modules.Sync.Adapters\Backlog.Modules.Sync.Adapters.csproj" />
@@ -154,13 +151,16 @@
     <!-- What this head composes alike with the web harness, behind one call:
          AddDesktopComposition in MauiProgram. -->
     <ProjectReference Include="..\Backlog.Desktop.Composition\Backlog.Desktop.Composition.csproj" />
+    <!-- The MCP channel (local ADR 0085 §2): the one tool list and server registration
+         both MCP hosts serve, so they cannot list different tools. -->
+    <ProjectReference Include="..\Backlog.Channel.Mcp\Backlog.Channel.Mcp.csproj" />
   </ItemGroup>
 
   <!--
     The package above registers blazor.web.js as a static web asset only for a
     Microsoft.NET.Sdk.Web project, and this head is a Razor SDK one. So the file is
     copied beside the head's other web files, wwwroot\_framework\, where the MCP
-    listener's static files serve it to a pop-out page (local ADR 0043 §7). The
+    listener's static files serve it to a pop-out page (local ADR 0098 §10). The
     WebView never asks for it: index.html loads blazor.webview.js.
   -->
   <Target Name="CopyBlazorWebScript" BeforeTargets="AssignTargetPaths" Condition="'$(BlazorFrameworkStaticWebAssetRoot)' != ''">
@@ -169,7 +169,7 @@
             Link="wwwroot\_framework\blazor.web.js"
             CopyToOutputDirectory="PreserveNewest"
             CopyToPublishDirectory="PreserveNewest" />
-    </ItemGroup>
+  </ItemGroup>
   </Target>
 
 </Project>

@@ -1,4 +1,4 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 namespace Backlog.Modules.Work.Tasks.Services;
 
@@ -29,7 +29,7 @@ internal sealed record PullRequestTaskMatch(TaskLookupCandidate Candidate, PullR
 /// external key matches as a whole token in the title or head branch, without regard
 /// to case: a letter or digit either side, or an underscore before it, means a longer key.
 /// </summary>
-/// <remarks>Pure over one candidate list (local ADR 0042 §9): <see cref="TaskLookup"/> builds
+/// <remarks>Pure over one candidate list (local ADR 0102 §11): <see cref="TaskLookup"/> builds
 /// one per list, so each display key is read once.</remarks>
 internal sealed class PullRequestTaskMatching
 {

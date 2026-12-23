@@ -17,7 +17,7 @@ namespace Backlog.Infrastructure.Mcp.UnitTests;
 /// SDK's whole reply to any exception but an <see cref="McpException"/>, which left
 /// it nothing to correct. The schemas are the real ones, built the way
 /// <c>WithTools</c> builds them, so a parameter renamed or retyped on
-/// <see cref="SurfaceTools"/> is a parameter these tests follow.
+/// a delivery surface use case's <c>Tool</c> is a parameter these tests follow.
 /// </para>
 /// </summary>
 public class ToolArgumentsTests
@@ -164,20 +164,23 @@ public class ToolArgumentsTests
     [Fact]
     public void Only_the_delivery_surface_tools_are_prepared()
     {
-        Assert.All(BacklogMcpTools.Surface.ToolNames, name => Assert.True(BacklogMcpTools.Catalog.PreparesArguments(name)));
+        Assert.All(BacklogMcpTools.SurfaceToolNames, name => Assert.True(BacklogMcpTools.Catalog.PreparesArguments(name)));
         Assert.All(
-            BacklogMcpTools.ToolNames.Except(BacklogMcpTools.Surface.ToolNames),
+            BacklogMcpTools.ToolNames.Except(BacklogMcpTools.SurfaceToolNames),
             name => Assert.False(BacklogMcpTools.Catalog.PreparesArguments(name)));
     }
 
     private static Tool Tool(string name)
     {
-        var tools = new SurfaceTools(new FakeDeliverySurfaceLifecycle());
+        // The tool's own use case, as the catalog lists it: only its schema is read, so it
+        // is built over no handler.
+        var type = BacklogMcpTools.Surface.Single(group => group.ToolNames.Contains(name, StringComparer.Ordinal)).ToolType;
+        var tool = Activator.CreateInstance(type, [null])!;
 
-        return typeof(SurfaceTools)
+        return type
             .GetMethods(BindingFlags.Public | BindingFlags.Instance)
             .Where(method => method.GetCustomAttribute<McpServerToolAttribute>()?.Name == name)
-            .Select(method => McpServerTool.Create(method, tools).ProtocolTool)
+            .Select(method => McpServerTool.Create(method, tool).ProtocolTool)
             .Single();
     }
 

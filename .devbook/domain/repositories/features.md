@@ -34,7 +34,7 @@ Maintain the [registry](domain.md#repository-registry) of repositories the app a
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/repositories/requirements.md#following-a-repository-rename, .devbook/domain/repositories/domain.md#repository, .devbook/domain/repositories/domain.md#repository-alias, .devbook/domain/repositories/domain.invariants.md#invariant-a-rename-relabels-only-an-alias-that-is-still-its-old-name, .devbook/domain/work/features.task.md#multi-repo-targeting, .devbook/domain/inbox/features.md#per-item-triage-actions, .devbook/arc42/adr/0060-a-renamed-repository-takes-its-new-name-as-its-alias-and-its-data-follows.md]
+related: [.devbook/domain/repositories/requirements.md#following-a-repository-rename, .devbook/domain/repositories/domain.md#repository, .devbook/domain/repositories/domain.md#repository-alias, .devbook/domain/repositories/domain.invariants.md#invariant-a-rename-relabels-only-an-alias-that-is-still-its-old-name, .devbook/domain/work/features.task.md#multi-repo-targeting, .devbook/domain/inbox/features.md#per-item-triage-actions, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 Rename a repository when its owner or name changes on GitHub, so what was filed against it follows instead of naming a repository nobody holds. Renaming onto another registered repository merges the two. [The registry](domain.md#repository-registry) tells its seven edits apart. A [Rename Record](domain.md#rename-record) bridges the two routes to another workspace:
@@ -60,7 +60,7 @@ sequenceDiagram
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/repositories/scenarios.md#retire-a-repository-and-bring-it-back, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/repositories/domain.md#archived-repository, .devbook/arc42/adr/0029-an-archived-repository-stays-in-the-registry.md]
+related: [.devbook/domain/repositories/scenarios.md#retire-a-repository-and-bring-it-back, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/domain/repositories/domain.md#archived-repository, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 Quiet a repository nobody works on any more without forgetting it, as removal would. An [archived repository](domain.md#archived-repository) keeps its identity, settings, tasks and devbook, and leaves GitHub reads, the scope and the pickers until Unarchive. A person [archives it from its row](requirements.md#requirement-archive-and-unarchive-are-offered-on-the-repositorys-row) and [settles its open tasks](requirements.md#requirement-archiving-offers-to-move-or-drop-the-open-tasks).
@@ -78,7 +78,7 @@ Give each registered repository one colour, so a workspace holding several reads
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/devbook/features.md#review-folders, .devbook/domain/devbook/requirements.md#repository-devbook-areas, .devbook/arc42/adr/0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md, .devbook/domain/repositories/requirements.md#evidence-source, .devbook/domain/repositories/requirements.md#repository-devbook-folder-settings, .devbook/arc42/adr/0008-knowledge-reads-from-a-branch-snapshot-when-there-is-no-clone.md, .devbook/arc42/adr/0021-github-accounts-and-repository-registry-ride-the-task-feed.md]
+related: [.devbook/domain/devbook/features.md#repository-devbook-areas, .devbook/domain/devbook/features.md#review-folders, .devbook/domain/devbook/requirements.md#repository-devbook-areas, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/repositories/requirements.md#evidence-source, .devbook/domain/repositories/requirements.md#repository-devbook-folder-settings, .devbook/arc42/adr/0088-what-rides-the-task-feed.md]
 ```
 
 Decide, per repository, which devbook folders the product reads and where they live, in the local clone or, without one, a branch on GitHub. The same card lists its [review folders](../devbook/domain.md#review-folder), read for review beside the devbook, and its [evidence source](requirements.md#evidence-source), where its test runs and screenshots are published.
@@ -145,7 +145,7 @@ Reach GitHub through whichever credential the machine already has: a signed-in G
 
 ```meta
 type: feature
-related: [.devbook/domain/repositories/requirements.md#pull-request-status, .devbook/domain/repositories/features.md#pull-request-readiness, .devbook/domain/work/features.goals.md#pull-request-status, .devbook/design/color-scheme.md, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md]
+related: [.devbook/domain/repositories/requirements.md#pull-request-status, .devbook/domain/repositories/features.md#pull-request-readiness, .devbook/domain/work/features.goals.md#pull-request-status, .devbook/design/color-scheme.md, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
 ```
 
 See whether a pull request can merge without opening it. Repositories publishes one [pull request status](domain.md#pull-request-status) per pull request it reads, and every screen showing one draws from it: the [pull requests pane](#pull-request-readiness), a goal's rows in the [Goals view](../work/features.goals.md#pull-request-status), and the open pull requests among a task's linked work.
@@ -157,8 +157,8 @@ Beside the number sit two marks, checks passed over total and approvals over req
 ```meta
 type: feature
 feature-flag: .devbook/domain/repositories/context.md#pull-requests
-related: [.devbook/domain/repositories/requirements.md#pull-request-readiness, .devbook/domain/repositories/features.md#pull-request-status, .devbook/domain/sessions/features.md#the-detail-of-one-session, .devbook/domain/sessions/features.md#the-work-a-run-is-linked-to, .devbook/arc42/adr/0020-external-items-arrive-as-linked-tasks.md, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests, unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestVerdictTests, unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestLabelFilterTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientHeadChecksTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubIntegrationPullRequestListTests]
+related: [.devbook/domain/repositories/requirements.md#pull-request-readiness, .devbook/domain/repositories/features.md#pull-request-status, .devbook/domain/sessions/features.md#the-detail-of-one-session, .devbook/domain/sessions/features.md#the-work-a-run-is-linked-to, .devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md, .devbook/domain/repositories/requirements.md#archiving-a-repository, .devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md]
+tests: [unit:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests, unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestVerdictTests, unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestLabelFilterTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientHeadChecksTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubIntegrationPullRequestListTests]
 ```
 
 Follow each open pull request of the registered repositories to its merge, whether a session, a delivery run or a person opened it. The pull requests pane is a triage list grouped by [lane](#lanes-that-filter-the-list), each row giving [one verdict](#one-verdict-per-pull-request) on what it waits on, so a reader scanning twenty need not open each. The one picked opens in [a detail panel](#the-detail-panel-of-a-pull-request) beside the list.
@@ -170,7 +170,7 @@ Open and Recently merged views, a Mine or Everyone's choice and a per-repository
 ```meta
 type: sub-feature
 related: [.devbook/domain/repositories/features.md#one-verdict-per-pull-request, .devbook/domain/repositories/requirements.md#pull-request-readiness]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests]
+tests: [unit:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests]
 ```
 
 Four lane tiles, Needs you, Ready to merge, Waiting and Drafts, count the pull requests in each lane and say what put them there, such as "conflicts · failing checks". Pressing one narrows the list to that lane. Mine says whose pull requests to look at, a lane which to look at first, so the two combine.
@@ -180,7 +180,7 @@ Four lane tiles, Needs you, Ready to merge, Waiting and Drafts, count the pull r
 ```meta
 type: sub-feature
 related: [.devbook/domain/repositories/domain.md#readiness-verdict, .devbook/domain/repositories/requirements.md#pull-request-readiness, .devbook/design/color-scheme.md]
-tests: [unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestVerdictTests, unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestStacksTests, unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestMergesTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionPullRequestStatusesTests]
+tests: [unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestVerdictTests, unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestStacksTests, unit:dotnet:Backlog.Modules.Repositories.UnitTests.PullRequestMergesTests, unit:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.SessionPullRequestStatusesTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestVerdictAcrossScreensTests]
 ```
 
 Give each open pull request one [readiness verdict](domain.md#readiness-verdict) rather than a row of badges, because a reader acts on one thing at a time. Where several apply, the one that blocks the most wins: a conflict before failing checks, failing checks before review. The verdict sets the row's lane, its chip and its banner's acts.
@@ -190,7 +190,7 @@ Give each open pull request one [readiness verdict](domain.md#readiness-verdict)
 ```meta
 type: sub-feature
 related: [.devbook/domain/sessions/features.md#the-detail-of-one-session, .devbook/domain/repositories/requirements.md#pull-request-readiness]
-tests: [unit:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientHeadChecksTests]
+tests: [unit:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests, unit:dotnet:Backlog.Infrastructure.GitHub.UnitTests.GitHubClientHeadChecksTests]
 ```
 
 Pick a pull request to see what stands between it and its merge in one place. A banner gives its verdict and the act that fits. Below it sit a merge-readiness list of checks, review, up to date and mergeable, then its checks with failures first, its latest published evidence, its stack, and the task and session behind it.
@@ -252,7 +252,7 @@ Aggregate package versions across repositories to see platform-wide adoption. Th
 ```meta
 type: feature
 depends-on: [.devbook/domain/repositories/features.md#repository-registration]
-related: [.devbook/domain/devbook/features.md#technology-view, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md]
+related: [.devbook/domain/devbook/features.md#technology-view, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md]
 ```
 
 Read the technology graph of every registered repository's devbook through
@@ -271,7 +271,7 @@ writes none and keeps no baseline of its own. It is planned and not built.
 
 ```meta
 type: feature
-related: [.devbook/domain/repositories/domain.md#environment, .devbook/domain/repositories/domain.md#environment-launch, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md#3-repositories]
+related: [.devbook/domain/repositories/domain.md#environment, .devbook/domain/repositories/domain.md#environment-launch, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#1-the-bounded-contexts]
 ```
 
 Open the places a repository runs from the repository itself, without digging through portals, terminal history or documentation. They are its local harness, development, staging and production, and its cloud dashboards. Environment folded into this context, so these are a registered repository's own [environments](domain.md#environment). It is built on the repository's card in Settings → Repositories.

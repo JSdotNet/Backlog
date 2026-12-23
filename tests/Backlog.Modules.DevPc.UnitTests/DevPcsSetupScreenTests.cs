@@ -1,6 +1,6 @@
-using Backlog.Modules.DevPc.Adapters;
-using Backlog.Modules.DevPc.Adapters.FileSystem;
-using Backlog.Modules.DevPc.Adapters.Setup;
+using Backlog.Modules.DevPc.Cli;
+using Backlog.Modules.DevPc.FileSystem;
+using Backlog.Modules.DevPc.Cli.Setup;
 using Backlog.Modules.DevPc.Setup;
 using Backlog.Modules.DevPc.UI.DevPcs;
 using Bunit;

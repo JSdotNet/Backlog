@@ -1,6 +1,6 @@
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Work.Plans;
@@ -11,7 +11,7 @@ namespace Backlog.Modules.Work.Plans;
 /// asks, so both read one record. Local dates are the clock's <see cref="TimeProvider.LocalTimeZone"/>.
 /// </summary>
 /// <remarks>
-/// Term: .devbook/domain/work/domain.md#actual-hours (local ADR 0019 §6). The join lives in an
+/// Term: .devbook/domain/work/domain.md#actual-hours (local ADR 0096 §11). The join lives in an
 /// adapter, which alone may see both contexts. A failed read is not caught: an empty map would
 /// say the hours were read and came to nothing.
 /// </remarks>

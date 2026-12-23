@@ -1,9 +1,9 @@
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.UI.Components.Tasks;
 using Microsoft.AspNetCore.Components.Web;
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The pane's two halves: a list of entries and the open one beside it.

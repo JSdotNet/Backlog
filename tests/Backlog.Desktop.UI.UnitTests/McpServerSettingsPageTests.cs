@@ -1,4 +1,4 @@
-using Backlog.Desktop.UI.Mcp;
+using Backlog.Desktop.Composition;
 using Backlog.SharedKernel.Mcp;
 using Backlog.UI.Components.Buttons;
 using Backlog.UI.Components.Settings;
@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Settings screen's MCP server page (local ADR 0012): whether this machine's
+/// The Settings screen's MCP server page (local ADR 0093 §1): whether this machine's
 /// MCP server holds its port, the address a client registers, the worker's own
 /// sentence when it could not bind and a Retry for it, the port, the agents and
 /// their grants (McpServerAgentsCardTests), and the audit log - and
@@ -340,6 +340,7 @@ public sealed class McpServerSettingsPageTests
     internal static BunitContext Context(FakeMcpServer? server, FakeAuditLog? audit = null, IMcpGrantStore? grants = null)
     {
         var context = new BunitContext();
+        context.Services.AddShellStorePorts();
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         if (server is not null) context.Services.AddSingleton<IMcpEndpointSource>(server);
         if (audit is not null) context.Services.AddSingleton<IMcpAuditLog>(audit);
@@ -349,42 +350,6 @@ public sealed class McpServerSettingsPageTests
 
     internal static string[] Column(IRenderedComponent<McpServerSettingsPage> page, string testId) =>
         [.. page.FindAll($"[data-testid='{testId}']").Select(cell => cell.TextContent.Trim())];
-
-    /// <summary>The audit log as the page reads it: records held oldest first and
-    /// answered newest first, the count asked for remembered.</summary>
-    internal sealed class FakeAuditLog(params McpAuditRecord[] records) : IMcpAuditLog
-    {
-        private readonly List<McpAuditRecord> _records = [.. records];
-        private Action? _changed;
-
-        public int AskedFor { get; private set; }
-
-        public int Subscribers => _changed?.GetInvocationList().Length ?? 0;
-
-        public event Action? Changed
-        {
-            add => _changed += value;
-            remove => _changed -= value;
-        }
-
-        public void Add(McpAuditRecord record)
-        {
-            lock (_records) _records.Add(record);
-            _changed?.Invoke();
-        }
-
-        public Task AppendAsync(McpAuditRecord record, CancellationToken cancellationToken = default)
-        {
-            Add(record);
-            return Task.CompletedTask;
-        }
-
-        public Task<IReadOnlyList<McpAuditRecord>> LatestAsync(int count, CancellationToken cancellationToken = default)
-        {
-            AskedFor = count;
-            lock (_records) return Task.FromResult<IReadOnlyList<McpAuditRecord>>([.. _records.AsEnumerable().Reverse().Take(count)]);
-        }
-    }
 
     /// <summary>Types <paramref name="value"/> into the port field and leaves it,
     /// the way a person commits a settings field.</summary>
@@ -399,74 +364,4 @@ public sealed class McpServerSettingsPageTests
 
     private static CopyButton Copy(IRenderedComponent<McpServerSettingsPage> page, string testId) =>
         page.FindComponents<CopyButton>().Single(button => button.Instance.TestId == testId).Instance;
-
-    /// <summary>The desktop head's MCP server as the page sees it. Retry clears
-    /// the sentence the way the worker does when it queues the bind; minting is
-    /// counted, because drawing a page must never be what writes a secret.</summary>
-    internal sealed class FakeMcpServer : IMcpEndpointSource
-    {
-        private Action? _changed;
-
-        public int Port { get; private set; } = 5757;
-
-        public string? Unavailable { get; set; }
-
-        public bool IsListening { get; set; }
-
-        public Uri? Endpoint => IsListening ? new Uri($"http://127.0.0.1:{Port}/mcp") : null;
-
-        public string? CurrentToken { get; set; }
-
-        /// <summary>The command a registration's <c>headersHelper</c> is written with; null
-        /// while the app has made no delivery grant.</summary>
-        public string? HeadersHelper { get; set; }
-
-        public int TokensMinted { get; private set; }
-
-        public int Subscribers => _changed?.GetInvocationList().Length ?? 0;
-
-        /// <summary>The sentence the store answers with when it moved the port
-        /// but could not write it down; null for a store that saves.</summary>
-        public string? SaveFailure { get; set; }
-
-        /// <summary>Like the store: refuses a port out of range without a word to
-        /// anyone, and announces a port it took synchronously, on the caller's
-        /// thread, before it answers.</summary>
-        public string? SetPort(int port)
-        {
-            if (port is < 1024 or > 65535) return "Choose a port between 1024 and 65535.";
-            if (port == Port) return null;
-
-            Port = port;
-            IsListening = false;
-            Raise();
-            return SaveFailure;
-        }
-
-        /// <summary>Like the worker: clears the sentence as it queues the bind and
-        /// says so synchronously, before it returns.</summary>
-        public void Retry()
-        {
-            if (IsListening || Unavailable is null) return;
-
-            Unavailable = null;
-            Raise();
-        }
-
-        public string EnsureToken()
-        {
-            if (CurrentToken is { } existing) return existing;
-
-            TokensMinted++;
-            return CurrentToken = "minted-token";
-        }
-
-        public event Action? Changed
-        {
-            add => _changed += value;
-            remove => _changed -= value;
-        }
-
-        public void Raise() => _changed?.Invoke();
-    }
 }

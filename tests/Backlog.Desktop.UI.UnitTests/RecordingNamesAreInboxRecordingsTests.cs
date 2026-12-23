@@ -1,10 +1,10 @@
 using Backlog.Mobile.UI.Recordings;
-using Backlog.Modules.Inbox.DomainModels;
+using Backlog.Modules.Inbox.Domain;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The desktop transcribes only what the phone's recorder named (local ADR 0049 §1), and the
+/// The desktop transcribes only what the phone's recorder named (local ADR 0095 §7), and the
 /// Inbox restates those names because it cannot reference the phone. Here both are in reach:
 /// every name the recorder gives must read as a recording, so a wording change on the phone
 /// cannot silently stop recordings being transcribed.

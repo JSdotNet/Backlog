@@ -5,7 +5,7 @@
     feature-flag files that genuinely are files on local disk, the editors, backup,
     checkpoints and logging, and the file-store primitives (StampedJsonFile, CachePaths)
     the contexts' own .Adapters/FileSystem folders write with. It references no module
-    (local ADR 0074 §1); each context's workspace stores live in its adapters (§2).
+    (local ADR 0085 §9); each context's workspace stores live in its adapters (§8).
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Infrastructure.FileSystem</RootNamespace>
@@ -25,7 +25,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- Technology only (local ADR 0074 §1): the shared kernel, the GitHub adapter for
+    <!-- Technology only (local ADR 0085 §9): the shared kernel, the GitHub adapter for
          the repository registry and the caches its clients keep, and Sqlite for where
          the task database lives. The contexts' workspace stores live in their own
          .Adapters/FileSystem folders and write with the primitives here. -->
@@ -40,7 +40,7 @@
          after the fact. ILoggingBuilder and its per-provider filters live here
          rather than in Abstractions. -->
     <PackageReference Include="Microsoft.Extensions.Logging" />
-    <!-- DPAPI, for the linked SecretEnvelope below (local ADR 0030): each MCP grant's
+    <!-- DPAPI, for the linked SecretEnvelope below (local ADR 0102 §7): each MCP grant's
          secret in mcp-grants.json is sealed under the signed-in Windows user. Named
          rather than left to arrive through the GitHub adapter, which would stop
          bringing it the day that adapter stops sealing anything. -->
@@ -48,8 +48,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!-- The one envelope every stored secret is sealed in (local ADR 0030), compiled in
-         the way the Claude and Events adapters do: it is internal to the GitHub
+    <!-- The one envelope every stored secret is sealed in (local ADR 0102 §7), compiled in
+         the way the Claude adapter and the Events module do: it is internal to the GitHub
          adapter, and one copy of the rule is the point. -->
     <Compile Include="..\Backlog.Infrastructure.GitHub\SecretEnvelope.cs" Link="SecretEnvelope.cs" />
     <Compile Include="..\Backlog.Infrastructure.GitHub\UserDpapi.cs" Link="UserDpapi.cs" />

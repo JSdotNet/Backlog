@@ -18,7 +18,7 @@ public sealed record FactorySlot(string Id, string Name, string? OwnerLane)
 public sealed record FactoryLoop(string LaneId, string From, string BackTo, int FromSlot, int ToSlot, int? Budget, bool Check, int Depth);
 
 /// <summary>
-/// The map's lanes lined up by role (local ADR 0081 §2): each lane's step for a role sits in
+/// The map's lanes lined up by role (local ADR 0094 §23): each lane's step for a role sits in
 /// that role's slot, a role a lane skips is an absent cell, and a step with no role of its own
 /// in the lane gets a slot right after the step it follows.
 /// </summary>

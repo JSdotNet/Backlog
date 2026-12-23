@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Backlog.ArchitectureTests;
 
 /// <summary>
-/// The desktop head's Windows Hello step-up (local ADR 0058 §6) holds only while two lines of
+/// The desktop head's Windows Hello step-up (local ADR 0093 §17) holds only while two lines of
 /// <c>MauiProgram.cs</c> stay as they are: the consent every caller asks is
 /// <c>RememberedUserConsent</c> over <c>WindowsHelloUserConsent</c>, so
 /// <c>VerifyEveryTimeAsync</c> reaches Hello itself; and the WebView2 CDP port that would let a
@@ -55,7 +55,7 @@ public sealed partial class DesktopStepUpCompositionTests
         Assert.True(
             outsideDebug.Count == 0,
             "A release build must expose no CDP port: a script driving the window through it could answer an "
-            + "in-window Windows Hello check (local ADR 0058 §6). Keep these lines inside #if DEBUG:"
+            + "in-window Windows Hello check (local ADR 0093 §17). Keep these lines inside #if DEBUG:"
             + Environment.NewLine + string.Join(Environment.NewLine, outsideDebug));
         Assert.True(
             definesDebug.Count == 0,

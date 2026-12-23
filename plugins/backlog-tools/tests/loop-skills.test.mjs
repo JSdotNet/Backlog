@@ -32,7 +32,7 @@ const STANDING = String.raw`(?:\.\./\.\./|backlog-tools/)resources/standing-sess
 const MARK = String.raw`(?:\.\./\.\./|backlog-desktop/)resources/mark-session\.md`;
 
 // standing-session.md's table: one row per loop skill, `| skill | title | kind |`, the kind `—`
-// for a loop that holds nothing back and so never checks in (local ADR 0051 §3).
+// for a loop that holds nothing back and so never checks in (local ADR 0094 §12).
 const rowOf = (name) =>
   standing.match(new RegExp("^\\| `" + name + "` \\| `([^`]+)` \\| (?:`([^`]+)`|—) \\|$", "m"));
 
@@ -43,7 +43,7 @@ test("at least one skill is started under /loop", () => {
   assert.ok(loopStarted.length > 0);
 });
 
-// The check-in rule is stated once, in standing-session.md, for every loop skill (local ADR 0051 §3).
+// The check-in rule is stated once, in standing-session.md, for every loop skill (local ADR 0094 §12).
 test("standing-session.md says what each check_in command makes a loop do", () => {
   const checkIn = section(standing, "Check in");
   assert.ok(checkIn, "standing-session.md has no ## Check in section");
@@ -78,7 +78,7 @@ test("standing-session.md defines the quiet tick, the report levels, their defau
   assert.match(report, /`report:<level>`/);
   assert.match(report, /`noop: true`/);
   assert.match(report, /`noop: false`/);
-  // The orchestrator owes one report per tick (local ADR 0080 §1).
+  // The orchestrator owes one report per tick (local ADR 0094 §15).
   assert.match(report, /orchestrator reads `silent` as `brief`/);
   assert.match(standing.match(/^description:.*$/m)?.[0] ?? "", /report:<level>/);
 });
@@ -179,7 +179,7 @@ for (const { plugin, name, text } of loopStarted) {
       assert.match(body, /node assets\/wait-requests\.mjs --session \$\{CLAUDE_SESSION_ID\}/);
     });
 
-    // The app answers room against the Manager's own limits (local ADR 0051 §4), so the check-in
+    // The app answers room against the Manager's own limits (local ADR 0094 §13), so the check-in
     // carries them, and the skill measures a figure itself only when the answer cannot.
     const step = (n) => body.match(new RegExp("^" + n + "\\. \\*\\*[\\s\\S]*?(?=^\\d+\\. \\*\\*|^## )", "m"))?.[0] ?? "";
 

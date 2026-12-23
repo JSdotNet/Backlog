@@ -4,12 +4,12 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 
-using Backlog.Modules.Notifications.Adapters.Sync;
+using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Notifications.Sync;
 using Backlog.Modules.Sync.Adapters.Notifications;
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.Notifications;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Storage;
 
@@ -23,7 +23,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests;
 /// and the bytes, pushes the notification only once every upload is done, drops an image the
 /// store refuses, and holds the notification on a failure that may pass. The owner's half — the
 /// body it is pushed with and the bytes read from disk — is proved in the Notifications adapters'
-/// suite (<c>NotificationScreenshotOwnerTests</c>, local ADR 0078).
+/// suite (<c>NotificationScreenshotOwnerTests</c>, local ADR 0085 §11).
 /// </summary>
 public sealed class NotificationScreenshotTests : IDisposable
 {
@@ -372,7 +372,7 @@ public sealed class NotificationScreenshotTests : IDisposable
         var http = new HttpClient(service) { BaseAddress = new Uri("https://sync.test") };
         var session = new NotificationSyncSession(
             new NotificationSyncClient(http),
-            new NotificationReplication(new Replication(question), new NoReplies()),
+            ExchangeDoubles.Replication(new Replication(question), new NoReplies()),
             state,
             new InMemoryDeviceCredentialStore(Paired),
             new StubDeviceIdentity(new(Instance, "WORKSHOP-PC")),
@@ -437,27 +437,27 @@ public sealed class NotificationScreenshotTests : IDisposable
         }
     }
 
-    private sealed class Replication(NotificationSnapshot question) : INotificationSnapshots
+    private sealed class Replication(NotificationSnapshot question) : SnapshotReadsDouble
     {
-        public Task<IReadOnlyList<NotificationSnapshot>> ListOpenAsync(CancellationToken cancellationToken = default) =>
+        public override Task<IReadOnlyList<NotificationSnapshot>> ListOpenAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<NotificationSnapshot>>([question]);
 
-        public Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
+        public override Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
             Task.FromResult(notificationId == question.Id ? question : null);
 
-        public Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) =>
+        public override Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<Guid>>([]);
     }
 
-    private sealed class NoReplies : INotificationReplies
+    private sealed class NoReplies : RepliesDouble
     {
-        public Task<Result<NotificationAnswer>> AcceptReplyAsync(NotificationReply reply, CancellationToken cancellationToken = default) =>
+        public override Task<Result<NotificationAnswer>> AcceptReplyAsync(NotificationReply reply, CancellationToken cancellationToken = default) =>
             throw new InvalidOperationException("No reply is listed here.");
 
         public Task<Result> AcknowledgeAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
             Task.FromResult(Result.Success());
 
-        public Task<Result> AcknowledgeAsync(NotificationReply acknowledgement, CancellationToken cancellationToken = default) =>
+        public override Task<Result> AcknowledgeAsync(NotificationReply acknowledgement, CancellationToken cancellationToken = default) =>
             throw new InvalidOperationException("No reply is listed here.");
     }
 

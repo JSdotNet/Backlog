@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.SharedKernel.Changes;
 
 using JSdotNet.Domain.Rules;
@@ -78,8 +78,8 @@ public static class OccurrenceSpawning
 
         var successor = RecurrencePolicy.NextOccurrence(completed, clock);
 
-        // The successor is the system's change set, not the tick's (local ADR 0071
-        // §2): taking back the tick a person made, or the page a sync applied, does
+        // The successor is the system's change set, not the tick's (local ADR 0086
+        // §7): taking back the tick a person made, or the page a sync applied, does
         // not decide whether the next occurrence stays.
         using (ChangeContext.Begin(ChangeActor.System, "spawning the next occurrence"))
         {

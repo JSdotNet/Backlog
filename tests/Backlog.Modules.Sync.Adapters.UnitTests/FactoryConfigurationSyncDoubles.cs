@@ -1,6 +1,6 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.Services;
 using Backlog.Modules.Sync.Adapters.FactoryConfigurations;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.Services;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
@@ -30,7 +30,7 @@ internal sealed class InMemoryFactoryConfigurationSyncStateStore : IFactoryConfi
 /// <summary>
 /// The Factory's side of the exchange with nothing on disk: what this machine holds, seeded
 /// as if a person had saved it, and <see cref="Offered"/> and <see cref="Applied"/> recording
-/// what replication handed it. Its rule is the one local ADR 0081 §1 gives the Factory — a
+/// what replication handed it. Its rule is the one local ADR 0094 §22 gives the Factory — a
 /// strictly later <c>UpdatedAt</c> replaces the copy held, whole — and a record of a kind it
 /// does not know is skipped, never thrown on.
 /// </summary>

@@ -17,7 +17,7 @@ namespace Backlog.Infrastructure.FileSystem;
 /// the pattern sit beside the days as <c>"overrides": [{ "date": "yyyy-MM-dd", "worked": false }]</c>,
 /// left out while there are none; an unreadable entry is dropped alone.
 /// </summary>
-/// <remarks>Decision: local ADR 0019 §3 and §5</remarks>
+/// <remarks>Decision: local ADR 0096 §10 and §9</remarks>
 public sealed class WorkingHoursSettingsStore : IWorkingHoursSettings
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
@@ -83,7 +83,7 @@ public sealed class WorkingHoursSettingsStore : IWorkingHoursSettings
     /// an announced non-change re-stamps the pace document and could let this device's
     /// older pace win. The overrides are kept (<see cref="IWorkingHoursSettings.ResetToDefault"/>).
     /// </summary>
-    /// <remarks>Decision: local ADR 0019 §3</remarks>
+    /// <remarks>Decision: local ADR 0096 §10</remarks>
     public string? ResetToDefault()
     {
         var reset = WorkingHours.Default with { Overrides = Current.Overrides };
@@ -132,7 +132,7 @@ public sealed class WorkingHoursSettingsStore : IWorkingHoursSettings
 
     /// <summary>
     /// Replaces the whole week with one that arrived from another device, inside the
-    /// pace document (local ADR 0019, §3). Unlike <see cref="SetDay"/> it refuses no day:
+    /// pace document (local ADR 0096 §10). Unlike <see cref="SetDay"/> it refuses no day:
     /// the week was set on the other device, and a day ending before it starts already
     /// reads as not worked. Raises <see cref="Changed"/> only when the week differs, so a
     /// pull of the week this device already holds redraws nothing.

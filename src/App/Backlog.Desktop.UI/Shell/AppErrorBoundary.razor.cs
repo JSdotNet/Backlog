@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 namespace Backlog.Desktop.UI.Shell;
 
 // The logging source generator cannot see Razor-generated code, so this component's
-// [LoggerMessage] methods live here rather than in its @code block (org ADR 0007).
+// [LoggerMessage] methods live here rather than in its @code block (.devbook/arc42/adr/guidelines/0012-observability.md).
 public partial class AppErrorBoundary
 {
     [LoggerMessage(Level = LogLevel.Error, Message = "Unhandled error in the page at {Location}")]

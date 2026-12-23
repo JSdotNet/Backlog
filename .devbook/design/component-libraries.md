@@ -9,7 +9,7 @@ related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook
 > Mobile (.NET MAUI), IDE (VS Code and Visual Studio extensions), and Cloud
 > (headless). The channel stacks are fixed by
 > `.devbook/arc42/04-solution-strategy.md#technology-choices` and
-> `.devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md`. This file
+> `.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md`. This file
 > recommends the component and library layer per channel against the product's
 > needs: dark-mode-only, a shared token set, a Markdown WYSIWYG editor, and
 > accessible drag-and-drop reorder. Facts about WinUI, MAUI and Fluent reflect
@@ -59,17 +59,17 @@ channels, which is the primary reuse opportunity.
 ## Per-Channel Recommendations
 
 ```meta
-related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md"]
+related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md"]
 ```
 
 ### Desktop — .NET MAUI Blazor Hybrid (Razor in WebView2)
 
 ```meta
-related: [".devbook/arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md", ".devbook/design/interaction-guidelines.md#shell-header"]
+related: [".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/design/interaction-guidelines.md#shell-header"]
 ```
 
 The desktop renders its whole UI as Razor components in WebView2
-([ADR 0001](../arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md)), so it uses
+([ADR 0098 §1](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md)), so it uses
 the webview channels' rendering technology.
 
 **Adopted: `Backlog.UI.Components`, a first-party, domain-free Razor class
@@ -83,7 +83,7 @@ are the product's own work rather than inherited.
 |---|---|
 | Theming (EC1/EC2) | The product `--color-*` CSS custom properties, per `color-scheme.md#per-stack-token-mapping`; no WinUI `ResourceDictionary`. |
 | Markdown editor (EC3) | Its own `MarkdownEditor` and `MarkdownLiveEditor`, per `content-editing.md`. |
-| Reorder (EC4) | **Hand-rolled on pointer events**, not a drag-and-drop library: WebView2 aborts a native drag ([ADR 0001](../arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md#consequences)). Keyboard reorder is built in, per `interaction-guidelines.md#keyboard-accessible-reordering`. |
+| Reorder (EC4) | **Hand-rolled on pointer events**, not a drag-and-drop library: WebView2 aborts a native drag ([ADR 0098 §1](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md#1-the-desktop-channel-is-net-maui-blazor-hybrid)). Keyboard reorder is built in, per `interaction-guidelines.md#keyboard-accessible-reordering`. |
 | A11y (EC5) | ARIA within the WebView2 content; native `AutomationProperties` on the thin MAUI/WinUI 3 shell chrome. |
 
 - **A11y (EC5):** the shell chrome is the window and title bar. Verify both with
@@ -215,7 +215,7 @@ Rating: ✔ strong · ◑ partial/with work · ✘ weak/absent · — n/a.
 ## Diagram and Graph Strategy
 
 ```meta
-related: [".devbook/tech/technology-graph.md", ".devbook/arc42/adr/0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md", ".devbook/tech/tooling.md#c4hero", ".devbook/design/content-editing.md", ".devbook/design/accessibility.md", ".devbook/domain/devbook/features.md#technology-view", ".devbook/arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md"]
+related: [".devbook/tech/technology-graph.md", ".devbook/arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md", ".devbook/tech/tooling.md#c4hero", ".devbook/design/content-editing.md", ".devbook/design/accessibility.md", ".devbook/domain/devbook/features.md#technology-view", ".devbook/arc42/adr/0101-events-its-own-context-and-its-map.md"]
 ```
 
 Backlog should solve diagrams in layers instead of relying on one component suite:
@@ -226,13 +226,13 @@ Backlog should solve diagrams in layers instead of relying on one component suit
 | A C4 model of the system, authored beside the chapters and drawn inside them | **c4hero** (authoring) + **a first-party renderer** (drawing) | One Structurizr workspace, `.devbook/arc42/workspace.dsl`, edited in c4hero and drawn by the app from the DSL. |
 | Technology graph exploration | **Blazor components positioned with CSS** | Draw the `.devbook/tech` graph as the five views of the [Technology view](../domain/devbook/features.md#technology-view). |
 | Knowledge graph exploration | **A first-party canvas renderer** | Draw the Brain's atlas and the repository devbook atlas as a 3D-projected map. |
-| Geographic map of event places | **A vendored slippy map with online tiles** | Draw the Events pane's map. The library and the tile and geocoding services are local ADR 0061's. |
+| Geographic map of event places | **A vendored slippy map with online tiles** | Draw the Events pane's map. The library and the tile and geocoding services are local ADR 0101's. |
 | Editable workflow/flowchart designer | **AntV X6** (future) | Add when users need to create or edit node-edge diagrams visually. |
 | Charts and operational dashboards | **Apache ECharts** (future) | Preferred for metrics, trend charts, dependency health, and monitoring dashboards. |
 | Full general-purpose diagram editor | **diagrams.net / draw.io** (optional future) | Consider only when a broad GUI editor outweighs Markdown-first diagrams. |
 
 - **Mermaid:** it is the only renderer for a fence. Archify, which offered a
-  second rendering, is retired (local ADR 0057); see `#archify-artifacts` below.
+  second rendering, is retired (local ADR 0091 §1); see `#archify-artifacts` below.
 - **c4hero and the first-party renderer:** the app draws wherever a chapter
   embeds a view as `![…](c4:<view key>)`. Mermaid cannot be themed into the
   shape a C4 view wants: it sizes its own boxes, draws no glyph and writes every
@@ -245,7 +245,7 @@ Backlog should solve diagrams in layers instead of relying on one component suit
 - **A vendored slippy map with online tiles:** the Events pane's map is the one
   exception to offline asset bundling below. The library ships with the app,
   but its tiles come from a tile server, so the map needs the network (local
-  ADR 0061). Every pin and edge pill is a real `button` over the tiles, and the
+  ADR 0101). Every pin and edge pill is a real `button` over the tiles, and the
   list below the map is the keyboard companion. Offline, the map shows a note
   in place of the tiles, per `interaction-guidelines.md#offline`. Marks and
   their halo are `color-scheme.md#events-map-marks`.
@@ -292,7 +292,7 @@ A reviewer should be able to unplug the mouse and lose nothing but the picture.
 ### C4 workspaces
 
 ```meta
-related: [".devbook/tech/tooling.md#c4hero", ".devbook/design/content-editing.md", ".devbook/design/accessibility.md", ".devbook/domain/devbook/features.md#c4-zoom-navigation", ".devbook/arc42/adr/0046-c4-zoom-navigation-is-a-second-tab-read-from-devbook-meta.md"]
+related: [".devbook/tech/tooling.md#c4hero", ".devbook/design/content-editing.md", ".devbook/design/accessibility.md", ".devbook/domain/devbook/features.md#c4-zoom-navigation", ".devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md"]
 ```
 
 A C4 view is not a chapter diagram: it is one view of a model authored beside the
@@ -328,7 +328,7 @@ affordances, described in
   so it stays out of the chapter list even though the section that embeds it draws
   it inline. With no workspace the surface shows its chapters alone, with no
   picture. The surface replaced the earlier **C4** tab and is always on (local ADR
-  0046).
+  0090 §1).
 - **Every gesture has a control beside it:** drilling in by clicking a box is
   invisible to a keyboard. `accessibility.md#target-sizes-and-text` is the rule;
   a shape in an SVG is not a focusable target, so the pointer cannot be the only
@@ -353,10 +353,10 @@ arrangement, the DSL subset, and what the drawing cannot say.
 ### Archify artifacts
 
 ```meta
-related: [".devbook/arc42/adr/0057-archify-is-retired-and-mermaid-draws-every-chapter-diagram.md", ".devbook/design/design-principles.md", ".devbook/design/accessibility.md"]
+related: [".devbook/arc42/adr/0091-chapter-diagrams-are-mermaid-drawn-on-demand.md", ".devbook/design/design-principles.md", ".devbook/design/accessibility.md"]
 ```
 
-Retired. Local ADR 0057 retires Archify, so a chapter diagram carries no artifact,
+Retired. Local ADR 0091 §2 retires Archify, so a chapter diagram carries no artifact,
 no renderer switch and no out-of-date notice: Mermaid draws it.
 
 ### Click demos
@@ -423,7 +423,7 @@ sample demo.
 | Blazor Hybrid fallback (mobile) reduces native feel | UX divergence if fallback is used | Keep MAUI native primary on mobile; Blazor Hybrid is only the fallback, per architecture. |
 
 - **No shared cross-stack component library covering mobile:** desktop does not
-  duplicate this effort, because ADR 0001 puts its UI in Razor/WebView2.
+  duplicate this effort, because ADR 0098 §1 puts its UI in Razor/WebView2.
 - **Native controls lack accessible keyboard reorder out of the box:** desktop
   reuses neither. It has its own pointer gesture in the shared library, with the
   arrow-key route built in.
@@ -438,7 +438,7 @@ sample demo.
   renderer can be exercised from the storybook against models the app never
   produces.
 - **Blazor Hybrid fallback (mobile) reduces native feel:** this does not apply to
-  desktop, where Blazor Hybrid is the accepted choice (ADR 0001).
+  desktop, where Blazor Hybrid is the accepted choice (ADR 0098 §1).
 
 `[TODO: clarify]` final selection between **TipTap** vs **Milkdown** for the
 shared editor, and whether the token pipeline is delivered in the first release.

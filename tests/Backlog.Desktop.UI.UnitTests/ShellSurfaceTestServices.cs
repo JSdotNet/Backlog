@@ -1,14 +1,15 @@
+using Backlog.Desktop.Composition.Shell;
 using Backlog.Desktop.UI.Changes;
 using Backlog.Desktop.UI.Devbook;
 using Backlog.Desktop.UI.Devbook.Extensions;
-using Backlog.Desktop.UI.PullRequests;
+using Backlog.Modules.Repositories.UI.PullRequests;
 using Backlog.Desktop.UI.Review;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Desktop.UI.ShellGoals;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Modules.Calendar.UI;
 using Backlog.Modules.DevPc.UI;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.Modules.Events.UI;
 using Backlog.Modules.Factory.UI;
 using Backlog.Modules.Inbox.UI;
@@ -25,7 +26,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// What <c>AddDesktopComposition</c> registers for the shell's surfaces (local ADR
-/// 0043 §1, §3), for the tests that render <c>Home</c> with a container of their own:
+/// 0098 §2 and §5), for the tests that render <c>Home</c> with a container of their own:
 /// the five views' surfaces and the Devbook's, what the views read beside the list,
 /// the catalog, the window's navigator, the task titles a Brain note draws, and the
 /// window scope a Devbook opened with no scope reads.
@@ -48,8 +49,11 @@ internal static class ShellSurfaceTestServices
         services.AddSessionsSurface();
         services.AddPullRequestsSurface();
         services.AddInsightsSurface();
+        services.AddInsightsUseCases();
         services.AddNotificationsSurface();
         services.AddToolsSurface();
+        // The use cases the tools pane sends (AddDevPcModule registers them in the composition).
+        services.AddDevPcUseCases();
         services.AddAtlasSurface();
         services.AddScoped<ITasksViewPreferences>(sp => new ShellTasksViewPreferences(sp.GetRequiredService<ShellNavigationStore>()));
         services.AddSingleton<ICalendarViewPreferences>(sp => new ShellCalendarViewPreferences(sp.GetRequiredService<ShellNavigationStore>()));
@@ -61,7 +65,7 @@ internal static class ShellSurfaceTestServices
         services.AddScoped<IDevbookTaskTitles>(sp => new ShellBrainTaskTitles(sp.GetRequiredService<TasksDesktopState>()));
         services.AddScoped<IDevbookTaskReferences>(sp => new ShellDevbookTaskReferences(sp.GetRequiredService<TasksDesktopState>()));
         services.AddScoped<IDevbookWindowScope>(sp => new ShellDevbookWindowScope(sp.GetRequiredService<TasksDesktopState>()));
-        services.AddScoped<Backlog.Modules.Calendar.Abstractions.Services.ICalendarWindowScope>(sp => new ShellCalendarWindowScope(sp.GetRequiredService<TasksDesktopState>()));
+        services.AddScoped<Backlog.Modules.Calendar.Contracts.Services.ICalendarWindowScope>(sp => new ShellCalendarWindowScope(sp.GetRequiredService<TasksDesktopState>()));
         services.AddShellSurfaceWiring(ServiceLifetime.Scoped);
         return services;
     }

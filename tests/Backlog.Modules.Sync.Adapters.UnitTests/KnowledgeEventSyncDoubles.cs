@@ -1,13 +1,13 @@
+using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Events.Contracts.DataTransferObjects;
+using Backlog.Modules.Events.Contracts.Services;
+using Backlog.Modules.Events.Sync;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.Abstractions.DataTransferObjects;
-using Backlog.Modules.Events.Abstractions.Services;
-using Backlog.Modules.Events.Adapters.Sync;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.SharedKernel;
 
-using WireEvents = Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
+using WireEvents = Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
@@ -157,7 +157,7 @@ internal sealed class KeyedFeatureSettings(bool syncOn, bool eventsOn) : IAppFea
 {
     private readonly Dictionary<string, bool> _enabled = new(StringComparer.Ordinal)
     {
-        [Backlog.Modules.Sync.Abstractions.SyncFeatures.Sync] = syncOn,
+        [Backlog.Modules.Sync.Contracts.SyncFeatures.Sync] = syncOn,
         [EventsFeatures.Events] = eventsOn,
     };
 
@@ -209,7 +209,7 @@ internal static class EventPorts
 {
     public static IEventReplication Over(
         IKnowledgeEventReplication? events = null,
-        IEventAttachmentRequests? attachments = null,
+        Backlog.SharedKernel.Handlers.ICommandHandler<Backlog.Modules.Events.ApplyAttachmentRequest.Command, Backlog.Modules.Events.ApplyAttachmentRequest.Response>? attachments = null,
         IAppFeatureSettings? features = null) =>
         new EventReplication(events, attachments, features);
 }

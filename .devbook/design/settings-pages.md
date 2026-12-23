@@ -107,15 +107,22 @@ The menu lists every page under one of three groups, in this order:
 | AI | The providers the app reads usage and cost from, and the pages about pricing a run. |
 | Product areas | One page per area of the product that has settings of its own. |
 
-Within a group the app-wide pages come first, then the module pages in their
-declared order. Events is the one app-wide page in Product areas: it holds the
-Azure Maps key, which belongs to the map rather than a module.
+In AI and Product areas the app-wide pages come first, then the module pages in
+their declared order. Events is the one app-wide page in Product areas: it holds
+the Azure Maps key, which belongs to the map rather than a module.
+
+Workspace merges the shell's pages and the module pages it holds by their
+declared order, the shell's page first on a tie. Repositories and GitHub
+accounts are module pages, Repositories', and keep their place after Storage &
+backup, so the menu reads Features, Storage & backup, Repositories, GitHub
+accounts.
 
 Rules:
 
 - A page about one area of the product MUST be in Product areas. A page MUST
-  be in AI only when it configures a provider or the price of a run, and MUST
-  NOT be in Workspace, which is the shell's.
+  be in AI only when it configures a provider or the price of a run.
+- A module page MAY be in Workspace only when it configures what the whole app
+  works with, as the repositories and the GitHub accounts are.
 - A group with no page on offer is not drawn.
 - Every menu item is a link to the page's address, never a button. The page on
   screen carries `aria-current="page"` and the raised surface; on `settings`,
@@ -245,7 +252,7 @@ its figures in a grid of tiles.
 ## Lists That Expand in Place
 
 ```meta
-related: [".devbook/design/interaction-guidelines.md#action-density-and-overflow", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
+related: [".devbook/design/interaction-guidelines.md#action-density-and-overflow", ".devbook/design/accessibility.md#keyboard-navigation", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
 ```
 
 A setting that is a list of things each with its own settings, such as
@@ -288,13 +295,13 @@ Rules:
   with no title of its own, and Revoke stays in the row's actions. A row's whole
   editor is one set of switches, and the row already names the agent. The built-in
   Unauthenticated row, last on the card, has no Revoke: it holds no token, and
-  switching every scope off closes it (local ADR 0059).
+  switching every scope off closes it (local ADR 0093 §13).
 - The Paired devices card bends the editor rule the way the Agents card does, with
   no editor at all. Revoke appears only where the sync service would accept it:
   never on this device's own row, and never on a row another device paired, whose
   line names that device instead. One row asks at a time. While one revocation
   runs, every other row's Revoke is drawn disabled. A failed revocation says why
-  in its own row (local ADR 0058 §6).
+  in its own row (local ADR 0093 §17).
 - A destructive act on a row MUST be confirmed in place, in the row's own actions:
   the sentence says what happens, then the act again and Keep. The Agents card's
   Revoke asks *Revoke <name>? Its sessions lose access now.* The Devices card's
@@ -369,8 +376,8 @@ every run of other characters one hyphen.
 Rules:
 
 - A page's address MUST be stable and lower-case. It MUST NOT take one of the
-  app-wide pages' (`features`, `ai`, `storage`, `accounts`, `repositories`),
-  which win a collision and leave the module page out.
+  app-wide or Workspace pages' (`features`, `ai`, `storage`, `accounts`,
+  `repositories`), which win a collision and leave the other module page out.
 - A link to a page MUST use the address above, never the query string.
 - Two cards of one page MUST NOT make the same `#card-<slug>`, or the second could
   never be revealed.

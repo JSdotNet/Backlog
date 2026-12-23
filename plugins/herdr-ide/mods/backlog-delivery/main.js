@@ -153,7 +153,7 @@ const NEEDS_YOU = "backlog.needsYou";
 
 const sessionBlocked = (entry) => asksPerson(entry, agents(), shared(NEEDS_YOU));
 
-// Hands a backlog:// link to the system, which opens it in the installed app (local ADR 0043 §7):
+// Hands a backlog:// link to the system, which opens it in the installed app (local ADR 0098 §10):
 // the Sessions surface, where the delivery surface lists every run.
 const SESSIONS_LINK = "backlog://window/sessions";
 

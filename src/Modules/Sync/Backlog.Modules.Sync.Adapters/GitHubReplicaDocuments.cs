@@ -1,6 +1,6 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskFeed;
+using Backlog.Modules.Sync.Contracts.Services;
 
 namespace Backlog.Modules.Sync.Adapters;
 
@@ -13,7 +13,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// <c>TaskFold</c> skips the same two, and neither side may see the other.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0021</remarks>
+/// <remarks>Decision: local ADR 0088 §6 and §7</remarks>
 public static class GitHubReplicaDocuments
 {
     /// <summary>The kind token the repository registry document carries.</summary>

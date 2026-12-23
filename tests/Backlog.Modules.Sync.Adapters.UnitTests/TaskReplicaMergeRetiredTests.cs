@@ -1,10 +1,10 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
-using Backlog.Modules.Work.Adapters.Sync;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskFeed;
+using Backlog.Modules.Work.Sync;
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
 /// A <c>sprint-series</c> document an older desktop left on the replica is read and
-/// dropped (local ADR 0035): counted as nothing to do, never written, never a task, and
+/// dropped (local ADR 0097): counted as nothing to do, never written, never a task, and
 /// never logged as received — on a head with Goals or without it.
 /// </summary>
 public sealed class TaskReplicaMergeRetiredTests
@@ -16,7 +16,7 @@ public sealed class TaskReplicaMergeRetiredTests
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
-    private static Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChange Series() =>
+    private static Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskChange Series() =>
         WholeDocumentChange.Of(Guid.NewGuid(), "Platform", RetiredReplicaDocuments.SprintSeriesType, SeriesJson, Morning);
 
     [Fact]

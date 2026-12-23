@@ -2,7 +2,7 @@
 @using global::Backlog.SharedKernel.Markdown
 @using global::Backlog.UI.Components.Markdown
 @inject ISetupGuideSource GuideSource
-@inject IDevToolService DevTools
+@inject IQueryHandler<ListDevTools.Query, DevToolCatalog> SendListTools
 @inject IDevPcsToolList ToolList
 
 @*
@@ -110,7 +110,7 @@
     {
         try
         {
-            return (await DevTools.ListAsync()).Tools;
+            return (await SendListTools.Handle(new ListDevTools.Query())).Tools;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException or HttpRequestException)
         {

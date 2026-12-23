@@ -1,12 +1,12 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
-using Backlog.Modules.Work.Tasks.Features.RefileRepositoryTasks;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Tasks;
+using Backlog.Modules.Work.Tasks.Domain;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// The open tasks of a repository being archived, moved to another repository or
-/// dropped (local ADR 0029; requirements "Archiving a repository"). Only open work
+/// dropped (local ADR 0102; requirements "Archiving a repository"). Only open work
 /// moves — Draft, Ready and In progress — because finished work is history and
 /// still counts toward pace under the repository it was done in. Moving replaces
 /// the one filing and nothing else: an issue link still points into the repository
@@ -187,35 +187,35 @@ public sealed class RefileRepositoryTasksTests
     {
         var store = StoreWith(Entry([Archived]));
 
-        var result = await Handler(store).Handle(new RefileRepositoryTasksCommand(repositoryId, moveToId, drop), TestContext.Current.CancellationToken);
+        var result = await Handler(store).Handle(new RefileRepositoryTasks.Command(repositoryId, moveToId, drop), TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
-        Assert.Equal(RefileRepositoryTasksCommand.Invalid, error);
+        Assert.Equal(RefileRepositoryTasks.Command.Invalid, error);
         Assert.Equal(0, store.Writes);
     }
 
     private static Task<int> Move(InMemoryTaskRepository store, string moveToId) =>
-        Run(store, new RefileRepositoryTasksCommand(Archived, moveToId, Drop: false));
+        Run(store, new RefileRepositoryTasks.Command(Archived, moveToId, Drop: false));
 
     private static Task<int> Drop(InMemoryTaskRepository store) =>
-        Run(store, new RefileRepositoryTasksCommand(Archived, MoveToId: null, Drop: true));
+        Run(store, new RefileRepositoryTasks.Command(Archived, MoveToId: null, Drop: true));
 
-    private static async Task<int> Run(InMemoryTaskRepository store, RefileRepositoryTasksCommand command)
+    private static async Task<int> Run(InMemoryTaskRepository store, RefileRepositoryTasks.Command command)
     {
         var result = await Handler(store).Handle(command, TestContext.Current.CancellationToken);
 
-        var ok = Assert.IsType<Ok<int>>(result.Value);
-        return ok.Value;
+        var ok = Assert.IsType<Ok<RefileRepositoryTasks.Response>>(result.Value);
+        return ok.Value.Changed;
     }
 
-    private static RefileRepositoryTasksCommandHandler Handler(InMemoryTaskRepository store) =>
+    private static RefileRepositoryTasksHandler Handler(InMemoryTaskRepository store) =>
         new(store, new LinkedTasks.ManualTimeProvider(Now));
 
     private static TaskItem Entry(IEnumerable<string> repoIds, EntryStatus status = EntryStatus.Ready)
     {
         var entry = new TaskItem("Ship it", string.Empty, EntryType.Task);
         entry.SetRepoIds(repoIds);
-        entry.SetStatus(status, DateOnly.FromDateTime(Now.UtcDateTime));
+        entry.OverrideStatus(status, DateOnly.FromDateTime(Now.UtcDateTime));
         return entry;
     }
 

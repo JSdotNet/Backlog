@@ -1,14 +1,14 @@
 using System.Globalization;
 
-using global::Backlog.Modules.Notifications.Abstractions;
+using global::Backlog.Modules.Notifications.Contracts;
 using global::Backlog.SharedKernel;
-using global::Backlog.UI.Components.Notifications;
+using global::Backlog.Modules.Notifications.UI.Components;
 
 namespace Backlog.Modules.Notifications.UI;
 
 /// <summary>
 /// How the centre puts a notification into words: its subject group, who raised it, how long
-/// ago, and the card the library draws. Everything a reader sees that the library cannot work out
+/// ago, and the card it is drawn on. Everything a reader sees that the card cannot work out
 /// for itself, because it holds no clock and knows no module.
 /// </summary>
 public static class NotificationPresentation
@@ -173,7 +173,7 @@ public static class NotificationPresentation
     /// Whether a notification is in the header's scope, by the rule the Sessions list keeps:
     /// everything is while nothing is scoped; one that resolves to a scoped repository is; one
     /// that resolves to no repository is the Brain's, in while the Brain is scoped (local ADR
-    /// 0027). One the host could not resolve — left out of <paramref name="repositories"/> — is
+    /// 0092 §9). One the host could not resolve — left out of <paramref name="repositories"/> — is
     /// in under every scope, so a source that could not be read never hides a question.
     /// </summary>
     public static bool InScope(NotificationView notification, IReadOnlyList<string> scope, IReadOnlyDictionary<Guid, string?> repositories)
@@ -309,7 +309,7 @@ public static class NotificationPresentation
         };
     }
 
-    /// <summary>The library card for one notification.</summary>
+    /// <summary>The card for one notification.</summary>
     public static NotificationCardModel ToCard(NotificationView notification, DateTimeOffset now, Guid thisDeviceId)
     {
         ArgumentNullException.ThrowIfNull(notification);
@@ -387,7 +387,7 @@ public static class NotificationPresentation
         spec.MaxChoices,
         spec.Note is { } note ? new NotificationCardOpenAnswer(note.Placeholder, note.MaxLength) : null);
 
-    /// <summary>The kind as the library's card and asker badge name it.</summary>
+    /// <summary>The kind as the card and asker badge name it.</summary>
     public static NotificationCardAsker CardAsker(NotificationAskerKind kind) => kind switch
     {
         NotificationAskerKind.AiAgent => NotificationCardAsker.Agent,

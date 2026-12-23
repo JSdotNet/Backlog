@@ -1,5 +1,5 @@
-using Backlog.Modules.Repositories.Abstractions.Environments;
-using Backlog.Modules.Repositories.Abstractions.Services;
+using Backlog.Modules.Repositories.Contracts.Environments;
+using Backlog.Modules.Repositories.Contracts.Services;
 
 namespace Backlog.Modules.Repositories.Services;
 

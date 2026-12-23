@@ -41,7 +41,7 @@ public interface IGitHubAccountProbe
 /// account goes over HTTP with that account's credential, because <c>gh api</c> has no
 /// per-call account selector.
 /// </summary>
-/// <remarks>Decision: local ADR 0031 §1 and §3</remarks>
+/// <remarks>Decision: local ADR 0102 §5 and §6</remarks>
 public sealed class ResolvingGitHubTransport : IGitHubTransport, IGitHubConnectionProbe, IGitHubAccountProbe
 {
     /// <summary>The host the CLI's token is borrowed for — the only one the HTTP
@@ -200,7 +200,7 @@ public sealed class ResolvingGitHubTransport : IGitHubTransport, IGitHubConnecti
     /// its 401 and is forgotten with the CLI's availability. The bound route's transport
     /// resolves again when it sends, so no credential passes between the two types.
     /// </summary>
-    /// <remarks>Decision: local ADR 0031 §3</remarks>
+    /// <remarks>Decision: local ADR 0102 §6</remarks>
     public async Task<JsonElement> SendAsync(
         HttpMethod method,
         string path,
@@ -228,7 +228,7 @@ public sealed class ResolvingGitHubTransport : IGitHubTransport, IGitHubConnecti
                 catch (GitHubException ex) when (ex.Status == HttpStatusCode.Unauthorized)
                 {
                     // Revoked or rotated since it was borrowed. Not sent again:
-                    // guideline 0015 resends nothing after an authentication failure.
+                    // guideline 0013 resends nothing after an authentication failure.
                     // Forgetting the token and the CLI's remembered availability
                     // makes the next call re-probe gh and borrow afresh — or fall
                     // back, when gh's own credential is the one that went bad.
@@ -256,7 +256,7 @@ public sealed class ResolvingGitHubTransport : IGitHubTransport, IGitHubConnecti
     /// or a <c>GH_HOST</c> or <c>GH_ENTERPRISE_TOKEN</c> that moves gh elsewhere, keeps the
     /// call on <c>gh api</c> rather than putting a github.com token on another host.
     /// </summary>
-    /// <remarks>Decision: local ADR 0031 §3</remarks>
+    /// <remarks>Decision: local ADR 0102 §6</remarks>
     private async Task<GitHubCredential?> CliCredentialAsync(CancellationToken cancellationToken)
     {
         if (_cli.Account is not { } login || !OnGitHubDotCom()) return null;

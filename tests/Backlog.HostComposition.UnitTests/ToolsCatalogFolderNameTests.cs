@@ -1,11 +1,11 @@
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.DevPc.Abstractions;
+using Backlog.Modules.DevPc.Contracts;
 
 namespace Backlog.HostComposition.UnitTests;
 
 /// <summary>
 /// The workspace store names the tools catalog folder a root move carries as a literal,
-/// so FileSystem sees no context (local ADR 0074 §1). It is a stored name (§6) and must
+/// so FileSystem sees no context (local ADR 0085 §9). It is a stored name (§4) and must
 /// stay the one the catalog is written under.
 /// </summary>
 public sealed class ToolsCatalogFolderNameTests

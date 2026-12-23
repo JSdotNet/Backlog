@@ -1,37 +1,94 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    The Brain module - the Brain context's rules (local ADR 0074 §3):
+    The Brain module - the Brain context (.devbook/domain/brain, local ADR 0085, local ADR 0092).
+    Its use cases sit at the module root, one file each (local ADR 0085 §6): the writes the pane,
+    the Inbox's To Brain and an agent send, each a handler that writes its note through
+    BrainNoteFiles - at once, or after the unit of work of the command that sent it commits, in
+    order and tried again (local ADR 0086 §5) - and list_brain_reviews. Its rules sit beside them:
       BrainPickup       a Brain note made into backlog work - a task or a plan -
                         and the link written back into the note
       InboxBrainTarget  the Inbox's To Brain routing: which note an item becomes,
                         and where it is filed
+      EventsTalkNotes   a harvested event's Talk notes filed into the Brain
       BrainRefusals     the words the Brain refuses in
-    Neither touches a folder or a database: they speak to the Brain's own ports,
-    which Backlog.Modules.Brain.Adapters answers. This project may reference the
-    shared kernel, its own Abstractions and other modules' Abstractions, and
-    nothing else in the solution (local ADR 0074 §4).
+
+    Its adapters folded in from Backlog.Modules.Brain.Adapters (local ADR 0085 §8), each in a
+    folder named for what it does: FileSystem/ the Brain folder itself - its setting, its source
+    and watch, the note writers and the stores of its collections and journal, and the templates
+    Create conventions writes; Storage/ the readers over the Brain's own database (the corpus
+    Devbook indexes the folder into); Mcp/ the tool set the channel composes. The Brain holds no
+    aggregate - a note is a file the person owns - so it has no Domain/ folder.
+
+    The edge runs from here to Devbook and never back: Devbook publishes the hooks (the corpus
+    profile, the personal source) and the database's read surface in its one contract project,
+    Backlog.Modules.Devbook.Contracts, this module plugs the Brain into them, and nothing in Devbook names a
+    Brain project.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Brain</RootNamespace>
+    <!-- The Brain component's one-line description in the C4 workspace:
+         devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
+    <Description>The personal notes folder, read as a devbook beside the repositories.</Description>
+    <C4Tags>Core</C4Tags>
   </PropertyGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
-    <ProjectReference Include="..\Backlog.Modules.Brain.Abstractions\Backlog.Modules.Brain.Abstractions.csproj" />
-    <!-- Devbook's personal source, which the routing asks whether the Brain folder resolves. -->
-    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Abstractions\Backlog.Modules.Devbook.Abstractions.csproj" />
-    <!-- The Inbox's IInboxBrainTarget port. -->
-    <ProjectReference Include="..\..\Inbox\Backlog.Modules.Inbox.Abstractions\Backlog.Modules.Inbox.Abstractions.csproj" />
-    <!-- Tasks' ITaskItems, which the pickup saves its work through. -->
-    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <!-- InboxBrainTarget.BodyOf, the readers' database seams, the corpus profile and the
+         database location are tested directly. -->
+    <InternalsVisibleTo Include="Backlog.Modules.Brain.UnitTests" />
+    <!-- BrainSettingsStoreTests (RepositoryAbove) and BrainFolderSetupTests
+         (BrainConventionsResult.Failed), which stayed in the suite they were
+         written in when the adapters moved. -->
+    <InternalsVisibleTo Include="Backlog.Infrastructure.FileSystem.UnitTests" />
+    <!-- BrainBacklinkTests and BrainTaskLinkTests (the readers' database seam and
+         their queries over an open database), beside the Brain database they read. -->
+    <InternalsVisibleTo Include="Backlog.Modules.Devbook.UnitTests" />
+    <!-- The composed-catalog checks read the tool names. -->
+    <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- InboxBrainTarget.BodyOf: the talk notes adapter writes a note body the
-         way the routing does, and InboxBrainTargetTests checks it directly. -->
-    <InternalsVisibleTo Include="Backlog.Modules.Brain.Adapters" />
-    <InternalsVisibleTo Include="Backlog.Modules.Brain.UnitTests" />
+    <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Brain.Contracts\Backlog.Modules.Brain.Contracts.csproj" />
+    <!-- Devbook's published hooks the Brain plugs into: the corpus profile the
+         builder reads the Brain under, the personal source the folder source also
+         answers, and the folder setting it reports. -->
+    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Contracts\Backlog.Modules.Devbook.Contracts.csproj" />
+    <!-- Devbook's published database read surface: the corpus registry and the
+         reader, for the database location and the readers over the Brain's
+         database (Storage/), and the refresher port the folder watch asks. -->
+    <!-- The Inbox's IInboxBrainTarget and IInboxJournalSink ports, and the handlers the
+         journal's send and the Talk notes' archive go through. -->
+    <ProjectReference Include="..\..\Inbox\Backlog.Modules.Inbox.Contracts\Backlog.Modules.Inbox.Contracts.csproj" />
+    <!-- Events' IEventBrainNotes and IEventTalkNotes ports, answered over the Brain's folder and
+         database: which notes an event links are there, their titles, and a Talk note filed. -->
+    <ProjectReference Include="..\..\Events\Backlog.Modules.Events.Contracts\Backlog.Modules.Events.Contracts.csproj" />
+    <!-- Tasks' published handlers, which the pickup saves its work through, and Roadmap's
+         IRoadmapBrainNotes and IRoadmapProjectNotes ports, answered over the Brain's database
+         and its link writer (local ADR 0092 §12, §13). -->
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
+    <!-- ShellNavigationStore, which Show hidden reads, and the synced-folder probe
+         and the workspace's settings-file conventions the Brain setup reuses. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
+    <!-- Its MCP tools, an inbound adapter: capture_note and list_brain_reviews, each the Tool
+         of its use case's file, their payloads and BrainMcpTools, the set the channel composes
+         into its catalog, in Mcp/ (local ADR 0085 §6 and §8). The Brain's other MCP reach is
+         the #brain scope of the devbook tools, read through the personal source FileSystem/
+         answers. Backlog.Infrastructure.Mcp holds the group shape and the gating. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The convention Create conventions writes into a new Brain (local ADR
+         0092 §1), kept as the Markdown it is so what lands in the person's folder
+         can be reviewed as written. Named by file rather than by folder path so
+         BrainConventionTemplate does not depend on where the files sit; the
+         resource names are unchanged by the moves. -->
+    <EmbeddedResource Include="FileSystem\Templates\*.md" LogicalName="Backlog.Brain.%(Filename)%(Extension)" />
+    <!-- The note templates Create conventions writes into the Brain's _templates
+         folder (local ADR 0092 §2): a meeting, a book and a journal day. -->
+    <EmbeddedResource Include="FileSystem\Templates\_templates\*.md" LogicalName="Backlog.Brain._templates.%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

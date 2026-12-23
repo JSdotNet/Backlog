@@ -7,7 +7,7 @@ namespace Backlog.Desktop.UI.Devbook;
 /// <summary>
 /// The remark controls a chapter panel hands its read view, and the remarks it shows,
 /// for a repository that may be archived: an archive withdraws every writing control
-/// (local ADR 0029 §4), asked of the archive, not the folder's editability, so a branch
+/// (local ADR 0102 §2), asked of the archive, not the folder's editability, so a branch
 /// snapshot of an active repository keeps taking remarks. One place for both panels.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/repositories/requirements.md#requirement-remarks-are-not-written-into-an-archived-devbook</remarks>
@@ -17,12 +17,12 @@ internal static class DevbookRemarkControls
     public static DevbookRemarkCallbacks For(
         object receiver,
         bool repositoryArchived,
-        Action<MarkdownCommentStart> add,
-        Action<string> resolve,
-        Action<MarkdownComment> edit,
-        Action<MarkdownCommentReplied> reply,
-        Action<string> delete,
-        Action removeResolved) =>
+        Func<MarkdownCommentStart, Task> add,
+        Func<string, Task> resolve,
+        Func<MarkdownComment, Task> edit,
+        Func<MarkdownCommentReplied, Task> reply,
+        Func<string, Task> delete,
+        Func<Task> removeResolved) =>
         repositoryArchived
             ? default
             : new DevbookRemarkCallbacks(
@@ -40,11 +40,11 @@ internal static class DevbookRemarkControls
         object receiver,
         bool repositoryArchived,
         IReadOnlyList<DomainRemarkedFile> files,
-        Action<DomainRemarkStart> add,
-        Action<string> resolve,
-        Action<MarkdownComment> edit,
-        Action<MarkdownCommentReplied> reply,
-        Action<string> delete) =>
+        Func<DomainRemarkStart, Task> add,
+        Func<string, Task> resolve,
+        Func<MarkdownComment, Task> edit,
+        Func<MarkdownCommentReplied, Task> reply,
+        Func<string, Task> delete) =>
         repositoryArchived
             ? new DomainChapterRemarks { Files = files }
             : new DomainChapterRemarks

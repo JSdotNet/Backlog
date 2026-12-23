@@ -1,12 +1,14 @@
+using Backlog.Modules.Devbook;
+using Backlog.Modules.Events;
 using System.ComponentModel;
 using System.Reflection;
 
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Work.Abstractions.Tasks;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Sessions.Contracts;
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.SharedKernel.Changes;
 
 using ModelContextProtocol.Server;
@@ -28,7 +30,7 @@ public class BacklogMcpToolsTests
     public void The_published_tools_are_the_ones_the_items_name()
     {
         // A set, not a sequence: each module's adapters ship their own groups (local ADR
-        // 0074 §2), and the order the channel composes them in is not part of the contract.
+        // 0085 §8), and the order the channel composes them in is not part of the contract.
         string[] published =
             [
                 "list_entries",
@@ -44,13 +46,13 @@ public class BacklogMcpToolsTests
                 "set_devbook_references",
                 "list_devbook_references",
 
-                // The change journal's two agent tools (local ADR 0071 §5), beside the
+                // The change journal's two agent tools (local ADR 0086 §10), beside the
                 // tracker's: read the change sets, propose a restore the person confirms.
                 "list_change_sets",
                 "propose_restore",
 
                 // The planned work, and get_roadmap, its name before Tasks and Roadmap
-                // Planning merged into Work, kept as an alias (local ADR 0073 §10).
+                // Planning merged into Work, kept as an alias (local ADR 0085 §4).
                 "get_planned_work",
                 "get_roadmap",
                 "devbook_list_contexts",
@@ -62,7 +64,7 @@ public class BacklogMcpToolsTests
                 "list_brain_reviews",
 
                 // devbook.decision@1's operations bar approve and accept, which
-                // are the person's in the app (local ADR 0058 §7) — two on state,
+                // are the person's in the app (local ADR 0093 §18) — two on state,
                 // three on notes — and Backlog's own bulk removal of resolved notes,
                 // beside the devbook tools and behind the same key.
                 "devbook_get_state",
@@ -94,17 +96,17 @@ public class BacklogMcpToolsTests
                 // The measured usage of every run, beside the surface rather than on it.
                 "list_run_usage",
 
-                // A scheduled run's report (local ADR 0051).
+                // A scheduled run's report (local ADR 0094 §11).
                 "report_schedule_run",
 
-                // Work's impediments: raise, move, link and unlink what they hold back (local ADR 0035).
+                // Work's impediments: raise, move, link and unlink what they hold back (local ADR 0097).
                 "raise_impediment",
                 "set_impediment_state",
                 "link_to_impediment",
                 "unlink_from_impediment",
 
                 // Work's goals: read them and their iterations, set, edit, attach, detach,
-                // delete (local ADR 0035).
+                // delete (local ADR 0097).
                 "list_goals",
                 "read_iterations",
                 "create_goal",
@@ -113,34 +115,34 @@ public class BacklogMcpToolsTests
                 "detach_from_goal",
                 "delete_goal",
 
-                // The dispatcher tools of the session request queue (local ADR 0038).
+                // The dispatcher tools of the session request queue (local ADR 0094 §4).
                 "claim_session_request",
                 "mark_session_request",
                 "list_session_requests",
 
-                // The Manager's answer deliveries, beside them (local ADR 0041).
+                // The Manager's answer deliveries, beside them (local ADR 0094 §9).
                 "claim_delivery",
                 "mark_delivery",
                 "list_deliveries",
 
                 // The herdr mods' pause and resume of the queue, their Start session action
                 // and their read and answer of the questions waiting on the person (local ADR
-                // 0058 §4).
+                // 0093 §11).
                 "set_dispatch_paused",
                 "start_session",
                 "list_needs_you",
                 "answer_question",
 
                 // Backlog's limits on the orchestrating agents and the person's kill switch
-                // and Resume, under the same grant (local ADR 0080 §4-§6).
+                // and Resume, under the same grant (local ADR 0094 §18–§20).
                 "get_agent_limits",
                 "set_kill_switch",
                 "resume_repository",
 
-                // The loop sessions' two-way check-in (local ADR 0051 §3).
+                // The loop sessions' two-way check-in (local ADR 0094 §12).
                 "check_in",
 
-                // The project managers' digest: record a step of the tick, read it back (local ADR 0080 §2).
+                // The project managers' digest: record a step of the tick, read it back (local ADR 0094 §16).
                 "record_digest",
                 "list_digest",
 
@@ -153,25 +155,25 @@ public class BacklogMcpToolsTests
                 // The person's request to clear older notifications, behind the same key.
                 "clear_notifications",
 
-                // The Inbox's captures: list, read, archive once filed, and capture an action (local ADR 0054).
+                // The Inbox's captures: list, read, archive once filed, and capture an action (local ADR 0100).
                 "list_inbox_items",
                 "read_inbox_item",
                 "archive_inbox_item",
                 "capture_to_inbox",
 
-                // Events: add a knowledge event as the pane's Add does (local ADR 0050).
+                // Events: add a knowledge event as the pane's Add does (local ADR 0101).
                 "add_knowledge_event",
 
-                // Backlog's repositories, for the herdr New session view (local ADR 0058 §4).
+                // Backlog's repositories, for the herdr New session view (local ADR 0093 §11).
                 "list_repositories",
 
-                // The surface windows (local ADR 0043 §7).
+                // The surface windows (local ADR 0098 §10).
                 "open_window",
 
-                // An agent asking the person for more (local ADR 0058 §5).
+                // An agent asking the person for more (local ADR 0093 §12).
                 "request_access",
 
-                // A granter agent granting other agents (local ADR 0058 §5).
+                // A granter agent granting other agents (local ADR 0093 §12).
                 "list_agent_requests",
                 "grant_agent",
                 "edit_agent_scopes",
@@ -183,40 +185,42 @@ public class BacklogMcpToolsTests
 
     /// <summary>
     /// One check per group, each group behind the flag of the area it belongs to
-    /// (local ADR 0012 §7) — or behind none, for an area no switch turns off: the
+    /// (local ADR 0093 §7) — or behind none, for an area no switch turns off: the
     /// backlog, the roadmap and the devbook are permanent.
     /// </summary>
     [Fact]
     public void Each_group_reads_the_feature_key_its_area_owns()
     {
-        Assert.Null(BacklogMcpTools.Work.FeatureKey);
-        Assert.Null(BacklogMcpTools.Tracker.FeatureKey);
-        Assert.Null(BacklogMcpTools.Roadmap.FeatureKey);
-        Assert.Null(BacklogMcpTools.Devbook.FeatureKey);
-        Assert.Null(DecisionTools.Group.FeatureKey);
-        Assert.Null(SyncDirectionTools.Group.FeatureKey);
+        Assert.All(BacklogMcpTools.Work, group => Assert.Null(group.FeatureKey));
+        Assert.All(BacklogMcpTools.Tracker, group => Assert.Null(group.FeatureKey));
+        Assert.All(BacklogMcpTools.Roadmap, group => Assert.Null(group.FeatureKey));
+        Assert.All(BacklogMcpTools.Devbook, group => Assert.Null(group.FeatureKey));
+        Assert.All(DevbookMcpTools.Decisions, group => Assert.Null(group.FeatureKey));
+        Assert.All(DevbookMcpTools.SyncDirections, group => Assert.Null(group.FeatureKey));
         Assert.Equal(SessionFeatures.Sessions, BacklogMcpTools.Sessions.FeatureKey);
-        Assert.Equal(SessionFeatures.Sessions, BacklogMcpTools.Surface.FeatureKey);
+        Assert.All(BacklogMcpTools.Surface, group => Assert.Equal(SessionFeatures.Sessions, group.FeatureKey));
+        Assert.All(BacklogMcpTools.Digest, group => Assert.Equal(SessionFeatures.Sessions, group.FeatureKey));
         Assert.Equal(SessionFeatures.Sessions, BacklogMcpTools.Usage.FeatureKey);
         Assert.Equal(SessionFeatures.Sessions, BacklogMcpTools.Schedules.FeatureKey);
         Assert.Equal(SessionFeatures.Sessions, BacklogMcpTools.Loops.FeatureKey);
         // Goals has no switch: its impediment and goal tools are always listed.
-        Assert.Null(BacklogMcpTools.Impediments.FeatureKey);
-        Assert.Null(BacklogMcpTools.Goals.FeatureKey);
-        // The dispatcher tools have the queue's own key, off by default (local ADR 0038 §5).
-        Assert.Equal(SessionFeatures.SessionRequests, BacklogMcpTools.SessionRequests.FeatureKey);
+        Assert.All(BacklogMcpTools.Impediments, group => Assert.Null(group.FeatureKey));
+        Assert.All(BacklogMcpTools.Goals, group => Assert.Null(group.FeatureKey));
+        // The dispatcher tools have the queue's own key, off by default (local ADR 0094 §5).
+        Assert.All(BacklogMcpTools.SessionRequests, group => Assert.Equal(SessionFeatures.SessionRequests, group.FeatureKey));
+        Assert.All(SessionsMcpTools.AgentLimits, group => Assert.Equal(SessionFeatures.SessionRequests, group.FeatureKey));
         // The herdr mods' queue pause and Start session ride the queue's key; their questions
-        // read and answer ride notifications' (local ADR 0058 §4).
+        // read and answer ride notifications' (local ADR 0093 §11).
         Assert.Equal(SessionFeatures.SessionRequests, SessionsMcpTools.QueueControl.FeatureKey);
         Assert.Equal(SessionFeatures.SessionRequests, WorkMcpTools.EntrySessions.FeatureKey);
-        Assert.Equal(NotificationsFeatures.Notifications, NotificationsMcpTools.NeedsYou.FeatureKey);
+        Assert.All(NotificationsMcpTools.NeedsYou, group => Assert.Equal(NotificationsFeatures.Notifications, group.FeatureKey));
         Assert.Equal(NotificationsFeatures.Notifications, NotificationsMcpTools.Clear.FeatureKey);
-        Assert.Equal(NotificationsFeatures.Notifications, BacklogMcpTools.Notifications.FeatureKey);
+        Assert.All(BacklogMcpTools.Notifications, group => Assert.Equal(NotificationsFeatures.Notifications, group.FeatureKey));
         // The Inbox is always on: its flag is retired, so its tools carry no key.
-        Assert.Null(BacklogMcpTools.Inbox.FeatureKey);
-        // Events is withdrawn whole by its own key (local ADR 0050 §6).
+        Assert.All(BacklogMcpTools.Inbox, group => Assert.Null(group.FeatureKey));
+        // Events is withdrawn whole by its own key (local ADR 0101 §6).
         Assert.Equal(EventsFeatures.Events, BacklogMcpTools.Events.FeatureKey);
-        // open_window has no flag (local ADR 0043 §7): a surface's own flag hides it in the catalog.
+        // open_window has no flag (local ADR 0098 §10): a surface's own flag hides it in the catalog.
         Assert.Null(BacklogMcpTools.Windows.FeatureKey);
     }
 
@@ -230,13 +234,13 @@ public class BacklogMcpToolsTests
     /// means "Backlog is not where I watch my agents work", which does not stop at
     /// the reads. The usage tool reads the same runs and sessions, apart from the
     /// surface so the flow driving a run is never handed its measured figures, and
-    /// <c>check_in</c> rides the same key (local ADR 0051 §6).
+    /// <c>check_in</c> rides the same key (local ADR 0094 §14).
     /// </para>
     /// <para>
     /// The groups of an area no switch turns off carry no key at all: the backlog,
     /// the roadmap and the devbook are permanent, Goals has no switch of its own
-    /// (local ADR 0035 §10), the Inbox's flag is retired, and <c>open_window</c> is
-    /// ungated (local ADR 0043 §7). The keys the groups name are four: sessions, the
+    /// (local ADR 0097 §9), the Inbox's flag is retired, and <c>open_window</c> is
+    /// ungated (local ADR 0098 §10). The keys the groups name are four: sessions, the
     /// session request queue's <c>session-requests</c>, the notification tools'
     /// <c>notifications</c>, and the Events tool's <c>events</c>.
     /// </para>
@@ -244,19 +248,19 @@ public class BacklogMcpToolsTests
     [Fact]
     public void Groups_share_a_key_only_where_they_are_one_area()
     {
-        Assert.Equal(
+        Assert.Equal<McpToolGroup>(
             [
-                BacklogMcpTools.Work,
-                BacklogMcpTools.Tracker,
-                BacklogMcpTools.Roadmap,
-                ChangeTools.Group,
-                BacklogMcpTools.Devbook,
-                DecisionTools.Group,
-                SyncDirectionTools.Group,
-                BacklogMcpTools.Brain,
-                BacklogMcpTools.Impediments,
-                BacklogMcpTools.Goals,
-                BacklogMcpTools.Inbox,
+                .. BacklogMcpTools.Work,
+                .. BacklogMcpTools.Tracker,
+                .. BacklogMcpTools.Roadmap,
+                .. NotificationsMcpTools.Changes,
+                .. BacklogMcpTools.Devbook,
+                .. DevbookMcpTools.Decisions,
+                .. DevbookMcpTools.SyncDirections,
+                .. BacklogMcpTools.Brain,
+                .. BacklogMcpTools.Impediments,
+                .. BacklogMcpTools.Goals,
+                .. BacklogMcpTools.Inbox,
                 BacklogMcpTools.Repositories,
                 BacklogMcpTools.Windows,
                 AccessTools.Group,
@@ -272,18 +276,18 @@ public class BacklogMcpToolsTests
         Assert.Equal(4, byKey.Count);
 
         Assert.Equal(
-            [BacklogMcpTools.Sessions, BacklogMcpTools.Surface, BacklogMcpTools.Usage, BacklogMcpTools.Schedules, BacklogMcpTools.Loops, BacklogMcpTools.Digest],
+            [BacklogMcpTools.Sessions, .. BacklogMcpTools.Surface, BacklogMcpTools.Usage, BacklogMcpTools.Schedules, BacklogMcpTools.Loops, .. BacklogMcpTools.Digest],
             byKey[SessionFeatures.Sessions]);
 
-        // The herdr mods' tools (local ADR 0058 §4) sit beside the area they act on, behind
+        // The herdr mods' tools (local ADR 0093 §11) sit beside the area they act on, behind
         // its key: the queue's pause and an entry's Start session are the session queue, and
         // the questions waiting on the person are the notifications. Each is its own group
         // because its own scope, herdr:mods, and its own class.
         Assert.Equal(
-            [WorkMcpTools.EntrySessions, BacklogMcpTools.SessionRequests, SessionsMcpTools.QueueControl, SessionsMcpTools.AgentLimits],
+            [WorkMcpTools.EntrySessions, .. BacklogMcpTools.SessionRequests, SessionsMcpTools.QueueControl, .. SessionsMcpTools.AgentLimits],
             byKey[SessionFeatures.SessionRequests]);
         Assert.Equal(
-            [BacklogMcpTools.Notifications, NotificationsMcpTools.NeedsYou, NotificationsMcpTools.Clear],
+            [.. BacklogMcpTools.Notifications, .. NotificationsMcpTools.NeedsYou, NotificationsMcpTools.Clear],
             byKey[NotificationsFeatures.Notifications]);
 
         // Every other key is one group's. Named rather than asserted as "a few may
@@ -372,37 +376,37 @@ public class BacklogMcpToolsTests
     {
         string[] writers =
         [
-            DevbookTools.ResolveAnnotation,
-            BrainTools.CaptureNote,
-            InboxTools.ArchiveInboxItem,
-            InboxTools.CaptureToInbox,
-            EventTools.AddKnowledgeEvent,
-            DecisionTools.SetState,
-            DecisionTools.PostNote,
-            DecisionTools.ResolveNote,
-            DecisionTools.RemoveResolvedNotes,
-            TrackerTools.Transition,
-            TrackerTools.SetBlocked,
-            TrackerTools.Comment,
-            TrackerTools.LinkChange,
-            TrackerTools.LinkSession,
-            TrackerTools.CreateItem,
-            TrackerTools.SetDevbookReferences,
+            ResolveAnnotation.Tool.Name,
+            CaptureNote.Tool.Name,
+            ArchiveInboxItem.Tool.Name,
+            CaptureToInbox.Tool.Name,
+            AddKnowledgeEventForAgent.Tool.Name,
+            SetDecisionState.Tool.Name,
+            PostNote.Tool.Name,
+            ResolveNote.Tool.Name,
+            RemoveResolvedNotes.Tool.Name,
+            TransitionItem.Tool.Name,
+            SetItemBlocked.Tool.Name,
+            CommentOnItem.Tool.Name,
+            LinkChange.Tool.Name,
+            LinkSession.Tool.Name,
+            CreateItem.Tool.Name,
+            SetItemDevbookReferences.Tool.Name,
             SurfaceTools.OpenDashboard,
             SurfaceTools.StartRun,
             SurfaceTools.RecordPrompt,
             SurfaceTools.SetRunContext,
             SurfaceTools.UpdateStage,
             SurfaceTools.FinishRun,
-            ImpedimentTools.RaiseImpediment,
-            ImpedimentTools.SetImpedimentState,
-            ImpedimentTools.LinkToImpediment,
-            ImpedimentTools.UnlinkFromImpediment,
-            GoalTools.CreateGoal,
-            GoalTools.UpdateGoal,
-            GoalTools.AttachToGoal,
-            GoalTools.DetachFromGoal,
-            GoalTools.DeleteGoal,
+            RaiseImpedimentForAgent.Tool.Name,
+            SetImpedimentState.Tool.Name,
+            LinkToImpediment.Tool.Name,
+            UnlinkFromImpediment.Tool.Name,
+            CreateGoalForAgent.Tool.Name,
+            UpdateGoal.Tool.Name,
+            AttachToGoalForAgent.Tool.Name,
+            DetachFromGoalForAgent.Tool.Name,
+            DeleteGoalForAgent.Tool.Name,
             SessionRequestTools.ClaimSessionRequest,
             SessionRequestTools.MarkSessionRequest,
             SessionRequestTools.ClaimDelivery,
@@ -422,7 +426,7 @@ public class BacklogMcpToolsTests
             DigestTools.RecordDigest,
             NeedsYouTools.AnswerQuestion,
             ClearTools.ClearNotifications,
-            EntrySessionTools.StartSession,
+            StartEntrySession.Tool.Name,
             QueueControlTools.SetDispatchPaused,
             AgentLimitTools.SetKillSwitch,
             AgentLimitTools.ResumeRepository
@@ -430,10 +434,10 @@ public class BacklogMcpToolsTests
 
         string[] destructive =
         [
-            GoalTools.DeleteGoal,
+            DeleteGoalForAgent.Tool.Name,
             GrantTools.RevokeAgent,
             ClearTools.ClearNotifications,
-            DecisionTools.RemoveResolvedNotes
+            RemoveResolvedNotes.Tool.Name
         ];
 
         // The writes a client may safely repeat, and which ones is not guessable
@@ -449,24 +453,24 @@ public class BacklogMcpToolsTests
         // reads, so it is safe to repeat.
         string[] repeatable =
         [
-            DevbookTools.ResolveAnnotation,
-            DecisionTools.SetState,
-            DecisionTools.ResolveNote,
+            ResolveAnnotation.Tool.Name,
+            SetDecisionState.Tool.Name,
+            ResolveNote.Tool.Name,
             // A second removal finds nothing resolved left and answers no ids.
-            DecisionTools.RemoveResolvedNotes,
-            TrackerTools.Transition,
-            TrackerTools.SetBlocked,
-            TrackerTools.LinkSession,
-            TrackerTools.SetDevbookReferences,
+            RemoveResolvedNotes.Tool.Name,
+            TransitionItem.Tool.Name,
+            SetItemBlocked.Tool.Name,
+            LinkSession.Tool.Name,
+            SetItemDevbookReferences.Tool.Name,
             SurfaceTools.OpenDashboard,
             SurfaceTools.StartRun,
             SurfaceTools.SetRunContext,
             SurfaceTools.FinishRun,
-            GoalTools.UpdateGoal,
-            GoalTools.AttachToGoal,
-            GoalTools.DetachFromGoal,
-            ImpedimentTools.LinkToImpediment,
-            ImpedimentTools.UnlinkFromImpediment,
+            UpdateGoal.Tool.Name,
+            AttachToGoalForAgent.Tool.Name,
+            DetachFromGoalForAgent.Tool.Name,
+            LinkToImpediment.Tool.Name,
+            UnlinkFromImpediment.Tool.Name,
             NotificationTools.GetAnswer,
             LoopTools.CheckIn,
             // Pausing a paused queue, or resuming a running one, changes nothing.
@@ -524,7 +528,7 @@ public class BacklogMcpToolsTests
     /// describe what the tool does rather than what the group would like to be
     /// true of it. The two devbook tools that resolve a devbook folder can meet
     /// a repository whose devbook is read from a branch snapshot (local ADR
-    /// 0008): <c>devbook_read_chapter</c> fetches the named file through
+    /// 0089 §3): <c>devbook_read_chapter</c> fetches the named file through
     /// <c>PrepareContentAsync</c> and <c>devbook_list_contexts</c> asks the
     /// auto-fetch to make sure the branch has been indexed. The two Devbook
     /// reference tools resolve what an entry points at the same way — a page the
@@ -547,13 +551,13 @@ public class BacklogMcpToolsTests
     {
         string[] openWorld =
         [
-            DevbookTools.ListContexts,
-            DevbookTools.ListChapters,
-            DevbookTools.ReadChapter,
-            TrackerTools.SetDevbookReferences,
-            TrackerTools.ListDevbookReferences,
-            GoalTools.ListGoals,
-            GoalTools.ReadIterations
+            ListContexts.Tool.Name,
+            ListChapters.Tool.Name,
+            ReadChapter.Tool.Name,
+            SetItemDevbookReferences.Tool.Name,
+            ListItemDevbookReferences.Tool.Name,
+            ListGoalsForAgent.Tool.Name,
+            ReadIterations.Tool.Name
         ];
 
         foreach (var group in BacklogMcpTools.Groups)
@@ -605,19 +609,19 @@ public class BacklogMcpToolsTests
         }
 
         Assert.All(
-            BacklogMcpTools.Work.ToolNames
-                .Concat(BacklogMcpTools.Tracker.ToolNames)
-                .Concat(BacklogMcpTools.Roadmap.ToolNames)
-                .Concat(BacklogMcpTools.Devbook.ToolNames)
-                .Concat(BacklogMcpTools.Inbox.ToolNames),
+            BacklogMcpTools.WorkToolNames
+                .Concat(BacklogMcpTools.TrackerToolNames)
+                .Concat(BacklogMcpTools.Roadmap.SelectMany(group => group.ToolNames))
+                .Concat(BacklogMcpTools.Devbook.SelectMany(group => group.ToolNames))
+                .Concat(BacklogMcpTools.Inbox.SelectMany(group => group.ToolNames)),
             name => Assert.True(BacklogMcpTools.IsExposed(name, features)));
         Assert.Equal(
-            [InboxTools.ListInboxItems, InboxTools.ReadInboxItem, InboxTools.ArchiveInboxItem, InboxTools.CaptureToInbox],
-            BacklogMcpTools.Inbox.ToolNames);
+            [ListInboxItems.Tool.Name, ReadInboxItem.Tool.Name, ArchiveInboxItem.Tool.Name, CaptureToInbox.Tool.Name],
+            BacklogMcpTools.Inbox.SelectMany(group => group.ToolNames));
     }
 
     /// <summary>
-    /// The Events tool answers to the <c>events</c> key alone (local ADR 0050 §6): off, it is
+    /// The Events tool answers to the <c>events</c> key alone (local ADR 0101 §6): off, it is
     /// absent from <c>tools/list</c> and a call to it is refused as an unknown tool, in any
     /// case, while every other group stays; on, it is listed and callable again.
     /// </summary>
@@ -628,17 +632,17 @@ public class BacklogMcpToolsTests
 
         features.SetEnabled(EventsFeatures.Events, enabled: false);
 
-        Assert.False(BacklogMcpTools.IsExposed(EventTools.AddKnowledgeEvent, features));
-        Assert.False(BacklogMcpTools.IsCallable(EventTools.AddKnowledgeEvent, features));
+        Assert.False(BacklogMcpTools.IsExposed(AddKnowledgeEventForAgent.Tool.Name, features));
+        Assert.False(BacklogMcpTools.IsCallable(AddKnowledgeEventForAgent.Tool.Name, features));
         Assert.False(BacklogMcpTools.IsCallable("ADD_KNOWLEDGE_EVENT", features));
         Assert.All(
-            BacklogMcpTools.ToolNames.Where(name => name != EventTools.AddKnowledgeEvent),
+            BacklogMcpTools.ToolNames.Where(name => name != AddKnowledgeEventForAgent.Tool.Name),
             name => Assert.True(BacklogMcpTools.IsExposed(name, features)));
 
         features.SetEnabled(EventsFeatures.Events, enabled: true);
 
-        Assert.True(BacklogMcpTools.IsExposed(EventTools.AddKnowledgeEvent, features));
-        Assert.True(BacklogMcpTools.IsCallable(EventTools.AddKnowledgeEvent, features));
+        Assert.True(BacklogMcpTools.IsExposed(AddKnowledgeEventForAgent.Tool.Name, features));
+        Assert.True(BacklogMcpTools.IsCallable(AddKnowledgeEventForAgent.Tool.Name, features));
     }
 
     /// <summary>
@@ -675,7 +679,7 @@ public class BacklogMcpToolsTests
         Assert.All(
             [SurfaceTools.StartRun, SurfaceTools.RecordPrompt, SurfaceTools.SetRunContext, SurfaceTools.UpdateStage, SurfaceTools.FinishRun],
             name => Assert.Equal(McpRefreshMap.SessionsNotRefreshedYet, McpRefreshMap.Notices[name]));
-        Assert.Equal(McpRefreshMap.EventsPaneChanged, McpRefreshMap.Notices[EventTools.AddKnowledgeEvent]);
+        Assert.Equal(McpRefreshMap.EventsPaneChanged, McpRefreshMap.Notices[AddKnowledgeEventForAgent.Tool.Name]);
     }
 
     /// <summary>A name this library does not publish is left alone: a host may
@@ -732,7 +736,7 @@ public class BacklogMcpToolsTests
 
     // --- across every context's groups ----------------------------------------------------
     // These read the whole composed catalog, so they stay here when each context's own tool
-    // tests live in its adapters' test project (local ADR 0074 §6).
+    // tests live in its adapters' test project (local ADR 0085 §5).
 
     /// <summary>
     /// No delete tool, and no route to one.
@@ -751,14 +755,14 @@ public class BacklogMcpToolsTests
     /// </para>
     /// <para>
     /// One delete is named, and it is not an entry's: <c>delete_goal</c> removes a goal
-    /// and leaves every task, plan and pull request it held as it was (local ADR 0035 §6).
-    /// It is excepted by name, on <see cref="GoalTools"/> alone, so a second delete
+    /// and leaves every task, plan and pull request it held as it was (local ADR 0097 §2).
+    /// It is excepted by name, on <see cref="DeleteGoalForAgent"/> alone, so a second delete
     /// anywhere still fails here and has to be argued for in this list.
     /// <c>archive_inbox_item</c> is the other name excepted: it archives an Inbox capture, which stays
     /// restorable, and is never a backlog entry's archive.
     /// <c>devbook_remove_resolved_notes</c> is the third, and it is no entry's either: it removes
     /// only review notes already marked resolved, each a tombstone, and the removal joins the
-    /// caller's change set, so a restore brings every one back (local ADR 0071).
+    /// caller's change set, so a restore brings every one back (local ADR 0086 §7).
     /// </para>
     /// </summary>
     [Fact]
@@ -766,7 +770,7 @@ public class BacklogMcpToolsTests
     {
         Assert.DoesNotContain(
             BacklogMcpTools.ToolNames.Where(name =>
-                name != GoalTools.DeleteGoal && name != InboxTools.ArchiveInboxItem && name != DecisionTools.RemoveResolvedNotes),
+                name != DeleteGoalForAgent.Tool.Name && name != ArchiveInboxItem.Tool.Name && name != RemoveResolvedNotes.Tool.Name),
             name => name.Contains("delete", StringComparison.OrdinalIgnoreCase)
                 || name.Contains("remove", StringComparison.OrdinalIgnoreCase)
                 || name.Contains("archive", StringComparison.OrdinalIgnoreCase));
@@ -777,7 +781,7 @@ public class BacklogMcpToolsTests
             .Select(group => group.ToolType)
             .Distinct()
             .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance))
-            .Where(method => !(method.DeclaringType == typeof(GoalTools) && method.Name == nameof(GoalTools.DeleteAsync)))
+            .Where(method => !(method.DeclaringType == typeof(DeleteGoalForAgent.Tool) && method.Name == nameof(DeleteGoalForAgent.Tool.DeleteAsync)))
             .Select(method => method.Name);
 
         Assert.DoesNotContain(sources, name => name.Contains("Delete", StringComparison.Ordinal));
@@ -788,7 +792,7 @@ public class BacklogMcpToolsTests
     [Fact]
     public void Every_tracker_tool_is_always_listed()
     {
-        Assert.Null(BacklogMcpTools.Tracker.FeatureKey);
+        Assert.All(BacklogMcpTools.Tracker, group => Assert.Null(group.FeatureKey));
 
         var features = new FakeAppFeatureSettings([.. BacklogMcpTools.Groups.Select(group => group.FeatureKey).OfType<string>().Distinct(StringComparer.Ordinal)]);
         foreach (var key in BacklogMcpTools.Groups.Select(group => group.FeatureKey).OfType<string>().Distinct(StringComparer.Ordinal))
@@ -796,10 +800,10 @@ public class BacklogMcpToolsTests
             features.SetEnabled(key, enabled: false);
         }
 
-        Assert.All(BacklogMcpTools.Tracker.ToolNames, name => Assert.True(BacklogMcpTools.IsExposed(name, features)));
+        Assert.All(BacklogMcpTools.TrackerToolNames, name => Assert.True(BacklogMcpTools.IsExposed(name, features)));
     }
 
-    /// <summary>No tool restores directly (local ADR 0071 §5): no served tool class is handed
+    /// <summary>No tool restores directly (local ADR 0086 §10): no served tool class is handed
     /// the restore port, so none can reach it.</summary>
     [Fact]
     public void No_tool_class_takes_the_restore_port()
@@ -820,7 +824,7 @@ public class BacklogMcpToolsTests
 
         features.SetEnabled(NotificationsFeatures.Notifications, enabled: false);
 
-        McpToolGroup[] notifications = [BacklogMcpTools.Notifications, NotificationsMcpTools.NeedsYou, NotificationsMcpTools.Clear];
+        McpToolGroup[] notifications = [.. BacklogMcpTools.Notifications, .. NotificationsMcpTools.NeedsYou, NotificationsMcpTools.Clear];
 
         Assert.All(notifications.SelectMany(group => group.ToolNames), name => Assert.False(BacklogMcpTools.IsExposed(name, features)));
         Assert.All(

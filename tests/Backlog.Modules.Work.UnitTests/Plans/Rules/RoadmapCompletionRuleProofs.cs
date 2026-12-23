@@ -1,6 +1,6 @@
 using JSdotNet.Domain.Testing;
 
-namespace Backlog.Modules.Work.Plans.UnitTests.Rules;
+namespace Backlog.Modules.Work.UnitTests.Plans.Rules;
 
 /// <summary>
 /// The proving test for the plan invariant the keep-up projection's completion rule enforces

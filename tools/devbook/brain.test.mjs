@@ -266,7 +266,7 @@ test('a brain builds under its own convention, into the database it is told', as
     assert.deepEqual((await readdir(root)).sort(), ['.obsidian', 'CONVENTIONS.md', 'README.md', '_templates', 'loose', 'projects', 'work']);
 });
 
-// A note's life (local ADR 0076 §1): the field wins, else the first life folder;
+// A note's life (.devbook/domain/brain/domain.md#life): the field wins, else the first life folder;
 // the C# twin is BrainLife.Of, held to this by the builder parity test.
 test('a note\'s life is its field, else a work or personal folder in its path', () => {
     assert.equal(noteLife(' Personal ', 'Work/plan.md'), 'personal');
@@ -276,7 +276,7 @@ test('a note\'s life is its field, else a work or personal folder in its path', 
     assert.equal(noteLife(null, 'areas/workshop/plan.md'), null);
 });
 
-// A lens folder (local ADR 0076 §2) gives its notes its life whatever its name;
+// A lens folder (.devbook/domain/brain/domain.md#lens-folder) gives its notes its life whatever its name;
 // the C# twins are BrainConventions.Lens and BrainLife.Of with the lens folders.
 test('a lens folder listed under ## Lens gives its notes its life', () => {
     const lens = lensFolders([

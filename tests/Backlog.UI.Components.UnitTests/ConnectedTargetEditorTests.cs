@@ -4,8 +4,8 @@ using Backlog.UI.Components.Selects;
 namespace Backlog.UI.Components.UnitTests;
 
 /// <summary>
-/// One connected repository or product, and the options its sync runs by (ADR 0020
-/// §9). The card holds no draft: every change is reported at once as the whole
+/// One connected repository or product, and the options its sync runs by (ADR 0096
+/// §18). The card holds no draft: every change is reported at once as the whole
 /// record, and the host hands the stored record back.
 /// </summary>
 public sealed class ConnectedTargetEditorTests

@@ -7,14 +7,14 @@ using Bunit;
 
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
+using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Devbook.FileSystem.Chapters;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Domain view's Demo readings (local ADR 0047): a page that owns a click demo
+/// The Domain view's Demo readings (local ADR 0090 §4): a page that owns a click demo
 /// adds a Demo option to its Reading group after Unit view and As written, and
 /// choosing it shows the demo in a DemoView in the page's place. Which demos a page
 /// owns: the demo beside the file by name, and those its chapters' <c>demo</c>

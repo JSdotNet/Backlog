@@ -1,5 +1,5 @@
 using Backlog.Mobile.UI.Tasks;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 namespace Backlog.Mobile.UI.UnitTests;
 
@@ -240,5 +240,5 @@ public sealed class TaskEntryRewriteTests
     }
 
     private static IReadOnlyList<bool> Steps(string contentMd) =>
-        [.. Backlog.Modules.Work.Abstractions.Tasks.EntryTextParser.Parse("# t\n`!ready`\n\n" + contentMd).SubItems.Select(step => step.Done)];
+        [.. Backlog.Modules.Work.Contracts.Tasks.EntryTextParser.Parse("# t\n`!ready`\n\n" + contentMd).SubItems.Select(step => step.Done)];
 }

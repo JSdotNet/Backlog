@@ -1,12 +1,12 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskFeed;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests.Wire;
 
 /// <summary>
 /// The documents an owner's mapping writes on the task feed, recorded before the mapping moves to
-/// the owner (local ADR 0078): an event attachment request, written through the wire copy Sync
+/// the owner (local ADR 0085 §11): an event attachment request, written through the wire copy Sync
 /// publishes — the notes' moved to the Inbox's adapters with their mapping (<c>NoteWireTests</c>),
 /// and every Work kind to Work's (<c>WorkFeedWireTests</c>). Each is
 /// written from today's sample exactly as recorded, and the recorded payload reads back and goes out

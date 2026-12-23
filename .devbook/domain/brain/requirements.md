@@ -9,8 +9,7 @@ related: [.devbook/domain/brain/features.md]
 > requirement is one SHALL sentence with the scenarios that prove it. They belong
 > to the plan `+brain`: the roadmap item tagged `brain`, written with its
 > [Plan Sigil](../work/domain.md#plan-sigil). That plan builds local
-> [ADR 0026](../../arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md)
-> and local ADR 0027.
+> [ADR 0092](../../arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md).
 
 ## Brain scope
 
@@ -19,7 +18,7 @@ type: requirements
 related: [.devbook/domain/brain/features.md#brain-scope]
 ```
 
-> The Brain chip in the header's repository scope (local ADR 0027).
+> The Brain chip in the header's repository scope (local ADR 0092 §9).
 
 ### Requirement: The Brain chip leads the scope
 
@@ -47,7 +46,7 @@ The system SHALL render the Brain chip first in the repository scope, behind a d
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksRepositoryScopeTests.Brain_pressed, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksRepositoryScopeTests.A_repo_token_naming_nothing_configured_counts_as_no_repository, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPaneBoardTests.Columns_by_priority_run_highest_first_and_by_repository_follow_the_configured_ones, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.The_brain_keeps_the_sessions_of_no_configured_repository, unit:dotnet:Backlog.Modules.Insights.UnitTests.TaskInsightsTests.The_brain_counts_the_tasks_that_name_no_repository, unit:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.The_brain_keeps_the_rows_of_no_configured_repository, unit:dotnet:Backlog.Modules.Insights.UnitTests.RepositoryFocusTests.The_brain_is_kept_in_its_place_and_covers_the_work_filed_nowhere, e2e:dotnet:Backlog.EndToEndTests.BrainTests.The_brain_chip_narrows_the_tasks_to_those_filed_against_no_repository]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksRepositoryScopeTests.Brain_pressed, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksRepositoryScopeTests.A_repo_token_naming_nothing_configured_counts_as_no_repository, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksPaneBoardTests.Columns_by_priority_run_highest_first_and_by_repository_follow_the_configured_ones, seam:dotnet:Backlog.Modules.Sessions.UnitTests.SessionsPaneTests.The_brain_keeps_the_sessions_of_no_configured_repository, unit:dotnet:Backlog.Modules.Insights.UnitTests.TaskInsightsTests.The_brain_counts_the_tasks_that_name_no_repository, unit:dotnet:Backlog.Modules.Insights.UnitTests.SessionInsightsTests.The_brain_keeps_the_rows_of_no_configured_repository, unit:dotnet:Backlog.Modules.Insights.UnitTests.RepositoryFocusTests.The_brain_is_kept_in_its_place_and_covers_the_work_filed_nowhere, e2e:dotnet:Backlog.EndToEndTests.BrainTests.The_brain_chip_narrows_the_tasks_to_those_filed_against_no_repository]
 ```
 
 The system SHALL show only the tasks filed against no repository in Tasks, Board, Calendar, Dashboard and Sessions while Brain is the only chip pressed.
@@ -62,7 +61,7 @@ The system SHALL show only the tasks filed against no repository in Tasks, Board
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.The_brain_alone_lists_every_pull_request, integration:dotnet:Backlog.Desktop.UI.UnitTests.PullRequestsPaneTests.The_brain_beside_a_repository_lists_that_repositorys_pull_requests]
+tests: [integration:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.The_brain_alone_lists_every_pull_request, integration:dotnet:Backlog.Modules.Repositories.UnitTests.UI.PullRequests.PullRequestsPaneTests.The_brain_beside_a_repository_lists_that_repositorys_pull_requests]
 ```
 
 The system SHALL list every pull request while Brain is the only chip pressed, and the pressed repositories' pull requests while Brain is pressed beside them.
@@ -83,7 +82,7 @@ The system SHALL list every pull request while Brain is the only chip pressed, a
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.The_brain_chip_presses_as_a_repository_chip_does, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksRepositoryScopeTests.The_brain_beside_a_repository_keeps_both_and_the_anchor_stays, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksRepositoryScopeTests.The_brain_pressed_alone_replaces_the_repositories, e2e:dotnet:Backlog.EndToEndTests.BrainTests.The_brain_chip_narrows_the_tasks_to_those_filed_against_no_repository]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.The_brain_chip_presses_as_a_repository_chip_does, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksRepositoryScopeTests.The_brain_beside_a_repository_keeps_both_and_the_anchor_stays, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksRepositoryScopeTests.The_brain_pressed_alone_replaces_the_repositories, e2e:dotnet:Backlog.EndToEndTests.BrainTests.The_brain_chip_narrows_the_tasks_to_those_filed_against_no_repository]
 ```
 
 The system SHALL add Brain to the chips already pressed on a Ctrl-press and press it alone on a plain press.
@@ -105,7 +104,7 @@ The system SHALL add Brain to the chips already pressed on a Ctrl-press and pres
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.The_brain_is_remembered_in_its_place, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_remembered_brain_comes_back_as_the_anchor, unit:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksRepositoryScopeTests.A_remembered_brain_comes_back_in_its_place, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellNavigationStoreTests.The_brain_survives_a_restart_as_the_empty_value_in_its_place, e2e:dotnet:Backlog.EndToEndTests.BrainTests.The_scope_survives_a_restart_with_the_brain_as_its_anchor]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.The_brain_is_remembered_in_its_place, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.A_remembered_brain_comes_back_as_the_anchor, unit:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksRepositoryScopeTests.A_remembered_brain_comes_back_in_its_place, integration:dotnet:Backlog.Desktop.UI.UnitTests.ShellNavigationStoreTests.The_brain_survives_a_restart_as_the_empty_value_in_its_place, e2e:dotnet:Backlog.EndToEndTests.BrainTests.The_scope_survives_a_restart_with_the_brain_as_its_anchor]
 ```
 
 The system SHALL reopen a remembered scope with Brain in the position it was stored in, the anchor when it was first, and drop a remembered alias that is no longer configured.
@@ -126,7 +125,7 @@ The system SHALL reopen a remembered scope with Brain in the position it was sto
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Work.UI.UnitTests.MyDayScopeTests.The_scope_group_holds_every_scope_and_the_bar_holds_no_areas]
+tests: [integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.MyDayScopeTests.The_scope_group_holds_every_scope_and_the_bar_holds_no_areas]
 ```
 
 The system SHALL offer no *No repo* chip on the Tasks filter bar.
@@ -157,13 +156,13 @@ type: requirements
 related: [.devbook/domain/brain/features.md#brain-folder-setup]
 ```
 
-> Choosing the Brain folder and scaffolding its convention (local ADR 0026).
+> Choosing the Brain folder and scaffolding its convention (local ADR 0092 §1 and §2).
 
 ### Requirement: The folder has no default
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainSettingsStoreTests.A_fresh_install_has_no_brain_folder_and_writes_no_file, integration:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests.A_fresh_install_shows_the_brain_card_with_an_empty_field]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainSettingsStoreTests.A_fresh_install_has_no_brain_folder_and_writes_no_file, integration:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests.A_fresh_install_shows_the_brain_card_with_an_empty_field]
 ```
 
 The system SHALL leave the Brain folder unset until the person picks one.
@@ -178,7 +177,7 @@ The system SHALL leave the Brain folder unset until the person picks one.
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainSettingsStoreTests.Picking_an_empty_folder_leaves_it_empty, integration:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests.Picking_a_folder_keeps_its_path_in_the_app_settings_and_the_folder_empty, e2e:dotnet:Backlog.EndToEndTests.BrainTests.First_use_asks_for_a_folder_and_create_conventions_scaffolds_it]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainSettingsStoreTests.Picking_an_empty_folder_leaves_it_empty, integration:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests.Picking_a_folder_keeps_its_path_in_the_app_settings_and_the_folder_empty, e2e:dotnet:Backlog.EndToEndTests.BrainTests.First_use_asks_for_a_folder_and_create_conventions_scaffolds_it]
 ```
 
 The system SHALL keep the Brain folder's path in the app's settings and write it into no file in the folder.
@@ -193,7 +192,7 @@ The system SHALL keep the Brain folder's path in the app's settings and write it
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainFolderSetupTests.Create_conventions_scaffolds_an_empty_folder, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainFolderSetupTests.Create_conventions_never_overwrites_a_readme_already_there, integration:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests.Create_conventions_scaffolds_the_folder_and_then_goes_away, integration:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests.Create_conventions_leaves_the_persons_readme_unchanged, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainConventionTemplateTests.The_shipped_conventions_ignore_the_templates_folder, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainConventionTemplateTests.The_shipped_conventions_declare_five_collections_and_an_empty_lens, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainFolderSetupTests.Create_conventions_writes_each_note_template_with_its_meta_block, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainFolderSetupTests.Create_conventions_never_overwrites_a_note_template_already_there, e2e:dotnet:Backlog.EndToEndTests.BrainTests.First_use_asks_for_a_folder_and_create_conventions_scaffolds_it]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainFolderSetupTests.Create_conventions_scaffolds_an_empty_folder, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainFolderSetupTests.Create_conventions_never_overwrites_a_readme_already_there, integration:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests.Create_conventions_scaffolds_the_folder_and_then_goes_away, integration:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests.Create_conventions_leaves_the_persons_readme_unchanged, unit:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainConventionTemplateTests.The_shipped_conventions_ignore_the_templates_folder, unit:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainConventionTemplateTests.The_shipped_conventions_declare_five_collections_and_an_empty_lens, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainFolderSetupTests.Create_conventions_writes_each_note_template_with_its_meta_block, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainFolderSetupTests.Create_conventions_never_overwrites_a_note_template_already_there, e2e:dotnet:Backlog.EndToEndTests.BrainTests.First_use_asks_for_a_folder_and_create_conventions_scaffolds_it]
 ```
 
 The system SHALL, on **Create conventions**, write `README.md` marked `index: root`, `CONVENTIONS.md` ignoring `_templates` and `archive/processed`, its area folders and the `meeting-note`, `book` and `journal` templates, leaving every file already there unchanged.
@@ -235,7 +234,7 @@ The system SHALL state on the Brain card whether the folder is synced, as inform
 ```meta
 type: requirement
 related: [.devbook/domain/brain/context.md#brain-folder]
-tests: [integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainSettingsStoreTests.A_folder_inside_a_repository_is_refused, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainSettingsStoreTests.A_folder_inside_a_linked_worktree_is_refused, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainSettingsStoreTests.A_relative_path_is_refused_in_words, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainSettingsStoreTests.A_file_is_not_a_folder, integration:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests.A_folder_inside_a_repository_is_refused_on_the_card]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainSettingsStoreTests.A_folder_inside_a_repository_is_refused, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainSettingsStoreTests.A_folder_inside_a_linked_worktree_is_refused, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainSettingsStoreTests.A_relative_path_is_refused_in_words, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainSettingsStoreTests.A_file_is_not_a_folder, integration:dotnet:Backlog.Desktop.UI.UnitTests.SettingsBrainFolderTests.A_folder_inside_a_repository_is_refused_on_the_card]
 ```
 
 The system SHALL refuse, in words on the Brain card, a Brain folder inside a repository's working tree, a relative path, or a file, and keep no folder for it.
@@ -261,7 +260,7 @@ type: requirements
 related: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
 ```
 
-> The Devbook pane while it shows the Brain (local ADRs 0026 and 0027).
+> The Devbook pane while it shows the Brain (local ADR 0092 §1 and §9).
 
 ### Requirement: The pane follows the anchor and defaults to the Brain
 
@@ -288,7 +287,7 @@ The system SHALL show the Brain in the Devbook pane when nothing is pressed or t
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.Nothing_pressed_shows_the_brain_with_its_badge_path_and_declared_areas, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.Declared_areas_are_the_roots_in_their_declared_order, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.With_no_areas_declared_the_six_para_areas_then_the_collections_are_the_tabs, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.No_declaration_gives_the_para_roots, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.A_folder_holding_a_note_is_a_tab_after_the_declared_ones, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainFolderSourceTests.The_areas_are_the_declared_ones_then_the_folders_holding_a_note, e2e:dotnet:Backlog.EndToEndTests.BrainTests.The_pane_shows_the_declared_areas_and_the_journal_newest_first]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.Nothing_pressed_shows_the_brain_with_its_badge_path_and_declared_areas, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.Declared_areas_are_the_roots_in_their_declared_order, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.With_no_areas_declared_the_six_para_areas_then_the_collections_are_the_tabs, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.No_declaration_gives_the_para_roots, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.A_folder_holding_a_note_is_a_tab_after_the_declared_ones, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainFolderSourceTests.The_areas_are_the_declared_ones_then_the_folders_holding_a_note, e2e:dotnet:Backlog.EndToEndTests.BrainTests.The_pane_shows_the_declared_areas_and_the_journal_newest_first]
 ```
 
 The system SHALL show one tab per declared area in its order, or per PARA area when `CONVENTIONS.md` declares none, then one tab per other top folder holding a Markdown note, by folder name.
@@ -325,7 +324,7 @@ The system SHALL show one tab per declared area in its order, or per PARA area w
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.Show_hidden_is_off_by_default_and_hides_the_hidden_folders, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.Without_show_hidden_the_hidden_folders_and_dot_entries_are_not_listed, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.An_ignored_folder_is_never_an_area_even_when_declared, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainFolderSourceTests.The_areas_are_the_declared_ones_then_the_folders_holding_a_note, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainDatabaseTests.An_ignored_folder_and_a_dot_folder_are_not_indexed]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.Show_hidden_is_off_by_default_and_hides_the_hidden_folders, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.Without_show_hidden_the_hidden_folders_and_dot_entries_are_not_listed, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainConventionsTests.An_ignored_folder_is_never_an_area_even_when_declared, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainFolderSourceTests.The_areas_are_the_declared_ones_then_the_folders_holding_a_note, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainDatabaseTests.An_ignored_folder_and_a_dot_folder_are_not_indexed]
 ```
 
 The system SHALL show no tab for a folder `CONVENTIONS.md` lists under `## Ignore`, even when it holds a note or `## Areas` declares it.
@@ -348,7 +347,7 @@ The system SHALL show no tab for a folder `CONVENTIONS.md` lists under `## Ignor
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.Without_an_ignore_section_the_templates_folder_is_hidden_not_an_area, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.No_ignore_section_ignores_the_templates_folder, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.A_written_ignore_section_replaces_the_default, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingStoreTests.Without_conventions_a_processed_original_is_still_hidden]
+tests: [unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainConventionsTests.Without_an_ignore_section_the_templates_folder_is_hidden_not_an_area, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainConventionsTests.No_ignore_section_ignores_the_templates_folder, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainConventionsTests.A_written_ignore_section_replaces_the_default, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainMeetingStoreTests.Without_conventions_a_processed_original_is_still_hidden]
 ```
 
 The system SHALL treat `_templates` and `archive/processed` as listed under `## Ignore` while the Brain has no `CONVENTIONS.md` or its `CONVENTIONS.md` has no `## Ignore` section, and ignore only what the section lists once the person writes one.
@@ -372,7 +371,7 @@ The system SHALL treat `_templates` and `archive/processed` as listed under `## 
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.Show_hidden_is_off_by_default_and_hides_the_hidden_folders, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.Show_hidden_adds_the_hidden_folders_as_tabs_after_the_rest_marked_hidden, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.Show_hidden_lists_an_area_s_dot_entries_in_the_menu_and_hides_them_again, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.A_pane_follows_the_device_s_show_hidden_choice, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.Without_show_hidden_the_hidden_folders_and_dot_entries_are_not_listed, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.Show_hidden_lists_the_hidden_folders_last_and_every_dot_entry, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainShowHiddenTests.Show_hidden_is_off_until_turned_on_and_survives_a_restart, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainShowHiddenTests.The_port_announces_only_a_change_of_its_own_choice, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.A_brain_s_hidden_folders_are_read_from_disk, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainDatabaseTests.An_ignored_folder_and_a_dot_folder_are_not_indexed]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.Show_hidden_is_off_by_default_and_hides_the_hidden_folders, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.Show_hidden_adds_the_hidden_folders_as_tabs_after_the_rest_marked_hidden, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.Show_hidden_lists_an_area_s_dot_entries_in_the_menu_and_hides_them_again, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.A_pane_follows_the_device_s_show_hidden_choice, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.Without_show_hidden_the_hidden_folders_and_dot_entries_are_not_listed, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.Show_hidden_lists_the_hidden_folders_last_and_every_dot_entry, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainShowHiddenTests.Show_hidden_is_off_until_turned_on_and_survives_a_restart, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainShowHiddenTests.The_port_announces_only_a_change_of_its_own_choice, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainConventionsTests.A_brain_s_hidden_folders_are_read_from_disk, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainDatabaseTests.An_ignored_folder_and_a_dot_folder_are_not_indexed]
 ```
 
 The system SHALL, while **Show hidden** is on, show a tab marked hidden per ignored folder and dot-folder after the others, list dot-entries in an area's menu, and leave search and the Brain database unchanged.
@@ -522,7 +521,7 @@ The system SHALL draw a Brain note's `meta` block as a Properties panel of key a
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainRemarkTests.A_remark_left_on_a_note_is_stored_under_the_brain_alias_by_the_notes_path, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainRemarkTests.A_remark_resolved_elsewhere_is_drawn_resolved_without_reopening_the_note, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainRemarkTests.A_repository_remark_on_the_same_path_is_not_the_notes, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.Listing_brain_remarks_answers_the_written_live_ones_on_the_brain]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainRemarkTests.A_remark_left_on_a_note_is_stored_under_the_brain_alias_by_the_notes_path, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainRemarkTests.A_remark_resolved_elsewhere_is_drawn_resolved_without_reopening_the_note, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainRemarkTests.A_repository_remark_on_the_same_path_is_not_the_notes, integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.Listing_brain_remarks_answers_the_written_live_ones_on_the_brain]
 ```
 
 The system SHALL let the reader leave a remark on a block of a Brain note and store it under the Brain's scope by the note's path from the Brain's root.
@@ -538,7 +537,7 @@ The system SHALL let the reader leave a remark on a block of a Brain note and st
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainConflictTests.A_conflict_copy_is_named_beside_its_original_and_neither_file_changes, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainConflictTests.No_pair_draws_no_warning, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainFolderSourceTests.Listing_conflict_copies_changes_neither_file]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainConflictTests.A_conflict_copy_is_named_beside_its_original_and_neither_file_changes, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainConflictTests.No_pair_draws_no_warning, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainFolderSourceTests.Listing_conflict_copies_changes_neither_file]
 ```
 
 The system SHALL warn in the pane when the Brain folder holds a conflict copy `<name>-<MACHINE>.md` beside `<name>.md`, and change neither file.
@@ -553,7 +552,7 @@ The system SHALL warn in the pane when the Brain folder holds a conflict copy `<
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainDatabaseTests.Nothing_derived_lands_in_the_brain_folder, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainDatabaseTests.The_brain_s_database_is_keyed_by_its_folder_and_found_from_the_folder, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainFolderWatchTests.A_rebuilt_brain_database_tells_open_panels]
+tests: [unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainDatabaseTests.Nothing_derived_lands_in_the_brain_folder, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainDatabaseTests.The_brain_s_database_is_keyed_by_its_folder_and_found_from_the_folder, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainFolderWatchTests.A_rebuilt_brain_database_tells_open_panels]
 ```
 
 The system SHALL build the Brain's database in the app's storage under the folder's absolute path and write no database file or sidecar into the Brain folder.
@@ -569,7 +568,7 @@ The system SHALL build the Brain's database in the app's storage under the folde
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainSetupReaderTests.The_shipped_templates_are_listed_by_name_with_the_collection_that_uses_them, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainSetupReaderTests.Yaml_front_matter_names_the_type_and_a_file_without_a_heading_is_named_by_its_file, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainSetupTests.The_shipped_templates_are_listed_first_with_their_collection_and_file_and_no_tab_is_theirs, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainSetupTests.Picking_a_template_opens_it_in_the_pane_and_changes_no_file]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainSetupReaderTests.The_shipped_templates_are_listed_by_name_with_the_collection_that_uses_them, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainSetupReaderTests.Yaml_front_matter_names_the_type_and_a_file_without_a_heading_is_named_by_its_file, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainSetupTests.The_shipped_templates_are_listed_first_with_their_collection_and_file_and_no_tab_is_theirs, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainSetupTests.Picking_a_template_opens_it_in_the_pane_and_changes_no_file]
 ```
 
 The system SHALL list each note template in the Brain's templates folder first in the Brain setup popover, with its name, what creates notes from it and its file name, and open a picked template in the editor.
@@ -591,7 +590,7 @@ The system SHALL list each note template in the Brain's templates folder first i
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainSetupReaderTests.Create_conventions_writes_the_convention_and_the_next_read_sees_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainSetupTests.With_no_conventions_the_entry_offers_create_conventions_which_writes_them_and_refreshes, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainSetupTests.With_conventions_picking_the_entry_opens_conventions_in_the_pane]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainSetupReaderTests.Create_conventions_writes_the_convention_and_the_next_read_sees_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainSetupTests.With_no_conventions_the_entry_offers_create_conventions_which_writes_them_and_refreshes, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainSetupTests.With_conventions_picking_the_entry_opens_conventions_in_the_pane]
 ```
 
 The system SHALL offer **Create conventions** on the Brain setup popover's Conventions entry while the Brain folder holds no `CONVENTIONS.md`, and open `CONVENTIONS.md` in the editor from that entry otherwise.
@@ -612,11 +611,11 @@ The system SHALL offer **Create conventions** on the Brain setup popover's Conve
 
 ```meta
 type: requirements
-related: [.devbook/domain/brain/features.md#life-lens, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+related: [.devbook/domain/brain/features.md#life-lens, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
-> The All / Work / Personal lens over the Brain mode of the Devbook pane (local
-> ADR 0076 §1), and the life a lens folder gives its notes (§2).
+> The All / Work / Personal lens over the Brain mode of the Devbook pane,
+> and the life a lens folder gives its notes.
 
 ### Requirement: The lens names its three choices in words
 
@@ -665,7 +664,7 @@ The system SHALL, while *Work* or *Personal* is chosen, list in every Brain tab 
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#life-lens]
-tests: [integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainLifeLensChoiceTests.The_lens_is_all_until_chosen_and_survives_a_restart, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainLifeLensChoiceTests.All_writes_no_key, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainLifeLensChoiceTests.Changed_fires_only_when_the_lens_moves]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainLifeLensChoiceTests.The_lens_is_all_until_chosen_and_survives_a_restart, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainLifeLensChoiceTests.All_writes_no_key, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainLifeLensChoiceTests.Changed_fires_only_when_the_lens_moves]
 ```
 
 The system SHALL remember the chosen lens on this device, in the app's own settings, and write nothing into the Brain folder for it.
@@ -685,13 +684,13 @@ related: [.devbook/domain/brain/features.md#repo-links-and-backlinks]
 ```
 
 > A Brain note's links into repository devbooks and the
-> backlinks a repository chapter shows its owner (local ADR 0027).
+> backlinks a repository chapter shows its owner (local ADR 0092 §10).
 
 ### Requirement: A repo link opens the repository chapter
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Following_a_repo_link_opens_the_repository_chapter_and_keeps_the_scope, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Following_a_repo_link_to_the_anchor_from_the_switch_leaves_the_brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.Following_a_gold_chip_asks_for_the_repository_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_configured_alias_with_its_section_resolves, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBacklinkTests.A_repo_link_reads_as_alias_path_and_slug, e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_repo_link_opens_the_repository_chapter_and_the_brain_chip_brings_the_brain_back]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Following_a_repo_link_opens_the_repository_chapter_and_keeps_the_scope, integration:dotnet:Backlog.Desktop.UI.UnitTests.HomeRepositoryScopeTests.Following_a_repo_link_to_the_anchor_from_the_switch_leaves_the_brain, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.Following_a_gold_chip_asks_for_the_repository_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_configured_alias_with_its_section_resolves, integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBacklinkTests.A_repo_link_reads_as_alias_path_and_slug, e2e:dotnet:Backlog.EndToEndTests.BrainTests.A_repo_link_opens_the_repository_chapter_and_the_brain_chip_brings_the_brain_back]
 ```
 
 The system SHALL open the named repository's devbook at the named chapter when the reader follows a `repo:<alias>/<devbook path>#slug` link whose alias is configured.
@@ -746,7 +745,7 @@ The system SHALL render a repo link whose alias is not configured on this machin
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBacklinkTests.A_repository_chapter_lists_every_brain_note_linking_to_it_once, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBacklinkTests.Reading_backlinks_writes_nothing_into_the_brain, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBacklinkTests.The_reader_asks_the_brain_s_own_database, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_repository_chapter_shows_the_brain_notes_linking_to_it_to_its_owner, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_chapter_nothing_links_to_draws_no_box_and_the_brain_draws_none_either]
+tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBacklinkTests.A_repository_chapter_lists_every_brain_note_linking_to_it_once, integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBacklinkTests.Reading_backlinks_writes_nothing_into_the_brain, integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBacklinkTests.The_reader_asks_the_brain_s_own_database, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_repository_chapter_shows_the_brain_notes_linking_to_it_to_its_owner, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainLinkTests.A_chapter_nothing_links_to_draws_no_box_and_the_brain_draws_none_either]
 ```
 
 The system SHALL list under a repository chapter the owner's Brain notes that link to it, marked *Only you see this*, and write nothing into the repository.
@@ -782,13 +781,13 @@ related: [.devbook/domain/brain/features.md#bi-directional-linking]
 ```
 
 > Linking Brain notes and tasks both ways through a note's
-> `tasks` field (local ADR 0026 §3, ADR 0027 §6).
+> `tasks` field (local ADR 0092 §3 and §11).
 
 ### Requirement: A task link is the task's id
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainTaskLinkTests.A_task_id_is_a_guid_in_one_spelling, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainTaskLinkTests.A_note_names_its_tasks_in_its_order_each_once_and_keeps_what_is_no_id, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainTaskLinkTests.The_reader_asks_the_brain_s_own_database, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainTaskLinkTests.A_brain_with_no_database_or_no_brain_links_no_task]
+tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainTaskLinkTests.A_task_id_is_a_guid_in_one_spelling, integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainTaskLinkTests.A_note_names_its_tasks_in_its_order_each_once_and_keeps_what_is_no_id, integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainTaskLinkTests.The_reader_asks_the_brain_s_own_database, integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainTaskLinkTests.A_brain_with_no_database_or_no_brain_links_no_task]
 ```
 
 The system SHALL read each value of a Brain note's `tasks` field from the Brain's database as a task's stored id, a GUID compared case-insensitively and with or without braces.
@@ -819,7 +818,7 @@ The system SHALL show in a Brain note's Properties panel a `tasks` row with one 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainTaskLinkTests.A_task_lists_the_notes_naming_it_in_title_order_each_once, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPaneBrainNotesTests.A_row_named_by_brain_notes_carries_a_teal_badge_counting_them, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPaneBrainNotesTests.With_no_brain_wired_no_row_carries_a_badge, integration:dotnet:Backlog.Modules.Work.UI.UnitTests.TasksPaneBrainNotesTests.Pressing_a_one_note_badge_opens_that_note, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_badge_with_no_note_draws_nothing, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_badge_with_several_notes_lists_them_and_opens_the_one_pressed]
+tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.BrainTaskLinkTests.A_task_lists_the_notes_naming_it_in_title_order_each_once, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksPaneBrainNotesTests.A_row_named_by_brain_notes_carries_a_teal_badge_counting_them, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksPaneBrainNotesTests.With_no_brain_wired_no_row_carries_a_badge, integration:dotnet:Backlog.Modules.Work.UnitTests.UI.Tasks.TasksPaneBrainNotesTests.Pressing_a_one_note_badge_opens_that_note, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_badge_with_no_note_draws_nothing, seam:dotnet:Backlog.UI.Components.UnitTests.BrainTaskLinkComponentTests.A_badge_with_several_notes_lists_them_and_opens_the_one_pressed]
 ```
 
 The system SHALL draw on a task row a teal ◆ n note badge counting the notes in the owner's own Brain that name the task, opening the note on the Devbook pane's Brain side.
@@ -1621,7 +1620,7 @@ related: [.devbook/domain/brain/features.md#capture-into-the-brain]
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainCaptureTests.Capture_writes_a_note_into_inbox_and_opens_it, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteWriterTests.A_capture_lands_in_inbox_under_the_para_default, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteWriterTests.A_capture_lands_in_the_area_the_conventions_name_the_inbox, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteWriterTests.A_taken_name_gets_the_next_free_one_and_nothing_is_overwritten, e2e:dotnet:Backlog.EndToEndTests.BrainTests.Capture_writes_a_note_into_the_inbox_area_and_typed_structure_stays_text]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainCaptureTests.Capture_writes_a_note_into_inbox_and_opens_it, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainNoteWriterTests.A_capture_lands_in_inbox_under_the_para_default, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainNoteWriterTests.A_capture_lands_in_the_area_the_conventions_name_the_inbox, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainNoteWriterTests.A_taken_name_gets_the_next_free_one_and_nothing_is_overwritten, e2e:dotnet:Backlog.EndToEndTests.BrainTests.Capture_writes_a_note_into_the_inbox_area_and_typed_structure_stays_text]
 ```
 
 The system SHALL write a capture's title and body as a new note with a `meta` block in the Brain's inbox area.
@@ -1636,7 +1635,7 @@ The system SHALL write a capture's title and body as a new note with a `meta` bl
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainNoteTextTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainCaptureTests.Typed_structure_is_written_as_text, integration:dotnet:Backlog.Modules.Brain.UnitTests.InboxBrainTargetTests.A_typed_fence_in_an_inbox_note_stays_text, e2e:dotnet:Backlog.EndToEndTests.BrainTests.Capture_writes_a_note_into_the_inbox_area_and_typed_structure_stays_text]
+tests: [unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainNoteTextTests, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainCaptureTests.Typed_structure_is_written_as_text, integration:dotnet:Backlog.Modules.Brain.UnitTests.InboxBrainTargetTests.A_typed_fence_in_an_inbox_note_stays_text, e2e:dotnet:Backlog.EndToEndTests.BrainTests.Capture_writes_a_note_into_the_inbox_area_and_typed_structure_stays_text]
 ```
 
 The system SHALL write a capture's text so that no heading, fence or `meta` block typed into it becomes the note's structure.
@@ -1668,7 +1667,7 @@ The system SHALL write an Inbox item routed **To Brain** as a note in the Brain'
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteWriterTests.A_target_that_is_not_an_area_writes_nothing]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainNoteWriterTests.A_target_that_is_not_an_area_writes_nothing]
 ```
 
 The system SHALL write a note only into the Brain's inbox area, an area or a folder below one, and write nothing, saying why, for any other target.
@@ -1684,7 +1683,7 @@ The system SHALL write a note only into the Brain's inbox area, an area or a fol
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteWriterTests.A_taken_name_gets_the_next_free_one_and_nothing_is_overwritten]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainNoteWriterTests.A_taken_name_gets_the_next_free_one_and_nothing_is_overwritten]
 ```
 
 The system SHALL name a new note after its title and, when that name is taken in its folder, give it the next free name with `-2`, `-3` and on, leaving the note already there unchanged.
@@ -1709,7 +1708,7 @@ related: [.devbook/domain/brain/features.md#mcp-brain-scope]
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.Reading_a_brain_note_answers_its_text, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.The_brain_scope_lists_the_brain_as_its_one_context, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.Listing_brain_remarks_answers_the_written_live_ones_on_the_brain, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_brain_remark_is_resolved_under_the_brain_scope, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_blank_repository_is_still_required_rather_than_read_as_the_brain]
+tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.Reading_a_brain_note_answers_its_text, integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.The_brain_scope_lists_the_brain_as_its_one_context, integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.Listing_brain_remarks_answers_the_written_live_ones_on_the_brain, integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.A_brain_remark_is_resolved_under_the_brain_scope, integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.A_blank_repository_is_still_required_rather_than_read_as_the_brain]
 ```
 
 The system SHALL answer the tools that list knowledge contexts, read a chapter, and list and resolve remarks for the Brain's reserved scope as they do for a repository alias.
@@ -1724,7 +1723,7 @@ The system SHALL answer the tools that list knowledge contexts, read a chapter, 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_capture_lands_in_the_inbox_area_and_reads_back_as_written, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_second_capture_under_the_same_title_never_overwrites_the_first]
+tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.A_capture_lands_in_the_inbox_area_and_reads_back_as_written, integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.A_second_capture_under_the_same_title_never_overwrites_the_first]
 ```
 
 The system SHALL write a note sent to the capture tool into the Brain's inbox area through the writer the pane's Capture uses.
@@ -1739,7 +1738,7 @@ The system SHALL write a note sent to the capture tool into the Brain's inbox ar
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_blank_repository_is_still_required_rather_than_read_as_the_brain]
+tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.A_blank_repository_is_still_required_rather_than_read_as_the_brain]
 ```
 
 The system SHALL refuse an empty repository argument on the knowledge tools as missing, naming both a repository's `owner/name` and `#brain`, and SHALL read no Brain note for it.
@@ -1755,7 +1754,7 @@ The system SHALL refuse an empty repository argument on the knowledge tools as m
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_path_rooted_somewhere_else_is_refused, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_note_reached_through_a_link_is_refused]
+tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.A_path_rooted_somewhere_else_is_refused, integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.A_note_reached_through_a_link_is_refused]
 ```
 
 The system SHALL read a Brain note over MCP only by its path from the Brain's root, and refuse a path under a dot-folder, a path rooted elsewhere, or a note reached through a link out of the folder.
@@ -1776,7 +1775,7 @@ The system SHALL read a Brain note over MCP only by its path from the Brain's ro
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_brain_remark_asked_under_a_repository_is_refused, integration:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.Mcp.BrainScopeToolsTests.A_repository_remark_asked_under_the_brain_is_refused]
+tests: [integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.A_brain_remark_asked_under_a_repository_is_refused, integration:dotnet:Backlog.Modules.Devbook.UnitTests.Mcp.BrainScopeToolsTests.A_repository_remark_asked_under_the_brain_is_refused]
 ```
 
 The system SHALL resolve a remark over MCP only under the scope it was left in, the Brain or its repository, and refuse it under the other.
@@ -1799,16 +1798,16 @@ The system SHALL resolve a remark over MCP only under the scope it was left in, 
 
 ```meta
 type: requirements
-related: [.devbook/domain/brain/features.md#para-organization, .devbook/domain/brain/domain.md#para-category, .devbook/domain/brain/domain.md#knowledge-note, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
+related: [.devbook/domain/brain/features.md#para-organization, .devbook/domain/brain/domain.md#para-category, .devbook/domain/brain/domain.md#knowledge-note, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
 ```
 
-> Local ADR 0054 decides these. Only the first is built. The tab order follows plan `brain-lens-journal-books` (local ADR 0076): `someday` moved after `resources`, and People and the journal became collections.
+> Local ADR 0100 decides these. Only the first is built. The tab order follows plan `brain-lens-journal-books`: `someday` moved after `resources`, and People and the journal became collections.
 
 ### Requirement: The PARA default holds someday after resources
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainNoteDestinationsTests.The_para_default_set_has_six_areas_with_someday_after_resources, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainNoteDestinationsTests.A_brain_declaring_its_own_areas_gets_no_someday, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.With_no_areas_declared_the_six_para_areas_then_the_collections_are_the_tabs]
+tests: [unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainNoteDestinationsTests.The_para_default_set_has_six_areas_with_someday_after_resources, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainNoteDestinationsTests.A_brain_declaring_its_own_areas_gets_no_someday, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainModeTests.With_no_areas_declared_the_six_para_areas_then_the_collections_are_the_tabs]
 ```
 
 The system SHALL show, for a Brain declaring no areas, `_inbox`, `projects`, `areas`, `resources`, `someday` and `archive` in that order, then the default collections, and add no `someday` to a Brain declaring its own.
@@ -1832,7 +1831,7 @@ The system SHALL show, for a Brain declaring no areas, `_inbox`, `projects`, `ar
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainNoteLinkWriterTests.A_link_written_beside_a_review_date_never_touches_it]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainNoteLinkWriterTests.A_link_written_beside_a_review_date_never_touches_it]
 ```
 
 The system SHALL read a note's optional `review` date and SHALL never add, change or remove it, through capture, To Brain or the link writer.
@@ -1847,7 +1846,7 @@ The system SHALL read a note's optional `review` date and SHALL never add, chang
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainReviewDateReaderTests.The_notes_whose_review_date_has_come_arrive_oldest_first, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainReviewDateReaderTests.A_later_day_brings_the_future_review_in_and_a_headings_review_never, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.Mcp.BrainReviewToolTests.It_answers_the_due_notes_and_the_warnings_for_today]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.Storage.BrainReviewDateReaderTests.The_notes_whose_review_date_has_come_arrive_oldest_first, integration:dotnet:Backlog.Modules.Brain.UnitTests.Storage.BrainReviewDateReaderTests.A_later_day_brings_the_future_review_in_and_a_headings_review_never, integration:dotnet:Backlog.Modules.Brain.UnitTests.Mcp.BrainReviewToolTests.It_answers_the_due_notes_and_the_warnings_for_today]
 ```
 
 The system SHALL answer, to the app and through `list_brain_reviews`, the notes whose top block's `review` date is on or before a given day, oldest first.
@@ -1862,7 +1861,7 @@ The system SHALL answer, to the app and through `list_brain_reviews`, the notes 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainReviewDateReaderTests.An_unreadable_date_is_a_warning_and_the_rest_still_answer, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.Mcp.BrainReviewToolTests.It_answers_the_due_notes_and_the_warnings_for_today]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.Storage.BrainReviewDateReaderTests.An_unreadable_date_is_a_warning_and_the_rest_still_answer, integration:dotnet:Backlog.Modules.Brain.UnitTests.Mcp.BrainReviewToolTests.It_answers_the_due_notes_and_the_warnings_for_today]
 ```
 
 The system SHALL report a `review` value that is not a `YYYY-MM-DD` date as a warning beside the due notes, never as an error.
@@ -1878,14 +1877,14 @@ The system SHALL report a `review` value that is not a `YYYY-MM-DD` date as a wa
 
 ```meta
 type: requirements
-related: [.devbook/domain/brain/features.md#para-organization, .devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/features.md#collections, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+related: [.devbook/domain/brain/features.md#para-organization, .devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/features.md#collections, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: A lens folder is no tab
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.A_lens_folder_is_no_tab_and_merges_into_the_areas_it_names, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.A_lens_folder_lists_inside_the_areas_it_names_and_an_ignored_path_nowhere, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.Without_an_areas_tab_a_lens_folder_keeps_a_tab_of_its_own]
+tests: [unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainConventionsTests.A_lens_folder_is_no_tab_and_merges_into_the_areas_it_names, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.A_lens_folder_lists_inside_the_areas_it_names_and_an_ignored_path_nowhere, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainConventionsTests.Without_an_areas_tab_a_lens_folder_keeps_a_tab_of_its_own]
 ```
 
 The system SHALL show no tab for a lens folder, listing its subfolder named like an area's folder in that area's tab and the rest under Areas in a group named after the lens folder.
@@ -1903,7 +1902,7 @@ The system SHALL show no tab for a lens folder, listing its subfolder named like
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainCollectionTabsTests.A_collection_lists_every_note_of_its_type_wherever_it_is_filed, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainCollectionTabsTests.The_collections_follow_the_areas_after_a_divider, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainCollectionTabsTests.A_folder_named_after_a_collection_is_its_folder_and_its_notes_are_not_listed_again, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.A_folder_named_after_a_collection_is_the_collection_s_not_an_area]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.BrainCollectionTabsTests.A_collection_lists_every_note_of_its_type_wherever_it_is_filed, integration:dotnet:Backlog.Modules.Brain.UnitTests.BrainCollectionTabsTests.The_collections_follow_the_areas_after_a_divider, integration:dotnet:Backlog.Modules.Brain.UnitTests.BrainCollectionTabsTests.A_folder_named_after_a_collection_is_its_folder_and_its_notes_are_not_listed_again, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainConventionsTests.A_folder_named_after_a_collection_is_the_collection_s_not_an_area]
 ```
 
 The system SHALL show, after the area tabs, one tab per declared collection, or the default five, listing every note whose `meta` block names its `type` or that sits in its top folder, leaving front-matter-only notes out.
@@ -1919,7 +1918,7 @@ The system SHALL show, after the area tabs, one tab per declared collection, or 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainConventionsTests.A_deeper_ignored_folder_is_a_path_not_an_area_folder, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.A_lens_folder_lists_inside_the_areas_it_names_and_an_ignored_path_nowhere]
+tests: [unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainConventionsTests.A_deeper_ignored_folder_is_a_path_not_an_area_folder, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookMenuBrainTests.A_lens_folder_lists_inside_the_areas_it_names_and_an_ignored_path_nowhere]
 ```
 
 The system SHALL list no note under a folder path `CONVENTIONS.md` lists under `## Ignore`, such as `archive/processed`, in any tab until Show hidden is on.
@@ -1935,10 +1934,10 @@ The system SHALL list no note under a folder path `CONVENTIONS.md` lists under `
 
 ```meta
 type: requirements
-related: [.devbook/domain/brain/features.md#journal, .devbook/domain/brain/domain.md#journal-day, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+related: [.devbook/domain/brain/features.md#journal, .devbook/domain/brain/domain.md#journal-day, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
-> The journal on the desktop (local ADR 0076 §7). The phone's journal note kind
+> The journal on the desktop (local ADR 0092 §15). The phone's journal note kind
 > reaches a day through the same appender once it lands.
 
 ### Requirement: The Journal tab opens on today with its days
@@ -1946,7 +1945,7 @@ related: [.devbook/domain/brain/features.md#journal, .devbook/domain/brain/domai
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#journal]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.The_journal_tab_opens_on_today_with_its_days_list_instead_of_the_tree, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalTests.The_days_list_newest_first_with_their_entry_counts]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.The_journal_tab_opens_on_today_with_its_days_list_instead_of_the_tree, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalTests.The_days_list_newest_first_with_their_entry_counts]
 ```
 
 The system SHALL show on the Journal tab today's day and file, and a list of every day with a file, newest first with its entry count, today first even before its first entry.
@@ -1980,7 +1979,7 @@ The system SHALL, when the Journal tab is left open past midnight on today, show
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#clarify-queue, .devbook/domain/brain/features.md#journal]
-tests: [integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainInboxTests.Journal_retried_after_a_failed_stamp_adds_the_entry_once, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainInboxTests.Journal_starts_todays_day_appends_the_note_and_moves_the_original]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainInboxTests.Journal_retried_after_a_failed_stamp_adds_the_entry_once, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainInboxTests.Journal_starts_todays_day_appends_the_note_and_moves_the_original]
 ```
 
 The system SHALL, when a clarify Journal outcome is retried after its entry was appended but the note was not set aside, set the note aside without appending the entry to that day's file again.
@@ -1997,7 +1996,7 @@ The system SHALL, when a clarify Journal outcome is retried after its entry was 
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#journal, .devbook/domain/brain/features.md#life-lens]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.Enter_appends_a_timed_line_tagged_with_the_lens_and_the_task_toggle_makes_it_a_task, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalTests.A_line_is_written_with_its_time_task_mark_and_lens_tag_on_one_line, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalTests.The_first_entry_creates_the_day_from_the_brain_s_own_template, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalTests.Without_a_template_of_its_own_the_shipped_one_is_used_and_later_entries_append, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalTests.A_line_parses_into_its_time_words_life_task_and_source]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.Enter_appends_a_timed_line_tagged_with_the_lens_and_the_task_toggle_makes_it_a_task, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalTests.A_line_is_written_with_its_time_task_mark_and_lens_tag_on_one_line, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalTests.The_first_entry_creates_the_day_from_the_brain_s_own_template, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalTests.Without_a_template_of_its_own_the_shipped_one_is_used_and_later_entries_append, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalTests.A_line_parses_into_its_time_words_life_task_and_source]
 ```
 
 The system SHALL append `- HH:MM <text>` to today's file on Enter, tagged `#work` or `#personal` under that lens and `[ ]` while **→ task** is on, creating the file from the journal template first.
@@ -2014,7 +2013,7 @@ The system SHALL append `- HH:MM <text>` to today's file on Enter, tagged `#work
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#journal, .devbook/domain/inbox/features.md#journal-on-the-phone]
-tests: [integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalPhoneLinesTests.A_photo_sent_with_a_line_is_copied_beside_the_day_and_ends_its_line, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalPhoneLinesTests.A_photo_reaches_the_day_once_however_often_the_note_is_handed_over, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalPhoneLinesTests.A_different_photo_in_the_same_minute_gets_its_own_name, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalPhoneLinesTests.A_file_that_is_no_photo_or_not_here_leaves_the_line_words_only, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalTests.A_photo_link_ends_the_line_and_is_read_off_before_the_tags, seam:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.A_photo_is_fetched_before_the_journal_is_handed_over_and_goes_with_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.A_phone_line_with_a_photo_reads_phone_photo_and_shows_its_words_only]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalPhoneLinesTests.A_photo_sent_with_a_line_is_copied_beside_the_day_and_ends_its_line, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalPhoneLinesTests.A_photo_reaches_the_day_once_however_often_the_note_is_handed_over, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalPhoneLinesTests.A_different_photo_in_the_same_minute_gets_its_own_name, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalPhoneLinesTests.A_file_that_is_no_photo_or_not_here_leaves_the_line_words_only, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalTests.A_photo_link_ends_the_line_and_is_read_off_before_the_tags, seam:dotnet:Backlog.Modules.Inbox.UnitTests.JournalNoteTests.A_photo_is_fetched_before_the_journal_is_handed_over_and_goes_with_it, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.A_phone_line_with_a_photo_reads_phone_photo_and_shows_its_words_only]
 ```
 
 The system SHALL copy a phone line's photo beside the day's file as `att/YYYY-MM-DD-HHmm.<ext>` and link it once at the line's end, however often the item is pulled.
@@ -2046,8 +2045,8 @@ The system SHALL open, on Ctrl+J anywhere in the app, a box whose entry is appen
 
 ```meta
 type: requirement
-related: [.devbook/domain/brain/features.md#journal, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md]
-tests: [integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalTests.A_task_line_is_sent_once_and_only_its_mark_changes, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalTests.A_capture_that_fails_leaves_its_line_open_and_later_days_wait, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalTests.A_day_after_the_one_asked_for_is_not_sent, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalTests.The_end_of_day_sends_once_after_the_set_time, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainJournalTests.The_send_time_is_18_00_until_set_and_kept_per_device, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.Send_to_inbox_now_sends_the_task_lines_and_marks_them_sent]
+related: [.devbook/domain/brain/features.md#journal, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalTests.A_task_line_is_sent_once_and_only_its_mark_changes, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalTests.A_capture_that_fails_leaves_its_line_open_and_later_days_wait, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalTests.A_day_after_the_one_asked_for_is_not_sent, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalTests.The_end_of_day_sends_once_after_the_set_time, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainJournalTests.The_send_time_is_18_00_until_set_and_kept_per_device, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainJournalTests.Send_to_inbox_now_sends_the_task_lines_and_marks_them_sent]
 ```
 
 The system SHALL, at the device's send time (18:00 by default) or on **Send to Inbox now**, capture each `[ ]` line of today and earlier into the Inbox once, marking it `[>]` and changing nothing else.
@@ -2064,14 +2063,14 @@ The system SHALL, at the device's send time (18:00 by default) or on **Send to I
 
 ```meta
 type: requirements
-related: [.devbook/domain/brain/features.md#books, .devbook/domain/brain/domain.md#book, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+related: [.devbook/domain/brain/features.md#books, .devbook/domain/brain/domain.md#book, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: The Books tab is the shelf
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_books_tab_opens_on_up_next_and_read_is_the_table_in_series_order, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.The_shelf_lists_every_book_note_in_shelf_order_and_nothing_else, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.The_shelf_sorts_by_series_then_index_with_standalone_books_last, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_book_is_its_heading_its_five_fields_and_its_body]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_books_tab_opens_on_up_next_and_read_is_the_table_in_series_order, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.The_shelf_lists_every_book_note_in_shelf_order_and_nothing_else, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.The_shelf_sorts_by_series_then_index_with_standalone_books_last, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_book_is_its_heading_its_five_fields_and_its_body]
 ```
 
 The system SHALL show the Books tab as a shelf of Up next, Read and Wishlist with their counts, opening on Up next, with a table on Read and Wishlist sorted by series and `series-index`, standalone books last.
@@ -2088,7 +2087,7 @@ The system SHALL show the Books tab as a shelf of Up next, Read and Wishlist wit
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.New_in_your_series_holds_the_numbered_books_past_the_last_one_read, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_decimal_index_counts_as_a_number, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.One_book_read_says_its_one_index, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Up_next_holds_the_new_book_the_gap_and_what_is_not_started_once_each, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.An_index_that_is_not_plain_digits_is_not_a_number, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_series_is_one_series_whatever_its_case_or_spacing]
+tests: [unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.New_in_your_series_holds_the_numbered_books_past_the_last_one_read, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_decimal_index_counts_as_a_number, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.One_book_read_says_its_one_index, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Up_next_holds_the_new_book_the_gap_and_what_is_not_started_once_each, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.An_index_that_is_not_plain_digits_is_not_a_number, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_series_is_one_series_whatever_its_case_or_spacing]
 ```
 
 The system SHALL list under New in your series each wishlist book whose numeric `series-index` is past the highest read in its series, saying *You read #a–b · last YYYY-MM*.
@@ -2105,7 +2104,7 @@ The system SHALL list under New in your series each wishlist book whose numeric 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.Continue_a_series_shows_the_gap_and_never_a_book_new_already_shows, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_series_read_only_under_words_continues_with_its_first_wishlist_book, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Up_next_holds_the_new_book_the_gap_and_what_is_not_started_once_each]
+tests: [unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.Continue_a_series_shows_the_gap_and_never_a_book_new_already_shows, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_series_read_only_under_words_continues_with_its_first_wishlist_book, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Up_next_holds_the_new_book_the_gap_and_what_is_not_started_once_each]
 ```
 
 The system SHALL list under Continue a series, per series with a read book, its lowest-indexed wishlist book that New in your series does not show, showing a book in one Up next section at most.
@@ -2122,7 +2121,7 @@ The system SHALL list under Continue a series, per series with a read book, its 
 
 ```meta
 type: requirement
-tests: [unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.Not_started_yet_holds_unread_series_and_standalone_wishlist_books, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_not_started_chips_pick_series_standalone_and_authors_i_read, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_not_started_chip_with_nothing_under_it_keeps_the_chips_and_lets_go_on_another_list]
+tests: [unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.Not_started_yet_holds_unread_series_and_standalone_wishlist_books, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_not_started_chips_pick_series_standalone_and_authors_i_read, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_not_started_chip_with_nothing_under_it_keeps_the_chips_and_lets_go_on_another_list]
 ```
 
 The system SHALL list under Not started yet, as covers, the wishlist books of series with nothing read and the standalone ones, with chips All, Series, Standalone and By authors I read.
@@ -2140,7 +2139,7 @@ The system SHALL list under Not started yet, as covers, the wishlist books of se
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#life-lens, .devbook/domain/brain/features.md#books]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_lens_and_the_search_narrow_every_up_next_section_and_its_count, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_tab_counts_follow_the_lens_and_the_search_and_never_a_chip, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_not_started_chip_stays_under_a_lens_that_leaves_the_section_a_book, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_not_started_chip_lets_go_when_the_lens_leaves_the_section_no_book, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.Continue_a_series_shows_the_gap_and_never_a_book_new_already_shows]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_lens_and_the_search_narrow_every_up_next_section_and_its_count, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_tab_counts_follow_the_lens_and_the_search_and_never_a_chip, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_not_started_chip_stays_under_a_lens_that_leaves_the_section_a_book, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_not_started_chip_lets_go_when_the_lens_leaves_the_section_no_book, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.Continue_a_series_shows_the_gap_and_never_a_book_new_already_shows]
 ```
 
 The system SHALL work out Up next's sections from `status`, `series` and `series-index` alone, and SHALL narrow every section and its count, and Up next's count, by the life lens and the search.
@@ -2173,7 +2172,7 @@ The system SHALL offer Covers and Table on Read and on Wishlist, Table being the
 ```meta
 type: requirement
 related: [.devbook/domain/brain/domain.md#book]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_book_without_a_cover_it_can_show_draws_a_jacket_coloured_by_its_title, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_cover_is_an_http_url_or_a_path_relative_to_the_note, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_book_without_a_cover_field_or_with_an_empty_one_has_none, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_title_always_gets_the_same_cover_tone, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.A_cover_beside_the_note_is_read_as_a_data_uri, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.An_http_cover_is_handed_on_unchanged, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.A_cover_outside_the_brain_missing_too_large_or_not_an_image_is_refused, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.A_cover_behind_a_link_is_not_followed, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.A_cover_path_the_file_system_cannot_take_is_refused_not_thrown, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.A_cover_is_read_again_only_when_its_file_changed, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_cover_with_a_control_character_is_none]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_book_without_a_cover_it_can_show_draws_a_jacket_coloured_by_its_title, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_cover_is_an_http_url_or_a_path_relative_to_the_note, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_book_without_a_cover_field_or_with_an_empty_one_has_none, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_title_always_gets_the_same_cover_tone, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_beside_the_note_is_read_as_a_data_uri, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.An_http_cover_is_handed_on_unchanged, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_outside_the_brain_missing_too_large_or_not_an_image_is_refused, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_behind_a_link_is_not_followed, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_path_the_file_system_cannot_take_is_refused_not_thrown, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_cover_is_read_again_only_when_its_file_changed, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_cover_with_a_control_character_is_none]
 ```
 
 The system SHALL draw a book's `cover` when it is a showable image inside the Brain or an http(s) URL, and otherwise a placeholder of its title and author on a colour derived from the title alone.
@@ -2191,7 +2190,7 @@ The system SHALL draw a book's `cover` when it is a showable image inside the Br
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_selected_book_shows_its_cover_and_series_progress, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.Series_progress_counts_every_book_note_in_the_series]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_selected_book_shows_its_cover_and_series_progress, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.Series_progress_counts_every_book_note_in_the_series]
 ```
 
 The system SHALL show, beside the list, the selected book's cover or its placeholder and, for a book in a series, *read N of M*, where N counts the read books and M every book note of that series.
@@ -2254,7 +2253,7 @@ The system SHALL filter the shelf by a search over title, author and series, by 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_star_writes_the_rating_into_the_book, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_wishlist_book_has_no_stars_and_mark_as_read_moves_it_to_read, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_note_is_saved_into_the_body_when_the_field_is_left, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.A_rating_and_a_note_are_written_into_the_book_and_nowhere_else, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.Mark_as_read_sets_the_status_and_this_month, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.A_wishlist_book_takes_no_rating_and_a_path_outside_the_brain_is_refused, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_rating_changes_its_one_line_and_only_on_a_read_book, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.Mark_as_read_sets_the_status_and_the_month_keeping_the_line_endings, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.Reading_a_book_again_adds_the_month_to_a_list, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.The_note_is_the_body_and_the_block_above_it_is_kept, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_block_the_app_cannot_read_whole_is_not_written]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_star_writes_the_rating_into_the_book, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.A_wishlist_book_has_no_stars_and_mark_as_read_moves_it_to_read, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.The_note_is_saved_into_the_body_when_the_field_is_left, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_rating_and_a_note_are_written_into_the_book_and_nowhere_else, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.Mark_as_read_sets_the_status_and_this_month, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.A_wishlist_book_takes_no_rating_and_a_path_outside_the_brain_is_refused, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_rating_changes_its_one_line_and_only_on_a_read_book, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.Mark_as_read_sets_the_status_and_the_month_keeping_the_line_endings, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.Reading_a_book_again_adds_the_month_to_a_list, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.The_note_is_the_body_and_the_block_above_it_is_kept, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_block_the_app_cannot_read_whole_is_not_written]
 ```
 
 The system SHALL write a rating, a note or Mark as read into the selected book's `meta` block or body alone, Mark as read setting `status: read` and adding the current month to `read`.
@@ -2270,7 +2269,7 @@ The system SHALL write a rating, a note or Mark as read into the selected book's
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Add_book_writes_a_new_note_under_resources_books, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.Add_book_writes_a_new_note_from_the_template_and_never_overwrites, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainBookShelfTests.Add_book_without_a_template_uses_the_shipped_fields, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.A_new_book_comes_from_the_template_with_its_fields_set_and_no_guidance, unit:dotnet:Backlog.Modules.Devbook.Adapters.UnitTests.BrainBooksTests.An_empty_cover_line_the_template_carries_is_kept]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainBookShelfPaneTests.Add_book_writes_a_new_note_under_resources_books, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.Add_book_writes_a_new_note_from_the_template_and_never_overwrites, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainBookShelfTests.Add_book_without_a_template_uses_the_shipped_fields, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.A_new_book_comes_from_the_template_with_its_fields_set_and_no_guidance, unit:dotnet:Backlog.Modules.Devbook.UnitTests.BrainBooksTests.An_empty_cover_line_the_template_carries_is_kept]
 ```
 
 The system SHALL write Add book's title, author, series, index and shelf as `resources/books/<slug>.md` from the book template, keeping an empty `cover:` it carries, and never overwrite a file.
@@ -2285,14 +2284,14 @@ The system SHALL write Add book's title, author, series, index and shelf as `res
 
 ```meta
 type: requirements
-related: [.devbook/domain/brain/features.md#meetings, .devbook/domain/brain/domain.md#meeting-note, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+related: [.devbook/domain/brain/features.md#meetings, .devbook/domain/brain/domain.md#meeting-note, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: The Meetings tab opens on To process
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.The_meetings_tab_opens_on_to_process_with_the_inbox_notes_and_no_chapter_tree, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.A_processed_original_shows_under_processed_only_with_show_hidden, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingStoreTests.Meetings_in_the_inbox_are_to_process_and_one_filed_elsewhere_is_processed, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingStoreTests.A_processed_original_under_an_ignored_folder_is_marked_hidden]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.The_meetings_tab_opens_on_to_process_with_the_inbox_notes_and_no_chapter_tree, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.A_processed_original_shows_under_processed_only_with_show_hidden, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainMeetingStoreTests.Meetings_in_the_inbox_are_to_process_and_one_filed_elsewhere_is_processed, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainMeetingStoreTests.A_processed_original_under_an_ignored_folder_is_marked_hidden]
 ```
 
 The system SHALL open the Meetings tab on To process, beside Processed and All chips with counts, To process holding the meeting notes under the inbox area and Processed those filed elsewhere.
@@ -2316,7 +2315,7 @@ The system SHALL open the Meetings tab on To process, beside Processed and All c
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.A_customer_is_one_whatever_its_case_or_spacing_and_narrows_the_list, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.A_customer_is_one_whatever_its_case_or_spacing]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.A_customer_is_one_whatever_its_case_or_spacing_and_narrows_the_list, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainMeetingsTests.A_customer_is_one_whatever_its_case_or_spacing]
 ```
 
 The system SHALL list All customers, then each `customer` value, one whatever its case or spacing, with its count under the chip picked, then *No customer* for the notes without one, and SHALL narrow the list to the customer picked.
@@ -2332,7 +2331,7 @@ The system SHALL list All customers, then each `customer` value, one whatever it
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.The_strip_counts_this_weeks_meetings_whatever_the_chip_and_marks_the_current_week, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.The_strip_is_twelve_weeks_from_monday_ending_with_the_current_week]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.The_strip_counts_this_weeks_meetings_whatever_the_chip_and_marks_the_current_week, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainMeetingsTests.The_strip_is_twelve_weeks_from_monday_ending_with_the_current_week]
 ```
 
 The system SHALL show one bar per week for the last 12 weeks, the current week marked, each as tall as its meetings of the picked customer against the busiest week, labelled for a screen reader.
@@ -2349,7 +2348,7 @@ The system SHALL show one bar per week for the last 12 weeks, the current week m
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.The_list_is_grouped_by_month_newest_first_and_a_row_reads_day_title_customer_and_attendees, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.The_list_groups_by_month_newest_first_with_no_date_last, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.A_note_that_is_no_meeting_or_has_no_readable_date_reads_as_such]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.The_list_is_grouped_by_month_newest_first_and_a_row_reads_day_title_customer_and_attendees, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainMeetingsTests.The_list_groups_by_month_newest_first_with_no_date_last, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainMeetingsTests.A_note_that_is_no_meeting_or_has_no_readable_date_reads_as_such]
 ```
 
 The system SHALL group the list by the month of each note's `date`, newest first and *No date* last, each row showing day, weekday, title, customer, attendee count, actions pill and state pill.
@@ -2366,7 +2365,7 @@ The system SHALL group the list by the month of each note's `date`, newest first
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.The_selected_meeting_shows_open_lines_until_tasks_replace_them_and_the_pill_follows, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.Filed_tasks_replace_the_open_lines_in_the_pill_and_the_action_lines]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.The_selected_meeting_shows_open_lines_until_tasks_replace_them_and_the_pill_follows, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainMeetingsTests.Filed_tasks_replace_the_open_lines_in_the_pill_and_the_action_lines]
 ```
 
 The system SHALL show on a row *N filed* when the note's `tasks` lists N tasks, else *N open* when it holds N action lines as the clarify queue finds them, else no actions pill.
@@ -2381,7 +2380,7 @@ The system SHALL show on a row *N filed* when the note's `tasks` lists N tasks, 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.The_selected_meeting_shows_open_lines_until_tasks_replace_them_and_the_pill_follows, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.A_meeting_note_reads_its_fields_its_open_lines_and_its_ticked_items, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.Initials_are_the_first_and_last_word]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.The_selected_meeting_shows_open_lines_until_tasks_replace_them_and_the_pill_follows, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainMeetingsTests.A_meeting_note_reads_its_fields_its_open_lines_and_its_ticked_items, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainMeetingsTests.Initials_are_the_first_and_last_word]
 ```
 
 The system SHALL show beside the list the selected meeting's title, long date, customer, attendees by initials and name, and its file path, listing under **Action lines · N** its filed tasks, else its open lines, then its ticked items.
@@ -2438,7 +2437,7 @@ The system SHALL, while *Work* or *Personal* is chosen, list and count in every 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.New_meeting_writes_the_next_free_name_from_the_template_and_lists_it_under_to_process, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingStoreTests.New_meeting_takes_the_next_free_name_beside_the_one_that_day_and_overwrites_nothing, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingStoreTests.New_meeting_writes_from_the_brains_own_template_and_into_the_inbox_without_a_customer, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainMeetingsTests.New_meeting_fills_the_template_and_falls_back_to_the_shipped_one]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainMeetingsPaneTests.New_meeting_writes_the_next_free_name_from_the_template_and_lists_it_under_to_process, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainMeetingStoreTests.New_meeting_takes_the_next_free_name_beside_the_one_that_day_and_overwrites_nothing, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainMeetingStoreTests.New_meeting_writes_from_the_brains_own_template_and_into_the_inbox_without_a_customer, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainMeetingsTests.New_meeting_fills_the_template_and_falls_back_to_the_shipped_one]
 ```
 
 The system SHALL write New meeting as `meeting YYYY-MM-DD.md` from the meeting template into the inbox area's subfolder for its customer, or the inbox area itself, taking the next free name and never overwriting a file.
@@ -2455,14 +2454,14 @@ The system SHALL write New meeting as `meeting YYYY-MM-DD.md` from the meeting t
 
 ```meta
 type: requirements
-related: [.devbook/domain/brain/features.md#people, .devbook/domain/brain/domain.md#person-note, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+related: [.devbook/domain/brain/features.md#people, .devbook/domain/brain/domain.md#person-note, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: The People tab opens on the first card
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.The_people_tab_opens_on_the_first_card_with_a_card_for_each_person_note_alone, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.Only_person_notes_are_people_wherever_they_are_filed]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.The_people_tab_opens_on_the_first_card_with_a_card_for_each_person_note_alone, integration:dotnet:Backlog.Modules.Brain.UnitTests.Storage.BrainPeopleStoreTests.Only_person_notes_are_people_wherever_they_are_filed]
 ```
 
 The system SHALL show the People tab with no chapter tree, headed **People** with **Add person**, a card for each note of `type: person` and for no other name, and the first card selected when it opens.
@@ -2479,7 +2478,7 @@ The system SHALL show the People tab with no chapter tree, headed **People** wit
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.The_search_matches_name_organisation_or_role_and_says_when_nobody_does, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.The_search_matches_name_organisation_or_role_whatever_its_case]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.The_search_matches_name_organisation_or_role_and_says_when_nobody_does, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainPeopleTests.The_search_matches_name_organisation_or_role_whatever_its_case]
 ```
 
 The system SHALL narrow the cards to the people whose name, organisation or role holds the text typed in Search, whatever its case.
@@ -2500,7 +2499,7 @@ The system SHALL narrow the cards to the people whose name, organisation or role
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.The_cards_are_grouped_by_organisation_alphabetically_with_no_organisation_last, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.The_groups_are_one_organisation_whatever_its_case_or_spacing_in_alphabetical_order_with_none_last]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.The_cards_are_grouped_by_organisation_alphabetically_with_no_organisation_last, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainPeopleTests.The_groups_are_one_organisation_whatever_its_case_or_spacing_in_alphabetical_order_with_none_last]
 ```
 
 The system SHALL group the cards by `organisation`, one organisation whatever its case or spacing, the groups in alphabetical order each with its count and *No organisation* last, and the cards within a group by name.
@@ -2519,7 +2518,7 @@ The system SHALL group the cards by `organisation`, one organisation whatever it
 ```meta
 type: requirement
 related: [.devbook/domain/brain/domain.md#life]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.A_card_shows_initials_role_life_and_when_the_person_was_last_met, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.A_person_note_reads_its_name_role_organisation_and_life, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.Met_lists_the_meetings_naming_the_person_whatever_the_spelling_newest_first_and_undated_last]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.A_card_shows_initials_role_life_and_when_the_person_was_last_met, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainPeopleTests.A_person_note_reads_its_name_role_organisation_and_life, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainPeopleTests.Met_lists_the_meetings_naming_the_person_whatever_the_spelling_newest_first_and_undated_last]
 ```
 
 The system SHALL show on each card the person's initials, name, `role`, a *Work* or *Personal* pill from their life, and *met d MMM* from the newest meeting naming them in `attendees`.
@@ -2541,7 +2540,7 @@ The system SHALL show on each card the person's initials, name, `role`, a *Work*
 ```meta
 type: requirement
 related: [.devbook/domain/brain/domain.md#meeting-note]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.Met_lists_the_meetings_naming_the_person_whatever_the_spelling_newest_first_and_opens_one, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.A_met_row_opens_on_the_tab_that_lists_the_note_else_outside_every_tab, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainNoteTabsTests.A_note_opens_on_the_tab_that_lists_its_path_most_closely, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainNoteTabsTests.A_note_only_a_tab_drawn_whole_lists_or_none_does_has_no_tab, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.Met_lists_the_meetings_naming_the_person_whatever_the_spelling_newest_first_and_undated_last]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.Met_lists_the_meetings_naming_the_person_whatever_the_spelling_newest_first_and_opens_one, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.A_met_row_opens_on_the_tab_that_lists_the_note_else_outside_every_tab, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainNoteTabsTests.A_note_opens_on_the_tab_that_lists_its_path_most_closely, unit:dotnet:Backlog.Desktop.UI.UnitTests.BrainNoteTabsTests.A_note_only_a_tab_drawn_whole_lists_or_none_does_has_no_tab, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainPeopleTests.Met_lists_the_meetings_naming_the_person_whatever_the_spelling_newest_first_and_undated_last]
 ```
 
 The system SHALL list under **Met · N** every meeting whose `attendees` name the selected person in any case or spacing, newest first and undated last, each opening its note in the pane.
@@ -2563,7 +2562,7 @@ The system SHALL list under **Met · N** every meeting whose `attendees` name th
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#atlas-edges]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.Mentioned_in_lists_the_notes_linking_to_the_person_then_the_path, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.Mentioned_in_is_every_other_note_linking_to_the_person_in_the_database, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.Without_a_database_nobody_is_mentioned, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.Mentioned_in_lists_each_other_note_once_by_title]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.Mentioned_in_lists_the_notes_linking_to_the_person_then_the_path, integration:dotnet:Backlog.Modules.Brain.UnitTests.Storage.BrainPeopleStoreTests.Mentioned_in_is_every_other_note_linking_to_the_person_in_the_database, integration:dotnet:Backlog.Modules.Brain.UnitTests.Storage.BrainPeopleStoreTests.Without_a_database_nobody_is_mentioned, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainPeopleTests.Mentioned_in_lists_each_other_note_once_by_title]
 ```
 
 The system SHALL list under **Mentioned in · N** the Brain notes linking to the selected person's note, as the atlas reads links, each opening in the pane, then the person note's path.
@@ -2596,7 +2595,7 @@ The system SHALL, while *Work* or *Personal* is chosen, show and count only the 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.Add_person_writes_the_next_free_name_into_the_people_area_and_selects_it, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.Add_person_takes_the_next_free_name_in_the_people_area_and_overwrites_nothing, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.Without_a_people_area_add_person_writes_into_the_inbox, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.Add_person_writes_from_the_brains_own_template, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.Add_person_fills_the_template_and_falls_back_to_the_shipped_fields, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleTests.The_people_area_is_the_one_named_people_or_a_people_folder_else_the_inbox]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.Add_person_writes_the_next_free_name_into_the_people_area_and_selects_it, integration:dotnet:Backlog.Modules.Brain.UnitTests.Storage.BrainPeopleStoreTests.Add_person_takes_the_next_free_name_in_the_people_area_and_overwrites_nothing, integration:dotnet:Backlog.Modules.Brain.UnitTests.Storage.BrainPeopleStoreTests.Without_a_people_area_add_person_writes_into_the_inbox, integration:dotnet:Backlog.Modules.Brain.UnitTests.Storage.BrainPeopleStoreTests.Add_person_writes_from_the_brains_own_template, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainPeopleTests.Add_person_fills_the_template_and_falls_back_to_the_shipped_fields, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainPeopleTests.The_people_area_is_the_one_named_people_or_a_people_folder_else_the_inbox]
 ```
 
 The system SHALL write Add person as `<slug>.md` headed by the name from the person template into the people area, or the inbox area when there is none, taking the next free name and never overwriting a file.
@@ -2620,7 +2619,7 @@ The system SHALL write Add person as `<slug>.md` headed by the name from the per
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#collections]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.A_hidden_meeting_counts_under_met_only_with_show_hidden, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.A_person_under_an_ignored_folder_is_marked_hidden, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainPeopleStoreTests.A_hidden_person_or_meeting_outside_the_people_area_is_found_without_the_database, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.A_hidden_person_outside_the_people_area_comes_back_with_show_hidden]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.A_hidden_meeting_counts_under_met_only_with_show_hidden, integration:dotnet:Backlog.Modules.Brain.UnitTests.Storage.BrainPeopleStoreTests.A_person_under_an_ignored_folder_is_marked_hidden, integration:dotnet:Backlog.Modules.Brain.UnitTests.Storage.BrainPeopleStoreTests.A_hidden_person_or_meeting_outside_the_people_area_is_found_without_the_database, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainPeoplePaneTests.A_hidden_person_outside_the_people_area_comes_back_with_show_hidden]
 ```
 
 The system SHALL leave a person note or a meeting note under a folder path `CONVENTIONS.md` lists under `## Ignore` out of the cards, the *met* dates and Met until Show hidden is on.
@@ -2654,14 +2653,14 @@ The system SHALL leave out of **Mentioned in** every note under a folder path `C
 
 ```meta
 type: requirements
-related: [.devbook/domain/brain/features.md#events, .devbook/domain/brain/domain.md#conference-note, .devbook/domain/brain/domain.md#conference-session, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+related: [.devbook/domain/brain/features.md#events, .devbook/domain/brain/domain.md#conference-note, .devbook/domain/brain/domain.md#conference-session, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: The Events tab opens on the newest event
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.The_events_tab_opens_on_the_newest_event_listing_each_by_title_and_date_range, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_brain_with_no_conference_or_session_says_no_events_yet, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.Events_list_newest_first_by_title_and_date_range_with_no_event_last, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.A_date_range_spells_out_one_day_a_month_months_and_years]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.The_events_tab_opens_on_the_newest_event_listing_each_by_title_and_date_range, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_brain_with_no_conference_or_session_says_no_events_yet, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainEventsTests.Events_list_newest_first_by_title_and_date_range_with_no_event_last, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainEventsTests.A_date_range_spells_out_one_day_a_month_months_and_years]
 ```
 
 The system SHALL show the Events tab with an Event picker listing each event as title · date range, newest first and selected, or *No events yet* when the Brain holds none.
@@ -2684,7 +2683,7 @@ The system SHALL show the Events tab with an Event picker listing each event as 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_session_joins_the_event_its_slug_names_and_a_slug_with_no_conference_note_is_an_event_of_its_own, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.A_conference_note_reads_its_slug_dates_and_location_else_its_file_name, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.Events_list_newest_first_by_title_and_date_range_with_no_event_last, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.Sessions_and_conference_notes_are_read_wherever_they_are_filed, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.A_conference_note_beside_its_sessions_is_found_without_the_database, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.Without_the_database_only_the_session_folder_and_its_parent_are_read_for_conference_notes]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_session_joins_the_event_its_slug_names_and_a_slug_with_no_conference_note_is_an_event_of_its_own, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainEventsTests.A_conference_note_reads_its_slug_dates_and_location_else_its_file_name, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainEventsTests.Events_list_newest_first_by_title_and_date_range_with_no_event_last, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainEventsStoreTests.Sessions_and_conference_notes_are_read_wherever_they_are_filed, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainEventsStoreTests.A_conference_note_beside_its_sessions_is_found_without_the_database, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainEventsStoreTests.Without_the_database_only_the_session_folder_and_its_parent_are_read_for_conference_notes]
 ```
 
 The system SHALL place each session under the event whose conference note, or file name, carries its `event` slug, else under an event named by the slug, and a session with no `event` under *No event*.
@@ -2707,7 +2706,7 @@ The system SHALL place each session under the event whose conference note, or fi
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.The_header_names_the_event_where_and_when_and_counts_its_sessions_whatever_the_chip, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.The_header_reads_the_location_and_the_days_that_hold_a_session]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.The_header_names_the_event_where_and_when_and_counts_its_sessions_whatever_the_chip, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainEventsTests.The_header_reads_the_location_and_the_days_that_hold_a_session]
 ```
 
 The system SHALL head the selected event with its conference note's title, else its slug, then its `location` · the days that hold a session, and the counts *N sessions*, *N with notes* and *N watch later*, whatever chip is picked.
@@ -2724,7 +2723,7 @@ The system SHALL head the selected event with its conference note's title, else 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.The_chips_count_and_narrow_the_slots_to_notes_or_watch_later, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.The_chips_count_notes_and_watch_later_and_the_pill_follows_them]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.The_chips_count_and_narrow_the_slots_to_notes_or_watch_later, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainEventsTests.The_chips_count_notes_and_watch_later_and_the_pill_follows_them]
 ```
 
 The system SHALL offer All, With notes and Watch later, each with its count, With notes holding the sessions whose `## Notes` section has a line with words and Watch later those with `status: watch-later`.
@@ -2741,7 +2740,7 @@ The system SHALL offer All, With notes and Watch later, each with its count, Wit
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.The_slots_are_grouped_by_day_ordered_by_time_with_no_time_and_no_date_last, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.The_days_list_in_date_order_by_time_with_no_time_and_no_date_last]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.The_slots_are_grouped_by_day_ordered_by_time_with_no_time_and_no_date_last, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainEventsTests.The_days_list_in_date_order_by_time_with_no_time_and_no_date_last]
 ```
 
 The system SHALL group the sessions under a long day heading in date order, by `time` within a day, untimed last in their day and undated last under *No date*.
@@ -2764,7 +2763,7 @@ The system SHALL group the sessions under a long day heading in date order, by `
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_slot_shows_its_time_title_speaker_and_pill, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.The_chips_count_notes_and_watch_later_and_the_pill_follows_them]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_slot_shows_its_time_title_speaker_and_pill, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainEventsTests.The_chips_count_notes_and_watch_later_and_the_pill_follows_them]
 ```
 
 The system SHALL show on each slot its time, title and `speaker`, and a pill reading *Watch later*, *Notes* or *No notes* by its status and its `## Notes` section.
@@ -2781,7 +2780,7 @@ The system SHALL show on each slot its time, title and `speaker`, and a pill rea
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.The_selected_session_shows_its_photos_notes_and_links_and_the_first_slot_is_selected, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.A_session_reads_its_fields_notes_photos_and_links, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.A_session_with_nothing_taken_has_no_notes_photos_or_links_and_only_web_links_open, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_chip_leaving_the_selected_session_out_selects_its_first_slot_which_all_keeps]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.The_selected_session_shows_its_photos_notes_and_links_and_the_first_slot_is_selected, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainEventsTests.A_session_reads_its_fields_notes_photos_and_links, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainEventsTests.A_session_with_nothing_taken_has_no_notes_photos_or_links_and_only_web_links_open, integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_chip_leaving_the_selected_session_out_selects_its_first_slot_which_all_keeps]
 ```
 
 The system SHALL show for the selected session, the first slot by default, its day · time · `room`, title, speaker, slide photos, notes or *No notes yet*, Recording and Session page buttons when present, and its file path.
@@ -2805,7 +2804,7 @@ The system SHALL show for the selected session, the first slot by default, its d
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_photo_leaving_the_brain_draws_its_alt_text_and_one_inside_opens_outside_the_app, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.A_photo_inside_the_brain_reads_and_opens_and_one_leaving_it_does_not, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.A_photo_path_is_read_relative_to_the_session_and_never_leaves_the_brain, unit:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsTests.A_session_with_nothing_taken_has_no_notes_photos_or_links_and_only_web_links_open, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.A_photo_under_an_ignored_top_folder_or_a_dot_folder_is_neither_read_nor_opened_and_an_svg_is_never_opened]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_photo_leaving_the_brain_draws_its_alt_text_and_one_inside_opens_outside_the_app, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainEventsStoreTests.A_photo_inside_the_brain_reads_and_opens_and_one_leaving_it_does_not, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainEventsTests.A_photo_path_is_read_relative_to_the_session_and_never_leaves_the_brain, unit:dotnet:Backlog.Modules.Brain.UnitTests.BrainEventsTests.A_session_with_nothing_taken_has_no_notes_photos_or_links_and_only_web_links_open, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainEventsStoreTests.A_photo_under_an_ignored_top_folder_or_a_dot_folder_is_neither_read_nor_opened_and_an_svg_is_never_opened]
 ```
 
 The system SHALL open a slide photo, read relative to its note, and Recording and Session page outside the app, drawing a placeholder for a photo outside the Brain and opening only http(s) links.
@@ -2841,7 +2840,7 @@ The system SHALL, while *Work* or *Personal* is chosen, list only the events wit
 ```meta
 type: requirement
 related: [.devbook/domain/brain/features.md#collections]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_hidden_session_counts_only_with_show_hidden, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.A_session_under_an_ignored_folder_is_marked_hidden, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.A_conference_note_beside_its_sessions_is_found_without_the_database]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.A_hidden_session_counts_only_with_show_hidden, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainEventsStoreTests.A_session_under_an_ignored_folder_is_marked_hidden, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainEventsStoreTests.A_conference_note_beside_its_sessions_is_found_without_the_database]
 ```
 
 The system SHALL leave a conference session or conference note under a folder path `CONVENTIONS.md` lists under `## Ignore` out of the picker, the header, the chips and the slots until Show hidden is on.
@@ -2858,7 +2857,7 @@ The system SHALL leave a conference session or conference note under a folder pa
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.Browsing_an_event_changes_no_file_in_the_brain, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainEventsStoreTests.Reading_and_opening_change_no_file]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.BrainEventsPaneTests.Browsing_an_event_changes_no_file_in_the_brain, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainEventsStoreTests.Reading_and_opening_change_no_file]
 ```
 
 The system SHALL change no file in the Brain through the Events view.
@@ -2873,14 +2872,14 @@ The system SHALL change no file in the Brain through the Events view.
 
 ```meta
 type: requirements
-related: [.devbook/domain/brain/features.md#filing-an-inbox-note, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md, .devbook/arc42/adr/0052-the-app-may-write-links-into-a-brain-note-and-move-a-finished-project-note-to-the-archive.md]
+related: [.devbook/domain/brain/features.md#filing-an-inbox-note, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: File it copies the note home and sets the original aside
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainInboxTests.File_writes_the_copy_at_the_home_then_stamps_and_moves_the_original, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainInboxQueueTests.File_it_files_where_tend_brain_suggested_and_the_next_note_comes_up]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainInboxTests.File_writes_the_copy_at_the_home_then_stamps_and_moves_the_original, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainInboxQueueTests.File_it_files_where_tend_brain_suggested_and_the_next_note_comes_up]
 ```
 
 The system SHALL, on **File it**, write a copy of the inbox note at its home, keeping the person's words and naming the original as its source, then stamp the original `filed:` with the day and move it into `archive/processed/`.
@@ -2903,7 +2902,7 @@ The system SHALL, on **File it**, write a copy of the inbox note at its home, ke
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainInboxTests.A_taken_name_gets_the_next_free_one_at_both_ends]
+tests: [integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainInboxTests.A_taken_name_gets_the_next_free_one_at_both_ends]
 ```
 
 The system SHALL give a filed copy, and a processed original, the next free name in its folder when its own is taken, leaving the file already there unchanged.
@@ -2934,7 +2933,7 @@ The system SHALL file an inbox note only at the home its `suggested` field names
 
 ```meta
 type: requirements
-related: [.devbook/domain/brain/features.md#clarify-queue, .devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md, .devbook/arc42/adr/0076-the-brain-gains-a-life-lens-collections-a-journal-and-books.md]
+related: [.devbook/domain/brain/features.md#clarify-queue, .devbook/arc42/adr/0100-inbox-capture-and-clarify.md, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 ### Requirement: The inbox tab is the clarify queue
@@ -2991,7 +2990,7 @@ The system SHALL move the picked inbox note out of the inbox for each outcome: R
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainInboxQueueTests.A_refused_move_is_said_and_the_note_stays, integration:dotnet:Backlog.Modules.Brain.Adapters.UnitTests.BrainInboxTests.A_home_outside_the_areas_is_refused_and_nothing_moves]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookPaneBrainInboxQueueTests.A_refused_move_is_said_and_the_note_stays, integration:dotnet:Backlog.Modules.Brain.UnitTests.FileSystem.BrainInboxTests.A_home_outside_the_areas_is_refused_and_nothing_moves]
 ```
 
 The system SHALL leave an inbox note unchanged in the inbox when its outcome is refused, and say why.

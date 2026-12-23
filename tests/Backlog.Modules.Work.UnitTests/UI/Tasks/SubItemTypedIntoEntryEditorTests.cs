@@ -1,6 +1,6 @@
 using Backlog.Infrastructure.GitHub;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The entry's own editor shows the entry without its sub-items, so writing a

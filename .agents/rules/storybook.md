@@ -8,8 +8,9 @@ paths:
 # Storybook authoring
 
 `src/Harness/Backlog.UI.Storybook` renders every component of
-`src/Core/Backlog.UI.Components` with no application behind it. It is the review
-surface for everything `.devbook/design/` specifies.
+`src/Core/Backlog.UI.Components`, and every part a module keeps in its `.UI`
+project's `Components/` folder (local ADR 0085 §5), with no application behind it.
+It is the review surface for everything `.devbook/design/` specifies.
 
 Run it standalone with `dotnet run --project src/Harness/Backlog.UI.Storybook`, or as
 the `ui-storybook` Aspire resource.
@@ -129,7 +130,8 @@ as exceptions because the rule is written.
 
 `tests/Backlog.ArchitectureTests/StorybookCoverageTests.cs`:
 
-1. every component in the library is rendered by at least one story;
+1. every component in the library, and every part in a module `.UI`'s `Components/`
+   folder, is rendered by at least one story;
 2. every page is reachable from the index;
 3. every `.devbook/design` chapter and anchor a page names still resolves to a heading.
 

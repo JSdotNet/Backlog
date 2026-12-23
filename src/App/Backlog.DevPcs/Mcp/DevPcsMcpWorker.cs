@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Sockets;
 
-using Backlog.Modules.DevPc.Abstractions;
-using Backlog.Modules.DevPc.Adapters.Mcp;
+using Backlog.Modules.DevPc.Contracts;
+using Backlog.Modules.DevPc.Mcp;
 
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -16,7 +16,7 @@ namespace Backlog.DevPcs.Mcp;
 
 /// <summary>
 /// Dev PCs' own MCP listener, served from inside the app while it is open (local ADR 0103 §6), built
-/// as Backlog's <c>McpServerWorker</c> is (local ADR 0012 §1, §2): Streamable HTTP on loopback alone,
+/// as Backlog's <c>McpServerWorker</c> is (local ADR 0093 §1, §2): Streamable HTTP on loopback alone,
 /// both spellings of it, on its own port, with the <c>Origin</c> and bearer checks of
 /// <see cref="DevPcsMcpGuard"/> in front of every request. It needs no Backlog.
 /// </summary>

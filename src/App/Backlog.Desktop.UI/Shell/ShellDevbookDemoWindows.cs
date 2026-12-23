@@ -1,10 +1,10 @@
 using Backlog.Desktop.UI.Devbook;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>
-/// <see cref="IDevbookDemoWindows"/> over the head's windows (local ADR 0043 §4): a demo's
+/// <see cref="IDevbookDemoWindows"/> over the head's windows (local ADR 0098 §6): a demo's
 /// New window opens the demo surface in another window, and that window takes the
 /// demo's name. Built with no <see cref="IShellWindows"/> where the host opens none.
 /// </summary>

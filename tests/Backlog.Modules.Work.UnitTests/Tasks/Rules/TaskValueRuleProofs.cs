@@ -1,8 +1,8 @@
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Services;
 using JSdotNet.Domain.Testing;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.Rules;
+namespace Backlog.Modules.Work.UnitTests.Tasks.Rules;
 
 /// <summary>
 /// One proving test per Task invariant a type other than the aggregate enforces, declared

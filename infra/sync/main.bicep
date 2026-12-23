@@ -1,6 +1,6 @@
 targetScope = 'resourceGroup'
 
-// Sync infrastructure for local ADR 0005 — an Azure-hosted task replica carries
+// Sync infrastructure for local ADR 0087 — an Azure-hosted task replica carries
 // multi-device sync. Provisioned and deployed with `azd`; see docs/deployment/sync.md.
 //
 // The resource group itself is NOT created here. It is created by hand once, so a
@@ -30,16 +30,16 @@ param containerImage string = ''
 @description('Cosmos DB database holding the replica containers — tasks, sessions, annotations, devbookSubjects, factoryConfigurations, knowledgeEvents, notifications and notificationReplies — and the two registry containers beside them.')
 param databaseName string = 'backlog'
 
-// ADR 0005 fixes this at 180 days. It is provisioned rather than written into
+// ADR 0087 fixes this at 180 days. It is provisioned rather than written into
 // service code so the retention stays an infrastructure setting, per that
 // record's "retention is Cosmos TTL, not code".
-@description('Seconds a task tombstone survives in the tasks container. ADR 0005 fixes this at 180 days.')
+@description('Seconds a task tombstone survives in the tasks container. ADR 0087 fixes this at 180 days.')
 param taskTombstoneTtlSeconds int = 15552000
 
-@description('Seconds a session record survives in the sessions container. ADR 0005 fixes this at 12 months.')
+@description('Seconds a session record survives in the sessions container. ADR 0087 fixes this at 12 months.')
 param sessionRetentionSeconds int = 31536000
 
-@description('Seconds an annotation tombstone survives in the annotations container. Local ADR 0011 keeps it at the same 180 days as a task tombstone.')
+@description('Seconds an annotation tombstone survives in the annotations container. Local ADR 0087 §8 keeps it at the same 180 days as a task tombstone.')
 param annotationTombstoneTtlSeconds int = 15552000
 
 @description('Seconds a notification survives in the notifications container after it left Open. Local ADR 0039 fixes this at 30 days.')
@@ -68,7 +68,7 @@ param logRetentionInDays int = 30
 @description('Daily ingestion cap of the Log Analytics workspace, in GB. Emergency stop against runaway logging; Azure discards further ingestion for the rest of the day once it is reached.')
 param logDailyQuotaGb int = 1
 
-// The vault the sync service reads its device-token signing key from (local ADR 0058),
+// The vault the sync service reads its device-token signing key from (local ADR 0093 §16),
 // through its managed identity. A fixed name rather than one derived from the resource
 // token: it was created by hand once (docs/deployment/sync.md) and the rotation procedure
 // and the GitHub OAuth client secret both name it. Key Vault names are global, and the
@@ -78,7 +78,7 @@ param logDailyQuotaGb int = 1
 @description('Name of the Key Vault holding the secrets of the sync service: the device-token signing key and the GitHub OAuth client secret.')
 param keyVaultName string = 'kv-backlog-sync-we'
 
-// The owner's sign-in (local ADR 0058 §1). The sync service enrols a first device, and
+// The owner's sign-in (local ADR 0093 §15). The sync service enrols a first device, and
 // recovers a lost owner, only for the GitHub user whose numeric id this is, signed in
 // through the "Backlog sync" OAuth App whose client id follows. Neither is a secret: a
 // GitHub user id is public, and an OAuth client id is sent to every browser that signs
@@ -215,7 +215,7 @@ resource appInsights 'Microsoft.Insights/components@2020-02-02' = {
 // Key Vault
 // ---------------------------------------------------------------------------
 
-// The sync service's secrets (local ADR 0058), read with its managed identity:
+// The sync service's secrets (local ADR 0093 §16), read with its managed identity:
 //   sync-token-signing-key      the HMAC key device tokens and pull cursors are signed
 //                               with (Modules:Sync:Tokens). Rotation adds a version; the
 //                               service accepts the previous version for one token
@@ -306,11 +306,11 @@ resource cosmosDatabase 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases@2024
   }
 }
 
-// Three replica containers, not one — ADR 0005 "Two containers, not one", and
-// local ADR 0011 adding the third on the same terms. Each carries its own change
+// Three replica containers, not one — local ADR 0087 §2, and
+// local ADR 0087 §8 adding the third on the same terms. Each carries its own change
 // feed, its own indexing policy and its own TTL, and under serverless another
 // container costs nothing. Two more beside them, `devices`
-// and `pairingCodes`, hold the registry ADR 0005 Identity describes; they are not
+// and `pairingCodes`, hold the registry ADR 0087 §11 describes; they are not
 // replicas — no change feed is ever read from them — and they are partitioned
 // differently, for a reason given at each one.
 
@@ -319,7 +319,7 @@ resource cosmosDatabase 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases@2024
 //
 // defaultTtl is -1: TTL is *enabled* on the container but no document expires on
 // its own. A container has one TTL, and a container-level 180 days would expire
-// live tasks as readily as tombstones — which ADR 0005 explicitly does not want
+// live tasks as readily as tombstones — which ADR 0087 explicitly does not want
 // ("a live task document carries no expiry"). So the 180 days is stamped per
 // document, on the write that sets `deleted_at`, from the value provisioned as
 // Sync__Cosmos__TaskTombstoneTtlSeconds below. Cosmos still does the deleting;
@@ -412,7 +412,7 @@ resource sessionsContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/c
   }
 }
 
-// `annotations` — the third replica container (local ADR 0011): a person's
+// `annotations` — the third replica container (local ADR 0087 §8): a person's
 // remarks on Devbook chapters, travelling between their desktops. The task
 // container's arrangement rather than the session one's, because an annotation
 // is edited and deleted like a task: default indexing, and defaultTtl -1 with
@@ -484,7 +484,7 @@ resource devbookSubjectsContainer 'Microsoft.DocumentDB/databaseAccounts/sqlData
   }
 }
 
-// `factoryConfigurations` — each repository's factory configuration (local ADR 0081 §1),
+// `factoryConfigurations` — each repository's factory configuration (local ADR 0094 §22),
 // one document per repository and record kind, travelling between a person's desktops on the
 // devbookSubjects container's terms: the strictly later write wins whole. No defaultTtl at
 // all: a factory record is never deleted, so there is nothing to expire. The configurations
@@ -524,7 +524,7 @@ resource factoryConfigurationsContainer 'Microsoft.DocumentDB/databaseAccounts/s
 }
 
 // `knowledgeEvents` — the knowledge events and event series a person's desktops keep
-// (local ADR 0050 §2), travelling between them and on to the phone on the devbookSubjects
+// (local ADR 0101 §2), travelling between them and on to the phone on the devbookSubjects
 // container's terms: the later write wins, and each event rides as an opaque document the
 // service never reads. No defaultTtl at all: an event is never deleted on the feed, so there
 // is no tombstone to expire.
@@ -720,7 +720,7 @@ resource pairingCodesContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDatabas
 }
 
 // `connectorCredentials` — the remote connector's client, its refresh tokens and their
-// family revocation markers (local ADR 0058 §8), partitioned on `/id`: `client:<client id>`,
+// family revocation markers (local ADR 0093 §19), partitioned on `/id`: `client:<client id>`,
 // `refresh:<token hash>` (the only handle a refresh has) and `family:<family id>`. Every
 // operation is a point read or a conditional write of one document; revoking a family is one
 // marker that every token read checks, so no query ever runs and nothing is indexed but the key.
@@ -756,7 +756,7 @@ resource connectorCredentialsContainer 'Microsoft.DocumentDB/databaseAccounts/sq
   }
 }
 
-// `assertionReplays` — one document per spent device assertion (local ADR 0058 §2),
+// `assertionReplays` — one document per spent device assertion (local ADR 0093 §16),
 // partitioned on `/id`: the hash of the device id and the assertion's `jti`. Spending is a
 // create of that id, so a second spend is the store's own 409 on whichever instance of the
 // service it lands; nothing is read back or queried, so nothing is indexed but the key.
@@ -793,7 +793,7 @@ resource assertionReplaysContainer 'Microsoft.DocumentDB/databaseAccounts/sqlDat
 }
 
 // The data-plane role the sync service reaches Cosmos with. Scoped to the account,
-// which is as narrow as it goes: ADR 0005 Identity records that this grants sight
+// which is as narrow as it goes: ADR 0087 §11 records that this grants sight
 // of every partition, and that keeping a device inside its own partition is a check
 // in the service, not a property of this assignment.
 resource cosmosDataContributor 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAssignments@2024-11-15' = {
@@ -807,7 +807,7 @@ resource cosmosDataContributor 'Microsoft.DocumentDB/databaseAccounts/sqlRoleAss
 }
 
 // ---------------------------------------------------------------------------
-// Attachment store (local ADR 0014)
+// Attachment store (local ADR 0087 §9)
 //
 // Where a capture's files wait between the phone that uploaded them and the
 // desktop that fetches them. Bytes only: the capture document in Cosmos carries
@@ -852,7 +852,7 @@ resource attachmentsContainer 'Microsoft.Storage/storageAccounts/blobServices/co
 // for 30 days is deleted — the uploads whose capture never arrived, and the
 // releases that failed. Thirty days is far longer than a conference trip and far
 // shorter than the 180-day tombstone horizon; a desktop away longer loses a waiting
-// capture's files but not the capture (ADR 0014 Consequences). Azurite runs no
+// capture's files but not the capture (ADR 0087 §9). Azurite runs no
 // management policies, so this is deployed-only behaviour.
 resource attachmentsLifecycle 'Microsoft.Storage/storageAccounts/managementPolicies@2023-05-01' = {
   parent: storageAccount
@@ -1034,8 +1034,8 @@ resource pushHubManageRule 'Microsoft.NotificationHubs/namespaces/notificationHu
 // ---------------------------------------------------------------------------
 // Container registry
 //
-// Not named in ADR 0005's resource list, but `azd` deploying a container app has
-// to push the built image somewhere. Admin user is off, so the registry issues no
+// Here because `azd` deploying a container app has to push the built image
+// somewhere. Admin user is off, so the registry issues no
 // credentials either; the container app pulls with the same managed identity.
 // ---------------------------------------------------------------------------
 
@@ -1324,7 +1324,7 @@ resource syncApp 'Microsoft.App/containerApps@2024-03-01' = {
               name: 'GitHub__ClientId'
               value: gitHubOAuthClientId
             }
-            // The connector's authorization server (local ADR 0058 §8): its issuer is the
+            // The connector's authorization server (local ADR 0093 §19): its issuer is the
             // public origin and its tokens are for the /mcp resource there. Outside
             // Development the service refuses to start without both.
             {

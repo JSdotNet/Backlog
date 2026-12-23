@@ -8,14 +8,14 @@ argument-hint: "[weekly] [blocked=2] [failing=1]"
 
 Open and shape the reply per `../../resources/skill-reply.md`.
 
-Goals and impediments are Work's (local ADR 0075): a refusal names a `work.*` code. A goal **holds** a plan (and each entry with its
+Goals and impediments are Work's (local ADR 0097): a refusal names a `work.*` code. A goal **holds** a plan (and each entry with its
 `+tag`), a task (and its linked pull requests) or a pull request. Backlog's store is the only state: a tick over unchanged work changes
 nothing. Arguments [defaults]: `weekly` (a week, worded for a stakeholder), `blocked` [2] worked days, `failing` [1] day of failed checks.
 **Attended** is a run the person started in chat; a `/loop` tick is not.
 
 It writes only attachments, asks and what a yes applies — no `transition`, `set_blocked`, `comment`, an entry's text, a tag to stand for a goal, `delete_goal`,
-a session attachment (local ADR 0037 is not built), a file or a commit. `create_goal`, `update_goal`, `link_change`,
-`moveFromOtherGoal: true`, and raising or resolving an impediment (local ADR 0035; `readyToResolve` is a reading) need the person's yes.
+a session attachment (local ADR 0097 is not built), a file or a commit. `create_goal`, `update_goal`, `link_change`,
+`moveFromOtherGoal: true`, and raising or resolving an impediment (local ADR 0097; `readyToResolve` is a reading) need the person's yes.
 
 ## Each tick
 
@@ -37,7 +37,7 @@ a session attachment (local ADR 0037 is not built), a file or a commit. `create_
    worked days or a held open pull request with checks failing ≥ `failing` days that no open impediment holds back;
    `set_impediment_state` `resolved` for one reading `readyToResolve`.
    - Attended → ask in chat. A `/loop` tick → one `ask` (`Yes`, `No`) per proposal not yet asked this session, delivered by the
-     Manager (local ADR 0041) or read by one `get_answer` per tick, at most 4 for one `ask`, then *needs you* once. No re-ask after a no; apply each yes.
+     Manager (local ADR 0094 §9) or read by one `get_answer` per tick, at most 4 for one `ask`, then *needs you* once. No re-ask after a no; apply each yes.
 5. **Report** per goal: standing, `landsOn` against due; finished in `last` — `doneInWindow` and its `finished` items; next step — held
    items in progress and not blocked, then each held plan's first `ready` entry in plan order (`get_plan_items`, `status: ["ready"]`) not
    blocked; open impediments, ready to resolve marked. Then what this tick attached, and *needs you*: proposals waiting or

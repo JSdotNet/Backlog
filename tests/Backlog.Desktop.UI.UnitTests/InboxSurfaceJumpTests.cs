@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Inbox.Abstractions;
+using Backlog.Modules.Inbox.Contracts;
 using Backlog.Modules.Inbox.UI;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;

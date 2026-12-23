@@ -36,7 +36,7 @@ public sealed partial class GitHubSettingsStore
 
     /// <summary>
     /// A rename relabels a repository only while its alias is still the one its old name
-    /// normalizes to: an alias somebody chose stays (local ADR 0060 §1).
+    /// normalizes to: an alias somebody chose stays (local ADR 0102 §3).
     /// </summary>
     public static readonly Guard<GitHubRepositoryRef> RenameRelabelsOnlyAnOldNameAlias =
         Rule.Guard<GitHubRepositoryRef>(

@@ -1,6 +1,6 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// The repository registry, small enough to read, standing in for the adapter
@@ -67,7 +67,7 @@ internal sealed class FakeRepositoryDirectory : IRepositoryDirectory
 
     /// <summary>Archives or unarchives the repository with <paramref name="id"/>,
     /// as Settings' Archive and Unarchive do: the row keeps its place, its alias
-    /// and its id, and only the flag moves (local ADR 0029).</summary>
+    /// and its id, and only the flag moves (local ADR 0102).</summary>
     public void SetArchived(string id, bool archived)
     {
         var index = _repositories.FindIndex(repository => string.Equals(repository.Id, id, StringComparison.OrdinalIgnoreCase));

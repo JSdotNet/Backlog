@@ -2,15 +2,20 @@
 
   <!--
     Notifications module — the Notifications bounded context
-    (.devbook/domain/notifications, local ADR 0039). Clean architecture, inside out:
-      DomainModels/  the Notification aggregate, its answer-spec and reply rules
-      Services/      the owner's INotifications, the viewer's refusal, answer
-                     delivery and replay, and the startup subject probe pass
-      Extensions/    AddNotificationsModule() and AddNotificationAnswerHandler<T>()
-    INotificationRepository is a port declared here; its adapter is the
-    notifications table in backlog.db, under src/Infrastructure. This project may
-    reference the shared kernel and its own Abstractions, and nothing else in the
-    solution.
+    (.devbook/domain/notifications, local ADR 0039), its adapters folded in (local ADR 0085 §8):
+      Domain/        the Notification aggregate, its answer-spec and reply rules
+      Services/      the owner's writes, the viewer's refusal, answer delivery and replay,
+                     and the startup subject probe pass
+      Storage/       the SQLite repository behind the notifications this desktop owns
+                     (local ADR 0039 §3), the notifications table in backlog.db
+      FileSystem/    the screenshot files on this desktop's disk
+      Sync/          its half of the notification exchange and the pairing questions
+                     (local ADR 0085 §11)
+      Mcp/           the tool set the channel composes (local ADR 0085 §8)
+      Extensions/    AddNotificationsModule(), AddNotificationsSqlite(), AddNotificationsSync()
+    The table is the context's own (inherited ADR 0005) and keeps its name (local
+    ADR 0085 §4); the file, the open, the stamp and the change journal it shares are
+    Backlog.Infrastructure.Sqlite's, which knows no context.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Notifications</RootNamespace>
@@ -22,12 +27,25 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
-    <ProjectReference Include="..\Backlog.Modules.Notifications.Abstractions\Backlog.Modules.Notifications.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Notifications.Contracts\Backlog.Modules.Notifications.Contracts.csproj" />
+    <!-- The shared database file, its open and stamp, and the change journal. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
+    <!-- TaskNotificationSubjects: a notification about a task names its subject in Work's published words. -->
+    <ProjectReference Include="..\..\Work\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
+    <!-- Sync's published language (local ADR 0085 §11): Sync/ answers INotificationReplication and
+         IPairingNotices, and holds the answer handler and the probe of the sync source, over
+         IPairings. Never Sync.Adapters. -->
+    <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Contracts\Backlog.Modules.Sync.Contracts.csproj" />
+    <!-- Its MCP tool group (Mcp/): the tool set the channel composes into its catalog (local
+         ADR 0085 §8). Backlog.Infrastructure.Mcp holds the group shape and the gating. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
+    <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
   </ItemGroup>
 
 
   <ItemGroup>
     <InternalsVisibleTo Include="Backlog.Modules.Notifications.UnitTests" />
+    <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />
   </ItemGroup>
 
 </Project>

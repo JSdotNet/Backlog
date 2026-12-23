@@ -1,10 +1,10 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Microsoft.AspNetCore.Components.Web;
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The menu a right-click on an entry row opens.
@@ -412,7 +412,7 @@ public sealed class TasksPaneContextMenuTests
     /// request in conflict with its base gets no merge item, as it gets no merge act in
     /// the Pull requests pane — the one rule both follow, Repositories'
     /// <c>PullRequestMerges.For</c>, so the row never offers a merge the pane's verdict
-    /// would not (local ADR 0042, V2). The row
+    /// would not (local ADR 0102, V2). The row
     /// still shows the pull request, wearing its verdict.
     /// </summary>
     [Fact]

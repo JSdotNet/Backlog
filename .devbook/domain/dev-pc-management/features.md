@@ -104,7 +104,7 @@ or incompatible.
 
 ```meta
 type: sub-feature
-related: [.devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md, .devbook/domain/dev-pc-management/domain.md#team-tools-baseline]
+related: [.devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/domain/dev-pc-management/domain.md#team-tools-baseline]
 ```
 
 Track the plugins, marketplaces, MCP servers and applications a development

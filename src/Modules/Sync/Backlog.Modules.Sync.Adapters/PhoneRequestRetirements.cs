@@ -1,6 +1,6 @@
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents;
 
 namespace Backlog.Modules.Sync.Adapters;
 

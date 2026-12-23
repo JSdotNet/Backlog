@@ -1,12 +1,12 @@
-using Backlog.Modules.Devbook.Adapters.Sqlite;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Storage;
+using Backlog.Modules.Devbook.Contracts;
 
 namespace Backlog.Desktop.UI.Devbook;
 
 /// <summary>
 /// What the Devbook menu needs about a folder before it draws a row: the convention's
 /// reading order for its directories (<see cref="DevbookReadingConvention"/>,
-/// local ADR 0016) and the chapters' titles from the devbook database, read once per area.
+/// local ADR 0089 §2) and the chapters' titles from the devbook database, read once per area.
 /// Neither opens a Markdown file. A directory the convention does not order keeps the
 /// rail's sort and labels; with no database no row is titled.
 /// </summary>
@@ -104,7 +104,7 @@ internal sealed class DevbookMenuOutline
         title = string.Empty;
         if (_index is null) return false;
 
-        // Titles ride on the same rung as the order, because ADR 0004's ladder is
+        // Titles ride on the same rung as the order, because ADR 0089 §8's ladder is
         // about the folder and not about one artifact of it: a directory the
         // convention has no entry for reads as it did before there was a
         // convention or a database, byte for byte. `arc42` is why it matters.
@@ -146,7 +146,7 @@ internal sealed class DevbookMenuOutline
 
     /// <summary>
     /// A file's own heading, as the outline recorded it — the label a split file's
-    /// row takes in the Domain view (local ADR 0047). Unlike
+    /// row takes in the Domain view (local ADR 0090 §4). Unlike
     /// <see cref="TryTitle"/> it answers for a file, because a split file is
     /// titled after the unit it holds rather than after its context; it shares
     /// the drift rung, so a chapter touched since the build keeps its name.
@@ -169,7 +169,7 @@ internal sealed class DevbookMenuOutline
     /// <summary>
     /// A base file's heading when it names the file's kind rather than its
     /// context — the label a kind's row takes in the Domain view (local ADR
-    /// 0047): Fincent's <c>actors.md</c> is "Actoren". False where the heading is
+    /// 0090 §4): Fincent's <c>actors.md</c> is "Actoren". False where the heading is
     /// the folder's own title, as every chapter of a Backlog context is headed,
     /// and wherever <see cref="TryHeading"/> is.
     /// </summary>

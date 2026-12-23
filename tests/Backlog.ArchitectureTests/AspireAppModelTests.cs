@@ -181,7 +181,7 @@ public class AspireAppModelTests
         }
     }
 
-    /// <summary>Org ADR 0002: every frontend sends its browser logs to the dashboard,
+    /// <summary>Org ADR 0003: every frontend sends its browser logs to the dashboard,
     /// so a run's console errors are read beside the server's own and the E2E
     /// suite can fail on them.</summary>
     [Theory]
@@ -448,7 +448,7 @@ public class AspireAppModelTests
         Assert.Contains(resource, Readme(), StringComparison.Ordinal);
     }
 
-    /// <summary>Local ADR 0083: Backlog calls no hosted model, so a run starts none — no
+    /// <summary>Local ADR 0095 §1: Backlog calls no hosted model, so a run starts none — no
     /// Foundry Local, no model stand-in — and the AppHost takes no hosting package for one.</summary>
     [Fact]
     public void The_app_model_starts_no_model()

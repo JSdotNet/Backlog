@@ -1,16 +1,16 @@
-using Backlog.Modules.Work.Adapters.Sync;
 using System.Net;
+using Backlog.Modules.Work.Sync;
 
+using Backlog.Modules.Sessions.Contracts;
+using Backlog.Modules.Sessions.Sync;
 using Backlog.Modules.Sync.Adapters.Annotations;
 using Backlog.Modules.Sync.Adapters.DevbookSubjects;
-using Backlog.Modules.Sync.Adapters.FactoryConfigurations;
 using Backlog.Modules.Sync.Adapters.Extensions;
+using Backlog.Modules.Sync.Adapters.FactoryConfigurations;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
 using Backlog.Modules.Sync.Adapters.Sessions;
-using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Sessions.Adapters.Sync;
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.Modules.Work.Tasks;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.DependencyInjection;
@@ -124,7 +124,7 @@ public class SyncClientRegistrationTests
 
     /// <summary>
     /// The My Day preferences port needs no registration of its own in the sync client
-    /// (local ADR 0032, §3): a host that registers it has the merge the container builds
+    /// (local ADR 0088 §2): a host that registers it has the merge the container builds
     /// hand it the document, and the session and the loop compose with it as well.
     /// </summary>
     [Fact]
@@ -137,13 +137,13 @@ public class SyncClientRegistrationTests
         services.AddSingleton<ITaskRepository>(new InMemoryTaskStore());
         services.AddWorkSync();
         services.AddSingleton<ITaskSyncStateStore>(new InMemoryTaskSyncStateStore());
-        services.AddSingleton<Backlog.Modules.Work.Abstractions.Tasks.Services.IMyDayPreferencesReplication>(myDay);
+        services.AddSingleton<Backlog.Modules.Work.Contracts.Tasks.Services.IMyDayPreferencesReplication>(myDay);
         services.AddSyncClient(SyncAddress);
         services.AddTaskSyncClient(SyncAddress);
 
         using var provider = Build(services);
 
-        var sent = new Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects.MyDayPreferencesCopyDto(
+        var sent = new Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects.MyDayPreferencesCopyDto(
             """{"clearsOvernight":false}""", new DateTimeOffset(2026, 10, 15, 8, 0, 0, TimeSpan.Zero));
 
         var merged = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync(
@@ -160,7 +160,7 @@ public class SyncClientRegistrationTests
 
     /// <summary>
     /// The iteration settings port needs no registration of its own in the sync client
-    /// either (local ADR 0036, §4): a host that registers it has the merge the container
+    /// either (local ADR 0088 §2): a host that registers it has the merge the container
     /// builds hand it the document, and the session and the loop compose with it.
     /// </summary>
     [Fact]
@@ -173,13 +173,13 @@ public class SyncClientRegistrationTests
         services.AddSingleton<ITaskRepository>(new InMemoryTaskStore());
         services.AddWorkSync();
         services.AddSingleton<ITaskSyncStateStore>(new InMemoryTaskSyncStateStore());
-        services.AddSingleton<Backlog.Modules.Work.Abstractions.Goals.Services.IIterationSettingsReplication>(iteration);
+        services.AddSingleton<Backlog.Modules.Work.Contracts.Goals.Services.IIterationSettingsReplication>(iteration);
         services.AddSyncClient(SyncAddress);
         services.AddTaskSyncClient(SyncAddress);
 
         using var provider = Build(services);
 
-        var sent = new Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects.IterationSettingsCopyDto(
+        var sent = new Backlog.Modules.Work.Contracts.Goals.DataTransferObjects.IterationSettingsCopyDto(
             """{"length":"two-weeks","twoWeekStart":"2026-10-19"}""", new DateTimeOffset(2026, 10, 20, 8, 0, 0, TimeSpan.Zero));
 
         var merged = await provider.GetRequiredService<TaskFeedMerge>().ApplyAsync(
@@ -312,7 +312,7 @@ public class SyncClientRegistrationTests
     }
 
     /// <summary>
-    /// The two ports the Sessions context reaches the loop through (local ADR 0078 §3) are
+    /// The two ports the Sessions context reaches the loop through (local ADR 0085 §11) are
     /// Sync's to answer: the republish trigger, which says no while sync is off and asks for
     /// nothing then, and the device id the service issued, null while this device is not
     /// paired.
@@ -463,7 +463,7 @@ public class SyncClientRegistrationTests
 
         // HttpClient.Timeout wraps the whole handler chain, the pipeline and the
         // token fetch included, so it has to outlast the pipeline's own total or
-        // it is the budget that applies. Finite, though: guideline ADR 0015 has
+        // it is the budget that applies. Finite, though: guideline ADR 0013 has
         // no infinite timeouts.
         Assert.True(http.Timeout > options.TotalRequestTimeout.Timeout, $"HttpClient.Timeout was {http.Timeout}.");
         Assert.NotEqual(Timeout.InfiniteTimeSpan, http.Timeout);
@@ -591,7 +591,7 @@ public class SyncClientRegistrationTests
         services.AddSingleton<IReplicatedSessionStore>(new InMemoryReplicatedSessionStore());
         services.AddSyncClient(SyncAddress);
         services.AddSessionSyncClient(SyncAddress);
-        // Sessions' half (local ADR 0078). The replicated store is the in-memory one above,
+        // Sessions' half (local ADR 0085 §11). The replicated store is the in-memory one above,
         // so the folder is never written.
         services.AddSessionsSync(Path.Combine(Path.GetTempPath(), "backlog-session-sync-never-written"));
 

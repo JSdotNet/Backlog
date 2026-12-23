@@ -1,19 +1,18 @@
 using System.Globalization;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Tasks.DomainModels;
-using Backlog.Modules.Work.Tasks.Features.DeleteTask;
-using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Tasks.Domain;
+using Backlog.Modules.Work.Tasks;
 using Backlog.Modules.Work.Tasks.Services;
 using Backlog.SharedKernel.Changes;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// Completing a repeating entry leaves it completed and creates the next
 /// occurrence beside it. These tests drive the real save use case, because the
 /// spawn is deliberately part of saving rather than a policy behind an event: this
-/// context publishes no domain events yet, and ADR 0006 already declined to put a
+/// context publishes no domain events yet, and inherited ADR 0007 already declined to put a
 /// mediator between a caller and the use case it means.
 /// <para>
 /// Completing is the tick — the <c>completed:</c> token — and not the status
@@ -176,7 +175,7 @@ public sealed class RecurringTaskTests
         var id = await Save(store, null, Text(Open));
         await Save(store, id, Text(Ticked));
         var successor = store.Successor(id);
-        await new DeleteTaskCommandHandler(store).Handle(new DeleteTaskCommand(successor.Id), TestContext.Current.CancellationToken);
+        await new DeleteTaskHandler(store).Handle(new DeleteTask.Command(successor.Id), TestContext.Current.CancellationToken);
 
         // When the person unticks the weekly task and ticks it off again
         await Save(store, id, Text(Open));
@@ -332,7 +331,7 @@ public sealed class RecurringTaskTests
     }
 
     /// <summary>The successor is the system's change set, not the tick's (local ADR
-    /// 0071 §2), so taking back the person's tick is a decision apart from the spawn.</summary>
+    /// 0086 §7), so taking back the person's tick is a decision apart from the spawn.</summary>
     [Fact]
     public async Task The_successor_is_saved_under_a_system_change_set_of_its_own()
     {
@@ -357,15 +356,15 @@ public sealed class RecurringTaskTests
     private static async Task<Guid> Save(InMemoryTaskRepository store, Guid? id, string rawText) =>
         (await SaveResult(store, id, rawText)).Entry.Id;
 
-    private static async Task<SavedTaskDto> SaveResult(InMemoryTaskRepository store, Guid? id, string rawText)
+    private static async Task<SaveTaskFromText.Response> SaveResult(InMemoryTaskRepository store, Guid? id, string rawText)
     {
         // A registry that knows nothing, because none of these entries names a
         // repository: what is under test is the spawn, and resolution has to be
         // handed something either way.
-        var result = await new SaveTaskFromTextCommandHandler(store, new FakeRepositoryDirectory())
-            .Handle(new SaveTaskFromTextCommand(id, rawText, 0));
+        var result = await new SaveTaskFromTextHandler(store, new FakeRepositoryDirectory())
+            .Handle(new SaveTaskFromText.Command(id, rawText, 0));
 
-        var ok = Assert.IsType<Ok<SavedTaskDto>>(result.Value);
+        var ok = Assert.IsType<Ok<SaveTaskFromText.Response>>(result.Value);
         return ok.Value;
     }
 }

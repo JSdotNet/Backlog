@@ -1,7 +1,7 @@
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Devbook.Abstractions;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
+using Backlog.Modules.Devbook.Contracts;
+using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Devbook.FileSystem.Chapters;
 using Backlog.SharedKernel.Devbook;
 
 using Backlog.Tests;
@@ -13,7 +13,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// A page's click demo in a window of its own (local ADR 0043 §4): the query names the
+/// A page's click demo in a window of its own (local ADR 0098 §6): the query names the
 /// repository, the page and the demo, and the window shows that demo alone, filled, at
 /// the place it was opened on — or an empty state, reading no file, for a demo the page
 /// does not offer.

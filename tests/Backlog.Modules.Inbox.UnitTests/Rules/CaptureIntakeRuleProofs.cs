@@ -1,5 +1,5 @@
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Features.ReceiveCapture;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
 using JSdotNet.Domain.Testing;
 using Microsoft.Extensions.Time.Testing;
 
@@ -7,12 +7,12 @@ namespace Backlog.Modules.Inbox.UnitTests.Rules;
 
 /// <summary>
 /// The proving tests for the rules the capture intake declares on
-/// <see cref="ReceiveCaptureCommandHandler"/> (local ADR 0079 §4), from the Inbox Item chapter of
+/// <see cref="ReceiveCapture.Handler"/> (local ADR 0079 §4), from the Inbox Item chapter of
 /// <c>.devbook/domain/inbox/domain.invariants.md</c>.
 /// </summary>
 public sealed class CaptureIntakeRuleProofs
 {
-    private static async Task<Backlog.Modules.Inbox.DomainModels.InboxItem> ReceiveAsync(
+    private static async Task<Backlog.Modules.Inbox.Domain.InboxItem> ReceiveAsync(
         IReadOnlyList<string>? tags = null,
         string? person = null)
     {
@@ -27,8 +27,8 @@ public sealed class CaptureIntakeRuleProofs
             Tags: tags,
             Person: person);
 
-        _ = await new ReceiveCaptureCommandHandler(store, new FakeTimeProvider(Items.Noon.AddMinutes(5)))
-            .Handle(new ReceiveCaptureCommand(capture), TestContext.Current.CancellationToken);
+        _ = await new ReceiveCapture.Handler(store, new FakeTimeProvider(Items.Noon.AddMinutes(5)))
+            .Handle(new ReceiveCapture.Command(capture), TestContext.Current.CancellationToken);
 
         return store.Items[capture.Id];
     }

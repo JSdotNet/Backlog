@@ -1,5 +1,5 @@
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.UI.Components.Feedback;
 
 namespace Backlog.Modules.Work.UI.Roadmap;
@@ -8,7 +8,7 @@ namespace Backlog.Modules.Work.UI.Roadmap;
 /// Offers, once per plan and device, to move a finished plan's project note to the Brain's
 /// archive through a toast whose one button is <see cref="ActionLabel"/>.
 /// </summary>
-/// <remarks>Rule: .devbook/domain/work/requirements.plan.md#requirement-a-plan-that-finishes-is-offered-the-archive-move-once (local ADR 0052 §5)</remarks>
+/// <remarks>Rule: .devbook/domain/work/requirements.plan.md#requirement-a-plan-that-finishes-is-offered-the-archive-move-once (local ADR 0092 §12)</remarks>
 public sealed class ProjectNoteArchiveOffers : IDisposable
 {
     /// <summary>The words on the toast's button.</summary>
@@ -22,7 +22,7 @@ public sealed class ProjectNoteArchiveOffers : IDisposable
     public const int Duration = ToastMessage.ErrorDuration;
 
     private readonly IRoadmapProjectNoteArchive _archive;
-    private readonly IRoadmapPlanning _planning;
+    private readonly IPlanChangeNotice _planChanges;
     private readonly IRoadmapWorkChanges? _work;
     private readonly IToastChannel _toasts;
     private readonly HashSet<Guid> _finished = [];
@@ -33,15 +33,15 @@ public sealed class ProjectNoteArchiveOffers : IDisposable
 
     public ProjectNoteArchiveOffers(
         IRoadmapProjectNoteArchive archive,
-        IRoadmapPlanning planning,
+        IPlanChangeNotice planChanges,
         IToastChannel toasts,
         IRoadmapWorkChanges? work = null)
     {
         ArgumentNullException.ThrowIfNull(archive);
-        ArgumentNullException.ThrowIfNull(planning);
+        ArgumentNullException.ThrowIfNull(planChanges);
         ArgumentNullException.ThrowIfNull(toasts);
         _archive = archive;
-        _planning = planning;
+        _planChanges = planChanges;
         _toasts = toasts;
         _work = work;
     }
@@ -56,7 +56,7 @@ public sealed class ProjectNoteArchiveOffers : IDisposable
         if (_started || _disposed) return;
         _started = true;
 
-        _planning.Changed += OnChanged;
+        _planChanges.Changed += OnChanged;
         if (_work is not null) _work.Changed += OnChanged;
 
         await CheckAsync(cancellationToken).ConfigureAwait(false);
@@ -159,7 +159,7 @@ public sealed class ProjectNoteArchiveOffers : IDisposable
     {
         if (_disposed) return;
         _disposed = true;
-        _planning.Changed -= OnChanged;
+        _planChanges.Changed -= OnChanged;
         if (_work is not null) _work.Changed -= OnChanged;
     }
 }

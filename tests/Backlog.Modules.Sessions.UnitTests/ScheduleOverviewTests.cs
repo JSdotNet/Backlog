@@ -1,4 +1,4 @@
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using static Backlog.Modules.Sessions.UnitTests.ScheduleFixtures;
 
 namespace Backlog.Modules.Sessions.UnitTests;

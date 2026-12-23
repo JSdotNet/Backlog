@@ -5,7 +5,7 @@ using Microsoft.JSInterop;
 namespace Backlog.UI.Components.UnitTests;
 
 /// <summary>
-/// The graduated axis read date by date (local ADR 0019, §§4 to 6): a day head is a
+/// The graduated axis read date by date (local ADR 0096 §9 and §11): a day head is a
 /// button that blocks or unblocks its date, a date that breaks its weekday's pattern is
 /// marked, a date not worked looks exactly like a weekend, and each head shows one hours
 /// figure — the hours actually worked on a head that has begun, the hours planned on one
@@ -59,7 +59,7 @@ public sealed class RoadmapDayToggleAxisTests
     }
 
     /// <summary>
-    /// ADR 0019 Verification 17, and scenario "Blocking from the keyboard". The head is a
+    /// ADR 0096 §11, and scenario "Blocking from the keyboard". The head is a
     /// native button, so Enter and Space press it the way a click does — the browser's
     /// own activation, which bUnit cannot dispatch, and which no keydown handler here
     /// gets in the way of. Pressing it hands the date to the host, and the head is then
@@ -92,7 +92,7 @@ public sealed class RoadmapDayToggleAxisTests
     }
 
     /// <summary>
-    /// ADR 0019 Verification 17, the key presses themselves, at the lowest level that
+    /// ADR 0096 §11, the key presses themselves, at the lowest level that
     /// dispatches them: bUnit. Enter and Space are dispatched on the Friday head as
     /// keydown and keyup, and nothing on the head or above it in the timeline handles
     /// either — bUnit walks the bubbling path and finds no handler. So nothing can
@@ -255,7 +255,7 @@ public sealed class RoadmapDayToggleAxisTests
     // --- How a head looks ---------------------------------------------------------------
 
     /// <summary>
-    /// ADR 0019 Verification 34, requirement "A date that is not worked is hatched",
+    /// ADR 0096 §11, requirement "A date that is not worked is hatched",
     /// scenario "A blocked Friday": a blocked Friday's head wears exactly the classes a
     /// pattern Sunday's head wears, plus the marker, shows no hours as Sunday does, and is
     /// shaded down the chart where it stands as Sunday is.
@@ -287,7 +287,7 @@ public sealed class RoadmapDayToggleAxisTests
     }
 
     /// <summary>
-    /// ADR 0019 Verification 34, requirement "A date that is not worked is hatched",
+    /// ADR 0096 §11, requirement "A date that is not worked is hatched",
     /// scenario "An unblocked Saturday": an unblocked Saturday's head wears a worked
     /// Thursday head's classes, plus the marker, and no shade is drawn down its column.
     /// </summary>
@@ -353,7 +353,7 @@ public sealed class RoadmapDayToggleAxisTests
     // --- One hours figure per head -------------------------------------------------------
 
     /// <summary>
-    /// ADR 0019 Verification 18 and scenario "A past day": stretches of 6.2 hours on
+    /// ADR 0096 §11 and scenario "A past day": stretches of 6.2 hours on
     /// Thursday 8 October read "6.2h", the actual alone — never "6.2 / 8.5h" — inline where
     /// the column is wide and on the hours line where it is not; and the tooltip carries
     /// both figures.
@@ -396,7 +396,7 @@ public sealed class RoadmapDayToggleAxisTests
         });
     }
 
-    /// <summary>ADR 0019 Verification 28 and scenario "A past worked day with no
+    /// <summary>ADR 0096 §11 and scenario "A past worked day with no
     /// stretches": a begun worked day nobody worked reads "0h".</summary>
     [Fact]
     public void A_past_worked_day_with_no_stretches()
@@ -437,7 +437,7 @@ public sealed class RoadmapDayToggleAxisTests
         });
     }
 
-    /// <summary>ADR 0019 Verification 28, scenario "A past day not worked": two hours on
+    /// <summary>ADR 0096 §11, scenario "A past day not worked": two hours on
     /// Saturday 10 October read "2.0h"; Sunday 11 October, with none, reads nothing, as a
     /// day off always has.</summary>
     [Fact]
@@ -481,7 +481,7 @@ public sealed class RoadmapDayToggleAxisTests
         });
     }
 
-    /// <summary>ADR 0019 Verification 26, scenario "A day still to come": a worked date
+    /// <summary>ADR 0096 §11, scenario "A day still to come": a worked date
     /// after today reads its planned hours alone, even where stretches are already
     /// recorded on it; so does a week still to come.</summary>
     [Fact]
@@ -550,7 +550,7 @@ public sealed class RoadmapDayToggleAxisTests
     }
 
     /// <summary>
-    /// ADR 0019 Verification 18, scenario "The current week": today is Wednesday 14
+    /// ADR 0096 §11, scenario "The current week": today is Wednesday 14
     /// October, and the stretches since Monday 12 October total 15.5 hours, so week 42
     /// reads "15.5h" — its actual hours so far alone, never its 42.5 planned — and the
     /// stretches already on Thursday 15 and Saturday 17 October, after today, count
@@ -661,7 +661,7 @@ public sealed class RoadmapDayToggleAxisTests
     }
 
     /// <summary>
-    /// ADR 0019 Verification 33, requirement "A begun head shows no hours when actual
+    /// ADR 0096 §11, requirement "A begun head shows no hours when actual
     /// hours cannot be read": with no actual hours, today and every earlier head show no
     /// figure — never their planned hours — and heads still to come keep theirs. The
     /// tooltip names the planned hours as planned.
@@ -690,7 +690,7 @@ public sealed class RoadmapDayToggleAxisTests
     }
 
     /// <summary>
-    /// ADR 0019 Verification 32, requirement "The Hours switch shows or hides the hours
+    /// ADR 0096 §11, requirement "The Hours switch shows or hides the hours
     /// line": switched off, no day or week head shows an hours figure, inline or on a line
     /// of its own, the axis loses the line, and every column keeps its width. The days off
     /// stay shaded and the tooltips still say the hours.

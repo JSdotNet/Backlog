@@ -1,7 +1,7 @@
 using AngleSharp.Dom;
 
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.SharedKernel.Devbook;
 using Backlog.SharedKernel.Markdown;
 using Backlog.UI.Components.Markdown;

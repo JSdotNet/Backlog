@@ -3,12 +3,12 @@
 Reference for `skills/import-plan`, which writes plans, and
 `skills/run-plan-item`, which runs one entry of a plan pasted back out of Backlog.
 Restates the grammar a generated plan must match — nothing here is invented; it mirrors
-Backlog's own decision (`.devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md`) and its
+Backlog's own decision (`.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md`, §2) and its
 entry-text rules (`.devbook/design/content-editing.md#scheduling-and-dependency-tokens`) in the
 Backlog product repository. A plan is not a file format of its own — it is the same
 Backlog Entry text grammar, with more than one entry in the document, at up to two levels:
 `plan` entries that become Roadmap Items and the step entries that become tasks
-(`.devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md`). The one thing this
+(§3 to §5 of the same record). The one thing this
 file adds on top of that grammar is the [plan item marker](#plan-item-marker): a body-prose
 convention of these two skills, not a token Backlog parses. The [entry marker](#entry-marker)
 beside it is the app's own, documented here because the run skill reads both.
@@ -322,8 +322,8 @@ Read first: `<path>[#anchor]`[, `<path>[#anchor]`…][, <url>…].
 
 ## Brain note address
 
-A note in the person's Brain (local ADR 0026) is no repository file, so it has an address of
-its own (local ADR 0053, `.devbook/domain/brain/features.md#mcp-brain-scope` in the Backlog
+A note in the person's Brain (local ADR 0092 §1) is no repository file, so it has an address of
+its own (local ADR 0092 §13, `.devbook/domain/brain/features.md#mcp-brain-scope` in the Backlog
 product repository):
 
 ```
@@ -344,7 +344,7 @@ product repository):
   Brain is set, it reads as unresolved, never as an error. An assistant reads the note with
   the knowledge read tool, `repository` `#brain` and the path without its prefix.
 - Import never writes into the note. The plan's Roadmap Tag reaches the note's `roadmap` list
-  only when the person writes it there (local ADR 0052).
+  only when the person writes it there (local ADR 0092 §11).
 
 A plan made from a project note, its `plan` entry and a step:
 

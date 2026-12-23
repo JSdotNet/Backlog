@@ -85,13 +85,13 @@ jobs:
             exit 0
           fi
           files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)')
-          herdr_files=$(printf '%s\n' "$files" | grep -c -E '^(plugins/herdr-ide/|plugins/backlog-herdr/|plugins/backlog-tools/|src/App/Backlog\.Desktop\.UI/Mcp/McpModAccess\.cs$|src/Core/Backlog\.UI\.Components/Feedback/RunStagesFence\.cs$|src/Modules/Sessions/Backlog\.Modules\.Sessions/ValidationQuestions\.cs$|src/Modules/Factory/Backlog\.Modules\.Factory/Sequencing/StandIn\.cs$|\.github/workflows/pull-request\.yml$)' || true)
+          herdr_files=$(printf '%s\n' "$files" | grep -c -E '^(plugins/herdr-ide/|plugins/backlog-herdr/|plugins/backlog-tools/|src/App/Backlog\.Channel\.Mcp/McpModAccess\.cs$|src/Core/Backlog\.UI\.Components/Feedback/RunStagesFence\.cs$|src/Modules/Sessions/Backlog\.Modules\.Sessions/ValidationQuestions\.cs$|src/Modules/Factory/Backlog\.Modules\.Factory/Sequencing/StandIn\.cs$|\.github/workflows/pull-request\.yml$)' || true)
           if [ -z "$files" ] || [ "$herdr_files" -gt 0 ]; then
             echo "herdr=true" >> "$GITHUB_OUTPUT"
           else
             echo "herdr=false" >> "$GITHUB_OUTPUT"
           fi
-          node_plugin_files=$(printf '%s\n' "$files" | grep -c -E '^(plugins/|src/Infrastructure/Backlog\.Infrastructure\.Mcp/|src/Modules/[^/]+/[^/]+\.Adapters/(.+/)?Mcp/|src/Modules/Sessions/Backlog\.Modules\.Sessions\.Abstractions/DeliverySurface\.cs$|src/Modules/Work/Backlog\.Modules\.Work\.UI/Goals/WeeklyReview/WeeklyReviewChecklistBuilder\.cs$|\.github/workflows/pull-request\.yml$)' || true)
+          node_plugin_files=$(printf '%s\n' "$files" | grep -c -E '^(plugins/|src/Infrastructure/Backlog\.Infrastructure\.Mcp/|src/Modules/[^/]+/[^/]+/(.+/)?Mcp/|src/Modules/[^/]+/Backlog\.Modules\.[^/.]+/([^/]+/)?[^/]+\.cs$|src/Modules/Sessions/Backlog\.Modules\.Sessions\.Contracts/DeliverySurface\.cs$|src/Modules/Work/Backlog\.Modules\.Work\.UI/Goals/WeeklyReview/WeeklyReviewChecklistBuilder\.cs$|\.github/workflows/pull-request\.yml$)' || true)
           if [ -z "$files" ] || [ "$node_plugin_files" -gt 0 ]; then
             echo "node_plugins=true" >> "$GITHUB_OUTPUT"
           else
@@ -139,7 +139,7 @@ jobs:
           cache-dependency-path: '**/packages.lock.json'
 
       # DevbookBuilderParityTests runs tools/devbook/build-database.mjs to hold
-      # the app's C# builder to it (local ADR 0015), and the writer needs
+      # the app's C# builder to it (local ADR 0089 §7), and the writer needs
       # node:sqlite, which is Node 22.5 or later. Pinned rather than left to
       # whatever the runner image ships, so the comparison cannot silently stop
       # running when the image changes.

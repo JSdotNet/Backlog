@@ -1,4 +1,4 @@
-// The plan file (local ADR 0080 §8), the one place the IDE learns a plan's entries from:
+// The plan file (local ADR 0094 §29), the one place the IDE learns a plan's entries from:
 //
 //   <herdr app home>/backlog/plans/<tag>.json     the tag without its +
 //   { version: 1, source, tag, title, writtenAt, entries: [{ id, title, type, status, effort, after, repo }] }

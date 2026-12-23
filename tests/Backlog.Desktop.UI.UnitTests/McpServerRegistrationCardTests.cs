@@ -1,7 +1,8 @@
 using System.Text.Json.Nodes;
 
-using Backlog.Desktop.UI.Mcp;
+using Backlog.Channel.Mcp;
 using Backlog.Infrastructure.FileSystem;
+using Backlog.SharedKernel.Mcp;
 
 using Bunit;
 
@@ -37,7 +38,7 @@ public sealed class McpServerRegistrationCardTests : IDisposable
     {
         var context = Context(server);
         context.Services.AddSingleton(settings);
-        context.Services.AddSingleton(new BacklogClaudeRegistrar(server, settings, script ?? Script, UserFiles));
+        context.Services.AddSingleton<IBacklogClaudeRegistrar>(new BacklogClaudeRegistrar(server, settings, script ?? Script, UserFiles));
         return context;
     }
 

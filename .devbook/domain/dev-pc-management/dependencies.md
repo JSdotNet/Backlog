@@ -25,13 +25,13 @@ related: [.devbook/arc42/08-crosscutting-concepts.md#published-languages, .devbo
 
 - This context depends on no other bounded context, so Dev PCs can run without Backlog
   ([ADR 0103](../../arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md)). An
-  architecture test holds its adapters to its own module and abstractions.
+  architecture test holds its module to its own contracts and the shared kernel.
 - The Backlog app names this PC's [PC folder](domain.md#pc-folder) from Sessions'
   [Machine](../sessions/domain.md#machine). That is the app's wiring, not a dependency of
   this context.
 - Dev PC Management owns the team tool baseline: its
   [tool catalog](features.md#copilot-tool-catalog) declares it, and no other
-  context defines one (local ADR 0073 §5).
+  context defines one (local ADR 0085 §1).
 - Package-manager execution is behind an anti-corruption layer per tool, so
   external command semantics never leak into the domain model.
 - Which agent ran where is Sessions' [Session Log](../sessions/domain.session-log.md#session-log),

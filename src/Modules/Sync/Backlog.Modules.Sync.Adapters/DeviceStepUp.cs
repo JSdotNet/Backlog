@@ -1,4 +1,4 @@
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.SharedKernel;
 
 namespace Backlog.Modules.Sync.Adapters;
@@ -12,7 +12,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// <see cref="IUserConsent"/> itself, which the web harness also registers, to refuse an agent's Allow.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0058 §6</remarks>
+/// <remarks>Decision: local ADR 0093 §17</remarks>
 /// <param name="consent">The prompt: Windows Hello on the desktop head.</param>
 /// <param name="time">The clock a prompt's window runs on (<see cref="ConfirmWithinAsync"/>); the
 /// system clock when none is given.</param>

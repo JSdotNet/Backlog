@@ -1,4 +1,4 @@
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 using Backlog.Modules.Factory.Autonomy;
 using Backlog.Modules.Factory.Services;
 using Backlog.SharedKernel;
@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Factory.Extensions;
 
 /// <summary>
-/// The module's composition root (guideline ADR 0005, local ADR 0081). A host calls
+/// The module's composition root (guideline ADR 0004, local ADR 0094 §22). A host calls
 /// <see cref="AddFactoryModule"/> once, beside a registration of
 /// <see cref="IFactoryLocalStore"/> and <see cref="IFactoryAutonomyStore"/> — the file stores in
 /// the Factory's adapters — and, where it has a clone or GitHub to read from, an
@@ -50,6 +50,8 @@ public static class FactoryModuleRegistration
         services.TryAddSingleton<IFactoryAutonomy>(sp => sp.GetRequiredService<FactoryAutonomy>());
         services.TryAddSingleton<IAutonomyLevelChanges>(sp => sp.GetRequiredService<FactoryAutonomy>());
 
-        return services;
+        // The sequencer's tools and the tab's reads and writes, each a handler over the above and
+        // the adapters' services.
+        return services.AddFactoryUseCases();
     }
 }

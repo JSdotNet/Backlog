@@ -13,7 +13,7 @@ namespace Backlog.Desktop.Services;
 /// window's bounds go to <see cref="ShellWindowStore"/>, and its title bar is
 /// <see cref="SurfaceWindowTitleBar"/>.
 /// </summary>
-/// <remarks>Rule: local ADR 0043 §4 and §5 — closing the main window (<see cref="MainWindowClosePolicy"/>),
+/// <remarks>Rule: local ADR 0098 §6 and §7 — closing the main window (<see cref="MainWindowClosePolicy"/>),
 /// remembered windows, kept-on-top and bounds per surface. A singleton: the windows outlive every scope.</remarks>
 public sealed class ShellWindows(
     ShellNavigationStore navigation,
@@ -70,7 +70,7 @@ public sealed class ShellWindows(
     public event Action? MainWindowHidden;
 
     /// <summary>The main window: <c>/</c>, under the app's own title.</summary>
-    /// <param name="hidden">True for a start at sign-in (local ADR 0043 §5): the window
+    /// <param name="hidden">True for a start at sign-in (local ADR 0098 §8): the window
     /// is created and hidden at once, so the app opens straight to the tray.</param>
     public Window CreateMainWindow(bool hidden = false)
     {
@@ -158,7 +158,7 @@ public sealed class ShellWindows(
     }
 
     /// <summary>
-    /// Reopens the remembered windows beside the main window (local ADR 0043 §5) — at
+    /// Reopens the remembered windows beside the main window (local ADR 0098 §7) — at
     /// start, or for a start at sign-in, the first time the main window is shown, so a
     /// start to the tray opens no window at all.
     /// </summary>
@@ -180,7 +180,7 @@ public sealed class ShellWindows(
 
 #if WINDOWS
     /// <summary>
-    /// The main window's ✕ or Alt+F4 (local ADR 0043 §5). When the policy says Hide,
+    /// The main window's ✕ or Alt+F4 (local ADR 0098 §8). When the policy says Hide,
     /// the close is cancelled, the stores are flushed as a close would flush them, and
     /// the window is hidden; popped-out windows stay open. When it says Quit, the close
     /// goes ahead and <see cref="Window.Destroying"/> does the rest.
@@ -263,7 +263,7 @@ public sealed class ShellWindows(
     /// <summary>
     /// Reopens every remembered window whose surface the catalog still offers, beside
     /// the main window, and forgets the ones whose surface it does not offer (local
-    /// ADR 0043 §5). Each opens on its own: one that fails to build leaves the others,
+    /// ADR 0098 §7). Each opens on its own: one that fails to build leaves the others,
     /// and the main window, as they were. Called once, after the main window is created.
     /// </summary>
     public void ReopenRemembered()
@@ -364,7 +364,7 @@ public sealed class ShellWindows(
             }
 
             // Quitting is not a choice about this window, so a remembered one stays
-            // remembered; the person closing it is (local ADR 0043 §5).
+            // remembered; the person closing it is (local ADR 0098 §7).
             if (!quitting) windowBounds.Forget(key);
 
             // The main window's close flushed once for every window it closes.
@@ -528,7 +528,7 @@ public sealed class ShellWindows(
 
         // Shown first: a main window hidden to the tray comes back for every caller
         // that asks for it - the tray, a plain second launch, a link, a toast, Show
-        // in main window (local ADR 0043 §5).
+        // in main window (local ADR 0098 §7).
         if (main is not null) OnMainThread(() =>
         {
 #if WINDOWS
@@ -630,7 +630,7 @@ public sealed class ShellWindows(
     /// <summary>
     /// The main window went: every popped-out window goes with it, the tray icon is
     /// removed, and the app quits. Without the quit the app would live on in the
-    /// windows beside it, which is not what quitting means (local ADR 0043 §5).
+    /// windows beside it, which is not what quitting means (local ADR 0098 §8).
     /// </summary>
     private void CloseEveryOtherWindowAndQuit()
     {

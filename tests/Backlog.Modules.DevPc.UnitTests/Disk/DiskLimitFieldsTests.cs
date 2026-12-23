@@ -1,5 +1,5 @@
-using Backlog.Modules.DevPc.Adapters.Disk;
-using Backlog.Modules.DevPc.Adapters.FileSystem;
+using Backlog.Modules.DevPc.Cli.Disk;
+using Backlog.Modules.DevPc.FileSystem;
 using Backlog.Modules.DevPc.Disk;
 using Backlog.Modules.DevPc.UI.DevPcs;
 using Bunit;

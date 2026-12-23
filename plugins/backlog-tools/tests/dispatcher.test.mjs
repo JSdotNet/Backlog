@@ -70,7 +70,7 @@ const delivery = (id, session, extra = {}) => ({ id, sessionId: `transcript-${se
 const titleOf = (r) => `Entry ${r.id}`;
 const operations = (host) => host.calls.map((c) => c.operation);
 
-test("the port has the five operations of ADR 0038, and refuses a host that lacks one", () => {
+test("the port has the five operations of ADR 0094 §4, and refuses a host that lacks one", () => {
     assert.deepEqual(OPERATIONS, ["start", "sessionId", "list", "state", "deliver"]);
     assert.doesNotThrow(() => sessionHost(fakeSessionHost()));
     assert.throws(() => sessionHost({ start() {}, list() {} }), /does not implement sessionId, state, deliver/);

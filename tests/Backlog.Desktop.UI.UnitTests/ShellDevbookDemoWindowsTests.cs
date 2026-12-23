@@ -4,7 +4,7 @@ using Backlog.Tests;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// A demo's New window over the head's windows (local ADR 0043 §4, §6): one more
+/// A demo's New window over the head's windows (local ADR 0098 §6, §9): one more
 /// window on <c>devbook-demo</c> with exactly the surface's keys, and the window
 /// titled where the head named it.
 /// </summary>

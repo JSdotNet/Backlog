@@ -1,9 +1,9 @@
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 
 namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
-/// The seven states of local ADR 0051 §2, read from a schedule's run reports, the desktop
+/// The seven states of local ADR 0094 §11, read from a schedule's run reports, the desktop
 /// record's archived flag and the clock — every state, the order they are decided in, and
 /// Missed's 30-minute grace on the schedule's cron.
 /// </summary>

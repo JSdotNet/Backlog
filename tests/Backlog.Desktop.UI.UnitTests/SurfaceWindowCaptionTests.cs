@@ -4,7 +4,7 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// The toggles a popped-out window's title bar carries beside the system caption
-/// buttons (local ADR 0043 §4): Keep on top, then Remember this window. The head's
+/// buttons (local ADR 0098 §6): Keep on top, then Remember this window. The head's
 /// native title bar draws whatever <see cref="SurfaceWindowCaption"/> answers, so
 /// which toggles show, their order, names, tooltips and pressed state are proved here.
 /// </summary>

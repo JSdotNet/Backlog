@@ -3,7 +3,7 @@ namespace Backlog.SharedKernel;
 /// <summary>
 /// A part of the desktop shell a module brings that is on every screen and no
 /// screen of its own: a window-wide shortcut and the box it opens, such as the
-/// Brain journal's Ctrl+J quick jot (local ADR 0076 §7).
+/// Brain journal's Ctrl+J quick jot (local ADR 0092 §15).
 /// The layout renders every one registered beside the routed page, so it outlives a
 /// route and a takeover; the component takes no parameter.
 /// </summary>

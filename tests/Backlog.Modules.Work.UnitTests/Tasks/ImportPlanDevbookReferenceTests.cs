@@ -1,9 +1,8 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Tasks.Features.ImportPlan;
-using Backlog.Modules.Work.Tasks.Features.SaveTaskFromText;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Tasks;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// A plan names the Devbook chapters a step is about with <c>devbook:</c> tokens on
@@ -76,7 +75,7 @@ public sealed class ImportPlanDevbookReferenceTests
 
         await Import(store, "# First prompt\n`prompt` `+myplan` `id:first` `devbook:.devbook/domain/tasks/domain.md#task`\n");
         var started = store.Entries.Values.Single();
-        started.SetStatus(EntryStatus.InProgress, new DateOnly(2026, 10, 1));
+        started.OverrideStatus(EntryStatus.InProgress, new DateOnly(2026, 10, 1));
 
         var result = await Import(store, "# First prompt\n`prompt` `+myplan` `id:first` `!in-progress` `devbook:.devbook/arc42/adr/0007.md`\n");
 
@@ -94,7 +93,7 @@ public sealed class ImportPlanDevbookReferenceTests
 
         await Import(store, "# First prompt\n`prompt` `+myplan` `id:first` `devbook:.devbook/domain/tasks/domain.md#task`\n");
         var entry = store.Entries.Values.Single();
-        entry.SetStatus(EntryStatus.InProgress, new DateOnly(2026, 10, 1));
+        entry.OverrideStatus(EntryStatus.InProgress, new DateOnly(2026, 10, 1));
 
         var result = await Import(store, "# First prompt\n`prompt` `+myplan` `id:first` `!in-progress`\n\nReworded.\n");
 
@@ -115,7 +114,7 @@ public sealed class ImportPlanDevbookReferenceTests
         Assert.Equal([".devbook/domain/tasks/domain.md#task"], result.Entries.Single().DevbookReferences);
     }
 
-    /// <summary>A task entry may name a note in the owner's Brain (local ADR 0053 §2):
+    /// <summary>A task entry may name a note in the owner's Brain (local ADR 0092 §13):
     /// the token lands in the field as the Brain address, beside the repository
     /// chapters, in the one spelling every writer stores.</summary>
     [Fact]
@@ -139,8 +138,8 @@ public sealed class ImportPlanDevbookReferenceTests
     {
         var store = new InMemoryTaskRepository();
 
-        var result = await new ImportPlanCommandHandler(store, new FakeRepositoryDirectory()).Handle(
-            new ImportPlanCommand("# First prompt\n`prompt` `+myplan` `devbook:task`\n\n# Second prompt\n`prompt` `+myplan`\n"),
+        var result = await new ImportPlanHandler(store, new FakeRepositoryDirectory()).Handle(
+            new ImportPlan.Command("# First prompt\n`prompt` `+myplan` `devbook:task`\n\n# Second prompt\n`prompt` `+myplan`\n"),
             TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
@@ -157,21 +156,21 @@ public sealed class ImportPlanDevbookReferenceTests
     {
         var store = new InMemoryTaskRepository();
 
-        var saved = await new SaveTaskFromTextCommandHandler(store, new FakeRepositoryDirectory()).Handle(
-            new SaveTaskFromTextCommand(null, "# Typed by hand\n`task` `devbook:.devbook/domain/tasks/domain.md#task`\n\nBody.\n", 0),
+        var saved = await new SaveTaskFromTextHandler(store, new FakeRepositoryDirectory()).Handle(
+            new SaveTaskFromText.Command(null, "# Typed by hand\n`task` `devbook:.devbook/domain/tasks/domain.md#task`\n\nBody.\n", 0),
             TestContext.Current.CancellationToken);
 
-        var savedOk = Assert.IsType<Ok<SavedTaskDto>>(saved.Value);
+        var savedOk = Assert.IsType<Ok<SaveTaskFromText.Response>>(saved.Value);
         Assert.Empty(savedOk.Value.Entry.DevbookReferences);
         Assert.Equal("Body.", store.Entries[savedOk.Value.Entry.Id].ContentMd);
     }
 
-    private static async Task<ImportPlanResultDto> Import(InMemoryTaskRepository store, string rawText)
+    private static async Task<ImportPlan.Response> Import(InMemoryTaskRepository store, string rawText)
     {
-        var result = await new ImportPlanCommandHandler(store, new FakeRepositoryDirectory())
-            .Handle(new ImportPlanCommand(rawText), TestContext.Current.CancellationToken);
+        var result = await new ImportPlanHandler(store, new FakeRepositoryDirectory())
+            .Handle(new ImportPlan.Command(rawText), TestContext.Current.CancellationToken);
 
-        var ok = Assert.IsType<Ok<ImportPlanResultDto>>(result.Value);
+        var ok = Assert.IsType<Ok<ImportPlan.Response>>(result.Value);
         return ok.Value;
     }
 }

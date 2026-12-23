@@ -1,6 +1,6 @@
 using System.Globalization;
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 using Backlog.UI.Components.Goals;
 
 namespace Backlog.Modules.Work.UI.Goals;
@@ -73,7 +73,7 @@ public static class GoalSubjects
     /// it is reached, so the picker can mark it Attached. A goal without a due date follows
     /// the dated ones: the picker reads no iteration, so it has no day to sort by.
     /// </summary>
-    public static IReadOnlyList<GoalOption> OpenGoals(IReadOnlyList<GoalSummaryDto> goals, Guid? current)
+    public static IReadOnlyList<GoalOption> OpenGoals(IReadOnlyList<ListGoals.Summary> goals, Guid? current)
     {
         ArgumentNullException.ThrowIfNull(goals);
 
@@ -111,7 +111,7 @@ public static class GoalSubjects
             : null;
     }
 
-    public static GoalOption Option(GoalSummaryDto summary)
+    public static GoalOption Option(ListGoals.Summary summary)
     {
         ArgumentNullException.ThrowIfNull(summary);
 

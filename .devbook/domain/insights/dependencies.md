@@ -15,7 +15,7 @@ related: [.devbook/arc42/05-building-block-view.md#desktop-app]
 |---|---|---|---|---|
 | [Work](../work/domain.task.md#task) | OHS + Published Language (Work = supplier) | Published event | `.devbook/domain/work/domain.md#aiworklogged` | AI-assisted activity evidence linked to a task. |
 | [Sessions](../sessions/domain.session-log.md#session-log) | Customer/Supplier (Sessions = supplier) | Infrastructure adapter and port | `.devbook/domain/sessions/domain.session-log.md#session-log`; for Hours worked, each session's [human turns](../sessions/domain.md#human-turn) and its runs | What the agents did, and how long the person worked. |
-| [Work](../work/domain.md#day-override) | Shared Kernel (`WorkingHours` in `Backlog.SharedKernel`) | Shared kernel read | `.devbook/arc42/adr/0019-roadmap-counts-the-working-week.md` | The day overrides that give each date its [office hours](domain.md#office-hours); not built. |
+| [Work](../work/domain.md#day-override) | Shared Kernel (`WorkingHours` in `Backlog.SharedKernel`) | Shared kernel read | `.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md` | The day overrides that give each date its [office hours](domain.md#office-hours); not built. |
 | [Work](../work/context.md#working-week), the working week | Shared Kernel (`WorkingHours` in `Backlog.SharedKernel`) | Shared kernel read | `.devbook/domain/work/context.md#working-week` | Seven independent days, each worked or not with its own start and end. |
 | [Work](../work/domain.plan.md#roadmap-item) | Customer/Supplier (Work = supplier) | Infrastructure adapter | `.devbook/domain/work/domain.plan.md#roadmap-item` | Each plan's done and planned effort and the pace in use. |
 | [Devbook](../devbook/domain.md#sync-verdict) | Customer/Supplier (Devbook = supplier) | Infrastructure adapter | `.devbook/domain/devbook/domain.md#sync-verdict` | The sync units that drifted. |
@@ -29,7 +29,7 @@ related: [.devbook/arc42/05-building-block-view.md#desktop-app]
 - **Sessions, the Hours worked part:** The part reads the person's [working stretches](../work/domain.md#working-stretch) from each session's human turns and runs, on this machine and the paired ones. It splits the [actual hours](../work/domain.md#actual-hours) by [office hours](domain.md#office-hours). It counts stretches as Work's plan side defines them, so Insights and the roadmap axis agree. Proposed, not built yet.
 - **Work, the day overrides:** The roadmap sets the overrides and carries them in its synced `planning-pace` document. A blocked date has no office hours, and an unblocked date has its weekday's stored times. The hour grids do not read the overrides.
 - **Work, the working week:** The hour grids outline the hours the week claims, read
-  from the device's `working-hours.json` (local ADR 0073 §1).
+  from the device's `working-hours.json` (local ADR 0085 §1).
 - **Work, the plans and Devbook, the sync verdicts:** Each is read through an
   adapter, for the Tasks or Devbook tab and Needs you.
 - **Repositories:** The registered repositories are read through an adapter, for

@@ -1,10 +1,10 @@
 using Backlog.Mobile.UI.Tasks;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 namespace Backlog.Mobile.UI.UnitTests;
 
 /// <summary>
-/// A plan on the phone's Today tab (local ADR 0072 §8): in today's My Day by exactly the
+/// A plan on the phone's Today tab (local ADR 0097 §15): in today's My Day by exactly the
 /// rule a task is, under the same Clear My Day overnight switch, and drawn as one line —
 /// its name, done of total and run state, never its entries.
 /// </summary>

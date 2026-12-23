@@ -1,7 +1,7 @@
 namespace Backlog.Desktop.UI.Shell;
 
 /// <summary>Whether Backlog starts when the person signs in to Windows (local ADR
-/// 0043 §5).</summary>
+/// 0098 §7).</summary>
 public enum StartupRegistrationState
 {
     /// <summary>Backlog starts at sign-in, straight to the tray.</summary>

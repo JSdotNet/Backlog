@@ -1,20 +1,21 @@
-using Backlog.Modules.Devbook.Adapters.FileSystem.Chapters;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Fingerprints;
-using Backlog.Modules.Devbook.Adapters.FileSystem.Instructions;
+using Backlog.Modules.Devbook;
+using Backlog.Modules.Devbook.FileSystem.Chapters;
+using Backlog.Modules.Devbook.FileSystem.Fingerprints;
+using Backlog.Modules.Devbook.FileSystem.Instructions;
 using Backlog.Infrastructure.GitHub;
 
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
 using Backlog.SharedKernel.Devbook;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The person's approval and acceptance of a change proposal, which local ADR 0058
-/// §7 moved off MCP into the devbook view: the shared use case
+/// The person's approval and acceptance of a change proposal, which local ADR 0093
+/// §18 moved off MCP into the devbook view: the shared use case
 /// (<see cref="DevbookProposalDecision"/>), the rows the view offers
 /// (<see cref="DevbookProposals"/>), and the Instructions area's Proposals tab
 /// that draws Approve and Accept. A decision made here keeps the host's local
@@ -124,7 +125,7 @@ public sealed class DevbookProposalDecisionTests : IDisposable
     /// author, Approve then gives way to Accept, and an archived repository is
     /// refused before anything is written.</summary>
     [Fact]
-    public void A_decision_in_the_app_is_stamped_with_the_local_author()
+    public async Task A_decision_in_the_app_is_stamped_with_the_local_author()
     {
         WriteChange(Change);
         var (subjects, notes) = Stores();
@@ -132,11 +133,11 @@ public sealed class DevbookProposalDecisionTests : IDisposable
         Assert.True(row.CanApprove);
         Assert.False(row.CanAccept);
 
-        Assert.True(DevbookProposals.Approve(subjects, notes, Alias, repositoryArchived: true, row, row.Fingerprint).RepositoryArchived);
-        Assert.True(DevbookProposals.Accept(subjects, notes, Alias, repositoryArchived: true, row, row.Fingerprint).RepositoryArchived);
+        Assert.True((await DevbookProposals.ApproveAsync(new ApproveSubjectHandler(subjects, notes), Alias, repositoryArchived: true, row, row.Fingerprint)).RepositoryArchived);
+        Assert.True((await DevbookProposals.AcceptAsync(new AcceptSubjectHandler(subjects, notes), Alias, repositoryArchived: true, row, row.Fingerprint)).RepositoryArchived);
         Assert.Null(subjects.Get(Alias, row.Subject));
 
-        var approved = DevbookProposals.Approve(subjects, notes, Alias, repositoryArchived: false, row, row.Fingerprint);
+        var approved = await DevbookProposals.ApproveAsync(new ApproveSubjectHandler(subjects, notes), Alias, repositoryArchived: false, row, row.Fingerprint);
 
         Assert.Equal(DevbookLocalAuthor.Name, approved.State!.Approval!.By);
         Assert.Equal(row.Fingerprint, approved.State.Approval.Fingerprint);
@@ -144,18 +145,18 @@ public sealed class DevbookProposalDecisionTests : IDisposable
         row = Assert.Single(Rows(subjects));
         Assert.False(row.CanApprove);
         Assert.True(row.CanAccept);
-        Assert.Equal(DevbookLocalAuthor.Name, DevbookProposals.Accept(subjects, notes, Alias, repositoryArchived: false, row, row.Fingerprint).State!.Acceptance!.By);
+        Assert.Equal(DevbookLocalAuthor.Name, (await DevbookProposals.AcceptAsync(new AcceptSubjectHandler(subjects, notes), Alias, repositoryArchived: false, row, row.Fingerprint)).State!.Acceptance!.By);
     }
 
     /// <summary>A change that moved since it was approved shows the approval as
     /// lapsed and offers Approve again, not Accept.</summary>
     [Fact]
-    public void An_approval_at_another_fingerprint_has_lapsed()
+    public async Task An_approval_at_another_fingerprint_has_lapsed()
     {
         WriteChange(Change);
         var (subjects, notes) = Stores();
         var first = Assert.Single(Rows(subjects));
-        DevbookProposals.Approve(subjects, notes, Alias, repositoryArchived: false, first, first.Fingerprint);
+        await DevbookProposals.ApproveAsync(new ApproveSubjectHandler(subjects, notes), Alias, repositoryArchived: false, first, first.Fingerprint);
 
         File.AppendAllText(_root.Combine("openspec", "changes", Change, "proposal.md"), "\nOne more line.\n");
         var row = Assert.Single(Rows(subjects));
@@ -169,14 +170,14 @@ public sealed class DevbookProposalDecisionTests : IDisposable
     /// button is offered, and a decision on it is refused without a
     /// write.</summary>
     [Fact]
-    public void A_change_that_cannot_be_read_is_not_decided()
+    public async Task A_change_that_cannot_be_read_is_not_decided()
     {
         var (subjects, notes) = Stores();
         var row = new DevbookProposalRow(Change, Fingerprint: null, State: null);
 
         Assert.False(row.CanApprove);
         Assert.False(row.CanAccept);
-        Assert.Equal(DevbookSubjectRefusal.BadState, DevbookProposals.Approve(subjects, notes, Alias, repositoryArchived: false, row, null).Refused);
+        Assert.Equal(DevbookSubjectRefusal.BadState, (await DevbookProposals.ApproveAsync(new ApproveSubjectHandler(subjects, notes), Alias, repositoryArchived: false, row, null)).Refused);
         Assert.Null(subjects.Get(Alias, row.Subject));
         Assert.Null(DevbookChangeFolders.Fingerprint(_root.Path, Change));
         Assert.Null(DevbookChangeFolders.Fingerprint(_root.Path, "../escape"));

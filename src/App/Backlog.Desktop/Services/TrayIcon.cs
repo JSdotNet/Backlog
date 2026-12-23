@@ -10,7 +10,7 @@ namespace Backlog.Desktop.Services;
 /// window. Created on the main thread; removed on <see cref="Dispose"/> and on process exit.
 /// </summary>
 /// <remarks>
-/// Decision: local ADR 0043 §5. Hand-written <c>Shell_NotifyIcon</c> interop. The messages go to
+/// Decision: local ADR 0098 §8. Hand-written <c>Shell_NotifyIcon</c> interop. The messages go to
 /// a hidden window, not a message-only one, which receives no broadcast such as <c>TaskbarCreated</c>.
 /// </remarks>
 internal sealed class TrayIcon : IDisposable

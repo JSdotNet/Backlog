@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { LANGUAGE, NO_EVIDENCE } from "../mods/backlog-notify/stages.js";
 
 const PLUGIN = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const MOD_ACCESS = "src/App/Backlog.Desktop.UI/Mcp/McpModAccess.cs";
+const MOD_ACCESS = "src/App/Backlog.Channel.Mcp/McpModAccess.cs";
 const FENCE = "src/Core/Backlog.UI.Components/Feedback/RunStagesFence.cs";
 const QUESTIONS = "src/Modules/Sessions/Backlog.Modules.Sessions/ValidationQuestions.cs";
 
@@ -44,13 +44,13 @@ test("the mods' calls are found", () => {
   for (const tool of ["list_needs_you", "answer_question", "list_session_requests"]) assert.ok(calls.has(tool), tool);
 });
 
-// The IDE holds its own pickup quotas (local ADR 0080 §4, §6): no mod reads or sets Backlog's limits.
+// The IDE holds its own pickup quotas (local ADR 0094 §18 and §20): no mod reads or sets Backlog's limits.
 test("no mod calls Backlog's agent limits or its kill switch", () => {
   const calls = calledTools();
   for (const tool of ["get_agent_limits", "set_kill_switch"]) assert.equal(calls.has(tool), false, `${tool} is called by ${[...(calls.get(tool) ?? [])].join(", ")}`);
 });
 
-// Plans reach the IDE through the plan file (local ADR 0080 §8), so its tool panes' Delivery and Plan
+// Plans reach the IDE through the plan file (local ADR 0094 §29), so its tool panes' Delivery and Plan
 // tabs and Projects ask Backlog for nothing. The Delivery tab keeps the client to find whether the app
 // is set up, for Open in Backlog alone.
 test("the Delivery and Plan tabs and Projects call no Backlog tool, and only the Queue reads a plan from Backlog", () => {

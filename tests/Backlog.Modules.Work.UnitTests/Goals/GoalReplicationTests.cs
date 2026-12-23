@@ -1,10 +1,11 @@
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.Goals;
 using Backlog.Modules.Work.Goals.Extensions;
 using Backlog.Modules.Work.Goals.Services;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Replication;
+using Backlog.Tests;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Work.UnitTests.Goals;
@@ -28,6 +29,7 @@ public sealed class GoalReplicationTests : IDisposable
         var services = new ServiceCollection();
         services.AddSingleton<IGoalReplicaStore>(_store);
         services.AddSingleton<IGoalRepository>(_repository);
+        services.AddSingleton<IGoalReads>(sp => new AggregateGoalReads(sp.GetRequiredService<IGoalRepository>()));
         services.AddSingleton<GoalTasks>(new FakeTaskSource());
         services.AddGoalsModule();
         _provider = services.BuildServiceProvider();
@@ -78,13 +80,13 @@ public sealed class GoalReplicationTests : IDisposable
         var toScreens = 0;
         Replication.Changed += () => toSync++;
         using var scope = _provider.CreateScope();
-        var goals = scope.ServiceProvider.GetRequiredService<IGoals>();
+        var goals = new GoalCalls(scope.ServiceProvider);
         goals.Changed += () => toScreens++;
 
         await Replication.ApplyAsync(Copy(Guid.NewGuid(), "Pulled", Morning), Cancellation);
         Assert.Equal((0, 1), (toSync, toScreens));
 
-        await goals.CreateAsync(new SetGoalRequest("Set here", null, MakeGoal.Due), Cancellation);
+        await goals.CreateAsync(new GoalFields("Set here", null, MakeGoal.Due), Cancellation);
         Assert.Equal((1, 2), (toSync, toScreens));
     }
 

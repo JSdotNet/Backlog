@@ -1,9 +1,7 @@
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
-using Backlog.Modules.Inbox.DomainModels;
-using Backlog.Modules.Inbox.Features.ReturnToInbox;
-using Backlog.Modules.Inbox.Features.RouteToBrain;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
+using Backlog.Modules.Inbox.Domain;
 using Backlog.Modules.Inbox.Services;
 
 
@@ -43,7 +41,7 @@ public sealed class RouteToBrainTests
 
         var result = await Route(store, target, item.Id);
 
-        var ok = Assert.IsType<Ok<InboxBrainRoutedDto>>(result.Value);
+        var ok = Assert.IsType<Ok<RouteToBrain.Response>>(result.Value);
         Assert.Equal("_inbox/event-sourcing-in-practice.md", ok.Value.NotePath);
 
         var request = Assert.Single(target.Requests);
@@ -79,7 +77,7 @@ public sealed class RouteToBrainTests
         var result = await Route(store, target, item.Id, "someday");
 
         Assert.Equal("someday", Assert.Single(target.Requests).Folder);
-        var ok = Assert.IsType<Ok<InboxBrainRoutedDto>>(result.Value);
+        var ok = Assert.IsType<Ok<RouteToBrain.Response>>(result.Value);
         Assert.Equal("someday/learn-the-cello.md", ok.Value.NotePath);
         Assert.Equal("Someday", ok.Value.Area);
         Assert.Equal(RoutingDomain.Devbook, item.Routing!.Domain);
@@ -97,7 +95,7 @@ public sealed class RouteToBrainTests
         var result = await Route(store, target, item.Id);
 
         Assert.Null(Assert.Single(target.Requests).Folder);
-        Assert.Equal("Inbox", Assert.IsType<Ok<InboxBrainRoutedDto>>(result.Value).Value.Area);
+        Assert.Equal("Inbox", Assert.IsType<Ok<RouteToBrain.Response>>(result.Value).Value.Area);
     }
 
     /// <summary>The requirement's second scenario, and the second requirement: a
@@ -121,7 +119,7 @@ public sealed class RouteToBrainTests
 
         var result = await Route(store, target, note.Id);
 
-        Assert.IsType<Ok<InboxBrainRoutedDto>>(result.Value);
+        Assert.IsType<Ok<RouteToBrain.Response>>(result.Value);
         var request = Assert.Single(target.Requests);
         Assert.Equal("Standup", request.Title);
         Assert.Equal("- shipped sync", request.BodyMd);
@@ -168,8 +166,8 @@ public sealed class RouteToBrainTests
         var item = Items.Manual("Keep this");
         store.Seed(item);
 
-        var result = await new RouteToBrainCommandHandler(store, new FakeTimeProvider(Decision), target: null)
-            .Handle(new RouteToBrainCommand(item.Id), Cancellation);
+        var result = await new RouteToBrainHandler(store, new FakeTimeProvider(Decision), target: null)
+            .Handle(new RouteToBrain.Command(item.Id), Cancellation);
 
         Assert.Equal(InboxErrors.BrainUnavailableCode, Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Null(item.Routing);
@@ -224,17 +222,17 @@ public sealed class RouteToBrainTests
         await Route(store, new FakeBrainTarget(), item.Id);
         var backlog = new FakeBacklogTarget();
 
-        var result = await new ReturnToInboxCommandHandler(store, backlog, new FakeTimeProvider(Decision.AddMinutes(1)))
-            .Handle(new ReturnToInboxCommand(item.Id, DeleteTasks: false), Cancellation);
+        var result = await new ReturnToInboxHandler(store, backlog, new FakeTimeProvider(Decision.AddMinutes(1)))
+            .Handle(new ReturnToInbox.Command(item.Id, DeleteTasks: false), Cancellation);
 
         Assert.IsType<Ok>(result.Value);
         Assert.Equal(InboxStatus.Unprocessed, item.Status);
         Assert.Null(item.Routing);
     }
 
-    private static Task<Result<InboxBrainRoutedDto>> Route(InMemoryInboxStore store, FakeBrainTarget target, Guid id, string? folder = null) =>
-        new RouteToBrainCommandHandler(store, new FakeTimeProvider(Decision), target)
-            .Handle(new RouteToBrainCommand(id, folder), Cancellation);
+    private static Task<Result<RouteToBrain.Response>> Route(InMemoryInboxStore store, FakeBrainTarget target, Guid id, string? folder = null) =>
+        new RouteToBrainHandler(store, new FakeTimeProvider(Decision), target)
+            .Handle(new RouteToBrain.Command(id, folder), Cancellation);
 
     private sealed class FakeBrainTarget : IInboxBrainTarget
     {

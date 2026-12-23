@@ -4,7 +4,7 @@ namespace Backlog.ArchitectureTests;
 
 /// <summary>
 /// Repositories owns pull-request state, and every other reader reaches it
-/// through the module's contract (local ADR 0042). These facts read the source of the
+/// through the module's contract (local ADR 0102). These facts read the source of the
 /// readers that used to reach the GitHub adapter on their own, so a pull-request read
 /// that goes around the contract — and so around its one cache — fails here rather
 /// than in a count of GitHub calls nobody looks at.
@@ -16,7 +16,7 @@ public sealed class PullRequestStateBoundaryTests
     /// lists, the read by number, the merge, auto-merge on
     /// and off, update branch, ready for review and re-run. A module screen reads and
     /// acts on a pull request through its own module's port, which an adapter answers
-    /// out of Repositories' contract, never through these (local ADR 0042 §4).
+    /// out of Repositories' contract, never through these (local ADR 0102 §11).
     /// </summary>
     private static readonly string[] PullRequestMembers =
     [
@@ -36,7 +36,7 @@ public sealed class PullRequestStateBoundaryTests
     /// Every pull-request member of the adapter's public <c>IGitHubClient</c> whose name the
     /// list above does not already hold: the REST read by number, the read by
     /// number the pinned list sends, the rules a branch requires, and the re-run of a
-    /// failed job. ADR 0042 V1 forbids "a pull-request member of
+    /// failed job. ADR 0102 V1 forbids "a pull-request member of
     /// <c>Backlog.Infrastructure.GitHub</c>", not only of <c>GitHubIntegration</c>.
     /// </summary>
     private static readonly string[] ClientPullRequestMembers =
@@ -49,7 +49,7 @@ public sealed class PullRequestStateBoundaryTests
 
     /// <summary>
     /// Work's goal pull-request reader asks the contract, not the GitHub adapter (local
-    /// ADR 0042 §5, V6): no adapter in <c>Work.Adapters/Goals/FileSystem</c> that
+    /// ADR 0102 §11, V6): no adapter in <c>Backlog.Modules.Work/Goals/FileSystem</c> that
     /// answers goal pull requests names <c>GitHubIntegration</c> or the GitHub adapter's
     /// namespace.
     /// </summary>
@@ -57,7 +57,7 @@ public sealed class PullRequestStateBoundaryTests
     public void Progress_reads_pull_requests_through_the_contract()
     {
         var readers = System.IO.Directory
-            .EnumerateFiles(RepositoryRoot.Directory("src", "Modules", "Work", "Backlog.Modules.Work.Adapters", "Goals", "FileSystem"), "*GoalPullRequests*.cs")
+            .EnumerateFiles(RepositoryRoot.Directory("src", "Modules", "Work", "Backlog.Modules.Work", "Goals", "FileSystem"), "*GoalPullRequests*.cs")
             .ToList();
 
         Assert.NotEmpty(readers);
@@ -70,12 +70,15 @@ public sealed class PullRequestStateBoundaryTests
     }
 
     /// <summary>
-    /// No module screen calls a pull-request member of the GitHub adapter (local ADR 0042
+    /// No module screen calls a pull-request member of the GitHub adapter (local ADR 0102
     /// §4, V1): every <c>.cs</c> and <c>.razor</c> file of every <c>src/Modules/*/*.UI</c>
     /// project is read for a call to one of <see cref="PullRequestMembers"/> or
     /// <see cref="ClientPullRequestMembers"/>, or a method group naming one. The task
     /// list reads and merges its pull requests through Tasks' own
-    /// <c>ILinkedPullRequestStates</c>, so its one cache is the contract's.
+    /// <c>ILinkedPullRequestStates</c>, so its one cache is the contract's. Repositories'
+    /// own pane calls <c>IPullRequests</c>, two of whose members share the adapter's names,
+    /// so <see cref="IsRepositoriesOwnPane"/> leaves it to
+    /// <see cref="Repositories_own_pane_names_nothing_of_the_GitHub_adapter"/>.
     /// </summary>
     [Fact]
     public void No_module_screen_calls_a_pull_request_member_of_the_GitHub_adapter()
@@ -83,6 +86,7 @@ public sealed class PullRequestStateBoundaryTests
         var screens = Repository.ProjectsUnder("src", "Modules")
             .Where(Repository.IsUserInterface)
             .SelectMany(project => Repository.SourceFilesUnder(project.Directory!, ".cs", ".razor"))
+            .Where(screen => !IsRepositoriesOwnPane(screen))
             .ToList();
 
         Assert.NotEmpty(screens);
@@ -98,8 +102,34 @@ public sealed class PullRequestStateBoundaryTests
         Assert.True(
             offenders.Count == 0,
             "A module screen calls a pull-request member of the GitHub adapter. Read and act through the module's own port, "
-            + "answered out of Repositories' contract (local ADR 0042 §4):\n" + string.Join('\n', offenders));
+            + "answered out of Repositories' contract (local ADR 0102 §11):\n" + string.Join('\n', offenders));
     }
+
+    /// <summary>
+    /// Repositories' pull requests pane reads and acts through <c>IPullRequests</c> alone: no
+    /// file of its folder names the GitHub adapter's integration, its client, or the settings
+    /// state that hands the integration out, so a call there can only be the contract's
+    /// (local ADR 0102 §11).
+    /// </summary>
+    [Fact]
+    public void Repositories_own_pane_names_nothing_of_the_GitHub_adapter()
+    {
+        var pane = Repository.ProjectsUnder("src", "Modules")
+            .Where(Repository.IsUserInterface)
+            .SelectMany(project => Repository.SourceFilesUnder(project.Directory!, ".cs", ".razor"))
+            .Where(IsRepositoriesOwnPane)
+            .ToList();
+
+        Assert.Contains(pane, file => file.Name == "PullRequestsPane.razor");
+        Assert.All(pane, file => Assert.DoesNotMatch(
+            new Regex(@"\b(GitHubIntegration|IGitHubClient|GitHubSettingsState|Backlog\.Infrastructure\.GitHub)\b", RegexOptions.None, TimeSpan.FromSeconds(1)),
+            File.ReadAllText(file.FullName)));
+    }
+
+    /// <summary>A file of the folder Repositories' pull requests pane lives in.</summary>
+    private static bool IsRepositoriesOwnPane(FileInfo screen) =>
+        Repository.RelativePath(screen).StartsWith(
+            "src/Modules/Repositories/Backlog.Modules.Repositories.UI/PullRequests/", StringComparison.Ordinal);
 
     /// <summary>
     /// The guard on the rule above: each member it looks for is still a public member of
@@ -153,10 +183,10 @@ public sealed class PullRequestStateBoundaryTests
 
     /// <summary>
     /// The shell asks Tasks which task a session or a pull request belongs to, through
-    /// Tasks' own <c>ITaskLookup</c> (local ADR 0042 §9, V8): the bodies of
+    /// Tasks' own <c>ITaskLookup</c> (local ADR 0102 §11, V8): the bodies of
     /// <c>SessionTaskFor</c> and <c>PullRequestTaskFor</c> in <c>ShellTaskReferences.cs</c>
     /// — where they moved out of <c>Home</c> when the lists became surfaces a window of
-    /// their own can show (local ADR 0043) — read no task rows. The rule covers those two
+    /// their own can show (local ADR 0098) — read no task rows. The rule covers those two
     /// reverse lookups only, from a session and from a pull request to its task. The
     /// class's other read of the rows opens a task by its id, which is the shell hosting
     /// the Tasks pane, not another screen asking Tasks.
@@ -179,7 +209,7 @@ public sealed class PullRequestStateBoundaryTests
 
     /// <summary>
     /// The side panel's reader lists the pull requests tasks link through Tasks'
-    /// <c>ITaskLookup</c>, not by walking the window's task rows (local ADR 0042, V8):
+    /// <c>ITaskLookup</c>, not by walking the window's task rows (local ADR 0102, V8):
     /// <c>WorkInProgressReader.cs</c> names neither the Tasks state nor its rows.
     /// </summary>
     [Fact]

@@ -4,7 +4,7 @@ using System.Text.RegularExpressions;
 namespace Backlog.Mobile.UI.Notes;
 
 /// <summary>
-/// The line the phone writes into a day's journal note (local ADR 0076 §7):
+/// The line the phone writes into a day's journal note (local ADR 0092 §15):
 /// <c>- HH:MM [ ] text #work</c>, the shape the desktop's Brain journal reads
 /// (<c>.devbook/domain/brain/features.md#journal</c>). The phone sees no Brain
 /// project, so the shape is restated here; the desktop adds <c>#phone</c> when it

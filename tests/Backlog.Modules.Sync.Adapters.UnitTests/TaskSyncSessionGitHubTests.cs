@@ -1,11 +1,11 @@
-using Backlog.Modules.Work.Adapters.Sync;
 using System.Net;
 using System.Text.Json;
+using Backlog.Modules.Work.Sync;
 
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.Services;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.Services;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.Services;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -14,7 +14,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests;
 /// <summary>
 /// The repository registry and the GitHub accounts leave the machine on the push,
 /// after the roadmap's documents, whenever a stamp is later than the one this device
-/// last had accepted for it (local ADR 0021, Decision §4) — and a device that never
+/// last had accepted for it (local ADR 0088 §2) — and a device that never
 /// saved one sends nothing.
 /// </summary>
 public sealed class TaskSyncSessionGitHubTests
@@ -84,7 +84,7 @@ public sealed class TaskSyncSessionGitHubTests
         Assert.Equal(Morning.AddMinutes(5), state.Current.DocumentWatermark(GitHubReplicaDocuments.AccountsType));
     }
 
-    /// <summary>ADR 0021 Verification 7: a device with no registry and no accounts
+    /// <summary>ADR 0088 §2: a device with no registry and no accounts
     /// pushes neither document — never an empty list over another device's.</summary>
     [Fact]
     public async Task A_device_that_never_saved_either_document_sends_nothing()

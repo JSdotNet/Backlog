@@ -153,8 +153,8 @@ classDiagram
 - Repositories are validated against `TechBaselines` without holding the devbook.
 - An [alias move](domain.md#repository-alias) belongs to the registry, as the
   rename and removal records do: its old alias is one no row carries. It names the repository by
-  id, and the moves of one edit share one time (local ADR 0060).
+  id, and the moves of one edit share one time (local ADR 0102).
 - `archived` belongs to the `Repository`, because an
   [archived repository](domain.md#archived-repository) is still held by the
   registry. It is absent from the stored row while false, and it travels with the
-  registry to a paired device (local ADR 0029).
+  registry to a paired device (local ADR 0102).

@@ -25,7 +25,7 @@ public static class ToolArguments
     /// delivery surface's, whose group is marked <see cref="McpToolGroup.PreparesArguments"/>
     /// — and passes every other call on untouched. The host passes
     /// <see cref="McpToolCatalog.PreparesArguments"/>; the names are the composed catalog's,
-    /// since this project knows no context's tools (local ADR 0074 §1).
+    /// since this project knows no context's tools (local ADR 0085 §9).
     /// </summary>
     public static McpRequestFilter<CallToolRequestParams, CallToolResult> Filter(
         Func<string, bool> applies)

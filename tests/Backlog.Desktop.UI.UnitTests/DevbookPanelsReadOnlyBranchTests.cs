@@ -1,6 +1,6 @@
 using Backlog.Desktop.UI.Devbook;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Bunit;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.SharedKernel.Devbook;
@@ -58,7 +58,7 @@ public sealed class DevbookPanelsReadOnlyBranchTests : IDisposable
         component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='domain-chapter-file-edit']")));
     }
 
-    // --- An archived repository (local ADR 0029 §4) ----------------------------
+    // --- An archived repository (local ADR 0102 §2) ----------------------------
 
     /// <summary>"A clone of an archived repository": the chapter reads, and
     /// neither an edit nor a remark is offered.</summary>
@@ -186,7 +186,7 @@ public sealed class DevbookPanelsReadOnlyBranchTests : IDisposable
     }
 
     /// <summary>An archived repository is read-only all the way through (local
-    /// ADR 0029 §4): a state kept from before the archive reads, and none is
+    /// ADR 0102 §2): a state kept from before the archive reads, and none is
     /// offered.</summary>
     [Fact]
     public void The_arc42_panel_shows_a_debt_records_state_read_only_on_an_archived_repository()

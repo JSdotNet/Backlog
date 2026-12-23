@@ -1,5 +1,5 @@
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Goals.DomainModels;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Goals.Domain;
 
 namespace Backlog.Modules.Work.Goals;
 
@@ -14,24 +14,33 @@ namespace Backlog.Modules.Work.Goals;
 /// </summary>
 public interface IGoalRepository
 {
-    /// <summary>Every goal, in the person's order (<see cref="Abstractions.Goals.GoalOrder"/>): the order
+    /// <summary>Every goal, in the person's order (<see cref="Contracts.Goals.GoalOrder"/>): the order
     /// they were set in until one is moved. Empty, never null, on a first run.</summary>
     Task<IReadOnlyList<Goal>> ListAsync(CancellationToken cancellationToken = default);
 
     /// <summary>One goal, or null when none has that id.</summary>
-    Task<Goal?> GetAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<Goal?> GetAsync(GoalId id, CancellationToken cancellationToken = default);
 
-    /// <summary>Writes the whole goal, atomically from a reader's point of view.</summary>
-    Task SaveAsync(Goal goal, CancellationToken cancellationToken = default);
+    /// <summary>
+    /// Writes the whole goal, atomically from a reader's point of view, while the stored goal is
+    /// still at <paramref name="expectedVersion"/> — the version it was loaded at, or 0 for a goal
+    /// not stored yet — and moves the stored version on. Answers false, with nothing written, when
+    /// another write of this store moved it on first; a change-journal restore does not move it.
+    /// A goal handed back later reads at the new version.
+    /// </summary>
+    /// <param name="goal">The new version of the goal.</param>
+    /// <param name="expectedVersion">The version the goal was loaded at.</param>
+    /// <param name="cancellationToken">Cancels the write.</param>
+    Task<bool> SaveAsync(Goal goal, uint expectedVersion, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Deletes the goal and its attachments. From then on <see cref="ListAsync"/> and
     /// <see cref="GetAsync"/> answer as though it never existed. An adapter whose goals
-    /// travel between devices keeps a tombstone under the id, stamped like a save, so the
-    /// deletion travels as the goal's last change. Deleting an id it does not hold does
-    /// nothing.
+    /// travel between devices keeps a tombstone under the id, stamped like a save and moving the
+    /// version on, so the deletion travels as the goal's last change. Deleting an id it does
+    /// not hold does nothing.
     /// </summary>
-    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+    Task DeleteAsync(GoalId id, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Domain;
 using Backlog.Modules.Sync.Ports;
 
 namespace Backlog.Modules.Sync.Adapters;
@@ -13,7 +13,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// Keyed by owner and id together, which is the whole of the owner scope here.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0014</remarks>
+/// <remarks>Decision: local ADR 0087 §9</remarks>
 public sealed class InMemoryAttachmentStore : IAttachmentStore
 {
     private readonly ConcurrentDictionary<(OwnerId Owner, Guid Id), (StoredAttachment Attachment, byte[] Bytes)> _blobs = new();

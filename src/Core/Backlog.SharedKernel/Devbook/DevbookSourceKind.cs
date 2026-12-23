@@ -1,7 +1,7 @@
 namespace Backlog.SharedKernel.Devbook;
 
 /// <summary>
-/// Which of the two places a resolved devbook folder came from (local ADR 0008).
+/// Which of the two places a resolved devbook folder came from (local ADR 0089 §3).
 /// It rides on the location because only the resolution knows whether the folder
 /// handed over may be written: a configured local folder with no clone here still
 /// resolves to the branch. <see cref="LocalFolder"/> is the default on

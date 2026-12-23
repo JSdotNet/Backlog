@@ -1,5 +1,5 @@
 // Holds the project manager to the app's stand-in: both must send the same devbook paths to the
-// person (local ADR 0080 §3), so DECISION_RECORDS and SPECS are StandIn.DecisionRecords and
+// person (local ADR 0094 §17), so DECISION_RECORDS and SPECS are StandIn.DecisionRecords and
 // StandIn.Specs.
 //   node --test plugins/backlog-herdr/tests/stand-in-contract.test.mjs
 //

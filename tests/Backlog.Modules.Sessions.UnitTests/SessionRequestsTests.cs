@@ -1,9 +1,9 @@
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 
 namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
-/// The Session Request's states and transitions (local ADR 0038 §3): every arrow of the
+/// The Session Request's states and transitions (local ADR 0094 §3): every arrow of the
 /// state diagram, every refusal off it, the two-minute lease, and the duplicate rule.
 /// </summary>
 public sealed class SessionRequestsTests
@@ -607,7 +607,7 @@ public sealed class SessionRequestsTests
         Assert.Throws<InvalidOperationException>(() => SessionRequests.BriefFor(entryless));
     }
 
-    // --- ship requests (local ADR 0081 §6) ------------------------------------
+    // --- ship requests (local ADR 0094 §2) ------------------------------------
 
     private static readonly ShipRequestTarget Checks = new("fix-pr-checks", 2280, "0a1b2c3d4e5f");
 

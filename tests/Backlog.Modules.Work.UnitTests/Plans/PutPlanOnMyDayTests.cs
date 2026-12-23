@@ -1,12 +1,13 @@
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
-using Backlog.Modules.Work.Plans.DomainModels;
-using Backlog.Modules.Work.Plans.Features.PutPlanOnMyDay;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Plans;
+using Backlog.Modules.Work.Plans.Domain;
 using Backlog.Modules.Work.Plans.Services;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
-/// A whole plan on My Day (local ADR 0072 §8): a My Day date on the plan's Roadmap Items,
+/// A whole plan on My Day (local ADR 0097 §15): a My Day date on the plan's Roadmap Items,
 /// kept until the person takes it off. Whether the plan is in a given day's My Day is a
 /// reading question Tasks answers; these cover the stamp the plan keeps and the item a
 /// plan tag with no Roadmap Item gets.
@@ -17,7 +18,7 @@ public class PutPlanOnMyDayTests
 
     private readonly InMemoryPlans _plans = new();
 
-    private PutPlanOnMyDayCommandHandler Putting() => new(_plans, new RoadmapPlanGate());
+    private PutPlanOnMyDayHandler Putting() => new(new PlanWrites(_plans, new RoadmapPlanGate()));
 
     private RoadmapItem Added(string title, string tag)
     {
@@ -99,9 +100,9 @@ public class PutPlanOnMyDayTests
     {
         Added("Zero trust auth", "zero-trust-auth");
 
-        var put = await Putting().Handle(new PutPlanOnMyDayCommand("+zero-trust-auth", Day(24)), TestContext.Current.CancellationToken);
+        var put = await Putting().Handle(new PutPlanOnMyDay.Command("+zero-trust-auth", Day(24)), TestContext.Current.CancellationToken);
 
-        var item = Assert.Single(Assert.IsType<Ok<IReadOnlyList<RoadmapItemDto>>>(put.Value).Value);
+        var item = Assert.Single(Assert.IsType<Ok<PutPlanOnMyDay.Response>>(put.Value).Value.Items);
         Assert.Equal(Day(24), item.MyDayOn);
         Assert.Equal(1, _plans.Saves);
     }
@@ -109,9 +110,9 @@ public class PutPlanOnMyDayTests
     [Fact]
     public async Task The_handler_creates_the_item_for_a_new_plan_tag_and_saves_it()
     {
-        var put = await Putting().Handle(new PutPlanOnMyDayCommand("+lets-bbq-setup", Day(24)), TestContext.Current.CancellationToken);
+        var put = await Putting().Handle(new PutPlanOnMyDay.Command("+lets-bbq-setup", Day(24)), TestContext.Current.CancellationToken);
 
-        var item = Assert.Single(Assert.IsType<Ok<IReadOnlyList<RoadmapItemDto>>>(put.Value).Value);
+        var item = Assert.Single(Assert.IsType<Ok<PutPlanOnMyDay.Response>>(put.Value).Value.Items);
         Assert.Equal("lets-bbq-setup", item.Tag);
         Assert.Equal(Day(24), item.MyDayOn);
         Assert.Equal(1, _plans.Saves);
@@ -121,9 +122,9 @@ public class PutPlanOnMyDayTests
     [Fact]
     public async Task The_handler_writes_nothing_when_a_plan_no_item_carries_is_taken_off()
     {
-        var put = await Putting().Handle(new PutPlanOnMyDayCommand("lets-bbq-setup", null), TestContext.Current.CancellationToken);
+        var put = await Putting().Handle(new PutPlanOnMyDay.Command("lets-bbq-setup", null), TestContext.Current.CancellationToken);
 
-        Assert.Empty(Assert.IsType<Ok<IReadOnlyList<RoadmapItemDto>>>(put.Value).Value);
+        Assert.Empty(Assert.IsType<Ok<PutPlanOnMyDay.Response>>(put.Value).Value.Items);
         Assert.Equal(0, _plans.Saves);
     }
 
@@ -131,10 +132,10 @@ public class PutPlanOnMyDayTests
     public async Task The_handler_writes_nothing_when_the_plan_already_has_that_day()
     {
         Added("Zero trust auth", "zero-trust-auth");
-        await Putting().Handle(new PutPlanOnMyDayCommand("zero-trust-auth", Day(24)), TestContext.Current.CancellationToken);
+        await Putting().Handle(new PutPlanOnMyDay.Command("zero-trust-auth", Day(24)), TestContext.Current.CancellationToken);
 
-        await Putting().Handle(new PutPlanOnMyDayCommand("zero-trust-auth", Day(24)), TestContext.Current.CancellationToken);
-        await Putting().Handle(new PutPlanOnMyDayCommand("finance-setup", null), TestContext.Current.CancellationToken);
+        await Putting().Handle(new PutPlanOnMyDay.Command("zero-trust-auth", Day(24)), TestContext.Current.CancellationToken);
+        await Putting().Handle(new PutPlanOnMyDay.Command("finance-setup", null), TestContext.Current.CancellationToken);
 
         Assert.Equal(1, _plans.Saves);
     }

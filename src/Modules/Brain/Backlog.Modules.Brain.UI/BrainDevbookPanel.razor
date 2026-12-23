@@ -1,6 +1,6 @@
 @implements IDisposable
 @* The Devbook editor and remark store a note is written through: the declared
-   edge onto the Devbook pane's published surface (local ADR 0040 §2, ADR 0073 §9).
+   edge onto the Devbook pane's published surface (local ADR 0092 §8, ADR 0085 §3).
    The viewer is the shared DevbookMarkdownView, over the kernel's chapter model. *@
 @using global::Backlog.Desktop.UI.Devbook
 @using global::Backlog.SharedKernel.Devbook
@@ -8,17 +8,18 @@
 @inject IServiceProvider Services
 @using Microsoft.JSInterop
 @inject IJSRuntime JS
+@inject ICommandHandler<CreateTaskFromNote.Command, BrainPickupResult> SendCreateTask
 
 @*
-    One Brain note, read and edited the way a repository chapter is (local ADR 0026,
+    One Brain note, read and edited the way a repository chapter is (local ADR 0092 §1,
     .devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane): the same file
     view, the same DevbookMarkdownView for reading and the same DevbookChapterEditor
     for writing. What it leaves out is everything a repository chapter carries and a
     note does not — no sync scope, no scenario images, no status control. A note is
     the person's own file in their own folder, so it is always editable.
 
-    Remarks are the one thing a note keeps exactly as a chapter does (local ADR 0026
-    §3): the reader leaves one on a block, edits, resolves or deletes it, and it is
+    Remarks are the one thing a note keeps exactly as a chapter does (local ADR 0092
+    §8): the reader leaves one on a block, edits, resolves or deletes it, and it is
     stored in the same IDevbookAnnotationStore under the Brain's unscoped alias
     (BrainScope.Value), keyed by the note's path from the Brain's root — which is
     exactly where DevbookTools' list_annotations and resolve_annotation look on
@@ -60,7 +61,7 @@
         <article class="devbook-document" data-testid="brain-note" aria-label="@_document.Title" @ref="_noteElement">
             <Alert Message="@_saveError" TestId="brain-note-save-error" Role="status" />
 
-            @* Picking work up from the note (local ADR 0052): Create task, from the
+            @* Picking work up from the note (local ADR 0092 §11): Create task, from the
                note or the line the reader selected in it. It stays on screen when it
                cannot run, disabled with its reason as its title. A mouse press on the bar does not move
                the selection, so the line selected in the note is still selected
@@ -122,7 +123,7 @@
 
     /// <summary>
     /// Raised when the reader follows a resolved <c>repo:</c> link out of the note
-    /// (local ADR 0027 §6). The pane hands it on to whoever can put a repository's
+    /// (local ADR 0092 §10). The pane hands it on to whoever can put a repository's
     /// devbook on screen, since this panel reads only the Brain.
     /// </summary>
     [Parameter]
@@ -158,6 +159,7 @@
     /// session-scoped one when the host composed none — the arrangement the
     /// repository panels have.</summary>
     private IDevbookAnnotationStore _annotations = null!;
+    private DevbookWrites _writes = null!;
 
     /// <summary>The open note's remarks as the read view draws them.</summary>
     private IReadOnlyList<MarkdownComment> _noteComments = [];
@@ -190,6 +192,7 @@
                 ? RepoLinkChipFor(target, string.Equals(target, text, StringComparison.Ordinal) ? null : text)
                 : null;
         _annotations = Services.GetService<IDevbookAnnotationStore>() ?? new SessionDevbookAnnotationStore();
+        _writes = DevbookWrites.For(Services, _annotations);
         _taskLinks = Services.GetService<IBrainTaskLinks>();
         _pickup = Services.GetService<IBrainPickup>();
         _annotations.Changed += OnAnnotationsChanged;
@@ -342,13 +345,13 @@
     /// its title, else the note's own title.</summary>
     private async Task CreateTaskAsync()
     {
-        if (_pickup is not { } pickup || NotePath is not { } path || _picking) return;
+        if (_pickup is null || NotePath is not { } path || _picking) return;
 
         // Busy before the selection is read, so a second click while it is read
         // makes no second task.
         Begin();
         var line = await SelectedTextAsync();
-        await PickUpAsync(path, () => pickup.CreateTaskAsync(path, line));
+        await PickUpAsync(path, () => SendCreateTask.Handle(new CreateTaskFromNote.Command(path, line)));
     }
 
     private void Begin()
@@ -514,8 +517,8 @@
 
     /// <summary>
     /// One property's value. The <c>tasks</c> the note names are the task chips
-    /// they were (local ADR 0026 §3), and each <c>repo:</c> link in <c>related</c>
-    /// the repository chip it was (local ADR 0027 §6). Every other value is its
+    /// they were (local ADR 0092 §3), and each <c>repo:</c> link in <c>related</c>
+    /// the repository chip it was (local ADR 0092 §10). Every other value is its
     /// text, a list's items separated by commas.
     /// </summary>
     private RenderFragment PropertyValue(MetadataProperty property) => __builder =>
@@ -615,63 +618,63 @@
 
     /// <summary>A fresh, empty remark on the block, which the read view opens
     /// straight into its textarea — as the repository panels do.</summary>
-    private void AddNoteComment(MarkdownCommentStart start)
+    private async Task AddNoteComment(MarkdownCommentStart start)
     {
         if (NotePath is not { } path) return;
 
-        _annotations.Add(
+        await _writes.AddRemark.Handle(new AddRemark.Command(
             BrainScope.Value,
             path,
             start.BlockIndex,
             DevbookAnnotationComments.LocalAuthor,
             MdBlockDigest.Of(_blocks, start.BlockIndex),
-            branch: null,
-            quote: start.Quote);
+            Branch: null,
+            Quote: start.Quote));
 
         RefreshNoteComments();
     }
 
-    private void ResolveNoteComment(string id)
+    private async Task ResolveNoteComment(string id)
     {
         if (DevbookAnnotationComments.AnnotationId(id) is not { } annotationId) return;
         if (_annotations.Find(annotationId) is not { } annotation) return;
 
-        _annotations.SetResolved(annotationId, !annotation.Resolved);
+        await _writes.SetRemarkResolved.Handle(new SetRemarkResolved.Command(annotationId, !annotation.Resolved));
         RefreshNoteComments();
     }
 
     /// <summary>The note's own text replaced, its replies re-folded below it.</summary>
-    private void EditNoteComment(MarkdownComment edited)
+    private async Task EditNoteComment(MarkdownComment edited)
     {
         if (DevbookAnnotationComments.AnnotationId(edited.Id) is not { } annotationId) return;
         if (_annotations.Find(annotationId) is not { } annotation) return;
 
-        _annotations.Edit(annotationId, DevbookNoteReplies.WithNote(annotation.Body, edited.Body));
+        await _writes.EditRemark.Handle(new EditRemark.Command(annotationId, DevbookNoteReplies.WithNote(annotation.Body, edited.Body)));
         RefreshNoteComments();
     }
 
     /// <summary>The person's reply folded under the remark it answers.</summary>
-    private void ReplyToNoteComment(MarkdownCommentReplied reply)
+    private async Task ReplyToNoteComment(MarkdownCommentReplied reply)
     {
-        DevbookAnnotationComments.PostReply(_annotations, reply, Services.GetService<TimeProvider>());
+        await DevbookAnnotationComments.PostReplyAsync(_writes.ReplyToRemark, reply, Services.GetService<TimeProvider>());
         RefreshNoteComments();
     }
 
     /// <summary>Every resolved remark on the open note. The Brain is a folder,
     /// never a branch, so these are its default-branch remarks.</summary>
-    private void RemoveResolvedNoteComments()
+    private async Task RemoveResolvedNoteComments()
     {
         if (NotePath is not { } path) return;
 
-        DevbookResolvedRemarks.Remove(_annotations, _annotations.List(BrainScope.Value, path, branch: null));
+        await _writes.RemoveResolvedRemarks.Handle(new RemoveResolvedRemarks.Command(_annotations.List(BrainScope.Value, path, branch: null)));
         RefreshNoteComments();
     }
 
-    private void DeleteNoteComment(string id)
+    private async Task DeleteNoteComment(string id)
     {
         if (DevbookAnnotationComments.AnnotationId(id) is not { } annotationId) return;
 
-        _annotations.Delete(annotationId);
+        await _writes.DeleteRemark.Handle(new DeleteRemark.Command(annotationId));
         RefreshNoteComments();
     }
 

@@ -1,8 +1,6 @@
-using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
-using Backlog.Modules.Work.Tasks.Features.CompleteLinkedTask;
-using Backlog.Modules.Work.Tasks.Features.DeleteDisconnectedLinkedTasks;
-using Backlog.Modules.Work.Tasks.Features.RestoreDeletedLinkedTasks;
-using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
+using Backlog.Modules.Work.Contracts.Tasks.Connectors;
+using Backlog.Modules.Work.Tasks.Services;
+using Backlog.Modules.Work.Tasks;
 using Backlog.SharedKernel.Handlers;
 
 using Microsoft.Extensions.DependencyInjection;
@@ -19,7 +17,7 @@ namespace Backlog.Modules.Work.Tasks.Extensions;
 /// because a container is not part of the published language.
 /// </para>
 /// </summary>
-/// <remarks>Decision: local ADR 0020 §3</remarks>
+/// <remarks>Decision: local ADR 0096 §13</remarks>
 public static class LinkedTaskSyncRegistration
 {
     /// <summary>Registers a connector. Adding the same one twice registers it
@@ -46,7 +44,25 @@ public static class LinkedTaskSyncRegistration
         ArgumentNullException.ThrowIfNull(services);
 
         services.TryAddSingleton(TimeProvider.System);
-        services.AddScoped<ICommandHandler<SyncLinkedTasksCommand, Result<LinkedTaskSyncSummary>>, SyncLinkedTasksCommandHandler>();
+        services.AddHandlers(handlers =>
+        {
+            handlers.AddScoped<ICommandHandler<SyncLinkedTasks.Command, Result<SyncLinkedTasks.Response>>, SyncLinkedTasks.Handler>();
+
+            // Write-back rides on the same registration: it needs the same connectors and
+            // the same connected targets, so a head that syncs linked tasks can finish
+            // them at the source, and one that does not leaves the save asking nobody.
+            handlers.AddScoped<ICommandHandler<CompleteLinkedTask.Command, Result<CompleteLinkedTask.Outcome>>, CompleteLinkedTask.Handler>();
+
+            // Deleting what a disconnected source left behind needs the same connected
+            // targets the sync reads, to tell a disconnected source from a connected one.
+            handlers.AddScoped<IQueryHandler<ListDisconnectedSources.Query, IReadOnlyList<DisconnectedSource>>, ListDisconnectedSources.Handler>();
+            handlers.AddScoped<ICommandHandler<DeleteDisconnectedLinkedTasks.Command, Result<DeleteDisconnectedLinkedTasks.Response>>, DeleteDisconnectedLinkedTasks.Handler>();
+
+            // Restoring a connected target's deleted tasks reads the same targets, to
+            // refuse a pair disconnected since its card offered the restore.
+            handlers.AddScoped<IQueryHandler<ListDeletedLinkedSources.Query, IReadOnlyList<DeletedLinkedSource>>, ListDeletedLinkedSources.Handler>();
+            handlers.AddScoped<ICommandHandler<RestoreDeletedLinkedTasks.Command, Result<RestoreDeletedLinkedTasks.Response>>, RestoreDeletedLinkedTasks.Handler>();
+        });
 
         // One, because the schedule is what it holds: a second would be a second
         // timer running the same targets.
@@ -56,22 +72,10 @@ public static class LinkedTaskSyncRegistration
         // a request and the timer share one run at a time rather than racing.
         services.TryAddSingleton<ILinkedTaskSync>(provider => provider.GetRequiredService<LinkedTaskSyncWorker>());
 
-        // Write-back rides on the same registration: it needs the same connectors and
-        // the same connected targets, so a head that syncs linked tasks can finish
-        // them at the source, and one that does not leaves the save asking nobody.
-        services.AddScoped<ICommandHandler<CompleteLinkedTaskCommand, Result<LinkedTaskWriteBackOutcome>>, CompleteLinkedTaskCommandHandler>();
         services.TryAddSingleton<ILinkedTaskWriteBack, LinkedTaskWriteBack>();
 
-        // Deleting what a disconnected source left behind needs the same connected
-        // targets the sync reads, to tell a disconnected source from a connected one.
-        services.AddScoped<IQueryHandler<ListDisconnectedSourcesQuery, IReadOnlyList<DisconnectedSource>>, ListDisconnectedSourcesQueryHandler>();
-        services.AddScoped<ICommandHandler<DeleteDisconnectedLinkedTasksCommand, Result<int>>, DeleteDisconnectedLinkedTasksCommandHandler>();
         services.TryAddScoped<IDisconnectedLinkedTasks, DisconnectedLinkedTasks>();
 
-        // Restoring a connected target's deleted tasks reads the same targets, to
-        // refuse a pair disconnected since its card offered the restore.
-        services.AddScoped<IQueryHandler<ListDeletedLinkedSourcesQuery, IReadOnlyList<DeletedLinkedSource>>, ListDeletedLinkedSourcesQueryHandler>();
-        services.AddScoped<ICommandHandler<RestoreDeletedLinkedTasksCommand, Result<int>>, RestoreDeletedLinkedTasksCommandHandler>();
         services.TryAddScoped<IDeletedLinkedTasks, DeletedLinkedTasks>();
 
         return services;

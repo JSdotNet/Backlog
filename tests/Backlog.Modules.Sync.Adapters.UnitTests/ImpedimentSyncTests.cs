@@ -1,10 +1,10 @@
-using Backlog.Modules.Work.Adapters.Sync;
 using System.Net;
 using System.Text.Json;
+using Backlog.Modules.Work.Sync;
 
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.SharedKernel.Replication;
 
 using Microsoft.Extensions.Time.Testing;
@@ -36,7 +36,7 @@ internal sealed class RecordingImpedimentReplication : IImpedimentReplication
 }
 
 /// <summary>
-/// An <c>impediment</c> document is not a task (local ADR 0035 §9): it goes to Work's
+/// An <c>impediment</c> document is not a task (local ADR 0097 §8): it goes to Work's
 /// impediment port whole on the pull, and leaves the machine whole on the push with a mark
 /// per impediment
 /// (<c>.devbook/domain/work/requirements.goals.md#requirement-goals-and-impediments-travel-as-one-document-each</c>).

@@ -1,6 +1,6 @@
-using Backlog.Modules.Insights.Abstractions;
-using Backlog.Modules.Insights.Abstractions.Insights;
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Insights.Contracts;
+using Backlog.Modules.Insights.Contracts.Insights;
+using Backlog.Modules.Insights.Contracts.Services;
 using Backlog.Modules.Insights.Services;
 using Backlog.SharedKernel;
 using Microsoft.Extensions.Time.Testing;
@@ -2353,7 +2353,7 @@ public class SessionInsightsTests
     /// <summary>
     /// With the Brain in focus the rows of what resolves to no configured repository —
     /// the unrecorded and the unconfigured — are in, as on the Sessions list, and a
-    /// configured repository's row is not (local ADR 0027).
+    /// configured repository's row is not (local ADR 0092 §9).
     /// </summary>
     [Fact]
     public async Task The_brain_keeps_the_rows_of_no_configured_repository()

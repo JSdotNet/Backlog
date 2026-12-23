@@ -1,4 +1,4 @@
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
 
@@ -16,7 +16,7 @@ namespace Backlog.Modules.Sync.Adapters.FactoryConfigurations;
 /// </summary>
 /// <remarks>A loop of its own, so one feed failing does not stop another; the mechanism is
 /// <see cref="Sessions.SessionSyncWorker"/>'s, copied.</remarks>
-/// <remarks>Decision: local ADR 0081 §1</remarks>
+/// <remarks>Decision: local ADR 0094 §22</remarks>
 public sealed partial class FactoryConfigurationSyncWorker : IDisposable
 {
     /// <summary>How long after the loop starts the first cycle runs — staggered
@@ -193,7 +193,7 @@ public sealed partial class FactoryConfigurationSyncWorker : IDisposable
             var result = await RefusedTokenRerun.RunAsync(
                 _services, () => session.SyncAsync(_lifetime.Token), _log, "factory configuration").ConfigureAwait(false);
 
-            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0005).
+            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0007).
             LastError = result switch
             {
                 Ok<FactoryConfigurationSyncSummary>(var summary) => Completed(summary),

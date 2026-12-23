@@ -5,8 +5,8 @@ namespace Backlog.UI.Components.Devbook;
 /// <summary>
 /// Whether the chapters say a domain event is sent, read one way wherever it is
 /// shown: Model's Events marks it Emitted or Documented, a unit's events say "Not
-/// sent yet." (local ADR 0047). Read from what the chapters already write — no
-/// <c>status</c> is asked of them (§8).
+/// sent yet." (local ADR 0090 §4). Read from what the chapters already write — no
+/// <c>status</c> is asked of them.
 /// </summary>
 internal static partial class DomainEventSending
 {

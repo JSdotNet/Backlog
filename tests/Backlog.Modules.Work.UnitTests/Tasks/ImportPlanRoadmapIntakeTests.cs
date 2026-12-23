@@ -1,14 +1,14 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Tasks.DomainModels;
-using Backlog.Modules.Work.Tasks.Features.ImportPlan;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Tasks.Domain;
+using Backlog.Modules.Work.Tasks;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
-/// ADR 0013, ruling 3: one document may hold <c>plan</c> entries and task entries.
-/// The task entries go down first by the unchanged ADR 0007 path; the <c>plan</c>
+/// ADR 0096 §5: one document may hold <c>plan</c> entries and task entries.
+/// The task entries go down first by the unchanged ADR 0096 path; the <c>plan</c>
 /// entries then cross to Roadmap through <see cref="IRoadmapPlanIntake"/>, with the
 /// effort now gathered under every tag. What the roadmap does with them is Roadmap's
 /// own test suite; these pin what Import hands it, when, and what it reports back.
@@ -61,8 +61,8 @@ public sealed class ImportPlanRoadmapIntakeTests
         var intake = new RecordingIntake(store);
         var directory = new FakeRepositoryDirectory { FailsWith = "The registry could not be written." };
 
-        var result = await new ImportPlanCommandHandler(store, directory, intake)
-            .Handle(new ImportPlanCommand(MixedDocument.Replace("`effort:3`", "`effort:3` `repo:newcomer`", StringComparison.Ordinal)),
+        var result = await new ImportPlanHandler(store, directory, intake)
+            .Handle(new ImportPlan.Command(MixedDocument.Replace("`effort:3`", "`effort:3` `repo:newcomer`", StringComparison.Ordinal)),
                 TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
@@ -123,7 +123,7 @@ public sealed class ImportPlanRoadmapIntakeTests
         Assert.Equal(4, Live(store).Count);
     }
 
-    /// <summary>A Knowledge Ref may hold a Brain address (local ADR 0053 §2), so a <c>plan</c> entry's <c>devbook:</c> tokens become
+    /// <summary>A Knowledge Ref may hold a Brain address (local ADR 0092 §13), so a <c>plan</c> entry's <c>devbook:</c> tokens become
     /// the item's Knowledge Refs, a Brain address among them, rather than being
     /// dropped. A repository reference is normalised as a task's is; a Brain address
     /// is kept as written.</summary>
@@ -156,7 +156,7 @@ public sealed class ImportPlanRoadmapIntakeTests
         Assert.Empty(Assert.Single(Assert.Single(intake.Requests).Entries).KnowledgeRefs ?? []);
     }
 
-    /// <summary>A task holds a Brain address too (local ADR 0053 §2): a task entry
+    /// <summary>A task holds a Brain address too (local ADR 0092 §13): a task entry
     /// writing one is imported with it in its Devbook references, where a
     /// <c>#brain:</c> value naming no note is still refused whole, as any reference
     /// naming no page is.</summary>
@@ -165,10 +165,10 @@ public sealed class ImportPlanRoadmapIntakeTests
     {
         var store = new InMemoryTaskRepository();
         var intake = new RecordingIntake(store);
-        var handler = new ImportPlanCommandHandler(store, new FakeRepositoryDirectory(), intake);
+        var handler = new ImportPlanHandler(store, new FakeRepositoryDirectory(), intake);
 
         var refused = await handler.Handle(
-            new ImportPlanCommand("# A prompt\n`prompt` `+myplan` `devbook:#brain:../outside.md`\n"),
+            new ImportPlan.Command("# A prompt\n`prompt` `+myplan` `devbook:#brain:../outside.md`\n"),
             TestContext.Current.CancellationToken);
 
         var refusedError = Assert.IsType<Failure>(refused.Value).Error;
@@ -177,10 +177,10 @@ public sealed class ImportPlanRoadmapIntakeTests
         Assert.Empty(intake.Requests);
 
         var result = await handler.Handle(
-            new ImportPlanCommand("# A prompt\n`prompt` `+myplan` `devbook:#brain:projects/sync.md`\n"),
+            new ImportPlan.Command("# A prompt\n`prompt` `+myplan` `devbook:#brain:projects/sync.md`\n"),
             TestContext.Current.CancellationToken);
 
-        Assert.IsType<Ok<ImportPlanResultDto>>(result.Value);
+        Assert.IsType<Ok<ImportPlan.Response>>(result.Value);
         Assert.Equal(["#brain:projects/sync.md"], Assert.Single(store.Entries.Values).DevbookReferences);
     }
 
@@ -193,8 +193,8 @@ public sealed class ImportPlanRoadmapIntakeTests
         var store = new InMemoryTaskRepository();
         var intake = new RecordingIntake(store);
 
-        var result = await new ImportPlanCommandHandler(store, new FakeRepositoryDirectory(), intake)
-            .Handle(new ImportPlanCommand("# The plan\n`plan` `+myplan` `devbook:#brain:../outside.md`\n\n# A prompt\n`prompt` `+myplan`\n"),
+        var result = await new ImportPlanHandler(store, new FakeRepositoryDirectory(), intake)
+            .Handle(new ImportPlan.Command("# The plan\n`plan` `+myplan` `devbook:#brain:../outside.md`\n\n# A prompt\n`prompt` `+myplan`\n"),
                 TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
@@ -398,7 +398,7 @@ public sealed class ImportPlanRoadmapIntakeTests
         var result = await Import(store, MixedDocument, intake: null);
 
         Assert.Equal(2, result.Created);
-        Assert.Equal(ImportPlanCommandHandler.RoadmapUnavailable, result.Roadmap!.Refusal);
+        Assert.Equal(ImportPlanHandler.RoadmapUnavailable, result.Roadmap!.Refusal);
     }
 
     [Theory]
@@ -406,7 +406,7 @@ public sealed class ImportPlanRoadmapIntakeTests
     [InlineData("+docs_refresh", "Docs refresh")]
     [InlineData("+x", "X")]
     public void A_made_up_title_reads_from_the_tag(string tag, string title) =>
-        Assert.Equal(title, ImportPlanCommandHandler.TitleFromTag(tag));
+        Assert.Equal(title, ImportPlanHandler.TitleFromTag(tag));
 
     [Fact]
     public void The_preview_counts_roadmap_items_and_tasks()
@@ -425,16 +425,16 @@ public sealed class ImportPlanRoadmapIntakeTests
         Assert.Equal(new ImportPlanPreview(2, 3, false), ImportPlanPreview.Of(tasks, layOutOnRoadmap: true));
     }
 
-    private static async Task<ImportPlanResultDto> Import(
+    private static async Task<ImportPlan.Response> Import(
         InMemoryTaskRepository store,
         string rawText,
         IRoadmapPlanIntake? intake,
         bool layOut = false)
     {
-        var handler = new ImportPlanCommandHandler(store, new FakeRepositoryDirectory(), intake);
-        var result = await handler.Handle(new ImportPlanCommand(rawText, LayOutOnRoadmap: layOut));
+        var handler = new ImportPlanHandler(store, new FakeRepositoryDirectory(), intake);
+        var result = await handler.Handle(new ImportPlan.Command(rawText, LayOutOnRoadmap: layOut));
 
-        var ok = Assert.IsType<Ok<ImportPlanResultDto>>(result.Value);
+        var ok = Assert.IsType<Ok<ImportPlan.Response>>(result.Value);
         return ok.Value;
     }
 

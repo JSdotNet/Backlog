@@ -80,7 +80,7 @@ public sealed class AccountBindingTests : IDisposable
         Assert.IsType<Ok>(store.SetRepositories(repositories).Value);
 
         // The old alias no longer labels a row; it resolves through the move the
-        // relabel recorded (local ADR 0060 §4) to the row it became.
+        // relabel recorded (local ADR 0102 §3) to the row it became.
         var reopened = Store();
         Assert.Equal("bl", reopened.Current.Find("backlog")!.Alias);
         Assert.Equal("JSdotNet", reopened.Current.Find("bl")!.Account);
@@ -133,7 +133,7 @@ public sealed class AccountBindingTests : IDisposable
         Assert.Contains("\"login\": \"JSdotNet\"", local, StringComparison.Ordinal);
         Assert.Contains("\"token\"", local, StringComparison.Ordinal);
 
-        // Local, and sealed rather than in the clear (local ADR 0030).
+        // Local, and sealed rather than in the clear (local ADR 0102 §7).
         if (OperatingSystem.IsWindows()) Assert.DoesNotContain("ghp_account", local, StringComparison.Ordinal);
 
         // And the binding is stated once, in the file that is the authority on it.
@@ -199,7 +199,7 @@ public sealed class AccountBindingTests : IDisposable
     /// writes, with no account key in them. An install that never opens the
     /// Accounts panel produces no diff in its rows — which is the property that
     /// makes this change safe to ship. The one key beside them is the document's
-    /// <c>updatedAt</c> stamp (local ADR 0021), which every change writes.
+    /// <c>updatedAt</c> stamp (local ADR 0088 §6 and §7), which every change writes.
     /// </summary>
     [Fact]
     public void An_unbound_workspace_writes_no_account_key_at_all()

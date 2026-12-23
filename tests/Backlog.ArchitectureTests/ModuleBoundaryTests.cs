@@ -1,9 +1,20 @@
+using System.Buffers.Binary;
+using System.Reflection;
+using System.Reflection.Emit;
+using System.Reflection.Metadata;
+using System.Reflection.Metadata.Ecma335;
+using System.Reflection.PortableExecutable;
+using System.Text.RegularExpressions;
+using System.Xml.Linq;
+
 namespace Backlog.ArchitectureTests;
 
 /// <summary>
 /// Boundary rules for the modular monolith. Modules own domain behaviour; the
 /// adapters they need are cross-cutting and live in <c>src/Infrastructure</c>,
-/// so a module must never be able to see one.
+/// so a module must never be able to see one — until its adapters fold into it
+/// (local ADR 0085 §8, <see cref="Repository.FoldedModules"/>): then a folder rule
+/// holds it instead, and nothing under its <c>Domain/</c> folders uses a technology.
 ///
 /// <para>A module folder holds two kinds of project, and only one of them is a
 /// module. <see cref="DomainProjects"/> — <c>Backlog.Modules.X</c> and its
@@ -42,12 +53,18 @@ public class ModuleBoundaryTests
         // adapter under src/Infrastructure, which is where a cross-context edge
         // belongs unless a pane renders on another context's pane. The next entry
         // needs the context map's say-so in its Relationship, as these have.
-        ("Backlog.Modules.Brain.UI", "Backlog.Modules.Devbook.Contracts.UI",
-            "Customer/Supplier: the Brain conforms to the Devbook pane's mode extension point, through the pane's published surface rather than its screens (local ADR 0040 §2, ADR 0073 §9; .devbook/domain/devbook/dependencies.md)"),
-        ("Backlog.Modules.Brain.UI", "Backlog.Modules.Devbook.Abstractions",
-            "Customer/Supplier: the Brain answers Devbook's personal-source port and opens repository chapters in its published language (local ADR 0040 §2, ADR 0027 §6; .devbook/domain/devbook/dependencies.md)"),
-        ("Backlog.Modules.Insights.UI", "Backlog.Modules.Sessions.Abstractions",
-            "Customer/Supplier: Sessions owns the Machine and Insights' machine filter reads it through the registry port (local ADR 0073 §7, ADR 0103; .devbook/domain/insights/dependencies.md)"),
+        ("Backlog.Modules.Brain.UI", "Backlog.Modules.Devbook.UI",
+            "Customer/Supplier: the Brain conforms to the Devbook pane's mode extension point, which Devbook's UI publishes since proposal R21 folded Devbook.Contracts.UI into it (local ADR 0092 §8, ADR 0085 §3; .devbook/domain/devbook/dependencies.md)"),
+        ("Backlog.Modules.Brain.UI", "Backlog.Modules.Devbook.Contracts",
+            "Customer/Supplier: the Brain answers Devbook's personal-source port, opens repository chapters in its published language and reads its database through the read surface it publishes (local ADR 0092 §8 and §10; .devbook/domain/devbook/dependencies.md)"),
+        ("Backlog.Modules.Repositories.UI", "Backlog.Modules.Devbook.Contracts",
+            "Customer/Supplier: the repository card's devbook part reads each folder through Devbook's folder source (local ADR 0085 §5; .devbook/domain/repositories/dependencies.md)"),
+        ("Backlog.Modules.Repositories.UI", "Backlog.Modules.Devbook.UI",
+            "Customer/Supplier: the repository card offers the devbook-source control the Devbook pane offers, DevbookSourceSelection (local ADR 0085 §5; .devbook/domain/repositories/dependencies.md)"),
+        ("Backlog.Modules.Repositories.UI", "Backlog.Modules.Sessions.Contracts",
+            "Customer/Supplier: the pull requests pane matches a pull request to its session and reads its branch's evidence through Sessions' ports (local ADR 0085 §5; .devbook/domain/repositories/dependencies.md)"),
+        ("Backlog.Modules.Insights.UI", "Backlog.Modules.Sessions.Contracts",
+            "Customer/Supplier: Sessions owns the Machine and Insights' machine filter reads it through the registry port (local ADR 0085 §3, ADR 0103; .devbook/domain/insights/dependencies.md)"),
     ];
 
     [Fact]
@@ -57,7 +74,10 @@ public class ModuleBoundaryTests
 
         Assert.NotEmpty(infrastructure);
 
+        // A module whose adapters folded in references technology by design (local ADR 0085 §8); the
+        // folder rule below, Nothing_under_a_folded_modules_Domain_folder_uses_a_technology_namespace, keeps it out of the module's Domain/ instead.
         var offenders = DomainProjects()
+            .Where(module => !Repository.IsFoldedModule(module))
             .Where(module => Repository.ReferencedProjectNames(module).Any(infrastructure.Contains))
             .Select(module => module.Name)
             .ToList();
@@ -66,6 +86,87 @@ public class ModuleBoundaryTests
             offenders.Count == 0,
             "Modules declare ports; infrastructure implements them, never the other way round: "
             + string.Join(", ", offenders));
+    }
+
+    /// <summary>
+    /// <c>Backlog.Modules.Sync</c> is the one domain two hosts share — the desktop and the phone
+    /// through Sync's contracts, the cloud host on Cosmos DB — so it never folds and references no
+    /// <c>Backlog.Infrastructure.*</c> project, nor compiles in one of their files: the client half's
+    /// technology stays in <c>Sync.Adapters</c> and the cloud's in the <c>Backlog.Sync.Api</c> host
+    /// under <c>src/App</c> (local ADR 0085 §11). The general rule above skips a folded module; this one names Sync and fails if
+    /// <see cref="Repository.FoldedModules"/> ever lists it.
+    /// </summary>
+    [Fact]
+    public void The_sync_module_references_no_infrastructure_project()
+    {
+        var sync = Repository.ProjectsUnder("src", "Modules", "Sync")
+            .Single(project => Path.GetFileNameWithoutExtension(project.Name) == "Backlog.Modules.Sync");
+
+        Assert.DoesNotContain("Sync", Repository.FoldedModules.Keys);
+
+        var references = Repository.ReferencedProjectNames(sync).ToList();
+        Assert.Contains("Backlog.SharedKernel", references);
+
+        var infrastructure = references
+            .Where(reference => reference.StartsWith("Backlog.Infrastructure.", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var linked = XDocument.Load(sync.FullName)
+            .Descendants("Compile")
+            .Select(compile => (string?)compile.Attribute("Include") ?? string.Empty)
+            .Where(include => include.Replace('/', '\\').Contains("\\Infrastructure\\", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        Assert.True(
+            infrastructure.Count == 0 && linked.Count == 0,
+            "Backlog.Modules.Sync is shared by the desktop's and the cloud's halves and sees no technology project: "
+            + string.Join(", ", infrastructure.Concat(linked)));
+    }
+
+    /// <summary>
+    /// A host lives under <c>src/App</c>, never under <c>src/Modules</c>: no module project uses the
+    /// Web SDK. The sync service is <c>src/App/Backlog.Sync.Api</c>, with the Cosmos adapters only
+    /// it uses.
+    /// </summary>
+    [Fact]
+    public void No_project_under_the_modules_uses_the_web_sdk()
+    {
+        var projects = Repository.ProjectsUnder("src", "Modules").ToList();
+        Assert.NotEmpty(projects);
+
+        var offenders = projects
+            .Where(project => UsesWebSdk(XDocument.Load(project.FullName)))
+            .Select(project => project.Name)
+            .ToList();
+
+        Assert.True(
+            offenders.Count == 0,
+            "A web host is an app head and lives under src/App, not under src/Modules: " + string.Join(", ", offenders));
+    }
+
+    [Theory]
+    [InlineData("""<Project Sdk="Microsoft.NET.Sdk.Web" />""", true)]
+    [InlineData("""<Project><Sdk Name="Microsoft.NET.Sdk.Web" /></Project>""", true)]
+    [InlineData("""<Project Sdk="Microsoft.NET.Sdk.Web/11.0.100" />""", true)]
+    [InlineData("""<Project><Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk.Web" /></Project>""", true)]
+    [InlineData("""<Project Sdk="Microsoft.NET.Sdk" />""", false)]
+    [InlineData("""<Project Sdk="Microsoft.NET.Sdk.Razor" />""", false)]
+    public void The_web_sdk_is_found_in_either_spelling(string project, bool web)
+    {
+        Assert.Equal(web, UsesWebSdk(XDocument.Parse(project)));
+    }
+
+    /// <summary>Whether the project names the Web SDK, on its root's <c>Sdk</c> attribute (a
+    /// version after a slash allowed, several separated by <c>;</c>), on an <c>Sdk</c> element, or
+    /// on an <c>Import</c>'s <c>Sdk</c> attribute.</summary>
+    private static bool UsesWebSdk(XDocument project)
+    {
+        static bool IsWeb(string? sdk) =>
+            sdk?.Split('/')[0].Trim().Equals("Microsoft.NET.Sdk.Web", StringComparison.OrdinalIgnoreCase) == true;
+
+        var root = project.Root!;
+        return ((string?)root.Attribute("Sdk") ?? string.Empty).Split(';').Any(IsWeb)
+            || root.Descendants("Sdk").Any(sdk => IsWeb((string?)sdk.Attribute("Name")))
+            || root.Descendants("Import").Any(import => IsWeb((string?)import.Attribute("Sdk")));
     }
 
     /// <summary>
@@ -209,7 +310,6 @@ public class ModuleBoundaryTests
                 .Where(names.Contains)
                 .Where(reference => !reference.Equals(self, StringComparison.OrdinalIgnoreCase))
                 .Where(reference => !IsAllowedCrossContextEdge(self, reference))
-                .Where(reference => !IsOwnPublishedSurface(self, reference))
                 .Select(reference => $"{self} -> {reference}"));
         }
 
@@ -246,12 +346,12 @@ public class ModuleBoundaryTests
     [Fact]
     public void A_module_ui_asks_only_its_own_modules_published_surface()
     {
-        var abstractions = Repository.ProjectsUnder("src", "Modules")
+        var contracts = Repository.ProjectsUnder("src", "Modules")
             .Select(project => Path.GetFileNameWithoutExtension(project.Name))
-            .Where(name => name.EndsWith(".Abstractions", StringComparison.Ordinal))
+            .Where(Repository.IsContractProject)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        Assert.NotEmpty(abstractions);
+        Assert.NotEmpty(contracts);
 
         var offenders = new List<string>();
 
@@ -260,7 +360,7 @@ public class ModuleBoundaryTests
             var self = OwningModuleOf(Path.GetFileNameWithoutExtension(project.Name));
 
             offenders.AddRange(Repository.ReferencedProjectNames(project)
-                .Where(abstractions.Contains)
+                .Where(contracts.Contains)
                 .Where(reference => !OwningModuleOf(reference).Equals(self, StringComparison.OrdinalIgnoreCase))
                 .Where(reference => !IsAllowedCrossContextEdge(Path.GetFileNameWithoutExtension(project.Name), reference))
                 .Select(reference => $"{project.Name} -> {reference}"));
@@ -313,8 +413,8 @@ public class ModuleBoundaryTests
                 .Where(reference => names.Contains(reference, StringComparer.OrdinalIgnoreCase))
                 .Where(reference => !reference.StartsWith(OwningModuleOf(self), StringComparison.OrdinalIgnoreCase))
                 // A module and its adapters may take another context's published surface
-                // (local ADR 0074 §4); its contract never does.
-                .Where(reference => self.EndsWith(".Abstractions", StringComparison.OrdinalIgnoreCase)
+                // (local ADR 0085 §5); its contract never does.
+                .Where(reference => Repository.IsContractProject(self)
                                  || !IsPublishedSurface(reference))
                 .ToList();
 
@@ -432,81 +532,82 @@ public class ModuleBoundaryTests
     /// draws, and this says so for the same reason that one does.
     ///
     /// <para>The port — <c>IAgentActivityCache</c> — is declared in
-    /// <c>Backlog.Modules.Sessions.Abstractions</c> because it is phrased in terms of
+    /// <c>Backlog.Modules.Sessions.Contracts</c> because it is phrased in terms of
     /// <c>AgentActivityRun</c>, which lives there. The half that decides where bytes
-    /// land on disk is the Sessions adapters' <c>FileSystem/</c> folder, over the
-    /// workspace root <c>Backlog.Infrastructure.FileSystem</c> knows (local ADR 0074
-    /// §2). The build already catches the cycle, so
+    /// land on disk is the Sessions module's <c>FileSystem/</c> folder, over the
+    /// workspace root <c>Backlog.Infrastructure.FileSystem</c> knows (local ADR 0085
+    /// §8). The build already catches the cycle, so
     /// what this stops is the fix somebody reaches for next: moving the port into
-    /// infrastructure, or giving the Sessions module a reference to the file-system
-    /// adapter, to make one call site legal.</para>
+    /// infrastructure, or giving the contracts or the screens a reference to the
+    /// file-system adapter, to make one call site legal.</para>
     /// </summary>
     [Fact]
     public void Backlog_Modules_Sessions_never_reaches_for_the_file_system_adapter()
     {
-        const string abstractions = "Backlog.Modules.Sessions.Abstractions";
+        const string contracts = "Backlog.Modules.Sessions.Contracts";
+        const string module = "Backlog.Modules.Sessions";
 
         var infrastructure = InfrastructureNames();
 
         Assert.NotEmpty(infrastructure);
 
-        // The adapters project answers the module's ports over technology, so it is the
-        // one Sessions project that may reach into src/Infrastructure (local ADR 0074 §2).
+        // The module answers its ports over technology, its adapters folded into it (local ADR
+        // 0085 §8), so it is the one Sessions project that may reach into src/Infrastructure.
         var sessions = Repository.ProjectsUnder("src", "Modules", "Sessions")
-            .Where(project => !project.Name.EndsWith(".Adapters.csproj", StringComparison.OrdinalIgnoreCase))
             .ToDictionary(project => Path.GetFileNameWithoutExtension(project.Name), StringComparer.OrdinalIgnoreCase);
 
-        Assert.Contains("Backlog.Modules.Sessions", sessions.Keys, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains(module, sessions.Keys, StringComparer.OrdinalIgnoreCase);
         Assert.Contains("Backlog.Modules.Sessions.UI", sessions.Keys, StringComparer.OrdinalIgnoreCase);
-        Assert.Contains(abstractions, sessions.Keys, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains(contracts, sessions.Keys, StringComparer.OrdinalIgnoreCase);
 
-        var offenders = sessions.Values
-            .SelectMany(project => Repository.ReferencedProjectNames(project)
+        var offenders = sessions
+            .Where(project => !project.Key.Equals(module, StringComparison.OrdinalIgnoreCase))
+            .SelectMany(project => Repository.ReferencedProjectNames(project.Value)
                 .Where(infrastructure.Contains)
-                .Select(reference => $"{project.Name} -> {reference}"))
+                .Select(reference => $"{project.Value.Name} -> {reference}"))
             .ToList();
 
         Assert.True(
             offenders.Count == 0,
-            "The Sessions module declares the cache port; the file-system adapter implements it, never the "
+            "The Sessions contracts declare the cache port; the module's file-system folder implements it, never the "
             + "other way round: " + string.Join(", ", offenders));
 
-        // And the edge this rule is about still runs the other way: the adapters that
-        // answer the port reach the file system and the port's abstractions. Without
+        // And the edge this rule is about still runs the other way: the module that
+        // answers the port reaches the file system and the port's contracts. Without
         // this the rule would keep passing after somebody inverted the dependency and
         // moved the port, green for exactly the wrong reason.
-        var adapters = Repository.ProjectsUnder("src", "Modules", "Sessions")
-            .Single(project => Path.GetFileNameWithoutExtension(project.Name)
-                == "Backlog.Modules.Sessions.Adapters");
-        var adapterReferences = Repository.ReferencedProjectNames(adapters).ToList();
+        var moduleReferences = Repository.ReferencedProjectNames(sessions[module]).ToList();
 
-        Assert.Contains(abstractions, adapterReferences, StringComparer.OrdinalIgnoreCase);
-        Assert.Contains("Backlog.Infrastructure.FileSystem", adapterReferences, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains(contracts, moduleReferences, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains("Backlog.Infrastructure.FileSystem", moduleReferences, StringComparer.OrdinalIgnoreCase);
+        Assert.True(
+            File.Exists(Path.Combine(sessions[module].DirectoryName!, "FileSystem", "AgentActivityCache.cs")),
+            "The activity cache's file-system half is not in the Sessions module's FileSystem/ folder.");
     }
 
     /// <summary>
-    /// The Sessions module's disk readers are its <c>.Adapters</c> project, its rules
-    /// are its module, and its <c>.UI</c> project is a screen and nothing else.
+    /// The Sessions module holds its rules and its disk readers, and its <c>.UI</c> project is
+    /// a screen and nothing else.
     ///
     /// <para>The rules above let a <c>.UI</c> project take an adapter; none of them asks
     /// whether it <em>is</em> one, and for a while this one was — the transcript
     /// readers and the delivery-run stores sat in
     /// <c>Backlog.Modules.Sessions.UI/Adapters</c>. They moved to
-    /// <c>Backlog.Infrastructure.Sessions</c>, and that project split by local ADR 0074:
-    /// the rules into <c>Backlog.Modules.Sessions</c>, the transcript formats into
-    /// <c>Backlog.Infrastructure.Claude</c> and <c>Backlog.Infrastructure.Copilot</c>,
-    /// the rest into <c>Backlog.Modules.Sessions.Adapters</c>, composed by the two hosts.
-    /// This pins it: the folder is gone and no file in the screen project opens a file or
-    /// starts a process; the rules sit in the module; the adapter exists beside the
-    /// module, answers its published surface, is composed by both hosts and is in the
-    /// solution and its filter; and <c>Backlog.Infrastructure.Sessions</c> is gone.</para>
+    /// <c>Backlog.Infrastructure.Sessions</c>, which split by local ADR 0085 §8 to §10: the
+    /// rules into <c>Backlog.Modules.Sessions</c>, the transcript formats into
+    /// <c>Backlog.Infrastructure.Claude</c> and <c>Backlog.Infrastructure.Copilot</c>, the
+    /// rest into a <c>Backlog.Modules.Sessions.Adapters</c> project, which has since folded
+    /// into the module (local ADR 0085 §8). This pins it: the folder is gone and no file in
+    /// the screen project opens a file or starts a process; the rules sit at the module's
+    /// root; no adapters project or adapter test project comes back; the module answers its
+    /// published surface, is composed by both hosts and is in the solution and its filter; and
+    /// <c>Backlog.Infrastructure.Sessions</c> is gone.</para>
     /// </summary>
     [Fact]
-    public void Backlog_Modules_Sessions_UI_is_a_screen_and_Backlog_Modules_Sessions_Adapters_is_its_adapter()
+    public void Backlog_Modules_Sessions_UI_is_a_screen_and_Backlog_Modules_Sessions_holds_its_adapters()
     {
         const string module = "Backlog.Modules.Sessions";
-        const string adapter = "Backlog.Modules.Sessions.Adapters";
-        const string adapterTests = "Backlog.Modules.Sessions.Adapters.UnitTests";
+        const string moduleTests = "Backlog.Modules.Sessions.UnitTests";
 
         var screen = new DirectoryInfo(Path.Combine(
             Repository.Root.FullName, "src", "Modules", "Sessions", "Backlog.Modules.Sessions.UI"));
@@ -514,7 +615,7 @@ public class ModuleBoundaryTests
         Assert.True(screen.Exists, $"{screen.FullName} is not where the Sessions screens live any more.");
         Assert.False(
             Directory.Exists(Path.Combine(screen.FullName, "Adapters")),
-            "Backlog.Modules.Sessions.UI/Adapters is back: the readers belong in " + adapter + ".");
+            "Backlog.Modules.Sessions.UI/Adapters is back: the readers belong in " + module + ".");
 
         var diskOrProcess = new System.Text.RegularExpressions.Regex(
             @"\b(File|Directory|FileInfo|DirectoryInfo|FileStream|Process|ProcessStartInfo)\s*[.(]|using\s+System\.Diagnostics\s*;");
@@ -538,39 +639,38 @@ public class ModuleBoundaryTests
             .ToDictionary(project => Path.GetFileNameWithoutExtension(project.Name), StringComparer.OrdinalIgnoreCase);
 
         Assert.True(sessions.ContainsKey(module), $"{module} is not under src/Modules/Sessions.");
-        Assert.True(sessions.ContainsKey(adapter), $"{adapter} is not under src/Modules/Sessions.");
+        Assert.DoesNotContain(sessions.Keys, name => name.EndsWith(".Adapters", StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(
+            Repository.ProjectsUnder("tests"),
+            project => Path.GetFileNameWithoutExtension(project.Name) == "Backlog.Modules.Sessions.Adapters.UnitTests");
 
         // Which question to ask, how a question is relayed and when an alert is raised
-        // are the module's rules (local ADR 0074 §3), never an adapter's.
+        // are the module's rules (local ADR 0085 §10), at its root beside its use cases and
+        // never in an adapter folder.
         foreach (var rule in new[] { "ValidationQuestions.cs", "SessionAlertPublisher.cs", "QuestionRelayEscalation.cs", "CapacityReader.cs" })
         {
             Assert.True(
                 File.Exists(Path.Combine(sessions[module].DirectoryName!, rule)),
-                $"{rule} is a Sessions rule, so it belongs in {module}.");
-            Assert.False(
-                File.Exists(Path.Combine(sessions[adapter].DirectoryName!, rule)),
-                $"{rule} is a Sessions rule, so it does not belong in {adapter}.");
+                $"{rule} is a Sessions rule, so it belongs at the root of {module}.");
         }
 
-        var references = Repository.ReferencedProjectNames(sessions[adapter]).ToList();
+        var references = Repository.ReferencedProjectNames(sessions[module]).ToList();
 
-        Assert.Contains(module, references, StringComparer.OrdinalIgnoreCase);
-        Assert.Contains("Backlog.Modules.Sessions.Abstractions", references, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains("Backlog.Modules.Sessions.Contracts", references, StringComparer.OrdinalIgnoreCase);
         Assert.DoesNotContain("Backlog.Modules.Sessions.UI", references, StringComparer.OrdinalIgnoreCase);
-        Assert.DoesNotContain(adapter, Repository.ReferencedProjectNames(sessions[module]), StringComparer.OrdinalIgnoreCase);
 
         foreach (var host in new[] { ("src", "App", "Backlog.Desktop"), ("src", "Harness", "Backlog.Desktop.WebHarness") })
         {
             var project = Repository.ProjectsUnder(host.Item1, host.Item2)
                 .Single(candidate => Path.GetFileNameWithoutExtension(candidate.Name) == host.Item3);
 
-            Assert.Contains(adapter, Repository.ReferencedProjectNames(project), StringComparer.OrdinalIgnoreCase);
+            Assert.Contains(module, Repository.ReferencedProjectNames(project), StringComparer.OrdinalIgnoreCase);
         }
 
         var solution = Repository.SolutionProjects();
         var filter = File.ReadAllText(Path.Combine(Repository.Root.FullName, "Backlog.WithoutAppHeads.slnf"));
 
-        foreach (var name in new[] { module, adapter, adapterTests })
+        foreach (var name in new[] { module, moduleTests })
         {
             Assert.Contains($"\\{name}.csproj\"", solution, StringComparison.Ordinal);
             Assert.Contains($"\\\\{name}.csproj\"", filter, StringComparison.Ordinal);
@@ -578,18 +678,19 @@ public class ModuleBoundaryTests
     }
 
     /// <summary>
-    /// Events is one module trio (local ADR 0050 §7): <c>Backlog.Modules.Events</c>, its
-    /// <c>.Abstractions</c> and its <c>.UI</c>. The implementation references nothing under
-    /// <c>src/Modules</c> but its own Abstractions — another context's <c>.Abstractions</c> is the
-    /// most ADR 0050 Verification 6 would allow it, and it needs none yet — and no other project
-    /// under <c>src/Modules</c> references the implementation. The generic rules above hold the
-    /// rest; this pins the trio, and its place in the solution and the filter CI builds.
+    /// Events is one module trio (local ADR 0101 §7, local ADR 0085 §5): <c>Backlog.Modules.Events</c>,
+    /// its <c>.Contracts</c> and its <c>.UI</c>, its adapters folded into the module (local ADR 0085
+    /// §8). The implementation references nothing under <c>src/Modules</c> but its own Contracts and
+    /// the published surfaces its joins read — Tasks' contracts, for the task target, and Sync's,
+    /// for the exchange's wire copies — and no other project under <c>src/Modules</c> references the
+    /// implementation, nor does an <c>.Adapters</c> project come back. The generic rules above hold
+    /// the rest; this pins the trio, and its place in the solution and the filter CI builds.
     /// </summary>
     [Fact]
     public void Backlog_Modules_Events_is_one_trio_that_no_other_module_references()
     {
         const string module = "Backlog.Modules.Events";
-        const string abstractions = "Backlog.Modules.Events.Abstractions";
+        const string abstractions = "Backlog.Modules.Events.Contracts";
         const string ui = "Backlog.Modules.Events.UI";
         const string tests = "Backlog.Modules.Events.UnitTests";
 
@@ -602,23 +703,26 @@ public class ModuleBoundaryTests
             Assert.Equal("Events", modules[name].Directory!.Parent!.Name);
         }
 
+        Assert.False(modules.ContainsKey(module + ".Adapters"), $"{module}.Adapters is folded into {module} (local ADR 0085 §8).");
+
         var reachedFromTheModule = Repository.ReferencedProjectNames(modules[module])
             .Where(modules.ContainsKey)
+            .Order(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        Assert.Equal([abstractions], reachedFromTheModule, StringComparer.OrdinalIgnoreCase);
+        Assert.Equal(
+            [abstractions, "Backlog.Modules.Sync.Contracts", "Backlog.Modules.Work.Contracts"],
+            reachedFromTheModule,
+            StringComparer.OrdinalIgnoreCase);
 
-        // Events' own adapters answer the module's ports, so they reference it (local ADR
-        // 0074 §2); no other project under src/Modules may.
         var referencingTheModule = modules.Values
-            .Where(project => !Path.GetFileNameWithoutExtension(project.Name).Equals(module + ".Adapters", StringComparison.OrdinalIgnoreCase))
             .Where(project => Repository.ReferencedProjectNames(project).Contains(module, StringComparer.OrdinalIgnoreCase))
             .Select(project => project.Name)
             .ToList();
 
         Assert.True(
             referencingTheModule.Count == 0,
-            $"{module} is referenced from inside src/Modules; another context reads Events through its .Abstractions: "
+            $"{module} is referenced from inside src/Modules; another context reads Events through its .Contracts: "
             + string.Join(", ", referencingTheModule));
 
         var solution = Repository.SolutionProjects();
@@ -632,23 +736,22 @@ public class ModuleBoundaryTests
     }
 
     /// <summary>
-    /// Calendar is one module trio (local ADR 0056, after local ADR 0055): <c>Backlog.Modules.Calendar</c>, its
-    /// <c>.Abstractions</c> and its <c>.UI</c>, on the Events precedent above. It reads every
-    /// layer through a port it owns, so the core and the UI reach nothing under
-    /// <c>src/Modules</c> but the Calendar's own Abstractions, and the Abstractions reach
-    /// nothing there at all — no Tasks, Roadmap or Events project. And no project under
-    /// <c>src/Modules</c> outside the Calendar's folder references any of the three: the
-    /// sources do not know the Calendar draws them; Tasks, Roadmap and Events are each read
-    /// by the Calendar's own adapters over their published port.
+    /// Calendar is one module trio (local ADR 0099): <c>Backlog.Modules.Calendar</c>, its
+    /// <c>.Contracts</c> and its <c>.UI</c>. Its adapters folded into the module (local ADR 0085
+    /// §8), so the module reaches, under <c>src/Modules</c>, its own Contracts and the published
+    /// surfaces it draws from — Work's and Events' contracts, never their implementations — while
+    /// the UI reaches only the Calendar's own Contracts, and the Contracts reach nothing there at
+    /// all. And no project under <c>src/Modules</c> outside the Calendar's folder references any of
+    /// the three: the sources do not know the Calendar draws them.
     /// </summary>
     [Fact]
     public void Backlog_Modules_Calendar_is_one_trio_that_no_other_module_references()
     {
         const string module = "Backlog.Modules.Calendar";
-        const string abstractions = "Backlog.Modules.Calendar.Abstractions";
+        const string contracts = "Backlog.Modules.Calendar.Contracts";
         const string ui = "Backlog.Modules.Calendar.UI";
         const string tests = "Backlog.Modules.Calendar.UnitTests";
-        string[] trio = [module, abstractions, ui];
+        string[] trio = [module, contracts, ui];
 
         var modules = Repository.ProjectsUnder("src", "Modules")
             .ToDictionary(project => Path.GetFileNameWithoutExtension(project.Name), StringComparer.OrdinalIgnoreCase);
@@ -659,16 +762,16 @@ public class ModuleBoundaryTests
             Assert.Equal("Calendar", modules[name].Directory!.Parent!.Name);
         }
 
-        foreach (var name in new[] { module, ui })
-        {
-            var reached = Repository.ReferencedProjectNames(modules[name])
-                .Where(modules.ContainsKey)
-                .ToList();
+        Assert.False(modules.ContainsKey("Backlog.Modules.Calendar.Adapters"), "Backlog.Modules.Calendar.Adapters is back; the Calendar's adapters sit in the module (local ADR 0085 §8).");
 
-            Assert.Equal([abstractions], reached, StringComparer.OrdinalIgnoreCase);
-        }
+        Assert.Equal(
+            [contracts, EventsContracts, "Backlog.Modules.Work.Contracts"],
+            Repository.ReferencedProjectNames(modules[module]).Where(modules.ContainsKey).Order(StringComparer.OrdinalIgnoreCase),
+            StringComparer.OrdinalIgnoreCase);
 
-        Assert.DoesNotContain(Repository.ReferencedProjectNames(modules[abstractions]), modules.ContainsKey);
+        Assert.Equal([contracts], Repository.ReferencedProjectNames(modules[ui]).Where(modules.ContainsKey), StringComparer.OrdinalIgnoreCase);
+
+        Assert.DoesNotContain(Repository.ReferencedProjectNames(modules[contracts]), modules.ContainsKey);
 
         var referencingTheTrio = modules.Values
             .Where(project => project.Directory!.Parent!.Name != "Calendar")
@@ -684,7 +787,7 @@ public class ModuleBoundaryTests
         var solution = Repository.SolutionProjects();
         var filter = File.ReadAllText(Path.Combine(Repository.Root.FullName, "Backlog.WithoutAppHeads.slnf"));
 
-        foreach (var name in new[] { module, abstractions, ui, tests })
+        foreach (var name in new[] { module, contracts, ui, tests })
         {
             Assert.Contains($"\\{name}.csproj\"", solution, StringComparison.Ordinal);
             Assert.Contains($"\\\\{name}.csproj\"", filter, StringComparison.Ordinal);
@@ -692,28 +795,24 @@ public class ModuleBoundaryTests
     }
 
     /// <summary>
-    /// The join between Capture and the Inbox runs through
-    /// <c>Backlog.Modules.Capture.Adapters</c> and nowhere else: it answers
-    /// Capture's ports — declared in the module implementation, next to the
-    /// handler that owns the rules — and hands what they produce to the Inbox
-    /// through the Inbox's <em>published</em> intake, never its implementation.
+    /// The join between Capture and the Inbox runs through Capture's own <c>Inbox/</c> folder
+    /// and nowhere else (local ADR 0085 §8: the context that declares the port owns the join): it
+    /// answers Capture's <c>ICaptureDelivery</c> and hands what a run produces to the Inbox through
+    /// the Inbox's <em>published</em> intake, never its implementation.
     ///
-    /// <para>The generic rules above already forbid either module seeing the
-    /// adapter or each other. What they cannot say is which surface of the Inbox
-    /// the adapter is allowed to see, and that is the line this draws: the
-    /// delivery is a translation between two contexts, and a translation that
-    /// reached into the Inbox's aggregate would be a second place the Inbox's
-    /// rules could be bypassed. The build would not catch that reference; this
-    /// does. The feeds and pages it reads are <c>Backlog.Infrastructure.Web</c>'s,
-    /// which knows no context (local ADR 0074), and
-    /// <c>Backlog.Infrastructure.Capture</c> is gone.</para>
+    /// <para>The generic rules already forbid a module seeing another's implementation. What they
+    /// cannot say is which surface of the Inbox Capture is allowed to see, and that is the line this
+    /// draws: the delivery is a translation between two contexts, and a translation that reached
+    /// into the Inbox's aggregate would be a second place the Inbox's rules could be bypassed. The
+    /// feeds and pages it reads are <c>Backlog.Infrastructure.Web</c>'s, which knows no context
+    /// (local ADR 0085 §9); <c>Backlog.Infrastructure.Capture</c> and
+    /// <c>Backlog.Modules.Capture.Adapters</c> are gone.</para>
     /// </summary>
     [Fact]
-    public void Backlog_Modules_Capture_Adapters_answers_captures_ports_through_the_inboxes_published_surface()
+    public void Capture_answers_its_delivery_port_through_the_inboxes_published_surface()
     {
-        const string adapter = "Backlog.Modules.Capture.Adapters";
         const string captureModule = "Backlog.Modules.Capture";
-        const string inboxAbstractions = "Backlog.Modules.Inbox.Abstractions";
+        const string inboxContracts = "Backlog.Modules.Inbox.Contracts";
         const string inboxModule = "Backlog.Modules.Inbox";
         const string web = "Backlog.Infrastructure.Web";
 
@@ -726,39 +825,41 @@ public class ModuleBoundaryTests
         var capture = Repository.ProjectsUnder("src", "Modules", "Capture")
             .ToDictionary(project => Path.GetFileNameWithoutExtension(project.Name), StringComparer.OrdinalIgnoreCase);
 
-        Assert.True(capture.ContainsKey(adapter), $"{adapter} is not under src/Modules/Capture.");
+        Assert.False(capture.ContainsKey("Backlog.Modules.Capture.Adapters"), "Backlog.Modules.Capture.Adapters is back; Capture's adapters sit in the module (local ADR 0085 §8).");
+        Assert.True(capture.ContainsKey(captureModule), $"{captureModule} is not under src/Modules/Capture.");
 
-        var references = Repository.ReferencedProjectNames(capture[adapter]).ToList();
+        var references = Repository.ReferencedProjectNames(capture[captureModule]).ToList();
 
-        Assert.Contains(captureModule, references, StringComparer.OrdinalIgnoreCase);
         Assert.Contains(web, references, StringComparer.OrdinalIgnoreCase);
-        Assert.Contains(inboxAbstractions, references, StringComparer.OrdinalIgnoreCase);
+        Assert.Contains(inboxContracts, references, StringComparer.OrdinalIgnoreCase);
         Assert.DoesNotContain(inboxModule, references, StringComparer.OrdinalIgnoreCase);
-        Assert.DoesNotContain(adapter, Repository.ReferencedProjectNames(capture[captureModule]), StringComparer.OrdinalIgnoreCase);
+
+        var delivery = Path.Combine(capture[captureModule].DirectoryName!, "Inbox", "InboxCaptureDelivery.cs");
+        Assert.True(File.Exists(delivery), "Capture's delivery into the Inbox is not in its Inbox/ folder.");
     }
 
     /// <summary>
-    /// Events' cross-context joins are answered in its own <c>Backlog.Modules.Events.Adapters</c>,
-    /// under <c>FileSystem/</c> (local ADR 0074 §2), through Tasks' <em>published</em> surface and
-    /// Events' own ports (local ADR 0050 §3). The Calendar's Events layer is the Calendar's own
-    /// join, in its adapters; the Calendar scan below holds it there.
+    /// Events' cross-context joins are answered in its own module,
+    /// under <c>FileSystem/</c> (local ADR 0085 §8), through Tasks' <em>published</em> surface and
+    /// Events' own ports (local ADR 0101 §3). The Calendar's Events layer is the Calendar's own
+    /// join, in its own module; the Calendar scan below holds it there.
     ///
-    /// <para>A project-reference rule does not draw this line on its own: the adapters reference
-    /// the Events module, so <c>KnowledgeEvent</c> and <c>IKnowledgeEventRepository</c> compile
+    /// <para>A project-reference rule does not draw this line on its own: the joins sit in the
+    /// Events module, so <c>KnowledgeEvent</c> and <c>IKnowledgeEventRepository</c> compile
     /// inside <c>FileSystem/</c>. The joins have no business with either — a task target that
     /// reached for the repository would be a second writer of an event behind Events' rules. So
-    /// this reads the compiled adapters assembly: no type in that namespace names a type of the
-    /// <c>Backlog.Modules.Events</c> assembly in its base type, interfaces, fields, properties, or
-    /// method and constructor signatures. The assembly is read from where its own build put it,
+    /// this reads the compiled module assembly: no type in that namespace names a type of the
+    /// <c>Backlog.Modules.Events</c> assembly outside <c>FileSystem/</c> in its base type, interfaces,
+    /// fields, properties, or method and constructor signatures. The assembly is read from where its own build put it,
     /// as <see cref="ModuleAssemblyReferenceTests"/> reads the modules; a missing one fails and
     /// says to build first.</para>
     /// </summary>
     [Fact]
-    public void Backlog_Modules_Events_Adapters_answers_its_joins_through_the_events_published_surface()
+    public void The_events_joins_answer_through_the_events_published_surface()
     {
         var reached = TypesNamedFrom(
-            "Backlog.Modules.Events.Adapters",
-            "Backlog.Modules.Events.Adapters.FileSystem",
+            "Backlog.Modules.Events",
+            "Backlog.Modules.Events.FileSystem",
             out var scanned);
 
         Assert.Contains("EventsTaskTarget", scanned);
@@ -769,52 +870,55 @@ public class ModuleBoundaryTests
             entry.Assembly.Equals(EventsAbstractions, StringComparison.OrdinalIgnoreCase)
             && entry.Type.EndsWith(".IEventTaskTarget", StringComparison.Ordinal));
 
+        // A type of the assembly being read is named with no assembly: the module's own, which a
+        // join may name only when it is another join of FileSystem/.
         var offenders = reached
-            .Where(entry => entry.Assembly.Equals(EventsImplementation, StringComparison.OrdinalIgnoreCase))
+            .Where(entry => entry.Assembly.Length == 0
+                && !entry.Type.StartsWith("Backlog.Modules.Events.FileSystem.", StringComparison.Ordinal))
             .Select(entry => $"{entry.Member} names {entry.Type}")
             .Distinct(StringComparer.Ordinal)
             .ToList();
 
         Assert.True(
             offenders.Count == 0,
-            $"Backlog.Modules.Events.Adapters.FileSystem reads the Events implementation; it reads {EventsAbstractions} only:\n"
+            $"Backlog.Modules.Events.FileSystem reads the Events implementation; it reads {EventsAbstractions} only:\n"
             + string.Join('\n', offenders));
     }
 
     /// <summary>
     /// The scan above is only as good as its reach: one that read no signature would pass on
-    /// any adapter. The SQLite repository behind Events, in Events' own adapters (local ADR
-    /// 0074 §2), is the one place that must name the Events implementation, so the same scan
+    /// any adapter. The SQLite repository behind Events, in Events' own <c>Storage/</c> (local ADR
+    /// 0085 §8), is the one place that must name the Events implementation, so the same scan
     /// over it has to find it.
     /// </summary>
     [Fact]
     public void The_events_surface_scan_finds_the_implementation_where_it_is_named()
     {
         var reached = TypesNamedFrom(
-            "Backlog.Modules.Events.Adapters",
-            "Backlog.Modules.Events.Adapters.Sqlite",
+            "Backlog.Modules.Events",
+            "Backlog.Modules.Events.Storage",
             out var scanned);
 
         Assert.Contains("SqliteKnowledgeEventRepository", scanned);
         Assert.Contains(reached, entry =>
-            entry.Assembly.Equals(EventsImplementation, StringComparison.OrdinalIgnoreCase)
+            entry.Assembly.Length == 0
             && entry.Type.EndsWith(".IKnowledgeEventRepository", StringComparison.Ordinal));
     }
 
     /// <summary>
     /// The Calendar's Plans layer, working week, Events layer and Tasks layer are answered in its
-    /// own <c>Backlog.Modules.Calendar.Adapters</c>, under <c>FileSystem/</c> (local ADR 0074 §2),
-    /// through the Calendar's own ports and the <em>published</em> surfaces of Roadmap, Events and
-    /// Tasks (local ADR 0055 §2, local ADR 0056 §2) — never their implementations. The same
+    /// own module, under <c>FileSystem/</c> (local ADR 0085 §8),
+    /// through the Calendar's own read ports and the <em>published</em> surfaces of Roadmap, Events and
+    /// Tasks (local ADR 0099 §2, local ADR 0099 §2) — never their implementations. The same
     /// compiled-assembly scan as the events joins above: a reference that brought an
     /// implementation in transitively would compile without a csproj line of its own.
     /// </summary>
     [Fact]
-    public void Backlog_Modules_Calendar_Adapters_answers_the_calendars_layers_through_published_surfaces()
+    public void The_calendars_joins_answer_its_layers_through_published_surfaces()
     {
         var reached = TypesNamedFrom(
-            "Backlog.Modules.Calendar.Adapters",
-            "Backlog.Modules.Calendar.Adapters.FileSystem",
+            "Backlog.Modules.Calendar",
+            "Backlog.Modules.Calendar.FileSystem",
             out var scanned);
 
         Assert.Contains("RoadmapCalendarPlans", scanned);
@@ -822,26 +926,30 @@ public class ModuleBoundaryTests
         Assert.Contains("EventsCalendarEvents", scanned);
         Assert.Contains("TasksCalendarTasks", scanned);
 
-        // The adapters do answer the Calendar: through its own ports.
-        Assert.Contains(reached, entry =>
-            entry.Assembly.Equals("Backlog.Modules.Calendar.Abstractions", StringComparison.OrdinalIgnoreCase)
-            && entry.Type.EndsWith(".ICalendarPlans", StringComparison.Ordinal));
-        Assert.Contains(reached, entry =>
-            entry.Assembly.Equals("Backlog.Modules.Calendar.Abstractions", StringComparison.OrdinalIgnoreCase)
-            && entry.Type.EndsWith(".ICalendarEvents", StringComparison.Ordinal));
-        Assert.Contains(reached, entry =>
-            entry.Assembly.Equals("Backlog.Modules.Calendar.Abstractions", StringComparison.OrdinalIgnoreCase)
-            && entry.Type.EndsWith(".ICalendarTasks", StringComparison.Ordinal));
+        // The joins do answer the Calendar: through its own read ports, declared in the module
+        // beside the use cases that read through them (a type of the assembly being read is
+        // named with no assembly).
+        foreach (var port in new[] { ".ICalendarPlanReads", ".ICalendarEventReads", ".ICalendarTaskReads" })
+        {
+            Assert.Contains(reached, entry =>
+                entry.Member.EndsWith(".(interface)", StringComparison.Ordinal)
+                && entry.Assembly.Length == 0
+                && entry.Type.EndsWith(port, StringComparison.Ordinal));
+        }
 
-        // The events adapter reads Events through its published reader.
+        // The events adapter reads Events through its published use case's handler, which answers
+        // the published read record. (A signature names a nested request by its namespace and its
+        // own name alone, so the record is what the scan can tell apart.)
         Assert.Contains(reached, entry =>
             entry.Assembly.Equals(EventsAbstractions, StringComparison.OrdinalIgnoreCase)
-            && entry.Type.EndsWith(".IKnowledgeEventReader", StringComparison.Ordinal));
+            && entry.Type.EndsWith(".DecidedEventDto", StringComparison.Ordinal));
 
-        // The tasks adapter reads and writes Tasks through its published port.
+        // The tasks adapter reads Tasks through the published use cases' handlers, which answer
+        // the published read record. (A signature names a nested request by its namespace and
+        // its own name alone, so the record is what the scan can tell apart.)
         Assert.Contains(reached, entry =>
-            entry.Assembly.Equals("Backlog.Modules.Work.Abstractions", StringComparison.OrdinalIgnoreCase)
-            && entry.Type.EndsWith(".ITaskItems", StringComparison.Ordinal));
+            entry.Assembly.Equals("Backlog.Modules.Work.Contracts", StringComparison.OrdinalIgnoreCase)
+            && entry.Type.EndsWith(".Tasks.TaskView", StringComparison.Ordinal));
 
         string[] forbidden = ["Backlog.Modules.Work", EventsImplementation];
         var offenders = reached
@@ -852,14 +960,50 @@ public class ModuleBoundaryTests
 
         Assert.True(
             offenders.Count == 0,
-            "Backlog.Modules.Calendar.Adapters.FileSystem reads Work's or Events' implementation; it reads the "
+            "Backlog.Modules.Calendar.FileSystem reads Work's or Events' implementation; it reads the "
             + "Calendar's ports and the published surfaces of Work and Events only:\n"
+            + string.Join('\n', offenders));
+    }
+
+    /// <summary>
+    /// The Calendar's write handlers, in the module's own namespace, send the owning context's
+    /// <em>published</em> commands — Work's due-date, planned-hours and plan-import use cases —
+    /// and never reach Work's or Events' implementation (local ADR 0085 §7, local ADR 0099 §2).
+    /// </summary>
+    [Fact]
+    public void The_calendars_handlers_send_only_published_commands()
+    {
+        var reached = TypesNamedFrom(
+            "Backlog.Modules.Calendar",
+            "Backlog.Modules.Calendar",
+            out var scanned);
+
+        Assert.Contains("StartShelfPlanHandler", scanned);
+        Assert.Contains("MoveTaskDueHandler", scanned);
+        Assert.Contains("SetDayHoursHandler", scanned);
+        Assert.Contains(reached, entry =>
+            entry.Assembly.Equals("Backlog.Modules.Work.Contracts", StringComparison.OrdinalIgnoreCase)
+            && entry.Type.EndsWith(".Tasks.TaskView", StringComparison.Ordinal));
+
+        string[] forbidden = ["Backlog.Modules.Work", EventsImplementation];
+        var offenders = reached
+            .Where(entry => forbidden.Contains(entry.Assembly, StringComparer.OrdinalIgnoreCase))
+            .Select(entry => $"{entry.Member} names {entry.Type}")
+            .Distinct(StringComparer.Ordinal)
+            .ToList();
+
+        Assert.True(
+            offenders.Count == 0,
+            "A Calendar use case reads Work's or Events' implementation; it sends their published use cases only:\n"
             + string.Join('\n', offenders));
     }
 
     private const string EventsImplementation = "Backlog.Modules.Events";
 
-    private const string EventsAbstractions = "Backlog.Modules.Events.Abstractions";
+    private const string EventsAbstractions = "Backlog.Modules.Events.Contracts";
+
+    /// <summary>The contracts project the Calendar reads Events through.</summary>
+    private const string EventsContracts = EventsAbstractions;
 
     /// <summary>
     /// Every type the types of <paramref name="ns"/> (and the types nested in them) name in
@@ -1053,38 +1197,23 @@ public class ModuleBoundaryTests
     /// <summary>
     /// The projects that own the decision: the module library and its published
     /// contract. Everything the module rules were written for.
-    ///
-    /// <para>A module folder holds a third kind of project as well as those two
-    /// and the <c>.UI</c> one. <c>Backlog.Modules.Sync.Api</c> is a host — it
-    /// owns a token signing key, a middleware pipeline, and the mapping from a
-    /// Result to a status code, and it composes the module rather than being
-    /// part of it. Picking an adapter for a port is exactly what a host does, so
-    /// it is excluded here for the same reason a <c>.UI</c> project is: the rule
-    /// below is about a module reaching for an implementation, and a composition
-    /// root reaching for one is the rule working rather than being broken. It
-    /// sits under <c>src/Modules</c> because that is the context it serves, not
-    /// because it is a module.</para>
     /// </summary>
     private static IEnumerable<FileInfo> DomainProjects() =>
         Repository.ProjectsUnder("src", "Modules")
-            .Where(project => !Repository.IsUserInterface(project) && !IsHost(project) && !IsAdapters(project));
+            .Where(project => !Repository.IsUserInterface(project) && !IsAdapters(project));
 
     /// <summary>A context's adapters: it answers the module's ports over a
     /// technology, so it is not a domain project. What it may reference is local
-    /// ADR 0074 §4, which <see cref="InfrastructureKnowsNoContextTests"/> holds.</summary>
+    /// ADR 0085 §5, which <see cref="InfrastructureKnowsNoContextTests"/> holds.</summary>
     private static bool IsAdapters(FileInfo project) =>
         project.Name.EndsWith(".Adapters.csproj", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>Another context's published surface: its <c>.Abstractions</c> or a
-    /// <c>.Contracts.*</c> project, which a module may take (local ADR 0074 §4).</summary>
+    /// <summary>Another context's published surface: its contract project, <c>.Contracts</c> or
+    /// the <c>.Abstractions</c> not yet renamed, or a <c>.Contracts.*</c> project, which a module
+    /// may take (local ADR 0085 §5).</summary>
     private static bool IsPublishedSurface(string reference) =>
-        reference.EndsWith(".Abstractions", StringComparison.OrdinalIgnoreCase)
+        Repository.IsContractProject(reference)
         || reference.Contains(".Contracts.", StringComparison.OrdinalIgnoreCase);
-
-    /// <summary>A composition root: it hosts one context's surface rather than
-    /// owning a decision.</summary>
-    private static bool IsHost(FileInfo project) =>
-        project.Name.EndsWith(".Api.csproj", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The projects that render one context's screens.</summary>
     private static IEnumerable<FileInfo> PresentationProjects() =>
@@ -1105,21 +1234,13 @@ public class ModuleBoundaryTests
             .Where(name => name.Split('.').Length == 3)
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-    /// <summary>A context's screens taking the UI surface that same context publishes
-    /// to another's (<c>Backlog.Modules.Devbook.UI</c> on
-    /// <c>Backlog.Modules.Devbook.Contracts.UI</c>, local ADR 0073 §9). Only that
-    /// direction: the published surface never reaches back onto its own screens.</summary>
-    private static bool IsOwnPublishedSurface(string from, string to) =>
-        to.Equals(OwningModuleOf(from) + ".Contracts.UI", StringComparison.OrdinalIgnoreCase)
-        && from.Equals(OwningModuleOf(from) + ".UI", StringComparison.OrdinalIgnoreCase);
-
     private static bool IsAllowedCrossContextEdge(string from, string to) =>
         AllowedCrossContextUi.Any(allowed =>
             allowed.From.Equals(from, StringComparison.OrdinalIgnoreCase)
             && allowed.To.Equals(to, StringComparison.OrdinalIgnoreCase));
 
     /// <summary>
-    /// <c>Backlog.Modules.Work.Abstractions</c> and friends belong to the same
+    /// <c>Backlog.Modules.Work.Contracts</c> and friends belong to the same
     /// module as <c>Backlog.Modules.Work</c>; only the first three segments identify it.
     /// </summary>
     private static string OwningModuleOf(string projectName)
@@ -1127,4 +1248,368 @@ public class ModuleBoundaryTests
         var parts = projectName.Split('.');
         return parts.Length >= 3 ? string.Join('.', parts[..3]) : projectName;
     }
+
+    // The folder rule that stands in for the project rules once a module's adapters fold in (local
+    // ADR 0085 §8, §13): the module references technology, so only this keeps it out of the domain.
+    // Nothing under a Domain/ folder of a module in Repository.FoldedModules uses a SQLite, MCP, HTTP or
+    // file-system namespace, or the module's own adapter folders.
+    //
+    // A source scan cannot hold this alone: ImplicitUsings brings System.IO and System.Net.Http into
+    // every file, so File.ReadAllText compiles under Domain/ with no using to find. So this reads the
+    // compiled module, the way the scans above do, and reaches past signatures into the method bodies:
+    // every type a ...Domain type names in its base type, interfaces, fields, properties, method
+    // signatures, locals, attributes and IL. The namespace stands for the folder, which
+    // Every_file_under_a_folded_modules_Domain_folder_declares_a_Domain_namespace holds.
+
+    /// <summary>The technology namespaces a domain never uses, by prefix.</summary>
+    internal static readonly string[] TechnologyNamespaces =
+    [
+        // SQLite
+        "Microsoft.Data.Sqlite", "SQLitePCL",
+        // MCP
+        "ModelContextProtocol",
+        // HTTP
+        "System.Net.Http", "Microsoft.Extensions.Http", "Microsoft.AspNetCore", "Polly",
+        // The file system
+        "System.IO",
+        // Every technology project: Sqlite, Mcp, FileSystem, GitHub and the rest (local ADR 0085 §9)
+        "Backlog.Infrastructure",
+    ];
+
+    /// <summary>The one type under a technology namespace a domain may name: <c>Path</c> only does
+    /// string arithmetic on a path and touches no disk.</summary>
+    private static readonly string[] AllowedInDomain = ["System.IO.Path"];
+
+    [Fact]
+    public void Nothing_under_a_folded_modules_Domain_folder_uses_a_technology_namespace()
+    {
+        Assert.NotEmpty(Repository.FoldedModules);
+
+        var offenders = new List<string>();
+        foreach (var (module, adapterFolders) in Repository.FoldedModules)
+        {
+            var assembly = "Backlog.Modules." + module;
+            var used = TypesUsedBy(assembly, IsDomainNamespace, out var scanned);
+
+            // Such a module's scan finds only the rule catalog JSdotNet.Domain generates into every
+            // assembly that references it, so it holds the module to having no Domain/ folder instead.
+            if (Repository.FoldedModulesWithoutADomain.ContainsKey(module))
+            {
+                var domainFolder = Path.Combine(Repository.Root.FullName, "src", "Modules", module, assembly, "Domain");
+                Assert.False(Directory.Exists(domainFolder), $"{assembly} has a Domain/ folder now; take it off Repository.FoldedModulesWithoutADomain.");
+                continue;
+            }
+
+            Assert.NotEmpty(scanned);
+
+            offenders.AddRange(used
+                .Where(entry => TechnologyViolation(entry.Type, assembly, adapterFolders) is not null)
+                .Select(entry => $"{assembly}: {entry.Member} uses {entry.Type} ({TechnologyViolation(entry.Type, assembly, adapterFolders)})")
+                .Distinct(StringComparer.Ordinal));
+        }
+
+        Assert.True(
+            offenders.Count == 0,
+            "A domain uses no technology: storage, MCP tools, HTTP clients and file access sit in the module's "
+            + "adapter folders, behind a port the domain declares (local ADR 0085 §8):\n" + string.Join('\n', offenders));
+    }
+
+    /// <summary>The scan reads method bodies, not only signatures: Work's task store opens its connection
+    /// and runs its commands inside its methods, so the same scan over <c>Tasks/Storage/</c> finds SQLite,
+    /// and over <c>FileSystem/</c> finds the file system.</summary>
+    [Fact]
+    public void The_domain_scan_finds_technology_where_the_adapters_use_it()
+    {
+        var storage = TypesUsedBy("Backlog.Modules.Work", ns => ns == "Backlog.Modules.Work.Tasks.Storage", out var storageTypes);
+        Assert.Contains("SqliteTaskRepository", storageTypes);
+        Assert.Contains(storage, entry => entry.Type.StartsWith("Microsoft.Data.Sqlite.", StringComparison.Ordinal));
+
+        var files = TypesUsedBy("Backlog.Modules.Work", ns => ns == "Backlog.Modules.Work.FileSystem", out _);
+        Assert.Contains(files, entry => TechnologyViolation(entry.Type, "Backlog.Modules.Work", []) is not null
+                                     && entry.Type.StartsWith("System.IO.", StringComparison.Ordinal));
+    }
+
+    /// <summary>The scan judges a <c>…Domain</c> namespace, so every file under a folded module's
+    /// <c>Domain/</c> folder declares one: the folder and the namespace are the same set of code.</summary>
+    [Fact]
+    public void Every_file_under_a_folded_modules_Domain_folder_declares_a_Domain_namespace()
+    {
+        var files = Repository.FoldedModules.Keys
+            .SelectMany(module => Repository.SourceFilesUnder(new DirectoryInfo(
+                Path.Combine(Repository.Root.FullName, "src", "Modules", module, "Backlog.Modules." + module)), ".cs"))
+            .Where(file => Repository.RelativePath(file).Split('/').Contains("Domain"))
+            .ToList();
+
+        Assert.NotEmpty(files);
+
+        var offenders = files
+            .Where(file => DeclaredNamespaceLine.Match(File.ReadAllText(file.FullName)) is not { Success: true } match
+                        || !IsDomainNamespace(match.Groups[1].Value))
+            .Select(Repository.RelativePath)
+            .ToList();
+
+        Assert.True(
+            offenders.Count == 0,
+            "A file under Domain/ declares its folder's namespace, ending in or passing through .Domain:\n"
+            + string.Join('\n', offenders));
+    }
+
+    [Fact]
+    public void The_il_reader_steps_over_a_switch_and_reads_the_token_after_it()
+    {
+        // switch (2 targets), ldtoken 0x02000005, constrained. 0x02000007, ret: Release builds switch
+        // on an async state machine. The targets are 0xA7, no opcode, so a reader that lands in them throws.
+        byte[] il =
+        [
+            0x45, 0x02, 0x00, 0x00, 0x00, 0xA7, 0xA7, 0xA7, 0xA7, 0xA7, 0xA7, 0xA7, 0xA7,
+            0xD0, 0x05, 0x00, 0x00, 0x02,
+            0xFE, 0x15, 0x07, 0x00, 0x00, 0x02,
+            0x2A,
+        ];
+
+        Assert.Equal([0x02000005, 0x02000007], IlTokens(il));
+    }
+
+    [Fact]
+    public void The_il_reader_knows_and_sizes_every_opcode_ecma_335_defines()
+    {
+        // Each real opcode with an operand of 0xA7 bytes (no opcode, so a reader that stops short
+        // throws), then ldtoken 0x02000009, which a reader that skips too far misreads. A switch gets
+        // one target. The prefix1–7 and prefixref entries are encoding markers, not instructions.
+        var codes = typeof(OpCodes).GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Select(field => (OpCode)field.GetValue(null)!)
+            .Where(code => code.OpCodeType != OpCodeType.Nternal)
+            .ToList();
+
+        Assert.True(codes.Count > 200, $"OpCodes listed only {codes.Count} opcodes.");
+
+        foreach (var code in codes)
+        {
+            var bytes = new List<byte>();
+            if (code.Size == 2) bytes.Add(0xFE);
+            bytes.Add(unchecked((byte)code.Value));
+            bytes.AddRange(code.OperandType is OperandType.InlineSwitch
+                ? [0x01, 0x00, 0x00, 0x00, 0xA7, 0xA7, 0xA7, 0xA7]
+                : Enumerable.Repeat((byte)0xA7, OperandSize(code.OperandType)));
+            bytes.AddRange([0xD0, 0x09, 0x00, 0x00, 0x02]);
+
+            Assert.True(IlTokens([.. bytes])[^1] == 0x02000009, $"{code.Name} was misread.");
+        }
+    }
+
+    [Theory]
+    [InlineData("Microsoft.Data.Sqlite.SqliteConnection", true)]
+    [InlineData("ModelContextProtocol.Server.McpServerToolAttribute", true)]
+    [InlineData("System.Net.Http.HttpClient", true)]
+    [InlineData("System.IO.File", true)]
+    [InlineData("Backlog.Infrastructure.FileSystem.AtomicFile", true)]
+    [InlineData("Backlog.Infrastructure.GitHub.GitHubIntegration", true)]
+    [InlineData("Backlog.Modules.Work.Tasks.Storage.SqliteTaskRepository", true)]
+    [InlineData("Backlog.Modules.Work.Mcp.WorkMcpTools", true)]
+    [InlineData("System.IO.Path", false)]
+    [InlineData("System.IOExtensions", false)]
+    [InlineData("Backlog.Modules.Work.Tasks.Domain.TaskItem", false)]
+    [InlineData("Backlog.Modules.Sync.Contracts.Services.ITaskReplication", false)]
+    [InlineData("JSdotNet.Results.Result", false)]
+    public void A_type_is_a_technology_by_its_namespace(string type, bool technology) =>
+        Assert.Equal(technology, TechnologyViolation(type, "Backlog.Modules.Work", Repository.FoldedModules["Work"]) is not null);
+
+    private static bool IsDomainNamespace(string ns) => ns.Split('.').Contains("Domain", StringComparer.Ordinal);
+
+    /// <summary>Why a domain may not name <paramref name="type"/>, or <see langword="null"/> when it may.</summary>
+    private static string? TechnologyViolation(string type, string assembly, string[] adapterFolders)
+    {
+        if (AllowedInDomain.Contains(type, StringComparer.Ordinal)) return null;
+
+        var technology = TechnologyNamespaces.FirstOrDefault(ns =>
+            type.StartsWith(ns + ".", StringComparison.Ordinal));
+        if (technology is not null) return "technology namespace " + technology;
+
+        if (!type.StartsWith(assembly + ".", StringComparison.Ordinal)) return null;
+        var folder = type[(assembly.Length + 1)..].Split('.')[..^1].FirstOrDefault(segment => adapterFolders.Contains(segment, StringComparer.Ordinal));
+        return folder is null ? null : $"the module's {folder}/ adapter folder";
+    }
+
+    /// <summary>
+    /// Every type the types in a namespace <paramref name="inScope"/> accepts (and the types nested in
+    /// them) use, read off the compiled <paramref name="assembly"/>: their base type, interfaces, fields,
+    /// properties, method signatures, locals, custom attributes and every type, member and method token
+    /// in their IL. Each is written <c>Namespace.Name</c>, nested types by their outer type's namespace.
+    /// <paramref name="scanned"/> is the names of the top-level types read.
+    /// </summary>
+    private static List<(string Member, string Type)> TypesUsedBy(string assembly, Func<string, bool> inScope, out List<string> scanned)
+    {
+        var project = Repository.ProjectsUnder("src", "Modules")
+            .Single(candidate => Path.GetFileNameWithoutExtension(candidate.Name).Equals(assembly, StringComparison.OrdinalIgnoreCase));
+        var testOutput = new DirectoryInfo(AppContext.BaseDirectory.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar));
+        var path = Path.Combine(project.DirectoryName!, "bin", testOutput.Parent!.Name, testOutput.Name, assembly + ".dll");
+
+        Assert.True(
+            File.Exists(path),
+            $"{assembly} is not built, so its code cannot be read. Build the solution "
+            + $"({testOutput.Parent.Name}, {testOutput.Name}) before running this test: {path}");
+
+        using var stream = File.OpenRead(path);
+        using var image = new PEReader(stream);
+        var metadata = image.GetMetadataReader();
+        var names = new SignatureNames(metadata);
+
+        var used = new List<(string Member, string Type)>();
+        scanned = [];
+
+        foreach (var handle in metadata.TypeDefinitions)
+        {
+            var type = metadata.GetTypeDefinition(handle);
+            if (!inScope(OuterNamespace(metadata, type))) continue;
+
+            var typeName = metadata.GetString(type.Name);
+            if (type.GetDeclaringType().IsNil) scanned.Add(typeName);
+
+            void Add(string member, string signature)
+            {
+                foreach (var (_, name) in SignatureNames.Parse(signature)) used.Add(($"{typeName}.{member}", name));
+            }
+
+            void AddAttributes(string member, CustomAttributeHandleCollection attributes)
+            {
+                foreach (var attribute in attributes)
+                {
+                    Add(member + " (attribute)", TokenTypes(metadata, names, metadata.GetCustomAttribute(attribute).Constructor));
+                }
+            }
+
+            if (!type.BaseType.IsNil) Add("(base)", names.Of(type.BaseType));
+            AddAttributes("(type)", type.GetCustomAttributes());
+
+            foreach (var implemented in type.GetInterfaceImplementations())
+            {
+                Add("(interface)", names.Of(metadata.GetInterfaceImplementation(implemented).Interface));
+            }
+
+            foreach (var fieldHandle in type.GetFields())
+            {
+                var field = metadata.GetFieldDefinition(fieldHandle);
+                var fieldName = metadata.GetString(field.Name);
+                Add(fieldName, field.DecodeSignature(names, null));
+                AddAttributes(fieldName, field.GetCustomAttributes());
+            }
+
+            foreach (var propertyHandle in type.GetProperties())
+            {
+                var property = metadata.GetPropertyDefinition(propertyHandle);
+                var propertyName = metadata.GetString(property.Name);
+                var signature = property.DecodeSignature(names, null);
+                Add(propertyName, string.Join(' ', [signature.ReturnType, .. signature.ParameterTypes]));
+                AddAttributes(propertyName, property.GetCustomAttributes());
+            }
+
+            foreach (var methodHandle in type.GetMethods())
+            {
+                var method = metadata.GetMethodDefinition(methodHandle);
+                var methodName = metadata.GetString(method.Name);
+                var signature = method.DecodeSignature(names, null);
+                Add(methodName, string.Join(' ', [signature.ReturnType, .. signature.ParameterTypes]));
+                AddAttributes(methodName, method.GetCustomAttributes());
+
+                if (method.RelativeVirtualAddress == 0) continue;
+
+                var body = image.GetMethodBody(method.RelativeVirtualAddress);
+                if (!body.LocalSignature.IsNil)
+                {
+                    var locals = metadata.GetStandaloneSignature(body.LocalSignature).DecodeLocalSignature(names, null);
+                    Add(methodName + " (locals)", string.Join(' ', locals));
+                }
+
+                foreach (var token in IlTokens(body.GetILContent().AsSpan()))
+                {
+                    Add(methodName + " (body)", TokenTypes(metadata, names, MetadataTokens.EntityHandle(token)));
+                }
+            }
+        }
+
+        return used;
+    }
+
+    /// <summary>The types a metadata token in IL or an attribute names: a type itself, a member's
+    /// declaring type, a generic method's instantiation.</summary>
+    private static string TokenTypes(MetadataReader metadata, SignatureNames names, EntityHandle handle)
+    {
+        switch (handle.Kind)
+        {
+            case HandleKind.TypeDefinition or HandleKind.TypeReference or HandleKind.TypeSpecification:
+                return names.Of(handle);
+            case HandleKind.MemberReference:
+                var parent = metadata.GetMemberReference((MemberReferenceHandle)handle).Parent;
+                return parent.Kind is HandleKind.TypeDefinition or HandleKind.TypeReference or HandleKind.TypeSpecification
+                    ? names.Of(parent)
+                    : string.Empty;
+            case HandleKind.MethodDefinition:
+                return names.Of(metadata.GetMethodDefinition((MethodDefinitionHandle)handle).GetDeclaringType());
+            case HandleKind.FieldDefinition:
+                return names.Of(metadata.GetFieldDefinition((FieldDefinitionHandle)handle).GetDeclaringType());
+            case HandleKind.MethodSpecification:
+                var specification = metadata.GetMethodSpecification((MethodSpecificationHandle)handle);
+                return string.Join(' ', [TokenTypes(metadata, names, specification.Method), .. specification.DecodeSignature(names, null)]);
+            default:
+                return string.Empty;
+        }
+    }
+
+    /// <summary>The operand types of every IL opcode ECMA-335 defines, read off <see cref="OpCodes"/>
+    /// rather than a hand list, so no opcode can be missing.</summary>
+    private static readonly Dictionary<short, OperandType> Operands = typeof(OpCodes)
+        .GetFields(BindingFlags.Public | BindingFlags.Static)
+        .Select(field => (OpCode)field.GetValue(null)!)
+        .ToDictionary(code => code.Value, code => code.OperandType);
+
+    /// <summary>How many operand bytes follow an opcode of <paramref name="type"/>; a
+    /// <c>switch</c>'s are counted from its target count by the caller.</summary>
+    internal static int OperandSize(OperandType type) => type switch
+    {
+        OperandType.InlineNone => 0,
+        OperandType.ShortInlineBrTarget or OperandType.ShortInlineI or OperandType.ShortInlineVar => 1,
+        OperandType.InlineVar => 2,
+        OperandType.InlineI8 or OperandType.InlineR => 8,
+        // InlineBrTarget, InlineField, InlineI, InlineMethod, InlineSig, InlineString, InlineSwitch's
+        // count, InlineTok, InlineType, ShortInlineR.
+        _ => 4,
+    };
+
+    /// <summary>The metadata tokens an IL stream names: the operands of the field, method, type and
+    /// token instructions. An opcode outside ECMA-335 means the reader lost its place, and says so.</summary>
+    internal static IReadOnlyList<int> IlTokens(ReadOnlySpan<byte> il)
+    {
+        var tokens = new List<int>();
+        var offset = 0;
+        while (offset < il.Length)
+        {
+            var at = offset;
+            int first = il[offset++];
+            var code = first == 0xFE ? unchecked((short)(0xFE00 | il[offset++])) : (short)first;
+
+            if (!Operands.TryGetValue(code, out var type))
+            {
+                throw new InvalidDataException($"IL byte 0x{code & 0xFFFF:X} at offset {at} is no ECMA-335 opcode: the reader lost its place.");
+            }
+
+            if (type is OperandType.InlineSwitch)
+            {
+                // The target count, then four bytes per target.
+                var targets = BinaryPrimitives.ReadInt32LittleEndian(il[offset..]);
+                offset += 4 + 4 * targets;
+                continue;
+            }
+
+            if (type is OperandType.InlineField or OperandType.InlineMethod or OperandType.InlineTok or OperandType.InlineType)
+            {
+                tokens.Add(BinaryPrimitives.ReadInt32LittleEndian(il[offset..]));
+            }
+
+            offset += OperandSize(type);
+        }
+
+        return tokens;
+    }
+
+    private static readonly Regex DeclaredNamespaceLine = new(@"^\s*namespace\s+([\w.]+)", RegexOptions.Multiline);
 }

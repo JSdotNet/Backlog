@@ -1,3 +1,4 @@
+using Backlog.Desktop.Composition.Shell;
 using System.Text.Json;
 
 using Backlog.Desktop.UI.Shell;
@@ -7,7 +8,7 @@ using Backlog.Modules.Factory.UI;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Factory tab's view choices (local ADR 0081 §2) — the settings panel collapsed or not,
+/// The Factory tab's view choices (local ADR 0094 §23) — the settings panel collapsed or not,
 /// the Map or the Grid, and which way the map runs — are kept in the shell's navigation file,
 /// each written only while off its default, so a device that never changes one keeps the file
 /// it had.

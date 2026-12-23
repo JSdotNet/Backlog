@@ -44,7 +44,7 @@ and the event's own page can disagree.
 
 ```meta
 type: sub-feature
-related: [.devbook/domain/events/domain.md#map-point, .devbook/domain/events/domain.md#address, .devbook/domain/events/domain.md#address-lookup, .devbook/domain/events/requirements.md#requirement-upcoming-events-on-the-map-are-numbered-in-date-order, .devbook/domain/events/requirements.md#requirement-a-numbered-event-out-of-view-shows-on-the-maps-edge, .devbook/domain/events/requirements.md#requirement-the-venue-field-says-where-the-event-is-on-the-map, .devbook/domain/events/requirements.md#requirement-an-address-is-geocoded-once-when-it-is-saved, .devbook/domain/events/requirements.md#requirement-the-map-says-when-it-is-offline, .devbook/domain/events/requirements.md#requirement-the-maps-place-in-the-pane-lasts-for-the-session, .devbook/arc42/adr/0061-the-events-map-uses-online-tiles-and-geocodes-an-address-on-save.md]
+related: [.devbook/domain/events/domain.md#map-point, .devbook/domain/events/domain.md#address, .devbook/domain/events/domain.md#address-lookup, .devbook/domain/events/requirements.md#requirement-upcoming-events-on-the-map-are-numbered-in-date-order, .devbook/domain/events/requirements.md#requirement-a-numbered-event-out-of-view-shows-on-the-maps-edge, .devbook/domain/events/requirements.md#requirement-the-venue-field-says-where-the-event-is-on-the-map, .devbook/domain/events/requirements.md#requirement-an-address-is-geocoded-once-when-it-is-saved, .devbook/domain/events/requirements.md#requirement-the-map-says-when-it-is-offline, .devbook/domain/events/requirements.md#requirement-the-maps-place-in-the-pane-lasts-for-the-session, .devbook/arc42/adr/0101-events-its-own-context-and-its-map.md]
 ```
 
 ```mermaid
@@ -70,8 +70,8 @@ and the editor offers to look its address up again.
 ```meta
 type: sub-feature
 depends-on: [.devbook/domain/events/features.md#adding-an-event]
-related: [.devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md, .devbook/domain/events/requirements.md#requirement-an-assistant-adds-an-event-in-one-write, .devbook/domain/events/requirements.md#requirement-the-mcp-tool-is-withdrawn-while-the-area-is-off, .devbook/domain/inbox/features.md#work-the-queue-over-mcp, .devbook/domain/events/context.md#over-mcp]
-tests: [unit:dotnet:Backlog.Modules.Events.Adapters.UnitTests.Mcp.EventToolsTests, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests, integration:dotnet:Backlog.HostComposition.UnitTests.McpServerCompositionTests.An_event_added_over_mcp_reaches_an_events_pane_open_in_another_scope]
+related: [.devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md, .devbook/domain/events/requirements.md#requirement-an-assistant-adds-an-event-in-one-write, .devbook/domain/events/requirements.md#requirement-the-mcp-tool-is-withdrawn-while-the-area-is-off, .devbook/domain/inbox/features.md#work-the-queue-over-mcp, .devbook/domain/events/context.md#over-mcp]
+tests: [unit:dotnet:Backlog.Modules.Events.UnitTests.Mcp.EventToolsTests, integration:dotnet:Backlog.Modules.Events.UnitTests.EventsPaneAddTests, integration:dotnet:Backlog.HostComposition.UnitTests.McpServerCompositionTests.An_event_added_over_mcp_reaches_an_events_pane_open_in_another_scope]
 ```
 
 Let an assistant add an event it hears of, such as a conference named in a mail,
@@ -169,7 +169,7 @@ it by id. The person can also link a task that already exists.
 ```meta
 type: feature
 feature-flag: .devbook/domain/events/context.md#events-area
-related: [.devbook/domain/events/requirements.md#harvest-task, .devbook/domain/events/domain.md#harvest-task-policy, .devbook/domain/events/context.md#desktop-clock, .devbook/arc42/adr/0073-the-bounded-contexts-are-redrawn.md, .devbook/domain/brain/domain.md#knowledge-note]
+related: [.devbook/domain/events/requirements.md#harvest-task, .devbook/domain/events/domain.md#harvest-task-policy, .devbook/domain/events/context.md#desktop-clock, .devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md, .devbook/domain/brain/domain.md#knowledge-note]
 ```
 
 The day after a Going event ends, a task named Harvest and the event's title appears
@@ -191,7 +191,7 @@ version.
 ```meta
 type: feature
 feature-flag: .devbook/domain/events/context.md#events-area
-related: [.devbook/domain/events/requirements.md#events-on-the-calendar, .devbook/domain/calendar/features.md#calendar-view, .devbook/domain/calendar/domain.md#calendar-layer, .devbook/arc42/adr/0055-calendar-is-a-surface-of-its-own-that-reads-layers.md]
+related: [.devbook/domain/events/requirements.md#events-on-the-calendar, .devbook/domain/calendar/features.md#calendar-view, .devbook/domain/calendar/domain.md#calendar-layer, .devbook/arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md]
 ```
 
 The Calendar shows the decided events beside the tasks and plans, under a
@@ -208,7 +208,7 @@ The layer changes no event: an event is not dragged to another day there.
 ```meta
 type: feature
 feature-flag: .devbook/domain/events/context.md#events-area
-related: [.devbook/domain/events/requirements.md#events-on-the-phone, .devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md]
+related: [.devbook/domain/events/requirements.md#events-on-the-phone, .devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md]
 ```
 
 An **Events** tab appears once the phone holds an event, and leaves again when a

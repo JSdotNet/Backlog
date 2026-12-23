@@ -1,9 +1,9 @@
-using Backlog.Modules.Factory.Abstractions;
+using Backlog.Modules.Factory.Contracts;
 
 namespace Backlog.Modules.Factory.Shipping;
 
 /// <summary>
-/// The Factory map's view of a repository's pause and its Resume (local ADR 0081 §7): the pause
+/// The Factory map's view of a repository's pause and its Resume (local ADR 0094 §27): the pause
 /// is kept by repository, so the alias the map names is resolved to its <c>owner/name</c> first.
 /// </summary>
 /// <param name="pauses">The pauses.</param>

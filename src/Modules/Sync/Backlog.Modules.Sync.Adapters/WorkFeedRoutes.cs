@@ -1,11 +1,11 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskFeed;
+using Backlog.Modules.Sync.Contracts.Services;
 
 namespace Backlog.Modules.Sync.Adapters;
 
 /// <summary>
-/// The exchange's half of Work's whole documents on the task feed (local ADR 0078): which
+/// The exchange's half of Work's whole documents on the task feed (local ADR 0085 §11): which
 /// <see cref="TaskFeedDocument"/> a kind token names, the mark a document's push is kept under,
 /// and what the activity log and the skip lines call it. The mapping of a document to and from
 /// what it says is Work's, behind <see cref="ITaskReplication"/>; nothing here looks inside one.
@@ -27,7 +27,7 @@ internal static class WorkFeedRoutes
     ];
 
     /// <summary>The documents a build learned to take after devices had already pulled past
-    /// them, each replayed from the start of the feed once (local ADR 0032, 0035 §9, 0036 §6),
+    /// them, each replayed from the start of the feed once (local ADRs 0088 §3 and 0097 §8),
     /// and the token its replay is recorded under.</summary>
     public static IReadOnlyList<(TaskFeedDocument Document, string Kind)> Replayable { get; } =
     [
@@ -39,7 +39,7 @@ internal static class WorkFeedRoutes
 
     /// <summary>The Work document a kind token names, or null for any other kind. Ordinal, as
     /// every token on the feed is compared; the plan answers to the token it carried before
-    /// local ADR 0073 §10 as well as its own.</summary>
+    /// local ADR 0085 §4 as well as its own.</summary>
     public static TaskFeedDocument? KindOf(string? type) => type switch
     {
         TaskFeedKinds.Plan or TaskFeedKinds.LegacyPlan => TaskFeedDocument.Plan,

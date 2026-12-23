@@ -23,7 +23,7 @@ owns, and what an item becomes once it is routed. A
 [Knowledge Note](../brain/domain.md#knowledge-note) in the person's
 [Brain](../brain/domain.md#brain) to Devbook. How a synced capture reaches the
 Inbox's intake is decided in
-`.devbook/arc42/adr/0009-captures-are-a-document-kind-on-the-replica.md`.
+`.devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md`.
 
 ```mermaid
 flowchart LR
@@ -50,7 +50,7 @@ key: inbox-routing-rules.json
 scope: user
 default: no rules
 related: [.devbook/domain/inbox/features.md#classification-and-enrichment]
-tests: [unit:dotnet:Backlog.Modules.Inbox.Adapters.UnitTests.FileSystem.InboxRoutingRulesStoreTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsInboxRoutingRulesTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.InboxRoutingRuleTests]
+tests: [unit:dotnet:Backlog.Modules.Inbox.UnitTests.FileSystem.InboxRoutingRulesStoreTests, unit:dotnet:Backlog.Desktop.UI.UnitTests.SettingsInboxRoutingRulesTests, unit:dotnet:Backlog.Modules.Inbox.UnitTests.InboxRoutingRuleTests]
 ```
 
 This setting says which repository the reader wants an item to go to, as a list of rules. Each
@@ -81,17 +81,22 @@ per-user settings, and never synced.
 
 ## Over MCP
 
-Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0012, 0073 §6).
+Agents reach this context through the [MCP channel](../../arc42/05-building-block-view.md#mcp-channel), `Backlog.Infrastructure.Mcp` (local ADRs 0093 §1, 0085 §2).
 
-- `InboxTools`: `list_inbox_items`, `read_inbox_item`, `archive_inbox_item` and `capture_to_inbox`, always listed.
+- `ListInboxItems`, `ReadInboxItem`, `ArchiveInboxItem` and `CaptureToInbox`, one use-case file each with its nested `Tool`: `list_inbox_items`, `read_inbox_item`, `archive_inbox_item` and `capture_to_inbox`, always listed.
   - `list_inbox_items` lists newest first, `unprocessed` unless `status` names another or `all`, filtered by `channel`, `kind` and a UTC `from`–`to` day range. A row carries a body length, a preview, an attachment count and a deferred item's `deferredUntil`.
   - `read_inbox_item` answers the body, source URL, tags, review day and each attachment's name, type, size and local path, empty until downloaded.
   - `capture_to_inbox` files under source `manual` through Add by hand, takes an `http` or `https` source link only, and answers the new id first. `capture_note` stays the Brain's tool.
-  - No tool deletes. A write that lands is announced to the desktop state, so an open Inbox, popped out or not, reloads without moving the selection.
+  - No tool deletes. Archive and capture send the pane's own `ArchiveItem` and `CaptureItem` commands; the item they change raises `InboxItemChanged`, and the module announces it on `IInboxChangeNotice` after the commit, so an open Inbox, popped out or not, reloads without moving the selection.
 
 ## Interfaces
 
-- **The Inbox pane:** `InboxPane` in `Backlog.Modules.Inbox.UI`, which the shell offers.
+- **The Inbox pane:** `InboxPane` in `Backlog.Modules.Inbox.UI`, which the shell offers. Its
+  state takes `InboxDesktopHandlers`, one handler per use case it sends, and re-reads on
+  `IInboxChangeNotice` for a write it did not send itself.
+- **The use cases:** each published one's `Command` or `Query` in `Backlog.Modules.Inbox.Contracts`,
+  sent to the handler the module registers for it; no façade stands in front of them. Brain's
+  Talk notes, the Capture lookup and the settings page inject the handler they need.
 - **The intake:** `IInboxIntake`, through which Capture and Sync hand over arriving items.
   It decides by id and status and parses no token. Every case answers
   (`Received`, `Updated`, `AlreadyKnown`, `Withdrawn`, `Ignored`) and none throws,
@@ -104,7 +109,7 @@ Agents reach this context through the [MCP channel](../../arc42/05-building-bloc
   store, so a replay before it is sent is `AlreadyKnown`. The desktop's own
   tombstone returns as its sync echo and writes nothing.
 - **The routing ports:** `IInboxBacklogTarget`, `IInboxBrainTarget`, `IInboxEventTarget`
-  and the other interfaces in `Backlog.Modules.Inbox.Abstractions`, which adapters
+  and the other interfaces in `Backlog.Modules.Inbox.Contracts`, which adapters
   outside the module implement. Done now writes `completed:`, Waiting for writes `waiting:`
   and `followup:`, and a batch writes its kept dependencies as `after:` tokens.
   To Brain files a note chosen under `projects/` beside that project's note
@@ -119,9 +124,39 @@ Agents reach this context through the [MCP channel](../../arc42/05-building-bloc
 
 | Project | Holds |
 | --- | --- |
-| `Backlog.Modules.Inbox.Abstractions` | The intake and the routing, advice and attachment ports |
-| `Backlog.Modules.Inbox` | The item, list and group models and their services |
+| `Backlog.Modules.Inbox.Contracts` | The use cases other code sends, the change notice, the intake and the routing, advice and attachment ports, and the spec |
+| `Backlog.Modules.Inbox` | The item, list and group models, their use cases and services, and their adapters |
 | `Backlog.Modules.Inbox.UI` | The pane, its detail and routing panels, and its settings |
+
+The Inbox takes the shape Work's Tasks pilot set
+([local ADR 0085 §6–§8](../../arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md#6-a-use-case-is-one-file)),
+as one area in the module's own namespace. A use case is one file at the module's root: a
+published one's `XHandler` beside its `Command` or `Query` and `Response` in `Inbox.Contracts`,
+a module-only one (`ReceiveCapture`, `ReceiveNote`, `ListPendingNotes`, `MarkNotesPushed`,
+`TranscribeRecordings`) a `public static class` holding its own `Handler`. A query reads
+through `IInboxReads`; the classifier's `Suggest` and `SuggestMany`, `Related` and
+`ProposeBatch` reason over the aggregate and keep its repository, each a written exception.
+The item raises `InboxItemChanged`; `AnnounceInboxChange` raises the published
+`IInboxChangeNotice` after the command commits. Lists and groups raise nothing: their
+commands change no item a listener reads apart from the item writes they make.
+
+```text
+Backlog.Modules.Inbox/
+├── CaptureItemHandler.cs …  one file per use case: a published one's handler, or a
+│   ReceiveNote.cs …         module-only use case with its Handler and, for an agent, its Tool
+├── IInboxReads.cs           the read port, beside the repository ports
+├── Domain/                  the item, list and group, their rules and InboxItemChanged
+├── Services/                what the use cases share: InboxReads, InboxChangeNotice, the mapper
+├── Storage/                 SqliteInboxRepository, the item and organizer tables
+├── Mcp/                     InboxMcpTools and the tools' wire records
+├── Sync/                    the answers to the sync ports
+├── FileSystem/              the attachment files, the routing rules and the targets over other contexts
+└── Extensions/              AddInboxModule() and AddInboxAdapters()
+Backlog.Modules.Inbox.Contracts/
+├── ArchiveItem.cs …         the published use cases, their Responses, and IEditNoteSpec
+├── DataTransferObjects/     the shared read records: InboxItemDto, InboxSnapshotDto, InboxRoutedDto …
+└── Services/                IInboxChangeNotice and the ports adapters answer
+```
 
 The module holds three aggregates, an item, a list and a group:
 

@@ -1,6 +1,6 @@
 using Backlog.Desktop.Mcp;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Desktop.UI.Mcp;
+using Backlog.SharedKernel.Mcp;
 
 using Microsoft.Extensions.DependencyInjection;
 

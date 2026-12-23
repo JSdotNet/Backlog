@@ -1,10 +1,10 @@
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
-/// A Brain note an item gathered (local ADR 0053 §5): its effort counts toward the
+/// A Brain note an item gathered (local ADR 0092 §13): its effort counts toward the
 /// item, it is never finished, and it never carries the item the way a task does.
 /// </summary>
 public class RoadmapRollupBrainNoteTests

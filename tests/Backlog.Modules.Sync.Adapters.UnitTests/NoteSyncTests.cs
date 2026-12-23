@@ -1,11 +1,11 @@
-using Backlog.Modules.Work.Adapters.Sync;
 using System.Net;
 using System.Text.Json;
+using Backlog.Modules.Work.Sync;
 
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
-using Backlog.Modules.Inbox.Adapters.Sync;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
+using Backlog.Modules.Inbox.Sync;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 using Microsoft.Extensions.Time.Testing;
 
@@ -67,7 +67,7 @@ public sealed class NoteSyncTests
 
     /// <summary>A head that composes the Inbox's half but keeps no inbox store: the port
     /// answers that it keeps none, and the note is held exactly as on a head without the
-    /// port — not applied, not skipped (local ADR 0078, Q3).</summary>
+    /// port — not applied, not skipped (local ADR 0085 §11, Q3).</summary>
     [Fact]
     public async Task A_note_on_a_head_whose_inbox_keeps_none_is_held_on_the_replica()
     {

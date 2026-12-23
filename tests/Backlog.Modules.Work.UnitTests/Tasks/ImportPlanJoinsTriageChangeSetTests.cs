@@ -1,11 +1,11 @@
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Tasks.Features.ImportPlan;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Tasks;
 using Backlog.SharedKernel.Changes;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
-/// An Inbox batch route is one change set (local ADR 0071 §2): the import an Inbox
+/// An Inbox batch route is one change set (local ADR 0086 §7): the import an Inbox
 /// decision makes writes under that decision's change set, so restoring it takes back
 /// the items and the plan they became together. Any other import opens its own.
 /// </summary>
@@ -24,9 +24,9 @@ public sealed class ImportPlanJoinsTriageChangeSetTests
 
         using (ChangeContext.Enter(triage))
         {
-            var result = await new ImportPlanCommandHandler(store, new FakeRepositoryDirectory())
-                .Handle(new ImportPlanCommand(Plan, SourceInboxId: InboxItem), Ct);
-            Assert.IsType<Ok<ImportPlanResultDto>>(result.Value);
+            var result = await new ImportPlanHandler(store, new FakeRepositoryDirectory())
+                .Handle(new ImportPlan.Command(Plan, SourceInboxId: InboxItem), Ct);
+            Assert.IsType<Ok<ImportPlan.Response>>(result.Value);
         }
 
         Assert.Equal(2, store.SavedUnder.Count);
@@ -42,8 +42,8 @@ public sealed class ImportPlanJoinsTriageChangeSetTests
 
         using (ChangeContext.Enter(triage))
         {
-            await new ImportPlanCommandHandler(store, new FakeRepositoryDirectory())
-                .Handle(new ImportPlanCommand(Plan, SourceInboxIds: sources), Ct);
+            await new ImportPlanHandler(store, new FakeRepositoryDirectory())
+                .Handle(new ImportPlan.Command(Plan, SourceInboxIds: sources), Ct);
         }
 
         Assert.All(store.SavedUnder.Values, saved => Assert.Same(triage, saved));
@@ -57,8 +57,8 @@ public sealed class ImportPlanJoinsTriageChangeSetTests
 
         using (ChangeContext.Enter(gesture))
         {
-            await new ImportPlanCommandHandler(store, new FakeRepositoryDirectory())
-                .Handle(new ImportPlanCommand(Plan), Ct);
+            await new ImportPlanHandler(store, new FakeRepositoryDirectory())
+                .Handle(new ImportPlan.Command(Plan), Ct);
         }
 
         var saved = Assert.Single(store.SavedUnder.Values.Distinct());
@@ -73,8 +73,8 @@ public sealed class ImportPlanJoinsTriageChangeSetTests
     {
         var store = new InMemoryTaskRepository();
 
-        await new ImportPlanCommandHandler(store, new FakeRepositoryDirectory())
-            .Handle(new ImportPlanCommand(Plan, SourceInboxId: InboxItem), Ct);
+        await new ImportPlanHandler(store, new FakeRepositoryDirectory())
+            .Handle(new ImportPlan.Command(Plan, SourceInboxId: InboxItem), Ct);
 
         var saved = Assert.Single(store.SavedUnder.Values.Distinct());
         Assert.Equal("Import of +myplan", saved?.Label);

@@ -26,7 +26,7 @@ public static class LinkSchemes
     /// Whether a link URL is one we are willing to put in an <c>href</c>.
     /// Escaping keeps typed markup out of the document, but an <c>href</c> is a
     /// second door: <c>javascript:</c> and <c>data:</c> URLs run in the app's own
-    /// origin under WebView2 (ADR 0001), and an entry body can arrive from a
+    /// origin under WebView2 (ADR 0098 §1), and an entry body can arrive from a
     /// repository file nobody here wrote. So the scheme is an allow-list, not a
     /// block-list — anything unrecognised is text, not a link.
     /// </summary>

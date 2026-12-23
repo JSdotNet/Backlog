@@ -1,6 +1,6 @@
 // The Projects part of the menu column (layouts/backlog.json, design artboard MenuProjects): one
 // folding group per repository, headed by its project-manager row — the repository's
-// /loop /backlog-herdr:project-manager tab (local ADR 0080 §2), or Start while none runs, the
+// /loop /backlog-herdr:project-manager tab (local ADR 0094 §16), or Start while none runs, the
 // repository is a clone with a GitHub origin and the plugin holding that skill is installed in the
 // Claude folder it would start under; a folder with neither has no such row — then the
 // sessions working there, ordered by their delivery state: needs you, running, parked, idle,
@@ -369,7 +369,7 @@ export default class Projects extends View {
   }
 
   // Opens the repository's project-manager tab in its clone folder, labelled so its group finds it
-  // again and pinned once it reports (local ADR 0080 §2). Its owner/name is its origin's, as
+  // again and pinned once it reports (local ADR 0094 §16). Its owner/name is its origin's, as
   // resolveOrigin cached it.
   startManager(group, cx) {
     const name = group.repository;

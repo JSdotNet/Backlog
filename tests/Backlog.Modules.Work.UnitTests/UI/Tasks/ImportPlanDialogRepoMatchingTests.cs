@@ -2,7 +2,7 @@ using Backlog.UI.Components.Selects;
 
 using Bunit;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The Import dialog's repository matching rows.

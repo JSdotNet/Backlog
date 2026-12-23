@@ -1,3 +1,4 @@
+using Backlog.Channel.Mcp;
 using Backlog.Desktop.UI.Mcp;
 using Backlog.Infrastructure.FileSystem;
 using Backlog.Infrastructure.Mcp;
@@ -15,7 +16,7 @@ using static Backlog.Desktop.UI.UnitTests.McpServerSettingsPageTests;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// An agent's request waiting for the person (local ADR 0058 §5), where the person meets it:
+/// An agent's request waiting for the person (local ADR 0093 §12), where the person meets it:
 /// the MCP server page's headline and waiting card, the settings menu's badge, and the request
 /// window. Over the real file stores and desk, with Windows Hello faked.
 /// </summary>
@@ -170,7 +171,7 @@ public sealed class McpServerWaitingCardTests : IDisposable
     private BunitContext PageContext()
     {
         var context = Context(new FakeMcpServer { IsListening = true }, grants: _grants);
-        context.Services.AddSingleton(_desk);
+        context.Services.AddSingleton<IMcpAccessDesk>(_desk);
         context.Services.AddSingleton<TimeProvider>(_clock);
         return context;
     }

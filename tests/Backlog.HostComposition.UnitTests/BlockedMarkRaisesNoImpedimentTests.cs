@@ -1,16 +1,21 @@
 extern alias DesktopHarness;
 
 using Backlog.Infrastructure.Mcp;
-using Backlog.Modules.Work.Abstractions.Goals;
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Adapters.Mcp;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Mcp;
+using Backlog.Modules.Work.Plans.Mcp;
+using Backlog.Modules.Work.Tasks;
 using Backlog.SharedKernel;
 
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.DependencyInjection;
+
+using Backlog.Tests;
 
 namespace Backlog.HostComposition.UnitTests;
 
@@ -35,12 +40,15 @@ public sealed class BlockedMarkRaisesNoImpedimentTests
     {
         using var harness = new Harness();
         using var scope = harness.Services.CreateScope();
-        var tracker = ActivatorUtilities.CreateInstance<TrackerTools>(scope.ServiceProvider);
-        var impediments = scope.ServiceProvider.GetRequiredService<IImpediments>();
+        var impediments = new ImpedimentCalls(scope.ServiceProvider);
 
-        var entry = await tracker.CreateItemAsync("# Bank import mapping\n`task`\n", cancellationToken: Ct);
-        await tracker.SetBlockedAsync(entry.Id, blocked: true, cancellationToken: Ct);
-        await tracker.CommentAsync(entry.Id, "Waiting on the bank.", cancellationToken: Ct);
+        // Each tool as the server builds it: its handler resolved from the harness, wrapped.
+        var entry = await ActivatorUtilities.CreateInstance<CreateItem.Tool>(scope.ServiceProvider)
+            .CreateItemAsync("# Bank import mapping\n`task`\n", cancellationToken: Ct);
+        await ActivatorUtilities.CreateInstance<SetItemBlocked.Tool>(scope.ServiceProvider)
+            .SetBlockedAsync(entry.Id, blocked: true, cancellationToken: Ct);
+        await ActivatorUtilities.CreateInstance<CommentOnItem.Tool>(scope.ServiceProvider)
+            .CommentAsync(entry.Id, "Waiting on the bank.", cancellationToken: Ct);
 
         Assert.Empty(Assert.IsType<Ok<IReadOnlyList<ImpedimentDto>>>((await impediments.ListAsync(cancellationToken: Ct)).Value).Value);
     }
@@ -50,19 +58,19 @@ public sealed class BlockedMarkRaisesNoImpedimentTests
     {
         using var harness = new Harness();
         using var scope = harness.Services.CreateScope();
-        var tracker = ActivatorUtilities.CreateInstance<TrackerTools>(scope.ServiceProvider);
-        var tasks = scope.ServiceProvider.GetRequiredService<ITaskItems>();
-        var impediments = scope.ServiceProvider.GetRequiredService<IImpediments>();
+        var tasks = new ModuleTasks(scope.ServiceProvider);
+        var impediments = new ImpedimentCalls(scope.ServiceProvider);
 
-        var entry = await tracker.CreateItemAsync("# Bank import mapping\n`task` `blocked:2026-10-16`\n", cancellationToken: Ct);
+        var entry = await ActivatorUtilities.CreateInstance<CreateItem.Tool>(scope.ServiceProvider)
+            .CreateItemAsync("# Bank import mapping\n`task` `blocked:2026-10-16`\n", cancellationToken: Ct);
         var raised = Assert.IsType<Ok<ImpedimentDto>>((await impediments.RaiseAsync(
-            new RaiseImpedimentRequest("Bank sample files missing", [HeldBackItemDto.ForTask(entry.Id)]), Ct)).Value).Value;
+            new ImpedimentFields("Bank sample files missing", [HeldBackItemDto.ForTask(entry.Id)]), Ct)).Value).Value;
         Assert.IsType<Ok<ImpedimentDto>>((await impediments.MoveAsync(raised.Id, ImpedimentState.Reported, "bank support", Ct)).Value);
         var handled = Assert.IsType<Ok<ImpedimentDto>>((await impediments.MoveAsync(raised.Id, ImpedimentState.BeingHandled, "bank support", Ct)).Value).Value;
 
         var stored = Assert.Single(await tasks.ListAsync(Ct), task => task.Id == entry.Id);
         var unmarked = await tasks.SaveFromTextAsync(entry.Id, "# Bank import mapping\n`task`\n", stored.Order, cancellationToken: Ct);
-        Assert.Null(Assert.IsType<Ok<SavedTaskDto>>(unmarked.Value).Value.Entry.BlockedSince);
+        Assert.Null(Assert.IsType<Ok<SaveTaskFromText.Response>>(unmarked.Value).Value.Entry.BlockedSince);
 
         var still = Assert.Single(Assert.IsType<Ok<IReadOnlyList<ImpedimentDto>>>((await impediments.ListAsync(cancellationToken: Ct)).Value).Value);
         Assert.Equal(handled.Id, still.Id);

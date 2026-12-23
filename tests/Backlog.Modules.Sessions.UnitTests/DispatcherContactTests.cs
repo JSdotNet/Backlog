@@ -4,7 +4,7 @@ namespace Backlog.Modules.Sessions.UnitTests;
 
 /// <summary>
 /// Dispatcher contact (<c>.devbook/domain/sessions/domain.md#session-request-queue</c>,
-/// local ADR 0038 §4): when a dispatcher last reached this application on its wait route,
+/// local ADR 0094 §4): when a dispatcher last reached this application on its wait route,
 /// in memory since the application started, and whether it has gone silent — nothing
 /// heard for more than two minutes, counted from the start when nothing was ever heard.
 /// </summary>

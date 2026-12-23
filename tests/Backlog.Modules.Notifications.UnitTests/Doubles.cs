@@ -1,6 +1,8 @@
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Notifications.DomainModels;
+using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Notifications.Domain;
+using Backlog.Modules.Notifications.Services;
 using Backlog.SharedKernel;
+using Backlog.SharedKernel.Handlers;
 
 namespace Backlog.Modules.Notifications.UnitTests;
 
@@ -42,7 +44,7 @@ internal static class Drafts
 
 /// <summary>An in-memory <see cref="INotificationRepository"/> that stores each notification as a
 /// fresh copy, the way a database row would, so a test sees only what was saved.</summary>
-internal sealed class InMemoryNotificationRepository : INotificationRepository
+internal sealed class InMemoryNotificationRepository : INotificationRepository, INotificationReads
 {
     private readonly Dictionary<Guid, Notification> _rows = [];
     private readonly Lock _lock = new();
@@ -89,8 +91,22 @@ internal sealed class InMemoryNotificationRepository : INotificationRepository
             Saves++;
         }
 
+        // As the Sqlite store does, so the command's events step hands on what the notification raised.
+        UnitOfWork.Track(notification, "notification", notification.Id.ToString("D"));
         return Task.CompletedTask;
     }
+
+    public async Task<NotificationStatus?> GetStatusAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
+        await GetAsync(notificationId, cancellationToken).ConfigureAwait(false) is { } row ? NotificationProjections.Status(row) : null;
+
+    public async Task<NotificationSnapshot?> GetSnapshotAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
+        await GetAsync(notificationId, cancellationToken).ConfigureAwait(false) is { } row ? NotificationProjections.Snapshot(row) : null;
+
+    public async Task<IReadOnlyList<NotificationSnapshot>> ListOpenSnapshotsAsync(CancellationToken cancellationToken = default) =>
+        [.. (await ListOpenAsync(cancellationToken).ConfigureAwait(false)).OrderBy(row => row.CreatedAt).Select(NotificationProjections.Snapshot)];
+
+    public async Task<IReadOnlyList<NotificationView>> ListViewsAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default) =>
+        [.. (await ListOpenOrSettledSinceAsync(settledSince, cancellationToken).ConfigureAwait(false)).Select(NotificationProjections.View)];
 
     public void Put(Notification notification)
     {
@@ -111,9 +127,17 @@ internal sealed class RecordingAnswerHandler(string source = "sessions") : INoti
 
     public bool Throws { get; set; }
 
+    /// <summary>When set, the handler cancels it and stops there, as a caller that went away would.</summary>
+    public CancellationTokenSource? CancelsWith { get; set; }
+
     public Task HandleAnswerAsync(NotificationAnswer answer, CancellationToken cancellationToken = default)
     {
         if (Throws) throw new InvalidOperationException("The handler is not ready.");
+        if (CancelsWith is { } caller)
+        {
+            caller.Cancel();
+            caller.Token.ThrowIfCancellationRequested();
+        }
 
         Received.Add(answer);
         return Task.CompletedTask;

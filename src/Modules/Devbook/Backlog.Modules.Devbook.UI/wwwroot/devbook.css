@@ -2442,7 +2442,7 @@
     overflow: auto;
 }
 
-/* The change proposals the person decides (local ADR 0058 §7): one row each,
+/* The change proposals the person decides (local ADR 0093 §18): one row each,
    its state and decisions, then Approve and Accept. */
 .devbook-proposals {
     display: flex;
@@ -4100,7 +4100,7 @@
 
 /* ---- the architecture surface ----
 
-   The Architecture pane as one surface (local ADR 0046): the zoom bar, then
+   The Architecture pane as one surface (local ADR 0090 §1): the zoom bar, then
    the left navigation headed by the find field, the main area and the right-hand
    panel (the explorer lays those out; components.css). There is no header row: the
    open line in the navigation and the main area's heading say where the reader is.

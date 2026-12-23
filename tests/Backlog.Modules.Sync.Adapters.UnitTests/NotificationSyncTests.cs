@@ -1,12 +1,12 @@
 using System.Net;
 using System.Text.Json;
 
+using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Notifications.Sync;
 using Backlog.Modules.Sync.Adapters.Notifications;
-using Backlog.Modules.Notifications.Abstractions;
-using Backlog.Modules.Notifications.Adapters.Sync;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.Notifications;
-using Backlog.Modules.Sync.Abstractions;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.Notifications;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Changes;
 using Backlog.SharedKernel.Mcp;
@@ -66,7 +66,7 @@ public sealed class NotificationSyncTests
 
     /// <summary>A sync asked for inside a gesture is nobody's gesture: its cycle runs
     /// with no change set, so what it writes is not filed under the person's (local
-    /// ADR 0071 §2).</summary>
+    /// ADR 0086 §7).</summary>
     [Fact]
     public async Task A_request_made_inside_a_change_set_runs_its_cycle_with_none()
     {
@@ -614,7 +614,7 @@ public sealed class NotificationSyncTests
         Assert.Equal(Instance, Assert.Single(fixture.Replies.Accepted).FromDeviceId);
     }
 
-    // --- Only a paired device answers (ADR 0058, Phase 2) ----------------------------
+    // --- Only a paired device answers (ADR 0093 §16) ----------------------------
 
     /// <summary>
     /// A reply from a device that is not paired now is rejected before the owner's gate takes
@@ -870,16 +870,16 @@ public sealed class NotificationSyncTests
     private static NotificationSnapshot Alert(Guid id) =>
         Question(id) with { Kind = NotificationKind.Alert, AnswerSpec = null, Subject = null };
 
-    private sealed class FakeReplication : INotificationSnapshots
+    private sealed class FakeReplication : SnapshotReadsDouble
     {
         public List<NotificationSnapshot> Open { get; } = [];
 
         public Dictionary<Guid, NotificationSnapshot> Held { get; } = [];
 
-        public Task<IReadOnlyList<NotificationSnapshot>> ListOpenAsync(CancellationToken cancellationToken = default) =>
+        public override Task<IReadOnlyList<NotificationSnapshot>> ListOpenAsync(CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<NotificationSnapshot>>([.. Open]);
 
-        public Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
+        public override Task<NotificationSnapshot?> GetAsync(Guid notificationId, CancellationToken cancellationToken = default) =>
             Task.FromResult(Held.TryGetValue(notificationId, out var held) ? held : Open.FirstOrDefault(snapshot => snapshot.Id == notificationId));
 
         /// <summary>How many times the settled notifications were listed.</summary>
@@ -896,7 +896,7 @@ public sealed class NotificationSyncTests
             Written[settled.Id] = writtenAt;
         }
 
-        public Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default)
+        public override Task<IReadOnlyList<Guid>> ListSettledIdsSinceAsync(DateTimeOffset settledSince, CancellationToken cancellationToken = default)
         {
             SettledListings++;
             return Task.FromResult<IReadOnlyList<Guid>>([.. Held.Values
@@ -905,11 +905,11 @@ public sealed class NotificationSyncTests
         }
     }
 
-    private sealed class FakeReplies : INotificationReplies
+    private sealed class FakeReplies : RepliesDouble
     {
         public List<NotificationReply> Accepted { get; } = [];
 
-        public Task<Result<NotificationAnswer>> AcceptReplyAsync(NotificationReply reply, CancellationToken cancellationToken = default)
+        public override Task<Result<NotificationAnswer>> AcceptReplyAsync(NotificationReply reply, CancellationToken cancellationToken = default)
         {
             Accepted.Add(reply);
             return Task.FromResult(Result.Success(new NotificationAnswer(
@@ -921,7 +921,7 @@ public sealed class NotificationSyncTests
 
         public List<NotificationReply> Acknowledged { get; } = [];
 
-        public Task<Result> AcknowledgeAsync(NotificationReply acknowledgement, CancellationToken cancellationToken = default)
+        public override Task<Result> AcknowledgeAsync(NotificationReply acknowledgement, CancellationToken cancellationToken = default)
         {
             Acknowledged.Add(acknowledgement);
             return Task.FromResult(Result.Success());
@@ -1115,7 +1115,7 @@ public sealed class NotificationSyncTests
             IMcpAuditLog? audit = null) =>
             new(
                 new NotificationSyncClient(_http),
-                new NotificationReplication(Replication, Replies, repositories: repositories),
+                ExchangeDoubles.Replication(Replication, Replies, repositories: repositories),
                 State,
                 Credentials,
                 new StubDeviceIdentity(new(Instance, "WORKSHOP-PC")),

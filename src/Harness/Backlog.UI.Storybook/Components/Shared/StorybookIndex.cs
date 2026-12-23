@@ -339,7 +339,7 @@ internal static class StorybookIndex
             new("devbook/type-markers", "Type markers", "The eighteen marks a `.domain` type is drawn as: seven for what the file is, eleven for what a chapter describes, all built from a dot, a diamond and a boundary so the set reads as one grammar rather than eighteen drawings."),
 
             // After Type markers, because every unit, card and event line here is led
-            // by one. The Domain view's Domain page (local ADR 0047): it draws Tabs,
+            // by one. The Domain view's Domain page (local ADR 0090 §4): it draws Tabs,
             // Card, EmptyState and MarkdownView from groups above, and its own
             // renderers.
             new("devbook/domain-units", "Domain units", "DomainUnitPage, DomainAggregateAbout, DomainServiceAbout, DomainEventList, DomainLinkRow and DomainGlossary: a `domain.md` read one unit at a time — a captioned chapter bar over an unsplit file, About as a summary for an aggregate, You can count on for a domain service."),
@@ -361,7 +361,7 @@ internal static class StorybookIndex
             // whole, with its filters and its Easily confused pairs.
             new("devbook/domain-glossary", "Domain glossary", "DomainGlossary: every term and model chapter of a context, A–Z, with its kind, its aliases as code chips and its first sentence — a find box that matches aliases too, All / Model / Terms / Borrowed pills with counts, proposed and deprecated badges, and Easily confused beside the list for terms that name each other."),
 
-            // The Domain view's drawings (local ADR 0047): a lifecycle drawn as one
+            // The Domain view's drawings (local ADR 0090 §4): a lifecycle drawn as one
             // row of states, flowcharts and sequences in the same style; a diagram
             // none of them reads keeps DiagramView's rendering.
             new("devbook/domain-flows", "Domain flows", "DomainChapterFlows, DomainFlowFigures, DomainFlowRow, DomainFlowchart and DomainSequence: the lifecycles and processes a domain chapter opens with, drawn below its unit's About card — a `stateDiagram-v2` as one row of states, forward transitions above, the ways back below, the restore loop round the outside — with flowcharts and sequences in the same cards and lines."),
@@ -371,12 +371,12 @@ internal static class StorybookIndex
             new("devbook/domain-files", "Domain files", "DomainFilePage: a file the Domain view has no page of its own for — actors.md, skills.md, a page a context adds — as written: the unit pages' hero with its kind, title, lead and related links, then each chapter under its heading."),
 
             // The board atop a context's page, then the page that holds it
-            // above its Overview (local ADR 0047).
+            // above its Overview (local ADR 0090 §4).
             new("devbook/domain-neighbours", "Domain neighbours", "DomainNeighboursView: a context's dependency tables as a board — listens to, listen to, hand in hand — with outside systems as dashed cards."),
             new("devbook/domain-context", "Domain context", "DomainContextView: a bounded context's one page — its neighbours, then its Overview: its badges and lead, its boundary inside and outside, what it holds, how well it is proved and how settled, its switches and the questions its pages answer."),
 
             // After the context page, which a card on the map opens: the
-            // Domain view's Context map page (local ADR 0047).
+            // Domain view's Context map page (local ADR 0090 §4).
             new("devbook/domain-context-map", "Domain context map", "ContextMapView and ContextMapDiagram: `context-map.md` as Map — every context a card on an ellipse, a line per pair, amber between core contexts, dashed when not built — and as List, in reading order."),
 
             // Last, because it is the one page of the group that is not about the
@@ -399,7 +399,7 @@ internal static class StorybookIndex
             new("devbook/domain-card-remarks", "Card remarks", "DomainCardRemarks: the person's own remarks on a Domain view card's chapter — the open count beside the card, and the remarked passages with their threads and Add remark where the card's From your Brain box goes, read only on an archive."),
 
             // After Review notes, last in the chapter: the Brain is a devbook of the
-            // person's own (local ADR 0026), and this is where its folder is chosen.
+            // person's own (local ADR 0092 §1), and this is where its folder is chosen.
             // It draws a TextField, two AppButtons and an Alert, all introduced in
             // Input and action and Feedback above, and its own card.
             new("devbook/brain-folder", "Brain folder", "BrainFolderCard: where the person's Brain lives — a folder outside every repository, picked once — whether it is synced, that its database never is, and Create conventions while its README or CONVENTIONS is missing."),
@@ -412,7 +412,7 @@ internal static class StorybookIndex
             new("devbook/brain-pane", "Brain in the pane", "The Devbook pane on the Brain: the Brain badge after its title, the Brain | repository switch, the life lens, the Brain setup popover, the collection tabs, the warning for OneDrive's conflict copies, and the prompt to set up a Brain."),
 
             // The five Brain tabs that draw a whole surface of their own (local ADR
-            // 0076), after the pane whose tab strip opens them: the inbox's clarify
+            // 0092 §2), after the pane whose tab strip opens them: the inbox's clarify
             // queue, the books shelf, the meetings, the people and the journal, the phone's Journal pages with
             // it. Each is a module's or the phone app's view and cannot render here,
             // so each is drawn from library parts only — Badge, SearchBox, AppButton,

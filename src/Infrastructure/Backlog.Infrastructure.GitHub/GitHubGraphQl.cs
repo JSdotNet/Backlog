@@ -10,7 +10,7 @@ namespace Backlog.Infrastructure.GitHub;
 /// fragment for <see cref="GitHubSettings.AccountForPath"/>; both transports strip it
 /// through <see cref="ResourceOf"/>, so it is never sent.
 /// </summary>
-/// <remarks>Decision: local ADR 0031 §1</remarks>
+/// <remarks>Decision: local ADR 0102 §5</remarks>
 internal static class GitHubGraphQl
 {
     /// <summary>The GraphQL resource, relative to the API root on github.com.</summary>

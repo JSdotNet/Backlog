@@ -1,4 +1,4 @@
-// The herdr IDE's pickup quotas (local ADR 0080 §4, §6): how much the IDE picks up from Backlog's
+// The herdr IDE's pickup quotas (local ADR 0094 §18 and §20): how much the IDE picks up from Backlog's
 // queue. Free of herdr and Node, so tests/quotas.test.mjs runs it.
 //
 // Stored in <herdr app home>/backlog/quotas.json, which the Agents tab of the Backlog settings dialog

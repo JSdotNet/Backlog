@@ -8,7 +8,7 @@ using Microsoft.Extensions.Time.Testing;
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
-/// The Brain's Journal on the desktop (local ADR 0076 §7,
+/// The Brain's Journal on the desktop (local ADR 0092 §15,
 /// <c>.devbook/domain/brain/features.md#journal</c>): the Journal collection tab is
 /// the journal's own view — a days list where the chapter tree would be, today
 /// first — whose entry box appends a timed line tagged with the lens's life, a

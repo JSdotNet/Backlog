@@ -494,11 +494,11 @@ is dark only and every value in the set is one this file already carries.
 ### The Brain's accent
 
 ```meta
-related: [".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane", ".devbook/domain/brain/features.md#repo-links-and-backlinks"]
+related: [".devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/domain/brain/features.md#brain-mode-of-the-devbook-pane", ".devbook/domain/brain/features.md#repo-links-and-backlinks"]
 ```
 
 The person's [Brain](../domain/brain/domain.md#brain) sits in the repository
-scope beside the repositories (local ADR 0027). It therefore takes an identity from the
+scope beside the repositories (local ADR 0092 §9). It therefore takes an identity from the
 same set rather than a hue of its own: **`color-band-2`, teal `#7FD1C1`**. Gold,
 `color-primary`, stays what marks a repository devbook.
 
@@ -555,7 +555,7 @@ Rules:
 ## Domain View Element Tones
 
 ```meta
-related: [".devbook/domain/devbook/features.md#domain-view-by-unit", ".devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md", ".devbook/design/accessibility.md#contrast", ".devbook/design/interaction-guidelines.md#map-layout"]
+related: [".devbook/domain/devbook/features.md#domain-view-by-unit", ".devbook/arc42/adr/0090-devbook-views-c4-zoom-and-the-domain-view.md", ".devbook/design/accessibility.md#contrast", ".devbook/design/interaction-guidelines.md#map-layout"]
 ```
 
 The [Domain view by unit](../domain/devbook/features.md#domain-view-by-unit)
@@ -786,7 +786,7 @@ Review surface: storybook → *Chapter and file*.
 ### Impediment state tones
 
 ```meta
-related: [".devbook/domain/work/domain.impediment.md#impediment-state", ".devbook/domain/work/features.goals.md#tracking-an-impediment", ".devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md"]
+related: [".devbook/domain/work/domain.impediment.md#impediment-state", ".devbook/domain/work/features.goals.md#tracking-an-impediment", ".devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md"]
 ```
 
 An [impediment](../domain/work/domain.impediment.md#impediment-state) wears one badge
@@ -934,7 +934,7 @@ neither is followable.
 
 Review surface: the Calendar in the desktop web harness, with Show events ticked. Its
 grid is the Calendar module's, so it has no story (local
-[ADR 0056](../arc42/adr/0056-the-calendar-owns-its-grid-and-tasks-is-one-layer.md) §1).
+[ADR 0099](../arc42/adr/0099-the-calendar-reads-layers-on-its-own-grid.md) §1).
 
 ### Events map marks
 

@@ -23,7 +23,7 @@ DevTools endpoint.
 
 ## Observe
 
-Use the Aspire CLI (org ADR 0013: CLI first), from the worktree root.
+Use the Aspire CLI (org ADR 0018: CLI first), from the worktree root.
 
 - **Name the AppHost on every call.** Pass `--apphost src/Aspire/Backlog.Aspire.AppHost/Backlog.Aspire.AppHost.csproj`; several worktrees run one at once,
   and a call without it can answer about another worktree's. `aspire ps` lists the running ones.
@@ -60,7 +60,7 @@ Aspire started it. Two sources send nothing:
 
 On Windows, a Debug desktop build starts WebView2 with `--remote-debugging-port=9222`, as the
 Aspire `desktop` resource does (`MauiProgram.ConfigureWebView2RemoteDebugging`). A Release
-build — the installed MSIX from a commit after local ADR 0058 §6's 5-minute Hello window —
+build — the installed MSIX from a commit after local ADR 0093 §17's 5-minute Hello window —
 opens no port, so a script cannot click through an in-window Windows Hello check. Reproduce
 against a Debug build instead.
 

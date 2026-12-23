@@ -1,11 +1,11 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Tasks;
 
 /// <summary>
 /// One day's planned hours merged into an entry's blocks — the rule the Tasks detail panel
-/// and the Calendar both write by (local ADR 0056 §2): the day replaced, removed for no
+/// and the Calendar both write by (local ADR 0099 §2): the day replaced, removed for no
 /// figure, the other days kept in day order, and nothing to write when the day already
 /// reads so.
 /// </summary>

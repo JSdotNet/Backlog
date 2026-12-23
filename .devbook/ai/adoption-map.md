@@ -181,8 +181,9 @@ hand-off its `feeds` records.
 ## What the adoption left out
 
 The parts of the stack left out on purpose have no chapter, because nobody works that way
-here; [local ADR 0016](../arc42/adr/0016-knowledge-folders-adopt-the-devbook-convention.md#status)
-names each and why. The `security-review` schedule stays a
+here: `devbook-derived`, because nothing derived is committed
+([local ADR 0089 §1](../arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md#1-the-markdown-is-canonical-and-the-index-is-derived)), and
+`devbook-collaboration`. The `security-review` schedule stays a
 [candidate](05-unattended-runs.md#scheduled-security-review).
 
 ## AI development vocabulary
@@ -196,7 +197,7 @@ that records the usage, or the `.devbook/tech` chapter that registers the techno
 
 | Term | In this repository |
 |---|---|
-| Model provider | Anthropic, for the harness, via [Claude Code](../tech/ai-development.md#claude-code). The product calls no hosted model ([ADR 0083](../arc42/adr/0083-backlog-calls-no-hosted-model-and-foundry-leaves.md)). |
+| Model provider | Anthropic, for the harness, via [Claude Code](../tech/ai-development.md#claude-code). The product calls no hosted model ([ADR 0095 §1](../arc42/adr/0095-model-calls-and-audio.md)). |
 | Model, inference, next-token prediction, parameters, training | Vendor-side concepts. Nothing here configures them. |
 | Harness | [Claude Code](../tech/ai-development.md#claude-code) |
 | Effort | Not configured. `CLAUDE.md` records that this repository sets no model or effort override. |
@@ -251,7 +252,7 @@ that records the usage, or the `.devbook/tech` chapter that registers the techno
 | Compaction, autocompact, clearing | Harness-level. The standing brief and the devbook folders make a fresh session cheap to start. |
 | Primary source | The code, `Directory.Packages.props`, the workflows, `.devbook/arc42` — what a `.devbook/tech` chapter is written *from* |
 | Secondary source | This folder. `.devbook/tech` records outcomes and `.devbook/arc42` the reasoning; `.devbook/arc42` wins a disagreement. |
-| Spec, ticket | Backlog entries (local ADR 0007) and the GitHub issues they sync with |
+| Spec, ticket | Backlog entries (local ADR 0096) and the GitHub issues they sync with |
 
 ### Memory and steering
 

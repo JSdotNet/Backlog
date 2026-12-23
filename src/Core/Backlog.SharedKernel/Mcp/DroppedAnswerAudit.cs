@@ -4,7 +4,7 @@ using System.Globalization;
 namespace Backlog.SharedKernel.Mcp;
 
 /// <summary>
-/// The <see cref="McpAudit.DroppedAnswer"/> record (local ADR 0041, ADR 0058 Phase 2), written
+/// The <see cref="McpAudit.DroppedAnswer"/> record (local ADR 0094 §9, ADR 0093 §16), written
 /// the same way by both lines that refuse an answer from a device not paired now: the
 /// notification exchange, which names the notification, and the question relay, which names
 /// the waiting question. Each keeps its own log line, because what happens to the answer next

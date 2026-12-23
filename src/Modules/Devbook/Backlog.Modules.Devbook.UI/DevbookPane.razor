@@ -108,7 +108,7 @@
                typed text until its Value changes. *@
             @* The field's keys are the field's. The Combobox keeps the Escape that
                closes its list, and passes on the one that clears its text; the
-               Devbook takes the screen and closes on Escape (local ADR 0022,
+               Devbook takes the screen and closes on Escape (local ADR 0098 §3,
                amendment of 2026-10-15), so that second Escape would clear the field
                and throw the reader out of the Devbook with the same press. The
                wrapper draws nothing (display: contents) and ends Blazor's walk
@@ -239,7 +239,7 @@
             </AppButton>
         }
         @* On the Brain too: one map of the whole Brain, its notes and the
-           repository chapters they link into (local ADR 0027 §6). A Brain has one
+           repository chapters they link into (local ADR 0092 §10). A Brain has one
            reading, so it offers no "All knowledge" widening. *@
         @if (VisibleAreas.Count > 0 && !IsSectionActive("tech") && !IsSectionActive(DevbookQualityView.Key) && !_searchOpen && !_reviewOpen)
         {
@@ -299,7 +299,7 @@
                Role="status"
                TestId="devbook-source-error" />
 
-        @* OneDrive kept both copies of a note it could not merge (local ADR 0026
+        @* OneDrive kept both copies of a note it could not merge (local ADR 0092
            §5). Said, and nothing more: which of the two is right is the person's
            call, so neither file is touched. Status rather than alert, because it
            is passive — nothing broke, and nothing here needs answering now. *@
@@ -450,7 +450,7 @@
                             </CascadingValue>
 
                             @* The mode's notes linking to the chapter on screen, for
-                               this reader only (local ADR 0027 §6). *@
+                               this reader only (local ADR 0092 §10). *@
                             @if (BacklinkChapterPath(area.Key) is { } backlinkPath)
                             {
                                 @_mode?.BelowRepositoryChapter(ActiveRepositoryAlias!, backlinkPath, OpenSearchResultElsewhere.HasDelegate ? _openBacklinkNote : default)
@@ -552,7 +552,7 @@
         OpenSearchResultElsewhere.InvokeAsync(new DevbookSearchOpen(DevbookSearchSource.Brain, notePath));
 
     /// <summary>The devbook another context supplies beside the repositories'
-    /// (local ADR 0040 §2), when the host composes one. Resolved rather than
+    /// (local ADR 0092 §8), when the host composes one. Resolved rather than
     /// injected, as the optional stores are: a host without one draws the
     /// repository pane alone. Its source resolves, lists and watches
     /// the folder; what it draws of its own, it draws through the mode.</summary>
@@ -903,7 +903,7 @@
 
     /// <summary>
     /// Raised when the reader follows a resolved <c>repo:</c> link out of a Brain
-    /// note (local ADR 0027 §6). The shell answers it the way it answers a task's
+    /// note (local ADR 0092 §10). The shell answers it the way it answers a task's
     /// reference — that repository's devbook on screen, at the chapter, through an
     /// <see cref="OpenReference"/> — because which repository the pane reads is
     /// the shell's to choose.
@@ -942,7 +942,7 @@
     /// <summary>
     /// The title of the task with this id in the backlog the shell holds, or null
     /// when it holds none — which a Brain note's Tasks section draws as a task
-    /// "not in this backlog" (local ADR 0026 §3). Asked of the shell because the
+    /// "not in this backlog" (local ADR 0092 §3). Asked of the shell because the
     /// tasks are another module's; unset, every task a note names is unresolved.
     /// </summary>
     [Parameter]
@@ -951,7 +951,7 @@
     /// <summary>
     /// Every task's Devbook references, for one repository, which the Domain view
     /// reads to show on a feature or requirement the tasks naming it (local ADR
-    /// 0026 §3). Asked of the shell because the tasks are another module's; unset,
+    /// 0092 §3). Asked of the shell because the tasks are another module's; unset,
     /// the view shows no task.
     /// </summary>
     [Parameter]
@@ -1044,7 +1044,7 @@
 
     /// <summary>
     /// Whether the Architecture section draws its own left navigation: it is the
-    /// architecture surface (local ADR 0046), whose design has one left navigation on every screen — the C4 views, the
+    /// architecture surface (local ADR 0090 §1), whose design has one left navigation on every screen — the C4 views, the
     /// chapters that document the open view, the records — so this pane's chapter
     /// menu stands down for that section rather than stand beside a second one. The
     /// surface lists every chapter itself, with the badges the menu never had.
@@ -1431,7 +1431,7 @@
 
     private IReadOnlyList<DevbookArea>? _visibleAreas;
 
-    private string? ActiveRepositoryAlias => Scope.Repository(RepositoryAlias)?.Alias;
+    private string? ActiveRepositoryAlias => Scope.ConfiguredAlias(RepositoryAlias);
 
     /// <summary>The section actually shown. A section can stop being available
     /// (instructions turned off for this repository), and a tab panel pointing at
@@ -1941,7 +1941,7 @@
     /// <summary>The Brain is always a folder on this machine, so it always offers
     /// the editor; a repository does unless its devbook is a branch snapshot, and
     /// one that is not found reads as yes.</summary>
-    /// <remarks>Decision: local ADR 0008</remarks>
+    /// <remarks>Decision: local ADR 0089 §3</remarks>
     private bool CanOpenActiveFolder => BrainMode
         ? PersonalSource is not null
         : DevbookUpdate.Repository(ActiveRepositoryAlias)?.DevbookSource is not DevbookSourceKind.Branch;
@@ -2802,7 +2802,7 @@
             "design" => @<DesignDevbookView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("design", SelectedChapterPath)" OnNavigateToChapter="SelectChapter" />,
             "ai" => @<AiDevbookView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("ai", SelectedChapterPath)" OnNavigateToChapter="SelectChapter" />,
             "arc42" => @<Arc42DevbookPanel RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" SelectedC4View="@_selectedC4View" OnNavigateToChapter="SelectChapter" />,
-            @* The Domain area read by unit (local ADR 0047). *@
+            @* The Domain area read by unit (local ADR 0090 §4). *@
             "domain" => @<DomainView RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" Focus="@FocusFor("domain", SelectedChapterPath)" OnNavigateToChapter="SelectChapter"
                                      TaskReferencesFor="@TaskReferencesFor"
                                      TaskTitleFor="@TaskTitleFor"
@@ -2813,7 +2813,7 @@
                level, each opening its chapter with the Proof fold open. *@
             DevbookQualityView.Key => @<DevbookQualityView RepositoryAlias="@ActiveRepositoryAlias" OnOpenClaim="OpenClaim" />,
             "instructions" => @<InstructionsDevbookPanel RepositoryAlias="@ActiveRepositoryAlias" SelectedPath="@SelectedChapterPath" OnNavigateToChapter="SelectChapter" />,
-            @* A review folder (local ADR 0077 §2): a plain folder read for review,
+            @* A review folder (local ADR 0089 §4): a plain folder read for review,
                never edited, in a panel of its own rather than any area's. *@
             _ when DevbookTabKeys.TryReviewFolder(section, out var reviewFolder) =>
                 @<ReviewFolderDevbookPanel RepositoryAlias="@ActiveRepositoryAlias" Folder="@reviewFolder" SelectedPath="@SelectedChapterPath" OnNavigateToChapter="SelectChapter" />,

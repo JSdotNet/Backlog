@@ -40,7 +40,7 @@ public sealed record GitHubRepositoryRef(string Alias, string Owner, string Name
     /// credential for it is a <see cref="GitHubAccount"/> in the per-user file. Picked
     /// from a list, so not part of the <c>alias = owner/repo</c> grammar.
     /// </summary>
-    /// <remarks>Decision: local ADR 0031 §1</remarks>
+    /// <remarks>Decision: local ADR 0102 §5</remarks>
     public string? Account { get; init; }
 
     /// <summary>The devbook folders configured for this repository. The type
@@ -55,7 +55,7 @@ public sealed record GitHubRepositoryRef(string Alias, string Owner, string Name
     /// repository's own default branch. Shared in the registry; picked from the
     /// repository's branches, so not part of the <c>alias = owner/repo</c> grammar.
     /// </summary>
-    /// <remarks>Decision: local ADR 0021 §1</remarks>
+    /// <remarks>Decision: local ADR 0088 §6</remarks>
     public string? DevbookBranch { get; init; }
 
     /// <summary>
@@ -87,24 +87,24 @@ public sealed record GitHubRepositoryRef(string Alias, string Owner, string Name
     /// <summary>
     /// The labels this repository's pull requests list is narrowed to: a pull request
     /// is listed when it carries any of them. Empty is no filter. Shared in the registry
-    /// (local ADR 0021); not part of the <c>alias = owner/repo</c> grammar.
+    /// (local ADR 0088 §6 and §7); not part of the <c>alias = owner/repo</c> grammar.
     /// </summary>
     public IReadOnlyList<string> PullRequestLabels { get; init; } = [];
 
     /// <summary>
     /// The repository-relative folders outside the devbook that the Devbook area shows
-    /// for reading and remarks (local ADR 0077), each spelled as
+    /// for reading and remarks (local ADR 0089 §4), each spelled as
     /// <see cref="ReviewFolderPath"/> saves it. Empty is none. Shared in the registry,
     /// unlike <see cref="DevbookFolders"/>, whose sections may name an absolute path.
     /// </summary>
-    /// <remarks>Decision: local ADR 0077 §1</remarks>
+    /// <remarks>Decision: local ADR 0089 §4</remarks>
     public IReadOnlyList<string> ReviewFolders { get; init; } = [];
 
     /// <summary>
     /// Whether this repository is archived: shared in the registry, set only by somebody's
     /// choice, and not part of the <c>alias = owner/repo</c> grammar.
     /// </summary>
-    /// <remarks>Term: .devbook/domain/repositories/domain.md#archived-repository (local ADR 0029)</remarks>
+    /// <remarks>Term: .devbook/domain/repositories/domain.md#archived-repository (local ADR 0102)</remarks>
     public bool Archived { get; init; }
 
     /// <summary>
@@ -113,7 +113,7 @@ public sealed record GitHubRepositoryRef(string Alias, string Owner, string Name
     /// otherwise the clone unless <see cref="UseLocalDevbookFolder"/> is false. An
     /// unanswered choice reads as the clone so a repository with one stays editable.
     /// </summary>
-    /// <remarks>Decision: local ADR 0008</remarks>
+    /// <remarks>Decision: local ADR 0089 §3</remarks>
     public DevbookSourceKind DevbookSource =>
         !string.IsNullOrWhiteSpace(CloneDirectory) && (UseLocalDevbookFolder ?? true)
             ? DevbookSourceKind.LocalFolder

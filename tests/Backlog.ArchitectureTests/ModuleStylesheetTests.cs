@@ -26,6 +26,8 @@ public class ModuleStylesheetTests
 
     private const string DesktopStylesheet = "app.css";
 
+    private const string StorybookHost = "src/Harness/Backlog.UI.Storybook/Components/App.razor";
+
     private const string App = "src/App/Backlog.Desktop.UI/wwwroot/app.css";
 
     /// <summary>The narrow window's whole-Devbook scroll (app.css,
@@ -40,7 +42,7 @@ public class ModuleStylesheetTests
 
     /// <summary>The Devbook pane, with the Brain's mode on it, renders on the
     /// desktop only: the MAUI head, the web harness and a window of its own
-    /// (DevbookSurfaceRegistration, AtlasSurfaceRegistration; local ADR 0043).
+    /// (DevbookSurfaceRegistration, AtlasSurfaceRegistration; local ADR 0098).
     /// No mobile head references the Devbook or Brain UI.</summary>
     private static readonly string[] DevbookHosts =
     [
@@ -69,14 +71,35 @@ public class ModuleStylesheetTests
             "Capture",
             "src/Modules/Capture/Backlog.Modules.Capture.UI/wwwroot/capture.css",
             "_content/Backlog.Modules.Capture.UI/capture.css",
-            [".capture-sources"],
+            [".capture-sources", ".capture-sheet", ".capture-row"],
             [],
             [],
-            // The sources panel sits on the desktop Inbox pane only; the mobile
-            // heads never render it.
+            // The sources panel sits on the desktop Inbox pane, the quick capture on
+            // the phone, and the storybook shows the quick capture's parts.
             [
                 "src/App/Backlog.Desktop/wwwroot/index.html",
-                "src/Harness/Backlog.Desktop.WebHarness/Components/App.razor"
+                "src/Harness/Backlog.Desktop.WebHarness/Components/App.razor",
+                "src/App/Backlog.Mobile/wwwroot/index.html",
+                "src/Harness/Backlog.Mobile.WebHarness/Components/App.razor",
+                StorybookHost
+            ]),
+        new(
+            "Notifications",
+            "src/Modules/Notifications/Backlog.Modules.Notifications.UI/wwwroot/notifications.css",
+            "_content/Backlog.Modules.Notifications.UI/notifications.css",
+            [".notification-"],
+            // The button group is the library's; these two let the filter bar's wrap.
+            [
+                ".btn-group.notification-centre__options",
+                ".btn-group.notification-centre__options > .btn"
+            ],
+            [],
+            // The centre renders on the desktop only; the storybook shows its card.
+            [
+                "src/App/Backlog.Desktop/wwwroot/index.html",
+                "src/Harness/Backlog.Desktop.WebHarness/Components/App.razor",
+                "src/App/Backlog.Desktop.UI/Shell/SurfaceWindowDocument.razor",
+                StorybookHost
             ]),
         new(
             "Roadmap",
@@ -89,7 +112,7 @@ public class ModuleStylesheetTests
                 ".roadmap-timeline__group-content:has(> .roadmap-pace)",
                 ".roadmap-timeline__group--slotted:has(.roadmap-pace__hint) .roadmap-timeline__group-name"
             ],
-            // The view the band fills is the shell's (Home.razor, local ADR 0022).
+            // The view the band fills is the shell's (Home.razor, local ADR 0098 §3).
             [".roadmap-view > .roadmap-band"],
             // Only the desktop UI references the Roadmap module; neither mobile
             // head renders the band.
@@ -148,7 +171,7 @@ public class ModuleStylesheetTests
             // A new stylesheet, never in app.css, so the shell keeps no rule of it.
             [],
             // The Factory tab renders on the desktop only: the MAUI head, the web harness
-            // and a window of its own (local ADR 0043 §4).
+            // and a window of its own (local ADR 0098 §6).
             [
                 "src/App/Backlog.Desktop/wwwroot/index.html",
                 "src/Harness/Backlog.Desktop.WebHarness/Components/App.razor",
@@ -162,7 +185,7 @@ public class ModuleStylesheetTests
             // A new stylesheet, never in app.css, so the shell keeps no rule of it.
             [],
             // The Events takeover renders on the desktop only: the MAUI head, the web
-            // harness and a window of its own (local ADR 0043 §4).
+            // harness and a window of its own (local ADR 0098 §6).
             [
                 "src/App/Backlog.Desktop/wwwroot/index.html",
                 "src/Harness/Backlog.Desktop.WebHarness/Components/App.razor",
@@ -170,11 +193,11 @@ public class ModuleStylesheetTests
             ]),
         new(
             "DevbookPane",
-            "src/Modules/Devbook/Backlog.Modules.Devbook.Contracts.UI/wwwroot/devbook-pane.css",
-            "_content/Backlog.Modules.Devbook.Contracts.UI/devbook-pane.css",
+            "src/Modules/Devbook/Backlog.Modules.Devbook.UI/wwwroot/devbook-pane.css",
+            "_content/Backlog.Modules.Devbook.UI/devbook-pane.css",
             // The pane's chrome that Devbook's panels and the Brain's mode both draw
             // on, and the chapter editor the pane publishes; neither module owns it
-            // alone, so it ships with the pane's published surface (local ADR 0040).
+            // alone, so it ships with the pane's published surface (local ADR 0092 §8).
             [".devbook-stack", ".devbook-pane", ".devbook-empty", ".devbook-document", ".devbook-chapter"],
             [],
             // The surface the stack fills is the shell's (Home.razor), and so is the

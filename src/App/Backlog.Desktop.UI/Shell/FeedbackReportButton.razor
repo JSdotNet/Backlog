@@ -1,3 +1,4 @@
+@using Backlog.Modules.Repositories.Contracts.Services
 @implements IDisposable
 @inject IJSRuntime JS
 @inject FeedbackReporter Feedback
@@ -125,7 +126,7 @@
                    href="@issue.Url"
                    target="_blank"
                    rel="noopener"
-                   aria-label="@($"Open issue {issue.RepoFullName}{issue.Label} on GitHub")">@($"{issue.RepoFullName}{issue.Label}")</a>
+                   aria-label="@($"Open issue {issue.RepositoryFullName}{issue.Label} on GitHub")">@($"{issue.RepositoryFullName}{issue.Label}")</a>
             }
         </Alert>
     </ChildContent>
@@ -146,9 +147,9 @@
     private string _feedbackTitle = string.Empty;
     private string _feedbackDetails = string.Empty;
     private string? _feedbackMessage;
-    private GitHubFeedbackScreenshot? _feedbackScreenshot;
+    private FeedbackScreenshot? _feedbackScreenshot;
     private string? _feedbackScreenshotError;
-    private GitHubIssueLink? _feedbackIssueLink;
+    private FiledIssue? _feedbackIssueLink;
 
     protected override void OnInitialized()
     {
@@ -259,7 +260,7 @@
 
         try
         {
-            var screenshot = await JS.InvokeAsync<GitHubFeedbackScreenshot?>("backlogCaptureScreenshot");
+            var screenshot = await JS.InvokeAsync<FeedbackScreenshot?>("backlogCaptureScreenshot");
             if (screenshot is null)
             {
                 _feedbackScreenshotError = "No screenshot was captured.";
@@ -303,7 +304,7 @@
 
         try
         {
-            var screenshot = await JS.InvokeAsync<GitHubFeedbackScreenshot?>("backlogReadClipboardImage");
+            var screenshot = await JS.InvokeAsync<FeedbackScreenshot?>("backlogReadClipboardImage");
             if (screenshot is null)
             {
                 _feedbackTone = FeedbackTone.Info;
@@ -366,7 +367,7 @@
             _feedbackScreenshot = null;
             _feedbackScreenshotError = null;
         }
-        catch (GitHubException ex)
+        catch (IssueFilingException ex)
         {
             _feedbackTone = FeedbackTone.Error;
             _feedbackMessage = ex.Message;

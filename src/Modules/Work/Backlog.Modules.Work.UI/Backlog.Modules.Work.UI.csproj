@@ -1,15 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk.Razor">
 
   <!--
-    The Work context's UI (local ADR 0073 §1): the Tasks pane, its state and the
+    The Work context's UI (local ADR 0085 §1): the Tasks pane, its state and the
     adapters that read and write repository-authored entries, under Tasks/; and the
     Roadmap band above the panes, with the mapping from a stored plan onto the shared
     timeline control (.devbook/domain/work/features.plan.md#reading-and-rescheduling-on-a-timeline),
     under Roadmap/; and the Goals view, the stand-up and the weekly review, with the
     goal control Work's own screens draw in process and the screens outside Work reach
-    through a cascaded slot, under Goals/ (local ADR 0075 §3). It references the shared
+    through a cascaded slot, under Goals/ (local ADR 0097 §1). It references the shared
     control library rather than growing its own controls, which is the rule every module
-    UI project follows (local ADR 0067).
+    UI project follows (local ADR 0085 §5).
 
     The band's own rules ship here too, in wwwroot/roadmap.css, served at
     _content/Backlog.Modules.Work.UI/roadmap.css; every host that renders the band
@@ -52,10 +52,11 @@
     <!-- The kernel is what everything may see. -->
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <!-- The module's published surface only: DTOs, the entry text language, the
-         planning vocabulary, and the ITaskItems and IRoadmapPlanning ports. The
+         planning vocabulary, and the task and plan commands and queries the screens
+         send to the handlers they inject. The
          aggregates, their repositories and the use-case handlers stay behind that
          line — the host wires them up, the UI does not see them. -->
-    <ProjectReference Include="..\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
     <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Copilot\Backlog.Infrastructure.Copilot.csproj" />
     <!-- Which repositories are configured, so the plan can be read one project at a
          time, and the GitHub projections of the Tasks pane. Repositories is the

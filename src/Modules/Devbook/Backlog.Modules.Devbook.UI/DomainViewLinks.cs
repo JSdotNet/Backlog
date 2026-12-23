@@ -1,4 +1,4 @@
-using Backlog.Modules.Devbook.Abstractions;
+using Backlog.Modules.Devbook.Contracts;
 using Backlog.UI.Components.Brain;
 using Backlog.UI.Components.Devbook;
 
@@ -15,8 +15,8 @@ public sealed record DevbookTaskReferences(string TaskId, IReadOnlyList<string> 
 
 /// <summary>
 /// The Domain view's Brain and task links, read into the per-chapter maps the
-/// library's <see cref="DomainChapterLinks"/> carries (local ADR 0026 §3, ADR 0027
-/// §6). Pure, so the grouping is tested without a Brain or a backlog.
+/// library's <see cref="DomainChapterLinks"/> carries (local ADR 0092 §3 and
+/// §10). Pure, so the grouping is tested without a Brain or a backlog.
 /// </summary>
 public static class DomainViewLinks
 {

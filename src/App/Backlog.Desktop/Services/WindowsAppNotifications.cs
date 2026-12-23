@@ -1,5 +1,5 @@
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Notifications.Abstractions;
+using Backlog.Modules.Notifications.Contracts;
 using Backlog.Modules.Notifications.Toasts;
 using Backlog.Modules.Notifications.UI;
 
@@ -14,20 +14,20 @@ namespace Backlog.Desktop.Services;
 /// (<c>Microsoft.Windows.AppNotifications</c>): every alert or question this desktop publishes is
 /// raised as one, and taken down again once it is answered, acknowledged or closed from any
 /// channel. What a toast shows and what a press means are <see cref="NotificationToast"/>'s; a
-/// press is answered through <see cref="INotificationCentre"/>, and a refused answer or a press
+/// press is answered through <see cref="NotificationScreen"/>, and a refused answer or a press
 /// on the body opens the centre through <see cref="NotificationCentreRequests"/>.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/notifications/context.md#owner-screens. A failure to register
 /// the COM server is logged and leaves the centre in the shell working.</remarks>
 internal sealed partial class WindowsAppNotifications(
-    INotificationCentre centre,
+    NotificationScreen centre,
     NotificationCentreRequests requests,
     ShellWindows windows,
     WorkspaceSettingsStore settings,
     ILogger<WindowsAppNotifications> logger) : IDisposable
 {
     /// <summary>What the first hide to the tray ever says, once per machine (local ADR
-    /// 0043 §5).</summary>
+    /// 0098 §7).</summary>
     public const string TrayHint = "Backlog is still running in the notification area. Quit it from the tray icon.";
 
     private bool _registered;
@@ -52,13 +52,13 @@ internal sealed partial class WindowsAppNotifications(
             return;
         }
 
-        centre.Changed += OnChanged;
+        centre.Notice.Changed += OnChanged;
         windows.MainWindowHidden += OnMainWindowHidden;
     }
 
     public void Dispose()
     {
-        centre.Changed -= OnChanged;
+        centre.Notice.Changed -= OnChanged;
         windows.MainWindowHidden -= OnMainWindowHidden;
         if (!_registered) return;
 
@@ -185,12 +185,12 @@ internal sealed partial class WindowsAppNotifications(
             switch (action.Kind)
             {
                 case NotificationToastActionKind.Answer:
-                    var answered = await centre.AnswerAsync(action.NotificationId, action.ChoiceIds, action.Text).ConfigureAwait(false);
+                    var answered = await centre.Answer.Handle(new AnswerNotification.Command(action.NotificationId, action.ChoiceIds, action.Text)).ConfigureAwait(false);
                     if (answered is Failure) OpenCentre(action.NotificationId);
                     break;
 
                 case NotificationToastActionKind.Acknowledge:
-                    var acknowledged = await centre.AcknowledgeAsync(action.NotificationId).ConfigureAwait(false);
+                    var acknowledged = await centre.Acknowledge.Handle(new AcknowledgeNotification.Command(action.NotificationId)).ConfigureAwait(false);
                     if (acknowledged is Failure) OpenCentre(action.NotificationId);
                     break;
 
@@ -208,10 +208,10 @@ internal sealed partial class WindowsAppNotifications(
 
     /// <summary>Brings the main window forward on the centre, open on the notification — where a
     /// refused answer's reason is shown and the person can answer again. The main window, not
-    /// whichever window the app lists first: with surfaces popped out beside it (local ADR 0043
+    /// whichever window the app lists first: with surfaces popped out beside it (local ADR 0098
     /// §4) the first is not always the main one, and it is the main window's shell that opens the
     /// centre. Through <see cref="ShellWindows.ActivateMainWindow"/>, so a main window hidden to
-    /// the tray comes back (local ADR 0043 §5). A centre already open in a window of its own
+    /// the tray comes back (local ADR 0098 §8). A centre already open in a window of its own
     /// answers the request there too.</summary>
     private void OpenCentre(Guid notificationId)
     {

@@ -1,8 +1,10 @@
 @implements IDisposable
 @using global::Backlog.UI.Components.Badges
+@inject ICommandHandler<AppendJournalEntry.Command, BrainJournalAppend> SendAppend
+@inject ICommandHandler<SendJournalTasksToInbox.Command, BrainJournalSend> SendTasks
 
 @*
-    The Journal collection tab (local ADR 0076 §7, .devbook/domain/brain/features.md#journal):
+    The Journal collection tab (local ADR 0092 §15, .devbook/domain/brain/features.md#journal):
     the design's "Journal — desktop, today". A days list on the left, newest first,
     each with its entry count; today's file in the middle, with the entry box at the
     top; the end-of-day card and the day's file on the right.
@@ -316,7 +318,7 @@
         _error = null;
         try
         {
-            var appended = await Journal.AppendAsync(new BrainJournalEntry(Now, _draft, Lens.Life(), _isTask));
+            var appended = await SendAppend.Handle(new AppendJournalEntry.Command(new BrainJournalEntry(Now, _draft, Lens.Life(), _isTask)));
             if (!appended.Written)
             {
                 _error = appended.Error;
@@ -343,7 +345,7 @@
         _sendStatus = null;
         try
         {
-            var sent = await Journal.SendTasksToInboxAsync(Today);
+            var sent = await SendTasks.Handle(new SendJournalTasksToInbox.Command(Today));
             _sendStatus = sent.Error is { } error
                 ? sent.Sent > 0 ? $"Sent {sent.Sent}, then stopped: {error}" : error
                 : sent.Sent switch

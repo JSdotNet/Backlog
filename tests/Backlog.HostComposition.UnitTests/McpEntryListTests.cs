@@ -1,5 +1,5 @@
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Tests;
 
 using Microsoft.Extensions.DependencyInjection;
 
@@ -20,11 +20,11 @@ public sealed class McpEntryListTests
         await using var harness = new McpHarness();
         using var client = harness.CreateClient();
         using var scope = harness.Services.CreateScope();
-        var tasks = scope.ServiceProvider.GetRequiredService<ITaskItems>();
+        var tasks = new ModuleTasks(scope.ServiceProvider);
 
         foreach (var (title, status) in new[] { ("Open step", "ready"), ("Finished step", "done") })
         {
-            Assert.IsType<Ok<SavedTaskDto>>((await tasks.SaveFromTextAsync(null, $"# {title}\n`task` `{status}` `+wire`\n\nWhat to do.\n", 0, cancellationToken: Ct)).Value);
+            Assert.IsType<Ok<SaveTaskFromText.Response>>((await tasks.SaveFromTextAsync(null, $"# {title}\n`task` `{status}` `+wire`\n\nWhat to do.\n", 0, cancellationToken: Ct)).Value);
         }
 
         var all = McpToolCalls.Payload(await McpToolCalls.CallToolAsync(client, "get_plan_items", new { planId = "+wire", notAnArgument = true }, Ct));

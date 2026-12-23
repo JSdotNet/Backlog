@@ -1,13 +1,13 @@
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// A roadmap item filed under several repositories is laid out one part per repository:
 /// each part counts the full points of the tasks filed there, at that repository's own
-/// pace, and starts after whatever it waits on (ADR 0013, rulings 4 and 5 as amended on
-/// 2026-10-07; local ADR 0019 for the counting). Every date below is on the default
+/// pace, and starts after whatever it waits on (ADR 0096 §6 and §7 as amended on
+/// 2026-10-07, and §9 for the counting). Every date below is on the default
 /// working week, Monday to Friday.
 /// </summary>
 public class RoadmapItemPartsTests
@@ -379,7 +379,7 @@ public class RoadmapItemPartsTests
     }
 
     /// <summary>Without a chosen start the same part is drawn from the day its work began,
-    /// a hand-placed item's later stored start notwithstanding (ADR 0013, 2026-10-07).</summary>
+    /// a hand-placed item's later stored start notwithstanding (ADR 0096, 2026-10-07).</summary>
     [Fact]
     public void WithoutAChosenStart_AHandPlacedBegunPartIsStillDrawnFromWhenItsWorkBegan()
     {

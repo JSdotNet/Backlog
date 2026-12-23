@@ -1,10 +1,14 @@
-using Backlog.Modules.Work.Adapters.Sync;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Sync;
 using Backlog.Modules.Work.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Tasks.Domain;
+using Backlog.Modules.Sync.Contracts.Services;
+using Backlog.Modules.Work.Tasks.Extensions;
 using Backlog.Modules.Work.Tasks.Services;
+using Backlog.SharedKernel.Handlers;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
@@ -102,7 +106,7 @@ public sealed class TaskReplicaMergeTests
     }
 
     /// <summary>
-    /// The failure class ADR 0005 exists to remove. <c>GetAsync</c> answers null
+    /// The failure class ADR 0087 exists to remove. <c>GetAsync</c> answers null
     /// for a task deleted here and for one never seen here alike, so a merge
     /// asking through it would read the deletion as an absence and take the stale
     /// live document the other machine was still holding.
@@ -472,7 +476,7 @@ public sealed class TaskReplicaMergeTests
         var original = TaskChanges.Task("Round trip", Noon);
         original.UpdateContent("The body.");
         original.ChangePriority(Priority.High);
-        original.SetStatus(EntryStatus.InProgress, new DateOnly(2026, 1, 1));
+        original.OverrideStatus(EntryStatus.InProgress, new DateOnly(2026, 1, 1));
         original.SetOrder(7);
         original.SetArea("repos");
         original.SetEffort(5);
@@ -714,7 +718,7 @@ public sealed class TaskReplicaMergeTests
         var source = new SourceRef(
             "github", "JSdotNet/Backlog", "I_kwDO42", "https://github.com/JSdotNet/Backlog/issues/42", "#42",
             "Job", "open", Noon.AddDays(-1), [LinkedTaskFlags.DoneLocally, LinkedTaskFlags.DeletedWithSource],
-            Backlog.Modules.Work.Abstractions.Tasks.Connectors.NormalisedSourceState.Open,
+            Backlog.Modules.Work.Contracts.Tasks.Connectors.NormalisedSourceState.Open,
             "The title at the source");
         var task = TaskChanges.Task("Linked", Noon);
         task.SetSourceRef(source);
@@ -729,7 +733,7 @@ public sealed class TaskReplicaMergeTests
 
         var restored = TaskReplicaDocuments.ToTaskItem(change);
         Assert.Equal(source, restored.SourceRef);
-        Assert.Equal(Backlog.Modules.Work.Abstractions.Tasks.Connectors.NormalisedSourceState.Open, restored.SourceRef!.NormalisedState);
+        Assert.Equal(Backlog.Modules.Work.Contracts.Tasks.Connectors.NormalisedSourceState.Open, restored.SourceRef!.NormalisedState);
         Assert.Equal("The title at the source", restored.SourceRef.SourceTitle);
         Assert.Equal(Noon, restored.UpdatedAt);
     }
@@ -904,7 +908,7 @@ public sealed class TaskReplicaMergeTests
     public void The_wire_carries_the_stores_own_tokens()
     {
         var task = TaskChanges.Task("Tokenized", Noon);
-        task.SetStatus(EntryStatus.InProgress, new DateOnly(2026, 1, 1));
+        task.OverrideStatus(EntryStatus.InProgress, new DateOnly(2026, 1, 1));
         task.LoadStamps(Noon, null);
 
         TaskPayload payload = TaskReplicaDocuments.ToPayload(task);
@@ -982,53 +986,77 @@ public sealed class TaskReplicaMergeTests
     // --- What a pulled write is not ---------------------------------------------
 
     /// <summary>
-    /// A document applied from the replica is written through the same repository
-    /// a person's edit goes through, and that repository announces every write.
-    /// The merge silences the announcement around its own writes: heard as a
-    /// local change, every cycle that received anything would start another on
-    /// its heels. Asserted through a repository that raises the signal the way
-    /// the host's does.
+    /// A document applied from the replica is written through the same repository a person's edit
+    /// goes through, whose saves hand their events on. Heard as a local change, every cycle that
+    /// received anything would start another on its heels, so the pulled task carries no event.
+    /// Asserted with the write inside a command's reach: the events step sees the pulled task and
+    /// finds nothing to hand on.
     /// </summary>
     [Fact]
     public async Task Applying_a_pulled_document_does_not_announce_a_local_change()
     {
-        var signal = new TaskChangeSignal();
-        var heard = 0;
-        signal.Changed += () => heard++;
-
-        var store = new AnnouncingTaskStore(new InMemoryTaskStore(), signal);
-        var merge = new TaskFeedMerge(new TaskReplication(store, changes: signal));
+        var store = new InMemoryTaskStore();
+        await using var provider = LocalChanges.Over(store);
+        var heard = LocalChanges.Heard(provider);
+        var merge = new TaskFeedMerge(provider.GetRequiredService<ITaskReplication>());
 
         var page = new[] { TaskChanges.Record(TaskChanges.Change("From the other machine", Noon), Guid.NewGuid(), serverTimestamp: 100) };
 
-        var outcome = await merge.ApplyAsync(page, TestContext.Current.CancellationToken);
+        var outcome = await WriteOutsideCommand.RunAsync(
+            provider.GetRequiredService<IServiceScopeFactory>(),
+            () => merge.ApplyAsync(page, TestContext.Current.CancellationToken));
 
         Assert.Equal(1, outcome.Applied);
-        Assert.Equal(0, heard);
+        Assert.Empty(heard);
 
         // The same repository, written to by anybody else, is still heard.
-        await store.SaveAsync(TaskChanges.Task("Typed here", Noon.AddMinutes(1)), TestContext.Current.CancellationToken);
-        Assert.Equal(1, heard);
+        await WriteOutsideCommand.RunAsync(provider.GetRequiredService<IServiceScopeFactory>(), async () =>
+        {
+            await store.SaveAsync(new TaskItem("Typed here", string.Empty, EntryType.Task), TestContext.Current.CancellationToken);
+            return true;
+        });
+        Assert.Equal(["screens", "sync"], heard);
     }
 
-    /// <summary>What the host's <c>RootedSqliteTaskRepository</c> does: the store,
-    /// plus a raise after every save.</summary>
-    // Differs from InMemoryTaskRepository: wraps the store and raises a change after every save.
-    private sealed class AnnouncingTaskStore(InMemoryTaskStore inner, ITaskChangeSignal signal) : ITaskRepository
+    /// <summary>The next occurrence a pulled tick spawns is this machine's own write: it is shown,
+    /// and it reaches the loop that pushes it, although the merge runs in no command.</summary>
+    [Fact]
+    public async Task An_occurrence_a_pulled_tick_spawned_is_announced_as_a_local_change()
     {
-        public async Task SaveAsync(TaskItem task, CancellationToken cancellationToken = default)
+        var store = new InMemoryTaskStore();
+        var local = new TaskItem("Water the plants", string.Empty, EntryType.Task);
+        local.SetDueOn(new DateOnly(2026, 9, 11));
+        local.SetRecurrence(new Recurrence(1, RecurrenceUnit.Week));
+        local.LoadStamps(Noon, null);
+        store.Seed(local);
+        await using var provider = LocalChanges.Over(store);
+        var heard = LocalChanges.Heard(provider);
+
+        var ticked = TaskReplicaDocuments.ToTaskItem(TaskReplicaDocuments.ToChange(local));
+        ticked.OverrideStatus(EntryStatus.Done, new DateOnly(2026, 9, 7));
+        ticked.SetCompletedOn(new DateOnly(2026, 9, 7));
+        ticked.LoadStamps(Noon.AddMinutes(5), null);
+        await new TaskFeedMerge(provider.GetRequiredService<ITaskReplication>()).ApplyAsync(
+            [new TaskChangeRecord(TaskReplicaDocuments.ToChange(ticked), Guid.NewGuid(), 100)], TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, store.Tasks.Count);
+        Assert.Equal(["screens", "sync"], heard);
+    }
+
+    /// <summary>Work's tasks and its half of the exchange, composed as a head composes them, and
+    /// what the screens and the sync loop hear.</summary>
+    private static class LocalChanges
+    {
+        public static ServiceProvider Over(ITaskRepository store) =>
+            new ServiceCollection().AddSingleton(store).AddTasksModule().AddWorkSync().BuildServiceProvider();
+
+        public static List<string> Heard(IServiceProvider provider)
         {
-            await inner.SaveAsync(task, cancellationToken);
-            signal.Raise();
+            var heard = new List<string>();
+            provider.GetRequiredService<ITaskChangeNotice>().Changed += () => heard.Add("screens");
+            provider.GetRequiredService<ITaskReplication>().Changed += () => heard.Add("sync");
+            return heard;
         }
-
-        public Task<TaskItem?> GetAsync(Guid id, CancellationToken cancellationToken = default) => inner.GetAsync(id, cancellationToken);
-
-        public Task<TaskItem?> GetIncludingDeletedAsync(Guid id, CancellationToken cancellationToken = default) => inner.GetIncludingDeletedAsync(id, cancellationToken);
-
-        public Task<IReadOnlyList<TaskItem>> ListAsync(CancellationToken cancellationToken = default) => inner.ListAsync(cancellationToken);
-
-        public Task<IReadOnlyList<TaskItem>> ListChangedSinceAsync(DateTimeOffset since, CancellationToken cancellationToken = default) => inner.ListChangedSinceAsync(since, cancellationToken);
     }
 }
 

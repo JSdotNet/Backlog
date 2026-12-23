@@ -1,29 +1,28 @@
-using Backlog.Modules.Work.Adapters.Sync;
 using Backlog.Infrastructure.Sqlite;
-using Backlog.Modules.Inbox.Adapters.Sqlite;
-using Backlog.Modules.Sync.Adapters;
 using Backlog.Mobile.UI.Notes;
 using Backlog.Mobile.UI.Outbox;
 using Backlog.Mobile.UI.Services;
 using Backlog.Mobile.UI.TalkNotes;
 using Backlog.Modules.Inbox;
-using Backlog.Modules.Inbox.Abstractions;
-using Backlog.Modules.Inbox.Abstractions.DataTransferObjects;
-using Backlog.Modules.Inbox.Abstractions.Services;
-using Backlog.Modules.Inbox.Adapters.Sync;
-using Backlog.Modules.Inbox.DomainModels;
+using Backlog.Modules.Inbox.Contracts;
+using Backlog.Modules.Inbox.Contracts.DataTransferObjects;
+using Backlog.Modules.Inbox.Contracts.Services;
+using Backlog.Modules.Inbox.Domain;
 using Backlog.Modules.Inbox.Extensions;
-using Backlog.Modules.Inbox.Features.ArchiveItem;
-using Backlog.Modules.Inbox.Features.RestoreItem;
-using Backlog.Modules.Inbox.Features.ReturnToInbox;
+using Backlog.Modules.Inbox.Storage;
+using Backlog.Modules.Inbox.Sync;
+using Backlog.Modules.Sync.Adapters;
+using Backlog.Modules.Work.Sync;
 
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
-using TaskChange = Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskChange;
-using TaskPayload = Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskPayload;
-using Backlog.Modules.Work.Adapters.Sqlite;
+using TaskChange = Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskChange;
+using TaskPayload = Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskPayload;
+using Backlog.Modules.Work.Plans.Storage;
+using Backlog.Modules.Work.Storage;
+using Backlog.Modules.Work.Tasks.Storage;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -289,7 +288,7 @@ public sealed class UndoOutlastsSyncEchoTests : IDisposable
 
             var tasks = new RootedSqliteTaskRepository(() => root);
             // The Inbox's answer to the exchange, over the module's own three ports, as
-            // AddInboxSync composes it (local ADR 0078).
+            // AddInboxSync composes it (local ADR 0085 §11).
             var notes = new NoteReplication(
                 _provider.GetRequiredService<IInboxIntake>(),
                 _provider.GetRequiredService<IInboxNoteReplication>(),
@@ -311,10 +310,10 @@ public sealed class UndoOutlastsSyncEchoTests : IDisposable
         public Task<InboxItem?> ItemAsync(Guid id) => _inbox.GetAsync(id, Cancellation);
 
         public Task<Result> ArchiveAsync(Guid id) =>
-            new ArchiveItemCommandHandler(_inbox, _clock).Handle(new ArchiveItemCommand(id), Cancellation);
+            new ArchiveItemHandler(_inbox, _clock).Handle(new ArchiveItem.Command(id), Cancellation);
 
         public Task<Result> RestoreAsync(Guid id) =>
-            new RestoreItemCommandHandler(_inbox, _clock).Handle(new RestoreItemCommand(id), Cancellation);
+            new RestoreItemHandler(_inbox, _clock).Handle(new RestoreItem.Command(id), Cancellation);
 
         /// <summary>Routes the item as the route handler leaves it: the task made,
         /// the item marked routed with the acknowledgement owed.</summary>
@@ -326,8 +325,8 @@ public sealed class UndoOutlastsSyncEchoTests : IDisposable
         }
 
         public Task<Result> ReturnAsync(Guid id) =>
-            new ReturnToInboxCommandHandler(_inbox, new DeletingBacklog(), _clock)
-                .Handle(new ReturnToInboxCommand(id, DeleteTasks: true), Cancellation);
+            new ReturnToInboxHandler(_inbox, new DeletingBacklog(), _clock)
+                .Handle(new ReturnToInbox.Command(id, DeleteTasks: true), Cancellation);
 
         public async Task PushAsync()
         {

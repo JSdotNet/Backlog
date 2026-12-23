@@ -1,17 +1,18 @@
+using Backlog.Desktop.Composition;
 using Backlog.Infrastructure.Claude;
 using Backlog.Infrastructure.GitHub;
-using Backlog.Modules.Insights.Abstractions.Insights;
-using Backlog.Modules.Insights.Abstractions.Services;
+using Backlog.Modules.Insights.Contracts.Insights;
+using Backlog.Modules.Insights.Contracts.Services;
 using Backlog.Modules.Insights.UI;
 using Backlog.Modules.Insights.UI.Extensions;
-using Backlog.Modules.Inbox.Abstractions.Services;
+using Backlog.Modules.Inbox.Contracts.Services;
 
 using Bunit;
 
 using Microsoft.Extensions.DependencyInjection;
-using Backlog.Modules.Devbook.Adapters.FileSystem;
-using Backlog.Modules.Inbox.Adapters.FileSystem;
-using Backlog.Modules.Insights.Adapters.FileSystem;
+using Backlog.Modules.Devbook.FileSystem;
+using Backlog.Modules.Inbox.FileSystem;
+using Backlog.Modules.Insights.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
@@ -229,7 +230,7 @@ public sealed class InsightsSettingsTests
     }
 
     /// <summary>The page's address was <c>settings/dashboard</c> until the module was
-    /// renamed (local ADR 0073 §10); a link saved before then still opens it.</summary>
+    /// renamed (local ADR 0085 §4); a link saved before then still opens it.</summary>
     [Fact]
     public void The_retired_dashboard_address_opens_the_insights_page()
     {
@@ -397,6 +398,9 @@ public sealed class InsightsSettingsTests
         var spendBudgets = new SpendBudgetSettingsStore(Path.Combine(root, "spend-budgets", "spend-budgets.json"));
 
         var context = new BunitContext();
+
+        context.Services.AddShellStorePorts();
+        context.Services.AddInsightsUseCases();
         context.JSInterop.SetupVoid("backlogFocus", _ => true);
         context.Services.AddSingleton<IUsageResetSettings>(usageReset);
         context.Services.AddSingleton<ISpendBudgetSettings>(spendBudgets);
@@ -418,6 +422,9 @@ public sealed class InsightsSettingsTests
         var usageReset = new UsageResetSettingsStore(Path.Combine(root, "usage-reset", "usage-reset.json"));
 
         var context = new BunitContext();
+
+        context.Services.AddShellStorePorts();
+        context.Services.AddInsightsUseCases();
         context.JSInterop.SetupVoid("backlogFocus", _ => true);
         context.Services.AddSingleton(store);
         context.Services.AddSingleton<IAppFeatureSettings>(features);

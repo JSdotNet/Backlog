@@ -1,8 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!--
-    Work module — the Work bounded context (.devbook/domain/work, local ADRs 0073 §1
-    and 0075 §1): the Task, the Plan, the Goal and the Impediment, four aggregates in
+    Work module — the Work bounded context (.devbook/domain/work, local ADRs 0085 §1 and 0097 §1): the Task, the Plan, the Goal and the Impediment, four aggregates in
     one context. Tasks, Roadmap Planning and Goals merged into it, so each keeps its own
     folder and namespace:
       Tasks/     Backlog.Modules.Work.Tasks — the Task aggregate, its slices and services
@@ -10,42 +9,120 @@
       Goals/     Backlog.Modules.Work.Goals — the Goal and Impediment aggregates, the
                  stand-up and the iteration; they read Work's tasks and pace in process
                  (GoalTasks, StandUpPace), where adapters in Backlog.Infrastructure.FileSystem
-                 answered them while Goals was a module of its own (local ADR 0075 §3)
+                 answered them while Goals was a module of its own (local ADR 0097 §1)
       Services/  Backlog.Modules.Work.Services — where the task and the plan meet: the
                  plan's tags offered to the task picker, Import's plan entries laid out
                  on the plan, the shelf of imported plans, the finished work a measured
                  pace counts, the task writes the plan hears, and the plan filter chip's
                  queue. These were adapters in Backlog.Infrastructure.FileSystem while
                  the two sat in separate modules.
-    Inside each, clean architecture, inside out:
-      DomainModels/  aggregates, value objects, enums, domain exceptions
-      Features/      one vertical slice per use case (command/query + handler)
-      Services/      domain services shared by more than one slice
+    Inside each area, inside out:
+      Domain/        aggregates, value objects, enums, domain exceptions; no technology
+                     namespace (SQLite, MCP, HTTP, file system), which the folder rule
+                     ModuleBoundaryTests holds (local ADR 0085 §8, §13)
+      X.cs           one file per use case: its command or query, response, handler and MCP
+                     tool, or the handler of a use case published in Work.Contracts (local ADR 0085 §6)
+      I…Repository.cs, I…Reads.cs   the write port and the read port the queries project through
+      Services/      what more than one use case shares
+      Storage/       the area's SQLite repository, read port and documents (local ADR 0085 §8)
+      Mcp/           the wire records and helpers several of the area's tools share
+      FileSystem/    (Goals) the iteration settings and goal pull-request joins
       Extensions/    AddTasksModule() / AddRoadmapModule() / AddGoalsModule() composition roots for hosts
-    Ports such as ITaskRepository live here; adapters live in Backlog.Modules.Work.Adapters.
-    This project may reference the shared kernel, its own Abstractions and another
-    context's published surface (local ADR 0074 §4), and nothing else in the solution. Hosts go the other way: they call the handlers
-    and hold the DTOs, never the aggregates.
+    And at the module root, the adapters that serve more than one area:
+      Storage/       WorkSqliteRegistration, the four tables' registration
+      Mcp/           WorkMcpTools, the tool set the channel composes
+      Sync/          the answer to Sync's one replication port, ITaskReplication, and the
+                     documents of every Work feed kind (local ADR 0085 §11)
+      FileSystem/    the workspace settings stores and the joins over other contexts'
+                     published surfaces this context's ports declare
+      GitHub/        GitHubConnector, ITaskConnector over GitHub issues (local ADR 0096)
+      SpecManager/   the spec-manager connector: OAuth sign-in, its REST client, its questions
+      Extensions/    AddWorkAdapters(), which hosts call beside the module registrations
+    Work's adapters were Backlog.Modules.Work.Adapters until plan step pilot-fold-work-adapters
+    folded them in (local ADR 0085 §8). The project may reference the shared kernel, its own
+    Contracts, other contexts' published surfaces and technology projects (local ADR 0085 §5),
+    never another module's implementation. Hosts call the handlers and hold the DTOs, never the
+    aggregates.
   -->
   <PropertyGroup>
     <RootNamespace>Backlog.Modules.Work</RootNamespace>
     <!-- The Work component's one-line description in the C4 workspace:
          devbook:c4-update reads it into .devbook/arc42/c4/generated/components.dsl. -->
-    <Description>Tasks, plans, goals and impediments (local ADRs 0073 §1, 0075): entries, sub-items and the entry text language, the Tasks pane, the Roadmap view over planned work, and the Goals view and stand-up.</Description>
+    <Description>Tasks, plans, goals and impediments (local ADRs 0085 §1, 0097): entries, sub-items and the entry text language, the Roadmap's planned work, and the Goals view and stand-up, with their SQLite storage, MCP tools, sync documents and the GitHub and spec-manager connectors (local ADR 0085 §8).</Description>
     <C4Tags>Core</C4Tags>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
-    <ProjectReference Include="..\Backlog.Modules.Work.Abstractions\Backlog.Modules.Work.Abstractions.csproj" />
-    <!-- Sessions' published surface: the agent activity a roadmap day's actual hours are counted from, and the request queue a finished entry or plan closes its requests in (local ADR 0074 §3). -->
-    <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Abstractions\Backlog.Modules.Sessions.Abstractions.csproj" />
+    <ProjectReference Include="..\Backlog.Modules.Work.Contracts\Backlog.Modules.Work.Contracts.csproj" />
+    <!-- Sessions' published surface: the agent activity a roadmap day's actual hours are counted from, and the request queue a finished entry or plan closes its requests in (local ADR 0085 §10). -->
+    <ProjectReference Include="..\..\Sessions\Backlog.Modules.Sessions.Contracts\Backlog.Modules.Sessions.Contracts.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Storage/: the shared database file, its open and stamp, and the change journal. The
+         tasks, work_plan, work_goal and work_impediment tables are the context's own
+         (inherited ADR 0005) and keep their names (local ADR 0085 §4). -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Sqlite\Backlog.Infrastructure.Sqlite.csproj" />
+    <!-- NotificationPublishing and INotificationSubjectProbe: the task store is where a task's end is
+         noticed, so it closes the notifications about that task and answers the startup
+         probe. The published surface only, never the module. -->
+    <ProjectReference Include="..\..\Notifications\Backlog.Modules.Notifications.Contracts\Backlog.Modules.Notifications.Contracts.csproj" />
+    <!-- Sync/: the task exchange's port, ITaskReplication, and the wire records a task and
+         Work's whole documents (plan, pace, goals, impediments, My Day preferences, iteration
+         settings, stand-up context, the phone's impediment edits) are written as on the feed.
+         Work answers the port, mapping each to and from its document (local ADR 0085 §8 and
+         §11), and answers IRoadmapCatchUp over the loop's ITaskFeedTrigger; the exchange
+         never sees the aggregate. -->
+    <ProjectReference Include="..\..\Sync\Backlog.Modules.Sync.Contracts\Backlog.Modules.Sync.Contracts.csproj" />
+    <!-- The joins under FileSystem/: the rollup's sessions, devbook chapters and pace file, the
+         linked sessions, pull requests and session queue, over Sessions', Devbook's and
+         Repositories' published surfaces and the workspace's settings stores. The rollup reads
+         the devbook database's nodes through the read surface Devbook.Contracts
+         publishes under Database/. -->
+    <ProjectReference Include="..\..\Devbook\Backlog.Modules.Devbook.Contracts\Backlog.Modules.Devbook.Contracts.csproj" />
+    <ProjectReference Include="..\..\Repositories\Backlog.Modules.Repositories.Contracts\Backlog.Modules.Repositories.Contracts.csproj" />
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
+    <!-- GitHub/: GitHubConnector answers ITaskConnector (local ADR 0096) from the GitHub
+         client's issue search and the repositories its settings store configures. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\Backlog.Infrastructure.GitHub.csproj" />
+    <!-- The MCP tool classes under each area's Mcp/ and their set, Mcp/WorkMcpTools, which the
+         channel composes into its catalog (local ADR 0085 §8). Backlog.Infrastructure.Mcp holds
+         the group shape and the gating; the composed-catalog checks in
+         Backlog.Infrastructure.Mcp.UnitTests read the tool names. -->
+    <ProjectReference Include="..\..\..\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- SpecManager/: the spec-manager connector (local ADR 0096) — OAuth sign-in with PKCE
+         on a loopback redirect, the REST client behind the named "spec-manager" client, and
+         ITaskConnector over a product's backlog; its questions arrive as notifications
+         (Questions/). Work alone uses it, so it has no technology project of its own
+         (local ADR 0085 §9). -->
+    <PackageReference Include="Microsoft.Extensions.Http" />
+    <!-- The "spec-manager" client's pipeline: SpecManagerHttpRegistration. -->
+    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
+    <!-- What the pipeline throws when it gives up — a total timeout, an open
+         circuit. Named so the sign-in can read them as "out of reach". -->
+    <PackageReference Include="Polly.Core" />
+    <!-- DPAPI. A refresh token is a long-lived secret, so on Windows the OS ties
+         its envelope to the signed-in user. -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The one DPAPI seal every per-user secret is kept under (local ADR 0102 §7).
+         Compiled in from the GitHub technology project, where it is internal, so
+         the copy cannot drift. -->
+    <Compile Include="..\..\..\Infrastructure\Backlog.Infrastructure.GitHub\UserDpapi.cs" Link="SpecManager\UserDpapi.cs" />
   </ItemGroup>
 
   <ItemGroup>
     <!-- The plan's invariants — acyclicity above all — and the task aggregate are
          worth testing directly rather than only through a handler. -->
     <InternalsVisibleTo Include="Backlog.Modules.Work.UnitTests" />
+    <!-- The composed MCP catalog's checks read the tool classes' internal names. -->
+    <InternalsVisibleTo Include="Backlog.Infrastructure.Mcp.UnitTests" />
   </ItemGroup>
 
 </Project>

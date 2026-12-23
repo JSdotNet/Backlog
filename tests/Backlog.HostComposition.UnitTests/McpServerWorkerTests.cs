@@ -4,11 +4,11 @@ using System.Net.Http.Headers;
 using System.Net.Sockets;
 using System.Text.Json.Nodes;
 
+using Backlog.Channel.Mcp;
 using Backlog.Desktop.Mcp;
-using Backlog.Desktop.UI.Mcp;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.FileSystem;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Mcp;
 using Backlog.Tests;
@@ -102,7 +102,7 @@ public sealed class McpServerWorkerTests : IDisposable
     }
 
     /// <summary>A port somebody else held at start is reported, not retried on its
-    /// own (local ADR 0012 §1) — and once it is free, a Retry from the Settings
+    /// own (local ADR 0093 §1) — and once it is free, a Retry from the Settings
     /// page binds the same configured port without the app being restarted.</summary>
     [Fact]
     public async Task Retry_after_a_failed_bind_binds_the_configured_port_once_it_is_free()
@@ -219,7 +219,7 @@ public sealed class McpServerWorkerTests : IDisposable
 
     /// <summary>
     /// Claude Code's OTLP logs reach the head's listener at <c>/v1/logs</c> behind a token for
-    /// a grant holding <c>telemetry:write</c> (local ADR 0024, local ADR 0058, Phase 1): the real
+    /// a grant holding <c>telemetry:write</c> (local ADR 0093 §8 and §10): the real
     /// listener refuses an export with no token, the wrong token and the telemetry token an
     /// earlier build kept in settings.json — 401, storing nothing — refuses a delivery grant's
     /// with 403, and stores the one carrying the Telemetry grant's token.
@@ -330,7 +330,7 @@ public sealed class McpServerWorkerTests : IDisposable
 
     /// <summary>
     /// The session-request long poll reaches the head's listener behind the same bearer
-    /// token as <c>/mcp</c> (local ADR 0038 §4): the real listener refuses a wait with no
+    /// token as <c>/mcp</c> (local ADR 0094 §4): the real listener refuses a wait with no
     /// token and one with the wrong token, and answers the right one with the waiting
     /// request at once.
     /// </summary>
@@ -373,7 +373,7 @@ public sealed class McpServerWorkerTests : IDisposable
     }
 
     /// <summary>
-    /// The shared token is retired (local ADR 0058, Phase 1): a settings.json an earlier build
+    /// The shared token is retired (local ADR 0093 §10): a settings.json an earlier build
     /// wrote still carries it, and the listener refuses it with 401 wherever it is presented —
     /// <c>/mcp</c>, the wait route, the hook script — as it refuses no token at all.
     /// </summary>
@@ -528,8 +528,8 @@ public sealed class McpServerWorkerTests : IDisposable
             Task.FromResult<IReadOnlyList<McpAuditRecord>>([.. Records.AsEnumerable().Reverse().Take(count)]);
     }
 
-    /// <summary>The report route a scheduled run's hook posts to (local ADR 0051 §1) needs
-    /// <c>runs:write</c> (local ADR 0058 §4): refused without a token or with a wrong one, and
+    /// <summary>The report route a scheduled run's hook posts to (local ADR 0094 §11) needs
+    /// <c>runs:write</c> (local ADR 0093 §11): refused without a token or with a wrong one, and
     /// forbidden to the telemetry grant, recording nothing; recorded under the delivery grant.</summary>
     [Fact]
     public async Task The_schedule_run_report_refuses_a_missing_wrong_or_unscoped_token_and_records_under_the_delivery_grant()
@@ -591,7 +591,7 @@ public sealed class McpServerWorkerTests : IDisposable
 
     /// <summary>
     /// A dispatcher's wait is recorded in the app's own dispatcher contact, not in a copy
-    /// the listener made for itself (local ADR 0038 §4): the record the Tasks pane reads is
+    /// the listener made for itself (local ADR 0094 §4): the record the Tasks pane reads is
     /// the one the route wrote.
     /// </summary>
     [Fact]
@@ -669,7 +669,7 @@ public sealed class McpServerWorkerTests : IDisposable
     }
 
     /// <summary>
-    /// The <c>BACKLOG_MCP_TOKEN</c> escape hatch (local ADR 0058, Phase 1): with the debug
+    /// The <c>BACKLOG_MCP_TOKEN</c> escape hatch (local ADR 0093 §10): with the debug
     /// setting on, the token in the app's environment calls a tool; with it off, the same token
     /// in the same environment is refused with 401.
     /// </summary>
@@ -699,7 +699,7 @@ public sealed class McpServerWorkerTests : IDisposable
 
     /// <summary>
     /// The escape hatch is a static secret, so it holds no <c>telemetry:write</c> (local ADR
-    /// 0058, Phase 1): with the debug setting on, its token is good on the listener and an
+    /// 0093 §10): with the debug setting on, its token is good on the listener and an
     /// export carrying it is still refused on <c>/v1/logs</c> with 403 and
     /// <c>insufficient_scope</c>, storing nothing.
     /// </summary>
@@ -727,7 +727,7 @@ public sealed class McpServerWorkerTests : IDisposable
     }
 
     /// <summary>
-    /// A grant token the broker minted (local ADR 0058 §3) gets past the guard where its scopes
+    /// A grant token the broker minted (local ADR 0093 §10) gets past the guard where its scopes
     /// reach, and is refused with 403 where they do not; once its grant is revoked the same token is
     /// refused with 401 and <c>WWW-Authenticate: Bearer</c> on the very next request.
     /// </summary>
@@ -752,7 +752,7 @@ public sealed class McpServerWorkerTests : IDisposable
         }
 
         // The logs route needs telemetry:write, which this grant does not hold: its token is
-        // good and its scope is not, so 403 with insufficient_scope (local ADR 0058 §4).
+        // good and its scope is not, so 403 with insufficient_scope (local ADR 0093 §11).
         using (var response = await client.SendAsync(Export(token), TestContext.Current.CancellationToken))
         {
             Assert.Equal(HttpStatusCode.Forbidden, response.StatusCode);
@@ -867,7 +867,7 @@ public sealed class McpServerWorkerTests : IDisposable
     }
 
     /// <summary>
-    /// Local ADR 0059 §3, the first two rows: a request with no <c>Authorization</c> header is a
+    /// Local ADR 0093 §13, the first two rows: a request with no <c>Authorization</c> header is a
     /// bare 401 while the Unauthenticated row holds no scope, and is admitted under the row's
     /// scopes once it holds one - read per request, so opening and closing the row needs no
     /// restart. A route outside those scopes is a 403 with <c>insufficient_scope</c>, never a 401.
@@ -882,7 +882,7 @@ public sealed class McpServerWorkerTests : IDisposable
 
         using var client = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{settings.McpServerPort}") };
 
-        // Empty, as every install starts: a bare 401, as ADR 0058 §3 has it.
+        // Empty, as every install starts: a bare 401, as ADR 0093 §10 has it.
         using (var response = await client.SendAsync(Ping(token: null), TestContext.Current.CancellationToken))
         {
             Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
@@ -922,7 +922,7 @@ public sealed class McpServerWorkerTests : IDisposable
         }
     }
 
-    /// <summary>Local ADR 0059 §3, the third row: a token that is present but bad is never
+    /// <summary>Local ADR 0093 §13, the third row: a token that is present but bad is never
     /// downgraded to the Unauthenticated row's scopes - it stays a 401, so the headersHelper
     /// mints again - whether it is a static guess, a JWT this listener never signed or one whose
     /// grant was revoked.</summary>
@@ -975,7 +975,7 @@ public sealed class McpServerWorkerTests : IDisposable
     };
 
     /// <summary>Only a request with no <c>Authorization</c> header at all is tokenless (local ADR
-    /// 0059 §3). One whose header is present but malformed - empty, the wrong scheme, sent twice -
+    /// 0093 §13). One whose header is present but malformed - empty, the wrong scheme, sent twice -
     /// carries a credential that failed, so it is a 401 like any bad token and is never admitted
     /// under the open row. Sent over a raw socket, so each header line reaches the listener
     /// exactly as written rather than as HttpClient would fold or drop it.</summary>
@@ -1019,7 +1019,7 @@ public sealed class McpServerWorkerTests : IDisposable
         return int.Parse(statusLine.Split(' ')[1], System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    /// <summary>Local ADR 0059 §3, the fourth row: a valid grant token is judged by its grant
+    /// <summary>Local ADR 0093 §13, the fourth row: a valid grant token is judged by its grant
     /// alone - the Unauthenticated row's scopes are not merged into it.</summary>
     [Fact]
     public async Task A_valid_grant_keeps_its_own_scopes_and_gets_none_of_the_unauthenticated_rows()
@@ -1051,8 +1051,8 @@ public sealed class McpServerWorkerTests : IDisposable
         }
     }
 
-    /// <summary>The failed-bearer lockout keeps its place in front of everything (local ADR 0059
-    /// §5): a tokenless request while it holds is a 429, as a bearer one is.</summary>
+    /// <summary>The failed-bearer lockout keeps its place in front of everything (local ADR 0093
+    /// §13): a tokenless request while it holds is a 429, as a bearer one is.</summary>
     [Fact]
     public async Task A_tokenless_request_during_a_lockout_is_refused_with_429()
     {

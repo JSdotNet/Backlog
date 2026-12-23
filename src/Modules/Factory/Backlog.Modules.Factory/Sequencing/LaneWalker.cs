@@ -26,7 +26,7 @@ public sealed class SequencerRefusal(string code, string message) : InvalidOpera
 /// <c>inform</c> whose condition holds is sent as the run passes it, so the run never stands at it.
 /// Pure: it changes only the <see cref="SequencerRun"/> it is handed.
 /// </summary>
-/// <remarks>Rule: local ADR 0081 §4 and §5</remarks>
+/// <remarks>Rule: local ADR 0094 §25 and §26</remarks>
 public static class LaneWalker
 {
     /// <summary>The fields of a <c>phases</c> entry a phase step may carry, handed to the

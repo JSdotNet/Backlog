@@ -26,7 +26,7 @@ moves over.
 ## A mod's grant on Backlog's listener
 
 A herdr mod reaches the Backlog app's MCP listener with `fetch`, under one grant of its own:
-**Herdr mods**, scope `herdr:mods` (local ADR 0058 §4). The app makes it on its first start, the
+**Herdr mods**, scope `herdr:mods` (local ADR 0093 §11). The app makes it on its first start, the
 way it makes its Backlog delivery, Question hook, Telemetry and Manager grants, so the person
 allows nothing and `install-herdr.ps1` has no grant step. Revoking it on the Agents card cuts
 every mod off at once; the app never makes it again. Only the app gives `herdr:mods`: the Agents
@@ -61,7 +61,7 @@ Every other tool, every route but `/mcp` and `/change-notes`, and `request_acces
 
 This list is one of the two things the plugin still holds to Backlog's source, both in
 `tests/backlog-contract.test.mjs`: every tool a mod calls must be on the grant's list in
-`src/App/Backlog.Desktop.UI/Mcp/McpModAccess.cs`, and the `run-stages` fence language and its
+`src/App/Backlog.Channel.Mcp/McpModAccess.cs`, and the `run-stages` fence language and its
 no-evidence words in `mods/backlog-notify/stages.js` must be the ones `RunStagesFence.cs` and
 `ValidationQuestions.cs` write. Both can break a mod when Backlog changes. The test reads Backlog
 from `BACKLOG_SOURCE`, else from the checkout the plugin sits in, and skips with neither.
@@ -377,8 +377,8 @@ another tab, then the focused tab's Claude, as the original does.
 | Chat / Terminal | the switch between the chat and the tab's terminals | the layout's `views` stack, unchanged |
 | Question for you | the first open question Backlog holds for the session, with its choices and, when it takes them, words | `list_needs_you`, subject `sessions/session/<transcript id>` |
 
-The card answers through `answer_question`, as the Notifications page does, so Backlog hands the answer
-to the session's waiting hook (local ADR 0041) and a question answered on the phone or in the
+The card answers through `answer_question`, as the Notifications page does, so Backlog delivers the answer
+to the session (local ADR 0094 §9) and a question answered on the phone or in the
 Backlog app drops off the card on the next read. The chat reads Backlog about every 5 seconds while it
 shows, and not at all while the bell's `backlog.needsYou` lists nothing for the session.
 
@@ -738,7 +738,7 @@ A chip whose target the tree does not hold is drawn faded and opens nothing. An 
 and Open in Backlog is drawn, only where the Backlog app is set up — its `settings.json` carries
 the Herdr mods grant, read from disk without a call. A chip opens a
 chapter in the tab; an entry and Open in Backlog go to the app through its `backlog://window/…`
-link (local ADR 0043 §7), handed to the system with `open_url`, since the Herdr mods grant may not
+link (local ADR 0098 §10), handed to the system with `open_url`, since the Herdr mods grant may not
 call `open_window`. A selection in the body still posts its note to the section it starts in: its
 range is the body's, and the title and `meta` block it starts after are added back.
 `mods/backlog-devbook/reading-header.js` holds the header, the body's start and the links as pure
@@ -989,7 +989,7 @@ A person and an external system take no code paths, and an element with no state
 the focused one in the accent. The model and the states are read each time the view opens.
 
 Code draws the focused element's code the way the desktop's C4 zoom does since its lenses landed
-(local ADR 0046 §3). It reads the C# that `git ls-files` lists under the element's code paths,
+(local ADR 0090 §3). It reads the C# that `git ls-files` lists under the element's code paths,
 `bin/` and `obj/` left out and at most 1,500 files, and falls back to the Mermaid `classDiagram` of
 the element's generated code view: the `image` view in `c4/generated/code.dsl` scoped to it, whose
 `mermaid` line names a file under `c4/generated/code/`. An element with neither says so and offers
@@ -1117,7 +1117,7 @@ moves to no session, so the menu's pick and the focused tab stay together. Token
 
 ### The plan file
 
-A plan's entries reach the IDE through one file per plan, which the IDE defines (local ADR 0080 §8):
+A plan's entries reach the IDE through one file per plan, which the IDE defines (local ADR 0094 §29):
 `<herdr app home>/backlog/plans/<tag>.json`, the tag without its `+`.
 
 ```json
@@ -1343,7 +1343,7 @@ folder needs, before a start uses it:
 - the plugins every start loads — `herdr-ide`, `backlog-tools`, `backlog-herdr`, `delivery` and the rest — installed
   in it;
 - the `backlog` MCP server in its `.claude.json`;
-- the telemetry `env` block of local ADR 0024 in its `settings.json`, or its sessions report no
+- the telemetry `env` block of local ADR 0093 §8 in its `settings.json`, or its sessions report no
   usage to Backlog's daily budget.
 
 The Agents tab warns about a folder with no login — neither a `.credentials.json` nor an
@@ -1361,7 +1361,7 @@ leaves the others as they were.
 ### Pickup quotas
 
 The Agents tab's **Pickup quotas** limit how much herdr picks up from Backlog's queue (local ADR
-0080 §4, §6), in `<herdr app home>/backlog/quotas.json`. Backlog keeps the queue and its own
+0094 §18 and §20), in `<herdr app home>/backlog/quotas.json`. Backlog keeps the queue and its own
 limits; the orchestrator and every project manager merge this file into them, and the stricter
 value wins.
 
@@ -1507,8 +1507,8 @@ while paused it lists the repositories the pause holds back, each with Resume. B
 queue as a whole, so Resume resumes every repository.
 
 Apart from that switch, a repository Backlog paused after three failed sessions in a row (local
-ADR 0080 §5) is listed under *Paused after failures* with its own Resume, through
-`resume_repository`, and its waiting requests read as held; while the kill switch is on (§6) a
+ADR 0094 §19) is listed under *Paused after failures* with its own Resume, through
+`resume_repository`, and its waiting requests read as held; while the kill switch is on (§20) a
 banner says every agent is stopped. Both come in the `list_session_requests` answer
 (`pausedRepositories`, `killSwitch`).
 
@@ -1690,7 +1690,7 @@ its `settings.json`:
 Claude Code passes `rate_limits` only to claude.ai subscribers, after a session's first reply.
 
 The budget meter and Stop all agents are the IDE's own [pickup quotas](#pickup-quotas) (local ADR
-0080 §4, §6), not Backlog's limits: the bar reads `quotas.json` every 5 seconds and counts today's
+0094 §18 and §20), not Backlog's limits: the bar reads `quotas.json` every 5 seconds and counts today's
 spend every minute while the window is visible. The meter is the uncached tokens the sessions herdr
 started spent today, the UTC day, over the IDE's daily budget; it reads *—* while no budget is set,
 turns blocked once the budget is reached, and its tooltip names the entries at the per-entry cap. A
@@ -1712,7 +1712,7 @@ it publishes the list kept in `backlog/reviews.json` until the first read answer
 
 The top bar's bell reads `list_needs_you` every 5 seconds while the window is visible, backing off to
 30 seconds after a failure: every question Backlog holds open for the person — a Claude session's
-through the question relay (local ADR 0041), a delivery run's gate, a long-running agent's `ask`. It
+through the question relay (local ADR 0094 §9), a delivery run's gate, a long-running agent's `ask`. It
 raises a herdr notification through `notify()` for each new one and shows the count on the bell.
 With the top bar off nothing polls: the chat's question card reads Backlog itself only while `backlog.needsYou` was never published; turned off mid-session, the last list stays until the next restart.
 

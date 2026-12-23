@@ -1,5 +1,12 @@
 @namespace Backlog.Modules.DevPc.UI.DevPcs
 @inject IDevToolService DevTools
+@inject IQueryHandler<ListDevTools.Query, DevToolCatalog> SendListTools
+@inject IQueryHandler<ReadDevToolLastRun.Query, DevToolLastRun?> SendReadLastRun
+@inject ICommandHandler<SaveDevToolLastRun.Command> SendSaveLastRun
+@inject ICommandHandler<UpdateDevTool.Command, DevToolActionResult> SendUpdate
+@inject ICommandHandler<UpdateAllDevTools.Command, DevToolActionResult> SendUpdateAll
+@inject ICommandHandler<AcknowledgeDevTool.Command, DevToolActionResult> SendAcknowledge
+@inject ICommandHandler<RemoveStaleDevToolCache.Command, DevToolActionResult> SendRemoveStaleCache
 @inject IDevPcsToolList ToolList
 @inject IDiskSpace Disk
 @inject IServiceProvider Services
@@ -278,8 +285,8 @@
         _loading = true;
         try
         {
-            _catalog = await DevTools.ListAsync();
-            _lastRun = await DevTools.ReadLastRunAsync();
+            _catalog = await SendListTools.Handle(new ListDevTools.Query());
+            _lastRun = await SendReadLastRun.Handle(new ReadDevToolLastRun.Query());
             _checkedAt = Time.GetUtcNow();
         }
         finally
@@ -294,7 +301,7 @@
         _busy = _updatingAll = true;
         try
         {
-            var result = await RecordRunAsync(DevToolRunKind.UpdateAll, () => DevTools.UpdateAllAsync());
+            var result = await RecordRunAsync(DevToolRunKind.UpdateAll, () => SendUpdateAll.Handle(new UpdateAllDevTools.Command(null)));
             _message = result.Message;
         }
         finally
@@ -312,8 +319,8 @@
         try
         {
             var result = state is DevToolState.NotConfirmed
-                ? await DevTools.AcknowledgeAsync(tool.Key, acknowledged: true)
-                : await RecordRunAsync(DevToolLastRun.KindFor(tool), () => DevTools.UpdateAsync(tool.Key), tool);
+                ? await SendAcknowledge.Handle(new AcknowledgeDevTool.Command(tool.Key, true))
+                : await RecordRunAsync(DevToolLastRun.KindFor(tool), () => SendUpdate.Handle(new UpdateDevTool.Command(tool.Key)), tool);
             _message = result.Message;
             if (state is DevToolState.NotConfirmed && result.Succeeded) _undo = tool;
         }
@@ -341,7 +348,7 @@
         _busy = true;
         try
         {
-            _message = (await DevTools.AcknowledgeAsync(tool.Key, acknowledged: false)).Message;
+            _message = (await SendAcknowledge.Handle(new AcknowledgeDevTool.Command(tool.Key, false))).Message;
         }
         finally
         {
@@ -358,7 +365,7 @@
         _busy = true;
         try
         {
-            _message = (await RecordRunAsync(DevToolRunKind.ClearStaleCache, () => DevTools.RemoveStaleCacheAsync())).Message;
+            _message = (await RecordRunAsync(DevToolRunKind.ClearStaleCache, () => SendRemoveStaleCache.Handle(new RemoveStaleDevToolCache.Command()))).Message;
         }
         finally
         {
@@ -382,7 +389,7 @@
             ? result.Steps
             : [DevToolRunStep.For(tool, result.Succeeded, finishedAt - startedAt)];
 
-        await DevTools.SaveLastRunAsync(DevToolLastRun.From(kind, startedAt, finishedAt, result, steps));
+        await SendSaveLastRun.Handle(new SaveDevToolLastRun.Command(DevToolLastRun.From(kind, startedAt, finishedAt, result, steps)));
 
         return result;
     }

@@ -1,6 +1,6 @@
 @using Microsoft.Extensions.DependencyInjection
 @implements IDisposable
-@inject INotificationCentre Centre
+@inject NotificationScreen Centre
 @inject TimeProvider Time
 @inject IServiceProvider Services
 
@@ -11,7 +11,7 @@
 
     The list follows the header's repository scope, by the rule the Sessions list
     keeps: nothing pressed lists everything, a repository lists what resolves to
-    it, the Brain what resolves to none (local ADR 0027). Which repository a
+    it, the Brain what resolves to none (local ADR 0092 §9). Which repository a
     notification is about is the host's answer, through RepositoriesOf; one it
     could not work out is listed under every scope. Only open notifications are
     listed until Show settled, a switch of its own, lists the answered,
@@ -25,7 +25,7 @@
     questions the scope and the filters hide, and "Show the N outside this scope" lists
     what the scope hides until the header's scope changes.
 
-    An answer given here goes to INotificationCentre.AnswerAsync, the path a
+    An answer given here is sent as AnswerNotification (NotificationScreen.Answer), the path a
     Windows notification's answer takes too, so the owner checks it the same way
     whichever channel it came from. A refused answer keeps the card's controls and
     shows the reason under them. An alert's action — "Open run", "Open Sessions" —
@@ -163,14 +163,14 @@
                               SelectedId="@_selectedId"
                               OnSelect="Select"
                               Now="@_now"
-                              ThisDeviceId="@Centre.ThisDevice.Id" />
+                              ThisDeviceId="@Centre.Device.Current.Id" />
         </div>
 
         <div class="notification-centre__detail" data-testid="notification-centre-detail">
             @if (Selected is { } selected)
             {
                 var shots = ScreenshotsOf(selected);
-                <NotificationCard Model="@(NotificationPresentation.ToCard(selected, _now, Centre.ThisDevice.Id) with { BodyMarkdown = NotificationLocalImages.CardBody(selected, shots) })"
+                <NotificationCard Model="@(NotificationPresentation.ToCard(selected, _now, Centre.Device.Current.Id) with { BodyMarkdown = NotificationLocalImages.CardBody(selected, shots) })"
                                   Busy="@(_busyId == selected.Id)"
                                   ErrorMessage="@(_errorFor == selected.Id ? _error : null)"
                                   OnAnswer="@(reply => AnswerAsync(selected.Id, reply))"
@@ -388,7 +388,7 @@
         Restore(_preferences?.Choices);
         _scopeSeen = [.. RepositoryScope];
 
-        Centre.Changed += OnChanged;
+        Centre.Notice.Changed += OnChanged;
         await LoadAsync();
     }
 
@@ -452,7 +452,7 @@
 
     public void Dispose()
     {
-        Centre.Changed -= OnChanged;
+        Centre.Notice.Changed -= OnChanged;
         _screenshotsReading = null;
 
         // A load still running finds itself superseded and writes nothing.
@@ -494,7 +494,7 @@
         var loadError = _loadError;
         try
         {
-            notifications = await Centre.ListAsync();
+            notifications = await Centre.List.Handle(new ListNotifications.Query());
             loadError = null;
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -710,7 +710,7 @@
 
         try
         {
-            var answered = await Centre.AnswerAsync(id, reply.ChoiceIds, reply.Text, reply.Note);
+            var answered = await Centre.Answer.Handle(new AnswerNotification.Command(id, reply.ChoiceIds, reply.Text, reply.Note));
             if (answered is Failure { Error: var firstError }) ShowError(id, firstError.Message);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
@@ -742,7 +742,7 @@
 
         try
         {
-            var acknowledged = await Centre.AcknowledgeAsync(id);
+            var acknowledged = await Centre.Acknowledge.Handle(new AcknowledgeNotification.Command(id));
             if (acknowledged is Failure { Error: var firstError }) ShowError(id, firstError.Message);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)

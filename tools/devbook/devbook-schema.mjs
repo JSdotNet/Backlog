@@ -2,15 +2,14 @@
 // and the notes on its columns.
 //
 // The DDL itself lives in `devbook-schema.sql` beside this file, and this module
-// only reads it. Local ADR 0015 made the desktop app the writer that matters, so
+// only reads it. Local ADR 0089 §7 made the desktop app the writer that matters, so
 // the schema now has two writers — this repository's Node tooling and the C#
-// builder in `Backlog.Modules.Devbook.Adapters` — and one text both of them load:
-// the C# assembly embeds the same `.sql` file. ADR 0004's named risk, a schema
+// builder in `Backlog.Modules.Devbook` — and one text both of them load:
+// the C# assembly embeds the same `.sql` file. The risk, a schema
 // written in one language and read in another drifting silently, is answered by
 // there being nothing to restate.
 //
-// Read `.devbook/arc42/adr/0004-knowledge-index-is-a-generated-local-database.md`
-// and `0015-devbook-database-lives-in-app-storage-and-the-app-builds-it.md`
+// Read `.devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md`
 // before changing anything here. Two rules govern this file:
 //
 //   * There is no migration machinery. The database is a build output, rebuilt
@@ -50,13 +49,13 @@ const SCHEMA_TEXT = readFileSync(new URL('./devbook-schema.sql', import.meta.url
  *
  *  6 — the `tests` rows of `node_attribute` were added.
  *
- *  7 — `archify_artifact` was dropped with Archify (local ADR 0057).
+ *  7 — `archify_artifact` was dropped with Archify (local ADR 0091 §2).
  *
  *  8 — the `rule` rows of `node_attribute` were added: the code rule an
  *  invariant names (devbook contract 41).
  *
  *  9 — `chapter_embedding` and the `embeddingModel` meta key were dropped
- *  with the semantic tier (local ADR 0083). */
+ *  with the semantic tier (local ADR 0089 §6). */
 export const SCHEMA_VERSION = (() => {
     const match = /^-- schema-version: (\d+)\s*$/m.exec(SCHEMA_TEXT);
     if (!match) throw new Error('devbook-schema.sql carries no `-- schema-version: N` line.');

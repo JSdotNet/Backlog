@@ -1,5 +1,5 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.DomainModels;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Domain;
 
 namespace Backlog.Modules.Sync.Ports;
 
@@ -9,8 +9,8 @@ namespace Backlog.Modules.Sync.Ports;
 /// <see cref="ListCaptures"/>: the inbox has no local counterpart to disagree with. Every method
 /// takes the owner from the caller's validated token, and nothing underneath re-checks it.
 /// </summary>
-/// <remarks>Decision: local ADR 0005 §Storage</remarks>
-/// <remarks>Decision: local ADR 0005 §Identity</remarks>
+/// <remarks>Decision: local ADR 0087 §2</remarks>
+/// <remarks>Decision: local ADR 0087 §11</remarks>
 public interface ITaskReplica
 {
     /// <summary>

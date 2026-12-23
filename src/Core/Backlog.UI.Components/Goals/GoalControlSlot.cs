@@ -4,7 +4,7 @@ namespace Backlog.UI.Components.Goals;
 
 /// <summary>
 /// The hook a host cascades to draw the goal control for one <see cref="GoalSubject"/>
-/// outside Work's own screens (local ADR 0075 §3); with none cascaded, no control.
+/// outside Work's own screens (local ADR 0097 §1); with none cascaded, no control.
 /// </summary>
 /// <remarks>A place that wraps the control asks <see cref="IsOffered"/> first and
 /// <see cref="Watch"/>es the slot, so it never draws an empty wrapper.</remarks>

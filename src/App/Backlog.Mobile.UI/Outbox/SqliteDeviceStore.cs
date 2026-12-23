@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 using Microsoft.Data.Sqlite;
 

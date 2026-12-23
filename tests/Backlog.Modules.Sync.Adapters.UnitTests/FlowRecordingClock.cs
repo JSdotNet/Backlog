@@ -8,7 +8,7 @@ namespace Backlog.Modules.Sync.Adapters.UnitTests;
 /// <para>
 /// What a worker's timer must not take is its creator's execution context: one created
 /// on a writer's call would run every cycle after in that writer's change set (local
-/// ADR 0071 §2) and self-write mark. <see cref="FakeTimeProvider"/> fires its callbacks
+/// ADR 0086 §7) and self-write mark. <see cref="FakeTimeProvider"/> fires its callbacks
 /// on the thread that advances it, so a cycle's own context cannot show the leak; the
 /// flow at creation can.
 /// </para>

@@ -20,7 +20,7 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
 `devbook_read_chapter`, which need a Backlog app newer than v0.1.172.
 
 - **`import-plan`** — turns an agreed specification into a Backlog import plan
-  (ADR 0007: `.devbook/arc42/adr/0007-import-reuses-the-entry-text-grammar.md`). Every entry is
+  (ADR 0096 §2: `.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md`). Every entry is
   a `prompt` an AI session runs, or a `task` or `test` only the user does — never both in one
   entry. Prompts are the default: while it writes the plan it interviews you — the open
   decisions, the values and access the work needs, what a pass looks like — and writes the
@@ -35,11 +35,11 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   itself and shows its checks, dependency order and entries, published as an artifact every
   run before the plan text is shown — a local HTML file only when the host has no artifacts. User-invoked only
   (`disable-model-invocation: true`); it never talks to the Backlog app or GitHub, except to
-  read a Brain project note given as its source (`#brain:projects/<note>.md`, local ADR 0053)
+  read a Brain project note given as its source (`#brain:projects/<note>.md`, local ADR 0092 §13)
   through the knowledge read tool under `#brain` — the plan then names the note on its `plan`
   entry and its steps as a `devbook:#brain:` token, and Import never writes into the note.
-  A plan imports at two levels (ADR 0013:
-  `.devbook/arc42/adr/0013-imported-plan-is-a-roadmap-item-laid-out-by-import.md`): it opens with
+  A plan imports at two levels (ADR 0096 §3:
+  `.devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md`): it opens with
   one `plan` entry, which Import turns into the Roadmap Item, and the step entries under it
   share its `+tag`, so the item gathers them:
 
@@ -108,8 +108,8 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   `task` or `test` — the plan's sign-off among them — is left to the person and to
   `execute-plan`'s Resume. Model-invoked; it writes nothing to the repository or to GitHub.
 - **`import-inbox`** — turns an export from another to-do tool into an inbox import
-  manifest (ADR 0017:
-  `.devbook/arc42/adr/0017-inbox-import-is-a-capture-source-with-a-markdown-manifest.md`).
+  manifest (ADR 0100:
+  `.devbook/arc42/adr/0100-inbox-capture-and-clarify.md`).
   The manifest is Markdown with front matter, one `#` item per open task, each with a `meta`
   fence of capture facts. The Inbox's Sources panel imports it through **Import file…**.
   Completed tasks are dropped. The person chooses which labels become tags and which lists
@@ -132,12 +132,12 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   recoverable. A chapter or code fix an answer needs goes through the delivery gate; the skill
   itself writes and commits nothing. It never writes a fence: devbook
   contract 38 retired the `annotation` fence, the checker rejects one, and a review note is a
-  thread in Backlog's store (local ADRs 0044 and 0011). It writes nothing for an archived
+  thread in Backlog's store (local ADRs 0089 §13 and 0087 §8). It writes nothing for an archived
   repository, whose devbook is read-only (`list_annotations` answers `archived: true`, local
-  ADR 0029 §4), and neither does `run-plan-item`'s short form. `run-plan-item` carries a
+  ADR 0102 §2), and neither does `run-plan-item`'s short form. `run-plan-item` carries a
   short form of the same procedure for the notes an item it just ran leaves answerable.
-- **`tend-brain`** — tends a person's Brain, the personal notes folder of local ADR 0026
-  (`.devbook/arc42/adr/0026-the-brain-is-a-personal-devbook-outside-any-repository.md`). Run
+- **`tend-brain`** — tends a person's Brain, the personal notes folder of local ADR 0092 §1
+  (`.devbook/arc42/adr/0092-the-brain-a-personal-devbook-and-its-own-context.md`). Run
   from that folder as `/loop /backlog-tools:tend-brain` (or pass its path). It brings no
   layout of its own: every tick it reads the Brain's root rules — `AGENTS.md`, else
   `CLAUDE.md`, plus `CONVENTIONS.md` and the templates they point at. The person's words are
@@ -146,7 +146,7 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   verbatim. The original is then stamped with the date — `filed: <ISO date>` in its metadata,
   unless the rules name a field or a filename form — and moved out of the inbox to the folder the
   rules keep for processed input, else `archive/processed/`. `skills/tend-brain/assets/filing.md`
-  holds the shapes of local ADR 0076: a copy's properties go in a fenced `meta` block, YAML front
+  holds the shapes of local ADR 0092 §3: a copy's properties go in a fenced `meta` block, YAML front
   matter converted; `life` is set only from the input's field or a `work`/`personal` folder in its
   path; a meeting note gets Summary, Decisions, Open questions and Actions over its raw notes; a
   book highlight goes under that book's note; and where the rules leave a choice of home, the
@@ -176,8 +176,8 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   reject it; neither comes back. It never edits the rule files, and writes no state file, index
   or log into the folder. Model-invoked as well — "tend my second brain" runs one tick — and no
   flow.
-- **`weekly-review`** — the GTD weekly review of local ADR 0054 §8
-  (`.devbook/arc42/adr/0054-clarify-outcomes-follow-gtd-and-each-item-has-one-home.md`), over the
+- **`weekly-review`** — the GTD weekly review of local ADR 0100 §8
+  (`.devbook/arc42/adr/0100-inbox-capture-and-clarify.md`), over the
   three homes: the Inbox, the Brain and the backlog. It reads them through the `backlog` MCP
   server — `list_inbox_items` (unprocessed and deferred), `list_entries`, `get_planned_work` and
   `get_plan_items`, `list_goals`, `list_brain_reviews`, and `devbook_read_chapter` under
@@ -222,8 +222,8 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   under `node --test plugins/backlog-tools/tests/devbook-sweep-select.test.mjs`. Not a flow:
   it is the target of the routine below, and run by hand the same way.
 - **`track-goals`** — keeps a person's goals current, so the stand-up and the weekly update
-  read correct facts and each goal says what to do next (local ADR 0035:
-  `.devbook/arc42/adr/0035-goals-and-impediments-replace-sprints.md`). Run once ("update my
+  read correct facts and each goal says what to do next (local ADR 0097:
+  `.devbook/arc42/adr/0097-goals-and-impediments-replace-sprints.md`). Run once ("update my
   goals") or as `/loop /backlog-tools:track-goals`. Each tick reads the last and next
   iteration, each goal's standing and the open impediments through `read_iterations`, and what
   each goal holds through `list_goals`. It finds the work no goal holds yet: tasks in progress
@@ -239,7 +239,8 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   or a held pull request whose checks have failed for a day, and resolving one that reads ready to
   resolve; both thresholds are arguments with these defaults. A proposal is applied only on the person's yes: in chat when they
   started the run, else through `ask` and the answer `dispatch-sessions` delivers or `get_answer`
-  reads, once per 30-minute tick and at most four times per question (local ADR 0041). Raising and resolving stay the person's move, as ADR 0035 sets. It
+  reads, once per 30-minute tick and at most four times per question (local ADR 0094 §9). Raising and
+  resolving stay the person's move, as ADR 0097 sets. It
   reports per goal its standing, what finished in the last iteration, the next step and its open
   impediments, then what needs the person; `weekly` reads a week and words it for a stakeholder.
   It never transitions, tags or edits an entry, never deletes a goal, creates or edits one or links a
@@ -258,7 +259,7 @@ as a long-running agent: it gives each one an icon and an ALL CAPS title (`📡 
 `backlog-desktop`'s `resources/mark-session.md`: on its first turn `dispatch-sessions`, and `tend-brain` and
 `track-goals` where `backlog-desktop` is loaded, title their own session, file it under the `Agents` sidebar
 section and pin it, skipping any step the host lacks. Under herdr nothing marks a session and nothing says so.
-Every tick of `dispatch-sessions` and `tend-brain` then opens with the `backlog` server's `check_in` (local ADR 0051 §3),
+Every tick of `dispatch-sessions` and `tend-brain` then opens with the `backlog` server's `check_in` (local ADR 0094 §12),
 which passes the session's own id (`${CLAUDE_SESSION_ID}`), its state and its heartbeat, and
 whose answer carries the person's last command: `pause` does no work and keeps checking in at
 the heartbeat, `resume` carries on, and `stop` ends the loop and says so. A loop that cannot
@@ -278,7 +279,7 @@ run with nobody present, so they do not.
 plan lands under — the keys of a repository's `.devbook/backlog-tools.json` — read by
 `final-check`, `close-merged` and `backlog-desktop`'s `execute-plan` alike.
 
-`resources/dispatch/assets/` holds the dispatcher of local ADR 0038 without its host. A
+`resources/dispatch/assets/` holds the dispatcher of local ADR 0094 §4 without its host. A
 dispatcher acts on sessions only through the **session-host port**, `session-host-port.mjs`:
 five operations — start a session in a new worktree with the fixed brief, report its id, list
 the sessions, read one's state (working, waiting, idle) and deliver a message — that each host
@@ -287,7 +288,7 @@ session left behind once its pull request merged or closed: the Docker resources
 `backlog.worktree=<its worktree>` (`WORKTREE_LABEL`, from `BACKLOG_WORKTREE`), the worktree and the
 tab. A dispatcher asks for it only through `canCleanUp`; `backlog-herdr`'s orchestrator implements
 it. `dispatcher-logic.mjs` holds the steps every adapter
-runs the same way: releasing a restart's held claims, answer delivery (local ADR 0041 §3), the
+runs the same way: releasing a restart's held claims, answer delivery (local ADR 0094 §9), the
 claim and start of a request with the late-report rule, capacity against the check-in answer
 with the fixers the app never counts, the queue in the person's order, and the mend of a bot's
 red pull request (§6, `mend-logic.mjs`). The long poll is `wait-requests.mjs`, its decisions
@@ -362,7 +363,7 @@ It also registers `hooks/telemetry-forwarder.mjs` for `PreToolUse`, `PostToolUse
 the app attributes the tool calls, delegated agents, token usage and context gauge to the
 delivery run that session is driving, which the Sessions pane shows under the run's row. Each
 post carries a token for the app's **Telemetry** grant (`mcpServer.grants.telemetry` in its
-`settings.json`, local ADR 0058), which `hooks/backlog-grant.mjs` asks for through the headers
+`settings.json`, local ADR 0093 §10), which `hooks/backlog-grant.mjs` asks for through the headers
 helper the app installs, `<app data>\hooks\backlog-mcp-headers.mjs --grant <id>`; no token is
 kept in a file. `BACKLOG_MCP_TOKEN`, the dev and CI escape hatch, is sent only where no
 Telemetry grant is recorded, and `BACKLOG_MCP_PORT` overrides the port. The tool-call events

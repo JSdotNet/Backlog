@@ -12,7 +12,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// </summary>
 /// <remarks>No logger on purpose: hosts construct it as a plain object, and its one failure
 /// shows on the unpaired screen.</remarks>
-/// <remarks>Decision: local ADR 0030 §1</remarks>
+/// <remarks>Decision: local ADR 0102 §7</remarks>
 [SupportedOSPlatform("windows")]
 public sealed class DpapiDeviceCredentialStore : IDeviceCredentialStore
 {

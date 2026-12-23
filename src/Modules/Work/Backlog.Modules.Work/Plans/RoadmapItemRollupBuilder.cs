@@ -1,6 +1,6 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.SharedKernel;
 
 using JSdotNet.Domain.Rules;
@@ -52,12 +52,12 @@ public static class RoadmapItemRollupBuilder
     /// <param name="knowledge">Every knowledge node.</param>
     /// <param name="sessions">The AI sessions by id, read only to date an undated entry. Null, or a
     /// linked session missing from it, leaves the entry's dates as Tasks recorded them.</param>
-    /// <param name="brainNotes">This device's Brain notes (local ADR 0053), or null where no Brain is
+    /// <param name="brainNotes">This device's Brain notes (local ADR 0092 §13), or null where no Brain is
     /// readable: every <c>#brain:</c> ref then reads unresolved and no note is gathered by tag.
     /// An empty list is a Brain that holds nothing.</param>
     public static RoadmapItemRollupDto Build(
         RoadmapItemDto item,
-        IReadOnlyList<TaskItemDto> backlog,
+        IReadOnlyList<TaskView> backlog,
         IReadOnlyList<KnowledgeGraphNode> knowledge,
         IReadOnlyDictionary<string, RoadmapSessionActivity>? sessions = null,
         IReadOnlyList<RoadmapBrainNote>? brainNotes = null)
@@ -78,7 +78,7 @@ public static class RoadmapItemRollupBuilder
     /// </remarks>
     public static IReadOnlyDictionary<Guid, RoadmapItemRollupDto> BuildPlan(
         RoadmapPlanDto plan,
-        IReadOnlyList<TaskItemDto> backlog,
+        IReadOnlyList<TaskView> backlog,
         IReadOnlyList<KnowledgeGraphNode> knowledge,
         IReadOnlyDictionary<string, RoadmapSessionActivity>? sessions = null,
         IReadOnlyList<RoadmapBrainNote>? brainNotes = null)
@@ -104,7 +104,7 @@ public static class RoadmapItemRollupBuilder
 
     private static RoadmapItemRollupDto Build(
         RoadmapItemDto item,
-        IReadOnlyList<TaskItemDto> backlog,
+        IReadOnlyList<TaskView> backlog,
         IReadOnlyList<KnowledgeGraphNode> knowledge,
         IReadOnlyCollection<DependencyResolution.Candidate> candidates,
         IReadOnlyDictionary<string, RoadmapSessionActivity> sessions,
@@ -120,7 +120,7 @@ public static class RoadmapItemRollupBuilder
     /// <summary>Whether <paramref name="item"/> gathers <paramref name="entry"/> at all —
     /// by its direct link or by carrying its tag. The adapter asks it to learn which
     /// entries' sessions are worth reading before any rollup is built.</summary>
-    public static bool Gathers(RoadmapItemDto item, TaskItemDto entry)
+    public static bool Gathers(RoadmapItemDto item, TaskView entry)
     {
         ArgumentNullException.ThrowIfNull(item);
         ArgumentNullException.ThrowIfNull(entry);
@@ -133,7 +133,7 @@ public static class RoadmapItemRollupBuilder
     /// session, and it lacks a date a session can stand in for — a start, or, once
     /// its work is over, a completion.
     /// </summary>
-    public static bool NeedsSessionDates(TaskItemDto entry)
+    public static bool NeedsSessionDates(TaskView entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
 
@@ -142,7 +142,7 @@ public static class RoadmapItemRollupBuilder
     }
 
     /// <summary>The ids of the AI sessions linked to <paramref name="entry"/>.</summary>
-    public static IEnumerable<string> SessionIds(TaskItemDto entry)
+    public static IEnumerable<string> SessionIds(TaskView entry)
     {
         ArgumentNullException.ThrowIfNull(entry);
 
@@ -156,16 +156,16 @@ public static class RoadmapItemRollupBuilder
     /// below. Built from the whole backlog because a plan-local id is resolved
     /// against the store, not against one item's gatherings.</summary>
     private static IReadOnlyCollection<DependencyResolution.Candidate> DependencyCandidates(
-        IReadOnlyList<TaskItemDto> backlog) =>
+        IReadOnlyList<TaskView> backlog) =>
         [.. backlog.Select(entry => new DependencyResolution.Candidate(entry.Id, entry.ImportItemId, entry.ImportPlanId))];
 
     private static IEnumerable<RoadmapGatheredLink> BacklogCandidates(
         RoadmapItemDto item,
-        IReadOnlyList<TaskItemDto> backlog,
+        IReadOnlyList<TaskView> backlog,
         IReadOnlyCollection<DependencyResolution.Candidate> candidates,
         IReadOnlyDictionary<string, RoadmapSessionActivity> sessions)
     {
-        var gathered = new List<(TaskItemDto Entry, bool Direct, bool Tagged)>();
+        var gathered = new List<(TaskView Entry, bool Direct, bool Tagged)>();
         foreach (var entry in backlog)
         {
             var direct = IsDirect(item, entry);
@@ -208,7 +208,7 @@ public static class RoadmapItemRollupBuilder
     /// .devbook/domain/work/domain.invariants.md#invariant-a-session-never-ends-open-work
     /// </remarks>
     private static (DateOnly? StartedOn, DateOnly? CompletedOn) Dates(
-        TaskItemDto entry,
+        TaskView entry,
         IReadOnlyDictionary<string, RoadmapSessionActivity> sessions)
     {
         var startedOn = entry.StartedOn;
@@ -232,10 +232,10 @@ public static class RoadmapItemRollupBuilder
 
     private static DateOnly LocalDay(DateTimeOffset instant) => DateOnly.FromDateTime(instant.LocalDateTime);
 
-    private static bool IsDirect(RoadmapItemDto item, TaskItemDto entry) =>
+    private static bool IsDirect(RoadmapItemDto item, TaskView entry) =>
         item.TaskId is { } linked && entry.Id == linked;
 
-    private static bool IsTagged(RoadmapItemDto item, TaskItemDto entry) =>
+    private static bool IsTagged(RoadmapItemDto item, TaskView entry) =>
         !string.IsNullOrWhiteSpace(item.Tag) && entry.Tags.Any(candidate => CarriesPlanTag(candidate, item.Tag!));
 
     private static bool IsOver(EntryStatus status) => Progress(status) == RoadmapProgress.Done;
@@ -248,7 +248,7 @@ public static class RoadmapItemRollupBuilder
     /// Rule: .devbook/domain/work/domain.invariants.md#invariant-a-wait-on-work-the-item-did-not-gather-is-dropped
     /// </remarks>
     private static IReadOnlyList<string> GatheredDependencies(
-        TaskItemDto entry,
+        TaskView entry,
         HashSet<string> keys,
         IReadOnlyCollection<DependencyResolution.Candidate> candidates)
     {
@@ -274,7 +274,7 @@ public static class RoadmapItemRollupBuilder
             if (string.IsNullOrWhiteSpace(reference)) continue;
 
             // A Brain address is the Brain's, routed out before the graph is asked: a
-            // repository's devbook never answers for a note (local ADR 0053 §1 and §6), not
+            // repository's devbook never answers for a note (local ADR 0092 §13), not
             // even through a node that happens to share the string.
             if (BrainNoteAddress.Is(reference)) continue;
 
@@ -303,7 +303,7 @@ public static class RoadmapItemRollupBuilder
     /// <summary>
     /// The owner's Brain notes the item reaches: its <c>#brain:</c> refs, in the
     /// person's order, then every note whose <c>roadmap</c> list names its tag
-    /// (local ADR 0053 §5). A ref naming no note here is still listed, titled by its address,
+    /// (local ADR 0092 §13). A ref naming no note here is still listed, titled by its address,
     /// with no effort, and marked unresolved with the reason. Keys are the address in its one
     /// spelling, so a ref and a tag match of the same note meet.
     /// </summary>

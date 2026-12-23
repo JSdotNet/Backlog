@@ -2,12 +2,12 @@
 
 Repo-aware IDE channel described in `.devbook/arc42/05-building-block-view.md#ide-extensions`.
 It contributes a `Backlog Inbox` tree view and a `Backlog: Capture Selection` command
-that talk to the sync service (`Backlog.Modules.Sync.Api`).
+that talk to the sync service (`Backlog.Sync.Api`).
 
 ## Pair with the desktop
 
 Every inbox route requires a paired device, so the extension joins your desktop's
-owner the way a second device does (local ADR 0005):
+owner the way a second device does (local ADR 0087):
 
 1. In the desktop app, open **Settings > Devices** and choose **Generate a code**
    under **Let another device in**. The code is single-use and expires in minutes.

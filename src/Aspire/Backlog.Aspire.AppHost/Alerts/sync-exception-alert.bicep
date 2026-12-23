@@ -1,4 +1,4 @@
-// The sync tier's exception alert (org ADR 0002: alert rules are modelled in the AppHost and
+// The sync tier's exception alert (org ADR 0003: alert rules are modelled in the AppHost and
 // deploy with it). SyncDeployment.cs adds this template to the published model with the
 // Application Insights component it watches; Aspire has no integration for a log alert.
 //

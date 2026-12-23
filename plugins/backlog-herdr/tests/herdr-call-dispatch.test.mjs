@@ -97,7 +97,7 @@ test("a dispatch whose title comes from @<file> weighs the request against the -
     assert.equal(calls.filter((c) => c.tool === "claim_session_request").length, 0);
 });
 
-// The herdr IDE's quotas file under the scratch home's herdr app home (local ADR 0080 §4, §6).
+// The herdr IDE's quotas file under the scratch home's herdr app home (local ADR 0094 §18, §20).
 const open = { limits: { killSwitch: false, budget: { day: "2026-12-22", dailyTokens: null, spentTodayTokens: 50_000, leftTodayTokens: null, reached: false, itemCapTokens: null }, pausedRepositories: [], entriesAtCap: [] } };
 
 test("the IDE's Stop all holds a dispatch as the kill switch does, unclaimed", () => {

@@ -48,7 +48,7 @@ public sealed class ToolsPaneTests
     }
 
     /// <summary>A run's start and finish are read from the injected clock (app-defaults
-    /// ADR 0005), so a pinned clock gives a pinned run.</summary>
+    /// ADR 0007), so a pinned clock gives a pinned run.</summary>
     [Fact]
     public void A_run_is_stamped_from_the_injected_clock()
     {
@@ -231,7 +231,7 @@ public sealed class ToolsPaneTests
     /// the registration.
     ///
     /// <para>The server does not move to another port when it cannot bind — local
-    /// ADR 0012 is explicit that every registration names the port — so the
+    /// ADR 0093 §1 is explicit that every registration names the port — so the
     /// collision is carried as a note and the registration is still judged on its
     /// own merits. The row that is both colliding and pointing elsewhere says both
     /// and still offers the repair.</para>
@@ -1944,6 +1944,8 @@ public sealed class ToolsPaneTests
         // The modal moves focus into itself when it opens, which is a JS call.
         context.JSInterop.Mode = JSRuntimeMode.Loose;
         context.Services.AddSingleton(service);
+        // The use cases the pane sends, each a handler over the port above (local ADR 0085 §6).
+        context.Services.AddDevPcUseCases();
         return context;
     }
 

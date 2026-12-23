@@ -1,4 +1,4 @@
-using Backlog.Modules.Inbox.Abstractions;
+using Backlog.Modules.Inbox.Contracts;
 using Backlog.UI.Components.Badges;
 
 namespace Backlog.Modules.Inbox.UI;

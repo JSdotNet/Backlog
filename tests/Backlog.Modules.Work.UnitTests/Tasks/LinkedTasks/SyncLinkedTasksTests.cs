@@ -1,15 +1,15 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Connectors;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
-using Backlog.Modules.Work.Tasks.DomainModels;
-using Backlog.Modules.Work.Tasks.Features.SyncLinkedTasks;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.Connectors;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
+using Backlog.Modules.Work.Tasks;
+using Backlog.Modules.Work.Tasks.Domain;
 using Backlog.Modules.Work.Tasks.Services;
 
-namespace Backlog.Modules.Work.Tasks.UnitTests.LinkedTasks;
+namespace Backlog.Modules.Work.UnitTests.Tasks.LinkedTasks;
 
 /// <summary>
 /// The sync that turns a connected target's items into linked tasks (local ADR
-/// 0020, §2 to §6 and §9). What is worth holding here: which fields the source
+/// 0096 §12 to §16 and §18). What is worth holding here: which fields the source
 /// owns and which it gave away at creation, that the status only ever moves along
 /// the lifecycle's edges, that a person's delete and a person's Done both stand,
 /// that a vanished item archives rather than deletes, and that a sync with nothing
@@ -181,8 +181,8 @@ public sealed class SyncLinkedTasksTests
         Assert.Equal("My own name for it", task.Title);
     }
 
-    /// <summary>A title the person changed has stopped following the source (ADR 0020
-    /// §9): the next sync keeps it even though the source's title changed, and goes
+    /// <summary>A title the person changed has stopped following the source (ADR 0096
+    /// §18): the next sync keeps it even though the source's title changed, and goes
     /// on recording what the source calls the item.</summary>
     [Fact]
     public async Task A_title_renamed_locally_survives_a_changed_source_title()
@@ -234,7 +234,7 @@ public sealed class SyncLinkedTasksTests
         var task = Assert.Single(_tasks.Entries.Values);
         Assert.Empty(task.SubItems);
 
-        var raw = EntryTextParser.ToRawText(task.ToDto());
+        var raw = EntryTextParser.ToRawText(task.ToView());
         Assert.Single(EntryTextParser.SplitSegments(raw));
         Assert.Equal(0, EntryTextParser.CountSubItems(raw));
 
@@ -303,7 +303,7 @@ public sealed class SyncLinkedTasksTests
     [InlineData(EntryStatus.Done, EntryStatus.Done, new EntryStatus[0])]
     public void The_walk_is_the_shortest_path_along_the_lifecycle(EntryStatus from, EntryStatus to, EntryStatus[] expected)
     {
-        var path = SyncLinkedTasksCommandHandler.PathBetween(from, to);
+        var path = SyncLinkedTasks.Handler.PathBetween(from, to);
 
         Assert.Equal(expected, path);
         var at = from;
@@ -458,7 +458,7 @@ public sealed class SyncLinkedTasksTests
         await SyncAsync();
         var task = Assert.Single(_tasks.Entries.Values);
         task.ChangeStatus(EntryStatus.Draft, Today);
-        task.SetStatus(EntryStatus.Archived, Today);
+        task.OverrideStatus(EntryStatus.Archived, Today);
         var writes = _tasks.Writes;
 
         await SyncAsync();
@@ -671,7 +671,7 @@ public sealed class SyncLinkedTasksTests
         _connector.Items.Add(Item("I_1", NormalisedSourceState.Active) with { SourceStateName = "Verfijnd" });
         await SyncAsync();
         var task = Assert.Single(_tasks.Entries.Values);
-        task.SetStatus(EntryStatus.Ready, Today);
+        task.OverrideStatus(EntryStatus.Ready, Today);
 
         _connector.Items[0] = Item("I_1", NormalisedSourceState.Active) with { SourceStateName = "In ontwikkeling", UpdatedAt = Now };
         await SyncAsync();
@@ -877,7 +877,7 @@ public sealed class SyncLinkedTasksTests
     {
         var task = await RefusedTaskAsync();
 
-        task.SetStatus(EntryStatus.Ready, Today);
+        task.OverrideStatus(EntryStatus.Ready, Today);
         await SyncAsync();
 
         Assert.Equal(EntryStatus.Ready, task.Status);
@@ -1079,7 +1079,7 @@ public sealed class SyncLinkedTasksTests
 
     /// <summary>The plan tag also files the task under that plan, which is what the
     /// roadmap's shelf groups by — so the plan shows there with nothing done in
-    /// Roadmap, and no Roadmap Item is made (ADR 0020, §6).</summary>
+    /// Roadmap, and no Roadmap Item is made (ADR 0096 §16).</summary>
     [Fact]
     public async Task A_plan_label_files_the_task_under_its_plan_and_a_task_without_one_under_none()
     {
@@ -1119,12 +1119,12 @@ public sealed class SyncLinkedTasksTests
     }
 
     /// <summary>The sync reaches no Roadmap port: the roadmap changes only through a
-    /// person's gesture (ADR 0013, ruling 3), so the handler is given nothing that
+    /// person's gesture (ADR 0096 §5), so the handler is given nothing that
     /// could create a Roadmap Item.</summary>
     [Fact]
     public void The_sync_is_given_nothing_that_can_create_a_roadmap_item()
     {
-        var parameters = typeof(SyncLinkedTasksCommandHandler).GetConstructors().Single().GetParameters();
+        var parameters = typeof(SyncLinkedTasks.Handler).GetConstructors().Single().GetParameters();
 
         Assert.DoesNotContain(parameters, parameter =>
             parameter.ParameterType.FullName!.Contains("Roadmap", StringComparison.Ordinal));
@@ -1140,7 +1140,7 @@ public sealed class SyncLinkedTasksTests
     [InlineData("!!!", null)]
     public void A_label_is_made_into_a_slug(string label, string? expected)
     {
-        Assert.Equal(expected, SyncLinkedTasksCommandHandler.Slug(label));
+        Assert.Equal(expected, SyncLinkedTasks.Handler.Slug(label));
     }
 
     // --- The first sync's age cut-off -------------------------------------------------
@@ -1201,7 +1201,7 @@ public sealed class SyncLinkedTasksTests
         var writes = _tasks.Writes;
 
         _connector.Failure = new HttpRequestException("offline");
-        var result = await Handler().Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
+        var result = await Handler().Handle(new SyncLinkedTasks.Command(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal("linked_tasks.fetch_failed", error.Code);
@@ -1225,7 +1225,7 @@ public sealed class SyncLinkedTasksTests
     {
         _connector.Failure = new TaskConnectorFetchException(kind, "The connector's own sentence.");
 
-        var result = await Handler().Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
+        var result = await Handler().Handle(new SyncLinkedTasks.Command(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
 
         var error = Assert.IsType<Failure>(result.Value).Error;
         Assert.Equal(code, error.Code);
@@ -1237,7 +1237,7 @@ public sealed class SyncLinkedTasksTests
     {
         _connector.Failure = new TaskConnectorFetchException(TaskConnectorFetchFailure.Unreachable, "timed out");
 
-        var result = await Handler().Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
+        var result = await Handler().Handle(new SyncLinkedTasks.Command(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
 
         Assert.Equal("linked_tasks.fetch_failed", Assert.IsType<Failure>(result.Value).Error.Code);
         Assert.Equal($"Stub could not be reached for {Repo}.", Assert.IsType<Failure>(result.Value).Error.Message);
@@ -1252,7 +1252,7 @@ public sealed class SyncLinkedTasksTests
         _connector.Items.Clear();
 
         _connector.Failure = new TaskConnectorFetchException(TaskConnectorFetchFailure.NotFound, "Gone.");
-        await Handler().Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
+        await Handler().Handle(new SyncLinkedTasks.Command(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
 
         Assert.Equal(writes, _tasks.Writes);
         Assert.Equal(EntryStatus.Ready, Assert.Single(_tasks.Entries.Values).Status);
@@ -1270,7 +1270,7 @@ public sealed class SyncLinkedTasksTests
 
         _time.Now = Now.AddMinutes(20);
         _connector.Failure = new TaskConnectorFetchException(TaskConnectorFetchFailure.NoAccess, "Nobody here may read it.");
-        await Handler().Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
+        await Handler().Handle(new SyncLinkedTasks.Command(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
 
         var after = _targets.Get(StubTaskConnector.Id, Repo)!;
         Assert.Equal("Nobody here may read it.", after.LastSyncError);
@@ -1283,7 +1283,7 @@ public sealed class SyncLinkedTasksTests
     public async Task A_sync_that_succeeds_after_a_failure_clears_it()
     {
         _connector.Failure = new HttpRequestException("offline");
-        await Handler().Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
+        await Handler().Handle(new SyncLinkedTasks.Command(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
         Assert.NotNull(_targets.Get(StubTaskConnector.Id, Repo)!.LastSyncError);
 
         _connector.Failure = null;
@@ -1381,7 +1381,7 @@ public sealed class SyncLinkedTasksTests
 
         // When the sync runs
         await Handler(targets: targets, repositories: new FakeRepositoryDirectory())
-            .Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, issues), TestContext.Current.CancellationToken);
+            .Handle(new SyncLinkedTasks.Command(StubTaskConnector.Id, issues), TestContext.Current.CancellationToken);
 
         // Then the issue's task is filed under JSdotNet/Backlog
         Assert.Equal(["JSdotNet/Backlog"], Assert.Single(_tasks.Entries.Values).RepoIds);
@@ -1457,18 +1457,18 @@ public sealed class SyncLinkedTasksTests
     [Fact]
     public async Task A_connector_that_is_not_registered_is_refused_with_no_writes()
     {
-        var result = await Handler().Handle(new SyncLinkedTasksCommand("unknown", Repo), TestContext.Current.CancellationToken);
+        var result = await Handler().Handle(new SyncLinkedTasks.Command("unknown", Repo), TestContext.Current.CancellationToken);
 
-        Assert.Equal(SyncLinkedTasksCommandHandler.ConnectorNotFound, Assert.IsType<Failure>(result.Value).Error);
+        Assert.Equal(SyncLinkedTasks.Handler.ConnectorNotFound, Assert.IsType<Failure>(result.Value).Error);
         Assert.Equal(0, _tasks.Writes);
     }
 
     [Fact]
     public async Task A_target_that_is_not_connected_is_refused_with_no_fetch()
     {
-        var result = await Handler().Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, "JSdotNet/Other"), TestContext.Current.CancellationToken);
+        var result = await Handler().Handle(new SyncLinkedTasks.Command(StubTaskConnector.Id, "JSdotNet/Other"), TestContext.Current.CancellationToken);
 
-        Assert.Equal(SyncLinkedTasksCommandHandler.TargetNotFound, Assert.IsType<Failure>(result.Value).Error);
+        Assert.Equal(SyncLinkedTasks.Handler.TargetNotFound, Assert.IsType<Failure>(result.Value).Error);
         Assert.Empty(_connector.Fetches);
     }
 
@@ -1477,14 +1477,14 @@ public sealed class SyncLinkedTasksTests
     {
         _targets.Save(new ConnectedTarget(StubTaskConnector.Id, Repo, Enabled: false));
 
-        var result = await Handler().Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
+        var result = await Handler().Handle(new SyncLinkedTasks.Command(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
 
-        Assert.Equal(SyncLinkedTasksCommandHandler.TargetDisabled, Assert.IsType<Failure>(result.Value).Error);
+        Assert.Equal(SyncLinkedTasks.Handler.TargetDisabled, Assert.IsType<Failure>(result.Value).Error);
         Assert.Empty(_connector.Fetches);
         Assert.Equal(0, _tasks.Writes);
     }
 
-    // --- A target whose repository is archived (local ADR 0029 §5) -----------------
+    // --- A target whose repository is archived (local ADR 0102 §2) -----------------
 
     /// <summary>The pause is derived from the repository, never written: the target
     /// keeps its switch, gains no failure, and nothing is fetched or saved.</summary>
@@ -1496,9 +1496,9 @@ public sealed class SyncLinkedTasksTests
         var registry = new FakeRepositoryDirectory([new TasksRepositoryRef("backlog", "JSdotNet", "Backlog") { IsArchived = true }]);
 
         var result = await Handler(repositories: registry)
-            .Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
+            .Handle(new SyncLinkedTasks.Command(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
 
-        Assert.Equal(SyncLinkedTasksCommandHandler.RepositoryArchived, Assert.IsType<Failure>(result.Value).Error);
+        Assert.Equal(SyncLinkedTasks.Handler.RepositoryArchived, Assert.IsType<Failure>(result.Value).Error);
         Assert.Empty(_connector.Fetches);
         Assert.Equal(0, _tasks.Writes);
         Assert.Equal(0, _targets.Updates);
@@ -1517,9 +1517,9 @@ public sealed class SyncLinkedTasksTests
         var registry = new FakeRepositoryDirectory([new TasksRepositoryRef("docs", "JSdotNet", "Docs") { IsArchived = true }]);
 
         var result = await Handler(repositories: registry)
-            .Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
+            .Handle(new SyncLinkedTasks.Command(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
 
-        Assert.Equal(SyncLinkedTasksCommandHandler.RepositoryArchived, Assert.IsType<Failure>(result.Value).Error);
+        Assert.Equal(SyncLinkedTasks.Handler.RepositoryArchived, Assert.IsType<Failure>(result.Value).Error);
         Assert.Empty(_connector.Fetches);
     }
 
@@ -1530,7 +1530,7 @@ public sealed class SyncLinkedTasksTests
         _connector.Items.Add(Item("I_1"));
         var registry = new FakeRepositoryDirectory([new TasksRepositoryRef("backlog", "JSdotNet", "Backlog") { IsArchived = true }]);
         await Handler(repositories: registry)
-            .Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
+            .Handle(new SyncLinkedTasks.Command(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
 
         registry.SetArchived("JSdotNet/Backlog", archived: false);
         var summary = await SyncAsync(repositories: registry);
@@ -1858,21 +1858,21 @@ public sealed class SyncLinkedTasksTests
     private void MapStatuses(Dictionary<string, EntryStatus> map) =>
         _targets.Save(_targets.Get(StubTaskConnector.Id, Repo)! with { StatusMap = map });
 
-    private SyncLinkedTasksCommandHandler Handler(
+    private SyncLinkedTasks.Handler Handler(
         InMemoryTaskRepository? tasks = null,
         InMemoryConnectedTargets? targets = null,
         FakeRepositoryDirectory? repositories = null) =>
         new([_connector], tasks ?? _tasks, targets ?? _targets, _time, repositories);
 
-    private async Task<LinkedTaskSyncSummary> SyncAsync(
+    private async Task<SyncLinkedTasks.Response> SyncAsync(
         InMemoryTaskRepository? tasks = null,
         InMemoryConnectedTargets? targets = null,
         FakeRepositoryDirectory? repositories = null)
     {
-        Result<LinkedTaskSyncSummary> result = await Handler(tasks, targets, repositories)
-            .Handle(new SyncLinkedTasksCommand(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
+        Result<SyncLinkedTasks.Response> result = await Handler(tasks, targets, repositories)
+            .Handle(new SyncLinkedTasks.Command(StubTaskConnector.Id, Repo), TestContext.Current.CancellationToken);
 
-        var ok = Assert.IsType<Ok<LinkedTaskSyncSummary>>(result.Value);
+        var ok = Assert.IsType<Ok<SyncLinkedTasks.Response>>(result.Value);
         return ok.Value;
     }
 

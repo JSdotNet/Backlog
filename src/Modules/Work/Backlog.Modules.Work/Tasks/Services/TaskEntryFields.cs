@@ -1,5 +1,5 @@
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Tasks.DomainModels;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Tasks.Domain;
 using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Work.Tasks.Services;
@@ -9,8 +9,8 @@ namespace Backlog.Modules.Work.Tasks.Services;
 /// carries on to a <see cref="TaskItem"/>.
 /// </summary>
 /// <remarks>
-/// Shared by <c>SaveTaskFromText</c> and Import, which may not call each other (this module's
-/// <c>Features/README.md</c>), so the logic neither owns lives here.
+/// Shared by <c>SaveTaskFromText</c> and Import, two use cases with a file each (local ADR 0085 §6),
+/// so the logic neither owns lives here.
 /// </remarks>
 internal static class TaskEntryFields
 {
@@ -30,7 +30,7 @@ internal static class TaskEntryFields
     /// aggregate stamps as <see cref="TaskItem.StartedOn"/> on the first move into
     /// progress. Read here, once for the module's saves, so the aggregate itself
     /// reads no clock. The handler's <see cref="TimeProvider"/> says what today is
-    /// (app-defaults ADR 0005).</summary>
+    /// (.devbook/arc42/adr/guidelines/0007-application-layer.md).</summary>
     public static DateOnly LocalToday(TimeProvider clock) => DateOnly.FromDateTime(clock.GetLocalNow().DateTime);
 
     /// <summary>Constructs a new entry from a parsed segment, at the given manual
@@ -60,7 +60,7 @@ internal static class TaskEntryFields
         // so writing `!done` on a fresh entry means what it says.
         // The started stamp goes on first so the status below can fill it in.
         ApplyStarted(entry, parsed);
-        if (parsed.Status is { } initialStatus) entry.SetStatus(initialStatus, LocalToday(clock));
+        if (parsed.Status is { } initialStatus) entry.OverrideStatus(initialStatus, LocalToday(clock));
 
         entry.SetOrder(Math.Max(order, 0));
         entry.SetArea(parsed.Area);
@@ -74,7 +74,7 @@ internal static class TaskEntryFields
     /// <summary>Brings an existing entry's fields up to date from a parsed
     /// segment. Deliberately does not touch status or record the completion of a
     /// repeat — those stay the caller's own decision, the way
-    /// <c>SaveTaskFromTextCommand.UpdateAsync</c> keeps them, because "was this
+    /// <c>SaveTaskFromText.Command.UpdateAsync</c> keeps them, because "was this
     /// save the one that finished a repeating entry" is a question only that
     /// caller can answer.</summary>
     public static void ApplyToExisting(TaskItem entry, EntryTextParser.ParsedEntry parsed)
@@ -139,7 +139,7 @@ internal static class TaskEntryFields
         // here rather than beside the status because it is not a lifecycle step
         // — the aggregate takes any value at any status, and the caller that
         // spawns a repeat's successor reads the before-and-after of this field,
-        // not of the status (SaveTaskFromTextCommand.UpdateAsync).
+        // not of the status (SaveTaskFromText.Command.UpdateAsync).
         entry.SetCompletedOn(parsed.CompletedOn);
 
         // The hand-set block, beside the tick and on the same terms: not
@@ -174,7 +174,7 @@ internal static class TaskEntryFields
         };
 
         // `repo:` and `id:` round-trip the same way every other named token
-        // does — general grammar, not Import-specific, per ADR 0007: an entry
+        // does — general grammar, not Import-specific, per ADR 0096 §2: an entry
         // saved through the ordinary text-save path carries them exactly as
         // one saved through Import does.
         entry.SetRepoIds(parsed.RepoIds ?? []);

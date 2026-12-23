@@ -23,7 +23,7 @@ public sealed class RefusedTokenRerunTests
     private static readonly Error Unauthorized = new("sync.unauthorized", "Unauthorized");
 
     /// <summary>
-    /// Inherited ADR 0015, at the token endpoint: once the service has said the
+    /// Inherited ADR 0013, at the token endpoint: once the service has said the
     /// credential is no good, running the exchange again would only ask it again.
     /// A token was refused during the exchange here too - the same exchange then
     /// went back for a new one and had the credential refused - and the

@@ -1,14 +1,14 @@
 using System.Text.Json;
 
+using Backlog.Modules.Events.Contracts;
+using Backlog.Modules.Events.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Adapters.KnowledgeEvents;
-using Backlog.Modules.Events.Abstractions;
-using Backlog.Modules.Events.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 
 namespace Backlog.Modules.Sync.Adapters.UnitTests;
 
 /// <summary>
-/// The knowledge event's place on the wire (local ADR 0061): the address, its lookup and its
+/// The knowledge event's place on the wire (local ADR 0101): the address, its lookup and its
 /// point ride the document as additive fields, so a desktop reads back what another sent, and a
 /// document from an older desktop build, which knows none of them, reads as the venue
 /// it holds.

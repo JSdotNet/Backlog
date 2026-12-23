@@ -1,5 +1,5 @@
 using Backlog.Modules.Work.Goals;
-using Backlog.Modules.Work.Goals.DomainModels;
+using Backlog.Modules.Work.Goals.Domain;
 using Backlog.Modules.Work.Goals.Services;
 
 namespace Backlog.Modules.Work.UnitTests.Goals;
@@ -19,7 +19,7 @@ public sealed class GoalInvariantTests
     [InlineData("   ")]
     public void A_goal_without_a_title_is_refused(string? title)
     {
-        Assert.Equal("work.goal.has-a-title", Assert.IsType<Failure>(Goal.Create(Guid.NewGuid(), title, null, MakeGoal.Due).Value).Error.Code);
+        Assert.Equal("work.goal.has-a-title", Assert.IsType<Failure>(Goal.Create(NewId(), title, null, MakeGoal.Due).Value).Error.Code);
 
         var goal = MakeGoal.Named();
         Assert.Equal("work.goal.has-a-title", Assert.IsType<Failure>(goal.Rename(title).Value).Error.Code);
@@ -29,7 +29,7 @@ public sealed class GoalInvariantTests
     [Fact]
     public void A_title_is_kept_trimmed()
     {
-        Assert.Equal("Customers get paid faster", Assert.IsType<Ok<Goal>>(Goal.Create(Guid.NewGuid(), "  Customers get paid faster ", null, MakeGoal.Due).Value).Value.Title);
+        Assert.Equal("Customers get paid faster", Assert.IsType<Ok<Goal>>(Goal.Create(NewId(), "  Customers get paid faster ", null, MakeGoal.Due).Value).Value.Title);
     }
 
     // --- A due date is optional (domain.md#goal) ---------------------------------
@@ -37,7 +37,7 @@ public sealed class GoalInvariantTests
     [Fact]
     public void A_goal_without_a_due_date_is_set_without_one()
     {
-        var goal = Goal.Create(Guid.NewGuid(), "Customers get paid faster", null, null);
+        var goal = Goal.Create(NewId(), "Customers get paid faster", null, null);
 
         Assert.Null(Assert.IsType<Ok<Goal>>(goal.Value).Value.DueDate);
     }
@@ -47,10 +47,10 @@ public sealed class GoalInvariantTests
     {
         var goal = MakeGoal.Named();
 
-        Assert.IsType<Ok>(goal.ChangeDueDate(null).Value);
+        goal = Assert.IsType<Ok<Goal>>(goal.ChangeDueDate(null).Value).Value;
         Assert.Null(goal.DueDate);
 
-        Assert.IsType<Ok>(goal.ChangeDueDate(new DateOnly(2026, 11, 6)).Value);
+        goal = Assert.IsType<Ok<Goal>>(goal.ChangeDueDate(new DateOnly(2026, 11, 6)).Value).Value;
         Assert.Equal(new DateOnly(2026, 11, 6), goal.DueDate);
     }
 
@@ -61,18 +61,17 @@ public sealed class GoalInvariantTests
     [InlineData("Invoices settle\r\nin a day")]
     public void An_outcome_of_more_than_one_line_is_refused(string outcome)
     {
-        Assert.Equal("work.goal.outcome-is-one-line", Assert.IsType<Failure>(Goal.Create(Guid.NewGuid(), "T", outcome, MakeGoal.Due).Value).Error.Code);
+        Assert.Equal("work.goal.outcome-is-one-line", Assert.IsType<Failure>(Goal.Create(NewId(), "T", outcome, MakeGoal.Due).Value).Error.Code);
         Assert.Equal("work.goal.outcome-is-one-line", Assert.IsType<Failure>(MakeGoal.Named().ChangeOutcome(outcome).Value).Error.Code);
     }
 
     [Fact]
     public void A_blank_outcome_is_none()
     {
-        var goal = Assert.IsType<Ok<Goal>>(Goal.Create(Guid.NewGuid(), "T", "Invoices settle in a day", MakeGoal.Due).Value).Value;
+        var goal = Assert.IsType<Ok<Goal>>(Goal.Create(NewId(), "T", "Invoices settle in a day", MakeGoal.Due).Value).Value;
         Assert.Equal("Invoices settle in a day", goal.Outcome);
 
-        Assert.IsType<Ok>(goal.ChangeOutcome("  ").Value);
-        Assert.Null(goal.Outcome);
+        Assert.Null(Assert.IsType<Ok<Goal>>(goal.ChangeOutcome("  ").Value).Value.Outcome);
     }
 
     // --- Invariant: An item is attached to a goal once ---------------------------
@@ -83,11 +82,11 @@ public sealed class GoalInvariantTests
         var task = Guid.NewGuid();
         var goal = MakeGoal.Named("G", MakeGoal.Task(task));
 
-        goal.Attach(Assert.IsType<Ok<GoalAttachment>>(GoalAttachment.ForTask(task, MakeGoal.Today.AddDays(3)).Value).Value);
-        goal.Attach(Assert.IsType<Ok<GoalAttachment>>(GoalAttachment.ForPlan("BANK-integration", MakeGoal.Today).Value).Value);
-        goal.Attach(Assert.IsType<Ok<GoalAttachment>>(GoalAttachment.ForPlan("+bank-integration", MakeGoal.Today).Value).Value);
+        goal = Attached(goal, Assert.IsType<Ok<GoalAttachment>>(GoalAttachment.ForTask(task, MakeGoal.Today.AddDays(3)).Value).Value);
+        goal = Attached(goal, Assert.IsType<Ok<GoalAttachment>>(GoalAttachment.ForPlan("BANK-integration", MakeGoal.Today).Value).Value);
+        goal = Attached(goal, Assert.IsType<Ok<GoalAttachment>>(GoalAttachment.ForPlan("+bank-integration", MakeGoal.Today).Value).Value);
 
-        Assert.Equal(2, goal.Attachments.Count);
+        Assert.Equal(2, goal.Attachments.Length);
         Assert.Equal(MakeGoal.Today, goal.Attachments[0].AttachedOn);
     }
 
@@ -115,9 +114,10 @@ public sealed class GoalInvariantTests
         Assert.IsType<Failure>(goal.Detach(MakeGoal.Plan("goals-standup")).Value);
         Assert.Equal([MakeGoal.Task(task), plan], goal.Attachments);
 
-        Assert.IsType<Ok>(goal.Detach(MakeGoal.Task(task)).Value);
-        Assert.IsType<Failure>(goal.Detach(MakeGoal.Task(task)).Value);
-        Assert.Equal([plan], goal.Attachments);
+        var detached = Assert.IsType<Ok<Goal>>(goal.Detach(MakeGoal.Task(task)).Value).Value;
+        Assert.IsType<Failure>(detached.Detach(MakeGoal.Task(task)).Value);
+        Assert.Equal([plan], detached.Attachments);
+        Assert.Equal([MakeGoal.Task(task), plan], goal.Attachments);
     }
 
     // --- Invariant: A pull request attachment names its repository ---------------
@@ -185,9 +185,11 @@ public sealed class GoalInvariantTests
 
         var assigned = GoalAssignment.Assign([search, paid], paid, MakeGoal.Task(task), move: true);
 
-        Assert.Same(search, Assert.IsType<Ok<Goal?>>(assigned.Value).Value);
-        Assert.False(search.Holds(MakeGoal.Task(task)));
-        Assert.True(paid.Holds(MakeGoal.Task(task)));
+        var (target, movedFrom) = Assert.IsType<Ok<GoalAssigned>>(assigned.Value).Value;
+        Assert.Equal(search, movedFrom);
+        Assert.False(movedFrom!.Holds(MakeGoal.Task(task)));
+        Assert.True(target.Holds(MakeGoal.Task(task)));
+        Assert.True(search.Holds(MakeGoal.Task(task)));
     }
 
     [Fact]
@@ -198,8 +200,9 @@ public sealed class GoalInvariantTests
 
         var assigned = GoalAssignment.Assign([paid], paid, MakeGoal.Task(task));
 
-        Assert.Null(Assert.IsType<Ok<Goal?>>(assigned.Value).Value);
-        Assert.Single(paid.Attachments);
+        var (target, movedFrom) = Assert.IsType<Ok<GoalAssigned>>(assigned.Value).Value;
+        Assert.Null(movedFrom);
+        Assert.Single(target.Attachments);
     }
 
     /// <summary>A task held directly by one goal while another holds its plan is no
@@ -212,6 +215,10 @@ public sealed class GoalInvariantTests
         var paid = MakeGoal.Named("Customers get paid faster", MakeGoal.Plan("+bank-integration"));
         var search = MakeGoal.Named("Devbook search ships");
 
-        Assert.IsType<Ok<Goal?>>(GoalAssignment.Assign([paid, search], search, MakeGoal.Task(task)).Value);
+        Assert.IsType<Ok<GoalAssigned>>(GoalAssignment.Assign([paid, search], search, MakeGoal.Task(task)).Value);
     }
+
+    private static GoalId NewId() => new(Guid.NewGuid());
+
+    private static Goal Attached(Goal goal, GoalAttachment item) => Assert.IsType<Ok<Goal>>(goal.Attach(item).Value).Value;
 }

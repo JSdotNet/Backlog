@@ -8,7 +8,7 @@ type: domain
 
 ```meta
 type: aggregate
-related: [.devbook/domain/sessions/domain.md#machine-registry, .devbook/domain/sessions/dependencies.md, .devbook/domain/sync/context.md, .devbook/arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md, .devbook/domain/sessions/domain.session-log.invariants.md#session-log]
+related: [.devbook/domain/sessions/domain.md#machine-registry, .devbook/domain/sessions/dependencies.md, .devbook/domain/sync/context.md, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/domain/sessions/domain.session-log.invariants.md#session-log]
 ```
 
 Everything one environment can say about the agent sessions it has a record of.
@@ -22,7 +22,7 @@ derivation, not a structural relationship.
 The rules the log holds every reading to are in
 [its invariants](domain.session-log.invariants.md#session-log).
 
-**Records replicate, and none of those rules changes when they do.** Local ADR 0005
+**Records replicate, and none of those rules changes when they do.** Local ADR 0087
 puts session records in the same cloud replica as tasks, so a record gathered on one
 machine can be read on another. The path is built, off until switched on, and
 has not yet run against provisioned infrastructure.
@@ -54,11 +54,11 @@ survives, because what replicates is a record, not an authority:
   locally to an agent that leaves no marker. `stalled` claims that something is still
   there and quiet, and no record can tell that apart from something gone.
 - **Only a whitelist travels.** Local
-  [ADR 0005 §Session records](../../arc42/adr/0005-azure-hosted-task-replica-for-multi-device-sync.md#session-records)
+  [ADR 0087 §6](../../arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md#6-session-records-are-single-writer-and-a-whitelist-of-fields)
   fixes it, and
   [an invariant](domain.session-log.invariants.md#invariant-only-the-published-fields-travel)
   holds every record to it.
-- **The list carries this context's identity in full.** Local ADR 0005 settled that
+- **The list carries this context's identity in full.** Local ADR 0087 settled that
   in the whitelist, not the pushing code. A record without its agent
   would let the receiving log merge two unrelated sessions, which
   [the identity invariant](domain.session-log.invariants.md#invariant-a-session-is-identified-by-agent-and-session-id-together)
@@ -84,7 +84,7 @@ Of the whitelisted fields, these carry a rule a reading holds to:
 - **environment id:** Stamped by the sync service from the sender's token, never sent by the device.
 - **turn count:** The number of the session's [human turns](domain.md#human-turn). Absent where the agent records none: absence is true of the record, zero is a claim.
 - **duration:** For transport only. A reading derives it, so it never disagrees with the timestamps.
-- **human turns:** The instant of each [human turn](domain.md#human-turn), never its text (local ADR 0019). Work counts the person's hours from them on every paired machine.
+- **human turns:** The instant of each [human turn](domain.md#human-turn), never its text (local ADR 0096). Work counts the person's hours from them on every paired machine.
 - **title:** It travels although the agent writes it from what the person typed. A session is recognised by its title on another machine and after its transcript is gone. A record from a device older than the field is headed by its session id.
 - **usage-limit refusals:** The refusal's sentence never travels. A usage limit is the account's, so a refusal on one machine bounds the week on every other.
 
@@ -658,7 +658,7 @@ How far along a session is, as far as the evidence goes:
 [An open Waiting Question makes a live session
 Waiting](domain.session-log.invariants.md#invariant-an-open-waiting-question-makes-a-live-session-waiting).
 Local
-[ADR 0041](../../arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md)
+[ADR 0094 §8](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#8-a-question-is-registered-through-ask-and-presence-decides-when-backlog-publishes-it)
 made the state derivable: the question relay registers every question a session asks.
 
 Starting and failed are left out: neither

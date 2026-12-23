@@ -1,4 +1,4 @@
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Roadmap;
 
 /// <summary>
 /// What "Open in Tasks" hands the shell for a roadmap item: its plan tag, and the task

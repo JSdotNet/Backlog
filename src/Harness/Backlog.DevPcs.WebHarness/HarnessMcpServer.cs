@@ -1,5 +1,5 @@
-using Backlog.Modules.DevPc.Abstractions;
-using Backlog.Modules.DevPc.Adapters.Mcp;
+using Backlog.Modules.DevPc.Contracts;
+using Backlog.Modules.DevPc.Mcp;
 
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;

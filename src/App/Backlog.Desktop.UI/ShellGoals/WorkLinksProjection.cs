@@ -1,11 +1,11 @@
 using System.Globalization;
-using Backlog.Desktop.UI.PullRequests;
+using Backlog.Modules.Repositories.UI.PullRequests;
 using Backlog.Modules.Work.UI.Tasks;
-using Backlog.Modules.Repositories.Abstractions;
-using Backlog.Modules.Repositories.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sessions.Abstractions;
-using Backlog.Modules.Work.Abstractions.Tasks;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Repositories.Contracts;
+using Backlog.Modules.Repositories.Contracts.DataTransferObjects;
+using Backlog.Modules.Sessions.Contracts;
+using Backlog.Modules.Work.Contracts.Tasks;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 using Backlog.SharedKernel;
 using Backlog.UI.Components.Integrations;
 
@@ -14,7 +14,7 @@ namespace Backlog.Desktop.UI.ShellGoals;
 /// <summary>
 /// What a task's "Sessions and pull requests" section is asked to draw, worked out from
 /// the task list, the session record and the pull requests Repositories'
-/// contract answered (local ADR 0042).
+/// contract answered (local ADR 0102).
 /// <para>
 /// Apart from any rendering so the rules have one home: which session and pull request
 /// belong to which entry, what is left over as not linked to a task, and every sentence
@@ -138,7 +138,7 @@ public sealed class WorkLinksProjection
     /// (<see cref="BrainScope.Value"/>) takes in a session placed in no registered
     /// repository, never a pull request.
     /// </summary>
-    /// <remarks>Rule: .devbook/domain/sessions/features.md#from-a-tasks-side-panel; local ADR 0027 §2</remarks>
+    /// <remarks>Rule: .devbook/domain/sessions/features.md#from-a-tasks-side-panel; local ADR 0092 §9</remarks>
     public IReadOnlyList<LooseWork> Loose(IReadOnlyCollection<string> scope)
     {
         var loose = new List<LooseWork>();
@@ -326,7 +326,7 @@ public sealed class WorkLinksProjection
     };
 
     // The task list's own read of a link, in Work's words (its port onto
-    // Repositories' contract, local ADR 0042 §4).
+    // Repositories' contract, local ADR 0102 §11).
     private static IntegrationArtifactState Map(LinkedPullRequestState state) => state switch
     {
         LinkedPullRequestState.Draft => IntegrationArtifactState.Draft,

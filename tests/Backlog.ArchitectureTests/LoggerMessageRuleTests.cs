@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 namespace Backlog.ArchitectureTests;
 
 /// <summary>
-/// Product log messages are <c>[LoggerMessage]</c> source-generated methods (org ADR 0007):
+/// Product log messages are <c>[LoggerMessage]</c> source-generated methods (org ADR 0012):
 /// never a call to the <c>ILogger</c> extension methods, and never an interpolated message.
 /// <para>
 /// The build already rejects both — CA1848 and CA2254 are warnings under <c>src/</c> in the
@@ -28,8 +28,8 @@ public sealed partial class LoggerMessageRuleTests
             offenders.Count == 0,
             "These lines log through the ILogger extension methods. Declare a [LoggerMessage] method on "
             + "the type instead — a private static partial void LogXxx(ILogger logger, ...) with a constant "
-            + "message — the way src/Modules/Inbox/Backlog.Modules.Inbox/Features/TranscribeRecordings/"
-            + "TranscribeRecordingsCommand.cs does. In a Razor component, put it in the "
+            + "message — the way src/Modules/Inbox/Backlog.Modules.Inbox/"
+            + "TranscribeRecordings.cs does. In a Razor component, put it in the "
             + ".razor.cs code-behind, which the logging generator can see:\n"
             + string.Join('\n', offenders));
     }

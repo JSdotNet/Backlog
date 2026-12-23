@@ -1,5 +1,5 @@
 using System.Security.Cryptography;
-using Backlog.Modules.Sync.Abstractions;
+using Backlog.Modules.Sync.Contracts;
 
 namespace Backlog.Modules.Sync.Services;
 

@@ -1,20 +1,20 @@
-using Backlog.Modules.Work.Adapters.Sync;
 using System.Globalization;
+using Backlog.Modules.Work.Sync;
 
 using Backlog.Infrastructure.GitHub;
 using Backlog.Modules.Sync.Adapters;
-using Backlog.Modules.Sync.Abstractions.Services;
-using Backlog.Modules.Work.Abstractions.Tasks.Services;
+using Backlog.Modules.Sync.Contracts.Services;
+using Backlog.Modules.Work.Contracts.Tasks.Services;
 
+using Backlog.Modules.Work.FileSystem;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Time.Testing;
-using Backlog.Modules.Work.Adapters.FileSystem;
 
 namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// Two paired desktops sharing Clear My Day overnight through the task feed (local ADR
-/// 0032, Verification 1 and 3, end to end).
+/// 0088 §2 and §9, end to end).
 /// <para>
 /// Each device is composed the way a host composes itself — its own per-user
 /// <c>my-day-preferences.json</c>, its own backlog, the real merge and session, and

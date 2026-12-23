@@ -8,7 +8,7 @@
     part gives: a working stretch is the person's, merged over every machine.
 *@
 @inherits InsightsPartBase<HoursWorkedInsight>
-@inject IHoursWorkedInsights Insights
+@inject IQueryHandler<GetHoursWorked.Query, InsightResult<HoursWorkedInsight>> SendGetHoursWorked
 
 <PartFrame Title="Hours worked"
            Note="@($"Your working stretches over {Scope.Weeks} weeks, split at each date's office hours. A day off counts all its work outside. The repository chips and the machine filter do not apply. The Sessions tab draws them per day or per week.")"
@@ -45,14 +45,12 @@
     protected override bool FollowsRepository => false;
 
     protected override Task<InsightResult<HoursWorkedInsight>> FetchAsync(CancellationToken cancellationToken) =>
-        Insights.GetHoursWorkedAsync(Scope, cancellationToken);
+        SendGetHoursWorked.Handle(new GetHoursWorked.Query(Scope), cancellationToken);
 
     protected override bool IsEmpty(HoursWorkedInsight value) => value.Days.Count == 0;
 
     protected override string EmptyMessage => "No date in this window to count.";
 
     // Nothing to drop: the source reads through the activity cache on every call.
-    protected override void InvalidateSource()
-    {
-    }
+    protected override Task InvalidateSourceAsync() => Task.CompletedTask;
 }

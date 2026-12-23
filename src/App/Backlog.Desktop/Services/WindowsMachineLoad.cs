@@ -1,14 +1,14 @@
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
 
-using Backlog.Modules.Sessions.Adapters;
-using Backlog.Modules.Sessions.Abstractions;
+using Backlog.Modules.Sessions;
+using Backlog.Modules.Sessions.Contracts;
 
 namespace Backlog.Desktop.Services;
 
 /// <summary>
 /// This desktop's CPU and free memory, for a loop's <see cref="CapacityReading"/> (local
-/// ADR 0051 §4). CPU is the busy share of <c>GetSystemTimes</c> over the last 30 seconds
+/// ADR 0094 §13). CPU is the busy share of <c>GetSystemTimes</c> over the last 30 seconds
 /// (<see cref="CpuWindow"/>), sampled every <see cref="SampleEvery"/> from the first read on
 /// for the app's life, so no read waits 30 seconds and none averages over the hours since
 /// the one before. The first read has nothing sampled before it, so it samples over

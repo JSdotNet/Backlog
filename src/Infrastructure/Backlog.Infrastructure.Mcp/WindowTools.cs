@@ -14,7 +14,7 @@ namespace Backlog.Infrastructure.Mcp;
 /// surface or query key the catalog does not offer is refused before anything is opened
 /// or minted, and the refusal lists the ids it does offer.
 /// </summary>
-/// <remarks>Decision: local ADR 0043 §7</remarks>
+/// <remarks>Decision: local ADR 0098 §10</remarks>
 /// <param name="catalog">The surfaces on offer, and the query keys each accepts.</param>
 /// <param name="host">What this host can open and link to.</param>
 [McpServerToolType]
@@ -26,7 +26,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
     internal const string Desktop = "desktop";
     internal const string Web = "web";
 
-    /// <summary>The query keys of local ADR 0043 §6 the tool takes, in the order a link
+    /// <summary>The query keys of local ADR 0098 §9 the tool takes, in the order a link
     /// carries them.</summary>
     internal const string PlanKey = "plan";
     internal const string EntryKey = "entry";
@@ -102,7 +102,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
                 : $"The link opens {shown.Title} once, within 10 minutes. Nothing was opened.");
     }
 
-    /// <summary>The caller a minted link is logged for (local ADR 0058 §4).</summary>
+    /// <summary>The caller a minted link is logged for (local ADR 0093 §11).</summary>
     internal const string UnnamedCaller = "MCP client";
 
     /// <summary>The longest caller the log records.</summary>
@@ -111,7 +111,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
     /// <summary>
     /// Who asked for a link, as the log records it: the MCP client's name and version
     /// as its <c>initialize</c> gave them, or <see cref="UnnamedCaller"/> when it gave
-    /// none. Until the token broker of local ADR 0058 §3 names an agent's grant, the
+    /// none. Until the token broker of local ADR 0093 §10 names an agent's grant, the
     /// client's own word is all there is, so it is a label, never an identity; control
     /// characters are dropped and the length is capped, so a client cannot write lines
     /// of its own into the log.
@@ -153,7 +153,7 @@ public sealed class WindowTools(ISurfaceCatalog catalog, ISurfaceWindowHost host
             $"target must be \"{Desktop}\" or \"{Web}\"; it was '{target}'."))
     };
 
-    /// <summary>The query a link carries, in local ADR 0043 §6's order, each key one the
+    /// <summary>The query a link carries, in local ADR 0098 §9's order, each key one the
     /// surface registered. A plan tag loses its <c>+</c>, which the surface reads either
     /// way, so one plan has one link.</summary>
     private static Dictionary<string, string> Query(

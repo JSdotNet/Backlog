@@ -3,7 +3,7 @@ namespace Backlog.Infrastructure.FileSystem.UnitTests;
 /// <summary>
 /// The backup uploads its copy through GitHub's Contents API, base64-encoded, and
 /// GitHub refuses a file past 100 MiB. So the warning measures the encoded upload,
-/// not the copy, and starts above 80 MiB of it (local ADR 0071 §6).
+/// not the copy, and starts above 80 MiB of it (local ADR 0086 §11).
 /// </summary>
 public sealed class BackupUploadLimitTests
 {

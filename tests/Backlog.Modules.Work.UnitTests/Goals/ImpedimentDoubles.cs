@@ -1,7 +1,8 @@
-using Backlog.Modules.Work.Abstractions.Goals.DataTransferObjects;
-using Backlog.Modules.Work.Abstractions.Goals.Services;
+using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.Services;
 using Backlog.Modules.Work.Goals;
-using Backlog.Modules.Work.Goals.DomainModels;
+using Backlog.Modules.Work.Goals.Domain;
 
 namespace Backlog.Modules.Work.UnitTests.Goals;
 
@@ -43,16 +44,23 @@ internal static class MakeImpediment
 
     /// <summary>An impediment moved through <paramref name="path"/>, one step a day from
     /// <see cref="Wed14"/>.</summary>
-    public static Impediment At(params Abstractions.Goals.ImpedimentState[] path)
+    public static Impediment At(params Contracts.Goals.ImpedimentState[] path)
     {
         var impediment = Raised();
         var day = Wed14;
         foreach (var state in path)
         {
             day = day.AddDays(1);
-            Assert.IsType<Ok>(impediment.MoveTo(state, day, "someone").Value);
+            Assert.IsType<Ok>(impediment.MoveTo(Moves.To(state, "someone"), day).Value);
         }
 
         return impediment;
     }
+}
+
+/// <summary>An impediment's move as a test writes it: the <see cref="IMoveImpedimentSpec"/> the
+/// published <see cref="MoveImpediment"/> command is, for no impediment in particular.</summary>
+internal static class Moves
+{
+    public static IMoveImpedimentSpec To(ImpedimentState state, string? with = null) => new MoveImpediment.Command(Guid.Empty, state, with);
 }

@@ -7,7 +7,7 @@ namespace Backlog.Modules.Insights.UI.Extensions;
 /// <para>
 /// The provider adapters and the cross-context joins are <c>AddInsightsAdapters()</c>'s,
 /// so this project hosts without any provider client. The machine filter's
-/// <c>IMachineRegistry</c> is <c>AddMachineRegistry()</c>'s (local ADR 0073 §7, local ADR 0103).
+/// <c>IMachineRegistry</c> is <c>AddMachineRegistry()</c>'s (local ADR 0085 §3, local ADR 0103).
 /// </para>
 /// </summary>
 public static class InsightsUiRegistration

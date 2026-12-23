@@ -1,11 +1,11 @@
-using Backlog.Modules.Work.Abstractions.Plans;
-using Backlog.Modules.Work.Abstractions.Plans.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Plans;
+using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 
-namespace Backlog.Modules.Work.Plans.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.Plans;
 
 /// <summary>
 /// Which notes a finished plan offers to archive, and how its Knowledge Refs follow a
-/// moved note (local ADR 0052 §5).
+/// moved note (local ADR 0092 §12).
 /// </summary>
 public sealed class FinishedProjectNoteTests
 {

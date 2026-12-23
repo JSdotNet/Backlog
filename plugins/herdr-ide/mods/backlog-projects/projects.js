@@ -21,7 +21,7 @@ export const ENTRY_LABEL = "backlog.entry";
 // A pull request's review session (backlog-reviews' review-session.js): reached from the pull
 // request's page alone, so no row of Projects.
 export const REVIEW_LABEL = "backlog.review";
-// A project manager is a long-running agent of one repository (local ADR 0080 §2): its terminal
+// A project manager is a long-running agent of one repository (local ADR 0094 §16): its terminal
 // carries `backlog.agent=project-manager` and `backlog.repository=<owner/name>`, and heads its
 // repository's group here rather than standing in the Agents part.
 export const MANAGER_KEY = "project-manager";
@@ -155,7 +155,7 @@ export async function managersInstalled(repositories, settings, { home, readText
 // A group's head row: "manager" while a labelled project manager heads it, running, or stopped with
 // its plugin installed (`installed`, from managersInstalled); else "start" when that plugin is
 // installed and the repository is a clone with a GitHub origin (`ownerName`, from ownerNameOf), as a
-// project manager needs one (local ADR 0080 §2); else null, no row.
+// project manager needs one (local ADR 0094 §16); else null, no row.
 export function managerRowOf(group, ownerName, installed) {
   if (group?.manager && (installed || !group.manager.stopped)) return "manager";
   return ownerName && installed ? "start" : null;

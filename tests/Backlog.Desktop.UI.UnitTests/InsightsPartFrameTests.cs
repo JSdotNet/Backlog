@@ -14,6 +14,7 @@ public sealed class InsightsPartFrameTests
     public void A_refreshing_part_keeps_its_refresh_focusable_and_marks_its_content_busy()
     {
         using var context = new BunitContext();
+        context.Services.AddInsightsUseCases();
         var presses = 0;
 
         var frame = context.Render<PartFrame>(parameters => parameters
@@ -39,6 +40,7 @@ public sealed class InsightsPartFrameTests
     public void An_idle_part_offers_refresh_and_is_not_busy()
     {
         using var context = new BunitContext();
+        context.Services.AddInsightsUseCases();
         var presses = 0;
 
         var frame = context.Render<PartFrame>(parameters => parameters

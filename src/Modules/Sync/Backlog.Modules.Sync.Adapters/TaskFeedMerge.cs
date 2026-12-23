@@ -1,7 +1,7 @@
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.KnowledgeEvents;
-using Backlog.Modules.Sync.Abstractions.DataTransferObjects.TaskFeed;
-using Backlog.Modules.Sync.Abstractions.Services;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.KnowledgeEvents;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects.TaskFeed;
+using Backlog.Modules.Sync.Contracts.Services;
 using Backlog.SharedKernel;
 using Backlog.SharedKernel.Replication;
 
@@ -24,8 +24,8 @@ public readonly record struct TaskMergeOutcome(int Applied, int Skipped);
 /// </summary>
 /// <remarks>A throw would leave the pull cursor on this page, replaying it on every sync, so one
 /// unreadable document would stop this device receiving anything. Whether a winner replaces the
-/// local copy is Work's rule: local ADR 0074 §3. Decision: local ADR 0005 §The sync model
-/// Routing: .devbook/domain/sync/context.md#inbound-dependents-known, local ADR 0032 §3, local ADR 0036 §4</remarks>
+/// local copy is Work's rule: local ADR 0085 §10. Decision: local ADR 0087 §5
+/// Routing: .devbook/domain/sync/context.md#inbound-dependents-known, local ADR 0088 §2</remarks>
 public sealed partial class TaskFeedMerge(
     ITaskReplication tasks,
     INoteReplication? notes = null,
@@ -87,7 +87,7 @@ public sealed partial class TaskFeedMerge(
     /// Equal on all three is the same write twice, and neither wins.
     /// </summary>
     /// <remarks>Static and pure so both devices' tie-breaks can be asserted on their own.
-    /// Decision: local ADR 0005 §The sync model</remarks>
+    /// Decision: local ADR 0087 §5</remarks>
     public static bool Wins(TaskChangeRecord inbound, TaskChangeRecord against)
     {
         ArgumentNullException.ThrowIfNull(inbound);
@@ -137,7 +137,7 @@ public sealed partial class TaskFeedMerge(
         {
             // A page's impediment edits go after its other documents: an edit a closed desktop
             // never retired then meets the latest copy of its impediment, and a change made
-            // since stands, rather than the edit stamping over it (local ADR 0035 §8). Stable,
+            // since stands, rather than the edit stamping over it (local ADR 0097 §7). Stable,
             // so edits keep the order they were asked in.
             foreach (var record in Winners(page).OrderBy(record => WorkFeedRoutes.IsImpedimentEdit(record.Change)))
             {
@@ -307,7 +307,7 @@ public sealed partial class TaskFeedMerge(
     /// head that keeps no such document (<see cref="TaskFeedDocumentOutcome.NotKept"/>) it is
     /// skipped, not held, as an older build that cannot parse the token reports it anyway.
     /// </summary>
-    /// <remarks>The stand-up context is the phone's and never a task: local ADR 0035 §8</remarks>
+    /// <remarks>The stand-up context is the phone's and never a task: local ADR 0097 §7</remarks>
     private async Task<ApplyOutcome> ApplyWorkDocumentAsync(
         TaskChangeRecord record,
         TaskFeedDocument document,
@@ -444,7 +444,7 @@ public sealed partial class TaskFeedMerge(
     /// Hands an impediment edit the phone asked for to Work, which applies it through its
     /// impediment features, and queues the edit's tombstone once Work has answered it —
     /// applied, already so, stale or refused alike, since none of those answers changes on a
-    /// second asking (local ADR 0035 §8). A retired edit, or one on a head that applies none, is
+    /// second asking (local ADR 0097 §7). A retired edit, or one on a head that applies none, is
     /// left alone: another desktop may still apply it.
     /// </summary>
     private async Task<ApplyOutcome> ApplyImpedimentEditAsync(

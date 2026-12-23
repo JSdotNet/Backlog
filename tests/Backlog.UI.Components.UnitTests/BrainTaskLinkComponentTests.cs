@@ -3,7 +3,7 @@ using Backlog.UI.Components.Brain;
 namespace Backlog.UI.Components.UnitTests;
 
 /// <summary>
-/// The two library parts of linking Brain notes and tasks (local ADR 0026 §3,
+/// The two library parts of linking Brain notes and tasks (local ADR 0092 §3,
 /// <c>.devbook/domain/brain/requirements.md#bi-directional-linking</c>): the task
 /// chip in a note's Tasks section, and the teal "◆ n note" badge on a task row.
 /// </summary>

@@ -9,7 +9,7 @@ type: domain
 ```meta
 type: aggregate
 aliases: [DevbookAnnotation, remark, reading note]
-related: [.devbook/domain/devbook/features.md#remarks-on-a-chapter, .devbook/arc42/adr/0011-devbook-annotations-are-a-third-replica-container.md, .devbook/domain/devbook/domain.md#review-note, .devbook/domain/devbook/domain.invariants.md#remark, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter]
+related: [.devbook/domain/devbook/features.md#remarks-on-a-chapter, .devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md, .devbook/domain/devbook/domain.md#review-note, .devbook/domain/devbook/domain.invariants.md#remark, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter]
 ```
 
 A person's own note on one block of a chapter, kept by the app and
@@ -42,12 +42,12 @@ anchor ([kept as selected](requirements.md#requirement-a-remark-keeps-the-passag
 
 It is an aggregate because its lifecycle is its own: add, edit, reply, resolve,
 delete. No other record changes with it. It replicates as a whole document through a replica container of
-its own (local ADR 0011).
+its own (local ADR 0087 §8).
 
 A reply is folded into the remark's body as the last of its replies, with its author
 and the instant it was posted. The person
 [replies from the read view](requirements.md#requirement-the-person-replies-to-a-remark),
-and an agent replies over MCP as "agent via MCP" (local ADR 0058). A reply changes
+and an agent replies over MCP as "agent via MCP" (local ADR 0093 §18). A reply changes
 the remark the way an edit does, so it is stamped and replicated with the remark.
 
 A live remark with an empty body is a *draft*, open in the read view and not yet
@@ -66,7 +66,7 @@ written. A remark on the storage-folder devbook is filed under no repository, so
 It is not a
 [Review Note](#review-note), but a review note can become one. The app imports
 the open review notes on each registered repository's default branch once, as
-remarks of the same kind on the default branch (local ADR 0011). An imported
+remarks of the same kind on the default branch (local ADR 0087 §8). An imported
 remark keeps the note's author and date, and the note's replies are added to its
 body. [The import never overwrites a remark the store holds](domain.invariants.md#invariant-an-import-never-overwrites-a-remark-the-store-holds),
 and a remark is never turned into a review note.
@@ -76,7 +76,7 @@ and a remark is never turned into a review note.
 ```meta
 type: aggregate
 aliases: [DevbookSubjectState, IDevbookSubjectStateStore, subject state]
-related: [.devbook/domain/devbook/features.md#rendered-devbook-documents, .devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md, .devbook/domain/devbook/domain.md#remark, .devbook/domain/devbook/domain.invariants.md#subject-state, .devbook/domain/devbook/requirements.md#rendered-devbook-documents, .devbook/domain/repositories/requirements.md#requirement-subject-state-is-not-set-on-an-archived-devbook]
+related: [.devbook/domain/devbook/features.md#rendered-devbook-documents, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md, .devbook/domain/devbook/domain.md#remark, .devbook/domain/devbook/domain.invariants.md#subject-state, .devbook/domain/devbook/requirements.md#rendered-devbook-documents, .devbook/domain/repositories/requirements.md#requirement-subject-state-is-not-set-on-an-archived-devbook]
 ```
 
 The workflow state of one [Devbook Subject](#devbook-subject) in one repository,
@@ -95,7 +95,7 @@ branch states what is true of its code. Whether a debt record is planned or a
 proposal approved is a fact about the work around the chapter. So the host that
 runs the workflow keeps it, under the names the `devbook.decision@1` contract
 gives a subject. Backlog keeps it in its own store, one file per repository under
-the storage folder, never in a repository or the devbook database (local ADR 0044).
+the storage folder, never in a repository or the devbook database (local ADR 0089 §9).
 
 It is an aggregate because each subject's state changes as one: setting a state,
 approving and accepting move the state and its decisions together, and a refusal
@@ -106,7 +106,7 @@ The app always says who acted and when: the host's own name, the one a remark's
 author carries, and the store's clock. A caller never passes either, except in the
 import below, which keeps who and when the repository wrote down. A write that
 arrives over MCP is stamped *agent via MCP* instead of the host's name, and only
-the person approves or accepts, in the app (local ADR 0058 §7).
+the person approves or accepts, in the app (local ADR 0093 §18).
 
 A state has a second source: what a repository's default branch still states in
 its Markdown. Before the branch-true decision, a chapter's `meta` block stated a
@@ -122,7 +122,7 @@ A state with no such record is set by `devbook import`. A decision record is key
 and is skipped when no pull request did.
 
 It replicates as a whole document through a replica container of its own (local
-ADR 0044), and
+ADR 0089 §9), and
 [a subject has one id on every device](domain.invariants.md#invariant-a-subject-has-one-id-on-every-device).
 [The Subject State invariants](domain.invariants.md#subject-state) say how each
 change is stamped, which version wins, which state stays on this device, and where
@@ -155,7 +155,7 @@ value.
 A decision record is a Markdown file directly in the arc42 folder's `adr/`, and a
 debt record one directly in its `tdr/`. A Markdown file directly in an `adr/` or
 `tdr/` folder anywhere inside a [review folder](#review-folder) is one too (local
-ADR 0077). The folder's README or index and the
+ADR 0089 §4). The folder's README or index and the
 coding guidelines under `adr/guidelines/` are no records. Every other chapter is
 no subject: merged, it is in force, and its state is the branch it is on.
 
@@ -496,7 +496,7 @@ as a [Remark](#remark) of the same kind.
 ```meta
 type: term
 aliases: [review folder, review folders, ReviewFolders]
-related: [.devbook/domain/devbook/features.md#review-folders, .devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/arc42/adr/0077-review-folders-are-read-only-areas-beside-the-devbook-sections.md]
+related: [.devbook/domain/devbook/features.md#review-folders, .devbook/domain/repositories/features.md#repository-devbook-folder-settings, .devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md]
 ```
 
 A folder inside a repository, outside its devbook, that the person lists for that

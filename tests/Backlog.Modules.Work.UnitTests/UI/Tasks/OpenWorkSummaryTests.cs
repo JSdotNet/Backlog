@@ -2,7 +2,7 @@ using Bunit;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 
-namespace Backlog.Modules.Work.UI.UnitTests;
+namespace Backlog.Modules.Work.UnitTests.UI.Tasks;
 
 /// <summary>
 /// The open-work summary at the end of the filter bar — or beside New entry in a
@@ -174,7 +174,7 @@ public sealed class OpenWorkSummaryTests
     }
 
     /// <summary>The Board has no New entry row, so a narrow column keeps the total on
-    /// its bar. The Calendar draws no Tasks filter bar at all (local ADR 0056 §4).</summary>
+    /// its bar. The Calendar draws no Tasks filter bar at all (local ADR 0099 §4).</summary>
     [Fact]
     public async Task On_the_board_a_narrow_column_keeps_the_summary_on_the_bar()
     {

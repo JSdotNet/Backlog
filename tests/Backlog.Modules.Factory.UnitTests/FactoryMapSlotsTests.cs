@@ -4,7 +4,7 @@ using Backlog.Modules.Factory.UI;
 namespace Backlog.Modules.Factory.UnitTests;
 
 /// <summary>
-/// The Factory map lined up by role (local ADR 0081 §2), over devbook's default lanes: each
+/// The Factory map lined up by role (local ADR 0094 §23), over devbook's default lanes: each
 /// lane's step for a role in that role's slot, Drafting with Implement and Check review with
 /// Review, a skipped role an absent slot, an added gate or a second qualified phase in a slot of
 /// its own right after the step it follows; an arrow across lanes landing on the nearest step;

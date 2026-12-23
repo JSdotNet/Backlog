@@ -7,7 +7,7 @@ namespace Backlog.Infrastructure.Sqlite;
 
 /// <summary>
 /// The open every repository in this project shares. The tables are each
-/// repository's own (inherited ADR 0014), so the schema stays with its owner and
+/// repository's own (inherited ADR 0005), so the schema stays with its owner and
 /// arrives here as a <see cref="SqliteSchemaDefinition"/>; what is shared is the
 /// file, the way into it, and the stamp that says a file has had an owner's
 /// setup already.
@@ -25,8 +25,28 @@ public static class SqliteSchema
     /// the connection back — disposing it if any of that fails. The setup runs only
     /// when the file's stamp for this owner is not this build's fingerprint.</summary>
     /// <remarks>The stamp lives in the file, not the process, so a file moved, deleted
-    /// or replaced under a running app has no stamp and is set up again.</remarks>
+    /// or replaced under a running app has no stamp and is set up again. While a
+    /// <see cref="SqliteUnitOfWork"/> over the same file is current, its one connection
+    /// is handed back instead, and disposing it closes nothing (local ADR 0086 §5).</remarks>
     public static async Task<SqliteConnection> OpenAsync(
+        string databasePath,
+        SqliteSchemaDefinition schema,
+        CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(schema);
+
+        if (SqliteUnitOfWork.Holding(databasePath) is { } work)
+        {
+            return await work.ConnectionAsync(schema, cancellationToken).ConfigureAwait(false);
+        }
+
+        return await OpenOwnAsync(databasePath, schema, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>As <see cref="OpenAsync"/>, but always a connection of the caller's own, even
+    /// while a unit of work holds the file: for work that cannot run inside a transaction,
+    /// such as a <c>VACUUM</c>, or that runs before any command, such as the bootstrap.</summary>
+    public static async Task<SqliteConnection> OpenOwnAsync(
         string databasePath,
         SqliteSchemaDefinition schema,
         CancellationToken cancellationToken)
@@ -125,7 +145,7 @@ public static class SqliteSchema
     }
 
     /// <summary>The whole of an owner's setup, every statement idempotent (local
-    /// ADR 0006): the DDL, then each missing column, then the statements that need
+    /// ADR 0086 §4): the DDL, then each missing column, then the statements that need
     /// those columns — and the stamp last, so a setup that fails halfway leaves
     /// none and runs again on the next open.</summary>
     private static async Task SetUpAsync(
@@ -182,10 +202,10 @@ public static class SqliteSchema
     }
 
     /// <summary>Copies the rows of a table under its prior name into the table under its
-    /// new name, when the file still has the prior one (local ADR 0073 §10). A row the new
+    /// new name, when the file still has the prior one (local ADR 0085 §4). A row the new
     /// table already holds is kept as it is, so the copy is idempotent. It runs only inside a
     /// setup, so once: a row written to the prior table afterwards stays where it was
-    /// written, and that table stays in the file, unread (local ADR 0006).</summary>
+    /// written, and that table stays in the file, unread (local ADR 0086 §4).</summary>
     private static async Task CopyRenamedAsync(
         SqliteConnection connection,
         SqliteRenamedTable renamed,
@@ -256,12 +276,12 @@ public static class SqliteSchema
 }
 
 /// <summary>A column added to a table that may already have rows: additive, and
-/// nullable or defaulted (local ADR 0006). Every part is a compile-time constant
+/// nullable or defaulted (local ADR 0086 §4). Every part is a compile-time constant
 /// from the owning repository and never anything a caller supplies, which is
 /// what makes composing the DDL by string safe.</summary>
 public sealed record SqliteColumn(string Table, string Name, string Definition);
 
-/// <summary>A table renamed after files already held it (local ADR 0073 §10): the setup
+/// <summary>A table renamed after files already held it (local ADR 0085 §4): the setup
 /// copies <paramref name="Columns"/> of every row of <paramref name="From"/> into
 /// <paramref name="To"/>, which the owner's DDL creates. Every part is a compile-time
 /// constant from the owning repository, as <see cref="SqliteColumn"/>'s are.</summary>
@@ -284,7 +304,7 @@ public sealed class SqliteSchemaDefinition
     /// <param name="columns">Columns added after their table already had rows.</param>
     /// <param name="afterColumns">Statements that need those columns — seeds,
     /// rewrites of a retired value, an index over an added column — run after them,
-    /// in order. Each idempotent by construction (local ADR 0006).</param>
+    /// in order. Each idempotent by construction (local ADR 0086 §4).</param>
     /// <param name="renamedTables">Tables the DDL creates under a new name, whose rows
     /// are copied over from the prior name right after it.</param>
     public SqliteSchemaDefinition(

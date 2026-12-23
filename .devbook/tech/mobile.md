@@ -31,7 +31,7 @@ uses on this channel.
 The mobile app shell is documented once, in
 [.NET MAUI](shared.md#net-maui) and [Blazor Hybrid](shared.md#blazor-hybrid),
 because the desktop channel uses the same framework
-([ADR 0001](../arc42/adr/0001-desktop-stack-maui-blazor-hybrid.md)).
+([ADR 0098 §1](../arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md)).
 
 ## SkiaSharp
 
@@ -40,7 +40,7 @@ rating: adopted
 type: library
 version: "4.158.0"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/domain/inbox/features.md#notes-on-the-phone", ".devbook/domain/capture/features.md#talk-note", ".devbook/arc42/adr/0014-attachments-travel-through-a-blob-store-beside-the-replica.md"]
+related: [".devbook/domain/inbox/features.md#notes-on-the-phone", ".devbook/domain/capture/features.md#talk-note", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md"]
 alternatives: ["ImageSharp", "Android Bitmap plus a browser canvas"]
 ```
 
@@ -62,7 +62,7 @@ enter the outbox. It serves the Notes editor and the capture sheet's photo.
 rating: adopted
 type: library
 depends-on: [".devbook/tech/mobile.md#android"]
-related: [".devbook/domain/capture/features.md#meeting-recording", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/adr/0048-meeting-audio-is-recorded-as-aac-in-an-adts-stream.md"]
+related: [".devbook/domain/capture/features.md#meeting-recording", ".devbook/arc42/06-runtime-view.md#meeting-recording", ".devbook/arc42/adr/0095-model-calls-and-audio.md"]
 alternatives: ["AudioRecord with an encoder of our own", "Plugin.Maui.Audio"]
 ```
 
@@ -70,13 +70,13 @@ Android's own audio recorder, called directly from the MAUI head, with a
 foreground service of type microphone for a meeting recording.
 
 - **Used for** — a meeting recording writes an AAC ADTS stream, 16 kHz mono
-  at 32 kbps (local ADR 0048), from `RecordingService`. That is a foreground service
+  at 32 kbps (local ADR 0095 §4), from `RecordingService`. That is a foreground service
   of type microphone, started while the note is on screen, whose ongoing
   notification carries the timer, Pause and Stop. The manifest declares
   `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MICROPHONE` and the service.
 - **Why** — the platform API writes the AAC ADTS file itself inside a microphone
   foreground service
-  ([local ADR 0048](../arc42/adr/0048-meeting-audio-is-recorded-as-aac-in-an-adts-stream.md)).
+  ([local ADR 0095 §4](../arc42/adr/0095-model-calls-and-audio.md)).
 - **Rating** — `adopted` for meeting recording.
   `AndroidMeetingRecorder` writes the ADTS stream through a pipe into 24 MiB part
   files, and `RecordingService` holds the microphone in the background.
