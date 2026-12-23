@@ -3,7 +3,6 @@ using Backlog.Modules.Work.Contracts.Goals;
 using Backlog.Modules.Work.Contracts.Goals.Rules;
 using Backlog.Modules.Work.Goals.Domain.Rules;
 using JSdotNet.Domain.Entities;
-using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Work.Goals.Domain;
 

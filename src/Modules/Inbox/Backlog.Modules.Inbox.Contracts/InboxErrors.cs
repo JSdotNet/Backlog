@@ -1,6 +1,5 @@
 using Backlog.Modules.Inbox.Contracts.Rules;
 
-
 namespace Backlog.Modules.Inbox.Contracts;
 
 /// <summary>

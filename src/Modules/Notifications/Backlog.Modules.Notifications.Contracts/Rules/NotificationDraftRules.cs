@@ -30,8 +30,8 @@ public static class NotificationDraftRules
                 ? draft.HasAnswerSpec && draft.HasSubject
                 : !draft.HasAnswerSpec,
             draft => draft.Kind == NotificationKind.Question
-                ? "A question needs an answer spec and a subject."
-                : "An alert carries no answer spec.");
+                ? NotificationsErrors.QuestionIncomplete().Message
+                : NotificationsErrors.AlertWithAnswerSpecMessage);
 
     /// <summary>The kind is Alert or Question, and the severity info, warning or critical.</summary>
     public static readonly Guard<(NotificationKind Kind, NotificationSeverity Severity)> KindAndSeverityAreKnown =

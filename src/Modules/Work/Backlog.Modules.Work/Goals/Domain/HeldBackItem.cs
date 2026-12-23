@@ -1,6 +1,5 @@
 using Backlog.Modules.Work.Contracts.Goals;
 using Backlog.Modules.Work.Contracts.Goals.Rules;
-using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.Work.Goals.Domain;
 

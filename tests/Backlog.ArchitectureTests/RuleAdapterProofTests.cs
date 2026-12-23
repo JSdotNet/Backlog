@@ -50,7 +50,12 @@ public partial class RuleAdapterProofTests
         AdapterDeclaration().Matches(Source).Select(declared =>
         {
             var adapter = declared.Groups["adapter"].Value;
-            var guard = GuardAsked().Match(Source, declared.Index);
+            Assert.False(
+                declared.Groups["open"].Success,
+                $"{adapter} is generic or abstract, so no proof can name what it asks. Derive each adapter from RuleAdapter<,> itself.");
+
+            var next = ClassDeclaration().Match(Source, declared.Index + declared.Length);
+            var guard = GuardAsked().Match(Source, declared.Index, (next.Success ? next.Index : Source.Length) - declared.Index);
             Assert.True(guard.Success, $"{adapter} does not say which guard it asks as 'Guard => <Rules>.<Guard>;'.");
             return (adapter, GuardId(guard.Groups["type"].Value, guard.Groups["guard"].Value));
         });
@@ -80,14 +85,18 @@ public partial class RuleAdapterProofTests
 
     private static string TextUnder(string folder, params string[] extensions) =>
         string.Join('\n', Repository.SourceFilesUnder(new DirectoryInfo(Path.Combine(Repository.Root.FullName, folder)), extensions)
-            .Select(file => File.ReadAllText(file.FullName)));
+            .SelectMany(file => File.ReadLines(file.FullName))
+            .Where(line => !line.TrimStart().StartsWith("//", StringComparison.Ordinal)));
 
-    [GeneratedRegex(@"\bclass\s+(?<adapter>\w+)\s*(?:\(\s*\))?\s*:\s*(?:[\w.]+\.)?RuleAdapter<")]
+    [GeneratedRegex(@"(?<open>\babstract\s+(?:partial\s+)?)?\bclass\s+(?<adapter>\w+)\s*(?<open><[^>]*>)?\s*(?:\([^)]*\))?\s*:\s*(?:[\w.]+\.)?RuleAdapter<")]
     private static partial Regex AdapterDeclaration();
+
+    [GeneratedRegex(@"\bclass\s+\w+")]
+    private static partial Regex ClassDeclaration();
 
     [GeneratedRegex(@"\bGuard\s*=>\s*(?:[\w.]+\.)?(?<type>\w+)\.(?<guard>\w+)\s*;")]
     private static partial Regex GuardAsked();
 
-    [GeneratedRegex(@"\[ProofFact\(\s*(?<id>""[^""]+""|[\w.]+)\s*,\s*Adapter\s*=\s*typeof\((?:[\w.]+\.)?(?<adapter>\w+)\)")]
+    [GeneratedRegex(@"\[ProofFact\(\s*(?<id>""[^""]+""|[\w.]+)\s*,\s*Adapter\s*=\s*typeof\((?:[\w.]+\.)?(?<adapter>\w+)\)\s*\)\]")]
     private static partial Regex ProofNamingAnAdapter();
 }
