@@ -86,16 +86,37 @@ public sealed class FactoryMapKeyboardTests : IDisposable
         return card.TestId!["factory-pick-".Length..];
     }
 
+    /// <summary>Switches the map to the orientation a row names; Horizontal is the default.</summary>
+    private static void Orient(IRenderedComponent<FactorySurface> cut, string orientation)
+    {
+        if (orientation == "horizontal") return;
+        cut.Find($"[data-testid='factory-orientation-{orientation}']").Click();
+        cut.WaitForAssertion(() => Assert.Equal(orientation, cut.Find("[data-testid='factory-map']").GetAttribute("data-orientation")));
+    }
+
+    // Along a lane the way it runs; across to the same slot in the next lane, else that lane's
+    // nearest step, the earlier on a tie (Bug skips Plan; Spec's Check review takes Review's
+    // slot and it skips Build & test).
     [Theory]
-    [InlineData("feature-implement", "ArrowRight", "feature-review")]
-    [InlineData("feature-review", "ArrowLeft", "feature-implement")]
-    [InlineData("feature-implement", "ArrowDown", "bug-review")]
-    [InlineData("bug-review", "ArrowUp", "feature-implement")]
-    [InlineData("feature-summary", "ArrowDown", "bug-summary")]
-    [InlineData("bug-implement", "ArrowUp", "feature-plan")]
-    public void An_arrow_moves_the_focus_to_the_card_the_table_names_and_leaves_the_selection(string from, string key, string to)
+    [InlineData("horizontal", "feature-implement", "ArrowRight", "feature-review")]
+    [InlineData("horizontal", "feature-review", "ArrowLeft", "feature-implement")]
+    [InlineData("horizontal", "feature-implement", "ArrowDown", "bug-implement")]
+    [InlineData("horizontal", "bug-review", "ArrowUp", "feature-review")]
+    [InlineData("horizontal", "feature-summary", "ArrowDown", "bug-summary")]
+    [InlineData("horizontal", "feature-plan", "ArrowDown", "bug-implement")]
+    [InlineData("horizontal", "bug-review", "ArrowDown", "spec-check-review")]
+    [InlineData("horizontal", "bug-build-test", "ArrowDown", "spec-check-review")]
+    [InlineData("horizontal", "spec-drafting", "ArrowUp", "bug-implement")]
+    [InlineData("vertical", "feature-implement", "ArrowDown", "feature-review")]
+    [InlineData("vertical", "feature-review", "ArrowUp", "feature-implement")]
+    [InlineData("vertical", "feature-implement", "ArrowRight", "bug-implement")]
+    [InlineData("vertical", "bug-review", "ArrowLeft", "feature-review")]
+    [InlineData("vertical", "feature-plan", "ArrowRight", "bug-implement")]
+    [InlineData("vertical", "bug-ready", "ArrowRight", "spec-ready")]
+    public void An_arrow_moves_the_focus_to_the_card_the_table_names_and_leaves_the_selection(string orientation, string from, string key, string to)
     {
         var cut = RenderTab();
+        Orient(cut, orientation);
 
         Press(cut, from, key);
 
@@ -106,12 +127,18 @@ public sealed class FactoryMapKeyboardTests : IDisposable
     }
 
     [Theory]
-    [InlineData("feature-plan", "ArrowLeft")]
-    [InlineData("feature-summary", "ArrowRight")]
-    [InlineData("feature-review", "ArrowUp")]
-    public void An_arrow_past_the_map_s_edge_moves_nothing(string from, string key)
+    [InlineData("horizontal", "feature-plan", "ArrowLeft")]
+    [InlineData("horizontal", "feature-summary", "ArrowRight")]
+    [InlineData("horizontal", "feature-review", "ArrowUp")]
+    [InlineData("horizontal", "spec-check-review", "ArrowDown")]
+    [InlineData("vertical", "feature-plan", "ArrowUp")]
+    [InlineData("vertical", "feature-summary", "ArrowDown")]
+    [InlineData("vertical", "feature-review", "ArrowLeft")]
+    [InlineData("vertical", "spec-summary", "ArrowRight")]
+    public void An_arrow_past_the_map_s_edge_moves_nothing(string orientation, string from, string key)
     {
         var cut = RenderTab();
+        Orient(cut, orientation);
 
         Press(cut, from, key);
 

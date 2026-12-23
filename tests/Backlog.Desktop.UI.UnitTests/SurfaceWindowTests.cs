@@ -490,6 +490,25 @@ public sealed class SurfaceWindowTests
         window.WaitForAssertion(() => Assert.Equal(("beta", "item=7"), host.Windows.LastShowing));
     }
 
+    /// <summary>A demo's window names its repository under a key of its own, not
+    /// <c>scope</c>, so a chip pressed there leaves the page, the demo and the place
+    /// it shows as they were, and so does what it reports for its next start.</summary>
+    [Fact]
+    public async Task A_chip_press_in_a_demo_window_keeps_the_demo_it_shows()
+    {
+        using var host = await CreateHostAsync(canRemember: true);
+        host.Pane.Context.Services.AddSingleton(new ShellSurface(
+            "demo-keys", "Demo", ShellSurfaceGroup.Takeover, 60, typeof(BetaSurface), QueryKeys: Backlog.Desktop.UI.Devbook.DevbookDemoSurfaceQuery.Keys));
+        var window = host.Render("demo-keys", "?repo=backlog&page=tasks%2Ffeatures.md&demo=features.demo.html&place=inbox");
+        var opened = host.Windows.LastShowing;
+        Assert.Equal("demo-keys", opened?.SurfaceId);
+
+        window.FindAll("[data-testid='surface-window-scope-option']")[1].Click();
+
+        Assert.Equal(opened, host.Windows.LastShowing);
+        Assert.DoesNotContain(Backlog.Desktop.UI.Devbook.DevbookSurfaceQuery.Scope, Backlog.Desktop.UI.Devbook.DevbookDemoSurfaceQuery.Keys);
+    }
+
     /// <summary>Show in main window keeps its name when a narrow window hides its words:
     /// the name is on the button, not only in the text the stylesheet may hide.</summary>
     [Fact]

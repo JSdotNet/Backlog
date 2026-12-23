@@ -1,0 +1,130 @@
+@implements IDisposable
+@inject IServiceProvider Services
+
+@*
+    One page's click demo in a window of its own (local ADR 0098 §6): the demo alone,
+    filling the window, in the DemoView the Domain view shows it in. The query names
+    the repository, the page and the demo (DevbookDemoSurfaceQuery); the demo is
+    found among the demos that page lists, read off disk as the pane reads them, so
+    a query — which a backlog:// link may carry — never reads a file the page does
+    not offer. It re-reads when the devbook folder changes, as the pane does.
+*@
+<section class="devbook-demo-surface" data-testid="devbook-demo-surface">
+    @if (_demo is { } demo)
+    {
+        <DemoView @key="demo.FullPath" Html="@demo.Html" Path="@demo.Path" Addresses="@demo.Addresses" OpensAt="@Value(DevbookDemoSurfaceQuery.Place)" Fill="true" />
+    }
+    else if (_read)
+    {
+        <EmptyState Title="No demo to show"
+                    Description="The page this window was opened on offers no such demo."
+                    TestId="devbook-demo-surface-empty" />
+    }
+</section>
+
+@code {
+    /// <summary>The query the surface was shown with; keys are
+    /// <see cref="DevbookDemoSurfaceQuery"/>'s.</summary>
+    [Parameter]
+    public IReadOnlyDictionary<string, string>? Query { get; set; }
+
+    /// <summary>The shell's close callback (<see cref="ShellSurface.CloseParameter"/>),
+    /// declared because the shell hands it to every surface. Unused: the demo draws no
+    /// close of its own.</summary>
+    [Parameter]
+    public EventCallback OnClose { get; set; }
+
+    private DomainDevbookStore? _store;
+    private IDevbookDemoWindows? _windows;
+    private DevbookDemos.LoadedDemo? _demo;
+    private (string? Alias, string? Page, string? Demo)? _readFor;
+    private string? _titled;
+    private int _reads;
+    private bool _read;
+    private bool _disposed;
+
+    protected override void OnInitialized()
+    {
+        _windows = Services.GetService<IDevbookDemoWindows>();
+        _store = Services.GetService<DomainDevbookStore>();
+        if (_store is not null) _store.Changed += OnStoreChanged;
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        var wanted = (RepositoryAlias, Value(DevbookDemoSurfaceQuery.Page), Value(DevbookDemoSurfaceQuery.Demo));
+        if (_readFor == wanted) return;
+
+        _readFor = wanted;
+        await ReadAsync();
+    }
+
+    private string? Value(string key) => Query is not null && Query.TryGetValue(key, out var value) && value.Length > 0 ? value : null;
+
+    /// <summary>The repository the query names, by alias or <c>owner/name</c>, as the
+    /// Devbook surface resolves a scope; null without one.</summary>
+    private string? RepositoryAlias => Value(DevbookDemoSurfaceQuery.Repository) is { } scope
+        ? AliasForScope(scope)
+        : null;
+
+    private string AliasForScope(string scope)
+    {
+        var alias = DevbookSurfaceQuery.AliasFor(scope);
+        return BrainScope.Is(alias) ? alias : Services.GetService<DevbookScope>()?.Repository(alias)?.Alias ?? alias;
+    }
+
+    /// <summary>Only the latest read lands, as in the Domain view. A query missing a key
+    /// reads nothing: it names no page or no demo.</summary>
+    private async Task ReadAsync()
+    {
+        var read = ++_reads;
+        var (alias, page, demoPath) = _readFor ?? default;
+        DevbookDemos.LoadedDemo? found = null;
+
+        if (alias is not null && page is not null && demoPath is not null)
+        {
+            try
+            {
+                var demos = await DomainViewDemos.ReadAsync(_store, alias, page, Services, () => _disposed || read != _reads);
+                found = demos.FirstOrDefault(demo => string.Equals(demo.Path, demoPath, StringComparison.OrdinalIgnoreCase));
+            }
+            catch (Exception)
+            {
+                // A demo that cannot be read leaves the window on its empty state rather
+                // than taking the window down; the next folder change reads again.
+            }
+        }
+
+        if (_disposed || read != _reads) return;
+        _demo = found;
+        _read = true;
+        WriteTitle();
+    }
+
+    /// <summary>The window is named for the demo's file, once per demo shown.</summary>
+    private void WriteTitle()
+    {
+        if (_demo is not { } demo || _windows is null) return;
+
+        var title = System.IO.Path.GetFileName(demo.Path);
+        if (string.Equals(title, _titled, StringComparison.Ordinal)) return;
+        _titled = title;
+        _windows.SetTitle(title);
+    }
+
+    private void OnStoreChanged()
+    {
+        if (_disposed) return;
+        _ = InvokeAsync(async () =>
+        {
+            await ReadAsync();
+            StateHasChanged();
+        });
+    }
+
+    public void Dispose()
+    {
+        _disposed = true;
+        if (_store is not null) _store.Changed -= OnStoreChanged;
+    }
+}

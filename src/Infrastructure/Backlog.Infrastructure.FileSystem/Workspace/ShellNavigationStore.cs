@@ -157,6 +157,8 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
         C4ZoomHintDismissed = dto?.C4ZoomHintDismissed ?? false;
         BrainHiddenShown = dto?.BrainHiddenShown ?? false;
         FactoryPanelCollapsed = dto?.FactoryPanelCollapsed ?? false;
+        FactoryView = Blank(dto?.FactoryView);
+        FactoryMapOrientation = Blank(dto?.FactoryMapOrientation);
         BrainLifeLens = string.IsNullOrWhiteSpace(dto?.BrainLifeLens) ? null : dto.BrainLifeLens.Trim();
         BrainJournalSendAt = string.IsNullOrWhiteSpace(dto?.BrainJournalSendAt) ? null : dto.BrainJournalSendAt.Trim();
         RoadmapArchiveOffered = dto?.RoadmapArchiveOffered ?? Empty;
@@ -300,6 +302,16 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
     /// map has the pane's full width (local ADR 0094 §23): expanded until collapsed on this
     /// device. Read through the Factory module's <c>IFactoryViewPreferences</c>.</summary>
     public bool FactoryPanelCollapsed { get; private set; }
+
+    /// <summary>The view the Factory tab opens on, as stored — <c>grid</c> — or null for the
+    /// default, the Map (local ADR 0094 §23). Read through the Factory module's
+    /// <c>IFactoryViewPreferences</c>, which says what a stored value means.</summary>
+    public string? FactoryView { get; private set; }
+
+    /// <summary>Which way the Factory map runs, as stored — <c>vertical</c> — or null for the
+    /// default, horizontal (local ADR 0094 §23). Read through the Factory module's
+    /// <c>IFactoryViewPreferences</c>, which says what a stored value means.</summary>
+    public string? FactoryMapOrientation { get; private set; }
 
     /// <summary>The Brain's life lens on this device (<c>.devbook/domain/brain/requirements.md#requirement-the-lens-is-kept-per-device</c>), as
     /// stored — <c>work</c> or <c>personal</c> — or null for All, the default.
@@ -560,6 +572,28 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
         return true;
     });
 
+    /// <summary>Remembers the Factory tab's view; null or blank is the default, which writes
+    /// no key.</summary>
+    public void SetFactoryView(string? view) => Update(() =>
+    {
+        var value = Blank(view);
+        if (string.Equals(value, FactoryView, StringComparison.Ordinal)) return false;
+
+        FactoryView = value;
+        return true;
+    });
+
+    /// <summary>Remembers which way the Factory map runs; null or blank is the default, which
+    /// writes no key.</summary>
+    public void SetFactoryMapOrientation(string? orientation) => Update(() =>
+    {
+        var value = Blank(orientation);
+        if (string.Equals(value, FactoryMapOrientation, StringComparison.Ordinal)) return false;
+
+        FactoryMapOrientation = value;
+        return true;
+    });
+
     /// <summary>Remembers when the Brain's journal sends its task lines to the
     /// Inbox on this device, as <c>HH:mm</c>; null or blank is the default, which
     /// writes no key.</summary>
@@ -809,6 +843,10 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
                 // Left out while expanded, the default. A stored name: never rename it
                 // without reading the previous name.
                 FactoryPanelCollapsed = FactoryPanelCollapsed ? true : null,
+                // Both left out on their defaults, the Map and horizontal. Stored names:
+                // never rename them without reading the previous names.
+                FactoryView = FactoryView,
+                FactoryMapOrientation = FactoryMapOrientation,
                 // Left out on All, the default. A stored name: never rename it
                 // without reading the previous name.
                 BrainLifeLens = BrainLifeLens,
@@ -915,6 +953,14 @@ public sealed class ShellNavigationStore : IRepositoryAliasKeyedStore, IShellNav
         /// <summary>Written as <c>factoryPanelCollapsed</c>, and only while collapsed.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public bool? FactoryPanelCollapsed { get; init; }
+
+        /// <summary>Written as <c>factoryView</c>, and only while not the Map.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? FactoryView { get; init; }
+
+        /// <summary>Written as <c>factoryMapOrientation</c>, and only while not horizontal.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? FactoryMapOrientation { get; init; }
 
         /// <summary>Written as <c>brainLifeLens</c>, and only while not All.</summary>
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

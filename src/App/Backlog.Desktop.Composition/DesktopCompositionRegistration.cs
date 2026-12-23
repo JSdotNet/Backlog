@@ -473,6 +473,8 @@ public static partial class DesktopCompositionRegistration
         // project draws, since no module owns the journal.
         global::Backlog.Desktop.UI.Changes.ChangesSurfaceRegistration.AddChangesSurface(services);
         services.AddDevbookSurface();
+        // A page's click demo in a window of its own, opened from the demo's New window.
+        services.AddDevbookDemoSurface();
         services.AddInboxSurface();
         services.AddEventsSurface();
         services.AddFactorySurface();
@@ -545,6 +547,11 @@ public static partial class DesktopCompositionRegistration
         services.Add(new ServiceDescriptor(
             typeof(IDevbookWindowScope),
             sp => new ShellDevbookWindowScope(sp.GetRequiredService<TasksDesktopState>()),
+            options.WindowStateLifetime));
+        // A demo's New window (local ADR 0098 §6): the head's windows where it has any.
+        services.Add(new ServiceDescriptor(
+            typeof(IDevbookDemoWindows),
+            sp => new ShellDevbookDemoWindows(sp.GetService<IShellWindows>(), sp.GetService<CurrentShellWindow>()),
             options.WindowStateLifetime));
         // The window's scope chips and colours, which narrow and mark the Calendar's Tasks
         // layer and colour its plan bars (local ADR 0099 §2).
