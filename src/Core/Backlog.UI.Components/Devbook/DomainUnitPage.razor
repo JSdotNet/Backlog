@@ -544,6 +544,7 @@
                           ListTestId="domain-unit-tabs">
                         <TabPanel Id="@AboutId(unit)" Title="About" TabTestId="domain-unit-about-tab">
                             <DomainAggregateAbout Chapter="@unit.Chapter"
+                                                  DocumentPath="@File.Path"
                                                   Events="@EventsOf(unit)"
                                                   Rules="@RulesOf(unit)"
                                                   Links="@AggregateLinks(unit)"
@@ -597,8 +598,20 @@
             }
         </section>;
 
-    // The notes linking to the unit or to a chapter inside it. The Glossary's
-    // own terms each carry theirs, so its box is the grouping's alone.
-    private static RenderFragment Notes(DomainUnit unit) =>
-        @<DomainChapterNotes References="@(unit.Kind == DomainUnitKind.Glossary ? [unit.Reference] : DomainChapterLinks.Covering(unit.Reference, unit.Chapter))" />;
+    // The notes linking to the unit or to a chapter inside it, then the remarks on
+    // its chapter. The Glossary's own terms each carry theirs, so its notes and its
+    // remarks are the grouping's alone.
+    private RenderFragment Notes(DomainUnit unit) =>
+        @<text>
+            <DomainChapterNotes References="@(unit.Kind == DomainUnitKind.Glossary ? [unit.Reference] : DomainChapterLinks.Covering(unit.Reference, unit.Chapter))" />
+            <DomainCardRemarks Reference="@unit.Reference" Shape="DomainCardRemarksShape.Thread" Excluding="@TermsOf(unit)" />
+        </text>;
+
+    /// <summary>The rows the Glossary draws, each with its own thread, so the unit's
+    /// thread keeps exactly the rest; none for any other unit, whose members carry a
+    /// mark alone.</summary>
+    private IReadOnlyCollection<string>? TermsOf(DomainUnit unit) =>
+        unit.Kind == DomainUnitKind.Glossary
+            ? [.. DomainGlossaryIndex.Entries(DomainGlossary.SourceOf(unit.Chapter, EventFiles, File.Path)).Select(entry => entry.Reference)]
+            : null;
 }

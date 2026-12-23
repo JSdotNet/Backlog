@@ -1,3 +1,4 @@
+using Backlog.UI.Components.Devbook;
 using Backlog.UI.Components.Markdown;
 using Microsoft.AspNetCore.Components;
 
@@ -31,6 +32,30 @@ internal static class DevbookRemarkControls
                 EventCallback.Factory.Create(receiver, reply),
                 EventCallback.Factory.Create(receiver, delete),
                 EventCallback.Factory.Create(receiver, removeResolved));
+
+    /// <summary>The Domain view cards' remarks on <paramref name="files"/> and the five
+    /// callbacks a card takes — a remark started on a chapter of one of the files, then as
+    /// <see cref="For"/> less Remove resolved — or none of them while archived.</summary>
+    public static DomainChapterRemarks ForCards(
+        object receiver,
+        bool repositoryArchived,
+        IReadOnlyList<DomainRemarkedFile> files,
+        Action<DomainRemarkStart> add,
+        Action<string> resolve,
+        Action<MarkdownComment> edit,
+        Action<MarkdownCommentReplied> reply,
+        Action<string> delete) =>
+        repositoryArchived
+            ? new DomainChapterRemarks { Files = files }
+            : new DomainChapterRemarks
+            {
+                Files = files,
+                OnAdd = EventCallback.Factory.Create(receiver, add),
+                OnResolve = EventCallback.Factory.Create(receiver, resolve),
+                OnEdit = EventCallback.Factory.Create(receiver, edit),
+                OnReply = EventCallback.Factory.Create(receiver, reply),
+                OnDelete = EventCallback.Factory.Create(receiver, delete)
+            };
 
     /// <summary>The remarks to show. While archived, a draft nobody typed into
     /// is left out: it was never said, and the read view would open it in an

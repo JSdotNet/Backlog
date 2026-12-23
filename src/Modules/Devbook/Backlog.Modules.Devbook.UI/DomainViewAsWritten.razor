@@ -10,11 +10,12 @@
     committed; the sync direction beside each heading; and the status where the
     Devbook status switch draws it.
 
-    The unit pages compose several files into one page and draw cards rather than
-    blocks, so none of this has a place on them; here the file is one file, and a
-    remark sits beside the block it was left on — the same file and block a remark
-    left before the unit view named, so those line up again. A page built from more
-    than one file opens its primary file, with a chip to each companion.
+    Here a remark sits beside the block it was left on. The unit pages' cards carry
+    the same remarks, each card those on its chapter's blocks, and one left on a card
+    goes against its chapter's heading, so it sits beside that heading here
+    (.devbook/domain/devbook/requirements.md#requirement-a-card-carries-the-remarks-of-its-chapter);
+    both write through DomainViewRemarks. A page built from more than one file opens
+    its primary file, with a chip to each companion.
 *@
 
 <section class="domain-view__written" data-testid="domain-view-written" aria-label="As written">
@@ -487,7 +488,7 @@
     private void RefreshComments() =>
         _comments = _shownPath is null
             ? []
-            : DevbookRemarkControls.Shown(DevbookAnnotationComments.Comments(_annotations.List(RepositoryAlias, DocumentPath, RemarkBranch)), RepositoryArchived);
+            : DomainViewRemarks.On(_annotations, RepositoryAlias, DocumentPath, RemarkBranch, RepositoryArchived);
 
     private void OnAnnotationsChanged()
     {
@@ -507,42 +508,31 @@
     {
         if (_shownPath is null || RepositoryArchived) return;
 
-        _annotations.Add(
-            RepositoryAlias,
-            DocumentPath,
-            start.BlockIndex,
-            DevbookAnnotationComments.LocalAuthor,
-            _chapterView?.BlockDigestAt(start.BlockIndex),
-            branch: RemarkBranch,
-            quote: start.Quote);
+        DomainViewRemarks.Add(_annotations, RepositoryAlias, DocumentPath, RemarkBranch, start, _chapterView?.BlockDigestAt(start.BlockIndex));
         RefreshComments();
     }
 
     private void ResolveComment(string id)
     {
-        if (RepositoryArchived || DevbookAnnotationComments.AnnotationId(id) is not { } annotationId) return;
-        if (_annotations.Find(annotationId) is not { } annotation) return;
+        if (RepositoryArchived) return;
 
-        _annotations.SetResolved(annotationId, !annotation.Resolved);
+        DomainViewRemarks.Resolve(_annotations, id);
         RefreshComments();
     }
 
-    /// <summary>The note's own text replaced, its replies re-folded below it.</summary>
     private void EditComment(MarkdownComment edited)
     {
-        if (RepositoryArchived || DevbookAnnotationComments.AnnotationId(edited.Id) is not { } annotationId) return;
-        if (_annotations.Find(annotationId) is not { } annotation) return;
+        if (RepositoryArchived) return;
 
-        _annotations.Edit(annotationId, DevbookNoteReplies.WithNote(annotation.Body, edited.Body));
+        DomainViewRemarks.Edit(_annotations, edited);
         RefreshComments();
     }
 
-    /// <summary>The person's reply folded under the remark it answers.</summary>
     private void ReplyToComment(MarkdownCommentReplied reply)
     {
         if (RepositoryArchived) return;
 
-        DevbookAnnotationComments.PostReply(_annotations, reply, Services.GetService<TimeProvider>());
+        DomainViewRemarks.Reply(_annotations, reply, Services.GetService<TimeProvider>());
         RefreshComments();
     }
 
@@ -557,9 +547,9 @@
 
     private void DeleteComment(string id)
     {
-        if (RepositoryArchived || DevbookAnnotationComments.AnnotationId(id) is not { } annotationId) return;
+        if (RepositoryArchived) return;
 
-        _annotations.Delete(annotationId);
+        DomainViewRemarks.Delete(_annotations, id);
         RefreshComments();
     }
 

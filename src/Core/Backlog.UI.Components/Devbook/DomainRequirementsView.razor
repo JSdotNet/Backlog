@@ -113,8 +113,10 @@
                     {
                         <DomainGateChip Gate="@gate" OnNavigate="OnNavigate" TestId="domain-requirements-gate" />
                     }
+                    <DomainCardRemarks Reference="@active.Reference" />
                 </header>
                 <DomainChapterTasks References="@([active.Reference])" TestId="domain-requirements-group-tasks" />
+                <DomainCardRemarks Reference="@active.Reference" Shape="DomainCardRemarksShape.Thread" />
                 @if (active.Intro.Length > 0)
                 {
                     <div class="domain-requirements__intro" data-testid="domain-requirements-intro">
@@ -363,6 +365,7 @@
                            CssClass="@(requirement.Proved ? "domain-requirement__proof" : "domain-requirement__proof domain-requirement__proof--none")"
                            TestId="domain-requirement-proof"
                            Title="@ProofTitle(requirement)">@(requirement.Proved ? "✓ Test linked" : "No test linked")</Badge>
+                    <DomainCardRemarks Reference="@requirement.Reference" />
                 </header>
                 @if (requirement.Shall.Length > 0)
                 {
