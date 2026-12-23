@@ -1,4 +1,3 @@
-
 namespace Backlog.Channel.Mcp.UnitTests;
 
 /// <summary>

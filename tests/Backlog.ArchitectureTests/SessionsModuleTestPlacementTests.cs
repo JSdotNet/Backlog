@@ -13,8 +13,8 @@ namespace Backlog.ArchitectureTests;
 /// (with the rules and the readers in <c>Backlog.Modules.Sessions</c>, its adapters folded
 /// in by local ADR 0085 §8, behind the pane) live in
 /// a test project of their own now. The Sessions tests that need the desktop shell,
-/// the Dashboard or Devbook stay where they were, and the ones that drive the MCP channel's
-/// endpoints live in <c>Backlog.Channel.Mcp.UnitTests</c>.</para>
+/// the Dashboard or Devbook stay where they were, and the ones that cover the MCP channel's
+/// telemetry endpoints live in <c>Backlog.Channel.Mcp.UnitTests</c>.</para>
 /// </summary>
 public class SessionsModuleTestPlacementTests
 {
@@ -51,7 +51,8 @@ public class SessionsModuleTestPlacementTests
         "SessionDevbookAnnotationStoreTests.cs"
     ];
 
-    /// <summary>The Sessions tests that drive the MCP channel's telemetry endpoints.</summary>
+    /// <summary>The Sessions tests that cover what the MCP channel's telemetry endpoints
+    /// take in.</summary>
     public static TheoryData<string> ChannelTestFiles() =>
     [
         "DeliveryRunTelemetryTests.cs",

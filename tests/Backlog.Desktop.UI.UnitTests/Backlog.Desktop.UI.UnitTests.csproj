@@ -169,7 +169,6 @@
     <Compile Include="..\Shared\TestDoubles\NotificationPortDoubles.cs" Link="Shared\TestDoubles\NotificationPortDoubles.cs" />
     <Compile Include="..\Shared\TestDoubles\TaskHandlersDouble.cs" Link="Shared\TestDoubles\TaskHandlersDouble.cs" />
     <Compile Include="..\Shared\TestDoubles\ModuleTasks.cs" Link="Shared\TestDoubles\ModuleTasks.cs" />
-    <Compile Include="..\Shared\TestDoubles\InMemoryAgentLimitStore.cs" Link="Shared\TestDoubles\InMemoryAgentLimitStore.cs" />
     <Compile Include="..\Shared\Mcp\FakeDevbook.cs" Link="Shared\Mcp\FakeDevbook.cs" />
     <Compile Include="..\Shared\Mcp\FakeAuditLog.cs" Link="Shared\Mcp\FakeAuditLog.cs" />
     <Compile Include="..\Shared\Mcp\FakeMcpServer.cs" Link="Shared\Mcp\FakeMcpServer.cs" />

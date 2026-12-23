@@ -10,9 +10,9 @@
   -->
   <ItemGroup>
     <ProjectReference Include="..\..\src\App\Backlog.Channel.Mcp\Backlog.Channel.Mcp.csproj" />
-    <!-- What the channel reaches the shell through, held to the shell's own side: the link a
-         registration notification carries opens the shell's request window, and an open_window
-         call opens one of the shell's windows. -->
+    <!-- The shell's side of what the two share: the request window a registration's link opens,
+         the windows open_window opens, and the grant presets the Agents card offers, which the
+         scope policies are held to. -->
     <ProjectReference Include="..\..\src\App\Backlog.Desktop.UI\Backlog.Desktop.UI.csproj" />
     <!-- Dev PCs keeps a copy of the loopback guard, which DevPcsMcpGuardParityTests holds to
          this one. -->
@@ -20,8 +20,8 @@
     <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
     <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
-    <!-- The Sessions readers, for the tests that drive the telemetry through the channel's
-         endpoint and tools. -->
+    <!-- The delivery-run telemetry and its readers, which DeliveryRunTelemetryTests builds
+         directly and posts to through the channel's endpoint. -->
     <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions\Backlog.Modules.Sessions.csproj" />
     <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
     <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications\Backlog.Modules.Notifications.csproj" />

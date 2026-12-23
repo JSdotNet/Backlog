@@ -33,8 +33,8 @@
   <ItemGroup>
     <!-- What a session file says and what a row shows is where a timestamp, a
          repository or a liveness state gets lost, so the readers are worth testing
-         directly rather than only through the pane. The MCP channel suite drives them
-         through its telemetry endpoint. -->
+         directly rather than only through the pane. The MCP channel suite builds
+         the delivery-run telemetry behind the channel's endpoint. -->
     <InternalsVisibleTo Include="Backlog.Modules.Sessions.UnitTests" />
     <InternalsVisibleTo Include="Backlog.Channel.Mcp.UnitTests" />
     <!-- The composed-catalog checks read the tool names. -->

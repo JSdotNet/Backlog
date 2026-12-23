@@ -2,7 +2,7 @@ using Backlog.SharedKernel.Mcp;
 
 namespace Backlog.Tests;
 
-/// <summary>The audit log as the page reads it: records held oldest first and
+/// <summary>The audit log, in memory: records held oldest first and
 /// answered newest first, the count asked for remembered.</summary>
 internal sealed class FakeAuditLog(params McpAuditRecord[] records) : IMcpAuditLog
 {

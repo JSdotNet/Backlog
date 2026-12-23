@@ -2,7 +2,7 @@ using Backlog.SharedKernel.Mcp;
 
 namespace Backlog.Tests;
 
-/// <summary>The desktop head's MCP server as the page sees it. Retry clears
+/// <summary>The desktop head's MCP server, as the Settings page and the registrar read it. Retry clears
 /// the sentence the way the worker does when it queues the bind; minting is
 /// counted, because drawing a page must never be what writes a secret.</summary>
 internal sealed class FakeMcpServer : IMcpEndpointSource
