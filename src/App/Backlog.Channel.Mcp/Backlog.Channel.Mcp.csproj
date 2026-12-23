@@ -34,7 +34,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="Backlog.Desktop.UI.UnitTests" />
+    <InternalsVisibleTo Include="Backlog.Channel.Mcp.UnitTests" />
     <InternalsVisibleTo Include="Backlog.HostComposition.UnitTests" />
   </ItemGroup>
 
