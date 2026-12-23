@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using System.Runtime.CompilerServices;
 using System.Runtime.Versioning;
 
+using Backlog.Channel.Mcp;
 using Backlog.Desktop.Mcp;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.FileSystem;

@@ -3,6 +3,7 @@ extern alias DesktopHarness;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 
+using Backlog.Channel.Mcp;
 using Backlog.Channel.Mcp.Extensions;
 using Backlog.Infrastructure.Mcp;
 using Backlog.Modules.Sessions.Contracts;

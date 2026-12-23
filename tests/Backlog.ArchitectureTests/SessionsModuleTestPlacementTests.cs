@@ -13,12 +13,14 @@ namespace Backlog.ArchitectureTests;
 /// (with the rules and the readers in <c>Backlog.Modules.Sessions</c>, its adapters folded
 /// in by local ADR 0085 §8, behind the pane) live in
 /// a test project of their own now. The Sessions tests that need the desktop shell,
-/// its MCP endpoints, the Dashboard or Devbook stay where they were.</para>
+/// the Dashboard or Devbook stay where they were, and the ones that drive the MCP channel's
+/// endpoints live in <c>Backlog.Channel.Mcp.UnitTests</c>.</para>
 /// </summary>
 public class SessionsModuleTestPlacementTests
 {
     private const string ModuleTests = "Backlog.Modules.Sessions.UnitTests";
     private const string DesktopUiTests = "Backlog.Desktop.UI.UnitTests";
+    private const string ChannelTests = "Backlog.Channel.Mcp.UnitTests";
 
     /// <summary>The files that test the Sessions module alone.</summary>
     public static TheoryData<string> ModuleTestFiles() =>
@@ -39,16 +41,21 @@ public class SessionsModuleTestPlacementTests
         "ModelPriceSettingsTests.cs"
     ];
 
-    /// <summary>The Sessions tests that depend on the desktop shell, its MCP
-    /// endpoints, Dashboard.UI or Devbook.UI, and so stay behind.</summary>
+    /// <summary>The Sessions tests that depend on the desktop shell,
+    /// Dashboard.UI or Devbook.UI, and so stay behind.</summary>
     public static TheoryData<string> ShellDependentTestFiles() =>
     [
         "SessionsSurfaceActivatorTests.cs",
         "SessionPullRequestStatusesTests.cs",
-        "DeliveryRunTelemetryTests.cs",
-        "ClaudeCodeOtlpLogsTests.cs",
         "InsightsSessionsTabTests.cs",
         "SessionDevbookAnnotationStoreTests.cs"
+    ];
+
+    /// <summary>The Sessions tests that drive the MCP channel's telemetry endpoints.</summary>
+    public static TheoryData<string> ChannelTestFiles() =>
+    [
+        "DeliveryRunTelemetryTests.cs",
+        "ClaudeCodeOtlpLogsTests.cs"
     ];
 
     [Theory]
@@ -72,6 +79,15 @@ public class SessionsModuleTestPlacementTests
     {
         Assert.True(File.Exists(PathOf("tests", DesktopUiTests, file)), $"{file} is not in tests/{DesktopUiTests}.");
         Assert.False(File.Exists(PathOf("tests", ModuleTests, file)), $"{file} depends on the desktop shell, so it does not belong in tests/{ModuleTests}.");
+    }
+
+    [Theory]
+    [MemberData(nameof(ChannelTestFiles))]
+    public void The_channel_test_lives_in_the_mcp_channel_tests(string file)
+    {
+        Assert.True(File.Exists(PathOf("tests", ChannelTests, file)), $"{file} is not in tests/{ChannelTests}.");
+        Assert.False(File.Exists(PathOf("tests", DesktopUiTests, file)), $"{file} drives the MCP channel, so it does not belong in tests/{DesktopUiTests}.");
+        Assert.False(File.Exists(PathOf("tests", ModuleTests, file)), $"{file} drives the MCP channel, so it does not belong in tests/{ModuleTests}.");
     }
 
     /// <summary>The helpers other test classes borrow — <c>SessionRowsTests.Run</c>,

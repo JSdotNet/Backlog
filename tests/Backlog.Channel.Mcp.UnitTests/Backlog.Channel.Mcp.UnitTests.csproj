@@ -1,0 +1,77 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The MCP channel's own tests (src/App/Backlog.Channel.Mcp): the tool names it serves, the
+    scope policies, the access desk, the grant tokens and the token broker, its Claude
+    registration and hooks, and the endpoints it answers - each driven directly, with no host.
+    The channel's technology half has its own suite, Backlog.Infrastructure.Mcp.UnitTests; the
+    same rules over a running host's endpoint are Backlog.HostComposition.UnitTests; the MCP
+    server page the shell draws over them is Backlog.Desktop.UI.UnitTests.
+  -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\App\Backlog.Channel.Mcp\Backlog.Channel.Mcp.csproj" />
+    <!-- What the channel reaches the shell through, held to the shell's own side: the link a
+         registration notification carries opens the shell's request window, and an open_window
+         call opens one of the shell's windows. -->
+    <ProjectReference Include="..\..\src\App\Backlog.Desktop.UI\Backlog.Desktop.UI.csproj" />
+    <!-- Dev PCs keeps a copy of the loopback guard, which DevPcsMcpGuardParityTests holds to
+         this one. -->
+    <ProjectReference Include="..\..\src\Modules\DevPc\Backlog.Modules.DevPc\Backlog.Modules.DevPc.csproj" />
+    <ProjectReference Include="..\..\src\Core\Backlog.SharedKernel\Backlog.SharedKernel.csproj" />
+    <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.Mcp\Backlog.Infrastructure.Mcp.csproj" />
+    <ProjectReference Include="..\..\src\Infrastructure\Backlog.Infrastructure.FileSystem\Backlog.Infrastructure.FileSystem.csproj" />
+    <!-- The Sessions readers, for the tests that drive the telemetry through the channel's
+         endpoint and tools. -->
+    <ProjectReference Include="..\..\src\Modules\Sessions\Backlog.Modules.Sessions\Backlog.Modules.Sessions.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Work\Backlog.Modules.Work\Backlog.Modules.Work.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Notifications\Backlog.Modules.Notifications\Backlog.Modules.Notifications.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- The proof kit (local ADR 0079 §4): the Sessions rules the channel declares are proved
+         under Rules/, and the coverage gate fails one without a proof. -->
+    <PackageReference Include="JSdotNet.Domain.Testing" />
+    <!-- Grants, tokens, limiters and access requests expire on a clock the tests pin. -->
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Backlog.SharedKernel" />
+    <!-- The settings file, the grant store and the access request store the channel writes. -->
+    <Using Include="Backlog.Infrastructure.FileSystem" />
+    <Using Include="Backlog.Modules.Sessions.Contracts" />
+    <Using Include="Backlog.Modules.Work.Contracts.Tasks" />
+    <Using Include="Backlog.Modules.Work.Contracts.Tasks.DataTransferObjects" />
+  </ItemGroup>
+
+  <!-- The shared test doubles this project uses. Linked per project rather than
+       from tests/Directory.Build.props: a double that implements a product
+       interface only compiles in a project that references it. -->
+  <ItemGroup>
+    <Compile Include="..\Shared\Mcp\FakeAuditLog.cs" Link="Shared\Mcp\FakeAuditLog.cs" />
+    <Compile Include="..\Shared\Mcp\FakeMcpServer.cs" Link="Shared\Mcp\FakeMcpServer.cs" />
+    <Compile Include="..\Shared\Mcp\FakeDevbook.cs" Link="Shared\Mcp\FakeDevbook.cs" />
+    <Compile Include="..\Shared\Mcp\FakeRepositoryDirectory.cs" Link="Shared\Mcp\FakeRepositoryDirectory.cs" />
+    <Compile Include="..\Shared\TestDoubles\FailableMcpGrantStore.cs" Link="Shared\TestDoubles\FailableMcpGrantStore.cs" />
+    <Compile Include="..\Shared\TestDoubles\HeldWaitingQuestions.cs" Link="Shared\TestDoubles\HeldWaitingQuestions.cs" />
+    <Compile Include="..\Shared\TestDoubles\InMemoryLoopRegister.cs" Link="Shared\TestDoubles\InMemoryLoopRegister.cs" />
+    <Compile Include="..\Shared\TestDoubles\InMemoryScheduleRegister.cs" Link="Shared\TestDoubles\InMemoryScheduleRegister.cs" />
+    <Compile Include="..\Shared\TestDoubles\InMemorySessionRequestStore.cs" Link="Shared\TestDoubles\InMemorySessionRequestStore.cs" />
+    <Compile Include="..\Shared\TestDoubles\NotificationPortDoubles.cs" Link="Shared\TestDoubles\NotificationPortDoubles.cs" />
+    <Compile Include="..\Shared\TestDoubles\RecordingLogger.cs" Link="Shared\TestDoubles\RecordingLogger.cs" />
+    <Compile Include="..\Shared\TestDoubles\RecordingNotifications.cs" Link="Shared\TestDoubles\RecordingNotifications.cs" />
+    <Compile Include="..\Shared\TestDoubles\RecordingShellWindows.cs" Link="Shared\TestDoubles\RecordingShellWindows.cs" />
+    <Compile Include="..\Shared\TestDoubles\RecordingTaskItems.cs" Link="Shared\TestDoubles\RecordingTaskItems.cs" />
+    <Compile Include="..\Shared\TestDoubles\RecordingTelemetry.cs" Link="Shared\TestDoubles\RecordingTelemetry.cs" />
+    <Compile Include="..\Shared\TestDoubles\StubSessionSource.cs" Link="Shared\TestDoubles\StubSessionSource.cs" />
+    <Compile Include="..\Shared\TestDoubles\TaskHandlersDouble.cs" Link="Shared\TestDoubles\TaskHandlersDouble.cs" />
+  </ItemGroup>
+
+  <!-- What Claude Code posted to an OTLP logs endpoint, scrubbed, for ClaudeCodeOtlpLogsTests
+       to replay. Shared from tests/Fixtures because the reader and the host route
+       replay the same capture. -->
+  <ItemGroup>
+    <None Include="..\Fixtures\claude-code-otlp\*" Link="Fixtures\claude-code-otlp\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

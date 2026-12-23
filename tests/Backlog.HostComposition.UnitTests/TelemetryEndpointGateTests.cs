@@ -3,6 +3,7 @@ extern alias DesktopHarness;
 using System.Net;
 using System.Text;
 
+using Backlog.Channel.Mcp;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Modules.Sessions.Contracts;
 using Backlog.SharedKernel;

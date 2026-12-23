@@ -136,7 +136,7 @@ The system SHALL open the body of an agent's alert or question with the up to si
 ```meta
 type: requirement
 related: [.devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md#11-scopes-decide-who-may-call-a-tool-that-is-switched-on]
-tests: [integration:dotnet:Backlog.HostComposition.UnitTests.McpScopeGateTests.The_question_hook_naming_an_image_is_refused_for_want_of_runs_write, integration:dotnet:Backlog.HostComposition.UnitTests.McpScopeGateTests.An_images_argument_in_another_case_is_refused_for_want_of_runs_write, unit:dotnet:Backlog.Desktop.UI.UnitTests.McpScopePoliciesTests.A_call_naming_images_needs_runs_write_as_well_as_notify_ask, unit:dotnet:Backlog.Desktop.UI.UnitTests.McpScopePoliciesTests.A_call_naming_no_images_needs_notify_ask_alone, unit:dotnet:Backlog.Desktop.UI.UnitTests.McpScopePoliciesTests.An_images_argument_in_any_case_needs_runs_write]
+tests: [integration:dotnet:Backlog.HostComposition.UnitTests.McpScopeGateTests.The_question_hook_naming_an_image_is_refused_for_want_of_runs_write, integration:dotnet:Backlog.HostComposition.UnitTests.McpScopeGateTests.An_images_argument_in_another_case_is_refused_for_want_of_runs_write, unit:dotnet:Backlog.Channel.Mcp.UnitTests.McpScopePoliciesTests.A_call_naming_images_needs_runs_write_as_well_as_notify_ask, unit:dotnet:Backlog.Channel.Mcp.UnitTests.McpScopePoliciesTests.A_call_naming_no_images_needs_notify_ask_alone, unit:dotnet:Backlog.Channel.Mcp.UnitTests.McpScopePoliciesTests.An_images_argument_in_any_case_needs_runs_write]
 ```
 
 The system SHALL refuse a `notify` or `ask` call that names images unless its caller holds both `notify:ask` and `runs:write`.
