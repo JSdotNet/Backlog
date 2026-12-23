@@ -111,10 +111,10 @@
   ],
   "components": {
     "delivery": {
-      "pluginVersion": "1.47.0"
+      "pluginVersion": "1.49.0"
     },
     "devbook": {
-      "pluginVersion": "1.46.0",
+      "pluginVersion": "1.49.0",
       "contractVersion": 47,
       "adopted": [
         "arc42",
@@ -125,8 +125,8 @@
       ],
       "materialized": {
         ".agents/rules/devbook-ai.md": {
-          "from": "1.40.0",
-          "hash": "sha256:95c5aa32a1d7c00f03bea6cc4fe6252da0f5dadfc099e225dac51e99e39c8de3",
+          "from": "1.49.0",
+          "hash": "sha256:a7dda8b0251c96b0f54eba3b3e8ecf8e26cd5c916ddc10cf8029efd88e37aaad",
           "managed": true
         },
         ".agents/rules/devbook-arc42.md": {
@@ -135,8 +135,8 @@
           "managed": true
         },
         ".agents/rules/devbook-chapter-metadata.md": {
-          "from": "1.46.0",
-          "hash": "sha256:6d223c24100c879892bcb67b0eca8ae654771c266225ca7208c3d67f2c319fed",
+          "from": "1.49.0",
+          "hash": "sha256:9ac2b7af86dadeacf2ece1280d9c9ac8b6262d0e5fde5546d3cd356545949096",
           "managed": true
         },
         ".agents/rules/devbook-code-comments.md": {
@@ -145,13 +145,13 @@
           "managed": true
         },
         ".agents/rules/devbook-design.md": {
-          "from": "1.41.0",
-          "hash": "sha256:aada6b1c30a641e4d2501c475438a69c1a866a18af9a475d00f5e513637b9697",
+          "from": "1.49.0",
+          "hash": "sha256:1d05a861c42e907ee089bdda0f6461853185d7c78e95b2991ae3ca6033ce818e",
           "managed": true
         },
         ".agents/rules/devbook-domain.md": {
-          "from": "1.46.0",
-          "hash": "sha256:bcb9b415259b984adc6f00131db9434587e235232bef424c4bae58857653b6fc",
+          "from": "1.49.0",
+          "hash": "sha256:4529e7f6e387bcee907df967930cdbefe4ab328d6f85130aae3abf2a68b907d7",
           "managed": true
         },
         ".agents/rules/devbook-naming.md": {
@@ -215,8 +215,8 @@
           "managed": true
         },
         ".agents/skills/pr-evidence.md": {
-          "from": "1.44.0",
-          "hash": "sha256:7067092f8f6a2c671105a18724d0fe1ef820908ac27b075bff2e2fedec99feb2",
+          "from": "1.49.0",
+          "hash": "sha256:abb966f2dbd56ff1230527b70af59f78543ada4d928d4bd1ab44e97ed21b8096",
           "managed": true
         },
         ".agents/skills/proof.md": {
@@ -350,8 +350,8 @@
           "managed": true
         },
         ".devbook/_tools/devbook-meta": {
-          "from": "1.46.0",
-          "hash": "sha256:1a834931050dc26b9f8c456659f37e0e1386cb039d0184b348531971fa5c1291",
+          "from": "1.49.0",
+          "hash": "sha256:209f9621d4e942b5e03007b9072f538f219c3898de0e9b48e5f5da0f188de862",
           "managed": true
         },
         ".devbook/_tools/devbook-tech": {

@@ -16,10 +16,16 @@
 // A journey's run is the one exception to reading the manifest alone: `no run`
 // and `stale run` read the `run.json` its `journey` item names, or the one
 // committed beside its scenarios file, against the journey's signature today.
+//
+// With `--base <ref>` beside `--results`, each row also says what the change
+// did to its chapter — `added`, `changed`, or `test` — per change-marks.mjs,
+// the marked rows lead `trace.md` under a Change column, and `trace.json`
+// lists the rule chapters the change removed. Without it both files are as before.
 
 import { readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { validateManifest } from "./evidence-manifest.mjs";
+import { markChanges, readBase } from "./change-marks.mjs";
 import { expectedTestLevels, parseTestReference, qualityTestLevels, selectorTestTitle, testLevels, RULE_FIELD } from "./metadata.mjs";
 
 export const TRACE_VERSION = 1;
@@ -235,19 +241,35 @@ export function buildTrace(graph, manifest, { manifestPath = "manifest.json", ru
 
 const cell = (value) => (value == null || (Array.isArray(value) && !value.length) ? "—" : Array.isArray(value) ? value.join(" · ") : String(value)).replaceAll("|", "\\|");
 
-/** The trace as Markdown: one table, a blocking flag written in bold. */
+/**
+ * The trace as Markdown: one table, a blocking flag written in bold. A trace
+ * marked against a base puts the marked rows first under a Change column and
+ * names the rule chapters the change removed.
+ */
 export function traceMarkdown(trace, manifest) {
+    const marked = Boolean(trace.base);
     const lines = [
         "# Trace",
         "",
         `Commit \`${manifest.commit}\` on \`${manifest.branch}\`, run ${manifest.ranAt}, depth ${manifest.depth}; testing level ${trace.testingLevel}.`,
-        "",
-        "| Chapter | Kind | Expected | Linked | Result | Proof | Flag |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
     ];
-    for (const row of trace.rows) {
+    if (marked) {
+        const count = trace.rows.filter((row) => row.change).length;
+        lines.push("", `Against \`${trace.base.ref}\` at \`${trace.base.commit}\`: ${count} row(s) the change added or touched, first.`);
+    }
+    lines.push(
+        "",
+        marked ? "| Chapter | Change | Kind | Expected | Linked | Result | Proof | Flag |" : "| Chapter | Kind | Expected | Linked | Result | Proof | Flag |",
+        marked ? "| --- | --- | --- | --- | --- | --- | --- | --- |" : "| --- | --- | --- | --- | --- | --- | --- |"
+    );
+    const rows = marked ? [...trace.rows.filter((row) => row.change), ...trace.rows.filter((row) => !row.change)] : trace.rows;
+    for (const row of rows) {
         const flags = row.flags.map(({ flag, severity }) => (severity === "error" ? `**${flag}**` : flag));
-        lines.push(`| \`${row.chapter}\` | ${cell(row.kind)} | ${cell(row.expected)} | ${cell(row.linked)} | ${cell(row.result)} | ${cell(row.proof)} | ${flags.length ? flags.join(", ") : "—"} |`);
+        const change = marked ? ` ${cell(row.change)} |` : "";
+        lines.push(`| \`${row.chapter}\` |${change} ${cell(row.kind)} | ${cell(row.expected)} | ${cell(row.linked)} | ${cell(row.result)} | ${cell(row.proof)} | ${flags.length ? flags.join(", ") : "—"} |`);
+    }
+    if (marked && trace.removed.length) {
+        lines.push("", "Removed by the change, no proof owed:", "", ...trace.removed.map((entry) => `- \`${entry.chapter}\` (${entry.kind})`));
     }
     return `${lines.join("\n")}\n`;
 }
@@ -261,16 +283,34 @@ export function traceDocument(trace, manifest) {
         ranAt: manifest.ranAt,
         depth: manifest.depth,
         testingLevel: trace.testingLevel,
+        ...(trace.base ? { base: trace.base } : {}),
         rows: trace.rows,
+        ...(trace.base ? { removed: trace.removed } : {}),
+    };
+}
+
+/**
+ * Mark `trace`'s rows against a base `readBase` returned: each row gains a
+ * `change` — `added`, `changed`, `test`, or null — and the trace gains
+ * `base` `{ ref, commit }` and `removed` `[{ chapter, kind }]`.
+ */
+export async function markTrace(trace, graph, base) {
+    const { marks, removed } = await markChanges(graph, trace.rows, base);
+    return {
+        ...trace,
+        base: { ref: base.ref, commit: base.commit },
+        rows: trace.rows.map((row) => ({ ...row, change: marks.get(row.chapter) ?? null })),
+        removed,
     };
 }
 
 /**
  * Read the manifest at `manifestFile`, join it with `graph`, and write
- * `trace.md` and `trace.json` beside it. Returns `{ problems, written }`; an
+ * `trace.md` and `trace.json` beside it, marked against `base` when one is
+ * given. Returns `{ problems, written }`; an
  * unreadable or invalid manifest is one error each and writes nothing.
  */
-export async function writeTrace(repoRoot, graph, manifestFile) {
+export async function writeTrace(repoRoot, graph, manifestFile, { base = null } = {}) {
     const absolute = path.resolve(repoRoot, manifestFile);
     const shown = path.relative(repoRoot, absolute).split(path.sep).join("/") || manifestFile;
     let manifest;
@@ -283,9 +323,19 @@ export async function writeTrace(repoRoot, graph, manifestFile) {
     if (invalid.length) {
         return { problems: invalid.map((line) => ({ severity: "error", path: shown, message: `--results ${shown}: ${line}` })), written: [] };
     }
+    let diff = null;
+    if (base) {
+        try {
+            diff = readBase(repoRoot, base);
+        } catch (error) {
+            const reason = String(error.stderr || error.message).trim().split("\n")[0];
+            return { problems: [{ severity: "error", path: shown, message: `--base ${base} names no merge base with HEAD: ${reason}` }], written: [] };
+        }
+    }
     const folder = path.dirname(absolute);
     const runs = await journeyRuns(repoRoot, graph, manifest, folder);
-    const trace = buildTrace(graph, manifest, { manifestPath: shown, runs });
+    let trace = buildTrace(graph, manifest, { manifestPath: shown, runs });
+    if (diff) trace = await markTrace(trace, graph, diff);
     await writeFile(path.join(folder, "trace.md"), traceMarkdown(trace, manifest), "utf8");
     await writeFile(path.join(folder, "trace.json"), `${JSON.stringify(traceDocument(trace, manifest), null, 2)}\n`, "utf8");
     const dir = path.dirname(shown);
