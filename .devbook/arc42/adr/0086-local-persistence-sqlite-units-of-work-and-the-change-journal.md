@@ -26,8 +26,8 @@ the journal (§7 to §13) and the backup (§14). Not built yet:
 
 | Section | Today | Plan step |
 | --- | --- | --- |
-| §5 | A sync pull is no unit of work: each document it applies commits alone, with change signals suppressed, because a pulled capture downloads its attachments inside the page. Seven commands that call out or write files between their writes, or keep a write their failure answers, are marked `[OutsideUnitOfWork]` and commit each write alone | No step yet |
-| §6 | Only the goal, the plan and the Inbox item raise a domain event, `GoalChanged`, `PlanChanged` and `InboxItemChanged`; every other aggregate's write is announced by a change signal its module raises after the save (ADR 0085 §8), and a pulled task is applied under the task signal's `Suppress()`. No handler is `[Durable]`, so no host keeps an outbox table | No step yet |
+| §5 | A sync pull is no unit of work: each document it applies commits alone and raises no domain event, because a pulled capture downloads its attachments inside the page. Seven commands that call out or write files between their writes, or keep a write their failure answers, are marked `[OutsideUnitOfWork]` and commit each write alone | No step yet |
+| §6 | The goal, the plan, the task, the Inbox item, the knowledge event, the event series and the notification raise domain events; every other write is announced by a change signal its module raises after the save (ADR 0085 §8). No handler is `[Durable]`, so no host keeps an outbox table | No step yet |
 | §11 | Deleting an inbox item removes its attachment files at once | No step yet |
 | §12 | Only a goal is saved over the version it was read at; a task refuses on its `updated_at`, and every other aggregate keeps the save it had | One step per aggregate made immutable, after `r12-immutable-goal` |
 
@@ -272,8 +272,35 @@ however many tracked versions carry it.
 pending, and only for a behaviour that changed it. `PlanWrites` tracks the plan only when it saves,
 and its two handlers replace the plan's retired change signal as the goal's did: `AnnouncePlanChange`
 raises the `IPlanChangeNotice` the plan's readers re-read on, and `ForwardPlanChangeToSync` tells the
-sync loop. A pulled plan raises the notice alone. The other aggregates keep their signals, and the
-task keeps `Suppress()` for a pulled task, until their own step.
+sync loop. A pulled plan raises the notice alone.
+
+**The task follows too.** `TaskItem` raises `TaskStatusChanged` when its status moves, and one
+`TaskChanged` per save for any other change, unless an event is already pending.
+`SqliteTaskRepository` tracks the task once the row is written. Four handlers replace
+the listeners of the retired task change signal. Each hears both events and acts once per command,
+after the commit:
+
+- `AnnounceTaskChange` raises the `ITaskChangeNotice` the Tasks pane, the Calendar and Events re-read
+  on.
+- `ForwardTaskChangeToSync` wakes the sync loop.
+- `AnnounceRoadmapWorkChange` redraws the Roadmap band.
+- `SweepFinishedSessionRequests` closes the session requests whose work is finished.
+
+**A pulled task raises nothing.** `LoadStamps`, the last step of reading a task from a row or from a
+replica document, takes back the events the reading raised. So a pulled copy is never pushed back,
+and no listener hears it. That was the meaning of the signal's `Suppress()`.
+
+**Two task writes run in no command:** the next occurrence a pulled tick spawns, and a restore from
+the change journal. Both are this machine's own writes, so `WriteOutsideCommand` hands their events
+on once the write ends.
+
+**Pushing a task is not `[Durable]`.** The handler sends nothing; it only wakes the loop. Every cycle,
+at start and on its timer too, pushes each task changed since the push watermark this device keeps on
+disk. A wake lost in a crash delays the push and loses no change. A durable push would have to send
+the task from the outbox itself, beside the batches and the watermark the exchange already keeps
+(ADR 0087): a second delivery path for the same guarantee.
+
+An aggregate that raises no event yet keeps its change signal.
 
 ### 7. The change journal
 
@@ -509,6 +536,7 @@ repository's history holds the earlier ones.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-23 | §6: the task raises `TaskChanged` and `TaskStatusChanged`, which replace `ITaskChangeSignal` and its `Suppress()`. Pushing a task stays without `[Durable]`: the push watermark already keeps what a lost wake misses. | Plan `backlog-solution-refactor`, entry `task-domain-events` (proposal R11). |
 | 2026-12-21 | Status §6: the Inbox item raises `InboxItemChanged`, whose handler raises `IInboxChangeNotice` after the commit, in place of `IInboxChangeSignal`. | Plan `backlog-solution-refactor`, entry `wave3-inbox` (proposal R11). |
 | 2026-12-21 | §6: the plan raises `PlanChanged`, which replaces its change signal, and its handlers announce and push it after the commit, as the goal's do. A command that begins its own unit of work under one marked `[OutsideUnitOfWork]` drains its own events. | Plan `backlog-solution-refactor`, entry `wave3-work-plans-goals` (proposal R11). |
 | 2026-12-21 | §6: the goal is immutable, and `TrackedAggregates` hands each event on once however many tracked versions carry it. §12: a goal is saved over the version it was read at, kept in `work_goal.version`. | Plan `backlog-solution-refactor`, entry `r12-immutable-goal` (proposal R12). |

@@ -130,7 +130,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>Where every task write on this machine is announced, or null in a
     /// host that composes none. See <see cref="OnTaskWritten"/>.</summary>
-    private readonly ITaskChangeSignal? _taskWrites;
+    private readonly ITaskChangeNotice? _taskWrites;
 
     /// <summary>Show archived, per device (local ADR 0102 §2); null in a host that
     /// composes none, where <see cref="_showArchivedHere"/> holds it for this instance.</summary>
@@ -269,8 +269,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// told from one raised by somebody else, inside the person's change set unless
     /// one is open (local ADR 0086 §7).
     /// </summary>
-    /// <remarks>The mark is an <see cref="AsyncLocal{T}"/> set inside the write, not
-    /// <see cref="ITaskChangeSignal.Suppress"/>, which would also silence the sync worker.</remarks>
+    /// <remarks>The mark is an <see cref="AsyncLocal{T}"/> set inside the write: the notice is
+    /// raised on the writer's own flow after its commit, and the sync loop still hears it.</remarks>
     private async Task<T> WritingHereAsync<T>(string what, Func<Task<T>> write)
     {
         _writingHere.Value = true;
@@ -308,7 +308,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         TasksCopilotCli? copilot = null,
         IRoadmapTagSource? roadmapTags = null,
         IToastChannel? toasts = null,
-        ITaskChangeSignal? taskWrites = null,
+        ITaskChangeNotice? taskWrites = null,
         TimeProvider? timeProvider = null,
         IDevbookReferenceResolver? devbookReferences = null,
         LinkedTaskSources? linkedSources = null,

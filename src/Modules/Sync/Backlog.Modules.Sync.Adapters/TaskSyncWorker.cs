@@ -37,7 +37,7 @@ public sealed partial class TaskSyncWorker : ITaskFeedTrigger, ITaskSyncCycles, 
 
     /// <summary>
     /// How long after a local write a cycle runs, when the host wired Work's
-    /// <see cref="ITaskReplication"/>, whose <c>Changed</c> carries the task signal. A
+    /// <see cref="ITaskReplication"/>, whose <c>Changed</c> carries every task changed here. A
     /// debounce: it restarts on every write, so a burst of saves costs one exchange.
     /// </summary>
     /// <remarks>Short because it bounds the window in which two machines can edit one

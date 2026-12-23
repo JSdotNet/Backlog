@@ -10,7 +10,7 @@ namespace Backlog.Modules.Events.FileSystem;
 
 /// <summary>
 /// Answers Events' <see cref="IEventTaskTarget"/> over Work's published task handlers
-/// and <see cref="ITaskChangeSignal"/>: the one place an event's prep or harvest task becomes entry text.
+/// and <see cref="ITaskChangeNotice"/>: the one place an event's prep or harvest task becomes entry text.
 /// The text is the title line and the type word only: nothing names the event (local ADR 0101 §3), and
 /// no <c>repo:</c> token, so it lands under the Brain scope (local ADR 0092 §9). The title is one line,
 /// whitespace runs folded, so it cannot start a step, entry or fence.
@@ -20,15 +20,15 @@ internal sealed partial class EventsTaskTarget(
     IQueryHandler<GetTask.Query, TaskView?> get,
     ICommandHandler<SaveTaskFromText.Command, Result<SaveTaskFromText.Response>> save,
     ICommandHandler<CreateTaskIfAbsent.Command, Result<CreateTaskIfAbsent.Response>> createIfAbsent,
-    ITaskChangeSignal signal,
+    ITaskChangeNotice notice,
     TimeProvider? clock = null) : IEventTaskTarget
 {
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
 
     public event Action? Changed
     {
-        add => signal.Changed += value;
-        remove => signal.Changed -= value;
+        add => notice.Changed += value;
+        remove => notice.Changed -= value;
     }
 
     public async Task<Result<string>> FileAsync(string title, CancellationToken cancellationToken = default)

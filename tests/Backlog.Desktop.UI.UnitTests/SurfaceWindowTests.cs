@@ -206,13 +206,13 @@ public sealed class SurfaceWindowTests
 
     /// <summary>
     /// A task written outside this window — the MCP server, or the main window's
-    /// list, through the process-wide task signal (local ADR 0098 §7) — reloads the
+    /// list, through the process-wide task notice (local ADR 0098 §7) — reloads the
     /// window's own list, and what the window shows follows.
     /// </summary>
     [Fact]
     public async Task A_task_written_outside_the_window_reloads_its_list_and_the_window_shows_it()
     {
-        var signal = new TaskChangeSignal();
+        var signal = new TaskChangeNotice();
         using var host = await CreateHostAsync(signal);
         var elsewhere = host.Pane.EntriesElsewhere(signal);
         var saved = Assert.IsType<Ok<SaveTaskFromText.Response>>((await elsewhere.SaveFromTextAsync(null, "# Named in the main window\n`task` `!ready`\n", 0, cancellationToken: TestContext.Current.CancellationToken)).Value).Value;
@@ -265,7 +265,7 @@ public sealed class SurfaceWindowTests
     [Fact]
     public async Task A_closed_window_no_longer_reloads_for_a_write_made_outside_it()
     {
-        var signal = new TaskChangeSignal();
+        var signal = new TaskChangeNotice();
         using var host = await CreateHostAsync(signal);
         var elsewhere = host.Pane.EntriesElsewhere(signal);
         var saved = Assert.IsType<Ok<SaveTaskFromText.Response>>((await elsewhere.SaveFromTextAsync(null, "# Named before the window closed\n`task` `!ready`\n", 0, cancellationToken: TestContext.Current.CancellationToken)).Value).Value;
@@ -523,7 +523,7 @@ public sealed class SurfaceWindowTests
     private static string[] RowTitles(IRenderedComponent<SurfaceWindow> window) =>
         [.. window.FindAll("[data-testid='rows-surface'] [data-testid='rows-row']").Select(row => row.TextContent.Trim())];
 
-    private static async Task<Host> CreateHostAsync(TaskChangeSignal? taskWrites = null, bool canRemember = false, bool canKeepOnTop = false)
+    private static async Task<Host> CreateHostAsync(TaskChangeNotice? taskWrites = null, bool canRemember = false, bool canKeepOnTop = false)
     {
         var pane = await TasksPaneHost.CreateAsync(
             roadmapTags: null,

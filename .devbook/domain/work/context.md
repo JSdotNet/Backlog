@@ -430,9 +430,10 @@ several contexts share — `TaskView`, `RoadmapPlanDto`, `GoalDto`, `ImpedimentD
 `Work.Contracts`, and a command's `Response` carries one. A query projects into its response:
 its handler takes its area's read port — `ITaskReads`, `IPlanReads`, `IGoalReads` or
 `IImpedimentReads` — which sits beside the area's repository port, and the SQLite reads in the
-area's `Storage/` select what that query answers, so no query loads an aggregate. The plan and
-the goal raise `PlanChanged` and `GoalChanged`; their handlers raise the notice the screens re-read
-on and hand the change to the sync loop, after the command commits. This is the shape every later
+area's `Storage/` select what that query answers, so no query loads an aggregate. The plan
+and the goal raise `PlanChanged` and `GoalChanged`, and a task raises `TaskChanged` or
+`TaskStatusChanged`; their handlers raise the notice the screens re-read on and hand the change to
+the sync loop, after the command commits. This is the shape every later
 module takes.
 
 ```text

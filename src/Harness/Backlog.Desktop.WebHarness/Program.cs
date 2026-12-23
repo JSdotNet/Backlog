@@ -331,9 +331,9 @@ _ = app.Services.GetRequiredService<ChangeHistoryWorker>();
 // desktop head resolves it.
 _ = app.Services.GetRequiredService<LinkedTaskSyncWorker>();
 
-// And the session queue's completion sweep, for the same reason the desktop head
-// resolves it.
-_ = app.Services.GetRequiredService<SessionRequestCompletion>();
+// And the session queue's completion sweep at start, for the same reason the
+// desktop head asks for it.
+app.Services.GetRequiredService<SessionRequestCompletion>().QueueSweep();
 
 // And the Desktop clock of the Events area, on the same terms and for the same reason the
 // desktop head resolves it.

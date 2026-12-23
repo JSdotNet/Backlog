@@ -81,8 +81,9 @@ Inherited from the organization's app-defaults ADR 0005 (as of 2026-12-20,
 
 **Gaps no step names:**
 
-- Only the goal raises a domain event, handled inside the transaction (local ADR 0086 §6); every
-  other aggregate announces a write through a change signal its module raises after the save (local
+- The goal, the plan, the task, the Inbox item, the knowledge event, the event series and the
+  notification raise domain events, handled inside the transaction (local ADR 0086 §6); every other
+  aggregate announces a write through a change signal its module raises after the save (local
   ADR 0085 §8). The outbox is built, but no handler is `[Durable]`, so no host keeps one.
 - A sync pull is no unit of work, and seven commands marked `[OutsideUnitOfWork]` commit each
   write alone (local ADR 0086 §5).

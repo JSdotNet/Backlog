@@ -48,7 +48,7 @@ public sealed class EventsTaskTargetTests
     public async Task Filing_appends_after_the_backlog_with_no_repository_and_answers_the_id()
     {
         var tasks = new RecordingTasks(existing: 4);
-        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Signal());
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Notice());
 
         var filed = await target.FileAsync("Book hotel in Antwerp", TestContext.Current.CancellationToken);
 
@@ -64,7 +64,7 @@ public sealed class EventsTaskTargetTests
     public async Task A_refused_save_is_answered_as_it_came()
     {
         var tasks = new RecordingTasks(existing: 0) { Refuse = true };
-        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Signal());
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Notice());
 
         var filed = await target.FileAsync("Book hotel", TestContext.Current.CancellationToken);
 
@@ -78,7 +78,7 @@ public sealed class EventsTaskTargetTests
     public async Task Filing_once_passes_the_id_the_text_and_the_end_of_the_backlog_and_answers_filed()
     {
         var tasks = new RecordingTasks(existing: 3);
-        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Signal());
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Notice());
         var id = new Guid("0b6f4c1e-2d3a-8b5c-9e7f-1a2b3c4d5e6f");
 
         var filed = await target.FileOnceAsync(id.ToString("D"), "Harvest Techorama\nBelgium", TestContext.Current.CancellationToken);
@@ -96,7 +96,7 @@ public sealed class EventsTaskTargetTests
     {
         var id = Guid.NewGuid();
         var tasks = new RecordingTasks(existing: 0) { HeldIds = { id } };
-        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Signal());
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Notice());
 
         var filed = await target.FileOnceAsync(id.ToString("D"), "Harvest Techorama Belgium", TestContext.Current.CancellationToken);
 
@@ -108,7 +108,7 @@ public sealed class EventsTaskTargetTests
     public async Task A_refused_filing_once_is_answered_as_it_came()
     {
         var tasks = new RecordingTasks(existing: 0) { Refuse = true };
-        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Signal());
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Notice());
 
         var filed = await target.FileOnceAsync(Guid.NewGuid().ToString("D"), "Harvest Techorama Belgium", TestContext.Current.CancellationToken);
 
@@ -119,7 +119,7 @@ public sealed class EventsTaskTargetTests
     public async Task Filing_once_under_an_id_that_is_no_guid_is_refused_and_writes_nothing()
     {
         var tasks = new RecordingTasks(existing: 0);
-        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Signal());
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Notice());
 
         var filed = await target.FileOnceAsync("not-a-task", "Harvest Techorama Belgium", TestContext.Current.CancellationToken);
 
@@ -133,7 +133,7 @@ public sealed class EventsTaskTargetTests
         var tasks = new RecordingTasks(existing: 0);
         var hotel = tasks.Hold("Book hotel", EntryStatus.InProgress);
         var budget = tasks.Hold("Ask about training budget", EntryStatus.Done);
-        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Signal());
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Notice());
 
         var found = await target.LookupAsync(
             [hotel.ToString("D"), budget.ToString("D").ToUpperInvariant(), Guid.NewGuid().ToString("D"), "not-a-task"],
@@ -151,7 +151,7 @@ public sealed class EventsTaskTargetTests
     {
         var tasks = new RecordingTasks(existing: 2);
         var harvest = tasks.Hold("Harvest Techorama Belgium", EntryStatus.Draft);
-        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Signal());
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Notice());
 
         var completed = await target.CompleteAsync(harvest.ToString("D"), TestContext.Current.CancellationToken);
 
@@ -173,7 +173,7 @@ public sealed class EventsTaskTargetTests
         clock.SetLocalTimeZone(TimeZoneInfo.CreateCustomTimeZone("CET-test", TimeSpan.FromHours(1), "CET", "CET"));
         var tasks = new RecordingTasks(existing: 0);
         var harvest = tasks.Hold("Harvest Techorama Belgium", EntryStatus.Draft, "## Write the takeaways\n`task` `!draft`\n");
-        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Signal(), clock);
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Notice(), clock);
 
         await target.CompleteAsync(harvest.ToString("D"), TestContext.Current.CancellationToken);
 
@@ -190,7 +190,7 @@ public sealed class EventsTaskTargetTests
     {
         var tasks = new RecordingTasks(existing: 0);
         var harvest = tasks.Hold("Harvest Techorama Belgium", finished);
-        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Signal());
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Notice());
 
         var completed = await target.CompleteAsync(harvest.ToString("D"), TestContext.Current.CancellationToken);
 
@@ -205,7 +205,7 @@ public sealed class EventsTaskTargetTests
     public async Task Completing_a_task_this_backlog_does_not_hold_is_refused(string taskId)
     {
         var tasks = new RecordingTasks(existing: 1);
-        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Signal());
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, new Notice());
 
         var completed = await target.CompleteAsync(taskId, TestContext.Current.CancellationToken);
 
@@ -216,27 +216,25 @@ public sealed class EventsTaskTargetTests
     [Fact]
     public void A_task_written_anywhere_on_this_machine_is_heard()
     {
-        var signal = new Signal();
+        var notice = new Notice();
         var tasks = new RecordingTasks(existing: 0);
-        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, signal);
+        var target = new EventsTaskTarget(tasks, tasks, tasks, tasks, notice);
         var heard = 0;
         void Listen() => heard++;
 
         target.Changed += Listen;
-        signal.Raise();
+        notice.Raise();
         target.Changed -= Listen;
-        signal.Raise();
+        notice.Raise();
 
         Assert.Equal(1, heard);
     }
 
-    private sealed class Signal : ITaskChangeSignal
+    private sealed class Notice : ITaskChangeNotice
     {
         public event Action? Changed;
 
         public void Raise() => Changed?.Invoke();
-
-        public IDisposable Suppress() => throw new NotSupportedException();
     }
 
     /// <summary>The Tasks facade at the boundary: what it was asked to save, and the entries it holds.</summary>

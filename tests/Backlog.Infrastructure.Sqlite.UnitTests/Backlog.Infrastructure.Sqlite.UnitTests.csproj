@@ -30,6 +30,7 @@
 
   <ItemGroup>
     <!-- The plan's behaviours called with its value objects, as SqliteChangeRestoreTests arranges a plan. -->
+    <Compile Include="..\Shared\TestDoubles\StubDeviceIdentity.cs" Link="Shared\TestDoubles\StubDeviceIdentity.cs" />
     <Compile Include="..\Shared\Plans\RoadmapPlanTestCalls.cs" Link="Shared\Plans\RoadmapPlanTestCalls.cs" />
   </ItemGroup>
 

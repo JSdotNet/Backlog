@@ -65,7 +65,7 @@ public sealed class SqliteTaskRepository : ITaskRepository
         await journal.CommitAsync(cancellationToken).ConfigureAwait(false);
 
         task.MarkPersisted();
-        UnitOfWork.Track("task", task.Id.ToString());
+        UnitOfWork.Track(task, "task", task.Id.ToString());
     }
 
     /// <summary>Every task in one transaction on one connection: one open, one
@@ -94,7 +94,7 @@ public sealed class SqliteTaskRepository : ITaskRepository
         foreach (var task in tasks)
         {
             task.MarkPersisted();
-            UnitOfWork.Track("task", task.Id.ToString());
+            UnitOfWork.Track(task, "task", task.Id.ToString());
         }
     }
 

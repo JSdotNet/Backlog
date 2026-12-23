@@ -82,6 +82,9 @@ public sealed class TaskItem : AggregateRoot<Guid>
 
         if (repoIds is not null) _repoIds.AddRange(repoIds);
         if (tags is not null) _tags.AddRange(tags);
+
+        // A new task is a change. A rehydrated one takes this back in LoadStamps.
+        Changed();
     }
 
     public string Title { get; private set; }
@@ -653,9 +656,7 @@ public sealed class TaskItem : AggregateRoot<Guid>
     /// <remarks>Rule: .devbook/domain/work/domain.task.invariants.md#invariant-status-changes-follow-the-lifecycle (bypassed)</remarks>
     public Result OverrideStatus(EntryStatus target, DateOnly today)
     {
-        Status = target;
-        StampStartedOnFirstInProgress(today);
-        Touch();
+        MoveTo(target, today);
         return Result.Success();
     }
 
@@ -671,10 +672,17 @@ public sealed class TaskItem : AggregateRoot<Guid>
         if (verdict is Failure)
             return verdict;
 
+        MoveTo(target, today);
+        return Result.Success();
+    }
+
+    private void MoveTo(EntryStatus target, DateOnly today)
+    {
+        var from = Status;
         Status = target;
         StampStartedOnFirstInProgress(today);
+        if (from != target) Raise(new TaskStatusChanged(Id, from, target));
         Touch();
-        return Result.Success();
     }
 
     /// <summary>Moves the entry to the status <paramref name="spec"/> asks for, on the terms of
@@ -828,6 +836,7 @@ public sealed class TaskItem : AggregateRoot<Guid>
     {
         var usageEvent = new UsageEvent(DateTimeOffset.UtcNow, action);
         TaskRules.UsageEventsChangeThroughTask.Apply(_usageEvents, usageEvent, static (held, recorded) => held.Add(recorded));
+        Changed();
         return usageEvent;
     }
 
@@ -897,8 +906,9 @@ public sealed class TaskItem : AggregateRoot<Guid>
         return Result.Success();
     }
 
-    /// <summary>Restores the stamps a persisted task was written with, without
-    /// treating the load as an edit.</summary>
+    /// <summary>Restores the stamps a persisted or pulled task was written with, without
+    /// treating the load as an edit: the events raised on the way here are taken back, so
+    /// saving a pulled copy hands none on.</summary>
     /// <remarks>
     /// <b>Storage must call this last:</b> rehydration replays the ordinary setters, each of
     /// which restamps <see cref="UpdatedAt"/> to now.
@@ -907,6 +917,7 @@ public sealed class TaskItem : AggregateRoot<Guid>
     {
         UpdatedAt = updatedAt;
         DeletedAt = deletedAt;
+        _ = ((IVersionedAggregateRoot)this).DequeueEvents();
         return Result.Success();
     }
 
@@ -942,11 +953,21 @@ public sealed class TaskItem : AggregateRoot<Guid>
     /// <summary>Records that the task just changed: now, or one tick past a later stamp it carries.</summary>
     /// <remarks>
     /// Rule: .devbook/domain/work/domain.task.invariants.md#invariant-every-edit-restamps-the-task. Called by hand from every mutator, as
-    /// there is no change tracker or domain event to hook; <c>TaskItemStampTests</c> keeps the list.
+    /// there is no change tracker to hook; <c>TaskItemStampTests</c> keeps the list.
     /// </remarks>
-    private void Touch() =>
+    private void Touch()
+    {
         TaskRules.EveryEditRestamps.Apply(this, DateTimeOffset.UtcNow, static (task, now) =>
             task.UpdatedAt = now > task.UpdatedAt ? now : task.UpdatedAt.AddTicks(1));
+        Changed();
+    }
+
+    // One event until the events are dequeued, however many behaviours the command ran; a status
+    // move already pending says the task changed.
+    private void Changed()
+    {
+        if (DomainEvents.Count == 0) Raise(new TaskChanged(Id));
+    }
 
     private Result Touched()
     {

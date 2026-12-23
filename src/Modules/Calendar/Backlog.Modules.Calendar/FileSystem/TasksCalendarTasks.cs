@@ -14,25 +14,25 @@ namespace Backlog.Modules.Calendar.FileSystem;
 /// <remarks>
 /// Reads the whole list, acceptable at today's backlog sizes. The writes are the module's
 /// <see cref="MoveTaskDueHandler"/> and <see cref="SetDayHoursHandler"/>, over Work's commands so
-/// the task signal fires; a racing pane write is not gated, a known low-risk gap.
+/// the task notice is raised; a racing pane write is not gated, a known low-risk gap.
 /// </remarks>
 public sealed class TasksCalendarTasks : ICalendarTaskReads, ICalendarTaskChanges, IDisposable
 {
     private readonly IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>> _list;
-    private readonly ITaskChangeSignal? _signal;
+    private readonly ITaskChangeNotice? _notice;
     private readonly ITaskStore? _store;
 
     public TasksCalendarTasks(
         IQueryHandler<ListTasks.Query, IReadOnlyList<TaskView>> list,
-        ITaskChangeSignal? signal = null,
+        ITaskChangeNotice? notice = null,
         ITaskStore? store = null)
     {
         ArgumentNullException.ThrowIfNull(list);
 
         _list = list;
-        _signal = signal;
+        _notice = notice;
         _store = store;
-        if (_signal is not null) _signal.Changed += OnChanged;
+        if (_notice is not null) _notice.Changed += OnChanged;
         if (_store is not null) _store.RootChanged += OnChanged;
     }
 
@@ -80,7 +80,7 @@ public sealed class TasksCalendarTasks : ICalendarTaskReads, ICalendarTaskChange
 
     public void Dispose()
     {
-        if (_signal is not null) _signal.Changed -= OnChanged;
+        if (_notice is not null) _notice.Changed -= OnChanged;
         if (_store is not null) _store.RootChanged -= OnChanged;
     }
 }

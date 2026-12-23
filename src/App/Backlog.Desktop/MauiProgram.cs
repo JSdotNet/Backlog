@@ -193,7 +193,7 @@ public static partial class MauiProgram
             // requests and the Devbook's domain store
             // live in the scope each window's BlazorWebView opens, the way the harness
             // keeps one per circuit. Data and change signals stay singletons, so a task
-            // saved in one window reaches the others through ITaskChangeSignal. Nothing
+            // saved in one window reaches the others through ITaskChangeNotice. Nothing
             // resolved from the root may hold one of these; a Debug build validates
             // scopes below so a captive dependency fails at start.
             WindowStateLifetime = ServiceLifetime.Scoped
@@ -436,7 +436,7 @@ public static partial class MauiProgram
         // And the session queue's completion sweep (local ADR 0094 §3), on the same
         // terms: it closes a request whose entry or plan the person finished, at start
         // and after every task write.
-        _ = app.Services.GetRequiredService<SessionRequestCompletion>();
+        app.Services.GetRequiredService<SessionRequestCompletion>().QueueSweep();
 
         // And the Desktop clock of the Events area, on the same terms: it files a harvest task
         // the day after a Going event ends, at start and when the local day turns, and checks

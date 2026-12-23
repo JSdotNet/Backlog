@@ -39,8 +39,7 @@ public sealed class RootedSqliteTaskRepositoryTests : IDisposable
         Assert.False(File.Exists(Path.Combine(_second, "backlog.db")));
     }
 
-    /// <summary>The adapter only stores: the module's <c>SignalledTaskRepository</c> over it raises the change signal
-    /// (local ADR 0085 §8), so a save here is just a save.</summary>
+    /// <summary>A save outside a command is just a save: nobody hands its events on.</summary>
     [Fact]
     public async Task A_save_is_just_a_save()
     {

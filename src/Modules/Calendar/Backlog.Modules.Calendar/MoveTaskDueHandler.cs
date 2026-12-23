@@ -5,8 +5,8 @@ using Backlog.SharedKernel.Handlers;
 namespace Backlog.Modules.Calendar;
 
 /// <summary>
-/// Moves a task's due date (local ADR 0099 §2) through Work's own command, so the task signal
-/// fires and Work's refusal reaches the Calendar in Work's words. A host composed without Tasks
+/// Moves a task's due date (local ADR 0099 §2) through Work's own command, so the task notice
+/// is raised and Work's refusal reaches the Calendar in Work's words. A host composed without Tasks
 /// has none to move.
 /// </summary>
 public sealed class MoveTaskDueHandler(
