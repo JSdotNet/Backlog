@@ -566,7 +566,8 @@ scope.
 - **Reading cost from the transcripts.** They carry tokens, not Claude Code's price.
 - **Keeping every telemetry event.** The store would hold what a session said.
 - **One shared token, rotated.** It still gives every caller every tool and names no caller.
-- **OAuth 2.1 with client metadata documents and token exchange on the local listener.** It needs an
+- **OAuth 2.1 with client metadata documents and token exchange on the local listener**
+  ([proposed](#proposed), §10). It needs an
   identity provider that Backlog does not have, and proves only what the pipe already proves. An
   OAuth server on loopback would also put refresh tokens on disk.
 - **Opening tools to tokenless calls one by one, or all at once.** The first is a second

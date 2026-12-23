@@ -282,7 +282,7 @@ graph TB
 
   McpCallers -->|HTTP on 127.0.0.1 / ::1| Mcp
   McpWorker --> Mcp
-  Mcp -->|"tool groups from each .Adapters/Mcp,\none context's Abstractions each"| Work & Inbox & Events & Devbook & Sessions
+  Mcp -->|"tool groups from each context's module,\neach calling its own handler"| Work & Inbox & Events & Devbook & Sessions
 
   GitHubInfra --> GitHub
 ```
