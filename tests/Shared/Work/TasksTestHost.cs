@@ -71,8 +71,8 @@ internal static class TasksTestHost
             .AddTasksModule()
             .BuildServiceProvider());
 
-    /// <summary>The transaction each command runs in, as every head composes it; none over a store
-    /// with no database.</summary>
+    /// <summary>The transaction each command runs in, as every head composes it; none over
+    /// another kind of store.</summary>
     private static IServiceCollection AddUnitOfWork(this IServiceCollection services, ITaskRepository repository) =>
         repository is RootedSqliteTaskRepository rooted
             ? services.AddSingleton<IUnitOfWorkFactory>(new SqliteUnitOfWorkFactory(() => rooted.DatabasePath))
