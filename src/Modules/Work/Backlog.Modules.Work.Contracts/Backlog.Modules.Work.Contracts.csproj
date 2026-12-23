@@ -2,7 +2,7 @@
 
   <!--
     The Work module's public surface — everything a host or another module is
-    allowed to see (.devbook/arc42/adr/guidelines/0003-solution-structure.md), one folder per aggregate:
+    allowed to see (.devbook/arc42/adr/guidelines/0004-solution-structure.md), one folder per aggregate:
       Tasks/   Backlog.Modules.Work.Contracts.Tasks
                <UseCase>.cs          the commands and queries callers send, each with its
                                      Response (local ADR 0085 §6, §7); the module holds
@@ -13,7 +13,7 @@
                                      language (.devbook/domain/work); pure text in, text out
                Enums                 the vocabulary those DTOs and that text are written in
                TaskEntryErrorCodes   the error codes a host must branch on rather than
-                                     merely show (guideline 0006)
+                                     merely show (guideline 0007)
       Plans/   Backlog.Modules.Work.Contracts.Plans
                <UseCase>.cs          the commands and queries callers send, each with its
                                      Response, as Tasks' are; I…Spec, what a plan's

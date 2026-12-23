@@ -170,7 +170,7 @@ internal sealed partial class CosmosTaskReplica :ITaskReplica
                 // Every other CosmosException, not only the ones that mean "not
                 // there yet". A 413 or a 429 that outlived the SDK's retries
                 // would otherwise leave this method as an unclassified 500 with
-                // no code on it (inherited ADR 0007) — and the batch carrying
+                // no code on it (inherited ADR 0009) — and the batch carrying
                 // that document would fail on every run for ever, so the push
                 // watermark would never advance past it again.
                 throw Fault(failure);

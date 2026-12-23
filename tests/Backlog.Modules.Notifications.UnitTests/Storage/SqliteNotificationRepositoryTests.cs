@@ -57,7 +57,7 @@ public sealed class SqliteNotificationRepositoryTests : IDisposable
         new(Guid.NewGuid(), question.Id, Owner, Owner, [choice], null, Now);
 
     /// <summary>A row's <c>updated_at</c> is the moment of the save, read from the injected
-    /// clock (app-defaults ADR 0006).</summary>
+    /// clock (app-defaults ADR 0007).</summary>
     [Fact]
     public async Task A_save_stamps_the_row_from_the_injected_clock()
     {

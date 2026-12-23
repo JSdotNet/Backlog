@@ -314,7 +314,7 @@ public sealed partial class SessionSyncWorker : IDisposable
             var result = await RefusedTokenRerun.RunAsync(
                 _services, () => session.SyncAsync(_lifetime.Token), _log, "session").ConfigureAwait(false);
 
-            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0006).
+            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0007).
             LastError = result switch
             {
                 Ok<SessionSyncSummary>(var summary) => Completed(summary),

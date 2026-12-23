@@ -4,7 +4,7 @@ namespace Backlog.Modules.Events;
 
 /// <summary>
 /// Local-first persistence for the <see cref="EventSeries"/> aggregate: whole-series load and
-/// save (.devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md). Its own port beside <see cref="IKnowledgeEventRepository"/>,
+/// save (.devbook/arc42/adr/guidelines/0005-persistence.md). Its own port beside <see cref="IKnowledgeEventRepository"/>,
 /// because a series is its own aggregate: editing one never rewrites its editions.
 /// <para>
 /// Not registered by <c>AddEventsModule()</c>: the host picks the adapter, as for knowledge

@@ -63,7 +63,7 @@ public class CosmosReplicaRegistrationTests
     }
 
     /// <summary>
-    /// Inherited ADR 0002 in one line: bind, validate, fail fast. A deployed
+    /// Inherited ADR 0003 in one line: bind, validate, fail fast. A deployed
     /// service with no Cosmos configured has lost something rather than declined
     /// something, and the only place that can be said out loud is startup —
     /// afterwards it looks exactly like a service that is working.

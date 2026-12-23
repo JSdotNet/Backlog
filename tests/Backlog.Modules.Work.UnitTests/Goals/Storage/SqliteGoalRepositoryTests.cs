@@ -61,7 +61,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
         Assert.Empty(await _repository.ReadAllAsync(Cancellation));
     }
 
-    /// <summary>A save is stamped from the injected clock (app-defaults ADR 0006).</summary>
+    /// <summary>A save is stamped from the injected clock (app-defaults ADR 0007).</summary>
     [Fact]
     public async Task A_save_stamps_the_goal_from_the_injected_clock()
     {
@@ -376,7 +376,7 @@ public sealed class SqliteGoalRepositoryTests : IDisposable
         Assert.True((await _repository.ReadAsync(goal.Id.Value, Cancellation))!.UpdatedAt > ahead.UpdatedAt);
     }
 
-    /// <summary>A goal is saved over the version it was loaded at (inherited ADR 0015, rule 8):
+    /// <summary>A goal is saved over the version it was loaded at (inherited ADR 0006a, rule 8):
     /// every write moves the row's version on, a pulled copy and a deletion too, so a save of
     /// the goal as read before one of them is refused and writes nothing.</summary>
     [Fact]

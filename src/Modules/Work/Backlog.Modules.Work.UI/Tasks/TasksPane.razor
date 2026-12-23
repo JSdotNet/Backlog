@@ -5382,7 +5382,7 @@
     // "the reader's current local date", and there is exactly one place here that
     // knows what that is.
 
-    // The clock is the injected TimeProvider (app-defaults ADR 0006), the one the
+    // The clock is the injected TimeProvider (app-defaults ADR 0007), the one the
     // session ages are read against too.
     private DateOnly Today => DateOnly.FromDateTime(_sessionClock.GetLocalNow().DateTime);
 

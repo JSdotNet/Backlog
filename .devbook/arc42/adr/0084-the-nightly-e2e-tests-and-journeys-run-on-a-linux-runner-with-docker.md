@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-20
-related: [".devbook/arc42/adr/guidelines/0010-testing.md", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0062-repository-automation-stays-powershell-and-node.md", ".devbook/arc42/07-deployment-view.md#release", ".devbook/tech/tooling.md#github-actions", ".devbook/tech/testing.md#playwright", ".devbook/ai/03-test.md"]
+related: [".devbook/arc42/adr/guidelines/0014-testing.md", ".devbook/arc42/adr/0068-tests-keep-hand-written-doubles-in-memory-replicas-and-csharp-playwright.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0062-repository-automation-stays-powershell-and-node.md", ".devbook/arc42/07-deployment-view.md#release", ".devbook/tech/tooling.md#github-actions", ".devbook/tech/testing.md#playwright", ".devbook/ai/03-test.md"]
 ```
 
 The nightly evidence run gains a job on `ubuntu-latest` that runs `Backlog.EndToEndTests`
@@ -19,7 +19,7 @@ record in the flow-spec run that recorded it. Built: the `e2e` job of
 `.github/workflows/evidence.yml`.
 
 A **local** decision, numbered in the local sequence. Every bare ADR number below
-means the local one. It applies [inherited ADR 0010](guidelines/0010-testing.md): only the E2E
+means the local one. It applies [inherited ADR 0014](guidelines/0014-testing.md): only the E2E
 tests run through Aspire, evidence is kept on `evidence/main`, and `policy.testing.level` picks
 what blocks.
 
@@ -152,5 +152,5 @@ blocks at level 2, as any failed test does.
 
 | Date | Change | Why |
 | --- | --- | --- |
-| 2026-12-20 | Status says the Linux job is built, and cites inherited ADR 0010, which this record applies. | Plan `backlog-solution-refactor`, entry `adr-architecture`, after the app defaults were imported again. |
+| 2026-12-20 | Status says the Linux job is built, and cites inherited ADR 0014, which this record applies. | Plan `backlog-solution-refactor`, entry `adr-architecture`, after the app defaults were imported again. |
 | 2026-12-16 | Accepted: a Linux job runs the e2e tests and journeys nightly; the Windows job merges its results into one manifest; the trace check is unchanged. | At testing level 2 the Windows-only nightly reported 97 trace errors, 95 of them from e2e tests and journeys it could not run. |

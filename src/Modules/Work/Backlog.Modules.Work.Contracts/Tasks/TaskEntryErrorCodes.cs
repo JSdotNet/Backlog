@@ -7,7 +7,7 @@ namespace Backlog.Modules.Work.Contracts.Tasks;
 /// host merely displays needs no constant.
 /// </para>
 /// </summary>
-/// <remarks>Decision: .devbook/arc42/adr/guidelines/0006-application-layer.md</remarks>
+/// <remarks>Decision: .devbook/arc42/adr/guidelines/0007-application-layer.md</remarks>
 public static class TaskEntryErrorCodes
 {
     /// <summary>

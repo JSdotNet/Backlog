@@ -22,7 +22,7 @@
     the handler's. The adapters were Backlog.Modules.Capture.Adapters until plan step
     wave3-repositories-capture folded them in (local ADR 0085 §8). Fetching and parsing are
     Backlog.Infrastructure.Web's, which returns its own model. Every fetch goes through
-    IHttpClientFactory's named client with a timeout on it (inherited ADR 0004). Of the Inbox and
+    IHttpClientFactory's named client with a timeout on it (inherited ADR 0013). Of the Inbox and
     Events the project sees only the published surface. It may reference the shared kernel, its
     own Contracts, other contexts' published surfaces and technology projects (local ADR 0085 §5),
     never another module's implementation.

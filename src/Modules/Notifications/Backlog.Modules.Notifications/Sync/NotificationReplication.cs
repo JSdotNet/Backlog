@@ -106,7 +106,7 @@ public sealed class NotificationReplication : INotificationReplication
         {
             var acknowledged = await _handlers.Acknowledge.Handle(new AcknowledgeNotificationReply.Command(taken), cancellationToken).ConfigureAwait(false);
 
-            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0006).
+            // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0007).
             return acknowledged switch
             {
                 Ok => NotificationReplyResult.Accepted,
@@ -116,7 +116,7 @@ public sealed class NotificationReplication : INotificationReplication
 
         var outcome = await _handlers.Accept.Handle(new AcceptNotificationReply.Command(taken), cancellationToken).ConfigureAwait(false);
 
-        // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0006).
+        // A switch expression, so CS8509 proves both cases handled (app-defaults ADR 0007).
         return outcome switch
         {
             Ok<NotificationAnswer> => NotificationReplyResult.Accepted,

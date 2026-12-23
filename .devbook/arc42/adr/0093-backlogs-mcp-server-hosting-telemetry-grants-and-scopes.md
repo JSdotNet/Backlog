@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-23
-related: [".devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md", ".devbook/arc42/03-context-and-scope.md#access-channels-scope", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/guidelines/0011-setting-up-mcp.md", ".devbook/design/settings-pages.md", ".devbook/domain/dev-pc-management/features.md#configuration-and-tool-version-tracking", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/sessions/domain.md#claude-api-request-log", ".devbook/domain/sessions/features.md#cost-as-claude-code-reports-it", ".devbook/domain/work/domain.task.md#task"]
+related: [".devbook/arc42/adr/0103-dev-pcs-is-a-second-app-in-this-repository.md", ".devbook/arc42/03-context-and-scope.md#access-channels-scope", ".devbook/arc42/05-building-block-view.md#desktop-app", ".devbook/arc42/07-deployment-view.md#local-deployment-desktop", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0096-entry-text-import-and-the-roadmap.md", ".devbook/arc42/adr/0102-the-repository-registry-accounts-credentials-archive-renames-and-pull-requests.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md", ".devbook/arc42/adr/guidelines/0012-observability.md", ".devbook/arc42/adr/guidelines/0009-http-api.md", ".devbook/arc42/adr/guidelines/0011-security.md", ".devbook/arc42/adr/guidelines/0016-setting-up-mcp.md", ".devbook/design/settings-pages.md", ".devbook/domain/dev-pc-management/features.md#configuration-and-tool-version-tracking", ".devbook/domain/devbook/features.md#remarks-on-a-chapter", ".devbook/domain/sessions/domain.md#claude-api-request-log", ".devbook/domain/sessions/features.md#cost-as-claude-code-reports-it", ".devbook/domain/work/domain.task.md#task"]
 c4: [backlog.desktop, backlog.desktop.mcp, backlog.cloud]
 c4-touches: [backlog.mobile, backlog.taskStore, backlog.desktop.work, backlog.desktop.sessions, claude, codingAgents, github]
 ```
@@ -26,11 +26,11 @@ and a restored backup would start the table empty and fill it from the next batc
 **The server ships its own skill.** It would say which tool to call for which job, in what order,
 and what to avoid. It would live in `plugins/backlog-tools`, and the listener would serve the same
 text as an MCP prompt and a read-only resource, so a client without the plugin can read it. A test
-would hold the served text to the plugin's file. Org ADR 0011 asks for such a skill. It is not
+would hold the served text to the plugin's file. Org ADR 0016 asks for such a skill. It is not
 built: the server serves no prompt and no resource.
 
 **The local listener keeps grants rather than becoming an OAuth 2.1 server** (§10). It is built. ADR
-0069 proposed it on 2026-11-25 as a deliberate difference from org ADR 0011, and no person had
+0069 proposed it on 2026-11-25 as a deliberate difference from org ADR 0016, and no person had
 accepted that record when this one merged it. The grants and the broker themselves are ADR 0058's,
 accepted on 2026-11-11, and stand either way.
 
@@ -295,7 +295,7 @@ grant.
 grantable scope except `telemetry:write`, `agents:grant` and `herdr:mods`.
 
 **[Proposed](#proposed), built: the local listener is no OAuth server.** That is a deliberate
-difference from org ADR 0011: there is no identity provider to exchange a token with, and the pipe already proves which user calls.
+difference from org ADR 0016: there is no identity provider to exchange a token with, and the pipe already proves which user calls.
 
 ### 11. Scopes decide who may call a tool that is switched on
 
@@ -520,7 +520,7 @@ a `/mcp` resource server on the sync service.
 - **It serves `capture_to_inbox` alone,** under `inbox:capture`. The capture lands on the replica
   (ADR 0087 §7), never on the desktop. Read scopes may follow; `work:admin` and `devbook:decide`
   never do.
-- **Its errors take OAuth's shape** (RFC 6749), an exception to guideline ADR 0007's Problem Details
+- **Its errors take OAuth's shape** (RFC 6749), an exception to guideline ADR 0009's Problem Details
   for those routes alone.
 
 The person can revoke the connector from Settings.
@@ -540,7 +540,7 @@ scope.
 ```
 
 - **One process owns the data,** so a tool call makes no second writer and needs no sync.
-- **Guideline ADR 0008 applies to the MCP surface too:** named policies, refusal by default,
+- **Guideline ADR 0011 applies to the MCP surface too:** named policies, refusal by default,
   short-lived tokens and an audit of every call.
 - **A grant buys scoping, revocation and an audit trail.** It does not stop a process that runs as
   the person, and it does not claim to.
@@ -618,7 +618,7 @@ scope.
 | 2026-12-04 | `factory:sequence` joins the delivery grant. | The sequencer's tools record a person's answer. |
 | 2026-12-03 | The `herdr:mods` scope and its grant. | herdr mods read and answer through the listener. |
 | 2026-11-27 | A device without a working key store is refused. | The fallback quietly brought back the stored credential. |
-| 2026-11-25 | Proposed: grants stay, and the server ships its own skill (was ADR 0069). | The difference from org ADR 0011 had no local decision. |
+| 2026-11-25 | Proposed: grants stay, and the server ships its own skill (was ADR 0069). | The difference from org ADR 0016 had no local decision. |
 | 2026-11-24 | Tokenless calls get the scopes the person opens (was ADR 0059). | No session in the Claude desktop app could reach Backlog. |
 | 2026-11-18 | Device keys, the remote connector and Windows Hello are built. | Plan `zero-trust-auth`. |
 | 2026-11-11 | Grants, device keys and the owner's GitHub sign-in replace the shared token (was ADR 0058). | One plaintext token opened every tool to every caller. |

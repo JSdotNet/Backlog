@@ -2,7 +2,7 @@
 
 ```meta
 code: [src/Core/Backlog.SharedKernel]
-related: [".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/adr/guidelines/0006-application-layer.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/domain/sync/context.md#interfaces", ".devbook/tech/shared.md#jsdotnet-domain-packages"]
+related: [".devbook/arc42/adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md", ".devbook/arc42/adr/guidelines/0007-application-layer.md", ".devbook/arc42/adr/guidelines/0009-http-api.md", ".devbook/domain/sync/context.md#interfaces", ".devbook/tech/shared.md#jsdotnet-domain-packages"]
 ```
 
 The `JSdotNet.Domain` package family gives Backlog its results and errors: an operation that
@@ -39,7 +39,7 @@ return await handler.Handle(command, ct) switch
 - **Cases:** `Ok` for a success with nothing to hand back, `Ok<TValue>` for one with a
   value, and `Failure` for a failure: one `Error` or more, each with its `Code`, `Message` and
   `ErrorType`, and `Error` the first of them. A failure carries several errors so a command's
-  validation reports every field that fails, as inherited ADR 0006 asks. `Error` is a record struct, not a case.
+  validation reports every field that fails, as inherited ADR 0007 asks. `Error` is a record struct, not a case.
 - **Creating:** `Result.Success(...)` and `Result.Failure(...)`, or a plain
   `return value;`, `return error;` or `return errors;` for an `ImmutableArray<Error>`, which
   convert implicitly to the `Failure` carrying them. `Failure` refuses `Error.None` and an empty
@@ -127,7 +127,7 @@ publish-age exemption are in
 - **Analyzers:** `JSRES001` and `JSRES002` ship inside the `JSdotNet.Results` package, so they
   reach every project that references it, `tests/` and the `@code` of a `.razor` file included.
 - **Mapping to HTTP:** `ErrorType` picks the status of the Problem Details answer that
-  inherited ADR 0007 defines, at the sync edge described in
+  inherited ADR 0009 defines, at the sync edge described in
   [Sync's interfaces](../../domain/sync/context.md#interfaces). The answer's `code` is the
   one the edge publishes, never a rule id.
 
@@ -143,7 +143,7 @@ branch with.
 | Depends on the block | Mechanism | Contract |
 | --- | --- | --- |
 | Every project that does not opt out | Package references in the root `Directory.Build.props` | `Result`, `Result<T>`, `Error`, `Failure`, the aggregate bases, the markers `IAggregateRoot`, `IEntity` and `IDomainEvent`, `IVersionedAggregateRoot` and the rule types |
-| The sync service's error answers | `SyncResults`, one switch over the error code, then its `ErrorType` | RFC 9457 Problem Details, inherited ADR 0007 |
+| The sync service's error answers | `SyncResults`, one switch over the error code, then its `ErrorType` | RFC 9457 Problem Details, inherited ADR 0009 |
 | `Backlog.Sync.Api` | Package reference to `JSdotNet.Validation` | `ToValidationProblem` for a rule's `Error` |
 | `Backlog.Modules.Work.UI` | Package reference to `JSdotNet.Validation.Blazor` | `[Rule<T>]` on a form field, the save's `Error` on that field |
 | The unit-test projects that prove rules | Package reference to `JSdotNet.Domain.Testing` | `[ProofFact]` and `RuleCoverageGate` |

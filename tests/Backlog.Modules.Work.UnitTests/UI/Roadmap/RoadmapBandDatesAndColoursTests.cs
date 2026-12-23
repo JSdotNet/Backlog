@@ -42,7 +42,7 @@ public class RoadmapBandDatesAndColoursTests : RoadmapBandHarness
         Assert.Empty(band.FindAll("[data-testid=\"roadmap-editor\"]"));
     }
 
-    /// <summary>A band given no Today takes it from the host's clock (app-defaults ADR 0006),
+    /// <summary>A band given no Today takes it from the host's clock (app-defaults ADR 0007),
     /// and hands it to the dialogs it opens.</summary>
     [Fact]
     public void WithoutATodayTheBandAndItsDateEditorReadTheInjectedClock()

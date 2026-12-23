@@ -62,7 +62,7 @@ workspace "Prompt Backlog" "Local-first, AI-first personal work management acros
 
         !element backlog.desktop {
             shell = component "Shell" "Hosts the panes and the settings screen, and decides which areas are offered." "Blazor"
-            mcp = component "MCP Server" "The agents' channel, loopback only: one tool group per context's Abstractions, and the agent grants, scopes and change journal tools that are its own (local ADR 0085 §2)." "ASP.NET Core, Kestrel"
+            mcp = component "MCP Server" "The agents' channel, loopback only: one tool set per context's module, and the agent grants, scopes and change journal tools that are its own (local ADR 0085 §2)." "ASP.NET Core, Kestrel"
             components = component "UI Components" "The shared control library every screen renders through." "Razor Class Library"
             workers = component "Background Workers" "The sync loops, the daily backup, the devbook import and the MCP listener host." "Background services"
             persistence = component "Local Persistence" "The task store, the backups and the settings files." "SQLite, JSON"

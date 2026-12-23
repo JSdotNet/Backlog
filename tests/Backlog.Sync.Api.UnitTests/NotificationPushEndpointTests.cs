@@ -349,7 +349,7 @@ public class NotificationPushEndpointTests : IDisposable
         Assert.Contains(PushChannelRegistration.ManageConnectionStringKey, Flatten(thrown), StringComparison.Ordinal);
     }
 
-    /// <summary>Guideline ADR 0002: a connection string that is not one fails the start, naming
+    /// <summary>Guideline ADR 0003: a connection string that is not one fails the start, naming
     /// its key — rather than passing it and failing every owner push the first time the channel
     /// is resolved.</summary>
     [Theory]

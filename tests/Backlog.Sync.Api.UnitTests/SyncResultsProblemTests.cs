@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Sync.Api.UnitTests;
 
 /// <summary>
-/// The one mapping from an error <c>Result</c> to a response (org ADR 0007), over every code
+/// The one mapping from an error <c>Result</c> to a response (org ADR 0009), over every code
 /// the service names and every <see cref="ErrorType"/>: each becomes a Problem Details body
 /// with the code's <c>type</c>, a title, the status the mapping chose, the message as
 /// <c>detail</c>, the code itself and a trace id. The endpoint probes in

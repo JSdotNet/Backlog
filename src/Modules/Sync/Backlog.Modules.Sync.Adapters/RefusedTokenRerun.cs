@@ -10,7 +10,7 @@ namespace Backlog.Modules.Sync.Adapters;
 /// <para>
 /// <see cref="SyncAuthenticationHandler"/> has already dropped that token, so the
 /// rerun starts from the credential and recovers a 401 such as a new signing key
-/// gives. Once only, and never for a refused credential (inherited ADR 0004).
+/// gives. Once only, and never for a refused credential (inherited ADR 0013).
 /// </para>
 /// </summary>
 internal static partial class RefusedTokenRerun

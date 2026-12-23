@@ -8,9 +8,9 @@ using System.Text;
 namespace Backlog.EndToEndTests;
 
 /// <summary>
-/// The suite's global setup and teardown, per org ADR 0010 Testing
-/// (<c>JSdotNet/app-defaults</c>, <c>defaults/arc42/adr/0010-testing.md</c> — not
-/// the repository's own <c>guidelines/0010</c>): before the first test
+/// The suite's global setup and teardown, per org ADR 0014 Testing
+/// (<c>JSdotNet/app-defaults</c>, <c>defaults/arc42/adr/0014-testing.md</c> — not
+/// the repository's own <c>guidelines/0014</c>): before the first test
 /// it runs this worktree's AppHost with <c>aspire start --isolated</c>, detached,
 /// and waits for the resources the tests drive; after the last it fails the run on
 /// any Error log of any resource and on any error line in a frontend's
@@ -249,7 +249,7 @@ public sealed class E2EAppHost : IAsyncLifetime
     }
 
     /// <summary>
-    /// Reads each frontend's <c>-browser-logs</c> console stream (org ADR 0010 Testing,
+    /// Reads each frontend's <c>-browser-logs</c> console stream (org ADR 0014 Testing,
     /// E2E step 3), keeps it as <c>browser-logs.&lt;frontend&gt;.json</c> beside
     /// <c>errors.json</c>, writes <c>browser-errors.log</c>, and answers the error
     /// lines no test declared. Only a tracked browser — the child's own command —

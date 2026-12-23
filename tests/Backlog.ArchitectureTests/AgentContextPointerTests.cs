@@ -170,7 +170,7 @@ public partial class AgentContextPointerTests
     /// and the multi-account design document, retired into local ADR 0102. Checked
     /// in the devbook chapters and the Copilot files too, since both named them.
     /// The Aspire skills themselves came back as the <c>aspire@aspire-skills</c>
-    /// plugin (org ADR 0013), so only the vendored copies' folder stays retired.
+    /// plugin (org ADR 0018), so only the vendored copies' folder stays retired.
     /// </summary>
     [Theory]
     [InlineData("skills/aspire")]
@@ -193,7 +193,7 @@ public partial class AgentContextPointerTests
     /// The <c>run</c> procedure is where a flow learns the Aspire CLI; with the
     /// vendored skills gone it points at the CLI's own help and its docs commands,
     /// which answer for the pinned version. Resource state comes from the CLI too
-    /// (org ADR 0013, CLI first), so neither it nor the diagnose procedure names an
+    /// (org ADR 0018, CLI first), so neither it nor the diagnose procedure names an
     /// Aspire MCP tool.
     /// </summary>
     [Fact]
@@ -220,7 +220,7 @@ public partial class AgentContextPointerTests
     }
 
     /// <summary>
-    /// Org ADR 0013: the Aspire dashboard MCP server is configured only for a host without a
+    /// Org ADR 0018: the Aspire dashboard MCP server is configured only for a host without a
     /// shell, and <c>.mcp.json</c> points at the org defaults server through <c>dnx</c>.
     /// </summary>
     [Fact]

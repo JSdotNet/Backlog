@@ -2,7 +2,7 @@ namespace Backlog.Sync.Api.Security;
 
 /// <summary>
 /// The authorization policy names endpoints reference. A policy name, never
-/// policy logic: inherited ADR 0008 asks that the rule be registered once and
+/// policy logic: inherited ADR 0011 asks that the rule be registered once and
 /// referenced by name, so that changing what "a paired device" means is one
 /// edit rather than a search.
 /// </summary>

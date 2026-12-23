@@ -130,7 +130,7 @@ public sealed class AnnotationSyncWorkerTests : CredentialGatedSyncWorkerTests
         Assert.Equal(2, fixture.TokenRequests);
     }
 
-    /// <summary>Inherited ADR 0004: a second refusal is shown, not asked
+    /// <summary>Inherited ADR 0013: a second refusal is shown, not asked
     /// again.</summary>
     [Fact]
     public async Task A_cycle_refused_twice_shows_the_failure_and_runs_no_third_time()

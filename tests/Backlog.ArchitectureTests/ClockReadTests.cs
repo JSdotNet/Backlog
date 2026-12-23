@@ -4,7 +4,7 @@ namespace Backlog.ArchitectureTests;
 
 /// <summary>
 /// Code that needs the current time asks an injected <see cref="TimeProvider"/>, and tests
-/// hand it a <c>FakeTimeProvider</c> (.devbook/arc42/adr/guidelines/0006-application-layer.md). A direct read of the static
+/// hand it a <c>FakeTimeProvider</c> (.devbook/arc42/adr/guidelines/0007-application-layer.md). A direct read of the static
 /// clock cannot be tested at a chosen moment, and twice at the same one, which is what
 /// "today", an age or an expiry needs.
 ///
@@ -46,7 +46,7 @@ public partial class ClockReadTests
 
         Assert.True(
             offenders.Count == 0,
-            "These lines read the static clock, which app-defaults ADR 0006 rules out. Inject a "
+            "These lines read the static clock, which app-defaults ADR 0007 rules out. Inject a "
             + "TimeProvider and read GetUtcNow() or GetLocalNow() from it; a test passes a FakeTimeProvider:\n"
             + string.Join('\n', offenders));
     }
@@ -61,7 +61,7 @@ public partial class ClockReadTests
         Assert.True(
             offenders.Count == 0,
             "These lines read DateTime.Today or DateTimeOffset.Now/UtcNow directly. Inject a "
-            + "TimeProvider instead (app-defaults ADR 0006); the predating list only shrinks:\n"
+            + "TimeProvider instead (app-defaults ADR 0007); the predating list only shrinks:\n"
             + string.Join('\n', offenders));
     }
 

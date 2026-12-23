@@ -7,7 +7,7 @@ namespace Backlog.Aspire.AppHost;
 
 /// <summary>
 /// Makes <c>mobile-web-harness</c> a phone that has never been paired, as a resource
-/// command (org ADR 0002) a person, an agent and the end-to-end suite all run. "Forget this
+/// command (org ADR 0003) a person, an agent and the end-to-end suite all run. "Forget this
 /// device" keeps the outbox, which holds the cached Inbox, task view and notes, so this stops
 /// the harness and removes those files.
 /// <para>It touches only this worktree's <c>obj/local-development</c>, and there only named

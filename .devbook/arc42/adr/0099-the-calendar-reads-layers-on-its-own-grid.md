@@ -1,8 +1,8 @@
 # ADR 0099: The calendar reads layers on its own grid
 
 ```meta
-date: 2026-12-20
-related: [".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/guidelines/0003-solution-structure.md", ".devbook/domain/calendar/context.md", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/calendar/features.md#planned-hours", ".devbook/domain/work/features.task.md#tasks-on-the-calendar", ".devbook/domain/events/features.md#events-on-the-calendar", ".devbook/domain/work/features.plan.md#laying-out-a-plan-whose-tasks-arrived-first", ".devbook/design/interaction-guidelines.md#shell-header"]
+date: 2026-12-23
+related: [".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/05-building-block-view.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/guidelines/0004-solution-structure.md", ".devbook/domain/calendar/context.md", ".devbook/domain/calendar/features.md#calendar-view", ".devbook/domain/calendar/features.md#planned-hours", ".devbook/domain/work/features.task.md#tasks-on-the-calendar", ".devbook/domain/events/features.md#events-on-the-calendar", ".devbook/domain/work/features.plan.md#laying-out-a-plan-whose-tasks-arrived-first", ".devbook/design/interaction-guidelines.md#shell-header"]
 c4: [backlog.desktop.calendar]
 c4-touches: [backlog.desktop.shell, backlog.desktop.work, backlog.desktop.events]
 ```
@@ -110,8 +110,8 @@ live in `Backlog.Modules.Calendar.UI`, and `CalendarSurface` renders it from the
 `Backlog.UI.Components` holds no calendar. `PlannedHoursEditor` and its `CalendarHours` helpers stay
 shared in `Backlog.UI.Components/Tasks/`, because the task detail panel uses them.
 
-The module is `Backlog.Modules.Calendar` with its `.Abstractions`, `.Adapters` and `.UI` projects
-(ADR 0085 §5). Its core project holds the layer readers and no aggregate.
+The module is `Backlog.Modules.Calendar` with its `.Contracts` and `.UI` projects
+(ADR 0085 §5). The module holds the layer readers and no aggregate.
 
 ### 4. The layers and what each draws
 
@@ -230,6 +230,7 @@ describes the Tasks layer, and a task's Planned Hours stay Work's value object.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-23 | §3 names the Calendar's projects as built: `.Contracts` and `.UI`, its adapters inside the module. | Plan `backlog-solution-refactor`, entry `reimport-renumbered-guidelines`: the module's `.Abstractions` was renamed and its `.Adapters` folded in. |
 | 2026-12-20 | One record for the Calendar, merging ADRs 0055 and 0056. The Calendar is a composition, not a Supporting context; its adapters sit in `Backlog.Modules.Calendar.Adapters`, not under `src/Infrastructure/`; its tab follows the Devbook toggle. | Plan `backlog-solution-refactor`. |
 | 2026-11-19 | The grid, `ICalendarTasks`, `ICalendarWindowScope`, `ITaskItems.SetDueAsync`, Show tasks and the Calendar's own tab built; the Task calendar story retired (was ADR 0056). | The code landed. |
 | 2026-11-18 | The Calendar owns its grid and Tasks answers a port like the other layers; the filter bar, open task, tray and My Day count leave it; `calendarTasksShown` added (was ADR 0056). | With no Tasks module the Calendar drew nothing, and the owner expected it to stand free of Tasks. |

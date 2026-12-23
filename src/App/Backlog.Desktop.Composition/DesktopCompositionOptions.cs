@@ -146,7 +146,7 @@ public sealed class DesktopCompositionOptions
     public required Func<IServiceProvider, ISpecManagerTokenStore> SpecManagerTokenStore { get; init; }
 
     /// <summary>The head's configuration, from which the composition binds the sections
-    /// its adapters own (ADR 0002 in <c>.devbook/arc42/adr/guidelines/</c>) — today
+    /// its adapters own (ADR 0003 in <c>.devbook/arc42/adr/guidelines/</c>) — today
     /// <c>SpecManager</c>, so a harness can point the app at a local spec-manager. Null
     /// binds nothing, and every adapter keeps the defaults it ships with.</summary>
     public Microsoft.Extensions.Configuration.IConfiguration? Configuration { get; init; }

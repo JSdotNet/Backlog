@@ -154,7 +154,7 @@ and each window has its own scopes, so a scoped event would reach neither.
 - **A page ignores its own writes.** The Tasks and Events panes mark their own saves
   and skip the notice they cause, so a reload never reads over a field being typed.
 - **Every MCP write tool names its notice.** Each context's tool set, in its
-  `.Adapters/Mcp`, maps each tool not marked read-only to the notice that refreshes its
+  module's `Mcp/`, maps each tool not marked read-only to the notice that refreshes its
   pages, or the reason none does; the channel's catalog gathers them.
   `BacklogMcpToolsTests` fails for a write tool missing from it.
 - **The exceptions are named in the sets.** The session request queue is polled every
@@ -296,16 +296,16 @@ says how each principal is proven today.
 
 For the cloud service specifically, two inherited decisions apply:
 
-- identity and authorization: `.devbook/arc42/adr/guidelines/0008-security.md`;
-- the error contract: `.devbook/arc42/adr/guidelines/0007-http-api.md`.
+- identity and authorization: `.devbook/arc42/adr/guidelines/0011-security.md`;
+- the error contract: `.devbook/arc42/adr/guidelines/0009-http-api.md`.
 
 ## Configuration
 
 ```meta
-related: [".devbook/arc42/adr/guidelines/0002-aspire-configuration-and-infrastructure.md", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
+related: [".devbook/arc42/adr/guidelines/0003-aspire-configuration-and-infrastructure.md", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
 ```
 
-Org ADR 0002 sets the rules: settings bind to validated options, Aspire parameters are the
+Org ADR 0003 sets the rules: settings bind to validated options, Aspire parameters are the
 source of settings and secrets, and a managed identity replaces a secret wherever the target
 takes one.
 
@@ -426,7 +426,7 @@ related: [.devbook/arc42/05-building-block-view.md]
   plan also holds work with no task yet, so the plan is stored rather than projected.
 - `Inbox` publishes `ItemTriaged` and `Work` conforms to it, in-process
   rather than by an asynchronous event. The payload is a DTO in the Inbox's
-  Abstractions, handed over the `IInboxBacklogTarget` port. The Inbox's own
+  Contracts, handed over the `IInboxBacklogTarget` port. The Inbox's own
   adapter answers that port over Work's Tasks handlers, and the Inbox module's
   `InboxEntryText` is the only place an inbox item becomes entry text, written in
   Work's published grammar. Neither module references the other's implementation.

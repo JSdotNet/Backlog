@@ -2,7 +2,7 @@
 
 ```meta
 date: 2026-12-23
-related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/11-risks-and-technical-debt.md", ".devbook/arc42/adr/guidelines/0002-aspire-configuration-and-infrastructure.md", ".devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md", ".devbook/arc42/adr/guidelines/0007-http-api.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/domain/sync/context.md", ".devbook/domain/capture/domain.md#capture", ".devbook/domain/devbook/context.md", ".devbook/domain/inbox/domain.md#inbox-item", ".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/domain.md#device", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce"]
+related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/arc42/06-runtime-view.md#mobile-note-sync", ".devbook/arc42/07-deployment-view.md#cloud-deployment-azure", ".devbook/arc42/07-deployment-view.md#provisioning-and-delivery", ".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbook/arc42/08-crosscutting-concepts.md#authentication-and-authorization", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/11-risks-and-technical-debt.md", ".devbook/arc42/adr/guidelines/0003-aspire-configuration-and-infrastructure.md", ".devbook/arc42/adr/guidelines/0005-persistence.md", ".devbook/arc42/adr/guidelines/0009-http-api.md", ".devbook/arc42/adr/guidelines/0011-security.md", ".devbook/arc42/adr/0089-devbook-knowledge-where-it-is-read-from-indexed-and-annotated.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/arc42/adr/0085-solution-structure-modules-use-case-files-and-contracts.md", ".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/0088-what-rides-the-task-feed.md", ".devbook/domain/sync/context.md", ".devbook/domain/capture/domain.md#capture", ".devbook/domain/devbook/context.md", ".devbook/domain/inbox/domain.md#inbox-item", ".devbook/domain/sessions/dependencies.md", ".devbook/domain/sessions/domain.session-log.md#session-log", ".devbook/domain/work/domain.task.md#task", ".devbook/domain/work/domain.md#device", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce"]
 c4: [backlog.cloud, backlog.cloudDb, backlog.attachments]
 c4-touches: [backlog.taskStore, backlog.mobile, backlog.ide, backlog.desktop, backlog.desktop.sessions, backlog.desktop.inbox, backlog.desktop.devbook, github]
 ```
@@ -17,7 +17,7 @@ stands in front of the replica and keeps every device inside its owner's partiti
 ```
 
 Accepted, 2026-12-20, in plan `backlog-solution-refactor`. A **local** decision: it applies
-inherited ADRs 0002, 0005, 0007 and 0008 to the cloud tier and keeps the differences it names.
+inherited ADRs 0003, 0005, 0009 and 0011 to the cloud tier and keeps the differences it names.
 Every bare ADR number below means the local one.
 
 Everything here is built and in service, behind the one `sync` feature flag (Beta, off by
@@ -149,7 +149,7 @@ resource. Local runs use the Cosmos emulator and Azurite, so no cloud account is
 
 **`infra/sync/main.bicep`, deployed by `azd` to one environment, is the infrastructure.**
 GitHub Actions signs in with OIDC federated credentials, so no secret is stored. This is a
-deliberate difference from the **Infrastructure** rule of inherited ADR 0002, which generates
+deliberate difference from the **Infrastructure** rule of inherited ADR 0003, which generates
 the Bicep from the AppHost. Most of the AppHost exists for development, while the deployed
 service holds the owner's only cloud data, under container names and partition keys that cannot
 be recreated. Pinning every name through customization hooks would cost as much as the Bicep it
@@ -373,7 +373,7 @@ short pairing code. A device holds a hardware-bound key and exchanges a signed a
 30-minute token. Only a device without such a key holds a registration credential, in the OS
 credential store. A remote agent uses OAuth 2.1 on the same service. ADR 0093 §15, §16 and §19 hold these rules.
 
-**No external OIDC provider is added**, a deliberate difference from inherited ADR 0008. GitHub
+**No external OIDC provider is added**, a deliberate difference from inherited ADR 0011. GitHub
 is the identity provider, and that ADR does not cover devices.
 
 **The service is the boundary between owners, not Cosmos.** It reaches Azure with a managed
@@ -411,8 +411,8 @@ of several devices behind one address.
 **The desktop and phone clients are hand-written over `Backlog.Modules.Sync.Contracts`**, the
 assembly the service maps its routes from (`SyncRoutes`) and takes its request and response types
 from. A route or a type both sides use is declared once there and never repeated in a client.
-This is a deliberate difference from the **Clients** rule of inherited ADR 0007, which generates
-every client from the OpenAPI document. A renamed route already breaks the build on both sides,
+The **Clients** rule of inherited ADR 0009 asks for the same: a typed client over the contracts inside
+the app. A renamed route already breaks the build on both sides,
 and the behaviour around each call (assertions, the coded 503, the outbox, streaming) would be
 hand-written either way.
 
@@ -531,6 +531,7 @@ the Storage screen says so. The check covers the whole root, not one file in it.
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-23 | §13: hand-written clients over the contract assembly are no longer a difference from the inherited **Clients** rule. No decision changes. | Plan `backlog-solution-refactor`, entry `reimport-renumbered-guidelines`: app-defaults changed the rule in its ADR 0009, 0007 until then. |
 | 2026-12-23 | §4 and the version check name the service's host `Backlog.Sync.Api`, under `src/App`. | Plan `backlog-solution-refactor`, entry `adr-0085-status-current`: the host moved there with its adapters (ADR 0085 §11). |
 | 2026-12-20 | One record for multi-device sync, merging ADRs 0005, 0009, 0011, 0014, 0063, 0065 and 0066. | Plan `backlog-solution-refactor`. |
 | 2026-12-15 | Foundry leaves the cloud tier. | ADR 0095 §1 removed the hosted models. |

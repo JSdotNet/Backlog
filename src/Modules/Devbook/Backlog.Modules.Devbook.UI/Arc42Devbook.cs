@@ -75,7 +75,7 @@ public sealed class Arc42DevbookStore : IDisposable
     /// refuses it before the store is asked (local ADR 0102 §2). Sent as
     /// <see cref="SetSubjectState"/> through the handler handed in, so the panel's own
     /// resolution is the store written to.
-    /// Every no is an outcome, never a throw (guideline ADR 0006):
+    /// Every no is an outcome, never a throw (guideline ADR 0007):
     /// <see cref="DevbookSubjectOutcome.Refused"/> or <see cref="DevbookSubjectOutcome.Archived"/>,
     /// either making <see cref="DevbookSubjectOutcome.IsRefused"/> true.
     /// </summary>

@@ -305,7 +305,7 @@ flowchart LR
   `Aspire.Hosting.AppHost`, not a differently versioned CLI or none, and
   delegates to `aspire run`. `ASPIRE010`, the advisory for staying opted out, is
   not suppressed.
-- **Browser logs** — the three harnesses call `.WithBrowserLogs()` (org ADR 0002),
+- **Browser logs** — the three harnesses call `.WithBrowserLogs()` (org ADR 0003),
   from the preview `Aspire.Hosting.Browsers` of the same release. Each gets a
   child resource whose command opens a tracked Chromium browser and forwards its
   console, errors and network failures to the dashboard. The API is marked for
@@ -338,7 +338,7 @@ The observability stack wired into every host through `ServiceDefaults`.
   instrumentation (`OpenTelemetry.Extensions.Hosting`,
   `.Exporter.OpenTelemetryProtocol`, `.Instrumentation.Http`,
   `.Instrumentation.Runtime`).
-- **Why** — org ADR 0004 governs observability for the sync service, and QA
+- **Why** — org ADR 0012 governs observability for the sync service, and QA
   monitors the same wiring during the `phase-verify` stage of a `flow-*` run.
 
 ## SQLite
@@ -384,8 +384,8 @@ The ADO.NET provider the SQLite adapter is written against.
 
 - **Used for** — `Backlog.Infrastructure.Sqlite`, `Backlog.Modules.Devbook`,
   `Backlog.Modules.Devbook.Contracts` and `Backlog.Mobile.UI`, the only four
-  projects that reference it. The contexts'
-  `.Adapters` projects that keep tables in `backlog.db` write against it through
+  projects that reference it. The modules
+  that keep tables in `backlog.db` write against it through
   `Backlog.Infrastructure.Sqlite`; everything else reaches a store through a port.
 - **Why** — first-party and dependency-light. Schemas this small want no ORM.
 
@@ -433,7 +433,7 @@ rating: adopted
 type: package
 version: "11.1.0"
 depends-on: [".devbook/tech/shared.md#microsoftextensionshttp"]
-related: [".devbook/arc42/adr/guidelines/0004-observability-and-resilience.md"]
+related: [".devbook/arc42/adr/guidelines/0013-resilience.md"]
 ```
 
 Standard retry, timeout, and circuit-breaker handlers for HTTP clients.
@@ -536,7 +536,7 @@ rating: hold
 type: package
 version: "18.1.2"
 depends-on: [".devbook/tech/shared.md#net-runtime"]
-related: [".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/guidelines/0001-platform-and-build.md"]
+related: [".devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md", ".devbook/arc42/adr/guidelines/0002-package-management.md"]
 alternatives: ["Markdig", "hand-written meta-block parser"]
 ```
 

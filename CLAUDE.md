@@ -49,7 +49,7 @@ This repository ships no repo-native `flow-*` skill; every flow comes from the `
 plugin. It, `delivery-schedule` and `devbook` are installed at user scope from the
 `jsdotnet-devbook` marketplace `.claude/settings.json` declares; their hooks pick the repository
 up from its `.devbook/` markers, so the project-scope `enabledPlugins` list does not name them.
-That list holds only the agent skills org ADR 0013 installs for every session: the Aspire skills
+That list holds only the agent skills org ADR 0018 installs for every session: the Aspire skills
 `aspire agent init --skills aspire` wrote (CLI first, its MCP not configured by it) and the
 `dotnet/skills` plugins. `.github/copilot/settings.json` carries the same list for Copilot.
 `.devbook/config.json` holds the bindings, phase maps, and policy the flows read, and

@@ -152,7 +152,7 @@ In-memory hosting of an ASP.NET Core app under test.
   and `Backlog.HostComposition.UnitTests`, which exercise the real pipeline
   (authentication, routing, filters) without a socket.
 - **Why** — the first-party test host. An endpoint test crosses the same
-  middleware a deployed request does. It is org ADR 0010's integration test: one
+  middleware a deployed request does. It is org ADR 0014's integration test: one
   module's Api in process, never the AppHost, with external services replaced
   by `Fake*` adapters (`FakeGitHub`). The replica stores are the service's own
   in-memory Development fallback rather than containers, a difference the ADR

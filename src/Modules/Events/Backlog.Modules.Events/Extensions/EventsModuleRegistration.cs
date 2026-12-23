@@ -11,7 +11,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Backlog.Modules.Events.Extensions;
 
 /// <summary>
-/// The module's composition root (guideline ADR 0003, local ADR 0101 §7). A host calls
+/// The module's composition root (guideline ADR 0004, local ADR 0101 §7). A host calls
 /// <see cref="AddEventsModule"/> once. Registers every handler under its handler interface (local ADR 0085
 /// §6): the pane's scoped, since they hold Work's scoped port through <see cref="IEventTaskTarget"/>; and
 /// the ones the sync loop and the Calendar's join send from the root provider — the To Event route's

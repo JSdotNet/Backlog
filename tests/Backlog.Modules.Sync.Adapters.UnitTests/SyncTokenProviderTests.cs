@@ -72,7 +72,7 @@ public sealed class SyncTokenProviderTests
 
     /// <summary>
     /// A 401 says the credential is no longer accepted, which sending it again
-    /// cannot fix (inherited ADR 0004). One attempt, no token, and the caller
+    /// cannot fix (inherited ADR 0013). One attempt, no token, and the caller
     /// goes out unauthenticated to hear the service's own answer.
     /// </summary>
     [Fact]

@@ -376,7 +376,7 @@
     public DateOnly? Today { get; set; }
 
     /// <summary>The date the band treats as today: <see cref="Today"/> when given, else the
-    /// host's clock (app-defaults ADR 0006), or the system's where none is registered.</summary>
+    /// host's clock (app-defaults ADR 0007), or the system's where none is registered.</summary>
     private DateOnly TodayOrNow => Today ?? RoadmapToday.From(Services);
 
     /// <summary>

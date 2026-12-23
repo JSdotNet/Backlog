@@ -69,7 +69,7 @@ public static partial class NudgeChannelRegistration
             },
             configureClientBuilder: client => client.ConfigureOptions(options =>
             {
-                // Guideline ADR 0004: no unbounded waits. The SDK's defaults retry three times
+                // Guideline ADR 0013: no unbounded waits. The SDK's defaults retry three times
                 // with a 100-second network timeout each, inside a push or reply request; one
                 // retry with a short timeout is all a nudge is worth.
                 options.Retry.MaxRetries = 1;

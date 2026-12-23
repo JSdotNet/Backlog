@@ -19,7 +19,7 @@ namespace Backlog.Modules.Work.Goals.Storage;
 /// attachments. The row is also the travelling <c>goal</c> document (local ADR 0097 §8),
 /// kept verbatim at the stamp it arrived with; a deleted goal leaves a tombstone row. The row's
 /// <c>version</c>, which the document does not carry, moves on with every write of this store,
-/// and a save writes only over the version its goal was loaded at (inherited ADR 0015, rule 8).
+/// and a save writes only over the version its goal was loaded at (inherited ADR 0006a, rule 8).
 /// A change-journal restore writes the journalled columns alone and leaves the version as it is
 /// (local ADR 0086 §12).
 /// </summary>
@@ -32,7 +32,7 @@ public sealed class SqliteGoalRepository : IGoalRepository, IGoalReplicaStore
 
     /// <summary>A repository over the database in the given folder, or in the default
     /// per-user app-data folder when null — the same file the tasks use.</summary>
-    /// <param name="clock">The clock a write is stamped from (app-defaults ADR 0006); the
+    /// <param name="clock">The clock a write is stamped from (app-defaults ADR 0007); the
     /// system's when not given.</param>
     public SqliteGoalRepository(string? rootDir = null, TimeProvider? clock = null)
     {

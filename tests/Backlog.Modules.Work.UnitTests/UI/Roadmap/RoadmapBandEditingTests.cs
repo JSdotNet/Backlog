@@ -508,7 +508,7 @@ public class RoadmapBandEditingTests : RoadmapBandHarness
     }
 
     /// <summary>An editor its host passes no Today takes the date the injected clock
-    /// says (app-defaults ADR 0006), not the machine's.</summary>
+    /// says (app-defaults ADR 0007), not the machine's.</summary>
     [Fact]
     public void AnItemEditorGivenNoTodayReadsTheInjectedClock()
     {

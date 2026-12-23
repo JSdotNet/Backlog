@@ -77,7 +77,7 @@ public static class CosmosClientRegistration
                 // the five paths that container indexes.
                 options.UseSystemTextJsonSerializerWithOptions = ReplicaDocumentSerialization.Options;
 
-                // Resilience per inherited ADR 0004. The standard HTTP resilience
+                // Resilience per inherited ADR 0013. The standard HTTP resilience
                 // handler does not reach this dependency — CosmosClient owns its
                 // own transport and never goes through IHttpClientFactory — so
                 // the timeout and the retry policy have to be stated on the

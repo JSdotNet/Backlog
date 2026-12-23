@@ -67,7 +67,7 @@
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
-    <!-- Renders the OpenAPI document in Development (org ADR 0007). -->
+    <!-- Renders the OpenAPI document in Development (org ADR 0009). -->
     <PackageReference Include="Scalar.AspNetCore" />
     <!-- The signing key and the named secrets, read from Key Vault with the
          service's managed identity (local ADR 0093 §16). -->

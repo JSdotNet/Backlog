@@ -2,7 +2,7 @@
 
   <!--
     The Sessions module's public surface — everything a host, an adapter or
-    this context's own UI is allowed to see (.devbook/arc42/adr/guidelines/0003-solution-structure.md):
+    this context's own UI is allowed to see (.devbook/arc42/adr/guidelines/0004-solution-structure.md):
       IAgentSessionSource   the port: what sessions an environment has a record of
       AgentSession etc.     the DTOs and enums in that port's signatures
       AgentSessionStates    when a live session stops counting as live — the

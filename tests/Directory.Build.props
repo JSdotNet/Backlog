@@ -1,7 +1,7 @@
 <Project>
 
   <!--
-    Test-subtree defaults (org ADR 0001, hierarchical package sets). Only the
+    Test-subtree defaults (org ADR 0002, hierarchical package sets). Only the
     nearest Directory.Build.props is loaded automatically, so the root one is
     imported explicitly here.
 

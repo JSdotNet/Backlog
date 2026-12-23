@@ -104,7 +104,7 @@ if (!builder.ExecutionContext.IsPublishMode)
 }
 
 // The deployed service's settings, secrets, telemetry component and exception alert, as
-// AppHost parameters and resources (org ADR 0002). Publish mode only; SyncDeployment says why.
+// AppHost parameters and resources (org ADR 0003). Publish mode only; SyncDeployment says why.
 builder.AddPublishedSyncSettings(sync);
 
 // --- Test harnesses (src/Harness/) ---------------------------------------
@@ -136,7 +136,7 @@ var resetShellNavigation = LocalDataReset.ResolveShellNavigation(builder.AppHost
 var desktopWebHarness = builder.AddDotnetProject("desktop-web-harness", "..\\..\\Harness\\Backlog.Desktop.WebHarness\\Backlog.Desktop.WebHarness.csproj")
     .WithReference(sync)
     // Every frontend sends its browser console, errors and network failures to the
-    // dashboard (org ADR 0002), so a run reads them beside the server's own logs.
+    // dashboard (org ADR 0003), so a run reads them beside the server's own logs.
     .WithBrowserLogs()
     .WithCommand(
         "reset-local-data",

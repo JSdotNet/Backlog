@@ -36,7 +36,7 @@ public sealed class SqliteRoadmapPlanRepository : IRoadmapPlanRepository, IRoadm
     /// <summary>Creates a repository over the database in the given folder, or in the
     /// default per-user app-data folder (<c>%LOCALAPPDATA%\Backlog</c>) when null. The
     /// same root the tasks use, and the same file inside it.</summary>
-    /// <param name="clock">The clock a write is stamped from (.devbook/arc42/adr/guidelines/0006-application-layer.md); the
+    /// <param name="clock">The clock a write is stamped from (.devbook/arc42/adr/guidelines/0007-application-layer.md); the
     /// system's when not given.</param>
     public SqliteRoadmapPlanRepository(string? rootDir = null, TimeProvider? clock = null)
     {
@@ -242,7 +242,7 @@ public sealed class SqliteRoadmapPlanRepository : IRoadmapPlanRepository, IRoadm
     /// <see cref="Schema"/>, for the reasons <see cref="SqliteSchema.OpenAsync"/> gives.</summary>
     /// <remarks>
     /// Creates only its own table: the module that owns the data owns its persistence (
-    /// .devbook/arc42/adr/guidelines/0005-persistence-and-messaging.md). A new table is covered by local ADR 0086 §4's idempotent <c>IF NOT EXISTS</c> DDL.
+    /// .devbook/arc42/adr/guidelines/0005-persistence.md). A new table is covered by local ADR 0086 §4's idempotent <c>IF NOT EXISTS</c> DDL.
     /// </remarks>
     internal static Task<SqliteConnection> OpenAsync(string databasePath, CancellationToken cancellationToken) =>
         SqliteJournal.OpenJournalledAsync(databasePath, Schema, JournalSchema, cancellationToken);

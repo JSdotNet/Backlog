@@ -12,7 +12,7 @@ namespace Backlog.Modules.Work.UnitTests.Tasks;
 /// Completing a repeating entry leaves it completed and creates the next
 /// occurrence beside it. These tests drive the real save use case, because the
 /// spawn is deliberately part of saving rather than a policy behind an event: this
-/// context publishes no domain events yet, and inherited ADR 0006 already declined to put a
+/// context publishes no domain events yet, and inherited ADR 0007 already declined to put a
 /// mediator between a caller and the use case it means.
 /// <para>
 /// Completing is the tick — the <c>completed:</c> token — and not the status

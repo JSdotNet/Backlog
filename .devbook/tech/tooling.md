@@ -53,7 +53,7 @@ renders the way Blazor renders around a handler.
 No project sets `LangVersion`: the C# version is the default of the SDK `global.json` pins
 (org ADR 0001), and `BuildPolicyTests` fails a project file or props that sets one.
 
-The solution is `Backlog.slnx`, the XML solution format (org ADR 0003).
+The solution is `Backlog.slnx`, the XML solution format (org ADR 0004).
 `Backlog.WithoutAppHeads.slnf` names it and lists every project but the two MAUI heads; the
 pull request and nightly runs restore, build and test that filter.
 
@@ -103,7 +103,7 @@ The package manager for .NET dependencies.
 - **Used for** — restoring the packages `Directory.Packages.props` pins.
 - **Why** — the standard .NET package ecosystem.
 - **How** — the root `nuget.config` clears every inherited source and names
-  nuget.org alone, with `minPublishAgeHours="72"` (org ADR 0001).
+  nuget.org alone, with `minPublishAgeHours="72"` (org ADR 0002).
   - `dotnet package add` and `dotnet package update` never pick a version
     younger than 72 hours; restoring a floating version fails with NU1020.
   - The owner's own packages, `JSdotNet.*`, are the only exception: they may be
@@ -124,11 +124,11 @@ related: [".devbook/tech/shared.md#yamldotnet"]
 
 One file declaring every package version in the solution.
 
-- **Used for** — `Directory.Packages.props`, per org ADR 0001. Project files
+- **Used for** — `Directory.Packages.props`, per org ADR 0002. Project files
   reference packages by name only. A project-local `Version` attribute needs a
   justifying comment.
 - **Why** — one place to see and change what the solution resolves.
-- **How** — `CentralPackageTransitivePinningEnabled` is on (org ADR 0001).
+- **How** — `CentralPackageTransitivePinningEnabled` is on (org ADR 0002).
   - A package the file declares resolves at that version wherever it appears,
     transitively too, and each lift shows in the committed lock files.
   - A declared version below what a dependency asks for fails restore with

@@ -205,11 +205,11 @@ Deployment considerations:
   The acknowledgement tombstone releases a capture's blobs. A 30-day lifecycle rule removes leftovers, in Azure only, because Azurite runs no management policies. A task's own attachment stays a path on the desktop's file system.
 - **Scale-to-zero** — Container Apps on the consumption plan costs nothing while nobody syncs.
 - **No keys for Cosmos or Storage** — the container app reaches Cosmos through a
-  user-assigned managed identity with a data-plane role assignment. The account carries `disableLocalAuth`, so no key works, and none is issued, per inherited ADR 0008. The identity is user-assigned because a system-assigned one does not exist until its container app does. The app could then not be granted the registry pull it needs to start.
+  user-assigned managed identity with a data-plane role assignment. The account carries `disableLocalAuth`, so no key works, and none is issued, per inherited ADR 0011. The identity is user-assigned because a system-assigned one does not exist until its container app does. The app could then not be granted the registry pull it needs to start.
 - **Two Notification Hubs keys, because that service takes no identity** *(local
   ADR 0039 §5)* — the only data credentials handed to the service are the connection strings of the hub's `sync-send` and `sync-manage` rules. Bicep reads them with `listKeys()` into the container app secrets `notification-hubs-send-connection-string` and `notification-hubs-manage-connection-string`. The service reads them as `Sync__NotificationHubs__SendConnectionString` and `…ManageConnectionString`, beside `Sync__NotificationHubs__Hub`. No output echoes either; `docs/deployment/sync.md` lists the resources.
 - **The FCM credential is entered by hand** — the hub's FCM v1 credential (project id, client email, private key) is not in Bicep. A person enters it on the hub once Firebase is set up; until then no phone is pushed.
-- **Exception alert** *(org ADR 0002)* — the AppHost models a log alert on the sync tier's
+- **Exception alert** *(org ADR 0003)* — the AppHost models a log alert on the sync tier's
   Application Insights component, `sync-exceptions`. Every hour it counts the component's
   `exceptions` by `problemId`, the grouping `.github/workflows/app-insights-exceptions.yml`
   files one GitHub issue per problem from. It fires once per problem and resolves itself after
@@ -224,7 +224,7 @@ Deployment considerations:
 ### Provisioning and Delivery
 
 ```meta
-related: [".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/guidelines/0002-aspire-configuration-and-infrastructure.md", ".devbook/arc42/adr/guidelines/0008-security.md", ".devbook/arc42/08-crosscutting-concepts.md#configuration"]
+related: [".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/guidelines/0003-aspire-configuration-and-infrastructure.md", ".devbook/arc42/adr/guidelines/0011-security.md", ".devbook/arc42/08-crosscutting-concepts.md#configuration"]
 ```
 
 Local ADR 0087 introduced the delivery artifacts `infra/sync/main.bicep`, `azure.yaml` and `.github/workflows/deploy-sync.yml`.
@@ -274,7 +274,7 @@ A `service` run provisions nothing, so a release that needs a new resource follo
 - **Local development:** Azurite is the `storage` resource with the `attachments` container (local ADR 0087 §9), so the sync path builds and tests with no cloud account.
 - **Observability:** OpenTelemetry already flows through `AddServiceDefaults()`. No domain data goes to either sink, because a telemetry pipeline samples and drops under load and nothing a dashboard answers from may inherit that. A 1 GB/day ingestion cap (`logDailyQuotaGb`) stops runaway logging. Once it is reached, Azure drops the rest of the day, exceptions included, which is intended since the volume is the incident. See `docs/deployment/sync.md`.
 
-**The AppHost models the deployed settings, `azd` still deploys.** Org ADR 0002 makes the
+**The AppHost models the deployed settings, `azd` still deploys.** Org ADR 0003 makes the
 AppHost the one model from local run to deployment. In publish mode it declares:
 
 - the sync service's settings and secrets, as parameters ([Configuration](08-crosscutting-concepts.md#configuration) lists them);

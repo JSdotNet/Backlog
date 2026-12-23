@@ -198,7 +198,7 @@ public sealed class ResolvingGitHubTransportTests : IDisposable
 
     /// <summary>
     /// A refused borrowed token surfaces as the 401 it is and is not sent again —
-    /// guideline 0004 resends nothing after an authentication failure, a write least
+    /// guideline 0013 resends nothing after an authentication failure, a write least
     /// of all. What changes is the next call: the token and the CLI's remembered
     /// availability are both forgotten, so it re-probes <c>gh</c> and borrows afresh,
     /// or falls back if <c>gh</c> itself is no longer signed in.

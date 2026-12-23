@@ -10,7 +10,7 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Backlog.Modules.Events.UnitTests;
 
 /// <summary>
-/// <c>AddEventsModule()</c>, the module's one registration point (guideline ADR 0003), resolved
+/// <c>AddEventsModule()</c>, the module's one registration point (guideline ADR 0004), resolved
 /// through a real container. The repositories are the host's to register, so the module adds
 /// only what it would otherwise lack — the clock — and what it publishes: the use case the
 /// Inbox's To Event route reaches Events through, and the events read use case.
