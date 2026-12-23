@@ -6,6 +6,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json.Nodes;
 
+using Backlog.Channel.Mcp;
 using Backlog.Channel.Mcp.Extensions;
 using Backlog.Desktop.UI.Shell;
 using Backlog.Infrastructure.Mcp;

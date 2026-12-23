@@ -393,6 +393,11 @@ internal static class StorybookIndex
             // introduced above, and its own mark.
             new("devbook/remark-marks", "Remark marks", "DevbookRemarkMark: a page with margin remarks marked in the Devbook menu — an open count, a quiet ring once all are resolved, nothing without — and a folder carrying the mark of the pages beneath it."),
 
+            // After Remark marks, whose mark it stands beside a card: it draws that
+            // DevbookRemarkMark, MarkdownView from Content and AppButton from Input
+            // and action, all introduced above, and its own control.
+            new("devbook/domain-card-remarks", "Card remarks", "DomainCardRemarks: the person's own remarks on a Domain view card's chapter — the open count beside the card, and the remarked passages with their threads and Add remark where the card's From your Brain box goes, read only on an archive."),
+
             // After Review notes, last in the chapter: the Brain is a devbook of the
             // person's own (local ADR 0092 §1), and this is where its folder is chosen.
             // It draws a TextField, two AppButtons and an Alert, all introduced in

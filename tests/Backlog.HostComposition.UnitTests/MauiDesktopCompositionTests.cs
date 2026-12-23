@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using Backlog.Channel.Mcp;
 using Backlog.Aspire.ServiceDefaults;
 using Backlog.Desktop.Composition;
 using Backlog.Desktop.UI.Devbook;

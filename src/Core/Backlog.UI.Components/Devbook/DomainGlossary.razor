@@ -103,6 +103,7 @@
                                         {
                                             <span class="domain-glossary__borrowed">@Counterpart(borrowed, $"borrowed from {borrowed.Context}", "domain-glossary-borrowed")</span>
                                         }
+                                        <DomainCardRemarks Reference="@entry.Reference" />
                                         <BrainNotesBadge Notes="@Links.NotesOn(entry.Reference)" OnOpen="Links.OnOpenNote" TestId="domain-glossary-notes" />
                                         @if (entry.Aliases.Count > 0)
                                         {
@@ -148,6 +149,7 @@
                                         }
                                     }
                                     <DomainChapterNotes References="@([entry.Reference])" />
+                                    <DomainCardRemarks Reference="@entry.Reference" Shape="DomainCardRemarksShape.Thread" />
                                 </li>
                             }
                         </ul>
@@ -229,6 +231,12 @@
     public DomainChapterLinks? Cascaded { get; set; }
 
     private DomainChapterLinks Links => Cascaded ?? DomainChapterLinks.None;
+
+    /// <summary>The files a Glossary on <paramref name="chapter"/> reads its rows from,
+    /// each row drawn with its own remark thread: <paramref name="files"/>, or the
+    /// grouping alone when there are none.</summary>
+    internal static IReadOnlyList<DomainChapterFile> SourceOf(DomainChapter chapter, IReadOnlyList<DomainChapterFile> files, string? documentPath) =>
+        files.Count > 0 ? files : [new DomainChapterFile(documentPath ?? string.Empty, string.Empty, [chapter])];
 
     /// <summary>The ubiquitous-language chapter, whose prose leads the page.</summary>
     [Parameter, EditorRequired]
@@ -318,7 +326,7 @@
         _read = (Chapter, Files);
 
         _prose = MarkdownPreview.ParseDocument(Chapter.Prose);
-        var files = Files.Count > 0 ? Files : [new DomainChapterFile(DocumentPath ?? string.Empty, string.Empty, [Chapter])];
+        var files = SourceOf(Chapter, Files, DocumentPath);
         _entries = DomainGlossaryIndex.Entries(files);
         _modelCount = _entries.Count(entry => !entry.IsTerm);
         _termCount = _entries.Count(entry => entry.IsTerm);
