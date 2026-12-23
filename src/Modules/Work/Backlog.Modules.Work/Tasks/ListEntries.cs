@@ -17,7 +17,9 @@ namespace Backlog.Modules.Work.Tasks;
 public static class ListEntries
 {
     /// <param name="Repository">The <c>owner/name</c> to list.</param>
-    public sealed record Query(string Repository);
+    /// <param name="Statuses">The statuses to keep, in any spelling the wire accepts; null or empty keeps every entry.</param>
+    /// <param name="IncludeBody">Whether each entry carries its body.</param>
+    public sealed record Query(string Repository, IReadOnlyList<string>? Statuses = null, bool IncludeBody = false);
 
     /// <summary>The entries filed against one repository, in rank order.</summary>
     public sealed record Response(string Repository, string RepositoryAlias, int Count, IReadOnlyList<EntryPayload> Entries);
@@ -32,6 +34,8 @@ public static class ListEntries
 
             var scope = RepositoryScope.Resolve(repositories, query.Repository).ValueOrThrow();
 
+            var wanted = ToolSupport.ParseStatuses(query.Statuses);
+
             var all = await reads.ListAsync(cancellationToken).ConfigureAwait(false);
 
             // RepoIds hold `owner/name` ids and not aliases — the value an entry has
@@ -43,8 +47,9 @@ public static class ListEntries
             var filtered = all
                 .Where(entry => entry.RepoIds is { } ids
                     && ids.Contains(scope.Id, StringComparer.OrdinalIgnoreCase))
+                .Where(entry => wanted.Count == 0 || wanted.Contains(entry.Status))
                 .OrderBy(entry => entry.Order)
-                .Select(Projections.Entry)
+                .Select(entry => Projections.Entry(entry, query.IncludeBody))
                 .ToList();
 
             return new Response(scope.Id, scope.Alias, filtered.Count, filtered);
@@ -58,11 +63,15 @@ public static class ListEntries
         public const string Name = "list_entries";
 
         [McpServerTool(Name = Name, Title = "List backlog entries", ReadOnly = true, Idempotent = true, OpenWorld = false)]
-        [Description("The backlog entries filed against one repository, in rank order. Read-only.")]
+        [Description("The backlog entries filed against one repository, in rank order, without their bodies unless includeBody asks. Read-only.")]
         public Task<Response> ListEntriesAsync(
             [Description("The repository in owner/name form, e.g. JSdotNet/Backlog — the git remote of the checkout you are working in.")]
             string repository,
+            [Description(ToolSupport.StatusFilterDescription)]
+            string[]? status = null,
+            [Description(ToolSupport.IncludeBodyDescription)]
+            bool includeBody = false,
             CancellationToken cancellationToken = default) =>
-            handler.Handle(new Query(repository), cancellationToken);
+            handler.Handle(new Query(repository, status, includeBody), cancellationToken);
     }
 }

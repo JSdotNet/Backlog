@@ -238,8 +238,9 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   or an unlinked pull request that names nothing held is only a proposal. It also proposes raising an impediment for a held task blocked for 2 worked days
   or a held pull request whose checks have failed for a day, and resolving one that reads ready to
   resolve; both thresholds are arguments with these defaults. A proposal is applied only on the person's yes: in chat when they
-  started the run, else through `ask` and the answer `get_answer` reads or `dispatch-sessions`
-  delivers (local ADR 0094 §9). Raising and resolving stay the person's move, as ADR 0097 sets. It
+  started the run, else through `ask` and the answer `dispatch-sessions` delivers or `get_answer`
+  reads, once per 30-minute tick and at most four times per question (local ADR 0094 §9). Raising and
+  resolving stay the person's move, as ADR 0097 sets. It
   reports per goal its standing, what finished in the last iteration, the next step and its open
   impediments, then what needs the person; `weekly` reads a week and words it for a stakeholder.
   It never transitions, tags or edits an entry, never deletes a goal, creates or edits one or links a

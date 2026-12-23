@@ -23,8 +23,10 @@ No `backlog` server in the live tool list → say so, stop.
 
 ## Gather
 
-1. `list_inbox_items` (unprocessed) and `status: deferred`; `list_entries` and `get_planned_work` per repository,
-   then `get_plan_items` per distinct plan tag; `list_goals`; `list_brain_reviews` with `on` today.
+1. `list_inbox_items` (unprocessed) and `status: deferred`; `list_entries` (`status: ["draft", "ready", "in_progress"]`) and
+   `get_planned_work` per repository, then `get_plan_items` per distinct plan tag; `list_goals`; `list_brain_reviews` with `on` today.
+   An id a `dependsOn` or a note names that none of these holds → `read_item`; its dates, where a line needs them →
+   `list_entries` with `status: ["done", "archived"]`, once per repository.
    A tool the server lacks or refuses → the lines it feeds read "not available"; the rest goes on.
 2. A **next action** is an open entry, ready or in progress, with no `waitingFor`, no `blockedSince`, every `dependsOn` done.
 

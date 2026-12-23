@@ -130,11 +130,11 @@ internal sealed class WorkToolCalls(TaskHandlersDouble entries, IRepositoryDirec
     public const string ListEntries = Work.Tasks.ListEntries.Tool.Name;
     public const string GetPlanItems = Work.Tasks.GetPlanItems.Tool.Name;
 
-    public Task<Work.Tasks.ListEntries.Response> ListEntriesAsync(string repository, CancellationToken cancellationToken = default) =>
-        new Work.Tasks.ListEntries.Tool(new Work.Tasks.ListEntries.Handler(new HandlerTaskReads(entries), repositories)).ListEntriesAsync(repository, cancellationToken);
+    public Task<Work.Tasks.ListEntries.Response> ListEntriesAsync(string repository, string[]? status = null, bool includeBody = false, CancellationToken cancellationToken = default) =>
+        new Work.Tasks.ListEntries.Tool(new Work.Tasks.ListEntries.Handler(new HandlerTaskReads(entries), repositories)).ListEntriesAsync(repository, status, includeBody, cancellationToken);
 
-    public Task<Work.Tasks.GetPlanItems.Response> GetPlanItemsAsync(string planId, CancellationToken cancellationToken = default) =>
-        new Work.Tasks.GetPlanItems.Tool(new Work.Tasks.GetPlanItems.Handler(new HandlerTaskReads(entries))).GetPlanItemsAsync(planId, cancellationToken);
+    public Task<Work.Tasks.GetPlanItems.Response> GetPlanItemsAsync(string planId, string[]? status = null, bool includeBody = false, CancellationToken cancellationToken = default) =>
+        new Work.Tasks.GetPlanItems.Tool(new Work.Tasks.GetPlanItems.Handler(new HandlerTaskReads(entries))).GetPlanItemsAsync(planId, status, includeBody, cancellationToken);
 }
 
 /// <summary><c>start_session</c> over its ports, its real Tool over its real Handler.</summary>

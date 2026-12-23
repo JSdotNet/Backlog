@@ -1,3 +1,6 @@
+using System.Text.Json;
+
+using Backlog.Modules.Work.Contracts.Tasks;
 using Backlog.Modules.Work.Contracts.Tasks.Services;
 
 using ModelContextProtocol;
@@ -36,7 +39,7 @@ public class WorkToolsTests
 
         var tools = new WorkToolCalls(entries, new FakeRepositoryDirectory([Backlog, Other]));
 
-        var answer = await tools.ListEntriesAsync("JSdotNet/Backlog", TestContext.Current.CancellationToken);
+        var answer = await tools.ListEntriesAsync("JSdotNet/Backlog", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal("JSdotNet/Backlog", answer.Repository);
         Assert.Equal("backlog", answer.RepositoryAlias);
@@ -56,7 +59,7 @@ public class WorkToolsTests
 
         var tools = new WorkToolCalls(entries, new FakeRepositoryDirectory([Backlog]));
 
-        var answer = await tools.ListEntriesAsync("JSdotNet/Backlog", TestContext.Current.CancellationToken);
+        var answer = await tools.ListEntriesAsync("JSdotNet/Backlog", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(["First", "Second", "Third"], answer.Entries.Select(entry => entry.Title));
     }
@@ -73,7 +76,7 @@ public class WorkToolsTests
         var tools = new WorkToolCalls(new FakeTaskItems(), directory);
 
         var failure = await Assert.ThrowsAsync<McpException>(() =>
-            tools.ListEntriesAsync("JSdotNet/Nowhere", TestContext.Current.CancellationToken));
+            tools.ListEntriesAsync("JSdotNet/Nowhere", cancellationToken: TestContext.Current.CancellationToken));
 
         Assert.Contains("repository.not_found", failure.Message, StringComparison.Ordinal);
         Assert.Contains("JSdotNet/Nowhere", failure.Message, StringComparison.Ordinal);
@@ -98,7 +101,7 @@ public class WorkToolsTests
 
         var tools = new WorkToolCalls(entries, new FakeRepositoryDirectory([Backlog]));
 
-        var answer = await tools.GetPlanItemsAsync("+backlog-mcp-server", TestContext.Current.CancellationToken);
+        var answer = await tools.GetPlanItemsAsync("+backlog-mcp-server", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal("+backlog-mcp-server", answer.PlanId);
         Assert.Equal(["In the plan, first", "In the plan, second"], answer.Entries.Select(entry => entry.Title));
@@ -124,7 +127,7 @@ public class WorkToolsTests
 
         var tools = new WorkToolCalls(entries, new FakeRepositoryDirectory([Backlog]));
 
-        var answer = await tools.GetPlanItemsAsync("+backlog-mcp-server", TestContext.Current.CancellationToken);
+        var answer = await tools.GetPlanItemsAsync("+backlog-mcp-server", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(["Imported", "Follow-up"], answer.Entries.Select(entry => entry.Title));
         Assert.Equal(2, answer.Count);
@@ -139,7 +142,7 @@ public class WorkToolsTests
 
         var tools = new WorkToolCalls(entries, new FakeRepositoryDirectory([Backlog]));
 
-        var answer = await tools.GetPlanItemsAsync("+Backlog-MCP-Server", TestContext.Current.CancellationToken);
+        var answer = await tools.GetPlanItemsAsync("+Backlog-MCP-Server", cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Empty(answer.Entries);
     }
@@ -158,11 +161,74 @@ public class WorkToolsTests
 
         var tools = new WorkToolCalls(entries, new FakeRepositoryDirectory([Backlog]));
 
-        var answer = await tools.ListEntriesAsync("JSdotNet/Backlog", TestContext.Current.CancellationToken);
+        var answer = await tools.ListEntriesAsync("JSdotNet/Backlog", cancellationToken: TestContext.Current.CancellationToken);
 
         var entry = Assert.Single(answer.Entries);
         Assert.Equal("in_progress", entry.Status);
         Assert.Equal("critical", entry.Priority);
         Assert.Equal("task", entry.Type);
+    }
+
+    /// <summary>The body is most of an answer's size, so it crosses only when asked for; the
+    /// property is then absent rather than an empty text that reads as "nothing was written".</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task The_body_is_left_out_unless_asked_for(bool includeBody)
+    {
+        var tools = new WorkToolCalls(
+            new FakeTaskItems(Entries.Entry("Written up", repoIds: ["JSdotNet/Backlog"], importPlanId: "+demo", body: "What to do.")),
+            new FakeRepositoryDirectory([Backlog]));
+
+        var listed = await tools.ListEntriesAsync("JSdotNet/Backlog", includeBody: includeBody, cancellationToken: TestContext.Current.CancellationToken);
+        var planned = await tools.GetPlanItemsAsync("+demo", includeBody: includeBody, cancellationToken: TestContext.Current.CancellationToken);
+
+        foreach (var entry in new[] { Assert.Single(listed.Entries), Assert.Single(planned.Entries) })
+        {
+            Assert.Equal(includeBody ? "What to do." : null, entry.Body);
+
+            var json = JsonSerializer.SerializeToElement(entry, McpJsonUtilities.DefaultOptions);
+            Assert.Equal(includeBody, json.TryGetProperty("body", out _));
+        }
+    }
+
+    /// <summary>Either spelling of a status narrows, the count is what came back, and no status,
+    /// or an empty list, leaves every entry in.</summary>
+    [Theory]
+    [InlineData(new[] { "ready", "in_progress" }, new[] { "Ready", "Started" })]
+    [InlineData(new[] { "in-progress" }, new[] { "Started" })]
+    [InlineData(new string[0], new[] { "Ready", "Started", "Done" })]
+    [InlineData(null, new[] { "Ready", "Started", "Done" })]
+    public async Task A_status_filter_keeps_only_the_named_statuses(string[]? status, string[] expected)
+    {
+        var tools = new WorkToolCalls(
+            new FakeTaskItems(
+                Entries.Entry("Ready", order: 1, repoIds: ["JSdotNet/Backlog"], importPlanId: "+demo", status: EntryStatus.Ready),
+                Entries.Entry("Started", order: 2, repoIds: ["JSdotNet/Backlog"], importPlanId: "+demo", status: EntryStatus.InProgress),
+                Entries.Entry("Done", order: 3, repoIds: ["JSdotNet/Backlog"], importPlanId: "+demo", status: EntryStatus.Done)),
+            new FakeRepositoryDirectory([Backlog]));
+
+        var listed = await tools.ListEntriesAsync("JSdotNet/Backlog", status, cancellationToken: TestContext.Current.CancellationToken);
+        var planned = await tools.GetPlanItemsAsync("+demo", status, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, listed.Entries.Select(entry => entry.Title));
+        Assert.Equal(expected, planned.Entries.Select(entry => entry.Title));
+        Assert.Equal(expected.Length, listed.Count);
+        Assert.Equal(expected.Length, planned.Count);
+    }
+
+    /// <summary>A misspelt status is refused by name, never an empty list that reads as "no work".</summary>
+    [Fact]
+    public async Task An_unknown_status_is_refused()
+    {
+        var tools = new WorkToolCalls(new FakeTaskItems(), new FakeRepositoryDirectory([Backlog]));
+
+        var listed = await Assert.ThrowsAsync<McpException>(() =>
+            tools.ListEntriesAsync("JSdotNet/Backlog", ["started"], cancellationToken: TestContext.Current.CancellationToken));
+        var planned = await Assert.ThrowsAsync<McpException>(() =>
+            tools.GetPlanItemsAsync("+demo", ["started"], cancellationToken: TestContext.Current.CancellationToken));
+
+        Assert.Contains("status.unknown", listed.Message, StringComparison.Ordinal);
+        Assert.Contains("status.unknown", planned.Message, StringComparison.Ordinal);
     }
 }

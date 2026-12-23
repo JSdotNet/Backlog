@@ -24,7 +24,7 @@ a session attachment (local ADR 0097 is not built), a file or a commit. `create_
    `../../../../backlog-desktop/`), its title in `../../resources/standing-session.md`.
 1. **Read** `read_iterations` (`length: week` with `weekly`): windows, standings, impediments; and `list_goals`: what each goal holds,
    by `id`. Repositories: this remote's and each a held item names.
-2. **Candidates**, per repository: tasks in progress (`list_entries`); `get_planned_work` tags with an open entry; pull requests
+2. **Candidates**, per repository: tasks in progress (of `list_entries`, `status: ["draft", "ready", "in_progress"]`, the facts of held tasks and plans too); `get_planned_work` tags with an open entry; pull requests
    (`gh pr list --repo <owner/name> --state all --search "updated:>=<last.first>" --json number,headRefName,body,state,statusCheckRollup`),
    each standing for the entry `find_item` (`repoId` its `owner/name`, `externalId` its number) finds.
    - Held, directly or by its plan's `+tag` → skip: attaching a task past its plan moves its count.
@@ -36,11 +36,11 @@ a session attachment (local ADR 0097 is not built), a file or a commit. `create_
 4. **Propose** each weak one with its evidence; `raise_impediment` (naming what it holds back) for a held task `blockedSince` ≥ `blocked`
    worked days or a held open pull request with checks failing ≥ `failing` days that no open impediment holds back;
    `set_impediment_state` `resolved` for one reading `readyToResolve`.
-   - Attended → ask in chat. A `/loop` tick → one `ask` (`Yes`, `No`) per proposal not yet asked this session, read by `get_answer` or
-     delivered by the Manager (local ADR 0094 §9); a no is not asked again. Apply each yes.
+   - Attended → ask in chat. A `/loop` tick → one `ask` (`Yes`, `No`) per proposal not yet asked this session, delivered by the
+     Manager (local ADR 0094 §9) or read by one `get_answer` per tick, at most 4 for one `ask`, then *needs you* once. No re-ask after a no; apply each yes.
 5. **Report** per goal: standing, `landsOn` against due; finished in `last` — `doneInWindow` and its `finished` items; next step — held
-   items in progress and not blocked, then each held plan's first `ready` entry in plan order (`get_plan_items`) not in progress,
-   blocked or archived; open impediments, ready to resolve marked. Then what this tick attached, and *needs you*: proposals waiting or
+   items in progress and not blocked, then each held plan's first `ready` entry in plan order (`get_plan_items`, `status: ["ready"]`) not
+   blocked; open impediments, ready to resolve marked. Then what this tick attached, and *needs you*: proposals waiting or
    with `ask` refused, unplaced candidates, refusals; orientation card only when it holds any. `weekly` → full sentences; a quiet `/loop` tick reports per
    `../../resources/standing-session.md#report`.
-6. **Pace.** Under `/loop`, end the turn: 300 s while an `ask` waits, else 1800 s.
+6. **Pace.** Under `/loop`, end the turn and come back in 1800 s, also while an `ask` waits.

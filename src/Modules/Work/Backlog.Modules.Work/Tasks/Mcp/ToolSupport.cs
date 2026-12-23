@@ -30,6 +30,16 @@ internal static class ToolSupport
     internal const string SessionIdDescription =
         "Your Claude session id, so this write joins your session's change set. Optional.";
 
+    /// <summary>What a list tool's optional <c>status</c> filter says.</summary>
+    internal const string StatusFilterDescription =
+        "Optional filter. The statuses to keep: draft, ready, in-progress, done or archived. Omitted, every "
+        + "entry comes back, finished ones included, which can be more than a session can read.";
+
+    /// <summary>What a list tool's <c>includeBody</c> switch says.</summary>
+    internal const string IncludeBodyDescription =
+        "Whether each entry carries its body, the text under its title. Off by default, and the body is then "
+        + "absent from the answer, not empty; read_item reads one entry's text.";
+
     /// <summary>The entry, or the refusal that names the id. One read of one entry
     /// for the tools that start with "the entry you mean is this one" - never the
     /// whole backlog, mapped, to find it.</summary>
@@ -106,6 +116,10 @@ internal static class ToolSupport
                 $"'{status}' is not a status. Use draft, ready, in-progress, done or archived."));
         }
     }
+
+    /// <summary>The statuses named; empty when none was, which keeps every entry.</summary>
+    internal static HashSet<EntryStatus> ParseStatuses(IReadOnlyList<string>? statuses) =>
+        [.. (statuses ?? []).Select(ParseStatus)];
 
     /// <summary>One entry named: its id, title and wire status.</summary>
     internal static EntryRefPayload Reference(TaskView entry) =>

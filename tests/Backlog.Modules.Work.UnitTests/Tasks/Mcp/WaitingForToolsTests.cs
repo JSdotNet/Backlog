@@ -31,7 +31,7 @@ public class WaitingForToolsTests
 
         var tools = new WorkToolCalls(entries, new FakeRepositoryDirectory([Backlog]));
 
-        var answer = await tools.ListEntriesAsync("JSdotNet/Backlog", TestContext.Current.CancellationToken);
+        var answer = await tools.ListEntriesAsync("JSdotNet/Backlog", cancellationToken: TestContext.Current.CancellationToken);
 
         var waiting = answer.Entries[0];
         Assert.Equal("Jansen Roofing", waiting.WaitingFor);

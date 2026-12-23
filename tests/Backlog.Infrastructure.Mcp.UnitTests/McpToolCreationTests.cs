@@ -244,8 +244,10 @@ public class McpToolCreationTests
             tool => tool.ProtocolTool.Name,
             tool => Properties(tool.ProtocolTool.InputSchema));
 
-        Assert.Equal(["repository"], schemas["list_entries"]);
-        Assert.Equal(["planId"], schemas["get_plan_items"]);
+        Assert.Equal(["repository", "status", "includeBody"], schemas["list_entries"]);
+        Assert.Equal(["repository"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "list_entries")));
+        Assert.Equal(["planId", "status", "includeBody"], schemas["get_plan_items"]);
+        Assert.Equal(["planId"], Required(Tools().Single(tool => tool.ProtocolTool.Name == "get_plan_items")));
 
         // Every selector and every filter is advertised, because a model has to
         // be told a narrowing exists to use it — and find_item's whole contract
