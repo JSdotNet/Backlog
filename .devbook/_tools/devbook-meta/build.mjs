@@ -13,6 +13,10 @@
 //                                                         # also join the chapters' tests with one
 //                                                         # run's evidence manifest; writes trace.md
 //                                                         # and trace.json beside the manifest
+//   node .devbook/_tools/devbook-meta/build.mjs --check --results <manifest.json> --base <ref>
+//                                                         # also mark each trace row the working
+//                                                         # tree added or touched against the
+//                                                         # merge base of HEAD and <ref>
 //
 // Checking is this tool's own job and the default. Writing is opt-in, for a
 // reader outside the marketplace that wants the documents on disk; nothing in
@@ -205,8 +209,18 @@ if (args.includes("--results") && !resultsFile) {
     console.error("--results needs the path of an evidence manifest.");
     process.exit(2);
 }
+// `--base` marks the trace's rows, so it means nothing without `--results`.
+const baseRef = optionValue("--base");
+if (args.includes("--base") && (!baseRef || baseRef.startsWith("--"))) {
+    console.error("--base needs a git ref to compare the working tree with.");
+    process.exit(2);
+}
+if (baseRef && !resultsFile) {
+    console.error("--base is valid only beside --results: it marks the trace's rows.");
+    process.exit(2);
+}
 if (resultsFile) {
-    const trace = await writeTrace(REPO_ROOT, graph, resultsFile);
+    const trace = await writeTrace(REPO_ROOT, graph, resultsFile, { base: baseRef });
     if (trace.written.length) log(`wrote   ${trace.written.join(", ")}  ${String(trace.rows).padStart(4)} rows`);
     for (const problem of trace.problems) {
         log(`  [${problem.severity}] ${problem.message}`);

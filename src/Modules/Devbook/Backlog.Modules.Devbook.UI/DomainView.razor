@@ -50,7 +50,7 @@
 @if (DemoShown is { } demo)
 {
     @* The demo is the page now: one at a time, filling what the pane has left. *@
-    <DemoView @key="demo.FullPath" Html="@demo.Html" Path="@demo.Path" Addresses="@demo.Addresses" Fill="true" />
+    <DemoView @key="demo.FullPath" Html="@demo.Html" Path="@demo.Path" Addresses="@demo.Addresses" Fill="true" OnOpenInWindow="@OpenInWindow(demo)" />
 }
 else if (_asWritten && WrittenFile is { } written)
 {
@@ -406,6 +406,19 @@ else
 
         _annotations = Services.GetService<IDevbookAnnotationStore>() ?? new SessionDevbookAnnotationStore();
         _annotations.Changed += OnAnnotationsChanged;
+
+        // A host that opens no windows offers no New window on the demo.
+        _demoWindows = Services.GetService<IDevbookDemoWindows>() is { CanOpen: true } windows ? windows : null;
+    }
+
+    private IDevbookDemoWindows? _demoWindows;
+
+    /// <summary>New window on the shown demo: another window on it, at the place the
+    /// reader picked, or no delegate — and no control — where the host opens none.</summary>
+    private EventCallback<string?> OpenInWindow(DevbookDemos.LoadedDemo demo)
+    {
+        if (_demoWindows is not { } windows || RepositoryAlias is not { } alias || SelectedPath is not { } page) return default;
+        return EventCallback.Factory.Create<string?>(this, place => windows.Open(alias, page, demo.Path, place));
     }
 
     protected override async Task OnParametersSetAsync()

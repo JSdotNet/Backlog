@@ -2906,6 +2906,63 @@ The system SHALL show the page without a Demo option when its demo cannot be rea
 - **Then** the Features page shows
 - **And** the view switch offers no Demo option
 
+### Requirement: A shown demo opens in a window of its own
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.DemoViewTests.A_host_that_cannot_open_a_window_is_offered_no_New_window_control, seam:dotnet:Backlog.UI.Components.UnitTests.DemoViewTests.New_window_hands_the_host_the_place_the_reader_picked, seam:dotnet:Backlog.UI.Components.UnitTests.DemoViewTests.New_window_on_a_demo_with_no_places_hands_the_host_no_place, seam:dotnet:Backlog.UI.Components.UnitTests.DemoViewTests.A_demo_opens_at_the_place_it_is_asked_to_when_that_place_is_one_of_its_own, seam:dotnet:Backlog.UI.Components.UnitTests.DemoViewTests.A_place_to_open_at_that_the_demo_does_not_name_opens_the_first_address, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewDemoTests.New_window_on_the_shown_demo_opens_it_at_the_place_picked, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewDemoTests.A_host_that_opens_no_windows_offers_no_New_window_on_the_demo, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookDemoSurfaceTests, seam:dotnet:Backlog.Desktop.UI.UnitTests.ShellDevbookDemoWindowsTests]
+```
+
+The system SHALL open a shown demo, on New window, in one more window that shows that demo alone, at the place the reader last picked, and only where the host opens windows.
+
+#### Scenario: A host that opens windows
+
+- **Given** the reader chose Demo on Features
+- **And** the host opens windows
+- **Then** the demo offers New window beside Full screen
+
+#### Scenario: A host that opens no windows
+
+- **Given** the reader chose Demo on Features
+- **And** the host opens no windows
+- **Then** the demo offers no New window
+
+#### Scenario: Each press opens another window
+
+- **Given** a Features demo window is already open
+- **When** the reader presses New window again
+- **Then** one more `devbook-demo` window opens
+
+#### Scenario: The window shows the demo alone
+
+- **Given** the reader pressed New window on the Features demo
+- **When** the window opens
+- **Then** it shows that demo alone, filling the window, in the sandboxed frame
+- **And** the places its chapters name are chips above it
+
+#### Scenario: The window opens at the place picked
+
+- **Given** the reader picked the place `checkout-declined` on the Features demo
+- **When** the reader presses New window
+- **Then** the window opens at `checkout-declined`
+
+#### Scenario: A place the demo does not name
+
+- **Given** a demo window opened at a place its demo does not name
+- **Then** it shows the demo's first place
+
+#### Scenario: Only a demo the page offers is shown
+
+- **Given** a demo window whose repository, page or demo the devbook does not offer
+- **Then** it shows the empty state **No demo to show**
+- **And** it reads no file the page does not list
+
+#### Scenario: The devbook folder changes
+
+- **Given** a Features demo window is open
+- **When** `features.demo.html` changes on disk
+- **Then** the window shows the demo as it now reads
+
 ### Requirement: Dependencies are the neighbours atop the context's page
 
 ```meta
@@ -3934,6 +3991,22 @@ The system SHALL draw every feature, requirement, case, journey and part folded,
 - **When** the reader opens the Features root
 - **Then** *Capture* shows its title, its first sentence and its weakest mark
 - **And** its requirements are hidden until it is unfolded
+
+### Requirement: An unfolded feature's line drops its first sentence
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.An_unfolded_feature_s_line_drops_its_first_sentence_its_lead_opens_with]
+```
+
+The system SHALL show a feature's first sentence under its title only while the feature is folded, and an unfolded feature's line only its title, counts and weakest mark, because its body opens with the full lead.
+
+#### Scenario: An unfolded feature's line drops its first sentence its lead opens with
+
+- **Given** a folded feature *Capture* showing its first sentence
+- **When** the reader unfolds it
+- **Then** its line shows its title, counts and weakest mark only
+- **And** its body opens with that sentence
 
 ### Requirement: Unfold one level opens the next level down
 

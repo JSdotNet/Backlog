@@ -25,15 +25,9 @@ public class DevPcAdapterTests
     private const string Abstractions = "Backlog.Modules.DevPc.Abstractions";
     private const string FormerAdapter = "Backlog.Infrastructure.DevPc";
 
-    /// <summary>The only projects the adapter may see: the rules it applies, the
-    /// port it answers, the task store whose root the per-PC config resolves
-    /// from, and nothing that renders a screen or hosts one.</summary>
-    private static readonly string[] AllowedAdapterReferences =
-        [
-            Module, Abstractions, "Backlog.Modules.Work.Abstractions", "Backlog.Modules.Sessions.Abstractions",
-            // The workspace settings store the tools view preferences are kept in (local ADR 0074 §2).
-            "Backlog.Infrastructure.FileSystem"
-        ];
+    /// <summary>The only projects the adapter may see: the rules it applies and the port it
+    /// answers. Paths come from the host (local ADR 0103).</summary>
+    private static readonly string[] AllowedAdapterReferences = [Module, Abstractions];
 
     /// <summary>The only projects the module may see (local ADR 0074 §4).</summary>
     private static readonly string[] AllowedModuleReferences = [Abstractions, "Backlog.SharedKernel"];
@@ -115,6 +109,21 @@ public class DevPcAdapterTests
     public void The_module_references_only_its_abstractions_and_the_kernel()
     {
         AssertReferencesOnly(ProjectOf(Module), AllowedModuleReferences, Abstractions);
+    }
+
+    /// <summary>Dev PC Management stands alone (local ADR 0103): its adapters see no Work or
+    /// Sessions module and not Backlog's file-system infrastructure.</summary>
+    [Fact]
+    public void The_dev_pc_adapters_reference_no_work_or_sessions_module_and_no_file_system_infrastructure()
+    {
+        var forbidden = Repository.ReferencedProjectNames(ProjectOf(Adapter))
+            .Where(reference =>
+                reference.StartsWith("Backlog.Modules.Work", StringComparison.OrdinalIgnoreCase)
+                || reference.StartsWith("Backlog.Modules.Sessions", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(reference, "Backlog.Infrastructure.FileSystem", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+
+        Assert.True(forbidden.Count == 0, $"{Adapter} references {string.Join(", ", forbidden)}.");
     }
 
     [Fact]

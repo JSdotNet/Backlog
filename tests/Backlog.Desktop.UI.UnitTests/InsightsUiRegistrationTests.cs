@@ -23,9 +23,9 @@ public sealed class InsightsUiRegistrationTests
         var services = new ServiceCollection();
         services.AddInsightsUi();
 
-        // Dev PCs owns the Machine (local ADR 0073 §7): the filter reads its registry,
-        // which infrastructure registers, so the pane registers nothing for it.
-        Assert.DoesNotContain(services, d => d.ServiceType == typeof(Backlog.Modules.DevPc.Abstractions.IMachineRegistry));
+        // Sessions owns the Machine (local ADR 0073 §7, local ADR 0103): the filter reads its
+        // registry, which Sessions' adapters register, so the pane registers nothing for it.
+        Assert.DoesNotContain(services, d => d.ServiceType == typeof(Backlog.Modules.Sessions.Abstractions.IMachineRegistry));
 
         Assert.Equal(typeof(SettingsSection), Assert.Single(services).ServiceType);
     }

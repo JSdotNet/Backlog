@@ -1,9 +1,10 @@
 /* The Factory tab (Backlog.Modules.Factory.UI), served at
    _content/Backlog.Modules.Factory.UI/factory.css. Every control is the library's and styled
    there; this file lays out the tab around them: the header row, the map's shared start and
-   lanes with their steps, the Grid's table, and the panel for the selection. Tokens only, no
-   colour of its own: a gate the person answers wears the primary accent, one Backlog watches
-   the info tone, as the design draws them. */
+   lanes with their steps in either orientation, the Grid's table, and the panel for the
+   selection. Tokens only, no colour of its own: a step the person answers wears the warning
+   (amber) surface, one Backlog watches and the ready check the info tone, as the design draws
+   them. */
 
 .factory-pane {
     display: flex;
@@ -102,27 +103,81 @@
 
 /* --- The map ---------------------------------------------------------------- */
 
+/* The map runs one way or the other (interaction-guidelines.md#factory-map): Horizontal puts the
+   shared start left of Which lane? and each lane on one row, Vertical puts the start above it and
+   the lanes side by side as boxes. Every lane lays its steps on the same slots, one fixed size
+   each, so a role sits in the same column, or row, in every lane. */
 .factory-map {
+    --factory-slot-inline: 12rem;
+    --factory-slot-block: 4rem;
+    /* Wide enough to hold the plus's 44 px press inside it, clear of the steps either side. */
+    --factory-gap: 3rem;
+    --factory-track: 0.5rem;
+    /* The ready check's pill edge and loop bracket. The palette has no blue for lines, so the
+       Factory map reuses the requirement blue, as the person chose for this change. */
+    --factory-check-edge: var(--color-domain-requirement);
+    --factory-loop-edge: var(--color-border-strong);
     display: flex;
-    flex-wrap: wrap;
-    align-items: stretch;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    min-width: 0;
+}
+
+/* The start and the lanes scroll sideways together; a row never wraps. */
+.factory-flow {
+    display: flex;
+    min-width: 0;
+    overflow-x: auto;
+    padding-bottom: var(--spacing-xs);
+}
+
+.factory-map--horizontal .factory-flow {
+    flex-direction: row;
+    align-items: safe center;
+}
+
+.factory-map--vertical .factory-flow {
+    flex-direction: column;
+    align-items: safe center;
 }
 
 .factory-start {
-    flex: 0 0 11rem;
+    flex: none;
     display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.factory-map--vertical .factory-start {
     flex-direction: column;
-    justify-content: center;
-    gap: var(--spacing-2xs);
+}
+
+/* The line from Which lane? to the trunk, or to the fork bar, its branches leave from. */
+.factory-start::after {
+    content: "";
+    flex: none;
+    background: var(--color-primary);
+}
+
+.factory-map--horizontal .factory-start::after {
+    width: var(--spacing-md);
+    height: var(--border-width-2);
+}
+
+.factory-map--vertical .factory-start::after {
+    width: var(--border-width-2);
+    height: var(--spacing-md);
 }
 
 .factory-start__arrow {
+    flex: none;
     text-align: center;
     color: var(--color-text-secondary);
     line-height: 1;
 }
 
 .factory-decision {
+    flex: none;
     height: 7rem;
     padding: 0 var(--spacing-lg);
     border: 0;
@@ -144,6 +199,7 @@
 .factory-add:focus-visible,
 .factory-branch:focus-visible,
 .factory-card__pick:focus-visible,
+.factory-checkpoint__pick:focus-visible,
 .factory-grid__step:focus-visible,
 .factory-lane__name:focus-visible,
 .factory-new-lane:focus-visible {
@@ -164,76 +220,196 @@
 }
 
 .factory-lanes {
-    flex: 999 1 35rem;
-    min-width: 0;
+    flex: none;
     display: flex;
+}
+
+.factory-map--horizontal .factory-lanes {
     flex-direction: column;
+}
+
+/* Vertical lanes share the pane's width, each between a narrowest and a widest column, so a
+   long agent name has room; past the narrowest they scroll with the flow. */
+.factory-map--vertical .factory-lanes {
+    flex-direction: row;
+    align-items: flex-start;
+    align-self: stretch;
+    justify-content: safe center;
 }
 
 .factory-lane-row {
     display: flex;
+}
+
+.factory-map--horizontal .factory-lane-row {
+    flex-direction: row;
     align-items: stretch;
 }
 
-.factory-lane-row__trunk {
-    flex: 0 0 1.125rem;
-    display: flex;
+.factory-map--vertical .factory-lane-row {
+    flex: 1 1 13rem;
     flex-direction: column;
+    align-items: stretch;
+    min-width: 13rem;
+    max-width: 22rem;
+}
+
+/* The trunk, or the fork bar: each lane draws its share, its two halves lit towards the lanes
+   on either side, so the lit halves meet into one line from the first lane to the last. */
+.factory-lane-row__trunk {
+    flex: none;
+    display: flex;
+}
+
+.factory-map--horizontal .factory-lane-row__trunk {
+    flex-basis: 1.125rem;
+    flex-direction: column;
+}
+
+.factory-map--vertical .factory-lane-row__trunk {
+    flex-direction: row;
 }
 
 .factory-lane-row__line {
     flex: 1 1 0;
-    border-left: var(--border-width-2) solid transparent;
+    border: 0 solid transparent;
+}
+
+.factory-map--horizontal .factory-lane-row__line {
+    border-left-width: var(--border-width-2);
+}
+
+.factory-map--vertical .factory-lane-row__line {
+    border-top-width: var(--border-width-2);
 }
 
 .factory-lane-row__line--on {
-    border-left-color: var(--color-primary);
+    border-color: var(--color-primary);
 }
 
 .factory-lane-row__branch {
-    flex: 0 0 6.5rem;
+    flex: none;
     display: flex;
     align-items: center;
 }
 
+/* A fixed width, whatever the route label says: a long label is cut off, its full text in the
+   pill's title, so every lane's box, and with it its slots, starts at the same place. */
+.factory-map--horizontal .factory-lane-row__branch {
+    flex-basis: 6.5rem;
+    min-width: 0;
+}
+
+.factory-map--vertical .factory-lane-row__branch {
+    flex-direction: column;
+    padding-bottom: var(--spacing-xs);
+}
+
 .factory-lane-row__stub {
-    flex: 1 1 0.375rem;
-    height: var(--border-width-2);
+    flex: none;
     background: var(--color-primary);
 }
 
+.factory-map--horizontal .factory-lane-row__stub {
+    flex: 1 0 0.375rem;
+    height: var(--border-width-2);
+}
+
+.factory-map--vertical .factory-lane-row__stub {
+    width: var(--border-width-2);
+    height: var(--spacing-md);
+}
+
 .factory-branch {
+    position: relative;
     flex: 0 1 auto;
+    display: flex;
     min-height: 1.75rem;
-    padding: var(--spacing-2xs) var(--spacing-xs);
+    padding: var(--spacing-2xs) var(--spacing-sm);
     border: var(--border-width) solid var(--color-primary);
     border-radius: var(--border-radius-full);
     color: var(--color-primary-light);
     background: color-mix(in srgb, var(--color-primary) 18%, var(--color-background));
-    font-size: var(--font-size-xs);
+    font-size: var(--font-size-sm);
+    min-width: 0;
+    white-space: nowrap;
     cursor: pointer;
 }
 
-.factory-lane {
-    flex: 1 1 0;
+/* The label, not the pill, cuts a long route off, so the pill's hit strip is not clipped. */
+.factory-branch__label {
     min-width: 0;
-    margin: var(--spacing-2xs) 0;
-    padding: var(--spacing-xs) var(--spacing-sm) var(--spacing-sm);
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* The slim pills keep their look and still take a 44 px press (design/accessibility): a
+   transparent strip, at least 2.75rem tall, centred on the pill. The header's switches are the
+   library's toggles, a little shorter than that, and get the same strip. */
+.factory-branch::before,
+.factory-checkpoint__pick::before,
+.factory-pane__toggle::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 50%;
+    height: max(100%, 2.75rem);
+    transform: translateY(-50%);
+}
+
+.factory-pane__toggle {
+    position: relative;
+}
+
+.factory-map--vertical .factory-branch {
+    max-width: 100%;
+}
+
+.factory-lane {
+    flex: none;
+    display: flex;
+    padding: var(--spacing-sm);
     border: var(--border-width) solid var(--color-border);
     border-radius: var(--border-radius-lg);
     background: var(--color-background-alt);
+}
+
+.factory-map--horizontal .factory-lane {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--spacing-md);
+    margin: var(--spacing-2xs) 0;
+}
+
+.factory-map--vertical .factory-lane {
+    flex-direction: column;
+    gap: var(--spacing-sm);
+    margin: 0 var(--spacing-xs);
 }
 
 .factory-lane--current {
     border-color: var(--color-border-strong);
 }
 
+/* The lane's name and flow, inside its box: a fixed size, so every lane's slots start at the
+   same place. */
 .factory-lane__head {
+    flex: none;
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--spacing-sm);
-    margin-bottom: var(--spacing-xs);
+    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--spacing-2xs);
+    min-width: 0;
+}
+
+.factory-map--horizontal .factory-lane__head {
+    width: 7.5rem;
+}
+
+.factory-map--vertical .factory-lane__head {
+    height: 2.75rem;
+    max-width: 100%;
 }
 
 .factory-lane__name {
@@ -247,47 +423,172 @@
 }
 
 .factory-lane__flow {
+    max-width: 100%;
+    overflow: hidden;
     color: var(--color-text-secondary);
     font-size: var(--font-size-xs);
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-/* Every lane, and the ship band, lays its steps on one grid of equal columns: the lanes share
-   one width, so they get the same columns, the cards stretch to fill the row, and each lane
-   wraps at the same step. A column is a card and the 2.75rem cell after it, which holds the
-   plus (or the ship band's arrow); the last step leaves that cell empty, so its card is as
-   wide as the others. */
-.factory-lane__steps,
-.factory-ship__steps {
+.factory-lane__body {
+    display: flex;
+}
+
+.factory-map--horizontal .factory-lane__body {
+    flex-direction: column;
+}
+
+.factory-map--vertical .factory-lane__body {
+    flex-direction: row;
+}
+
+/* The loops' brackets and the steps share the slots: a track per nesting depth above the row,
+   or beside the box's left edge. */
+.factory-lane__loops,
+.factory-lane__steps {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.75rem), 1fr));
-    row-gap: var(--spacing-sm);
+    gap: var(--factory-gap);
+}
+
+.factory-map--horizontal .factory-lane__loops,
+.factory-map--horizontal .factory-lane__steps {
+    grid-template-columns: repeat(var(--factory-slots, 1), var(--factory-slot-inline));
+}
+
+.factory-map--horizontal .factory-lane__loops {
+    grid-template-rows: repeat(var(--factory-tracks, 1), var(--factory-track));
+    row-gap: 0;
+}
+
+.factory-map--vertical .factory-lane__loops,
+.factory-map--vertical .factory-lane__steps {
+    grid-template-rows: repeat(var(--factory-slots, 1), var(--factory-slot-block));
+}
+
+.factory-map--vertical .factory-lane__loops {
+    flex: none;
+    grid-template-columns: repeat(var(--factory-tracks, 1), var(--factory-track));
+    column-gap: 0;
+}
+
+.factory-map--vertical .factory-lane__steps {
+    flex: 1 1 auto;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+/* A loop: a bracket from the step that goes back to the step it goes back to, the arrowhead at
+   the target. An outer loop's ends sit a little outside the inner one's. */
+.factory-loop {
+    position: relative;
+    border: var(--border-width-2) solid var(--factory-loop-edge);
+}
+
+.factory-loop--check {
+    --factory-loop-edge: var(--factory-check-edge);
+}
+
+.factory-loop::after {
+    content: "";
+    position: absolute;
+    border: 0.25rem solid transparent;
+}
+
+.factory-map--horizontal .factory-loop {
+    grid-column: var(--factory-loop-to, 1) / var(--factory-loop-end, 2);
+    grid-row: var(--factory-loop-track, 1) / -1;
+    margin-inline: calc(var(--factory-slot-inline) / 2 - var(--factory-loop-depth, 0) * 0.375rem);
+    border-bottom: 0;
+    border-radius: var(--border-radius-sm) var(--border-radius-sm) 0 0;
+}
+
+.factory-map--horizontal .factory-loop::after {
+    top: 100%;
+    left: calc(-0.25rem - var(--border-width-2) / 2);
+    border-top: 0.3125rem solid var(--factory-loop-edge);
+    border-bottom-width: 0;
+}
+
+.factory-map--vertical .factory-loop {
+    grid-row: var(--factory-loop-to, 1) / var(--factory-loop-end, 2);
+    grid-column: var(--factory-loop-track, 1) / -1;
+    margin-block: calc(var(--factory-slot-block) / 2 - var(--factory-loop-depth, 0) * 0.375rem);
+    border-right: 0;
+    border-radius: var(--border-radius-sm) 0 0 var(--border-radius-sm);
+}
+
+.factory-map--vertical .factory-loop::after {
+    left: 100%;
+    top: calc(-0.25rem - var(--border-width-2) / 2);
+    border-left: 0.3125rem solid var(--factory-loop-edge);
+    border-right-width: 0;
+}
+
+/* The steps, on the flow line that runs through the middle of the slots. */
+.factory-lane__steps {
+    position: relative;
     margin: 0;
     padding: 0;
     list-style: none;
 }
 
-.factory-lane__item {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 2.75rem;
-    align-items: stretch;
+.factory-lane__steps::before {
+    content: "";
+    position: absolute;
+    background: var(--color-border-strong);
+}
+
+.factory-map--horizontal .factory-lane__steps::before {
+    top: 50%;
+    left: calc(var(--factory-slot-inline) / 2);
+    right: calc(var(--factory-slot-inline) / 2);
+    height: var(--border-width-2);
+}
+
+.factory-map--vertical .factory-lane__steps::before {
+    left: 50%;
+    top: calc(var(--factory-slot-block) / 2);
+    bottom: calc(var(--factory-slot-block) / 2);
+    width: var(--border-width-2);
+}
+
+.factory-lane__steps > li {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
     min-width: 0;
 }
 
-/* Implement and Review at the same time, or the ship band's watching group: two columns. */
-.factory-lane__item--pair {
-    grid-column: span 2;
+.factory-map--horizontal .factory-lane__steps > li {
+    grid-row: 1;
+    grid-column: var(--factory-slot, auto) / span var(--factory-span, 1);
 }
 
-.factory-lane__item > .factory-card {
-    width: auto;
+.factory-map--vertical .factory-lane__steps > li {
+    grid-column: 1;
+    grid-row: var(--factory-slot, auto) / span var(--factory-span, 1);
+}
+
+.factory-lane__steps > .factory-lane__item > .factory-card,
+.factory-lane__item--pair > .factory-pair {
+    flex: 1 1 auto;
     min-width: 0;
 }
 
-.factory-lane__item > .factory-add,
-.factory-lane__item > .factory-ship__arrow {
-    grid-column: 2;
-    align-self: center;
-    justify-self: center;
+/* A role the lane skips: a dashed slot with the role's name, not a card and not focusable. */
+.factory-slot--absent {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: var(--spacing-xs);
+    border: var(--border-width) dashed var(--color-border-strong);
+    border-radius: var(--border-radius-md);
+    color: var(--color-text-secondary);
+    background: var(--color-background-alt);
+    font-size: var(--font-size-sm);
+    text-align: center;
 }
 
 .factory-card {
@@ -304,14 +605,29 @@
     background: var(--color-background-raised);
 }
 
-.factory-card--start {
-    width: auto;
+/* A map step: two lines — the name and its note, then who runs it and with what. */
+.factory-card--step {
+    width: 100%;
     min-height: 0;
+    padding: var(--spacing-xs) var(--spacing-sm);
 }
 
+/* As wide as a lane's slot, so its second line has the room a step card's has. */
+.factory-card--start {
+    flex: none;
+    width: var(--factory-slot-inline);
+}
+
+/* A skill runs the phase, not an agent: a dashed edge beside the sparkles glyph. */
+.factory-card--skill {
+    border-style: dashed;
+    border-color: var(--color-border-strong);
+}
+
+/* The person answers it: the amber tone. */
 .factory-card--you {
-    border-color: var(--color-primary);
-    background: color-mix(in srgb, var(--color-primary) 16%, var(--color-background));
+    border-color: var(--color-primary-dark);
+    background: var(--color-warning);
 }
 
 .factory-card--fact {
@@ -335,6 +651,24 @@
     cursor: pointer;
 }
 
+.factory-card--step .factory-card__pick {
+    width: 100%;
+    min-width: 0;
+    min-height: 2.75rem;
+}
+
+.factory-card__line {
+    display: flex;
+    align-items: baseline;
+    gap: var(--spacing-xs);
+    width: 100%;
+    min-width: 0;
+}
+
+.factory-card__line--who {
+    align-items: center;
+}
+
 .factory-card__who {
     font-family: var(--font-family-mono, monospace);
     font-size: var(--font-size-xs);
@@ -342,8 +676,33 @@
     overflow-wrap: anywhere;
 }
 
+.factory-card--step .factory-card__who {
+    flex: 1 1 auto;
+    font-size: var(--font-size-sm);
+    min-width: 0;
+    overflow: hidden;
+    overflow-wrap: normal;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.factory-card__glyph {
+    flex: none;
+    color: var(--color-text-secondary);
+}
+
+/* What is not set reads as delivery's default, in italics. */
+.factory-card__unset {
+    font-style: italic;
+}
+
 .factory-card__name {
     font-size: var(--font-size-sm);
+}
+
+.factory-card--step .factory-card__name {
+    flex: none;
+    white-space: nowrap;
 }
 
 .factory-card__note {
@@ -351,14 +710,74 @@
     font-size: var(--font-size-xs);
 }
 
-.factory-card__when {
-    padding: 0 var(--spacing-xs);
-    border: var(--border-width) solid var(--color-border-strong);
-    border-radius: var(--border-radius-sm);
-    font-size: var(--font-size-xs);
+.factory-card--step .factory-card__note {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-/* The plus between two steps: a 44 px target with a narrow glyph. */
+/* The rounds a step that goes back may take, where its loop's bracket starts. */
+.factory-card__rounds {
+    flex: none;
+    margin-left: auto;
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+/* The model and the effort, a tag at the second line's end. */
+.factory-card__tune {
+    flex: none;
+    display: inline-flex;
+    gap: var(--spacing-2xs);
+    margin-left: auto;
+    padding: 0 var(--spacing-xs);
+    border: var(--border-width) solid var(--color-border);
+    border-radius: var(--border-radius-full);
+    color: var(--color-text-secondary);
+    font-size: var(--font-size-sm);
+    white-space: nowrap;
+}
+
+/* The ready check: a slim pill on the flow line, with its rounds — a checkpoint, not a card. */
+.factory-checkpoint {
+    display: flex;
+    justify-content: center;
+}
+
+.factory-checkpoint__pick {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    min-height: 1.75rem;
+    padding: var(--spacing-2xs) var(--spacing-sm);
+    border: var(--border-width) solid var(--factory-check-edge);
+    border-radius: var(--border-radius-full);
+    color: var(--color-text-primary);
+    background: var(--color-info);
+    font-size: var(--font-size-sm);
+    font-weight: var(--font-weight-semibold);
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+.factory-checkpoint--selected .factory-checkpoint__pick {
+    border: var(--border-width-2) solid var(--color-border-focus);
+}
+
+.factory-checkpoint__pick .factory-card__rounds {
+    margin-left: 0;
+    color: inherit;
+}
+
+/* The plus between two steps: a 44 px press (design/accessibility) centred in the gap after a
+   step, which is wider than it, so it covers no card or pill. Hidden, it takes no pointer; it
+   shows while the step or its gap is hovered, or anything in the step has the focus, and it
+   stays in the tab order throughout. */
 .factory-add {
     width: 2.75rem;
     min-height: 2.75rem;
@@ -368,6 +787,75 @@
     background: transparent;
     font-size: var(--font-size-lg);
     cursor: pointer;
+}
+
+.factory-lane__steps > .factory-lane__item > .factory-add {
+    position: absolute;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    min-height: 0;
+    border: 0;
+    font-size: var(--font-size-sm);
+    line-height: 1;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-50%, -50%);
+    transition: opacity var(--transition-fast);
+}
+
+/* The visible circle, smaller than the press it sits in. */
+.factory-lane__steps > .factory-lane__item > .factory-add::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    width: 1.5rem;
+    height: 1.5rem;
+    border: var(--border-width) solid var(--color-border-strong);
+    border-radius: var(--border-radius-full);
+    background: var(--color-background-raised);
+}
+
+/* The gap after a step with a plus belongs to the step's hover, so the pointer reaches the
+   plus without it hiding on the way. It holds no target of its own. */
+.factory-lane__steps > .factory-lane__item:has(> .factory-add)::after {
+    content: "";
+    position: absolute;
+}
+
+.factory-map--horizontal .factory-lane__steps > .factory-lane__item:has(> .factory-add)::after {
+    top: 0;
+    bottom: 0;
+    left: 100%;
+    width: var(--factory-gap);
+}
+
+.factory-map--vertical .factory-lane__steps > .factory-lane__item:has(> .factory-add)::after {
+    left: 0;
+    right: 0;
+    top: 100%;
+    height: var(--factory-gap);
+}
+
+.factory-map--horizontal .factory-lane__steps > .factory-lane__item > .factory-add {
+    top: 50%;
+    left: calc(100% + var(--factory-gap) / 2);
+}
+
+.factory-map--vertical .factory-lane__steps > .factory-lane__item > .factory-add {
+    left: 50%;
+    top: calc(100% + var(--factory-gap) / 2);
+}
+
+.factory-lane__item:hover > .factory-add,
+.factory-lane__item:focus-within > .factory-add,
+.factory-lane__steps .factory-add:focus-visible,
+.factory-lane__steps .factory-add--active {
+    opacity: 1;
+    pointer-events: auto;
 }
 
 .factory-add--active {
@@ -385,6 +873,10 @@
     border-radius: var(--border-radius-lg);
 }
 
+.factory-map--vertical .factory-lane__item--pair > .factory-pair {
+    align-self: stretch;
+}
+
 .factory-pair__label {
     color: var(--color-text-link);
     font-size: var(--font-size-xs);
@@ -395,6 +887,10 @@
     display: flex;
     align-items: stretch;
     gap: var(--spacing-xs);
+}
+
+.factory-map--vertical .factory-pair__cards {
+    flex-direction: column;
 }
 
 .factory-pair__cards > .factory-card {
@@ -412,16 +908,53 @@
     text-align: center;
 }
 
+.factory-map--vertical .factory-pair__link {
+    display: none;
+}
+
 .factory-new-lane {
     align-self: flex-start;
     min-height: 2.75rem;
-    margin: var(--spacing-2xs) 0 0 7.625rem;
     padding: var(--spacing-xs) var(--spacing-md);
     border: var(--border-width) dashed var(--color-primary);
     border-radius: var(--border-radius-lg);
     color: var(--color-primary);
     background: transparent;
     cursor: pointer;
+}
+
+/* The ship band lays its steps on one grid of equal columns, a card and the 2.75rem cell after
+   it, which holds the arrow; the last step leaves that cell empty. */
+.factory-ship__steps {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 11.75rem), 1fr));
+    row-gap: var(--spacing-sm);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.factory-ship__steps > .factory-lane__item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 2.75rem;
+    align-items: stretch;
+    min-width: 0;
+}
+
+/* The watching group: two columns. */
+.factory-ship__steps > .factory-lane__item--pair {
+    grid-column: span 2;
+}
+
+.factory-ship__steps > .factory-lane__item > .factory-card {
+    width: auto;
+    min-width: 0;
+}
+
+.factory-ship__steps > .factory-lane__item > .factory-ship__arrow {
+    grid-column: 2;
+    align-self: center;
+    justify-self: center;
 }
 
 /* --- The grid --------------------------------------------------------------- */
@@ -857,17 +1390,9 @@
         border-top: var(--border-width) solid var(--color-border);
     }
 
-    .factory-lane-row__branch {
-        flex-basis: 4.5rem;
-    }
-
-    .factory-new-lane {
-        margin-left: 0;
-    }
-
-    /* Too narrow for two columns side by side: the pair takes the whole row, however many
-       columns the lane has room for. */
-    .factory-lane__item--pair {
+    /* Too narrow for two columns side by side: the ship band's watching group takes the whole
+       row, however many columns it has room for. The map's lanes keep their slots and scroll. */
+    .factory-ship__steps > .factory-lane__item--pair {
         grid-column: 1 / -1;
     }
 }

@@ -1,0 +1,265 @@
+@namespace Backlog.Modules.DevPc.UI.DevPcs
+@inject IDockerSpace Docker
+@implements IDisposable
+
+@*
+    Docker on the Disk space screen, beside the worktrees: what it holds, what can be cleaned up, the
+    confirmation that lists it, and what came free (.devbook/domain/dev-pc-management/features.md#docker-data).
+    Nothing is cleaned up but what the confirmation listed, and volumes are never offered. A Docker that
+    is missing or silent is said so, and the worktrees above work as before.
+*@
+<section class="devpcs-card" aria-labelledby="devpcs-docker-title" data-testid="devpcs-docker">
+    @switch (_state)
+    {
+        case State.Confirm:
+            <h2 id="devpcs-docker-title" class="devpcs-card__title" tabindex="-1" @ref="_heading" data-testid="devpcs-docker-confirm-heading">Clean up Docker?</h2>
+            <p data-testid="devpcs-docker-confirm-lead">Docker estimates this frees up to @DiskText.Size(_confirming.Sum(_usage.FreeableBytes)). It cannot be undone.</p>
+            <div class="devpcs-items" data-testid="devpcs-docker-confirm-list">
+                @foreach (var target in _confirming)
+                {
+                    <div class="devpcs-item">
+                        <span>@TargetLabel(_usage, target)</span>
+                        <span>up to @DiskText.Size(_usage.FreeableBytes(target))</span>
+                    </div>
+                }
+            </div>
+            <ul class="devpcs-disk__notes" data-testid="devpcs-docker-confirm-notes">
+                <li>Running containers, images a container or tag uses, and volumes stay.</li>
+                <li>Docker pulls or builds again what a later run needs.</li>
+            </ul>
+            <div class="devpcs-actions">
+                <AppButton Variant="ButtonVariant.Primary" Busy="_cleaning" BusyLabel="Cleaning up" OnClick="CleanUpAsync" TestId="devpcs-docker-confirm-clean">Clean up</AppButton>
+                <AppButton Variant="ButtonVariant.Secondary" Disabled="_cleaning" OnClick="KeepThem" TestId="devpcs-docker-keep">Keep them</AppButton>
+            </div>
+            break;
+
+        case State.Done when _cleanup is { } cleanup:
+            <h2 id="devpcs-docker-title" class="devpcs-card__title" tabindex="-1" @ref="_heading" data-testid="devpcs-docker-done-heading">@DoneHeading(cleanup)</h2>
+            @if (cleanup.After.State is not DockerState.Ready && cleanup.Before.State is DockerState.Ready)
+            {
+                <p class="devpcs-quiet" data-testid="devpcs-docker-after-unknown">Docker did not answer afterwards, so what came free is not known.</p>
+            }
+            @foreach (var failed in cleanup.Failed)
+            {
+                <p class="devpcs-quiet" data-testid="@($"devpcs-docker-failed-{Slug(failed.Target)}")">Not cleaned up: @Name(failed.Target). @failed.Problem</p>
+            }
+            <p class="devpcs-quiet" data-testid="devpcs-docker-done-note">Docker Desktop gives the space back to Windows when it compacts its disk, so a drive may not show it at once.</p>
+            <div class="devpcs-actions">
+                <AppButton Variant="ButtonVariant.Secondary" OnClick="BackToList" TestId="devpcs-docker-back">Done</AppButton>
+            </div>
+            break;
+
+        default:
+            var reading = Docker.Current;
+            var usage = reading.Usage;
+            <div class="devpcs-page__head">
+                <h2 id="devpcs-docker-title" class="devpcs-card__title" tabindex="-1" @ref="_heading" data-testid="devpcs-docker-heading">@(usage.State is DockerState.Ready ? $"Docker: {DiskText.Size(usage.TotalBytes)}" : "Docker")</h2>
+                @if (usage.State is DockerState.Ready)
+                {
+                    <AppButton Variant="ButtonVariant.Primary"
+                               Disabled="@(Chosen(usage).Count == 0 || reading.IsReading)"
+                               OnClick="Confirm"
+                               TestId="devpcs-docker-clean">Clean up Docker</AppButton>
+                }
+                else if (usage.State is not DockerState.Unknown)
+                {
+                    <AppButton Variant="ButtonVariant.Secondary" Busy="reading.IsReading" BusyLabel="Asking" OnClick="ReadAsync" TestId="devpcs-docker-again">Ask again</AppButton>
+                }
+            </div>
+            @if (_problem is { Length: > 0 } problem)
+            {
+                <Alert BaseClass="devpcs-source__status" CssClass="devpcs-source__status--problem" Role="status" Message="@problem" TestId="devpcs-docker-problem" />
+            }
+            @if (usage.State is DockerState.Unknown)
+            {
+                <p class="devpcs-quiet" data-testid="devpcs-docker-reading">Asking Docker what it holds.</p>
+            }
+            else if (usage.State is not DockerState.Ready)
+            {
+                <p class="devpcs-quiet" data-testid="devpcs-docker-unavailable">@usage.Problem Nothing in Docker is offered.</p>
+            }
+            else
+            {
+                <div class="devpcs-table-scroll">
+                    <table class="devpcs-table" data-testid="devpcs-docker-usage">
+                        <thead>
+                            <tr><th scope="col">Kind</th><th scope="col">Count</th><th scope="col">Size</th><th scope="col">Docker could reclaim</th></tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in usage.Rows.OrderBy(row => row.Kind))
+                            {
+                                <tr data-testid="@($"devpcs-docker-row-{row.Kind.ToString().ToLowerInvariant()}")">
+                                    <th scope="row">@KindName(row.Kind)</th>
+                                    <td>@row.Count</td>
+                                    <td>@DiskText.Size(row.SizeBytes)</td>
+                                    <td>@DiskText.Size(row.ReclaimableBytes)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                @if (!Targets.Any(target => usage.FreeableBytes(target) > 0))
+                {
+                    <p class="devpcs-quiet" data-testid="devpcs-docker-nothing">Nothing in Docker can be cleaned up now.</p>
+                }
+                <fieldset class="devpcs-docker__picks" aria-label="What to clean up">
+                    @foreach (var target in Targets.Where(target => usage.FreeableBytes(target) > 0))
+                    {
+                        <div class="devpcs-item">
+                            <Checkbox Label="@TargetLabel(usage, target)"
+                                      Checked="@(!_unticked.Contains(target))"
+                                      CheckedChanged="chosen => Choose(target, chosen)"
+                                      CssClass="devpcs-docker__pick"
+                                      TestId="@($"devpcs-docker-pick-{Slug(target)}")" />
+                            <span>up to @DiskText.Size(usage.FreeableBytes(target))</span>
+                        </div>
+                    }
+                </fieldset>
+                <p class="devpcs-quiet" data-testid="devpcs-docker-volumes">Volumes stay: they hold data.</p>
+            }
+            break;
+    }
+</section>
+
+@code {
+    private enum State
+    {
+        List,
+        Confirm,
+        Done
+    }
+
+    private static readonly DockerCleanupTarget[] Targets = Enum.GetValues<DockerCleanupTarget>();
+
+    private State _state;
+    private ElementReference _heading;
+    private bool _focusHeading;
+    private string? _problem;
+    private DockerUsage _usage = DockerUsage.Unknown;
+    private List<DockerCleanupTarget> _confirming = [];
+    private readonly HashSet<DockerCleanupTarget> _unticked = [];
+    private DockerCleanup? _cleanup;
+    private bool _cleaning;
+
+    protected override async Task OnInitializedAsync()
+    {
+        Docker.Changed += OnChanged;
+        await ReadAsync();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_focusHeading)
+        {
+            _focusHeading = false;
+            await _heading.FocusAsync();
+        }
+    }
+
+    private async Task ReadAsync()
+    {
+        _problem = null;
+        try
+        {
+            await Docker.ReadAsync();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _problem = $"Docker could not be read: {exception.Message}";
+        }
+    }
+
+    /// <summary>The targets ticked that would clean up something, in their order.</summary>
+    private List<DockerCleanupTarget> Chosen(DockerUsage usage) =>
+        [.. Targets.Where(target => !_unticked.Contains(target) && usage.FreeableBytes(target) > 0)];
+
+    private void Choose(DockerCleanupTarget target, bool chosen)
+    {
+        if (chosen) _unticked.Remove(target);
+        else _unticked.Add(target);
+    }
+
+    private void Show(State state)
+    {
+        _state = state;
+        _focusHeading = true;
+    }
+
+    /// <summary>Takes a snapshot of what the confirmation lists; the clean-up passes exactly that.</summary>
+    private void Confirm()
+    {
+        var usage = Docker.Current.Usage;
+        var chosen = Chosen(usage);
+        if (chosen.Count == 0) return;
+
+        _usage = usage;
+        _confirming = chosen;
+        Show(State.Confirm);
+    }
+
+    private void KeepThem()
+    {
+        _confirming = [];
+        Show(State.List);
+    }
+
+    /// <summary>The confirm press: the only place anything in Docker is cleaned up.</summary>
+    private async Task CleanUpAsync()
+    {
+        if (_confirming.Count == 0) return;
+
+        _cleaning = true;
+        _problem = null;
+        try
+        {
+            _cleanup = await Docker.CleanUpAsync([.. _confirming], _usage);
+            Show(State.Done);
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            _problem = $"Docker could not be cleaned up: {exception.Message}";
+            Show(State.List);
+        }
+        finally
+        {
+            _confirming = [];
+            _cleaning = false;
+        }
+    }
+
+    private void BackToList()
+    {
+        _cleanup = null;
+        Show(State.List);
+    }
+
+    /// <summary>"Docker freed 9.4 GB"; "Docker is cleaned up" when it did not answer the read after the steps.</summary>
+    private static string DoneHeading(DockerCleanup cleanup) =>
+        cleanup.FreedBytes > 0 ? $"Docker freed {DiskText.Size(cleanup.FreedBytes)}"
+        : cleanup.After.State is not DockerState.Ready && cleanup.Before.State is DockerState.Ready && cleanup.Failed.Count < cleanup.Steps.Count ? "Docker is cleaned up"
+        : "Docker freed nothing";
+
+    /// <summary>"Stopped containers (6)", "Build cache".</summary>
+    private static string TargetLabel(DockerUsage usage, DockerCleanupTarget target) =>
+        usage.CountOf(target) is { } count ? $"{Name(target)} ({count})" : Name(target);
+
+    private static string Name(DockerCleanupTarget target) => target switch
+    {
+        DockerCleanupTarget.StoppedContainers => "Stopped containers",
+        DockerCleanupTarget.DanglingImages => "Images no tag points to",
+        _ => "Build cache"
+    };
+
+    private static string KindName(DockerDataKind kind) => kind switch
+    {
+        DockerDataKind.BuildCache => "Build cache",
+        _ => kind.ToString()
+    };
+
+    /// <summary>The target for a test id: "stoppedcontainers".</summary>
+    private static string Slug(DockerCleanupTarget target) => target.ToString().ToLowerInvariant();
+
+    private void OnChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose() => Docker.Changed -= OnChanged;
+}

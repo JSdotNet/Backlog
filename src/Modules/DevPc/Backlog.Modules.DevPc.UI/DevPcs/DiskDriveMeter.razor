@@ -1,0 +1,41 @@
+@namespace Backlog.Modules.DevPc.UI.DevPcs
+@using global::Backlog.UI.Components.Metrics
+
+@*
+    One drive as the Disk artboards draw it: "D: 60 GB free of 500 GB", its share beside it, and a bar
+    of the space in use. The library's meter carries the reading to a screen reader; its own reading
+    text is hidden in devpcs.css, since the label already says it the person's way, in free space.
+*@
+<MetricMeter BaseClass="devpcs-drive"
+             CssClass="@($"devpcs-drive--{Tone.ToString().ToLowerInvariant()}")"
+             Label="@DiskText.DriveLine(Space)"
+             Value="@(Space.TotalBytes - Space.FreeBytes)"
+             Max="@Space.TotalBytes"
+             FormatValue="value => DiskText.DriveSize((long)value)"
+             Caption="@Caption"
+             TestId="@($"devpcs-drive-{DiskText.Slug(Space.Name)}")" />
+
+@code {
+    /// <summary>How a drive's bar reads.</summary>
+    public enum DriveTone
+    {
+        /// <summary>At or above its limit.</summary>
+        Calm,
+
+        /// <summary>Below its limit.</summary>
+        Low,
+
+        /// <summary>Above its limit after a removal.</summary>
+        Freed
+    }
+
+    [Parameter, EditorRequired]
+    public DriveSpace Space { get; set; } = default!;
+
+    /// <summary>The share line beside the label: "12%, below your limit of 15%".</summary>
+    [Parameter, EditorRequired]
+    public string Caption { get; set; } = string.Empty;
+
+    [Parameter]
+    public DriveTone Tone { get; set; }
+}

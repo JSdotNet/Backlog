@@ -19,7 +19,7 @@ namespace Backlog.Infrastructure.FileSystem;
 /// a settings file still carries are ignored.
 /// </summary>
 /// <remarks>Decision: local ADR 0060 §3 (the backup repository follows a relabel)</remarks>
-public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
+public sealed partial class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
 {
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -105,6 +105,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
         McpServerGrants = settings?.McpServer?.Grants?.ToGrants();
         McpServerAcceptsEnvironmentToken = settings?.McpServer?.AcceptEnvironmentToken == true;
         McpServerUnauthenticatedScopes = OfferableUnauthenticated(settings?.McpServer?.UnauthenticatedScopes ?? []);
+        McpServerHerdrAccounts = Folders(settings?.McpServer?.HerdrAccounts ?? []);
 
         // The legacy name is consulted only when the current one is absent, and
         // the next save carries the choice under the current name only.
@@ -258,6 +259,21 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
     /// never offers is dropped on read.
     /// </summary>
     public IReadOnlyList<string> McpServerUnauthenticatedScopes { get; private set; } = [];
+
+    /// <summary>
+    /// The herdr account folders Settings › MCP server writes Backlog's registration into, beside
+    /// this user's own Claude folder: each a <c>CLAUDE_CONFIG_DIR</c>, as the person wrote it,
+    /// blanks dropped. Empty until somebody names one. This machine's alone, never a
+    /// repository's (local ADR 0103 §4).
+    /// </summary>
+    public IReadOnlyList<string> McpServerHerdrAccounts { get; private set; } = [];
+
+    /// <summary><see cref="McpServerHerdrAccounts"/> with each <c>%NAME%</c> read through
+    /// <see cref="ReadEnvironment"/>; a name with no value stays as written.</summary>
+    public IReadOnlyList<string> McpServerHerdrAccountFolders =>
+        [.. McpServerHerdrAccounts.Select(folder => EnvironmentReference().Replace(
+            folder,
+            match => ReadEnvironment(match.Groups["name"].Value) is { Length: > 0 } value ? value : match.Value))];
 
     /// <summary>The escape hatch's environment variable.</summary>
     public const string EnvironmentTokenVariable = "BACKLOG_MCP_TOKEN";
@@ -1017,6 +1033,29 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
         return error;
     }
 
+    /// <summary>
+    /// Sets the herdr account folders Backlog's registration is written into. Blank entries are
+    /// dropped and each is trimmed. The list moves even when the write fails, as every setter
+    /// here does, and <see cref="McpChanged"/> is raised.
+    /// </summary>
+    public string? SetMcpServerHerdrAccounts(IEnumerable<string> folders)
+    {
+        ArgumentNullException.ThrowIfNull(folders);
+
+        McpServerHerdrAccounts = Folders(folders);
+        var error = SaveSettings("Changed, but the folders couldn't be saved for next time.");
+        McpChanged?.Invoke();
+        return error;
+    }
+
+    /// <summary>The non-blank entries of <paramref name="folders"/>, trimmed, in order.</summary>
+    private static IReadOnlyList<string> Folders(IEnumerable<string?> folders) =>
+        [.. folders.Select(folder => folder?.Trim()).OfType<string>().Where(folder => folder.Length > 0)];
+
+    /// <summary>A <c>%NAME%</c> reference, as Windows spells an environment variable.</summary>
+    [System.Text.RegularExpressions.GeneratedRegex("%(?<name>[A-Za-z_][A-Za-z0-9_()]*)%")]
+    private static partial System.Text.RegularExpressions.Regex EnvironmentReference();
+
     /// <summary>The scopes of <paramref name="scopes"/> the Unauthenticated row offers, once each,
     /// in <see cref="McpScopes.All"/>'s order. A row saved under a scope's old name (local ADR
     /// 0073 §10) holds it under its new one.</summary>
@@ -1147,7 +1186,7 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
                 // recorded, no port chosen, no retired token - so a workspace that has
                 // never switched the MCP server on keeps producing the file it
                 // always did.
-                McpServer = StoreMcpServerSettings.From(McpServerPort, _retiredMcpTokenFields, McpServerGrants, McpServerAcceptsEnvironmentToken, McpServerUnauthenticatedScopes),
+                McpServer = StoreMcpServerSettings.From(McpServerPort, _retiredMcpTokenFields, McpServerGrants, McpServerAcceptsEnvironmentToken, McpServerUnauthenticatedScopes, McpServerHerdrAccounts),
 
                 // Written as null while it is the default, so a workspace nobody
                 // has moved the cache in keeps producing the file it always did.
@@ -1364,6 +1403,11 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
         [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
         public IReadOnlyList<string?>? UnauthenticatedScopes { get; init; }
 
+        /// <summary>The herdr account folders Backlog's registration is written into, as the
+        /// person wrote them, written only while there is one.</summary>
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public IReadOnlyList<string?>? HerdrAccounts { get; init; }
+
         /// <summary>The stored port as a port, or null when it does not read as
         /// one — a hand-edited file is a file like any other here, and a number
         /// outside the range <see cref="SetMcpServerPort"/> would have accepted
@@ -1380,8 +1424,9 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
             (string? Token, string? Hook, string? Telemetry) retired,
             McpInstalledGrants? grants,
             bool acceptEnvironmentToken,
-            IReadOnlyList<string> unauthenticatedScopes) =>
-            retired == default && grants is null && !acceptEnvironmentToken && port == DefaultMcpServerPort && unauthenticatedScopes.Count == 0
+            IReadOnlyList<string> unauthenticatedScopes,
+            IReadOnlyList<string> herdrAccounts) =>
+            retired == default && grants is null && !acceptEnvironmentToken && port == DefaultMcpServerPort && unauthenticatedScopes.Count == 0 && herdrAccounts.Count == 0
                 ? null
                 : new StoreMcpServerSettings
                 {
@@ -1391,7 +1436,8 @@ public sealed class WorkspaceSettingsStore : IRepositoryAliasKeyedStore
                     Port = port == DefaultMcpServerPort ? null : port,
                     Grants = grants is null ? null : new StoreMcpGrantIds { Delivery = grants.Delivery, QuestionHook = grants.QuestionHook, Telemetry = grants.Telemetry, Manager = grants.Manager, HerdrMods = grants.HerdrMods, ProjectManagers = grants.ProjectManagers is { Count: > 0 } managers ? new Dictionary<string, string>(managers, StringComparer.OrdinalIgnoreCase) : null },
                     AcceptEnvironmentToken = acceptEnvironmentToken ? true : null,
-                    UnauthenticatedScopes = unauthenticatedScopes.Count == 0 ? null : [.. unauthenticatedScopes]
+                    UnauthenticatedScopes = unauthenticatedScopes.Count == 0 ? null : [.. unauthenticatedScopes],
+                    HerdrAccounts = herdrAccounts.Count == 0 ? null : [.. herdrAccounts]
                 };
     }
 

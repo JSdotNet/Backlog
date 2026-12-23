@@ -34,7 +34,7 @@ public static class AskBacklogHook
 
     /// <summary>
     /// Where <see cref="Install"/> writes the script under <paramref name="appDataDirectory"/>:
-    /// <c>hooks\ask-backlog.mjs</c>. The path the Dev PC <c>backlog</c> row installs the hooks
+    /// <c>hooks\ask-backlog.mjs</c>. The path Settings › MCP server installs the hooks
     /// with, so they run the installing build's own script — a Debug build's under
     /// <c>Backlog.Debug</c>.
     /// </summary>

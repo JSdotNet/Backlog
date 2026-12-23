@@ -1,7 +1,7 @@
 # ADR 0043: A surface can open in its own window, and modules register the surfaces the shell shows
 
 ```meta
-date: 2026-12-03
+date: 2026-12-23
 related: [".devbook/arc42/adr/0022-the-shell-shows-one-main-view-picked-by-a-view-switch.md#amendment", ".devbook/arc42/06-runtime-view.md#main-window-close-hide-and-quit", ".devbook/design/interaction-guidelines.md#save-timing-and-debounce", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md#1-the-server-lives-in-the-desktop-process-over-streamable-http-on-loopback", ".devbook/arc42/adr/0027-the-brain-is-a-scope-beside-the-repositories.md", ".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/guidelines/0005-modular-monolith-structure.md#deviations-and-gaps", ".devbook/design/interaction-guidelines.md#shell-header", ".devbook/design/interaction-guidelines.md#workspace-panes", ".devbook/design/component-libraries.md", ".devbook/design/accessibility.md#target-sizes-and-text", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md"]
 ```
 
@@ -31,6 +31,9 @@ its MCP listener outlive it. The repository owner decided it under plan
 Amended 2026-11-11: §4 moves **Keep on top** and **Remember this window** into the
 popped-out window's title bar, and no surface draws a close of its own in a window. The
 repository owner decided it, and it is built in the same pull request.
+Amended 2026-12-23: §1 keeps a surface opened only from content out of the header, §4
+lets a surface name its own window, and §6 adds the `devbook-demo` keys. The
+repository owner approved them in PR #2842, which built them.
 
 A **local** decision, numbered in the local sequence. Every bare ADR number below means
 the local one. It keeps ADR 0022's rule of one main view per window and replaces ADR
@@ -112,6 +115,11 @@ activation all read this one catalog. A new module's surface appears in the head
 can pop out without any shell edit. A surface whose flag is off is hidden everywhere the
 catalog is read.
 
+A surface opened only from content, such as a click demo's window or the agent
+request window, registers like any other but is never offered in the header: the
+shell's `PlacedTakeovers` list leaves it out of the header's groups, and it opens on
+the thing it shows.
+
 The id `proposals` is reserved for the Review pane of the management bots' proposal
 queue. Until that pane registers its `ShellSurface`, `proposals` answers "not
 available", the same as an unknown id.
@@ -156,6 +164,10 @@ dragging, double-click to maximise, the system menu and Snap layouts stay native
 toggles cannot join the caption buttons themselves: Windows keeps that area for its own
 buttons ([Title bar customization](https://learn.microsoft.com/en-us/windows/apps/develop/title-bar)).
 The title bar's title follows the surface after a jump, as the window's title does.
+A surface may name its own window instead, through the window it renders in: a click
+demo's window reads the demo's file name, such as `features.demo.html`, so several
+demo windows can be told apart in the taskbar. In the main window, and in a tab no head
+names, the surface title stays.
 
 Both toggles are icon-only and drawn by the desktop head alone. **Keep on top** keeps
 the window in front of other windows, which a browser tab cannot do. **Remember this
@@ -238,6 +250,7 @@ registered:
 | `plan=<tag>` | Tasks, Roadmap, Board | Filtered to that plan chip. |
 | `entry=<id>` | Tasks | That entry in its editor, widening the window's scope to the entry's repository when the entry is outside it. |
 | `chapter=<path>`, optional `scope=<owner/name>` or `scope=brain` | Devbook | That chapter of that repository, or that Brain note when `scope=brain` (ADR 0027). Without `scope`, the window's repository scope. |
+| `repo=<owner/name>` or `repo=brain`, `page=<path>`, `demo=<path>`, optional `place=<address>` | Devbook demo (`devbook-demo`) | The demo `demo` names, only when it is one the Domain page `page` offers in that repository, at `place` when the demo names it, else at its first place. The repository key is `repo`, not `scope`: the window's scope chips rewrite a surface's `scope`, and a demo belongs to its page, not to the window's scope. |
 
 ### 7. The surfaces are served as web pages, opened by `open_window` and `backlog://`
 
@@ -365,6 +378,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-23 | Amended §1, §4 and §6 for the click demo's window, `devbook-demo` (PR #2842): a surface opened only from content is not offered in the header, a surface may title its window (the demo's file name), and the demo's `repo`, `page`, `demo` and `place` keys. | The repository owner wants a demo beside its chapter in a window of its own, told apart by its file name; the record lagged the code. |
 | 2026-12-03 | §4: the pop-out trigger and the slim header's contents moved to the shell header's design chapter. | A record keeps the architecture only; the window's layout is the shell header's, and no bounded context owns the shell. |
 | 2026-11-11 | Amended §4: **Keep on top** and **Remember this window** move from the slim header into the popped-out window's native title bar, beside the caption buttons, and no surface draws a close of its own in a window. | The repository owner wants the toggles beside the system buttons and no second ✕ under the OS one. |
 | 2026-11-11 | Amended §7 by local ADR 0058: `open_window` and its link tokens need the `ui:open` scope, the link cookie expires after 8 idle hours, and every minted link is logged. | Any holder of the shared MCP token could mint a link to full UI access for as long as the app ran. |

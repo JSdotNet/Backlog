@@ -88,6 +88,7 @@ public class HarnessIsolationTests
     [Theory]
     [InlineData("Backlog.Desktop.WebHarness")]
     [InlineData("Backlog.Mobile.WebHarness")]
+    [InlineData("Backlog.DevPcs.WebHarness")]
     public void Every_file_variable_a_harness_reads_is_redirected(string harness)
     {
         var source = File.ReadAllText(RepositoryRoot.File("src", "Harness", harness, "Program.cs"));

@@ -190,6 +190,12 @@ builder.AddDotnetProject("mobile-web-harness","..\\..\\Harness\\Backlog.Mobile.W
 builder.AddDotnetProject("ui-storybook", "..\\..\\Harness\\Backlog.UI.Storybook\\Backlog.UI.Storybook.csproj")
     .WithBrowserLogs();
 
+// Dev PCs (local ADR 0103 §1): the second app's screens in a browser. It reads the tool list
+// from GitHub or a checkout like the app, keeps its settings under its own obj folder, and
+// installs nothing; it talks to no Backlog resource, so it references none.
+builder.AddDotnetProject("devpcs-web-harness", "..\\..\\Harness\\Backlog.DevPcs.WebHarness\\Backlog.DevPcs.WebHarness.csproj")
+    .WithBrowserLogs();
+
 // --- Shipped channels (src/App) ---------------------------------------------
 
 // Desktop channel — .NET MAUI Blazor Hybrid (Windows). Registered so it shows up in
@@ -206,6 +212,15 @@ builder.AddExecutable(
         "..\\..\\App\\Backlog.Desktop",
         "run", "--project", "Backlog.Desktop.csproj")
     .WithReference(sync)
+    .WithExplicitStart();
+
+// Dev PCs — the second Windows head (local ADR 0103 §1), started on demand the way the
+// desktop head is. It reads nothing from Backlog, so it takes no reference.
+builder.AddExecutable(
+        "devpcs",
+        "dotnet",
+        "..\\..\\App\\Backlog.DevPcs",
+        "run", "--project", "Backlog.DevPcs.csproj")
     .WithExplicitStart();
 
 // Mobile channel — .NET MAUI Blazor Hybrid (Android), deployed and launched on an

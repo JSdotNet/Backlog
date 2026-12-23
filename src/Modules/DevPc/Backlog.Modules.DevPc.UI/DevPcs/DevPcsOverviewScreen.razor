@@ -1,0 +1,503 @@
+@namespace Backlog.Modules.DevPc.UI.DevPcs
+@inject IDevToolService DevTools
+@inject IDevPcsToolList ToolList
+@inject IDiskSpace Disk
+@inject IServiceProvider Services
+@implements IDisposable
+
+@*
+    The Dev PCs overview (the design's Overview artboard): what on this PC needs the person, a low
+    drive first (.devbook/domain/dev-pc-management/features.md#disk-space), Claude's stale plugin
+    cache last, the list counted per kind, and the last run with its output. The list's entries are
+    the Tool list page's, which OpenTools shows on the tab it names; a low drive's row opens the
+    Disk space screen through OpenDisk.
+    Feature: .devbook/domain/dev-pc-management/features.md#tool-list-page
+*@
+<main class="devpcs-page devpcs-page--wide" data-testid="devpcs-overview">
+    <div class="devpcs-page__head">
+        <div class="devpcs-page__title">
+            <h1 class="devpcs-heading" data-testid="devpcs-overview-heading">@Heading</h1>
+            <p class="devpcs-lead devpcs-lead--small" data-testid="devpcs-overview-summary">@Summary</p>
+        </div>
+        <div class="devpcs-actions">
+            <AppButton Variant="ButtonVariant.Secondary" Busy="_loading" BusyLabel="Checking" OnClick="CheckAgainAsync" TestId="devpcs-overview-check">Check again</AppButton>
+            <AppButton Variant="ButtonVariant.Primary"
+                       Disabled="@(_busy || Updatable == 0)"
+                       Busy="_updatingAll"
+                       BusyLabel="Updating"
+                       OnClick="UpdateAllAsync"
+                       TestId="devpcs-overview-update-all">Update all (@Updatable)</AppButton>
+        </div>
+    </div>
+
+    @if (_message is { Length: > 0 } message)
+    {
+        <div class="devpcs-overview__message">
+            <Alert BaseClass="devpcs-source__status" Role="status" Message="@message" TestId="devpcs-overview-message" />
+            @if (_undo is { } undo)
+            {
+                <AppButton Variant="ButtonVariant.Ghost"
+                           Disabled="_busy"
+                           OnClick="UndoAsync"
+                           aria-label="@($"Undo Done here for {undo.Name}")"
+                           TestId="devpcs-overview-undo">Undo</AppButton>
+            }
+        </div>
+    }
+
+    @if (NeedCount > 0)
+    {
+        <section class="devpcs-card devpcs-needs" aria-label="Needs you" data-testid="devpcs-overview-needs">
+            @foreach (var drive in LowDrives)
+            {
+                <div class="devpcs-row" data-testid="@($"devpcs-need-disk-{DiskText.Slug(drive.Name)}")">
+                    <div class="devpcs-row__text">
+                        <div class="devpcs-row__name">Drive @drive.Name is running out of space</div>
+                        <div class="devpcs-quiet">@DriveLine(drive)</div>
+                    </div>
+                    <AppButton Variant="ButtonVariant.Secondary"
+                               OnClick="() => OpenDisk.InvokeAsync()"
+                               aria-label="@($"Free up space on {drive.Name}")"
+                               TestId="@($"devpcs-need-disk-{DiskText.Slug(drive.Name)}-act")">Free up space</AppButton>
+                </div>
+            }
+            @foreach (var tool in Outstanding)
+            {
+                var state = DevToolStates.Of(tool);
+                <div class="devpcs-row" data-testid="devpcs-need-@tool.Key">
+                    <div class="devpcs-row__text">
+                        <div class="devpcs-row__name">@tool.Name</div>
+                        <div class="devpcs-quiet">@NeedLine(tool, state)</div>
+                    </div>
+                    @if (ActionOf(tool, state) is { } action)
+                    {
+                        <AppButton Variant="ButtonVariant.Secondary"
+                                   Disabled="_busy"
+                                   OnClick="() => ActAsync(tool, state)"
+                                   aria-label="@($"{action} {tool.Name}")"
+                                   TestId="@($"devpcs-need-{tool.Key}-act")">@action</AppButton>
+                    }
+                </div>
+            }
+            @if (StaleCache > 0)
+            {
+                <div class="devpcs-row" data-testid="devpcs-need-stale-cache">
+                    <div class="devpcs-row__text">
+                        <div class="devpcs-row__name">Claude's plugin cache</div>
+                        <div class="devpcs-quiet">@StaleCacheLine</div>
+                    </div>
+                    <AppButton Variant="ButtonVariant.Secondary"
+                               Disabled="_busy"
+                               OnClick="() => Press(() => _clearingCache = true)"
+                               aria-label="Clear the stale cache"
+                               TestId="devpcs-need-stale-cache-act">Clear</AppButton>
+                </div>
+            }
+        </section>
+    }
+
+    <section class="devpcs-list" aria-labelledby="devpcs-overview-list">
+        <div class="devpcs-page__head">
+            <h2 id="devpcs-overview-list" class="devpcs-card__title">Your tool list on this PC</h2>
+            <AppButton Variant="ButtonVariant.Ghost" OnClick="() => OpenToolsAsync(null)" TestId="devpcs-overview-open-list">@(_catalog?.CanEditCatalog == true ? "Add or edit entries" : "Open the list")</AppButton>
+        </div>
+        <div class="devpcs-table-scroll">
+            <table class="devpcs-table" data-testid="devpcs-overview-kinds">
+                <thead>
+                    <tr><th scope="col">Kind</th><th scope="col">In the list</th><th scope="col">Match</th><th scope="col">Needs you</th></tr>
+                </thead>
+                <tbody>
+                    @foreach (var kind in Kinds)
+                    {
+                        var rows = Rows.Where(kind.Holds).ToList();
+                        var states = rows.Select(DevToolStates.Of).ToList();
+                        <tr>
+                            <th scope="row">
+                                <AppButton Variant="ButtonVariant.None" BaseClass="devpcs-link" OnClick="() => OpenToolsAsync(kind.Tab)" TestId="@($"devpcs-kind-{kind.Tab}")">@kind.Title</AppButton>
+                            </th>
+                            <td>@rows.Count</td>
+                            <td>@states.Count(state => state is DevToolState.Current or DevToolState.Confirmed)</td>
+                            <td class="@(states.Any(DevToolStates.IsOutstanding) ? null : "devpcs-quiet")">@NeedsYou(states)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <p class="devpcs-quiet" data-testid="devpcs-overview-last-run">
+            @LastRunLine
+            @if (_lastRun is not null)
+            {
+                <AppButton Variant="ButtonVariant.None" BaseClass="devpcs-link" OnClick="() => Press(() => _outputOpen = true)" TestId="devpcs-overview-last-run-output">Show output</AppButton>
+            }
+        </p>
+    </section>
+</main>
+
+@* Asks first: it deletes folders under the person's profile with no way back. Cancel, Escape and
+   the backdrop arrive on OnCancel; OpenChanged is left unbound so the confirm still has its subject. *@
+<ConfirmDialog Open="_clearingCache"
+               Title="Clear the stale cache?"
+               Message="@($"{StaleCacheLine} They are deleted from Claude's plugin cache. The versions in use stay; a scope that installs a removed one later downloads it again.")"
+               ConfirmText="Clear"
+               Destructive="true"
+               TestId="devpcs-overview-cache-dialog"
+               ConfirmTestId="devpcs-overview-cache-confirm"
+               CancelTestId="devpcs-overview-cache-cancel"
+               OnConfirm="ClearStaleCacheAsync"
+               OnCancel="() => _clearingCache = false" />
+
+<Modal Open="_outputOpen"
+       OpenChanged="open => _outputOpen = open"
+       Title="Last run output"
+       CssClass="tools-dialog"
+       TestId="devpcs-overview-output-dialog">
+    <ChildContent>
+        <CodeView Source="@(_lastRun?.Transcript ?? string.Empty)" Language="console" TestId="devpcs-overview-output" />
+    </ChildContent>
+    <Footer>
+        <AppButton Variant="ButtonVariant.Secondary" OnClick="() => _outputOpen = false" TestId="devpcs-overview-output-close">Close</AppButton>
+    </Footer>
+</Modal>
+
+@code {
+    /// <summary>Raised to show the tools pane, with the slug of the tab to open on, or null for its own.</summary>
+    [Parameter]
+    public EventCallback<string?> OpenTools { get; set; }
+
+    /// <summary>Raised to show the Disk space screen, from a low drive's row.</summary>
+    [Parameter]
+    public EventCallback OpenDisk { get; set; }
+
+    private sealed record Kind(string Title, string Tab, Func<DevToolInfo, bool> Holds);
+
+    /// <summary>The kinds the overview counts, by the tools pane's own tabs.</summary>
+    private static readonly Kind[] Kinds =
+    [
+        new("Programs", "applications", tool => tool.Kind is DevToolKind.Application && !tool.ConfirmedByHand),
+        new("Plugins", "plugins", tool => tool.Kind is DevToolKind.Plugin),
+        new("Marketplaces", "marketplaces", tool => tool.Kind is DevToolKind.Marketplace),
+        new("MCP servers", "mcp-servers", tool => tool.Kind is DevToolKind.McpServer),
+        new("Command lines", "cli-tools", tool => tool.Kind is DevToolKind.CliTool),
+        new("By hand", "checklist", tool => tool.Kind is DevToolKind.Application && tool.ConfirmedByHand)
+    ];
+
+    private DevToolCatalog? _catalog;
+    private DevToolLastRun? _lastRun;
+    private DateTimeOffset? _checkedAt;
+    private string? _message;
+    private bool _loading;
+    private bool _busy;
+    private bool _updatingAll;
+    private bool _clearingCache;
+    private bool _outputOpen;
+
+    /// <summary>The by-hand step the last Done here confirmed, which Undo takes back; null once
+    /// anything else has been pressed.</summary>
+    private DevToolInfo? _undo;
+    private Task? _load;
+
+    private IReadOnlyList<DevToolInfo> Rows => _catalog?.Tools ?? [];
+
+    private List<DevToolInfo> Outstanding => Rows.Where(tool => DevToolStates.IsOutstanding(DevToolStates.Of(tool))).ToList();
+
+    /// <summary>The drives below their limit at the last check, each a row of its own before the tools'.</summary>
+    private IReadOnlyList<DriveReading> LowDrives => Disk.Current.LowDrives;
+
+    /// <summary>How many cached plugin versions nothing loads, across the list.</summary>
+    private int StaleCache => Rows.Sum(tool => tool.StaleCachedVersions.Count);
+
+    private string StaleCacheLine => StaleCache == 1
+        ? "1 cached version nothing loads."
+        : $"{StaleCache} cached versions nothing loads.";
+
+    /// <summary>The rows Needs you draws: the low drives, the tools and the stale cache as one.</summary>
+    private int NeedCount => LowDrives.Count + Outstanding.Count + (StaleCache > 0 ? 1 : 0);
+
+    private int Updatable => Rows.Count(tool => DevToolStates.Of(tool) is DevToolState.Update);
+
+    private TimeProvider Time => Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
+
+    private IToolsViewPreferences? Preferences => Services.GetService(typeof(IToolsViewPreferences)) as IToolsViewPreferences;
+
+    private string Heading => _catalog is null
+        ? "Checking this PC"
+        : NeedCount switch
+        {
+            0 => "Nothing needs you",
+            1 => "One thing needs you",
+            var count => $"{Spelled(count)} things need you"
+        };
+
+    private string Summary
+    {
+        get
+        {
+            if (_catalog is null) return ToolList.Current?.Message ?? "Reading the tool list.";
+            if (!_catalog.CatalogExists) return _catalog.Message;
+
+            var counted = Rows.Select(DevToolStates.Of).Where(DevToolStates.IsCounted).ToList();
+            var matches = counted.Count(state => !DevToolStates.IsOutstanding(state));
+            var when = _checkedAt is { } at ? $" Checked {Ago(at)}." : string.Empty;
+
+            return $"{matches} of {counted.Count} entries match your tool list.{when}";
+        }
+    }
+
+    private string LastRunLine => _lastRun is { } run
+        ? $"Last run: {run.FinishedAt.ToLocalTime():d MMMM}, {RunOutcome(run)}."
+        : "No run on this PC yet.";
+
+    protected override async Task OnInitializedAsync()
+    {
+        DevTools.Changed += OnChanged;
+        Disk.Changed += OnDiskChanged;
+        await LoadAsync();
+    }
+
+    /// <summary>Reads the list again; the service's Changed then lists this PC against it.</summary>
+    private async Task CheckAgainAsync()
+    {
+        _undo = null;
+        _loading = true;
+        await ToolList.ReloadAsync();
+    }
+
+    /// <summary>Lists this PC against the list; a call while one is under way joins it, since the
+    /// service's Changed and an action's own reload can ask at the same moment and each listing
+    /// runs every check.</summary>
+    private Task LoadAsync()
+    {
+        if (_load is { IsCompleted: false } running) return running;
+
+        _load = LoadOnceAsync();
+        return _load;
+    }
+
+    private async Task LoadOnceAsync()
+    {
+        _loading = true;
+        try
+        {
+            _catalog = await DevTools.ListAsync();
+            _lastRun = await DevTools.ReadLastRunAsync();
+            _checkedAt = Time.GetUtcNow();
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task UpdateAllAsync()
+    {
+        _undo = null;
+        _busy = _updatingAll = true;
+        try
+        {
+            var result = await RecordRunAsync(DevToolRunKind.UpdateAll, () => DevTools.UpdateAllAsync());
+            _message = result.Message;
+        }
+        finally
+        {
+            _busy = _updatingAll = false;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task ActAsync(DevToolInfo tool, DevToolState state)
+    {
+        _undo = null;
+        _busy = true;
+        try
+        {
+            var result = state is DevToolState.NotConfirmed
+                ? await DevTools.AcknowledgeAsync(tool.Key, acknowledged: true)
+                : await RecordRunAsync(DevToolLastRun.KindFor(tool), () => DevTools.UpdateAsync(tool.Key), tool);
+            _message = result.Message;
+            if (state is DevToolState.NotConfirmed && result.Succeeded) _undo = tool;
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        await LoadAsync();
+    }
+
+    /// <summary>A press that is not Undo: Undo leaves with it.</summary>
+    private void Press(Action act)
+    {
+        _undo = null;
+        act();
+    }
+
+    /// <summary>Takes back the last Done here, so a mis-press is not permanent.</summary>
+    private async Task UndoAsync()
+    {
+        if (_undo is not { } tool) return;
+
+        _undo = null;
+        _busy = true;
+        try
+        {
+            _message = (await DevTools.AcknowledgeAsync(tool.Key, acknowledged: false)).Message;
+        }
+        finally
+        {
+            _busy = false;
+        }
+
+        await LoadAsync();
+    }
+
+    /// <summary>Deletes every cached version nothing loads, kept as this PC's last run.</summary>
+    /// <remarks>The dialog stays open while the delete runs, as the tools pane's does.</remarks>
+    private async Task ClearStaleCacheAsync()
+    {
+        _busy = true;
+        try
+        {
+            _message = (await RecordRunAsync(DevToolRunKind.ClearStaleCache, () => DevTools.RemoveStaleCacheAsync())).Message;
+        }
+        finally
+        {
+            _busy = false;
+            _clearingCache = false;
+        }
+
+        await LoadAsync();
+    }
+
+    /// <summary>Runs an update and keeps it as this PC's last run, as the tools pane does
+    /// (.devbook/domain/dev-pc-management/domain.md#last-tool-run).</summary>
+    /// <param name="tool">The row a single Update or Install acted on; null for Update all.</param>
+    private async Task<DevToolActionResult> RecordRunAsync(DevToolRunKind kind, Func<Task<DevToolActionResult>> run, DevToolInfo? tool = null)
+    {
+        var startedAt = Time.GetLocalNow();
+        var result = await run();
+        var finishedAt = Time.GetLocalNow();
+
+        IReadOnlyList<DevToolRunStep> steps = tool is null
+            ? result.Steps
+            : [DevToolRunStep.For(tool, result.Succeeded, finishedAt - startedAt)];
+
+        await DevTools.SaveLastRunAsync(DevToolLastRun.From(kind, startedAt, finishedAt, result, steps));
+
+        return result;
+    }
+
+    private async Task OpenToolsAsync(string? tab)
+    {
+        _undo = null;
+        if (tab is not null) Preferences?.SetTab(tab);
+
+        await OpenTools.InvokeAsync(tab);
+    }
+
+    /// <summary>The one press a row offers here; null when it is installed by hand, which the setup run's Finish by hand guides.</summary>
+    private static string? ActionOf(DevToolInfo tool, DevToolState state) => state switch
+    {
+        DevToolState.NotConfirmed => "Done here",
+        DevToolState.Update => "Update",
+        DevToolState.Missing when tool.CanInstall || tool.Kind is DevToolKind.Marketplace => "Install",
+        _ => null
+    };
+
+    private static string NeedLine(DevToolInfo tool, DevToolState state) => state switch
+    {
+        DevToolState.Update => $"{KindName(tool)}. Version {tool.InstalledVersion}, newest is {tool.AvailableVersion}.",
+        DevToolState.Missing => $"{KindName(tool)}. In your list, not on this PC.",
+        DevToolState.NotConfirmed => "By hand. Dev PCs cannot check this.",
+        _ => tool.Status
+    };
+
+    /// <summary>"60 GB free, 12%. You can free 38.4 GB.", the last sentence once the worktrees are listed.</summary>
+    private static string DriveLine(DriveReading drive)
+    {
+        var line = $"{DiskText.DriveSize(drive.Space.FreeBytes)} free, {DiskText.Percent(drive.Space, drive.LimitPercent)}.";
+
+        return drive.FreeableBytes switch
+        {
+            > 0 and var freeable => $"{line} You can free {DiskText.Size(freeable)}.",
+            0 => $"{line} No worktree can go now.",
+            _ => line
+        };
+    }
+
+    private static string KindName(DevToolInfo tool) => tool.Kind switch
+    {
+        DevToolKind.Plugin => "Plugin",
+        DevToolKind.McpServer => "MCP server",
+        DevToolKind.Marketplace => "Marketplace",
+        DevToolKind.CliTool => "Command line",
+        _ => "Program"
+    };
+
+    private static string NeedsYou(IReadOnlyList<DevToolState> states)
+    {
+        var parts = new List<string>();
+        var missing = states.Count(state => state is DevToolState.Missing);
+        var updates = states.Count(state => state is DevToolState.Update);
+        var unconfirmed = states.Count(state => state is DevToolState.NotConfirmed);
+
+        if (missing > 0) parts.Add($"{missing} missing");
+        if (updates > 0) parts.Add(updates == 1 ? "1 update" : $"{updates} updates");
+        if (unconfirmed > 0) parts.Add($"{unconfirmed} to confirm");
+
+        return parts.Count == 0 ? "Nothing" : string.Join(", ", parts);
+    }
+
+    private static string RunOutcome(DevToolLastRun run)
+    {
+        var done = run.Steps.Count(step => step.Outcome is DevToolRunOutcome.Succeeded);
+
+        return run.Outcome switch
+        {
+            DevToolRunOutcome.Succeeded when run.Steps.Count > 0 => $"{done} of {run.Steps.Count} updated",
+            DevToolRunOutcome.Succeeded => "it worked",
+            DevToolRunOutcome.PartlyFailed => $"{done} of {run.Steps.Count} updated",
+            _ => "it failed"
+        };
+    }
+
+    private string Ago(DateTimeOffset at)
+    {
+        var minutes = (int)Math.Max(0, (Time.GetUtcNow() - at).TotalMinutes);
+
+        return minutes switch
+        {
+            0 => "just now",
+            1 => "a minute ago",
+            < 60 => $"{minutes} minutes ago",
+            _ => $"at {at.ToLocalTime():HH:mm}"
+        };
+    }
+
+    private static string Spelled(int count) => count switch
+    {
+        2 => "Two",
+        3 => "Three",
+        4 => "Four",
+        5 => "Five",
+        6 => "Six",
+        7 => "Seven",
+        8 => "Eight",
+        9 => "Nine",
+        _ => count.ToString(System.Globalization.CultureInfo.CurrentCulture)
+    };
+
+    private void OnChanged() => _ = InvokeAsync(async () =>
+    {
+        await LoadAsync();
+        StateHasChanged();
+    });
+
+    private void OnDiskChanged() => _ = InvokeAsync(StateHasChanged);
+
+    public void Dispose()
+    {
+        DevTools.Changed -= OnChanged;
+        Disk.Changed -= OnDiskChanged;
+    }
+}

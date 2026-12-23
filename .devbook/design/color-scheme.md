@@ -555,7 +555,7 @@ Rules:
 ## Domain View Element Tones
 
 ```meta
-related: [".devbook/domain/devbook/features.md#domain-view-by-unit", ".devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md", ".devbook/design/accessibility.md#contrast"]
+related: [".devbook/domain/devbook/features.md#domain-view-by-unit", ".devbook/arc42/adr/0047-the-domain-view-reads-by-unit.md", ".devbook/design/accessibility.md#contrast", ".devbook/design/interaction-guidelines.md#map-layout"]
 ```
 
 The [Domain view by unit](../domain/devbook/features.md#domain-view-by-unit)
@@ -569,7 +569,7 @@ kind across a diagram.
 | `color-domain-entity` | `#E5A15F` | Entity: its kind line and its card's top edge | 8.55:1 / 7.42:1 / 5.58:1 |
 | `color-domain-value-object` | `#C3D96B` | Value object: its kind line and its card's top edge | 11.99:1 / 10.41:1 / 7.83:1 |
 | `color-domain-core-line` | `#F0A33A` | A Context map line between two core contexts, a core context's card edge, and the words that say core on its card and over List's Core group; on Neighbours, the Partnership neighbours' drop, bar and risers, their heading, a partner card's edge and the legend's word *Amber* | 8.91:1 / 7.74:1 / 5.82:1 |
-| `color-domain-requirement` | `#8FB4F0` | The requirement kind on Requirements: the summary card's top edge, the word SHALL, the open feature's edge and its tested bar; on Features, a card's requirement tally and the tested part of the detail's promises bar | 8.87:1 / 7.70:1 / 5.79:1 |
+| `color-domain-requirement` | `#8FB4F0` | The requirement kind on Requirements: the summary card's top edge, the word SHALL, the open feature's edge and its tested bar; on Features, a card's requirement tally and the tested part of the detail's promises bar; on the Factory map, the ready check's pill edge and loop bracket | 8.87:1 / 7.70:1 / 5.79:1 |
 | `color-domain-enumeration` | `#B39DDB` | An enumeration where a field takes one on Fields, and the Enums card's label | 7.81:1 / 6.78:1 / 5.10:1 |
 | `color-domain-event` | `#EC8E97` | A domain event's name on Events: the index's Event column, the open contract's heading, the dashed *event* step and the picked row's edge | 7.91:1 / 6.87:1 / 5.17:1 |
 | `color-domain-service` | `#86C98F` | A domain service's outlined square in the Domain page's chapter bar | 9.59:1 / 8.33:1 / 6.26:1 |
@@ -608,6 +608,16 @@ bar in the picked feature's *What it promises* pane. It is not gold, because
 none of these is followable, and not teal, which is the Brain's. Each sits beside
 the words *Requirement*, *SHALL*, *req* or *n / m* tested, so the blue is never
 the only thing that says it.
+
+The Factory map spends the same blue as its check edge: the ready check's pill
+edge and its loop bracket ([Map Layout](interaction-guidelines.md#map-layout)), so
+a check loop reads apart from the grey agent loops. The pill says *Ready check* and
+`↺ n` in words, and the bracket is `aria-hidden` decoration, so the blue is never
+the only cue. The Factory tab is a takeover and never shows beside the Domain view,
+so the two uses never meet on one screen.
+
+**Why:** the palette has no blue for lines, and the person chose to reuse this one
+rather than add a tone.
 
 The Domain page's chapter bar leads each aggregate with a square filled in
 `color-primary`, the gold the Model diagram already gives an aggregate root, and
@@ -648,9 +658,10 @@ Rules:
 
 - **Never the sole carrier.** An element's tone always sits beside its type
   marker and its kind in words.
-- **The Domain view only.** These tones are for the Domain view behind the
-  [New domain view](../domain/devbook/context.md#new-domain-view) switch. The
-  type marker stays monochrome everywhere else.
+- **The Domain view only, with one exception.** These tones are for the Domain
+  view behind the [New domain view](../domain/devbook/context.md#new-domain-view)
+  switch, and the type marker stays monochrome everywhere else. The one exception
+  is `color-domain-requirement`, also the Factory map's check edge.
 - **A new tone is argued here.** A kind that needs a tone gains a row in the
   table above, with its contrast, and never borrows a band or a semantic token.
   It may share a row's value only where the two never show at once, and then
