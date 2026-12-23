@@ -147,6 +147,120 @@ public sealed class DomainPageRemarkThreadsTests
         Assert.Equal("owner", remark.Closest("[data-testid='domain-file-chapter']")?.GetAttribute("data-chapter"));
     }
 
+    private const string InvariantsPath = ".devbook/domain/tasks/domain.invariants.md";
+    private const string InvariantsStorePath = ".domain/tasks/domain.invariants.md";
+
+    private const string Invariants = """
+        # Invariants
+
+        ```meta
+        type: invariants
+        ```
+
+        ## Task
+
+        ```meta
+        type: invariants
+        ```
+
+        ### Invariant: A new task starts in draft
+
+        ```meta
+        type: invariant
+        ```
+
+        A task is created in draft.
+
+        Enforced at: constructor
+        """;
+
+    [Fact]
+    public void A_rule_remark_on_always_true_is_in_one_thread_whether_the_rows_are_open_or_folded()
+    {
+        var blocks = MarkdownPreview.ParseDocument(Invariants);
+        var comment = new MarkdownComment("on-rule", HeadingIndex(blocks, "Invariant: A new task starts in draft"), "Even when copied?");
+        var rule = new DomainRule("Invariant: A new task starts in draft", "A task is created in draft.", "constructor", DomainRuleProof.Unproved)
+        {
+            Reference = $"{InvariantsPath}#invariant-a-new-task-starts-in-draft"
+        };
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        var page = context.Render<CascadingValue<DomainChapterRemarks>>(p => p
+            .Add(c => c.Value, Remarks(InvariantsStorePath, blocks, Invariants, comment))
+            .AddChildContent<DomainAlwaysTrue>(v => v.Add(c => c.Groups, [new DomainRuleGroup("Task", null, $"{InvariantsPath}#task", [rule]) { Chapter = $"{InvariantsPath}#task" }])));
+
+        // Folded, the row carries its mark and the group card's thread holds the remark.
+        var folded = Assert.Single(page.FindAll("[data-testid='markdown-comment-body-on-rule']"));
+        Assert.Null(folded.Closest("[data-testid='domain-rule']"));
+
+        // Open, the row draws its own thread, and the group card's leaves the remark to it.
+        page.Find("[data-testid='domain-rules-show-enforced']").Click();
+        var open = Assert.Single(page.FindAll("[data-testid='markdown-comment-body-on-rule']"));
+        Assert.NotNull(open.Closest("[data-testid='domain-rule']"));
+    }
+
+    private const string SplitInvariants = """
+        # Invariants
+
+        ## Task
+
+        ```meta
+        type: invariants
+        ```
+
+        ### Invariant: A new task starts in draft
+
+        ```meta
+        type: invariant
+        ```
+
+        A task is created in draft.
+
+        Enforced at: constructor
+
+        ### Invariant: A step has a title
+
+        ```meta
+        type: invariant
+        ```
+
+        Every step is named.
+
+        Enforced at: `Step`
+        """;
+
+    [Fact]
+    public void A_rule_remark_on_another_groups_card_neither_counts_nor_shows_on_the_chapters_card()
+    {
+        var blocks = MarkdownPreview.ParseDocument(SplitInvariants);
+        var comment = new MarkdownComment("on-step", HeadingIndex(blocks, "Invariant: A step has a title"), "Even an empty one?");
+        var draft = new DomainRule("Invariant: A new task starts in draft", "A task is created in draft.", "constructor", DomainRuleProof.Unproved)
+        {
+            Reference = $"{InvariantsPath}#invariant-a-new-task-starts-in-draft"
+        };
+        var step = new DomainRule("Invariant: A step has a title", "Every step is named.", "`Step`", DomainRuleProof.Unproved)
+        {
+            Reference = $"{InvariantsPath}#invariant-a-step-has-a-title"
+        };
+        using var context = new BunitContext();
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        // Task's card carries the chapter both rules sit under; Step's rule is Step's.
+        var page = context.Render<CascadingValue<DomainChapterRemarks>>(p => p
+            .Add(c => c.Value, Remarks(InvariantsStorePath, blocks, SplitInvariants, comment))
+            .AddChildContent<DomainAlwaysTrue>(v => v.Add(c => c.Groups,
+            [
+                new DomainRuleGroup("Task", "aggregate", ".devbook/domain/tasks/domain.md#task", [draft]) { Chapter = $"{InvariantsPath}#task" },
+                new DomainRuleGroup("Step", "entity", ".devbook/domain/tasks/domain.md#step", [step])
+            ])));
+
+        var task = page.Find("[data-testid='domain-rule-group'][data-concept='Task']");
+        Assert.Empty(task.QuerySelectorAll("[data-testid='domain-card-remark-mark']"));
+        var remark = Assert.Single(page.FindAll("[data-testid='markdown-comment-body-on-step']"));
+        Assert.Equal("Step", remark.Closest("[data-testid='domain-rule-group']")?.GetAttribute("data-concept"));
+    }
+
     [Fact]
     public void A_chapters_mark_still_counts_its_sub_chapters_remarks()
     {

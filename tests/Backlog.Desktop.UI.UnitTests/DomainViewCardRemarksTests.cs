@@ -15,8 +15,8 @@ namespace Backlog.Desktop.UI.UnitTests;
 
 /// <summary>
 /// The Domain view's cards carrying the remarks of their chapters, proved through the
-/// host: <see cref="DomainView"/> on a context's Features page, over a session remark
-/// store, with As written beside it on the same store.
+/// host: <see cref="DomainView"/> on a context's Features page and an aggregate's Always
+/// true tab, over a session remark store, with As written beside it on the same store.
 /// </summary>
 /// <remarks>Rule: .devbook/domain/devbook/requirements.md#requirement-a-card-carries-the-remarks-of-its-chapter</remarks>
 public sealed class DomainViewCardRemarksTests : IDisposable
@@ -56,7 +56,57 @@ public sealed class DomainViewCardRemarksTests : IDisposable
         Break a task into steps.
         """;
 
+    private const string InvariantsPath = ".domain/tasks/domain.invariants.md";
+
+    private const string Domain = """
+        # Domain: Tasks
+
+        ```meta
+        type: domain
+        status: draft
+        ```
+
+        What the tasks context is.
+
+        ## Task
+
+        ```meta
+        type: aggregate
+        status: draft
+        ```
+
+        A refined, actionable item.
+        """;
+
+    private const string Invariants = """
+        # Invariants
+
+        ```meta
+        type: invariants
+        status: draft
+        ```
+
+        ## Task
+
+        ```meta
+        type: invariants
+        related: [.domain/tasks/domain.md#task]
+        ```
+
+        ### Invariant: A new task starts in draft
+
+        ```meta
+        type: invariant
+        ```
+
+        A task is created in draft.
+
+        Enforced at: constructor
+        """;
+
     private static readonly IReadOnlyList<MdBlock> Blocks = MarkdownPreview.ParseDocument(Features);
+
+    private static readonly IReadOnlyList<MdBlock> InvariantBlocks = MarkdownPreview.ParseDocument(Invariants);
 
     private static readonly int CaptureHeading = IndexOf(block => block is MdHeading heading && MarkdownRender.PlainText(heading.Content) == "Capture");
 
@@ -211,11 +261,44 @@ public sealed class DomainViewCardRemarksTests : IDisposable
         Assert.Equal(MdBlockDigest.Of(Blocks, CaptureHeading), added.BlockHash);
     }
 
+    [Fact]
+    public async Task A_remark_on_a_rule_shows_on_its_row_and_counts_on_its_group_card()
+    {
+        using var harness = CreateHarness();
+        var rule = IndexOf(InvariantBlocks, block => block is MdHeading heading && MarkdownRender.PlainText(heading.Content) == "Invariant: A new task starts in draft");
+        var remark = harness.Store.Add(Alias, InvariantsPath, rule, "someone", MdBlockDigest.Of(InvariantBlocks, rule));
+        harness.Store.Edit(remark.Id, "Even when copied?");
+
+        var view = await harness.RenderAlwaysTrueAsync();
+
+        view.WaitForAssertion(() => Assert.Equal("1", MarkCount(view.Find(RuleRow))), Patience);
+        Assert.Equal("1", MarkCount(view.Find(GroupHeader)));
+        Assert.Contains("Even when copied?", view.Find(GroupThread).TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task A_remark_added_from_a_group_card_goes_on_the_groups_heading()
+    {
+        using var harness = CreateHarness();
+        var view = await harness.RenderAlwaysTrueAsync();
+        view.WaitForAssertion(() => Assert.Single(view.FindAll($"{GroupThread} > [data-testid='domain-card-remark-add']")), Patience);
+
+        await view.InvokeAsync(() => view.Find($"{GroupThread} > [data-testid='domain-card-remark-add']").Click());
+
+        var group = IndexOf(InvariantBlocks, block => block is MdHeading heading && MarkdownRender.PlainText(heading.Content) == "Task");
+        var added = Assert.Single(harness.Store.List(Alias, InvariantsPath));
+        Assert.Equal(group, added.BlockIndex);
+        Assert.Equal(MdBlockDigest.Of(InvariantBlocks, group), added.BlockHash);
+    }
+
     // --- Fixtures --------------------------------------------------------------
 
     private const string DetailAdd = "[data-testid='domain-feature-detail'] [data-testid='domain-card-remark-add']";
     private const string DetailThread = "[data-testid='domain-feature-detail'] [data-testid='domain-card-remarks']";
     private const string CaptureNode = "[data-testid='domain-behaviour-feature'][data-key='tasks/features.md#capture']";
+    private const string RuleRow = "[data-testid='domain-rule']";
+    private const string GroupHeader = "[data-testid='domain-rule-group'] .domain-rules__header";
+    private const string GroupThread = "[data-testid='domain-rule-group'] > [data-testid='domain-card-remarks']";
     private const string BoardMark = "[data-testid='domain-features-board'] [data-testid='domain-card-remark-mark']";
 
     /// <summary>The open count Capture's card mark reads; only Capture has remarks.</summary>
@@ -245,11 +328,13 @@ public sealed class DomainViewCardRemarksTests : IDisposable
         return remark;
     }
 
-    private static int IndexOf(Func<MdBlock, bool> match)
+    private static int IndexOf(Func<MdBlock, bool> match) => IndexOf(Blocks, match);
+
+    private static int IndexOf(IReadOnlyList<MdBlock> blocks, Func<MdBlock, bool> match)
     {
-        for (var index = 0; index < Blocks.Count; index++)
+        for (var index = 0; index < blocks.Count; index++)
         {
-            if (match(Blocks[index])) return index;
+            if (match(blocks[index])) return index;
         }
 
         throw new InvalidOperationException("The fixture has no such block.");
@@ -264,6 +349,8 @@ public sealed class DomainViewCardRemarksTests : IDisposable
         File.WriteAllText(Path.Combine(root, ".domain", "context-map.md"), "# Context Map\n\n```meta\nstatus: draft\n```\n\nThe contexts.\n");
         File.WriteAllText(Path.Combine(root, ".domain", "tasks", "context.md"), "# Tasks\n\n```meta\ntype: context\nstatus: draft\n```\n\nThe tasks context.\n");
         File.WriteAllText(Path.Combine(root, ".domain", "tasks", "features.md"), Features);
+        File.WriteAllText(Path.Combine(root, ".domain", "tasks", "domain.md"), Domain);
+        File.WriteAllText(Path.Combine(root, ".domain", "tasks", "domain.invariants.md"), Invariants);
 
         var gitHub = new GitHubSettingsStore(Path.Combine(root, "github", "github.json"));
         var (repositories, errors) = GitHubSettings.ParseText("JSdotNet/Backlog");
@@ -309,6 +396,18 @@ public sealed class DomainViewCardRemarksTests : IDisposable
             Context.Render<DomainView>(parameters => parameters
                 .Add(view => view.RepositoryAlias, Alias)
                 .Add(view => view.SelectedPath, "tasks/features.md"));
+
+        /// <summary>The Task aggregate's Always true tab on the Domain page.</summary>
+        public async Task<IRenderedComponent<DomainView>> RenderAlwaysTrueAsync()
+        {
+            var view = Context.Render<DomainView>(parameters => parameters
+                .Add(view => view.RepositoryAlias, Alias)
+                .Add(view => view.SelectedPath, "tasks/domain.md"));
+            view.WaitForAssertion(() => Assert.Single(view.FindAll("[data-testid='domain-unit-always-true-tab']")), Patience);
+            await view.InvokeAsync(() => view.Find("[data-testid='domain-unit-always-true-tab']").Click());
+            view.WaitForAssertion(() => Assert.Single(view.FindAll("[data-testid='domain-rule-group']")), Patience);
+            return view;
+        }
 
         /// <summary>The context's Behaviour row, with the <c>behaviour-view</c> flag on.</summary>
         public IRenderedComponent<DomainView> RenderBehaviour()

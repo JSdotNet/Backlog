@@ -63,11 +63,17 @@
     [Parameter]
     public IReadOnlyCollection<string>? Excluding { get; set; }
 
+    /// <summary>The chapter's sub-chapters that are other cards on the same page, as
+    /// <c>path#anchor</c>: their remarks are theirs, so neither the mark nor the thread
+    /// shows them.</summary>
+    [Parameter]
+    public IReadOnlyCollection<string>? Others { get; set; }
+
     private DomainChapterRemarks Remarks => Cascaded ?? DomainChapterRemarks.None;
 
     protected override void OnParametersSet()
     {
-        _chapter = Remarks.On(Reference, Shape is DomainCardRemarksShape.Thread ? Excluding : null);
+        _chapter = Remarks.On(Reference, Shape is DomainCardRemarksShape.Thread ? [.. Excluding ?? [], .. Others ?? []] : Others);
         _passages = _chapter is { } chapter && Shape is DomainCardRemarksShape.Thread
             ? MarkdownRemarkedPassages.For(chapter.FileBlocks, chapter.Comments)
             : MarkdownRemarkedPassages.None;

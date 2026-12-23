@@ -25183,6 +25183,27 @@ button.c4-code__record:focus-visible .c4-code__record-title {
     color: var(--color-primary);
 }
 
+/* A row's remarks belong to its claim, not to the proof glyph's column: the mark
+   ends the claim's line and the thread opens under it. */
+.domain-rules__line > .devbook-remark-mark {
+    margin-left: var(--spacing-xs);
+}
+
+.domain-rules__rule > .domain-card-remarks {
+    grid-column: 2;
+    min-width: 0;
+}
+
+/* A group's mark stays beside its heading; the about links keep the far edge. */
+.domain-rules__heading + .devbook-remark-mark {
+    margin-right: auto;
+}
+
+/* The group's thread lines up with the header and rows above it. */
+.domain-rules__group > .domain-card-remarks {
+    padding: 0 var(--spacing-lg) var(--spacing-sm);
+}
+
 .domain-rules__sentence {
     grid-column: 2;
     color: var(--color-text-secondary);
