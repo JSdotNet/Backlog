@@ -17,8 +17,8 @@ each `{…}` a wildcard (`../../resources/repository-conventions.md`). This skil
 
 1. **Place.** `owner/name` off the git remote and the default branch (`gh repo view --json defaultBranchRef`).
    No `backlog` MCP server in the live tool list → say so, stop.
-2. **Open entries.** `list_entries` for the repository; keep `prompt` entries with status `in_progress` or
-   `ready`. A `task` or `test` is the person's to tick (the plan's sign-off is moved by `execute-plan`'s
+2. **Open entries.** `list_entries` for the repository, `status: ["in_progress", "ready"]`; keep the `prompt`
+   entries in either status. A `task` or `test` is the person's to tick (the plan's sign-off is moved by `execute-plan`'s
    Resume). None → say so, stop. The search bound is the oldest `in_progress` `startedOn`, else 30 days back.
 3. **Merged pull requests.** `gh pr list --state merged --search "merged:>=<bound>" --limit 500 --json number,title,mergedAt,url,baseRefName`.
    - Keep those whose `baseRefName` is the default branch, an integration branch, or a base the user named.

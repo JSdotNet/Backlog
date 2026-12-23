@@ -699,7 +699,7 @@ public sealed class TrackerTools(
     /// <c>McpException</c> reaches the client as a generic failure with no code in
     /// it, and "unknown status" is precisely the sort of thing a model needs told
     /// in words it can act on.</summary>
-    private static EntryStatus ParseStatus(string status)
+    internal static EntryStatus ParseStatus(string status)
     {
         try
         {

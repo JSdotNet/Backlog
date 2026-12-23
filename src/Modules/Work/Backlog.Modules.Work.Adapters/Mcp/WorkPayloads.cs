@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace Backlog.Modules.Work.Adapters.Mcp;
 
 /*
@@ -17,6 +19,8 @@ namespace Backlog.Modules.Work.Adapters.Mcp;
 */
 
 /// <summary>One backlog entry, as a session reads it.</summary>
+/// <param name="Body">The text under the title, or null, and then absent on the wire,
+/// when the call did not ask for it.</param>
 /// <param name="Repositories">The <c>owner/name</c> ids the entry is filed against, not aliases.</param>
 /// <param name="PlanId">The import plan tag the entry was born under, sigil and all
 /// (<c>+backlog-mcp-server</c>), or null for an entry typed by hand.</param>
@@ -26,7 +30,7 @@ namespace Backlog.Modules.Work.Adapters.Mcp;
 public sealed record EntryPayload(
     Guid Id,
     string Title,
-    string Body,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Body,
     string Type,
     string Status,
     string Priority,
