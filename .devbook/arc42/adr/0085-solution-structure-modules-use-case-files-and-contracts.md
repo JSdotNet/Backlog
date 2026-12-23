@@ -91,7 +91,7 @@ draws it from that `code`.
   as separate aggregates (ADR 0097 for the last two). A task owns its execution priority, a
   plan its planning priority and sequence, and neither writes or derives the other's value.
   Capacity belongs to Work: pace, the working week and day overrides.
-- **Insights** reads Work, Sessions, Repositories and Dev PCs, and owns no work. Team
+- **Insights** reads Work, Sessions and Repositories, and owns no work. Team
   monitoring and multi-repository scanning are dropped as ideas.
 - **Repositories** holds each repository's named environments, each with a launch link. A
   destination with no repository sits in a no-repository group. In Sessions, *Environment*
