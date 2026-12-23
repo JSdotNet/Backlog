@@ -1,3 +1,7 @@
+using Backlog.Modules.Work.Contracts.Goals.Rules;
+using JSdotNet.Domain.Rules;
+using JSdotNet.Validation;
+
 namespace Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 
 /// <summary>One impediment as a caller receives it (.devbook/domain/work/domain.impediment.md#impediment): what holds the person's work back, where it stands, and its history.</summary>
@@ -53,7 +57,7 @@ public sealed record ImpedimentStateChangeDto(ImpedimentState State, DateOnly On
 /// <param name="Number">A pull request's number.</param>
 /// <param name="PlanTag">A plan's tag, without its <c>+</c> sigil as the module answers it.</param>
 public sealed record HeldBackItemDto(
-    HeldBackKind Kind,
+    [Rule<HeldBackItemToLinkNamesItsIdentity>] HeldBackKind Kind,
     Guid? TaskId = null,
     string? Repository = null,
     int? Number = null,
@@ -77,3 +81,27 @@ public sealed record HeldBackItemDto(
 /// <param name="Content">The impediment exactly as it is stored.</param>
 /// <param name="UpdatedAt">When it was last written — the stamp last-write-wins is decided on.</param>
 public sealed record ImpedimentReplicaCopyDto(Guid Id, string Title, string Content, DateTimeOffset UpdatedAt) : IWholeDocumentCopy;
+
+/// <summary>
+/// Asks <see cref="ImpedimentFieldRules.NamesItsWholeIdentity"/> about an item a command links or
+/// unlinks, from the fields its kind reads, each as the impediment keeps it.
+/// </summary>
+public sealed class HeldBackItemToLinkNamesItsIdentity : RuleAdapter<HeldBackItemDto, (HeldBackKind Kind, Guid? TaskId, string? Repository, int? Number, string? PlanTag)>
+{
+    /// <inheritdoc />
+    protected override Guard<(HeldBackKind Kind, Guid? TaskId, string? Repository, int? Number, string? PlanTag)> Guard => ImpedimentFieldRules.NamesItsWholeIdentity;
+
+    /// <inheritdoc />
+    protected override bool TryMap(HeldBackItemDto model, out (HeldBackKind Kind, Guid? TaskId, string? Repository, int? Number, string? PlanTag) input)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        input = model.Kind switch
+        {
+            HeldBackKind.Task => (model.Kind, model.TaskId, null, null, null),
+            HeldBackKind.PullRequest => (model.Kind, null, model.Repository?.Trim(), model.Number, null),
+            HeldBackKind.Plan => (model.Kind, null, null, null, GoalItems.Bare(model.PlanTag)),
+            _ => (model.Kind, null, null, null, null),
+        };
+        return true;
+    }
+}

@@ -1,9 +1,8 @@
 using System.Text;
-
 using Backlog.Modules.Notifications.Contracts;
+using Backlog.Modules.Notifications.Contracts.Rules;
 using Backlog.Modules.Notifications.Domain.Rules;
 using Backlog.SharedKernel.Storage;
-
 using JSdotNet.Domain.Entities;
 
 namespace Backlog.Modules.Notifications.Domain;
@@ -20,15 +19,6 @@ namespace Backlog.Modules.Notifications.Domain;
 /// </remarks>
 public sealed class Notification : AggregateRoot<Guid>
 {
-    /// <summary>The most characters a title holds.</summary>
-    public const int MaxTitleLength = 80;
-
-    /// <summary>The most characters a summary holds.</summary>
-    public const int MaxSummaryLength = 180;
-
-    /// <summary>The most bytes of UTF-8 Markdown a body holds: 32 KB.</summary>
-    public const int MaxBodyBytes = NotificationText.MaxBodyBytes;
-
     private Notification(
         Guid id,
         Guid ownerInstanceId,
@@ -138,8 +128,7 @@ public sealed class Notification : AggregateRoot<Guid>
     {
         ArgumentNullException.ThrowIfNull(draft);
 
-        if (!NotificationRules.KindAndSeverityAreKnown.Check((draft.Kind, draft.Severity)))
-            return Enum.IsDefined(draft.Kind) ? NotificationsErrors.UnknownSeverity() : NotificationsErrors.UnknownKind();
+        if (NotificationDraftRules.KindAndSeverityAreKnown.Enforce((draft.Kind, draft.Severity)) is Failure unknown) return unknown;
 
         if (draft.Source is null || string.IsNullOrWhiteSpace(draft.Source.Context) || string.IsNullOrWhiteSpace(draft.Source.Key))
             return NotificationsErrors.SourceRequired();
@@ -148,12 +137,8 @@ public sealed class Notification : AggregateRoot<Guid>
             && (string.IsNullOrWhiteSpace(named.Context) || string.IsNullOrWhiteSpace(named.Type) || string.IsNullOrWhiteSpace(named.Id)))
             return NotificationsErrors.SubjectIncomplete();
 
-        if (!NotificationRules.QuestionHasAnswerSpecAndSubject.Check((draft.Kind, draft.Answer is not null, draft.Subject is not null)))
-        {
-            return draft.Kind == NotificationKind.Question
-                ? NotificationsErrors.QuestionIncomplete()
-                : NotificationsErrors.AlertWithAnswerSpec();
-        }
+        if (NotificationDraftRules.QuestionHasAnswerSpecAndSubject.Enforce((draft.Kind, draft.Answer is not null, draft.Subject is not null)) is Failure incomplete)
+            return incomplete;
 
         var shape = draft.Kind == NotificationKind.Question && draft.Answer is not null
             ? AnswerSpecRules.Validate(draft.Answer)
@@ -169,13 +154,7 @@ public sealed class Notification : AggregateRoot<Guid>
         var body = draft.BodyMarkdown ?? string.Empty;
         var bodyBytes = Encoding.UTF8.GetByteCount(body);
 
-        if (!NotificationRules.ContentStaysWithinBounds.Check((title.Length, summary.Length, bodyBytes)))
-        {
-            var rule = NotificationRules.ContentStaysWithinBounds.Id;
-            return title.Length > MaxTitleLength ? NotificationsErrors.ContentTooLong("title", MaxTitleLength, "characters", rule)
-                : summary.Length > MaxSummaryLength ? NotificationsErrors.ContentTooLong("summary", MaxSummaryLength, "characters", rule)
-                : NotificationsErrors.ContentTooLong("body", MaxBodyBytes, "bytes of Markdown", rule);
-        }
+        if (NotificationDraftRules.ContentStaysWithinBounds.Enforce((title.Length, summary.Length, bodyBytes)) is Failure tooLong) return tooLong;
 
         var origin = Checked(draft.Origin);
         return origin switch
@@ -222,15 +201,14 @@ public sealed class Notification : AggregateRoot<Guid>
     }
     /// <summary>
     /// The draft's screenshots, as named; empty when it has none. Refused
-    /// (<c>notification.image_invalid</c>) when <see cref="NotificationRules.AtMostSixScreenshots"/>
+    /// (<c>notification.image_invalid</c>) when <see cref="NotificationDraftRules.AtMostSixScreenshots"/>
     /// does not hold. The file itself is not looked at: publishing reads nothing.
     /// </summary>
     private static Result<IReadOnlyList<NotificationImage>> Checked(IReadOnlyList<NotificationImage>? images)
     {
         if (images is null || images.Count == 0) return Result.Success<IReadOnlyList<NotificationImage>>([]);
 
-        if (!NotificationRules.AtMostSixScreenshots.Check(images))
-            return NotificationContent.ImagesProblem(images) ?? NotificationsErrors.ImageInvalid("The screenshots are out of bounds.", NotificationRules.AtMostSixScreenshots.Id);
+        if (NotificationDraftRules.AtMostSixScreenshots.Enforce(images) is Failure refused) return refused;
 
         // The same file named twice is one screenshot; the first naming stands. Two spellings
         // are the same file by this file system's own rule for case.
@@ -240,14 +218,13 @@ public sealed class Notification : AggregateRoot<Guid>
     /// <summary>
     /// The draft's actions, each label trimmed; empty when it has none. Refused
     /// (<c>notification.action_invalid</c>, <c>notification.content_too_long</c>) when
-    /// <see cref="NotificationRules.OnlyAnAlertCarriesActions"/> does not hold.
+    /// <see cref="NotificationDraftRules.OnlyAnAlertCarriesActions"/> does not hold.
     /// </summary>
     private static Result<IReadOnlyList<NotificationAction>> Checked(IReadOnlyList<NotificationAction>? actions, NotificationKind kind)
     {
         if (actions is null || actions.Count == 0) return Result.Success<IReadOnlyList<NotificationAction>>([]);
 
-        if (!NotificationRules.OnlyAnAlertCarriesActions.Check((actions, kind)))
-            return NotificationContent.ActionsProblem(actions, kind) ?? NotificationsErrors.ActionInvalid("The actions are out of bounds.");
+        if (NotificationDraftRules.OnlyAnAlertCarriesActions.Enforce((actions, kind)) is Failure refused) return refused;
 
         return Result.Success<IReadOnlyList<NotificationAction>>(
             [.. actions.Select(action => new NotificationAction(action?.Label?.Trim() ?? string.Empty, action?.Link?.Trim() ?? string.Empty))]);
@@ -256,14 +233,13 @@ public sealed class Notification : AggregateRoot<Guid>
     /// <summary>
     /// The draft's origin, trimmed, with blank parts dropped; or null when it has none. Refused
     /// (<c>notification.origin_invalid</c>, <c>notification.content_too_long</c>) when
-    /// <see cref="NotificationRules.OriginStaysWithinBounds"/> does not hold.
+    /// <see cref="NotificationDraftRules.OriginStaysWithinBounds"/> does not hold.
     /// </summary>
     private static Result<NotificationOrigin?> Checked(NotificationOrigin? origin)
     {
         if (origin is null) return Result.Success<NotificationOrigin?>(null);
 
-        if (!NotificationRules.OriginStaysWithinBounds.Check(origin))
-            return NotificationContent.OriginProblem(origin) ?? NotificationsErrors.OriginInvalid("The origin is out of bounds.");
+        if (NotificationDraftRules.OriginStaysWithinBounds.Enforce(origin) is Failure refused) return refused;
 
         return Result.Success<NotificationOrigin?>(new NotificationOrigin(
             origin.System?.Trim() ?? string.Empty,

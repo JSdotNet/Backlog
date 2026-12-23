@@ -1,4 +1,6 @@
+using System.ComponentModel.DataAnnotations;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Microsoft.Extensions.Validation;
 
 namespace Backlog.Modules.Work.Contracts.Goals;
 
@@ -11,7 +13,8 @@ public static class ReleaseItem
     /// changes nothing and is answered as <c>work.impediment.release-of-nothing-changes-nothing</c>,
     /// with nothing written. Refused, as linking is, for an item that does not name its whole
     /// identity.</summary>
-    public sealed record Command(Guid ImpedimentId, HeldBackItemDto Item);
+    [ValidatableType]
+    public sealed record Command(Guid ImpedimentId, [Required] HeldBackItemDto Item);
 
     /// <summary>The impediment as it stands once the item is unlinked.</summary>
     public sealed record Response(ImpedimentDto Impediment);

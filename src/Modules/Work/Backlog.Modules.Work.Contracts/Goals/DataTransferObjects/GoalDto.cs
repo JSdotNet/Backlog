@@ -1,3 +1,7 @@
+using Backlog.Modules.Work.Contracts.Goals.Rules;
+using JSdotNet.Domain.Rules;
+using JSdotNet.Validation;
+
 namespace Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
 
 /// <summary>
@@ -36,7 +40,7 @@ public sealed record GoalItemDto(
     GoalAttachmentKind Kind,
     string? PlanTag = null,
     Guid? TaskId = null,
-    string? Repository = null,
+    [Rule<PullRequestToAttachNamesItsRepository>] string? Repository = null,
     int? Number = null)
 {
     public static GoalItemDto ForPlan(string planTag) => new(GoalAttachmentKind.Plan, PlanTag: planTag);
@@ -57,3 +61,21 @@ public sealed record GoalItemDto(
 /// <param name="ToDo">Open items neither in progress nor blocked.</param>
 /// <param name="DoneInWindow">Items done inside the window asked about; 0 when none was.</param>
 public sealed record GoalProgressDto(int Done, int Total, int Doing, int Blocked, int ToDo, int DoneInWindow);
+
+/// <summary>
+/// Asks <see cref="GoalFieldRules.PullRequestNamesItsRepository"/> about a pull request a command
+/// attaches or detaches. A plan and a task name no repository, so there is nothing to judge.
+/// </summary>
+public sealed class PullRequestToAttachNamesItsRepository : RuleAdapter<GoalItemDto, (string Repository, int? Number)>
+{
+    /// <inheritdoc />
+    protected override Guard<(string Repository, int? Number)> Guard => GoalFieldRules.PullRequestNamesItsRepository;
+
+    /// <inheritdoc />
+    protected override bool TryMap(GoalItemDto model, out (string Repository, int? Number) input)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        input = (model.Repository?.Trim() ?? string.Empty, model.Number);
+        return model.Kind == GoalAttachmentKind.PullRequest;
+    }
+}

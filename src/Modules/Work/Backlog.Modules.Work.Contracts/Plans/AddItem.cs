@@ -1,4 +1,6 @@
 using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
+using JSdotNet.Validation;
+using Microsoft.Extensions.Validation;
 
 namespace Backlog.Modules.Work.Contracts.Plans;
 
@@ -15,10 +17,11 @@ public static class AddItem
     /// <param name="Start">First day, inclusive.</param>
     /// <param name="End">Last day, inclusive.</param>
     /// <param name="Tag">The tag, or null or blank to derive one from the title.</param>
+    [ValidatableType]
     public sealed record Command(
         string Title,
         DateOnly Start,
-        DateOnly End,
+        [Rule<PlannedItemDoesNotEndBeforeItStarts>] DateOnly End,
         PlanningPriority Priority = PlanningPriority.Medium,
         IReadOnlyList<string>? RepositoryAliases = null,
         string? Lane = null,

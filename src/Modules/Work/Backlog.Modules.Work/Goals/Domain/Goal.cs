@@ -1,6 +1,6 @@
 using System.Collections.Immutable;
-
 using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.Rules;
 using Backlog.Modules.Work.Goals.Domain.Rules;
 using JSdotNet.Domain.Entities;
 using JSdotNet.Domain.Rules;
@@ -203,14 +203,14 @@ public sealed record Goal : ImmutableAggregateRoot<Goal, GoalId>
         PendingEvents.OfType<GoalChanged>().Any() ? this : Raise(new GoalChanged(Id.Value));
 
     private static Result<string> CleanTitle(string? title) =>
-        GoalRules.HasATitle.Check(title) ? title!.Trim() : GoalsErrors.GoalWithoutTitle();
+        GoalFieldRules.HasATitle.Check(title) ? title!.Trim() : GoalsErrors.GoalWithoutTitle();
 
     private static Result<string?> CleanOutcome(string? outcome)
     {
         if (string.IsNullOrWhiteSpace(outcome)) return Result.Success<string?>(null);
 
         var trimmed = outcome.Trim();
-        return GoalRules.OutcomeIsOneLine.Check(trimmed)
+        return GoalFieldRules.OutcomeIsOneLine.Check(trimmed)
             ? Result.Success<string?>(trimmed)
             : Result.Failure<string?>(GoalsErrors.OutcomeNotOneLine());
     }
@@ -255,14 +255,6 @@ public sealed class GoalAttachment : IEquatable<GoalAttachment>
 
     public DateOnly AttachedOn { get; }
 
-    /// <summary>A pull request attachment carries a repository and a positive number: a bare
-    /// number names a different pull request in every repository.</summary>
-    public static readonly Guard<(string Repository, int? Number)> PullRequestNamesItsRepository =
-        Rule.Guard<(string Repository, int? Number)>(
-            "work.goal.pull-request-names-its-repository",
-            pull => pull.Repository.Length > 0 && pull.Number is > 0,
-            "A pull request is named by its repository and a number above zero.");
-
     /// <summary>A plan by its tag; refused without one (<c>work.plan_tag_required</c>).</summary>
     public static Result<GoalAttachment> ForPlan(string? planTag, DateOnly attachedOn)
     {
@@ -284,7 +276,7 @@ public sealed class GoalAttachment : IEquatable<GoalAttachment>
     public static Result<GoalAttachment> ForPullRequest(string? repository, int? number, DateOnly attachedOn)
     {
         var trimmed = repository?.Trim() ?? string.Empty;
-        return PullRequestNamesItsRepository.Check((trimmed, number))
+        return GoalFieldRules.PullRequestNamesItsRepository.Check((trimmed, number))
             ? new GoalAttachment(GoalAttachmentKind.PullRequest, null, null, trimmed, number, attachedOn)
             : GoalsErrors.PullRequestWithoutRepository();
     }

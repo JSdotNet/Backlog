@@ -14,6 +14,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- The container the command rule proofs validate over: what AddSyncModule() registers. -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+
+  <ItemGroup>
     <!-- A device's software P-256 key and the assertions it signs (local ADR 0093 §16). -->
     <Compile Include="..\Shared\TestDoubles\DeviceSigningKey.cs" Link="Shared\TestDoubles\DeviceSigningKey.cs" />
     <Compile Include="..\Shared\TestDoubles\StubGitHubOwnerSignIn.cs" Link="Shared\TestDoubles\StubGitHubOwnerSignIn.cs" />

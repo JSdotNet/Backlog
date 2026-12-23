@@ -1,3 +1,6 @@
+using System.ComponentModel.DataAnnotations;
+using Microsoft.Extensions.Validation;
+
 namespace Backlog.Modules.Events.Contracts;
 
 /// <summary>The <c>AddDetailedKnowledgeEvent</c> use case's request, published so the Events pane's state and the agent's add_knowledge_event send it to
@@ -9,5 +12,6 @@ public static class AddDetailedKnowledgeEvent
     /// looked up here: the pane's state sends it on once the save is answered, as after <c>SetEventPlace</c>.
     /// </summary>
     /// <remarks>Rule: .devbook/domain/events/requirements.md#requirement-an-assistant-adds-an-event-in-one-write</remarks>
-    public sealed record Command(NewKnowledgeEventDto Event);
+    [ValidatableType]
+    public sealed record Command([Required] NewKnowledgeEventDto Event);
 }

@@ -1,4 +1,8 @@
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Backlog.Modules.Work.Contracts.Goals.Rules;
+using JSdotNet.Domain.Rules;
+using JSdotNet.Validation;
+using Microsoft.Extensions.Validation;
 
 namespace Backlog.Modules.Work.Contracts.Goals;
 
@@ -15,8 +19,29 @@ public static class RaiseImpediment
     /// <param name="HoldsBack">The tasks, pull requests and plans it holds back from the start,
     /// in that order; may be empty.</param>
     /// <param name="Note">An optional note.</param>
-    public sealed record Command(string? Title, IReadOnlyList<HeldBackItemDto>? HoldsBack = null, string? Note = null);
+    [ValidatableType]
+    public sealed record Command(
+        [Rule<ImpedimentToRaiseHasATitle>] string? Title,
+        IReadOnlyList<HeldBackItemDto>? HoldsBack = null,
+        string? Note = null);
 
     /// <summary>The impediment as it was raised.</summary>
     public sealed record Response(ImpedimentDto Impediment);
+}
+
+/// <summary>
+/// Asks <see cref="ImpedimentFieldRules.HasATitle"/> about the title a new impediment is given.
+/// </summary>
+public sealed class ImpedimentToRaiseHasATitle : RuleAdapter<RaiseImpediment.Command, string?>
+{
+    /// <inheritdoc />
+    protected override Guard<string?> Guard => ImpedimentFieldRules.HasATitle;
+
+    /// <inheritdoc />
+    protected override bool TryMap(RaiseImpediment.Command model, out string? input)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        input = model.Title;
+        return true;
+    }
 }

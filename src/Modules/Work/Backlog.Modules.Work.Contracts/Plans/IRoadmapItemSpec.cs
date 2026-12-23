@@ -1,3 +1,6 @@
+using JSdotNet.Domain.Rules;
+using JSdotNet.Validation;
+
 namespace Backlog.Modules.Work.Contracts.Plans;
 
 /// <summary>
@@ -37,4 +40,22 @@ public interface IRoadmapItemSpec
 
     /// <summary>The Knowledge Refs it points at; null or empty for none.</summary>
     IReadOnlyList<string>? KnowledgeRefs { get; }
+}
+
+/// <summary>
+/// Asks <see cref="PlanFieldRules.AWindowDoesNotEndBeforeItStarts"/> about the window an added or
+/// an edited item is given.
+/// </summary>
+public sealed class PlannedItemDoesNotEndBeforeItStarts : RuleAdapter<IRoadmapItemSpec, (DateOnly Start, DateOnly End)>
+{
+    /// <inheritdoc />
+    protected override Guard<(DateOnly Start, DateOnly End)> Guard => PlanFieldRules.AWindowDoesNotEndBeforeItStarts;
+
+    /// <inheritdoc />
+    protected override bool TryMap(IRoadmapItemSpec model, out (DateOnly Start, DateOnly End) input)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        input = (model.Start, model.End);
+        return true;
+    }
 }

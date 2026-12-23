@@ -5,6 +5,8 @@ using Backlog.Modules.Sync.Ports;
 using Backlog.Modules.Sync.Services;
 using Backlog.SharedKernel.Handlers;
 using JSdotNet.Domain.Rules;
+using JSdotNet.Validation;
+using Microsoft.Extensions.Validation;
 
 namespace Backlog.Modules.Sync;
 
@@ -18,7 +20,8 @@ public static class RedeemPairingCode
     /// possible. A device that sends its <paramref name="PublicKey"/> is bound to that
     /// key and gets no credential (local ADR 0093 §16).
     /// </summary>
-    public sealed record Command(string Code, string DeviceName, string? PublicKey = null);
+    [ValidatableType]
+    public sealed record Command(string Code, [Rule<DeviceToPairHasAName>] string DeviceName, string? PublicKey = null);
 
     /// <summary>
     /// Trades a live code for a device under the code's owner: bound to the key it sent, or with a
@@ -133,5 +136,22 @@ public static class RedeemPairingCode
                 return new DeviceRegistrationResponse(code.OwnerId.Value, deviceId.Value, credential);
             }
         }
+    }
+}
+
+/// <summary>
+/// Asks <see cref="DeviceName.DeviceHasAName"/> about the name a device that pairs gives.
+/// </summary>
+internal sealed class DeviceToPairHasAName : RuleAdapter<RedeemPairingCode.Command, string?>
+{
+    /// <inheritdoc />
+    protected override Guard<string?> Guard => DeviceName.DeviceHasAName;
+
+    /// <inheritdoc />
+    protected override bool TryMap(RedeemPairingCode.Command model, out string? input)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        input = model.DeviceName;
+        return true;
     }
 }

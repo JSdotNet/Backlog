@@ -32,6 +32,14 @@
     <ProjectReference Include="..\Backlog.Modules.Sync.Contracts\Backlog.Modules.Sync.Contracts.csproj" />
   </ItemGroup>
 
+  <!-- The validation source generator builds the metadata of the [ValidatableType] commands this
+       module holds, which AddSyncModule() registers for the handler pipeline (local ADR 0085 §12).
+       JSdotNet.Validation, for the RuleAdapter a command's [Rule<T>] asks through. -->
+  <ItemGroup>
+    <PackageReference Include="JSdotNet.Validation" />
+    <PackageReference Include="Microsoft.Extensions.Validation" />
+  </ItemGroup>
+
 
   <ItemGroup>
     <InternalsVisibleTo Include="Backlog.Modules.Sync.UnitTests" />

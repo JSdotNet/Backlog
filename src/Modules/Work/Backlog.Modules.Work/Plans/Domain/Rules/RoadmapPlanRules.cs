@@ -26,12 +26,6 @@ public static class RoadmapPlanRules
         end => end.InPlan,
         end => $"There is nothing in this plan with id {end.Id}, so nothing can depend on it.");
 
-    /// <summary>A node never waits for itself.</summary>
-    public static readonly Guard<(Guid Waiting, Guid DependsOn)> NothingWaitsForItself = Rule.Guard<(Guid Waiting, Guid DependsOn)>(
-        "work.plan.nothing-waits-for-itself",
-        edge => edge.Waiting != edge.DependsOn,
-        "Something cannot wait for itself.");
-
     /// <summary>A dependency the node already holds is not recorded again: declaring it twice is one dependency.</summary>
     public static readonly Guard<(Dependencies Held, Guid DependsOn)> ADependencyDeclaredTwiceIsOne =
         Rule.Guard<(Dependencies Held, Guid DependsOn)>(

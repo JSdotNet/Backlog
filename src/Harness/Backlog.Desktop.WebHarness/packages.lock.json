@@ -571,7 +571,8 @@
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )"
+          "JSdotNet.Results": "[1.0.23, )",
+          "JSdotNet.Validation": "[1.0.23, )"
         }
       },
       "backlog.modules.events.ui": {
@@ -636,7 +637,8 @@
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )"
+          "JSdotNet.Results": "[1.0.23, )",
+          "JSdotNet.Validation": "[1.0.23, )"
         }
       },
       "backlog.modules.inbox.ui": {
@@ -703,7 +705,8 @@
         "dependencies": {
           "Backlog.SharedKernel": "[1.0.0, )",
           "JSdotNet.Domain": "[1.0.23, )",
-          "JSdotNet.Results": "[1.0.23, )"
+          "JSdotNet.Results": "[1.0.23, )",
+          "JSdotNet.Validation": "[1.0.23, )"
         }
       },
       "backlog.modules.notifications.ui": {

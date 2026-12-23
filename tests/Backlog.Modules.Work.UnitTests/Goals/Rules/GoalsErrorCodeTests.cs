@@ -1,4 +1,5 @@
 using Backlog.Modules.Work.Contracts.Goals;
+using Backlog.Modules.Work.Contracts.Goals.Rules;
 using Backlog.Modules.Work.Goals.Domain;
 using Backlog.Modules.Work.Goals.Domain.Rules;
 using Backlog.Modules.Work.Goals.Services;
@@ -15,13 +16,13 @@ public sealed class GoalsErrorCodeTests
     [Fact]
     public void Each_rule_refusal_answers_with_its_rules_id()
     {
-        Assert.Equal(GoalRules.HasATitle.Id, GoalsErrors.GoalWithoutTitle().Code);
-        Assert.Equal(GoalRules.OutcomeIsOneLine.Id, GoalsErrors.OutcomeNotOneLine().Code);
-        Assert.Equal(GoalAttachment.PullRequestNamesItsRepository.Id, GoalsErrors.PullRequestWithoutRepository().Code);
+        Assert.Equal(GoalFieldRules.HasATitle.Id, GoalsErrors.GoalWithoutTitle().Code);
+        Assert.Equal(GoalFieldRules.OutcomeIsOneLine.Id, GoalsErrors.OutcomeNotOneLine().Code);
+        Assert.Equal(GoalFieldRules.PullRequestNamesItsRepository.Id, GoalsErrors.PullRequestWithoutRepository().Code);
         Assert.Equal(GoalAssignment.ItemBelongsToOneGoal.Id, GoalsErrors.ItemInOtherGoal("Customers get paid faster").Code);
 
-        Assert.Equal(ImpedimentRules.HasATitle.Id, GoalsErrors.ImpedimentWithoutTitle().Code);
-        Assert.Equal(HeldBackItem.NamesItsWholeIdentity.Id, GoalsErrors.HeldBackItemWithoutIdentity().Code);
+        Assert.Equal(ImpedimentFieldRules.HasATitle.Id, GoalsErrors.ImpedimentWithoutTitle().Code);
+        Assert.Equal(ImpedimentFieldRules.NamesItsWholeIdentity.Id, GoalsErrors.HeldBackItemWithoutIdentity().Code);
         Assert.Equal(
             ImpedimentRules.MovesForward.Id,
             GoalsErrors.ImpedimentMoveNotAllowed(ImpedimentState.Reported, ImpedimentState.New).Code);

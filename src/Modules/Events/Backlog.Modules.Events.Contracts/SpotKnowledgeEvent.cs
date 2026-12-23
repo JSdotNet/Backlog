@@ -1,3 +1,8 @@
+using Backlog.Modules.Events.Contracts.Rules;
+using JSdotNet.Domain.Rules;
+using JSdotNet.Validation;
+using Microsoft.Extensions.Validation;
+
 namespace Backlog.Modules.Events.Contracts;
 
 /// <summary>
@@ -29,15 +34,34 @@ public static class SpotKnowledgeEvent
     /// <param name="SeriesPage">The watched page the edition was read from, which picks the
     /// series, or null for an item from no watched page.</param>
     /// <param name="SeriesPageTitle">That page's title, which names a new series.</param>
+    [ValidatableType]
     public sealed record Command(
-        string Title,
+        [Rule<EventToSpotHasATitle>] string Title,
         string? Link,
-        EventDateDto? Start,
-        EventDateDto? End,
+        [SkipValidation] EventDateDto? Start,
+        [SkipValidation] EventDateDto? End,
         string? Place,
         string? SeriesPage,
         string? SeriesPageTitle);
 
     /// <summary>The event made, the series it joined, and whether that series is new.</summary>
     public sealed record Response(Guid EventId, Guid? SeriesId, bool SeriesStarted);
+}
+
+/// <summary>
+/// Asks <see cref="KnowledgeEventFieldRules.HasATitle"/> about the title a spotted event is given, trimmed as the
+/// event keeps it.
+/// </summary>
+public sealed class EventToSpotHasATitle : RuleAdapter<SpotKnowledgeEvent.Command, string>
+{
+    /// <inheritdoc />
+    protected override Guard<string> Guard => KnowledgeEventFieldRules.HasATitle;
+
+    /// <inheritdoc />
+    protected override bool TryMap(SpotKnowledgeEvent.Command model, out string input)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        input = model.Title?.Trim() ?? string.Empty;
+        return true;
+    }
 }

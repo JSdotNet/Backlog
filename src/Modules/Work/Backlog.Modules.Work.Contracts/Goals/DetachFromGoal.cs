@@ -1,4 +1,6 @@
+using System.ComponentModel.DataAnnotations;
 using Backlog.Modules.Work.Contracts.Goals.DataTransferObjects;
+using Microsoft.Extensions.Validation;
 
 namespace Backlog.Modules.Work.Contracts.Goals;
 
@@ -10,7 +12,8 @@ public static class DetachFromGoal
     /// <summary>Detaches an item from a goal; nothing on the item changes. Detaching what the
     /// goal does not hold changes nothing and is answered as
     /// <c>work.goal.detach-of-nothing-changes-nothing</c>, with nothing written.</summary>
-    public sealed record Command(Guid GoalId, GoalItemDto Item);
+    [ValidatableType]
+    public sealed record Command(Guid GoalId, [Required] GoalItemDto Item);
 
     /// <summary>The goal as it stands once the item is detached.</summary>
     public sealed record Response(GoalDto Goal);

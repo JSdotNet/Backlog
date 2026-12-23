@@ -5,7 +5,7 @@ namespace Backlog.Modules.Work.Contracts.Tasks;
 /// <summary>
 /// Registers the validation metadata of the <c>[ValidatableType]</c> commands this assembly
 /// publishes, which the handler pipeline's validation step reads (local ADR 0085 §12).
-/// <c>AddTasksModule</c> calls it.
+/// <c>AddTasksModule</c>, <c>AddGoalsModule</c> and <c>AddRoadmapModule</c> each call it.
 /// </summary>
 public static class WorkContractsValidation
 {
