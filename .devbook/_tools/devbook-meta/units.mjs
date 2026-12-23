@@ -5,7 +5,7 @@
 // service the same way, a feature, a switch, a user or technical actor, a
 // building block, a design component, and one shared-types unit per context. A group is the units a
 // requirement naming two aggregates and no feature ties together. The rules
-// are "Sync units" in devbook-chapter-metadata.md. Which units a sweep levels,
+// are "Sync units" in devbook-chapter-fields.md. Which units a sweep levels,
 // and which way, is not the devbook's: since contract 38 no chapter carries a
 // direction, and the tool that runs the sweep keeps it.
 //
