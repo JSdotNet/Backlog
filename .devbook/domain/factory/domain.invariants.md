@@ -144,8 +144,8 @@ rule: factory.autonomy-record.an-unread-fact-counts-as-missing
 tests: [unit:dotnet:Backlog.Modules.Factory.UnitTests.Rules.AutonomyRecordRuleProofs.A_fact_that_could_not_be_read_counts_as_missing, unit:dotnet:Backlog.Modules.Factory.UnitTests.FactoryAutonomyTests.A_fact_that_could_not_be_read_counts_as_missing]
 ```
 
-A ceiling, required checks or branch protection that cannot be read is a missing
-precondition, so a raise never passes on an unknown.
+Required checks or branch protection that cannot be read are a missing precondition, so
+a raise never passes on an unknown. A ceiling that cannot be read allows no more than Assisted.
 
 Enforced at: `AutonomyRecordRules.AnUnreadFactCountsAsMissing` (`factory.autonomy-record.an-unread-fact-counts-as-missing`), in `FactoryAutonomy.Preconditions()`; an unread ceiling reads as `AutonomyLevels.DefaultCeiling`
 
