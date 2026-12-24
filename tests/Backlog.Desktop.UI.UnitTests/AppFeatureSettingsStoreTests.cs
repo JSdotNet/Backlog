@@ -177,6 +177,34 @@ public sealed class AppFeatureSettingsStoreTests
         Assert.True(new AppFeatureSettingsStore(AppFeatures.All, path).IsEnabled(key));
     }
 
+    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-backlog-offers-its-tools-pane-only-once-switched-on</remarks>
+    [Fact]
+    public void Settings_from_an_earlier_build()
+    {
+        using var temp = new TemporaryDirectory("backlog-feature-tests");
+        var path = temp.Combine("features.json");
+
+        // An earlier build kept a feature on by default in neither list while it was left on.
+        File.WriteAllText(path, """{ "disabledFeatures": [], "enabledFeatures": [] }""");
+
+        Assert.False(new AppFeatureSettingsStore(AppFeatures.All, path).IsEnabled(DevPcFeatures.SystemTools));
+    }
+
+    /// <remarks>Requirement: .devbook/domain/dev-pc-management/requirements.md#requirement-backlog-offers-its-tools-pane-only-once-switched-on</remarks>
+    [Fact]
+    public void Switched_on_and_restarted()
+    {
+        using var temp = new TemporaryDirectory("backlog-feature-tests");
+        var path = temp.Combine("features.json");
+
+        var store = new AppFeatureSettingsStore(AppFeatures.All, path);
+        Assert.False(store.IsEnabled(DevPcFeatures.SystemTools));
+
+        store.SetEnabled(DevPcFeatures.SystemTools, enabled: true);
+
+        Assert.True(new AppFeatureSettingsStore(AppFeatures.All, path).IsEnabled(DevPcFeatures.SystemTools));
+    }
+
     [Fact]
     public void Usage_metrics_stays_off_until_it_is_asked_for()
     {

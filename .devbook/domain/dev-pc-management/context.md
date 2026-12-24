@@ -24,10 +24,10 @@ without Backlog. Inside it:
 The app reads the list from the `main` branch on GitHub, keeps the last copy it read for
 offline use, and edits it only in a local checkout a setting names. Its settings live in
 `%LOCALAPPDATA%\DevPCs\settings.json`, with the per-PC choices, the herdr account folders and
-the last run beside it, so it needs no machine identity. Only today's tools pane in Backlog is
-built. It keeps its open tab and host filter in that settings file, and the per-PC choices and
-last run still sit in the [PC folder](domain.md#pc-folder) beside the tool list. The pane leaves
-once Dev PCs has set up one PC and updated it once.
+the last run beside it, so it needs no machine identity. Backlog's own tools
+pane keeps its open tab and host filter in that settings file, and its per-PC choices and
+last run still sit in the [PC folder](domain.md#pc-folder) beside the tool list. The pane is
+[off by default](#system-tools), and leaves once Dev PCs has set up one PC and updated it once.
 
 Outside it:
 
@@ -52,8 +52,8 @@ Each read and write the tools pane sends is a use case (local ADR 0085 §6): its
 ```meta
 type: feature-flag
 key: system-tools
-default: on
-related: [".devbook/domain/dev-pc-management/features.md#catalog-authoring"]
+default: off
+related: [".devbook/domain/dev-pc-management/features.md#catalog-authoring", ".devbook/domain/dev-pc-management/requirements.md#requirement-backlog-offers-its-tools-pane-only-once-switched-on"]
 ```
 
 Turning it on offers the tools pane from the app chrome. The pane checks,
@@ -80,9 +80,11 @@ installed for one project, Copilot's own MCP servers, and Backlog's `backlog`
 server, which Backlog registers from its own Settings. The web harness reads
 no host's manifests, so there it writes the empty catalog and says so.
 
-The flag is on by default and marked `DEV`. The settings screen lists it
-from the feature catalog in `AppFeatures.cs`, and a person's choice is kept in
-`features.json`. The flag is retired when the pane leaves `DEV`.
+The flag is off by default for one release and marked `DEV`. A person switches it
+on in Settings › Features, which lists it from the feature catalog in
+`AppFeatures.cs`, and the choice is kept in `features.json`. The header's link to
+Dev PCs stays, [whatever the switch says](requirements.md#requirement-the-header-links-to-dev-pcs-whatever-the-panes-switch-says).
+The pane and its flag leave together, once the condition in local ADR 0103 §9 is met.
 
 ## Over MCP
 
