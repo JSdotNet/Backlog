@@ -14,6 +14,7 @@ related: [.devbook/arc42/05-building-block-view.md, .devbook/domain/sessions/dom
 | Depends on (context/module) | DDD pattern | Integration mechanism | Contract | Why |
 |---|---|---|---|---|
 | Claude desktop app (session store) | Conformist (Sessions = downstream, read-only) | File read, read-only | None published. The format is the desktop app's private, undocumented one. | The open sessions and their sidebar names. **Built.** |
+| Claude Code (status line reading) | Conformist (Sessions = downstream, read-only) | File read, read-only | None published. The file is in [ADR 0094 §13](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#13-the-app-measures-capacity). | An account's weekly percentage and reset time, for the [Capacity Reading](domain.md#capacity-reading). **Not built.** |
 | Collections MCP | ACL (Sessions = customer) | MCP call, optional | `.devbook/domain/sessions/domain.session-log.md#session-activity-stream`, `.devbook/domain/sessions/domain.md#session-activity-publishing` | Reported milestone activity over the local record. **Planned.** |
 | Shared kernel device identity | Shared Kernel | Shared kernel type | `.devbook/domain/work/domain.md#device` | The device identity a [Machine](domain.md#machine) is built over. **Built.** |
 | Repositories | Conformist | None for the recorded string; an in-process lookup for the clone | `.devbook/domain/repositories/domain.md#repository-registry` | The repository's form of a `Working Location`. |
