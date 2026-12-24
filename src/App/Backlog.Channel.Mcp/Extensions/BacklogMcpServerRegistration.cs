@@ -75,7 +75,8 @@ public static class BacklogMcpServerRegistration
             provider.GetService<IDeliveryRunSource>(),
             provider.GetService<NotificationScreen>(),
             provider.GetService<IRepositoryDirectory>(),
-            provider.GetService<IHeldQuestions>()));
+            provider.GetService<IHeldQuestions>(),
+            provider.GetService<IRegisteredClones>()));
         services.TryAddScoped<IQuestionRepositoryReader>(provider => provider.GetRequiredService<McpRepositoryReach>());
 
         return services
