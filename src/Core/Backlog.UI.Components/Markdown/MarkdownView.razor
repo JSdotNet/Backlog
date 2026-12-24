@@ -38,7 +38,7 @@
 
 <div class="@ViewClass"
      data-md-margin="@(DrawsMargin ? _marginNotesId : null)"
-     data-md-select="@(CanComment ? _selectionCommentId : null)">
+     data-md-select="@(CanComment ? Selection.Id : null)">
 @* In the margin the header is the remark column's: the view's first row, with
    the header in the column's track and nothing in the document's, so the count,
    Remove resolved and its confirm wrap within the column's width and never run
@@ -392,70 +392,19 @@
                 _marginNotesAttached ? "backlogMarginNotes.attach" : "backlogMarginNotes.detach",
                 _marginNotesId);
         }
-        catch (Exception ex) when (IsInteropFailure(ex))
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
             _marginNotesAttached = false;
             _marginNotesUnavailable = true;
         }
     }
 
-    /// <summary>The ways a call to the margin script fails without it being this
-    /// view's fault — no script (<see cref="JSException"/>), a circuit gone or
-    /// going (<see cref="JSDisconnectedException"/>, and
-    /// <see cref="InvalidOperationException"/> where there is no JS runtime to
-    /// call, as <c>DiagramView</c> catches), or a call that timed out
-    /// (<see cref="TaskCanceledException"/>, the Blazor Server harness's interop
-    /// timeout). Each leaves the rows stretching; none may escape the render and
-    /// take the focus step queued behind it with it.</summary>
-    internal static bool IsInteropFailure(Exception ex) =>
-        ex is JSException or JSDisconnectedException or InvalidOperationException or TaskCanceledException;
+    private MarkdownSelectionScript<MarkdownView>? _selection;
 
-    /// <summary>The view's id for <c>backlogSelectionComment</c>, worn as
-    /// <c>data-md-select</c> only while the view takes remarks.</summary>
-    private readonly string _selectionCommentId = $"md-select-{Guid.NewGuid():N}";
-
-    private bool _selectionCommentAttached;
-
-    /// <summary>Set once the selection script has failed to attach, so it is not
-    /// asked again on every render. The corner button is then the only way to
-    /// start a remark.</summary>
-    private bool _selectionCommentUnavailable;
-
-    private DotNetObjectReference<MarkdownView>? _selfReference;
-
-    /// <summary>
-    /// Hands the view to <c>backlogSelectionComment</c> while it takes remarks,
-    /// and withdraws it when it does not. The script floats a comment button
-    /// beside text the reader selects in a block, and pressing it comes back
-    /// through <see cref="CommentOnSelectionAsync"/>. The corner button stays:
-    /// it is the keyboard's way in, and the one a host without the script has.
-    /// </summary>
-    private async Task SyncSelectionCommentAsync()
-    {
-        if (_selectionCommentUnavailable || CanComment == _selectionCommentAttached) return;
-
-        // Recorded before the call, as the margin's is, so a render landing while
-        // it is in flight does not ask a second time.
-        _selectionCommentAttached = CanComment;
-
-        try
-        {
-            if (_selectionCommentAttached)
-            {
-                _selfReference ??= DotNetObjectReference.Create(this);
-                await Js.InvokeVoidAsync("backlogSelectionComment.attach", _selectionCommentId, _selfReference);
-            }
-            else
-            {
-                await Js.InvokeVoidAsync("backlogSelectionComment.detach", _selectionCommentId);
-            }
-        }
-        catch (Exception ex) when (IsInteropFailure(ex))
-        {
-            _selectionCommentAttached = false;
-            _selectionCommentUnavailable = true;
-        }
-    }
+    /// <summary>The floated comment button beside text selected in a block, which comes back
+    /// through <see cref="CommentOnSelectionAsync"/>. The corner button stays: it is the
+    /// keyboard's way in, and the one a host without the script has.</summary>
+    private MarkdownSelectionScript<MarkdownView> Selection => _selection ??= new(Js, this);
 
     /// <summary>
     /// The floating button beside a selection was pressed, or Ctrl+Alt+M: a remark
@@ -477,46 +426,14 @@
 
     /// <summary>
     /// A block's corner button was pressed: a remark on that block, with whatever
-    /// the reader had selected inside it as its quote. The script answers from the
-    /// selection as it stood when the button was pressed, since the press itself may
-    /// collapse it. Without the script — never attached, or failing now — the
-    /// remark simply has no quote, which is how the button always worked.
+    /// the reader had selected inside it as its quote.
     /// </summary>
-    private async Task AddCommentAsync(int blockIndex)
-    {
-        string? quote = null;
-
-        if (_selectionCommentAttached && !_selectionCommentUnavailable)
-        {
-            try
-            {
-                quote = await Js.InvokeAsync<string?>("backlogSelectionComment.quote", _selectionCommentId, blockIndex);
-            }
-            catch (Exception ex) when (IsInteropFailure(ex))
-            {
-            }
-        }
-
-        await OnAddComment.InvokeAsync(new MarkdownCommentStart(blockIndex, quote));
-    }
+    private async Task AddCommentAsync(int blockIndex) =>
+        await OnAddComment.InvokeAsync(new MarkdownCommentStart(blockIndex, await Selection.QuoteAsync(blockIndex)));
 
     public async ValueTask DisposeAsync()
     {
-        if (_selectionCommentAttached)
-        {
-            _selectionCommentAttached = false;
-
-            try
-            {
-                await Js.InvokeVoidAsync("backlogSelectionComment.detach", _selectionCommentId);
-            }
-            catch (Exception ex) when (IsInteropFailure(ex))
-            {
-            }
-        }
-
-        _selfReference?.Dispose();
-        _selfReference = null;
+        if (_selection is not null) await _selection.DisposeAsync();
 
         if (!_marginNotesAttached) return;
 
@@ -526,7 +443,7 @@
         {
             await Js.InvokeVoidAsync("backlogMarginNotes.detach", _marginNotesId);
         }
-        catch (Exception ex) when (IsInteropFailure(ex))
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
         }
     }
@@ -1695,7 +1612,7 @@
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         await SyncMarginNotesAsync();
-        await SyncSelectionCommentAsync();
+        await Selection.SyncAsync(CanComment);
 
         if (_focusRemoveResolvedCancel || _focusRemoveResolved || _focusRemarksCount)
         {

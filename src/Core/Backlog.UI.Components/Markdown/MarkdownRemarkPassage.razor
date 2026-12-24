@@ -1,0 +1,104 @@
+@implements IDisposable
+@*
+    One block of a file inside a MarkdownRemarkScope, with the comment button MarkdownView
+    puts in a block's corner. Outside a scope that takes remarks, or with no place in the
+    file, it is its content and nothing else.
+*@
+
+@if (Scope is { } scope && BlockIndex is { } index)
+{
+    <div class="md-block-row" data-block="@index">
+        <div class="md-block md-block--affordance">
+            @ChildContent
+            <div class="md-block__affordances">
+                <button type="button"
+                        class="md-block__comment"
+                        aria-label="@(Name + _place)"
+                        data-testid="@($"remark-passage-{index}")"
+                        @onclick="() => scope.CommentAsync(index)">
+                    <span aria-hidden="true">💬</span>
+                </button>
+            </div>
+        </div>
+    </div>
+}
+else
+{
+    @ChildContent
+}
+
+@code {
+    /// <summary>How much of a passage its button's name quotes, in characters.</summary>
+    private const int QuotedLength = 40;
+
+    private MarkdownRemarkScope? _addedTo;
+
+    private (int? BlockIndex, string Name) _named;
+
+    /// <summary>What the scope adds to <see cref="Name"/> to tell this passage from others of
+    /// the same name; null while it has the name to itself.</summary>
+    private string? _place;
+
+    [CascadingParameter]
+    private MarkdownRemarkScope? Scope { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>The block's index in the whole file, which is what a remark on it is anchored
+    /// to; null for a passage that has no known place there. Drawn once per scope: the script
+    /// looks a passage up by it.</summary>
+    [Parameter]
+    public int? BlockIndex { get; set; }
+
+    /// <summary>The button's accessible name, saying which passage it is about; see
+    /// <see cref="LabelFor"/>. Passages of one scope that share it are numbered in file
+    /// order, as in <c>Comment on "Same.", 2 of 3</c>.</summary>
+    [Parameter]
+    public string? Label { get; set; }
+
+    internal string Name => Label ?? LabelFor(null);
+
+    /// <summary>The name of the button on a passage reading <paramref name="text"/>: its first
+    /// words, or "this passage" where it has none.</summary>
+    public static string LabelFor(string? text)
+    {
+        var words = string.Join(' ', (text ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        if (words.Length == 0) return "Comment on this passage";
+        if (words.Length <= QuotedLength) return $"Comment on \"{words}\"";
+
+        var cut = words.LastIndexOf(' ', QuotedLength);
+        if (cut <= 0) cut = char.IsHighSurrogate(words[QuotedLength - 1]) ? QuotedLength - 1 : QuotedLength;
+        return $"Comment on \"{words[..cut]}…\"";
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (!ReferenceEquals(_addedTo, Scope))
+        {
+            _addedTo?.Remove(this);
+            Scope?.Add(this);
+            _addedTo = Scope;
+        }
+        else if (_named != (BlockIndex, Name))
+        {
+            Scope?.NamesChanged();
+        }
+
+        _named = (BlockIndex, Name);
+    }
+
+    protected override void OnAfterRender(bool firstRender) => _addedTo?.SettleNames();
+
+    /// <summary>Renders again only when the place differs, which is what ends the pass that
+    /// <see cref="MarkdownRemarkScope.SettleNames"/> starts.</summary>
+    internal void SetPlace(string? place)
+    {
+        if (_place == place) return;
+
+        _place = place;
+        StateHasChanged();
+    }
+
+    public void Dispose() => _addedTo?.Remove(this);
+}

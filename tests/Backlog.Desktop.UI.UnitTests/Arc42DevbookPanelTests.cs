@@ -1117,6 +1117,242 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         Assert.Equal(MdBlockDigest.Of(MarkdownPreview.ParseDocument(Decision), prose), added.BlockHash);
     }
 
+    // ---- a remark started from a record's parts -----------------------------------
+
+    /// <summary>A record holding every part the view draws, with one paragraph written
+    /// twice and a Why that is a paragraph and a list.</summary>
+    private const string FullDecision = """
+        # ADR 0001: Test decision
+
+        ```meta
+        date: 2026-12-16
+        ```
+
+        A summary above the parts.
+
+        ## Decision
+
+        One SQLite file holds the backlog.
+
+        Said twice.
+
+        Said twice.
+
+        ### What it holds
+
+        - Tasks.
+        - Remarks.
+
+        ## Why
+
+        ```meta
+        ```
+
+        The reasons, shortly.
+
+        - The app is the only writer.
+        - A backup is one file to copy.
+
+        ## Rejected
+
+        - **Markdown files.** Three files disagreed.
+
+        ## Consequences
+
+        - Hand-editing is gone.
+        - A backup is one copy.
+
+        ## Proposed
+
+        Two files, one per device.
+
+        ## Open questions
+
+        Who cleans up?
+
+        ## History
+
+        | Date | Change | Why |
+        | --- | --- | --- |
+        | 2026-12-16 | One SQLite file. | The app owns editing. |
+        """;
+
+    private const string RemarkButtons = "[data-testid='decision-record'] [data-testid^='remark-passage-']";
+
+    private async Task<IRenderedComponent<Arc42DevbookPanel>> OpenRecordAsync(Harness harness)
+    {
+        var component = harness.Render(DecisionPath);
+        await component.WaitForAssertionAsync(() => Assert.Single(component.FindAll("[data-testid='decision-record']")));
+        return component;
+    }
+
+    private static int BlockSaying(string file, string text, int occurrence = 0) =>
+        MarkdownPreview.ParseDocument(file)
+            .Select((block, index) => (Text: MdBlockDigest.TextOf(block), index))
+            .Where(pair => pair.Text.StartsWith(text, StringComparison.Ordinal))
+            .ElementAt(occurrence).index;
+
+    /// <summary>
+    /// Every block a part draws has its one button, folded parts included, and nothing that
+    /// is no passage of its own has one: not the title, a <c>##</c>, a <c>meta</c> fence, or
+    /// the proposal's comparison, which repeats text drawn below it.
+    /// </summary>
+    [Fact]
+    public async Task Each_block_a_record_s_parts_draw_has_one_comment_button()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, withAnnotations: true, decision: FullDecision);
+        var component = await OpenRecordAsync(harness);
+
+        var expected = MarkdownPreview.ParseDocument(FullDecision)
+            .Select((block, index) => (block, index))
+            .Where(pair => pair.block is not MdHeading { Level: <= 2 } and not MdCode)
+            .Select(pair => pair.index);
+        var drawn = component.FindAll("[data-testid='decision-record'] .md-block-row")
+            .Select(row => int.Parse(row.GetAttribute("data-block")!, System.Globalization.CultureInfo.InvariantCulture));
+
+        Assert.Equal(expected, drawn.Order());
+        Assert.Equal(expected.Count(), component.FindAll(RemarkButtons).Count);
+        Assert.Contains("Comment on History", component.FindAll(RemarkButtons).Select(button => button.GetAttribute("aria-label")));
+    }
+
+    /// <summary>A record whose sections each open on the same line, as ADR 0094's do, and
+    /// repeat it in a folded part.</summary>
+    [Fact]
+    public async Task Passages_that_open_alike_each_have_a_button_of_their_own_name()
+    {
+        const string open = "**[Proposed](#proposed).** No person has accepted this section.";
+        var record = $"# ADR 0001: Test decision\n\n## Decision\n\nChoice.\n\n### 1. One\n\n{open}\n\n### 2. Two\n\n{open}\n\n## Why\n\n- A reason.\n\n## Open questions\n\n{open}\n";
+        await using var harness = CreateHarness(withArc42Folder: true, withAnnotations: true, decision: record);
+        var component = await OpenRecordAsync(harness);
+
+        // The names are told apart after the render that draws the passages.
+        await component.WaitForAssertionAsync(() =>
+        {
+            var names = component.FindAll(RemarkButtons).Select(button => button.GetAttribute("aria-label")).ToList();
+
+            Assert.Equal(3, names.Count(name => name!.Contains("No person has", StringComparison.Ordinal)));
+            Assert.Equal(names.Count, names.Distinct(StringComparer.Ordinal).Count());
+            Assert.Contains("Comment on \"Choice.\"", names);
+        });
+    }
+
+    /// <summary>The bullets of a Why keep one numbering across its blocks, so a tick lands on
+    /// the constraint it was put on.</summary>
+    [Fact]
+    public async Task A_tick_on_a_constraint_stays_on_it_across_the_whys_passages()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, withAnnotations: true, decision: FullDecision);
+        var component = await OpenRecordAsync(harness);
+        Assert.Equal(3, component.FindAll("[data-testid='decision-record-why-item']").Count);
+
+        await component.InvokeAsync(() => component.FindAll("[data-testid='decision-record-why-item'] input")[1].ChangeAsync(new() { Value = true }));
+
+        Assert.Equal(
+            ["false", "true", "false"],
+            component.FindAll("[data-testid='decision-record-why-item'] input").Select(input => input.GetAttribute("aria-checked")));
+    }
+
+    [Fact]
+    public async Task The_first_remark_on_a_record()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, withAnnotations: true, decision: FullDecision);
+        var store = harness.Annotations!;
+        var component = await OpenRecordAsync(harness);
+        Assert.Empty(component.FindAll("[data-testid='decision-record-remarks']"));
+
+        var headline = BlockSaying(FullDecision, "One SQLite file holds");
+        await component.InvokeAsync(() => component.Find($"[data-testid='remark-passage-{headline}']").ClickAsync(new()));
+
+        component.WaitForAssertion(() => Assert.Single(component.FindAll("[data-testid='decision-record-remarks'] .md-comment__edit textarea")));
+        Assert.Contains("One SQLite file holds the backlog.", component.Find("[data-testid='decision-record-remarks']").TextContent, StringComparison.Ordinal);
+
+        var stored = Assert.Single(store.List(harness.RepositoryAlias, DecisionPath));
+        Assert.Equal(headline, stored.BlockIndex);
+        Assert.NotNull(stored.BlockHash);
+        Assert.Equal(MdBlockDigest.Of(MarkdownPreview.ParseDocument(FullDecision), headline), stored.BlockHash);
+    }
+
+    /// <summary>Every passage stores the index and digest the Markdown view would, the
+    /// History table among them.</summary>
+    [Fact]
+    public async Task Each_passage_is_stored_under_its_own_place_in_the_file()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, withAnnotations: true, decision: FullDecision);
+        var store = harness.Annotations!;
+        var file = MarkdownPreview.ParseDocument(FullDecision);
+        var component = await OpenRecordAsync(harness);
+        var buttons = component.FindAll(RemarkButtons).Select(button => button.GetAttribute("data-testid")!).ToList();
+        Assert.NotEmpty(buttons);
+
+        foreach (var button in buttons)
+        {
+            await component.InvokeAsync(() => component.Find($"[data-testid='{button}']").ClickAsync(new()));
+        }
+
+        var stored = store.List(harness.RepositoryAlias, DecisionPath);
+        Assert.Equal(buttons.Order(StringComparer.Ordinal), stored.Select(remark => $"remark-passage-{remark.BlockIndex}").Order(StringComparer.Ordinal));
+        Assert.All(stored, remark => Assert.Equal(MdBlockDigest.Of(file, remark.BlockIndex), remark.BlockHash));
+        Assert.Contains(stored, remark => file[remark.BlockIndex] is MdTable);
+    }
+
+    [Fact]
+    public async Task Words_selected_in_a_constraint()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, withAnnotations: true, decision: FullDecision);
+        var store = harness.Annotations!;
+        var component = await OpenRecordAsync(harness);
+        var constraints = BlockSaying(FullDecision, "The app is the only writer.");
+
+        // What the script calls for the floating button and for Ctrl+Alt+M alike.
+        var scope = component.FindComponent<MarkdownRemarkScope>();
+        await scope.InvokeAsync(() => scope.Instance.CommentOnSelectionAsync(constraints, "the only writer"));
+
+        component.WaitForAssertion(() => Assert.Equal("the only writer", component.Find("[data-testid='decision-record-remarks'] .md-comment__quote").TextContent));
+        var stored = Assert.Single(store.List(harness.RepositoryAlias, DecisionPath));
+        Assert.Equal((constraints, "the only writer"), (stored.BlockIndex, stored.Quote));
+        Assert.All(component.FindAll("[data-testid='decision-record-why-item'] input"), input => Assert.Equal("false", input.GetAttribute("aria-checked")));
+        Assert.Empty(component.FindAll("label .md-block__comment"));
+    }
+
+    [Fact]
+    public async Task Two_passages_with_the_same_text()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, withAnnotations: true, decision: FullDecision);
+        var component = await OpenRecordAsync(harness);
+        var second = BlockSaying(FullDecision, "Said twice.", occurrence: 1);
+
+        await component.InvokeAsync(() => component.Find($"[data-testid='remark-passage-{second}']").ClickAsync(new()));
+
+        Assert.Equal(second, Assert.Single(harness.Annotations!.List(harness.RepositoryAlias, DecisionPath)).BlockIndex);
+    }
+
+    /// <summary>A lone carriage return leaves the record's passages with no known place.</summary>
+    [Fact]
+    public async Task A_passage_that_cannot_be_placed_in_the_file()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, withAnnotations: true, decision: "# ADR 0001: Test decision\n\nOne.\r\rTwo.\n\n## Why\n\n- A reason.\n");
+
+        var component = await OpenRecordAsync(harness);
+
+        Assert.Contains("A reason.", component.Find("[data-testid='decision-record-why']").TextContent, StringComparison.Ordinal);
+        Assert.Empty(component.FindAll(".md-block__comment"));
+    }
+
+    [Fact]
+    public async Task An_archived_repository_s_record()
+    {
+        await using var harness = CreateHarness(withArc42Folder: true, withAnnotations: true, archived: true, decision: FullDecision);
+        var store = harness.Annotations!;
+        var kept = store.Add(harness.RepositoryAlias, DecisionPath, BlockSaying(FullDecision, "One SQLite file holds"), "someone");
+        store.Edit(kept.Id, "Kept from before the archive.");
+
+        var component = await OpenRecordAsync(harness);
+
+        Assert.Contains("Kept from before the archive.", component.Find("[data-testid='decision-record-remarks']").TextContent, StringComparison.Ordinal);
+        Assert.Empty(component.FindAll(".md-block__comment"));
+        Assert.Empty(component.FindAll("[data-md-select]"));
+    }
+
     // ---- where a decision or debt record lands on the model ----------------------
 
     [Fact]
@@ -1649,6 +1885,8 @@ public sealed class Arc42DevbookPanelTests : IDisposable
     /// <param name="statusShown">The <c>devbook-status</c> switch, through the
     /// pane's scope; null registers no scope, which shows the status as a host
     /// without one always did.</param>
+    /// <param name="decision">The decision record's text, where a test needs more of one
+    /// than <see cref="Decision"/>.</param>
     private Harness CreateHarness(
         bool withArc42Folder,
         string? configuredPath = null,
@@ -1656,7 +1894,8 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         bool withAnnotations = false,
         bool archived = false,
         bool withSubjects = false,
-        bool? statusShown = null)
+        bool? statusShown = null,
+        string decision = Decision)
     {
         var temp = new TemporaryDirectory("backlog-arc42-panel-tests");
         _temps.Add(temp);
@@ -1676,7 +1915,7 @@ public sealed class Arc42DevbookPanelTests : IDisposable
         {
             Directory.CreateDirectory(Path.Combine(arc42, "adr"));
             File.WriteAllText(Path.Combine(arc42, "01-introduction.md"), "# Introduction\n\nGoals.\n");
-            File.WriteAllText(Path.Combine(arc42, "adr", "0001-decision.md"), Decision);
+            File.WriteAllText(Path.Combine(arc42, "adr", "0001-decision.md"), decision);
         }
 
         if (withArc42Folder && withIndex)

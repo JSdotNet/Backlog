@@ -4820,6 +4820,14 @@
     flex-direction: column;
     gap: var(--spacing-md);
     padding: var(--spacing-md);
+    /* A long code span breaks rather than run on under the comment button beside it. */
+    overflow-wrap: anywhere;
+}
+
+/* A remarked table scrolls sideways instead, and a diagram's labels are measured outside this rule. */
+.arc42-decision .md-table-scroll,
+.arc42-decision .diagram-view {
+    overflow-wrap: normal;
 }
 
 .arc42-decision__lead {
@@ -4843,6 +4851,13 @@
     font-size: var(--font-size-sm);
     font-weight: var(--font-weight-semibold);
     color: var(--color-text-secondary);
+}
+
+/* Why and Consequences are one list per block of the file, spaced as one. */
+.arc42-decision__groups {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-xs);
 }
 
 .arc42-decision__why {

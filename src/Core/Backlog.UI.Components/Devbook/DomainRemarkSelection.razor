@@ -52,7 +52,7 @@
         {
             return await Js.InvokeAsync<string?>("backlogSelectionComment.quote", _id, reference);
         }
-        catch (Exception ex) when (MarkdownView.IsInteropFailure(ex))
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
             return null;
         }
@@ -76,7 +76,7 @@
                 await Js.InvokeVoidAsync("backlogSelectionComment.detach", _id);
             }
         }
-        catch (Exception ex) when (MarkdownView.IsInteropFailure(ex))
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
         {
             (_attached, _unavailable) = (false, true);
         }
@@ -91,7 +91,7 @@
             {
                 await Js.InvokeVoidAsync("backlogSelectionComment.detach", _id);
             }
-            catch (Exception ex) when (MarkdownView.IsInteropFailure(ex))
+            catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
             {
             }
         }
