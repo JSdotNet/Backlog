@@ -576,6 +576,146 @@ export function gateChecksOf({ files = null, protectedPaths = [], flow = null, p
   return failures;
 }
 
+// ── The proof (ADR 0080 §3) ─────────────────────────────────────────────────────────────────
+//
+// A spec is a requirement or invariant chapter. The run's own trace — the trace.json its latest
+// Spec Check stage reported, written by the devbook check beside the evidence manifest — marks each
+// spec the change touched with a `change`: added, changed, or test. The approval reads those marks.
+
+// The capture kinds a judge looks at for a spec: what Personal Validation shows for it.
+export const CAPTURE_KINDS = Object.freeze(["screenshot", "sequence", "video", "log"]);
+
+// The evidence branch's name for a branch: lowercased, each run of characters other than a-z0-9
+// one "-", trimmed of "-" (.agents/skills/publish-evidence.md).
+export function branchSlugOf(branch) {
+  return String(branch ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+// The latest stage of a run named `name` — a stage passed again is listed again — or null.
+const stageNamed = (stages, name) => [...(stages ?? [])].reverse().find((s) => same(s?.name, name)) ?? null;
+const stageText = (stage) => [stage?.output, stage?.reason].map((t) => String(t ?? "").trim()).filter(Boolean).join("\n");
+
+// The trace.json path the run's latest Spec Check stage reported in its output, or null.
+export function reportedTraceOf(stages) {
+  const found = stageText(stageNamed(stages, "Spec Check")).match(/[^\s`'"()<>\[\]]*trace\.json/);
+  return found ? found[0] : null;
+}
+
+// Whether a run's stage was skipped and says why: a recorded reason, its output or reason not empty.
+export function skippedForReason(stages, name) {
+  const stage = stageNamed(stages, name);
+  return same(stage?.status, "skipped") && stageText(stage) !== "";
+}
+
+// The unchaptered criteria the run's Scope recorded: those it was given, and every line of the
+// Scope stage's output naming one — a line that says there are none names none.
+export function unchapteredOf({ stages = null, unchaptered = [] } = {}) {
+  const named = (unchaptered ?? []).map((c) => String(c ?? "").trim()).filter(Boolean);
+  const add = (text) => { if (text && !named.includes(text)) named.push(text); };
+  const lines = stageText(stageNamed(stages, "Scope")).split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const text = lines[i].replace(/^[\s*#>-]+/, "").trim();
+    if (!/unchaptered/i.test(text)) continue;
+    if (/unchaptered[^:—-]*[:—-]\s*(none|no|nothing|0)\.?\s*$/i.test(text) || /\b(no|0|zero) unchaptered\b/i.test(text)) continue;
+    // A heading with nothing after it names the list under it: each item is one criterion.
+    if (/[:—-]\s*$/.test(text)) {
+      const items = [];
+      for (let j = i + 1; j < lines.length && /^\s*([-*]|\d+[.)])\s+\S/.test(lines[j]); j++) items.push(lines[j].replace(/^\s*([-*]|\d+[.)])\s+/, "").trim());
+      if (items.length) { items.forEach(add); continue; }
+    }
+    add(text);
+  }
+  return named;
+}
+
+// The rows of a trace the change touched: each with a `change`.
+export const markedRowsOf = (trace) => (trace?.rows ?? []).filter((r) => r?.change);
+
+// The manifest items that claim a spec's address, its captures first.
+export function claimsOf(manifest, address) {
+  const items = (manifest?.items ?? []).filter((i) => i?.claim && String(i.claim) === String(address));
+  return [...items.filter((i) => CAPTURE_KINDS.includes(i.kind)), ...items.filter((i) => !CAPTURE_KINDS.includes(i.kind))];
+}
+
+// One reason against a marked spec, or null: its result when not `passed`, else its flags of
+// severity `error`.
+export function specFailureOf(row) {
+  const what = `spec ${row.chapter} (${row.change})`;
+  if (row.result !== "passed") return `${what} reads ${row.result ?? "no result"}, not passed`;
+  const errors = (row.flags ?? []).filter((f) => same(f?.severity, "error")).map((f) => f.flag ?? "unnamed");
+  return errors.length ? `${what} carries the flag ${errors.join(", ")} of severity error` : null;
+}
+
+// The proof's checks: { failures, notes, marked, removed }. Each failure sends the gate to the
+// person without a judge.
+//   trace        the trace.json read, or null when the run reported none or it could not be read
+//   branch       the run's branch: the trace must be of it
+//   stages       the run's stages: a missing trace passes only when Build & Test and Spec Check
+//                were both skipped for a recorded reason
+//   unchaptered  the criteria Scope recorded that no requirement or invariant states
+export function proofChecksOf({ trace = null, branch = null, stages = null, unchaptered = [] } = {}) {
+  const failures = [];
+  const notes = [];
+  let marked = [];
+  let removed = [];
+  if (!trace) {
+    if (skippedForReason(stages, "Build & Test") && skippedForReason(stages, "Spec Check")) notes.push("it has no trace: Build & Test and Spec Check were both skipped for a recorded reason");
+    else failures.push("it has no trace of its own from Spec Check, so the proof of the specs it touched cannot be read");
+  } else if (!branch || String(trace.branch ?? "") !== String(branch)) {
+    failures.push(`its trace is of the branch ${trace.branch ?? "unnamed"}, not the run's branch ${branch ?? "(unread)"}`);
+  } else if (!trace.base) {
+    // Unmarked — the check ran without --base — it cannot tell a spec the change touched from one it left alone.
+    failures.push("its trace was not marked against the branch it targets, so the specs it touched cannot be read");
+  } else {
+    marked = markedRowsOf(trace);
+    removed = (trace.removed ?? []).filter((r) => r?.chapter);
+    for (const row of marked) {
+      const failure = specFailureOf(row);
+      if (failure) failures.push(failure);
+    }
+    if (!marked.length && !removed.length) notes.push("the change touched no spec");
+  }
+  for (const criterion of unchapteredOf({ stages, unchaptered })) failures.push(`Scope recorded an unchaptered criterion, which only the person may accept: ${criterion}`);
+  return { failures, notes, marked, removed };
+}
+
+// Where a spec's evidence opens: the first manifest item claiming it, else the trace beside the
+// manifest, on the run's evidence/<branch-slug> commit; else the manifest's CI artifact; else null,
+// the evidence local only.
+export function evidenceLinkOf({ repository, evidenceCommit = null, folder = null, manifest = null, address }) {
+  const claimed = address ? claimsOf(manifest, address)[0] : null;
+  if (evidenceCommit && folder) return `https://github.com/${repository}/blob/${evidenceCommit}/${folder}/${claimed?.path ?? "trace.md"}`;
+  return manifest?.artifact ? String(manifest.artifact) : null;
+}
+
+// What the proof hands the judge and the approval's note: each marked spec with its change, result,
+// flags, the captures that claim it and its evidence link; each removed spec by its address.
+export function proofOf({ repository, trace = null, manifest = null, evidenceCommit = null, folder = null, checks }) {
+  return {
+    marked: (checks?.marked ?? []).map((row) => ({
+      chapter: row.chapter,
+      kind: row.kind ?? null,
+      change: row.change,
+      result: row.result ?? null,
+      proof: row.proof ?? null,
+      flags: row.flags ?? [],
+      captures: claimsOf(manifest, row.chapter).filter((i) => CAPTURE_KINDS.includes(i.kind)),
+      link: evidenceLinkOf({ repository, evidenceCommit, folder, manifest, address: row.chapter }),
+    })),
+    removed: (checks?.removed ?? []).map((r) => ({ chapter: r.chapter, kind: r.kind ?? null })),
+    base: trace?.base ?? null,
+    notes: checks?.notes ?? [],
+  };
+}
+
+// The approval note's lines: one per spec the change added, changed or removed, with its result and
+// evidence; a removed one only named as removed.
+export function proofLinesOf(proof) {
+  const lines = (proof?.marked ?? []).map((s) => `${s.chapter}: ${s.change}, ${s.result ?? "no result"} — ${s.link ?? "evidence local only"}`);
+  for (const r of proof?.removed ?? []) lines.push(`${r.chapter}: removed`);
+  return lines;
+}
+
 // The judge's answer, from a fresh context: { approve, scope, evidence, reasons[], settledBy }.
 // Why it cannot carry an approval, or null.
 export function judgeRefusal(judge) {
@@ -590,7 +730,8 @@ export function judgeRefusal(judge) {
 // What the project manager does with one gate: approve it through decide_gate only when it carries
 // the person's queue approval, every scripted check passed and the judge approved; otherwise pass
 // it to the person with every reason. It never revises or declines a gate: those are the person's.
-export function gateDecisionOf({ gate, failures = [], judge = null }) {
+// An approval's note names each spec the proof lists (proofLinesOf), so the digest keeps them.
+export function gateDecisionOf({ gate, failures = [], judge = null, proof = null }) {
   const route = gateRouteOf(gate);
   if (route.route === "person") return { decision: "person", reasons: [route.why] };
   const reasons = [...failures];
@@ -599,7 +740,9 @@ export function gateDecisionOf({ gate, failures = [], judge = null }) {
   for (const r of judge?.reasons ?? []) if (judge?.approve !== true && String(r ?? "").trim()) reasons.push(String(r).trim());
   if (reasons.length) return { decision: "person", reasons };
   const by = [judge.provider, judge.model].filter(Boolean).join("/");
-  return { decision: "approve", note: `${String(judge.settledBy).trim()}${by ? ` (judged by ${by} in a fresh context)` : ""}` };
+  const lines = proofLinesOf(proof);
+  const note = `${String(judge.settledBy).trim()}${by ? ` (judged by ${by} in a fresh context)` : ""}`;
+  return { decision: "approve", note: lines.length ? `${note}\nSpecs:\n${lines.map((l) => `- ${l}`).join("\n")}` : note };
 }
 
 // ── Release (ADR 0080 §2 item 9) ────────────────────────────────────────────────────────────
