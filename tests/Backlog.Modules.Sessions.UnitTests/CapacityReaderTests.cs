@@ -23,6 +23,8 @@ public sealed class CapacityReaderTests
 
     private const string Manager = "manager-1";
 
+    private static readonly PlanUsageAccount Account = new(@"D:\claude\work", "manager-session");
+
     private readonly FakeTimeProvider _clock = new(Now);
 
     private readonly HeldRequests _requests = new(
@@ -37,15 +39,7 @@ public sealed class CapacityReaderTests
         Session("local_b", AgentSessionState.Stalled)
     ]);
 
-    // The all-models refusal 19 days ago sized the weekly limit at $10; this week has
-    // spent $4 of it, so plan usage reads 40 %.
-    private readonly HeldApiRequests _apiRequests = new(
-    [
-        ApiRequest("calibration", Now.AddDays(-20), 10_000_000),
-        ApiRequest("this-week", Now.AddHours(-1), 4_000_000)
-    ]);
-
-    private readonly HeldRecords _records = new([Record(new AgentLimitHit(Now.AddDays(-19), AgentLimitKind.Weekly, null) { ResetsAt = Now.AddDays(-18) })]);
+    private readonly HeldPlanUsage _planUsage = new(new PlanUsage(40, Now.AddDays(2)));
 
     private readonly HeldLoad _load = new(new MachineLoad(42.5, 7.25));
 
@@ -58,32 +52,21 @@ public sealed class CapacityReaderTests
             DesktopSessionId = desktopId
         };
 
-    private static ClaudeApiRequest ApiRequest(string id, DateTimeOffset at, long micros) =>
-        new(id, "s", at, "claude-opus-5-5", "high", micros, 10, 100, 1000, 100, 500, "repl_main_thread", null, null, null);
-
-    private static AgentSessionRecord Record(AgentLimitHit hit) =>
-        new(
-            Session("local_old", AgentSessionState.Finished),
-            new AgentSessionActivity("id-local_old", AgentSessionKind.Claude, "env", "This PC", [], []) { LimitHits = [hit] },
-            Now.AddDays(-19));
-
     private CapacityReader Reader(
         bool requests = true,
-        bool apiRequests = true,
-        bool records = true,
+        bool planUsage = true,
         bool load = true) =>
         new(
             _sessions,
             requests ? _requests : null,
-            apiRequests ? _apiRequests : null,
-            records ? _records : null,
+            planUsage ? _planUsage : null,
             load ? _load : null,
             _clock);
 
     [Fact]
     public async Task Every_figure_the_stores_answer_is_passed_through()
     {
-        var reading = await Reader().ReadAsync(CapacityLimits.Default, cancellationToken: TestContext.Current.CancellationToken);
+        var reading = await Reader().ReadAsync(CapacityLimits.Default, account: Account, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(2, reading.WorkingSessions);
         Assert.Equal(40, reading.PlanUsagePercent!.Value, 6);
@@ -118,7 +101,7 @@ public sealed class CapacityReaderTests
             Herded("transcript-asking", AgentSessionState.Waiting, HerdrAgentState.Working)
         ]);
 
-        var reading = await new CapacityReader(sessions, requests, null, null, null, _clock)
+        var reading = await new CapacityReader(sessions, requests, null, null, _clock)
             .ReadAsync(CapacityLimits.Default, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(2, reading.WorkingSessions);
@@ -133,7 +116,7 @@ public sealed class CapacityReaderTests
     [Fact]
     public async Task Given_a_dispatcher_only_its_sessions_count()
     {
-        var reading = await Reader().ReadAsync(CapacityLimits.Default, Manager, TestContext.Current.CancellationToken);
+        var reading = await Reader().ReadAsync(CapacityLimits.Default, Manager, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Equal(1, reading.WorkingSessions);
     }
@@ -141,7 +124,7 @@ public sealed class CapacityReaderTests
     [Fact]
     public async Task Without_a_request_store_only_the_working_figure_is_unavailable()
     {
-        var reading = await Reader(requests: false).ReadAsync(CapacityLimits.Default, cancellationToken: TestContext.Current.CancellationToken);
+        var reading = await Reader(requests: false).ReadAsync(CapacityLimits.Default, account: Account, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Null(reading.WorkingSessions);
         Assert.NotNull(reading.PlanUsagePercent);
@@ -149,28 +132,9 @@ public sealed class CapacityReaderTests
     }
 
     [Fact]
-    public async Task Without_an_api_request_store_only_plan_usage_is_unavailable()
-    {
-        var reading = await Reader(apiRequests: false).ReadAsync(CapacityLimits.Default, cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.Null(reading.PlanUsagePercent);
-        Assert.Equal(2, reading.WorkingSessions);
-        Assert.NotNull(reading.FreeMemoryGb);
-    }
-
-    [Fact]
-    public async Task Without_session_records_no_refusal_sizes_a_limit_so_plan_usage_is_unavailable()
-    {
-        var reading = await Reader(records: false).ReadAsync(CapacityLimits.Default, cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.Null(reading.PlanUsagePercent);
-        Assert.Equal(2, reading.WorkingSessions);
-    }
-
-    [Fact]
     public async Task Without_a_machine_load_cpu_and_memory_are_unavailable()
     {
-        var reading = await Reader(load: false).ReadAsync(CapacityLimits.Default, cancellationToken: TestContext.Current.CancellationToken);
+        var reading = await Reader(load: false).ReadAsync(CapacityLimits.Default, account: Account, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Null(reading.CpuPercent);
         Assert.Null(reading.FreeMemoryGb);
@@ -183,7 +147,7 @@ public sealed class CapacityReaderTests
     {
         _requests.Fails = true;
 
-        var reading = await Reader().ReadAsync(CapacityLimits.Default, cancellationToken: TestContext.Current.CancellationToken);
+        var reading = await Reader().ReadAsync(CapacityLimits.Default, account: Account, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Null(reading.WorkingSessions);
         Assert.NotNull(reading.PlanUsagePercent);
@@ -195,32 +159,10 @@ public sealed class CapacityReaderTests
     {
         _sessions.Fails = true;
 
-        var reading = await Reader().ReadAsync(CapacityLimits.Default, cancellationToken: TestContext.Current.CancellationToken);
+        var reading = await Reader().ReadAsync(CapacityLimits.Default, account: Account, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Null(reading.WorkingSessions);
         Assert.NotNull(reading.PlanUsagePercent);
-    }
-
-    [Fact]
-    public async Task A_failing_api_request_store_leaves_only_plan_usage_unavailable()
-    {
-        _apiRequests.Fails = true;
-
-        var reading = await Reader().ReadAsync(CapacityLimits.Default, cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.Null(reading.PlanUsagePercent);
-        Assert.Equal(2, reading.WorkingSessions);
-    }
-
-    [Fact]
-    public async Task Failing_session_records_lose_only_the_refusals()
-    {
-        _records.Fails = true;
-
-        var reading = await Reader().ReadAsync(CapacityLimits.Default, cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.Null(reading.PlanUsagePercent);
-        Assert.Equal(2, reading.WorkingSessions);
     }
 
     [Fact]
@@ -228,45 +170,42 @@ public sealed class CapacityReaderTests
     {
         _load.Fails = true;
 
-        var reading = await Reader().ReadAsync(CapacityLimits.Default, cancellationToken: TestContext.Current.CancellationToken);
+        var reading = await Reader().ReadAsync(CapacityLimits.Default, account: Account, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.Null(reading.CpuPercent);
         Assert.Null(reading.FreeMemoryGb);
         Assert.Equal(2, reading.WorkingSessions);
     }
 
-    // --- the date bound is pushed into the reads -------------------------------------------
-
-    /// <summary>Plan usage reads only the requests from the limit horizon and the week before
-    /// it — 28 days and 7 — through the bounded read; the store is never read whole.</summary>
     [Fact]
-    public async Task Plan_usage_reads_only_the_requests_inside_the_horizon()
+    public async Task Without_a_plan_usage_reader_only_plan_usage_is_unavailable()
     {
-        var apiRequests = new BoundedApiRequests(
-        [
-            ApiRequest("calibration", Now.AddDays(-20), 10_000_000),
-            ApiRequest("this-week", Now.AddHours(-1), 4_000_000)
-        ]);
-        var reader = new CapacityReader(_sessions, _requests, apiRequests, _records, _load, _clock);
+        var reading = await Reader(planUsage: false).ReadAsync(CapacityLimits.Default, account: Account, cancellationToken: TestContext.Current.CancellationToken);
 
-        var reading = await reader.ReadAsync(CapacityLimits.Default, cancellationToken: TestContext.Current.CancellationToken);
-
-        Assert.Equal(Now.AddDays(-35), apiRequests.AskedFrom);
-        Assert.Equal(40, reading.PlanUsagePercent!.Value, 6);
+        Assert.Null(reading.PlanUsagePercent);
+        Assert.Equal(2, reading.WorkingSessions);
+        Assert.NotNull(reading.FreeMemoryGb);
     }
 
-    /// <summary>The limit refusals come from the records amended inside the 28-day horizon,
-    /// through the bounded read; the records are never read whole.</summary>
     [Fact]
-    public async Task Limit_refusals_are_read_from_the_records_amended_inside_the_horizon()
+    public async Task A_failing_plan_usage_reader_leaves_only_plan_usage_unavailable()
     {
-        var records = new BoundedRecords([Record(new AgentLimitHit(Now.AddDays(-19), AgentLimitKind.Weekly, null) { ResetsAt = Now.AddDays(-18) })]);
-        var reader = new CapacityReader(_sessions, _requests, _apiRequests, records, _load, _clock);
+        _planUsage.Fails = true;
 
-        var reading = await reader.ReadAsync(CapacityLimits.Default, cancellationToken: TestContext.Current.CancellationToken);
+        var reading = await Reader().ReadAsync(CapacityLimits.Default, account: Account, cancellationToken: TestContext.Current.CancellationToken);
 
-        Assert.Equal(Now.AddDays(-28), records.AskedFrom);
-        Assert.Equal(40, reading.PlanUsagePercent!.Value, 6);
+        Assert.Null(reading.PlanUsagePercent);
+        Assert.Equal(2, reading.WorkingSessions);
+    }
+
+    [Fact]
+    public async Task Plan_usage_is_read_for_the_account_given_and_for_none_without_one()
+    {
+        await Reader().ReadAsync(CapacityLimits.Default, account: Account, cancellationToken: TestContext.Current.CancellationToken);
+        var without = await Reader().ReadAsync(CapacityLimits.Default, account: null, cancellationToken: TestContext.Current.CancellationToken);
+
+        Assert.Equal([Account], _planUsage.AskedFor);
+        Assert.Null(without.PlanUsagePercent);
     }
 
     [Fact]
@@ -275,7 +214,7 @@ public sealed class CapacityReaderTests
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Reader().ReadAsync(CapacityLimits.Default, cancellationToken: cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Reader().ReadAsync(CapacityLimits.Default, account: Account, cancellationToken: cancelled.Token));
     }
 
     [Fact]
@@ -352,62 +291,20 @@ public sealed class CapacityReaderTests
         }
     }
 
-    private sealed class HeldApiRequests(IReadOnlyList<ClaudeApiRequest> held) : IClaudeApiRequestStore
+    private sealed class HeldPlanUsage(PlanUsage held) : IPlanUsageReader
     {
         public bool Fails { get; set; }
 
-        public Task<int> AddAsync(IReadOnlyList<ClaudeApiRequest> requests, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+        public List<PlanUsageAccount> AskedFor { get; } = [];
 
-        public Task<IReadOnlyList<ClaudeApiRequest>> ListAsync(string? sessionId = null, CancellationToken cancellationToken = default)
+        public Task<PlanUsage?> ReadAsync(PlanUsageAccount account, CancellationToken cancellationToken = default)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            AskedFor.Add(account);
 
-            return Fails ? throw new IOException("The request telemetry could not be read.") : Task.FromResult(held);
+            // A broken implementation; the contract says it never throws.
+            return Fails ? throw new IOException("The plan usage could not be read.") : Task.FromResult<PlanUsage?>(held);
         }
-    }
-
-    private sealed class HeldRecords(IReadOnlyList<AgentSessionRecord> held) : IAgentSessionRecordStore
-    {
-        public bool Fails { get; set; }
-
-        public IReadOnlyList<AgentSessionRecord> All() => Fails ? throw new IOException("The records could not be read.") : held;
-
-        public SessionRecordUpdate Save(IReadOnlyList<AgentSessionRecord> readings) => throw new NotSupportedException();
-    }
-
-    /// <summary>A request store that answers only a read bounded by a date.</summary>
-    private sealed class BoundedApiRequests(IReadOnlyList<ClaudeApiRequest> held) : IClaudeApiRequestStore
-    {
-        public DateTimeOffset? AskedFrom { get; private set; }
-
-        public Task<int> AddAsync(IReadOnlyList<ClaudeApiRequest> requests, CancellationToken cancellationToken = default) => throw new NotSupportedException();
-
-        public Task<IReadOnlyList<ClaudeApiRequest>> ListAsync(string? sessionId = null, CancellationToken cancellationToken = default) =>
-            throw new InvalidOperationException("The whole store was read.");
-
-        public Task<IReadOnlyList<ClaudeApiRequest>> ListSinceAsync(DateTimeOffset from, CancellationToken cancellationToken = default)
-        {
-            AskedFrom = from;
-
-            return Task.FromResult<IReadOnlyList<ClaudeApiRequest>>([.. held.Where(request => request.Timestamp >= from)]);
-        }
-    }
-
-    /// <summary>A record store that answers only a read bounded by a date.</summary>
-    private sealed class BoundedRecords(IReadOnlyList<AgentSessionRecord> held) : IAgentSessionRecordStore
-    {
-        public DateTimeOffset? AskedFrom { get; private set; }
-
-        public IReadOnlyList<AgentSessionRecord> All() => throw new InvalidOperationException("Every record was read.");
-
-        public IReadOnlyList<AgentSessionRecord> AmendedSince(DateTimeOffset from)
-        {
-            AskedFrom = from;
-
-            return held;
-        }
-
-        public SessionRecordUpdate Save(IReadOnlyList<AgentSessionRecord> readings) => throw new NotSupportedException();
     }
 
     private sealed class HeldLoad(MachineLoad load) : IMachineLoad

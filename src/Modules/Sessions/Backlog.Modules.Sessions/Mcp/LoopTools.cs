@@ -124,7 +124,7 @@ public sealed record LoopWaitingPayload(int SessionRequests, int Deliveries);
 /// <param name="HeldBy">Every limit reached, in the order <c>sessions</c>, <c>usage</c>,
 /// <c>cpu</c>, <c>memory</c>; empty when there is room.</param>
 /// <param name="WorkingSessions">The dispatched sessions Running or Stalled.</param>
-/// <param name="PlanUsagePercent">The week's estimated share of the weekly limit, in percent.</param>
+/// <param name="PlanUsagePercent">The weekly percentage Claude reports for the account.</param>
 /// <param name="CpuPercent">CPU busy, in percent.</param>
 /// <param name="FreeMemoryGb">Free memory, in GB.</param>
 /// <param name="Limits">The limits the figures were held against.</param>

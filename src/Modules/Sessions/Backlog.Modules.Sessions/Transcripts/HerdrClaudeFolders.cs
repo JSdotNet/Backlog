@@ -132,7 +132,8 @@ internal sealed partial class HerdrClaudeFolders
         return DriveOnly().IsMatch(s) ? s + "/" : s;
     }
 
-    private static bool Same(string a, string b) =>
+    /// <summary>Whether two paths name one folder, whatever their slashes and case.</summary>
+    internal static bool Same(string a, string b) =>
         string.Equals(Slashed(a), Slashed(b), StringComparison.OrdinalIgnoreCase);
 
     private static string? Text(JsonElement element, string name) =>

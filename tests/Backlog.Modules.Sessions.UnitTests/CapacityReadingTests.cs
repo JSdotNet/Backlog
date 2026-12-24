@@ -21,17 +21,12 @@ public sealed class CapacityReadingTests
             DesktopSessionId = desktopId
         };
 
-    private static ClaudeApiRequest ApiRequest(string id, long micros, string model = "claude-opus-5-5") =>
-        new(id, "s", Now.AddHours(-1), model, "high", micros, 10, 100, 1000, 100, 500, "repl_main_thread", null, null, null);
-
-    private static AgentLimitHit Hit(AgentLimitKind kind, DateTimeOffset at) => new(at, kind, null) { ResetsAt = at.AddDays(1) };
-
     private static CapacityReading Read(
         IReadOnlyList<SessionRequest>? requests,
         IReadOnlyList<AgentSession>? sessions,
         CapacityLimits? limits = null,
         string? dispatcher = null) =>
-        CapacityReadings.Read(requests, sessions, null, null, null, limits ?? CapacityLimits.Default, dispatcher);
+        CapacityReadings.Read(requests, sessions, null, null, limits ?? CapacityLimits.Default, Now, dispatcher);
 
     private static CapacityReading Figures(int? working = 0, double? usage = null, double? cpu = null, double? free = null) =>
         new(working, usage, cpu, free, CapacityLimits.Default);
@@ -144,39 +139,22 @@ public sealed class CapacityReadingTests
         Assert.Null(Read([Request(SessionRequestState.Started, "local_a")], null).WorkingSessions);
     }
 
-    [Fact]
-    public void Plan_usage_is_the_higher_of_the_weekly_and_Fable_shares_of_their_limits()
+    [Theory]
+    [InlineData(1, 41.5)]
+    [InlineData(0, null)]
+    [InlineData(-1, null)]
+    public void Plan_usage_is_the_percentage_Claude_reports_until_its_reset(int minutesToReset, double? expected)
     {
-        // The all-models refusal sized its limit at $10 and Fable's at $2.50. This week:
-        // $4 in all, $1.50 of it Fable — 40 % and 60 % of the two limits.
-        var calibration = new[] { ApiRequest("old", 10_000_000) with { Timestamp = Now.AddDays(-20) } };
-        var fableCalibration = new[] { ApiRequest("old-fable", 2_500_000, "claude-fable-1") with { Timestamp = Now.AddDays(-15) } };
-        var hits = new[] { Hit(AgentLimitKind.Weekly, Now.AddDays(-19)), Hit(AgentLimitKind.WeeklyFable, Now.AddDays(-14)) };
-        var week = new[] { ApiRequest("a", 2_500_000), ApiRequest("b", 1_500_000, "claude-fable-1") };
-        IReadOnlyList<ClaudeApiRequest> all = [.. calibration, .. fableCalibration, .. week];
-        var weekly = WeeklyUsage.Of(all, hits, Now);
+        var reported = new PlanUsage(41.5, Now.AddMinutes(minutesToReset));
 
-        var reading = CapacityReadings.Read([], [], weekly, all, null, CapacityLimits.Default);
-
-        Assert.Equal(60, reading.PlanUsagePercent!.Value, 6);
-    }
-
-    [Fact]
-    public void Plan_usage_is_unavailable_until_a_weekly_refusal_sizes_a_limit()
-    {
-        IReadOnlyList<ClaudeApiRequest> week = [ApiRequest("a", 4_000_000)];
-        var weekly = WeeklyUsage.Of(week, [], Now);
-
-        Assert.Null(CapacityReadings.Read([], [], weekly, week, null, CapacityLimits.Default).PlanUsagePercent);
-        Assert.Null(CapacityReadings.Read([], [], null, week, null, CapacityLimits.Default).PlanUsagePercent);
-        Assert.Null(CapacityReadings.Read([], [], weekly, null, null, CapacityLimits.Default).PlanUsagePercent);
+        Assert.Equal(expected, CapacityReadings.Read([], [], reported, null, CapacityLimits.Default, Now).PlanUsagePercent);
     }
 
     [Fact]
     public void The_machine_load_is_carried_and_without_one_cpu_and_memory_are_unavailable()
     {
-        var loaded = CapacityReadings.Read([], [], null, null, new MachineLoad(42.5, 7.25), CapacityLimits.Default);
-        var unloaded = CapacityReadings.Read([], [], null, null, null, CapacityLimits.Default);
+        var loaded = CapacityReadings.Read([], [], null, new MachineLoad(42.5, 7.25), CapacityLimits.Default, Now);
+        var unloaded = CapacityReadings.Read([], [], null, null, CapacityLimits.Default, Now);
 
         Assert.Equal((42.5, 7.25), (loaded.CpuPercent, loaded.FreeMemoryGb));
         Assert.Null(unloaded.CpuPercent);

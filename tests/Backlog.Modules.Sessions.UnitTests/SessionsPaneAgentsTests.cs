@@ -188,6 +188,19 @@ public sealed class SessionsPaneAgentsTests
             Assert.Equal("0 requests waiting · 1 of 2 sessions working · 0 answers to deliver", pane.Find("[data-testid='sessions-loop-holds']").TextContent.Trim()));
     }
 
+    [Fact]
+    public void The_pane_measures_plan_usage_for_the_dispatcher_that_checked_in_last()
+    {
+        const string OtherId = "0c1e1f6e-2d0b-4b52-9a57-6a4f0c1d7e21";
+        using var context = new Harness(Session(DispatcherId, "📡 SESSION DISPATCHER"), Session(OtherId, "📡 SESSION DISPATCHER"));
+        context.CheckIn(OtherId, LoopKind.Dispatcher, at: Noon.AddMinutes(-9), accountFolder: "D:/claude/old");
+        context.CheckIn(DispatcherId, LoopKind.Dispatcher, at: Noon.AddMinutes(-1), accountFolder: "D:/claude/work");
+
+        var pane = context.Render();
+
+        pane.WaitForAssertion(() => Assert.Equal(new PlanUsageAccount("D:/claude/work", DispatcherId), context.MeasuredFor));
+    }
+
     /// <summary>The scenario "Plan usage holds the queue", on the row: Holding from the
     /// app's reading at the check-in, whatever the loop said, and the limit named.</summary>
     [Fact]
@@ -1400,13 +1413,15 @@ public sealed class SessionsPaneAgentsTests
             CapacityLimits? limits = null,
             CapacityReading? reading = null,
             int workWaiting = 0,
-            string? repository = null) =>
+            string? repository = null,
+            string? accountFolder = null) =>
             Register.CheckInAsync(LoopSessions.CheckIn(sessionId, kind, activity, heartbeatMinutes, held ?? LoopHeldWork.None, at ?? Noon.AddMinutes(-1)) with
             {
                 Limits = limits ?? CapacityLimits.Default,
                 Reading = reading,
                 WorkWaiting = workWaiting,
-                Repository = repository
+                Repository = repository,
+                AccountFolder = accountFolder
             }).GetAwaiter().GetResult();
 
         public async Task ScheduleAsync(string scheduleId, bool needsYou = false, bool failed = false, bool held = false)
@@ -1451,6 +1466,9 @@ public sealed class SessionsPaneAgentsTests
 
             return pane;
         }
+
+        /// <summary>The account the pane last asked a reading for.</summary>
+        public PlanUsageAccount? MeasuredFor { get; private set; }
 
         private void Compose()
         {
@@ -1534,8 +1552,11 @@ public sealed class SessionsPaneAgentsTests
 
         private sealed class FixedCapacity(Harness harness) : ICapacityReader
         {
-            public Task<CapacityReading> ReadAsync(CapacityLimits limits, string? dispatcher = null, CancellationToken cancellationToken = default) =>
-                Task.FromResult(harness.Capacity ?? new CapacityReading(null, null, null, null, limits));
+            public Task<CapacityReading> ReadAsync(CapacityLimits limits, string? dispatcher = null, PlanUsageAccount? account = null, CancellationToken cancellationToken = default)
+            {
+                harness.MeasuredFor = account;
+                return Task.FromResult(harness.Capacity ?? new CapacityReading(null, null, null, null, limits));
+            }
         }
     }
 

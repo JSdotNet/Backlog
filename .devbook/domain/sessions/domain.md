@@ -1114,10 +1114,9 @@ aliases: [LoopCheckIn, check-in, heartbeat]
 One check-in: the session id, when it arrived, the loop's own state as it says it, its heartbeat
 and its limits. A limit the loop leaves out is Backlog's default. A dispatcher's check-in can
 name the [account](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#21-each-start-runs-under-the-claude-account-set-for-it)
-it starts its sessions on; that part is not built. It also keeps the
-[Capacity Reading](#capacity-reading) Backlog took when it arrived, and the number of session
-requests then waiting. None wait while the queue is paused, and the number is unknown when the
-queue could not be read.
+it starts its sessions on. It also keeps the [Capacity Reading](#capacity-reading) Backlog took
+when it arrived, and the number of session requests then waiting. None wait while the queue is
+paused, and the number is unknown when the queue could not be read.
 
 A dispatch wait is a check-in with only the session and the time. It moves the time of the
 session's last `check_in` and keeps the rest, its limits and reading included. It also keeps
@@ -1145,7 +1144,7 @@ The account is the one the check-in names, else the one the checking-in session 
 percentage counts until its own reset time. Plan usage reads unavailable when that percentage is
 missing or unreadable, carries no reset time, or is past it
 ([ADR 0094 §13](../../arc42/adr/0094-agent-sessions-requests-dispatch-questions-loops-and-limits.md#13-the-app-measures-capacity)).
-This source is not built yet: the code still reads the [Weekly Usage](#weekly-usage) estimate.
+A folder the check-in names counts only when it is one of this machine's Claude folders.
 
 Against the limits the loop checked in with, it says whether there is room, and which limit is
 reached when there is none. A figure Backlog cannot read is left out and holds nothing back.

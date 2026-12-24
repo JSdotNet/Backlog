@@ -6,29 +6,24 @@ namespace Backlog.Modules.Sessions;
 
 /// <summary>
 /// Measures a <see cref="CapacityReading"/> from this app's stores (local ADR 0094 §13): the
-/// session requests, the sessions with Waiting read in, the week's usage read the way the
-/// Sessions pane reads it, and this machine's load; herdr's agents are read in
-/// (<see cref="AgentSession.Herdr"/>, <see cref="CapacityReadings"/>). A store missing or
-/// failing leaves only its own figure unavailable; it throws only on cancellation.
+/// session requests, the sessions with Waiting read in, the plan usage Claude reports, and
+/// this machine's load; herdr's agents are read in (<see cref="AgentSession.Herdr"/>,
+/// <see cref="CapacityReadings"/>). A store missing or failing leaves only its own figure
+/// unavailable; it throws only on cancellation.
 /// </summary>
 /// <remarks>Term: .devbook/domain/sessions/domain.md#capacity-reading</remarks>
 internal sealed partial class CapacityReader(
     IAgentSessionSource sessions,
     ISessionRequestStore? requests,
-    IClaudeApiRequestStore? apiRequests,
-    IAgentSessionRecordStore? records,
+    IPlanUsageReader? planUsage,
     IMachineLoad? machineLoad,
     TimeProvider? clock = null,
     ILogger? logger = null) : ICapacityReader
 {
-    /// <summary>How far back a limit refusal can still size a weekly limit; the Sessions
-    /// pane's horizon.</summary>
-    private static readonly TimeSpan LimitHitHorizon = TimeSpan.FromDays(28);
-
     private readonly TimeProvider _clock = clock ?? TimeProvider.System;
     private readonly ILogger _logger = logger ?? NullLogger.Instance;
 
-    public async Task<CapacityReading> ReadAsync(CapacityLimits limits, string? dispatcher = null, CancellationToken cancellationToken = default)
+    public async Task<CapacityReading> ReadAsync(CapacityLimits limits, string? dispatcher = null, PlanUsageAccount? account = null, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(limits);
         cancellationToken.ThrowIfCancellationRequested();
@@ -38,9 +33,9 @@ internal sealed partial class CapacityReader(
 
         var held = await ReadRequestsAsync(cancellationToken).ConfigureAwait(false);
         var live = await ReadSessionsAsync(cancellationToken).ConfigureAwait(false);
-        var (weekly, week) = await ReadWeeklyAsync(cancellationToken).ConfigureAwait(false);
+        var usage = await ReadPlanUsageAsync(account, cancellationToken).ConfigureAwait(false);
 
-        return CapacityReadings.Read(held, live, weekly, week, await load.ConfigureAwait(false), limits, dispatcher);
+        return CapacityReadings.Read(held, live, usage, await load.ConfigureAwait(false), limits, _clock.GetUtcNow(), dispatcher);
     }
 
     private async Task<IReadOnlyList<SessionRequest>?> ReadRequestsAsync(CancellationToken cancellationToken)
@@ -72,46 +67,19 @@ internal sealed partial class CapacityReader(
         }
     }
 
-    /// <summary>The week's usage over the stored requests inside the horizon, as the
-    /// Sessions pane reads it: records that fail only lose the refusals. Both reads are
-    /// bounded by date in the store, so a check-in never reads the whole history.</summary>
-    private async Task<(WeeklyUsage? Weekly, IReadOnlyList<ClaudeApiRequest>? Requests)> ReadWeeklyAsync(CancellationToken cancellationToken)
+    private async Task<PlanUsage?> ReadPlanUsageAsync(PlanUsageAccount? account, CancellationToken cancellationToken)
     {
-        if (apiRequests is null) return (null, null);
-
-        var now = _clock.GetUtcNow();
-        IReadOnlyList<ClaudeApiRequest> week;
+        if (planUsage is null || account is null) return null;
 
         try
         {
-            // Only the limit horizon and the week before its oldest refusal can matter.
-            week = await apiRequests.ListSinceAsync(now - LimitHitHorizon - UsageWeek.Length, cancellationToken).ConfigureAwait(false);
+            return await planUsage.ReadAsync(account, cancellationToken).ConfigureAwait(false);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
-            RequestTelemetryUnreadable(_logger, exception);
-            return (null, null);
+            PlanUsageUnreadable(_logger, exception);
+            return null;
         }
-
-        IReadOnlyList<AgentLimitHit> hits = [];
-
-        if (records is not null)
-        {
-            try
-            {
-                var since = now - LimitHitHorizon;
-                // A refusal is folded into its record no earlier than it happened, so a record
-                // last amended before the horizon holds none inside it.
-                var amended = await Task.Run(() => records.AmendedSince(since), cancellationToken).ConfigureAwait(false);
-                hits = [.. amended.SelectMany(record => record.Activity?.LimitHits ?? []).Where(hit => hit.At >= since)];
-            }
-            catch (Exception exception) when (exception is not OperationCanceledException)
-            {
-                SessionRecordsUnreadable(_logger, exception);
-            }
-        }
-
-        return (WeeklyUsage.Of(week, hits, now), week);
     }
 
     private async Task<MachineLoad?> ReadLoadAsync(CancellationToken cancellationToken)
@@ -135,11 +103,8 @@ internal sealed partial class CapacityReader(
     [LoggerMessage(Level = LogLevel.Warning, Message = "The sessions could not be read; working sessions read unavailable.")]
     private static partial void SessionsUnreadable(ILogger logger, Exception exception);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The request telemetry could not be read; plan usage reads unavailable.")]
-    private static partial void RequestTelemetryUnreadable(ILogger logger, Exception exception);
-
-    [LoggerMessage(Level = LogLevel.Warning, Message = "The session records could not be read; no limit refusal sizes plan usage.")]
-    private static partial void SessionRecordsUnreadable(ILogger logger, Exception exception);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "The plan usage Claude reports could not be read; plan usage reads unavailable.")]
+    private static partial void PlanUsageUnreadable(ILogger logger, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "The machine load could not be read; CPU and memory read unavailable.")]
     private static partial void MachineLoadUnreadable(ILogger logger, Exception exception);

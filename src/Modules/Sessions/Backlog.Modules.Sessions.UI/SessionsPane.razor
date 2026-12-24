@@ -1576,13 +1576,14 @@ else
 
         CapacityReading? capacity = null;
 
+        // One Manager runs per machine, so the latest to check in says whose plan usage counts.
         if (withCapacity
-            && loops.Values.Any(loop => loop.Loop.CheckIn.Kind is LoopKind.Dispatcher)
+            && loops.Values.Select(loop => loop.Loop.CheckIn).Where(checkIn => checkIn.Kind is LoopKind.Dispatcher).MaxBy(checkIn => checkIn.At) is { } dispatcher
             && Services.GetService<ICapacityReader>() is { } reader)
         {
             try
             {
-                capacity = await reader.ReadAsync(CapacityLimits.Default);
+                capacity = await reader.ReadAsync(CapacityLimits.Default, account: new PlanUsageAccount(dispatcher.AccountFolder, dispatcher.SessionId));
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -1916,7 +1917,7 @@ else
         {
             // Only the limit horizon and the week before its oldest refusal can matter.
             var from = now - LimitHitHorizon - UsageWeek.Length;
-            requests = [.. (await store.ListAsync()).Where(request => request.Timestamp >= from)];
+            requests = await store.ListSinceAsync(from);
         }
         catch (Exception exception) when (exception is not OperationCanceledException)
         {
@@ -1930,7 +1931,7 @@ else
             try
             {
                 var since = now - LimitHitHorizon;
-                var held = await Task.Run(records.All);
+                var held = await Task.Run(() => records.AmendedSince(since));
                 hits = [.. held.SelectMany(record => record.Activity?.LimitHits ?? []).Where(hit => hit.At >= since)];
             }
             catch (Exception exception) when (exception is not OperationCanceledException)

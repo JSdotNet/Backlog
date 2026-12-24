@@ -2,6 +2,8 @@
 // The orchestrator's steps over herdr, one command each, so the brief and the answer travel from
 // Backlog to herdr without passing through a model turn:
 //
+//   node herdr-call.mjs account                       {"accountFolder"}: the Claude folder sessions start on,
+//                                                     for the check-in; null is this session's own (ADR 0094 §13)
 //   node herdr-call.mjs release                       give back what a restart left claimed
 //   node herdr-call.mjs deliver                       deliver every pending answer (ADR 0094 §9)
 //   node herdr-call.mjs count                         {"working","fixers","plans","children"} started here
@@ -60,6 +62,7 @@ import { appHomeFrom, launchFrom, repositoryOfOrigin } from "./agent-settings.mj
 import { countSessions, deliverAnswers, releaseHeld } from "./dispatcher-logic.mjs";
 import { deliveryTarget, herdrHost, launcherMarks, launcherTakesWorktree, runningRowOf, terminalsOf } from "./herdr-host.mjs";
 import {
+    accountFolderOf,
     backlogHoldOf,
     BEHIND_FIELDS,
     branchFixerFor,
@@ -426,6 +429,8 @@ async function main(argv) {
 
 async function step(command, rest, given, plans = DEFAULTS.plans, sessions = DEFAULTS.sessions, { plansBy, sessionsBy, entrySpent } = {}) {
     switch (command) {
+        case "account":
+            return { accountFolder: accountFolderOf(await launch(), path.join(os.homedir(), ".claude")) };
         case "release":
             return { released: await releaseHeld({ backlog, dispatcher }) };
         case "deliver": {
@@ -662,7 +667,7 @@ async function step(command, rest, given, plans = DEFAULTS.plans, sessions = DEF
         case "state":
             return { id: rest[0], state: await host.state(rest[0]) };
         default:
-            throw new Error("usage: herdr-call.mjs [--limits <file>] [--plans <n>] [--sessions <n>] [--entry-spent <n>|none] release | deliver | count | room | red <clone folder> [max] | dispatch <request id> <title>|@<file> | resume [max] | mend <clone folder> [max] | idle [minutes] | flagged <transcript id> | route | sessions | report | list | state <id>");
+            throw new Error("usage: herdr-call.mjs [--limits <file>] [--plans <n>] [--sessions <n>] [--entry-spent <n>|none] account | release | deliver | count | room | red <clone folder> [max] | dispatch <request id> <title>|@<file> | resume [max] | mend <clone folder> [max] | idle [minutes] | flagged <transcript id> | route | sessions | report | list | state <id>");
     }
 }
 

@@ -61,6 +61,27 @@ public interface IMachineLoad
     Task<MachineLoad> ReadAsync(CancellationToken cancellationToken = default);
 }
 
+/// <summary>Whose plan usage a capacity reading takes (local ADR 0094 §13).</summary>
+/// <param name="Folder">The Claude folder of the account a dispatcher named; null when it named none.</param>
+/// <param name="SessionId">The checking-in session, whose own account counts when no folder is named.</param>
+public sealed record PlanUsageAccount(string? Folder, string? SessionId);
+
+/// <summary>The weekly all-models percentage Claude last reported for an account.</summary>
+/// <param name="Percent">Of the weekly limit, 0–100.</param>
+/// <param name="ResetsAt">When that week ends; the percentage says nothing from then on.</param>
+public sealed record PlanUsage(double Percent, DateTimeOffset ResetsAt);
+
+/// <summary>
+/// PORT — the weekly percentage Claude itself reports for an account. A host without one reads
+/// plan usage unavailable.
+/// </summary>
+public interface IPlanUsageReader
+{
+    /// <summary>The last percentage reported for <paramref name="account"/>, its reset passed or
+    /// not; null where none is found or readable. Never throws but for cancellation.</summary>
+    Task<PlanUsage?> ReadAsync(PlanUsageAccount account, CancellationToken cancellationToken = default);
+}
+
 /// <summary>
 /// What a loop has room for (local ADR 0094 §13,
 /// <c>.devbook/domain/sessions/domain.md#capacity-reading</c>): four figures, each beside
@@ -68,7 +89,7 @@ public interface IMachineLoad
 /// </summary>
 /// <param name="WorkingSessions">The loop's dispatched sessions Running or Stalled, herdr's
 /// working agents among them.</param>
-/// <param name="PlanUsagePercent">The week's estimated share of the weekly limit, in percent.</param>
+/// <param name="PlanUsagePercent">The weekly percentage Claude reports for the account.</param>
 /// <param name="CpuPercent">CPU busy, in percent.</param>
 /// <param name="FreeMemoryGb">Free memory, in GB.</param>
 /// <param name="Limits">The limits the figures are held against.</param>
@@ -107,25 +128,25 @@ public static class CapacityReadings
     /// <param name="requests">Every session request; null when unreadable.</param>
     /// <param name="sessions">The sessions with Waiting already read in, as
     /// <see cref="IAgentSessionSource"/> answers them; null when unreadable.</param>
-    /// <param name="weekly">The week's usage; null when unreadable.</param>
-    /// <param name="apiRequests">The requests <paramref name="weekly"/> was worked out over.</param>
+    /// <param name="planUsage">What Claude last reported for the account; null when nothing readable.</param>
     /// <param name="load">This machine's load; null when the host reads none.</param>
     /// <param name="limits">The limits.</param>
+    /// <param name="now">When the reading is taken; <paramref name="planUsage"/> counts only before its reset.</param>
     /// <param name="dispatcher">When given, only the requests this dispatcher claimed count.</param>
     public static CapacityReading Read(
         IReadOnlyList<SessionRequest>? requests,
         IReadOnlyList<AgentSession>? sessions,
-        WeeklyUsage? weekly,
-        IReadOnlyList<ClaudeApiRequest>? apiRequests,
+        PlanUsage? planUsage,
         MachineLoad? load,
         CapacityLimits limits,
+        DateTimeOffset now,
         string? dispatcher = null)
     {
         ArgumentNullException.ThrowIfNull(limits);
 
         return new(
             Working(requests, sessions, dispatcher),
-            PlanUsage(weekly, apiRequests),
+            planUsage is not null && now < planUsage.ResetsAt ? planUsage.Percent : null,
             load?.CpuPercent,
             load?.FreeMemoryGb,
             limits);
@@ -168,27 +189,11 @@ public static class CapacityReadings
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .Count();
     }
-
-    /// <summary>The higher of the all-models and Fable shares of their limits, in percent.</summary>
-    private static double? PlanUsage(WeeklyUsage? weekly, IReadOnlyList<ClaudeApiRequest>? apiRequests)
-    {
-        if (weekly is null || apiRequests is null) return null;
-
-        if (weekly.ShareOf(apiRequests) is not { } share) return null;
-
-        return (share.OfLimit, share.FableOfLimit) switch
-        {
-            ({ } all, { } fable) => Math.Max(all, fable) * 100,
-            ({ } all, null) => all * 100,
-            (null, { } fable) => fable * 100,
-            _ => null
-        };
-    }
 }
 
 /// <summary>
-/// PORT — measures a <see cref="CapacityReading"/> from this app's own stores and this
-/// machine's load.
+/// PORT — measures a <see cref="CapacityReading"/> from this app's own stores, Claude's
+/// reported plan usage and this machine's load.
 /// </summary>
 public interface ICapacityReader
 {
@@ -196,6 +201,7 @@ public interface ICapacityReader
     /// cancellation: a figure whose store is missing or fails reads unavailable.</summary>
     /// <param name="limits">The limits.</param>
     /// <param name="dispatcher">When given, only the sessions that dispatcher started count.</param>
+    /// <param name="account">Whose plan usage counts; null leaves plan usage unavailable.</param>
     /// <param name="cancellationToken">Cancels the read.</param>
-    Task<CapacityReading> ReadAsync(CapacityLimits limits, string? dispatcher = null, CancellationToken cancellationToken = default);
+    Task<CapacityReading> ReadAsync(CapacityLimits limits, string? dispatcher = null, PlanUsageAccount? account = null, CancellationToken cancellationToken = default);
 }
