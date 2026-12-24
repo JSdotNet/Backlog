@@ -42,6 +42,17 @@ test("every kind, role, outcome, and depth the record names is accepted", () => 
     for (const depth of DEPTHS) assert.deepEqual(validateManifest({ ...valid(), depth }), [], depth);
 });
 
+test("only a test or perf item with a claim names the link it answers", () => {
+    const link = "unit:dotnet:Ordering.Tests.Pays";
+    const perf = { value: 3, budget: 5, unit: "queries" };
+    const errorsOf = (item) => validateManifest({ ...valid(), items: [{ path: "x", outcome: "passed", ...item }] });
+    assert.deepEqual(errorsOf({ claim: "a.md#b", link, kind: "test" }), []);
+    assert.deepEqual(errorsOf({ claim: "a.md#b", link, kind: "perf", ...perf }), []);
+    assert.ok(errorsOf({ claim: "a.md#b", link, kind: "journey" }).includes("items[0].link: only a test or perf item carries one"));
+    assert.ok(errorsOf({ link, kind: "test" }).some((line) => line.startsWith("items[0].link: needs the `claim`")));
+    assert.ok(errorsOf({ claim: "a.md#b", link: "", kind: "test" }).includes("items[0].link: must be a non-empty string"));
+});
+
 test("an empty item list is a valid run that produced nothing", () => {
     assert.deepEqual(validateManifest({ ...valid(), items: [] }), []);
 });
@@ -145,7 +156,7 @@ test("the JSON Schema carries the validator's value sets and required fields", (
     assert.deepEqual(Object.keys(schema.properties), ["version", "branch", "commit", "ranAt", "depth", "artifact", "items"]);
     assert.equal(schema.properties.artifact.pattern, "^https://");
     assert.deepEqual(item.required, ["kind", "path", "outcome"]);
-    assert.deepEqual(Object.keys(item.properties), ["claim", "kind", "role", "path", "outcome", "verdict", "value", "budget", "unit"]);
+    assert.deepEqual(Object.keys(item.properties), ["claim", "link", "kind", "role", "path", "outcome", "verdict", "value", "budget", "unit"]);
     assert.deepEqual(item.properties.verdict.enum, VERDICTS);
     assert.equal(schema.additionalProperties, false);
     assert.equal(item.additionalProperties, false);

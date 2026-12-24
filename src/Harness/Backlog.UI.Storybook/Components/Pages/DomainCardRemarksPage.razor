@@ -3,24 +3,23 @@
 <PageTitle>Card remarks — Backlog UI Storybook</PageTitle>
 
 <StoryPage Title="Card remarks"
-           Summary="A subpage of Devbook: `DomainCardRemarks`, the person's own remarks on a Domain view card's chapter — every block from its heading to the next heading of its level — as the remark mark beside the card and as the thread where the card's From your Brain box goes."
+           Summary="A subpage of Devbook: `DomainCardRemarks`, the person's own remarks on a Domain view card's chapter — every block from its heading to the next heading of its level — as the remark mark and the add icon beside the card's heading and as the thread where the card's From your Brain box goes, with `DomainRemarkSelection` relating a new one to the words selected."
            Guidelines="@Rules">
 
     <Story Name="Mark and thread"
-           Description="The host cascades a `DomainChapterRemarks`: each chapter file's blocks, the remarks shown on it, and the host's callbacks. Capture carries a remark on its heading, an open one on its second paragraph and a resolved one, so its mark reads 2; Triage's remark is not Capture's. Add remark starts an empty remark on Capture's heading, the block As written draws it beside, and opens it in its editor; reply, resolve, edit and delete are the read view's own."
+           Description="@ThreadDescription"
            Code="@ThreadCode"
            Source="@Features">
         <CascadingValue Value="@_remarks">
-            <div class="sb-row">
-                <span>Capture</span>
-                <DomainCardRemarks Reference="@Capture" Shape="DomainCardRemarksShape.Mark" />
-            </div>
-            <DomainCardRemarks Reference="@Capture" Shape="DomainCardRemarksShape.Thread" />
+            <DomainRemarkSelection>
+                @Card(Capture, "Capture", "A thought is written down before it is lost.", "It lands in the inbox, untriaged.")
+                @Card(Triage, "Triage", "Each inbox item is sorted once.")
+            </DomainRemarkSelection>
         </CascadingValue>
     </Story>
 
     <Story Name="Read only"
-           Description="With no callbacks — the host's archived repository — the card shows its remarks and their count, and offers nothing to add, reply, edit, resolve or delete with. A chapter with no remarks then draws no thread at all."
+           Description="With no callbacks — the host's archived repository — the card shows its remarks and their count, and offers no icon and nothing to add, reply, edit, resolve or delete with. A chapter with no remarks draws no thread, archived or not."
            Code="@ReadOnlyCode"
            Source="@Features">
         <CascadingValue Value="@ReadOnly">
@@ -42,6 +41,22 @@
 
     private const string Path = ".domain/catalog/features.md";
     private const string Capture = ".devbook/domain/catalog/features.md#capture";
+
+    private const string Triage = ".devbook/domain/catalog/features.md#triage";
+
+    private RenderFragment Card(string reference, string title, params string[] paragraphs) =>
+        @<section data-remark-chapter="@_remarks.RegionOf(reference)" aria-label="@title">
+            <div class="domain-remark-heading">
+                <h3>@title</h3>
+                <DomainCardRemarks Reference="@reference" Shape="DomainCardRemarksShape.Mark" />
+                <DomainCardRemarks Reference="@reference" Shape="DomainCardRemarksShape.Add" />
+            </div>
+            @foreach (var paragraph in paragraphs)
+            {
+                <p>@paragraph</p>
+            }
+            <DomainCardRemarks Reference="@reference" Shape="DomainCardRemarksShape.Thread" />
+        </section>;
 
     private const string Features = """
         # Features
@@ -80,7 +95,7 @@
         {
             Files = [new DomainRemarkedFile(Path, Blocks, [.. _comments])],
             OnAdd = EventCallback.Factory.Create<DomainRemarkStart>(this, start => Change(() =>
-                _comments.Add(new($"added-{++_added}", start.Start.BlockIndex, "", "You", "just now", BlockHash: MdBlockDigest.Of(Blocks, start.Start.BlockIndex))))),
+                _comments.Add(new($"added-{++_added}", start.Start.BlockIndex, "", "You", "just now", BlockHash: MdBlockDigest.Of(Blocks, start.Start.BlockIndex), Quote: start.Start.Quote)))),
             OnResolve = EventCallback.Factory.Create<string>(this, id => Change(() =>
                 Replace(id, comment => comment with { Resolved = !comment.Resolved }))),
             OnEdit = EventCallback.Factory.Create<MarkdownComment>(this, edited => Change(() =>
@@ -100,10 +115,23 @@
     private void Replace(string id, Func<MarkdownComment, MarkdownComment> change) =>
         _comments = [.. _comments.Select(comment => comment.Id == id ? change(comment) : comment)];
 
+    private const string ThreadDescription = """
+        The host cascades a `DomainChapterRemarks`: each chapter file's blocks, the remarks shown on it, and the host's callbacks. Capture carries a remark on its heading, an open one on its second paragraph and a resolved one, so its mark reads 2; Triage's remark is not Capture's. Hover the card and press its 💬: an empty remark starts on Capture's heading, the block As written draws it beside, and opens in its editor. Reply, resolve, edit and delete are the read view's own.
+
+        The card wears `data-remark-chapter` from `DomainChapterRemarks.RegionOf`, the hover's scope and the selection's. Select words in a paragraph and the same button floats beside them, also on Ctrl+Alt+M: the remark then goes on the block that holds the words and quotes them. Triage's card draws a thread too, since it has a remark.
+        """;
+
     private const string ThreadCode = """
         <CascadingValue Value="@remarks">
-            <DomainCardRemarks Reference="@reference" Shape="DomainCardRemarksShape.Mark" />
-            <DomainCardRemarks Reference="@reference" Shape="DomainCardRemarksShape.Thread" />
+            <DomainRemarkSelection>
+                <section data-remark-chapter="@remarks.RegionOf(reference)">
+                    <h3>Capture</h3>
+                    <DomainCardRemarks Reference="@reference" Shape="DomainCardRemarksShape.Mark" />
+                    <DomainCardRemarks Reference="@reference" Shape="DomainCardRemarksShape.Add" />
+                    …
+                    <DomainCardRemarks Reference="@reference" Shape="DomainCardRemarksShape.Thread" />
+                </section>
+            </DomainRemarkSelection>
         </CascadingValue>
 
         remarks = new DomainChapterRemarks

@@ -52,6 +52,19 @@ A caller one stage off would otherwise go on reporting the wrong stage for the r
 
 Enforced at: `LocalDeliverySurfaceLifecycle.AStageOutsideTheListIsRefused` (`sessions.delivery-run-recording.a-stage-outside-the-list-is-refused`), in `LocalDeliverySurfaceLifecycle.UpdateStageAsync()`
 
+### Invariant: An unknown stage status is refused
+
+```meta
+type: invariant
+rule: sessions.delivery-run-recording.an-unknown-stage-status-is-refused
+tests: [unit:dotnet:Backlog.Modules.Sessions.UnitTests.Rules.SessionsAdapterRuleProofs.A_stage_status_the_vocabulary_does_not_have_is_refused, unit:dotnet:Backlog.Modules.Sessions.UnitTests.DeliverySurfaceLifecycleTests.A_stage_status_the_vocabulary_does_not_have_is_refused]
+```
+
+A caller moves a stage only to `in_progress`, `done`, `blocked` or `skipped`; any other status, `pending` included, is refused and leaves the stage as it was.
+Only starting a run writes `pending`.
+
+Enforced at: `LocalDeliverySurfaceLifecycle.AnUnknownStageStatusIsRefused` (`sessions.delivery-run-recording.an-unknown-stage-status-is-refused`), in `LocalDeliverySurfaceLifecycle.UpdateStageAsync()`, against `DeliveryStageStatuses.Requestable`
+
 ### Invariant: An unknown trigger is refused
 
 ```meta

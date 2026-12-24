@@ -54,12 +54,63 @@ public sealed class DomainCardRemarksTests
         DomainRemarkStart? started = null;
         var remarks = Remarks(onAdd: EventCallback.Factory.Create<DomainRemarkStart>(this, start => started = start));
 
-        var view = Render(context, remarks, DomainCardRemarksShape.Thread);
+        var view = Render(context, remarks, DomainCardRemarksShape.Add);
+        var add = view.Find("button.md-block__comment[data-testid='domain-card-remark-add']");
+        Assert.Equal("Add a remark on Capture", add.GetAttribute("aria-label"));
+        add.Click();
+
+        Assert.Equal(new DomainRemarkStart(Path, new MarkdownCommentStart(2)), started);
+    }
+
+    [Fact]
+    public void A_chapter_with_no_remarks_draws_no_thread_and_still_offers_the_icon()
+    {
+        using var context = new BunitContext();
+        var remarks = Remarks(onAdd: EventCallback.Factory.Create<DomainRemarkStart>(this, _ => { }), comments: []);
+
+        Assert.Empty(Render(context, remarks, DomainCardRemarksShape.Thread).Nodes);
+        Assert.Single(Render(context, remarks, DomainCardRemarksShape.Add).FindAll("[data-testid='domain-card-remark-add']"));
+    }
+
+    [Fact]
+    public async Task The_selection_button_starts_a_remark_on_the_block_that_holds_the_words()
+    {
+        using var context = new BunitContext();
+        DomainRemarkStart? started = null;
+        var view = RenderOnPage(context, Remarks(onAdd: EventCallback.Factory.Create<DomainRemarkStart>(this, start => started = start)));
+
+        var selection = view.FindComponent<DomainRemarkSelection>();
+        await view.InvokeAsync(() => selection.Instance.CommentOnSelectionAsync(Capture, "Second"));
+
+        Assert.Equal(new DomainRemarkStart(Path, new MarkdownCommentStart(4, "Second")), started);
+        var attached = Assert.Single(context.JSInterop.Invocations["backlogSelectionComment.attach"]);
+        Assert.Equal(view.Find(".domain-remark-selection").GetAttribute("data-md-select"), attached.Arguments[0]);
+    }
+
+    [Fact]
+    public void The_icon_keeps_the_words_selected_in_its_card()
+    {
+        using var context = new BunitContext();
+        context.JSInterop.Setup<string?>("backlogSelectionComment.quote", call => Equals(call.Arguments[1], Capture)).SetResult("Second paragraph.");
+        DomainRemarkStart? started = null;
+        var view = RenderOnPage(context, Remarks(onAdd: EventCallback.Factory.Create<DomainRemarkStart>(this, start => started = start)));
+
         view.Find("[data-testid='domain-card-remark-add']").Click();
 
-        Assert.NotNull(started);
-        Assert.Equal(Path, started.Path);
-        Assert.Equal(2, started.Start.BlockIndex);
+        Assert.Equal(new DomainRemarkStart(Path, new MarkdownCommentStart(4, "Second paragraph.")), started);
+    }
+
+    [Fact]
+    public void Without_callbacks_no_selection_starts_a_remark()
+    {
+        using var context = new BunitContext();
+
+        var view = RenderOnPage(context, Remarks());
+
+        Assert.Null(view.Find(".domain-remark-selection").GetAttribute("data-md-select"));
+        Assert.Empty(context.JSInterop.Invocations["backlogSelectionComment.attach"]);
+        Assert.Empty(view.FindAll("[data-testid='domain-card-remark-add']"));
+        Assert.Null(Remarks().RegionOf(Capture));
     }
 
     [Fact]
@@ -86,19 +137,31 @@ public sealed class DomainCardRemarksTests
         var view = Render(context, Remarks(), DomainCardRemarksShape.Thread);
 
         Assert.Single(view.FindAll("[data-testid='markdown-comment-body-on-heading']"));
-        Assert.Empty(view.FindAll("[data-testid='domain-card-remark-add']"));
         foreach (var control in new[] { "resolve", "edit", "reply-start", "delete" })
         {
             Assert.Empty(view.FindAll($"[data-testid^='markdown-comment-{control}-']"));
         }
     }
 
-    private static DomainChapterRemarks Remarks(EventCallback<DomainRemarkStart> onAdd = default) =>
+    private static DomainChapterRemarks Remarks(EventCallback<DomainRemarkStart> onAdd = default, IReadOnlyList<MarkdownComment>? comments = null) =>
         new()
         {
-            Files = [new DomainRemarkedFile(Path, FileBlocks, Comments)],
+            Files = [new DomainRemarkedFile(Path, FileBlocks, comments ?? Comments)],
             OnAdd = onAdd
         };
+
+    /// <summary>The add icon on a page that takes the reader's selection.</summary>
+    private static IRenderedComponent<CascadingValue<DomainChapterRemarks>> RenderOnPage(BunitContext context, DomainChapterRemarks remarks)
+    {
+        context.JSInterop.Mode = JSRuntimeMode.Loose;
+
+        return context.Render<CascadingValue<DomainChapterRemarks>>(p => p
+            .Add(c => c.Value, remarks)
+            .AddChildContent<DomainRemarkSelection>(s => s
+                .AddChildContent<DomainCardRemarks>(v => v
+                    .Add(c => c.Reference, Capture)
+                    .Add(c => c.Shape, DomainCardRemarksShape.Add))));
+    }
 
     private static IRenderedComponent<CascadingValue<DomainChapterRemarks>> Render(
         BunitContext context,

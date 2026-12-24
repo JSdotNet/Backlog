@@ -30,6 +30,10 @@ public interface INotificationViewStore
     /// <summary>Keeps a reply this phone is about to send.</summary>
     Task AddSentReplyAsync(NotificationReplyPost reply, CancellationToken cancellationToken = default);
 
+    /// <summary>Forgets a reply that never left, so a later start does not take it for one on its
+    /// way; an id this phone did not keep changes nothing.</summary>
+    Task RemoveSentReplyAsync(Guid replyId, CancellationToken cancellationToken = default);
+
     /// <summary>Every stale notification the person dismissed on this phone, by id, with the
     /// owner's stamp it was dismissed at: a later stamp shows it again.</summary>
     /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-a-stale-card-is-dismissed-on-the-phone-alone</remarks>
@@ -38,4 +42,16 @@ public interface INotificationViewStore
     /// <summary>Keeps that the person dismissed <paramref name="notificationId"/> at the owner's
     /// stamp <paramref name="updatedAt"/>, over any earlier dismissal of it.</summary>
     Task AddDismissedAsync(Guid notificationId, DateTimeOffset updatedAt, CancellationToken cancellationToken = default);
+
+    /// <summary>The ids of every question the person hid on this phone. By id alone, unlike a
+    /// dismissal: a later stamp does not show it again.</summary>
+    /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-a-question-is-hidden-on-the-phone-alone</remarks>
+    IReadOnlySet<Guid> ReadHidden();
+
+    /// <summary>Keeps that the person hid <paramref name="notificationIds"/> at
+    /// <paramref name="hiddenAt"/>, all of them or none.</summary>
+    Task AddHiddenAsync(IReadOnlyCollection<Guid> notificationIds, DateTimeOffset hiddenAt, CancellationToken cancellationToken = default);
+
+    /// <summary>Forgets that <paramref name="notificationIds"/> were hidden, all of them or none.</summary>
+    Task RemoveHiddenAsync(IReadOnlyCollection<Guid> notificationIds, CancellationToken cancellationToken = default);
 }

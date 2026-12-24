@@ -23,5 +23,6 @@ public sealed class RecordingNamesAreInboxRecordingsTests
     [Theory]
     [MemberData(nameof(RecorderNames))]
     public void Every_name_the_recorder_gives_is_a_recording_on_the_desktop(string name) =>
-        Assert.True(InboxAttachment.Named(Guid.CreateVersion7(), name, "audio/aac", 1, new string('a', 64)).IsRecording);
+        Assert.True(Assert.IsType<Ok<InboxAttachment>>(
+            InboxAttachment.Named(Guid.CreateVersion7(), name, "audio/aac", 1, new string('a', 64)).Value).Value.IsRecording);
 }

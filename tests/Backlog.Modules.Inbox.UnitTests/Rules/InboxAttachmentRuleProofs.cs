@@ -14,7 +14,9 @@ public sealed class InboxAttachmentRuleProofs
     [ProofFact("inbox.item.unfetchable-file-is-refused")]
     public void A_file_whose_digest_no_fetch_could_check_is_refused()
     {
-        Assert.Throws<ArgumentException>(() => InboxAttachment.Named(Guid.CreateVersion7(), "photo.jpg", "image/jpeg", 10, "not-a-digest"));
+        var refused = InboxAttachment.Named(Guid.CreateVersion7(), "photo.jpg", "image/jpeg", 10, "not-a-digest");
+
+        Assert.True(refused is Failure { Error: { Code: "inbox.item.unfetchable-file-is-refused" } });
     }
 
     [ProofFact("inbox.item.nameless-file-is-still-a-file")]
@@ -22,7 +24,7 @@ public sealed class InboxAttachmentRuleProofs
     {
         var id = Guid.CreateVersion7();
 
-        var file = InboxAttachment.Named(id, "  ", null, 10, Digest);
+        var file = InboxAttachment.Named(id, "  ", null, 10, Digest).Expect("a file a fetch could honour");
 
         Assert.Equal(id.ToString("D"), file.Name);
         Assert.Equal("application/octet-stream", file.ContentType);

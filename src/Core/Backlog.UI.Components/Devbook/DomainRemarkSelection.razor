@@ -1,0 +1,102 @@
+@using Backlog.UI.Components.Markdown
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+@*
+    The words a reader selects on a Domain view page, turned into a remark on the chapter
+    they stand in (.devbook/domain/devbook/requirements.md#requirement-a-card-carries-the-remarks-of-its-chapter).
+    A page drawn inside marks each card with data-remark-chapter
+    (DomainChapterRemarks.RegionOf); the read view's selection script floats its comment
+    button over words selected in one, the nearest mark naming the chapter. The passages of
+    a card's thread are read views of their own and answer for their own blocks.
+    With nothing to write with it only passes its content on.
+*@
+
+<div class="domain-remark-selection" data-md-select="@(CanRemark ? _id : null)">
+    <CascadingValue Value="this" IsFixed="true">@ChildContent</CascadingValue>
+</div>
+
+@code {
+    private readonly string _id = $"md-select-{Guid.NewGuid():N}";
+    private DotNetObjectReference<DomainRemarkSelection>? _self;
+    private bool _attached;
+
+    /// <summary>Set once the script has failed to attach, so it is not asked again on every
+    /// render. A card's icon then starts a remark that quotes nothing.</summary>
+    private bool _unavailable;
+
+    [CascadingParameter]
+    public DomainChapterRemarks? Remarks { get; set; }
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    private bool CanRemark => Remarks is { ReadOnly: false };
+
+    /// <summary>The floating button beside a selection was pressed, or Ctrl+Alt+M.</summary>
+    /// <param name="reference">The chapter whose card the selection starts in.</param>
+    /// <param name="words">The words selected in that card.</param>
+    [JSInvokable]
+    public Task CommentOnSelectionAsync(string reference, string? words) =>
+        InvokeAsync(() => Remarks is { ReadOnly: false } remarks && remarks.StartOn(reference, words) is { } start
+            ? remarks.OnAdd.InvokeAsync(start)
+            : Task.CompletedTask);
+
+    /// <summary>The words selected in the card of the chapter <paramref name="reference"/>
+    /// names when its icon was pressed; null for none, or without the script.</summary>
+    internal async Task<string?> WordsOnAsync(string reference)
+    {
+        if (!_attached) return null;
+
+        try
+        {
+            return await Js.InvokeAsync<string?>("backlogSelectionComment.quote", _id, reference);
+        }
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
+        {
+            return null;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (_unavailable || CanRemark == _attached) return;
+
+        // Recorded before the call, so a render landing while it is in flight does not ask again.
+        _attached = CanRemark;
+        try
+        {
+            if (_attached)
+            {
+                _self ??= DotNetObjectReference.Create(this);
+                await Js.InvokeVoidAsync("backlogSelectionComment.attach", _id, _self);
+            }
+            else
+            {
+                await Js.InvokeVoidAsync("backlogSelectionComment.detach", _id);
+            }
+        }
+        catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
+        {
+            (_attached, _unavailable) = (false, true);
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_attached)
+        {
+            _attached = false;
+            try
+            {
+                await Js.InvokeVoidAsync("backlogSelectionComment.detach", _id);
+            }
+            catch (Exception ex) when (MarkdownScriptFailure.Is(ex))
+            {
+            }
+        }
+
+        _self?.Dispose();
+        _self = null;
+    }
+}

@@ -26,7 +26,7 @@ public sealed class PushReplyTests : IDisposable
     {
         var sync = new CloudSyncClient(new HttpClient(new Handler(_service)) { BaseAddress = new Uri("https://sync.test") });
         _outbox = new DeviceOutbox(new InMemoryDeviceStore(), [new ReplyOutboxKind(sync)], _clock);
-        _projection = new NotificationViewProjection(new InMemoryNotificationViewStore(), _outbox, sync, TestDevices.Paired(), _clock);
+        _projection = new NotificationViewProjection(new InMemoryNotificationViewStore(), _outbox, sync, TestDevices.Paired(), _clock, new NoNotificationTray());
     }
 
     private async Task<NotificationSnapshot> HoldAsync(NotificationSnapshot notification)

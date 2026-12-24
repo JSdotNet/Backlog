@@ -56,6 +56,60 @@ public sealed class NotificationStackTests
     public void An_item_already_answered_or_settled_is_not_in_the_stack(NotificationStanding standing) =>
         Assert.False(NotificationStack.IsWaiting(Phone("Deploy?", 5, standing)));
 
+    [Theory]
+    [InlineData(NotificationStanding.Answerable)]
+    [InlineData(NotificationStanding.Rejected)]
+    [InlineData(NotificationStanding.OwnerOnly)]
+    public void A_question_that_waits_can_be_hidden_and_a_hidden_one_neither_waits_nor_takes_an_answer(NotificationStanding standing)
+    {
+        var question = Phone("Deploy?", 5, standing);
+        var hidden = question with { IsHidden = true };
+
+        Assert.True(question.CanHide);
+        Assert.False(hidden.CanHide);
+        Assert.False(hidden.CanAnswer);
+        Assert.False(NotificationStack.IsWaiting(hidden));
+    }
+
+    [Theory]
+    [InlineData(NotificationStanding.Sending)]
+    [InlineData(NotificationStanding.AwaitingOwner)]
+    [InlineData(NotificationStanding.AnsweredElsewhere)]
+    [InlineData(NotificationStanding.Closed)]
+    public void A_question_that_does_not_wait_cannot_be_hidden(NotificationStanding standing) =>
+        Assert.False(Phone("Deploy?", 5, standing).CanHide);
+
+    [Theory]
+    [InlineData(NotificationStanding.Alert)]
+    [InlineData(NotificationStanding.Rejected)]
+    public void An_alert_cannot_be_hidden(NotificationStanding standing) =>
+        Assert.False(As(Phone("Remark left", 5, NotificationStanding.Alert), standing).CanHide);
+
+    [Fact]
+    public void A_hidden_stale_question_is_listed_as_hidden_and_not_as_stale()
+    {
+        var stale = Phone("Which release note?", 9) with { IsStale = true };
+        var stack = new NotificationStack([stale, Phone("Old one", 8) with { IsStale = true, IsHidden = true }]);
+
+        Assert.Equal(["Which release note?"], stack.Stale.Select(item => item.Notification.Title));
+        Assert.Equal(["Old one"], stack.Hidden.Select(item => item.Notification.Title));
+        Assert.False(stack.Hidden[0].CanDismissHere);
+        Assert.False(stale.CanHide);
+    }
+
+    [Fact]
+    public void A_refresh_that_hides_the_current_item_gives_way_to_the_next_and_lists_it_as_hidden()
+    {
+        var older = Phone("Older", 9);
+        var newer = Phone("Newer", 1);
+        var stack = new NotificationStack([newer, older]);
+
+        stack.Refresh([newer, older with { IsHidden = true }]);
+
+        Assert.Equal(("Newer", 1, 1), (stack.Current?.Notification.Title, stack.Position, stack.Total));
+        Assert.Equal(["Older"], stack.Hidden.Select(item => item.Notification.Title));
+    }
+
     [Fact]
     public void The_stack_holds_only_waiting_items_oldest_first()
     {

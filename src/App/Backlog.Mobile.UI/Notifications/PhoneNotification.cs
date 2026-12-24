@@ -86,6 +86,8 @@ public enum OwnerPresence
 /// <param name="StampedAt">The owner's stamp on the copy the phone holds, its last push.</param>
 /// <param name="IsStale">Whether it is open and its owner last pushed it more than
 /// <see cref="NotificationSyncSession.StaleAfter"/> ago.</param>
+/// <param name="IsHidden">Whether it is an open question the person put away on this phone; its
+/// owner still holds it open and unanswered.</param>
 public sealed record PhoneNotification(
     NotificationSnapshot Notification,
     string? OwnerName,
@@ -97,13 +99,14 @@ public sealed record PhoneNotification(
     PublishedRepository? Repository = null,
     IReadOnlyList<AttachmentMetadata>? Attachments = null,
     DateTimeOffset StampedAt = default,
-    bool IsStale = false)
+    bool IsStale = false,
+    bool IsHidden = false)
 {
     public Guid Id => Notification.Id;
 
     /// <summary>Whether the answer controls are drawn: an open question nobody has to wait on,
-    /// whose owner is still pushing it.</summary>
-    public bool CanAnswer => !IsStale && Standing is NotificationStanding.Answerable or NotificationStanding.Rejected;
+    /// whose owner is still pushing it and the person has not hidden.</summary>
+    public bool CanAnswer => !IsStale && !IsHidden && Standing is NotificationStanding.Answerable or NotificationStanding.Rejected;
 
     /// <summary>Whether Dismiss is drawn: an open alert with no acknowledgement of this phone's
     /// on its way — none sent, or the last one turned down (local ADR 0039 §2).</summary>
@@ -112,9 +115,19 @@ public sealed record PhoneNotification(
         && Notification.Kind == NotificationKind.Alert
         && Standing is NotificationStanding.Alert or NotificationStanding.Rejected;
 
-    /// <summary>Whether Dismiss hides it on this phone alone, sending nothing: it is stale.</summary>
+    /// <summary>Whether Hide on this phone is offered: an open question that waits, one only its
+    /// owner takes an answer to included.</summary>
+    /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-a-question-is-hidden-on-the-phone-alone</remarks>
+    public bool CanHide =>
+        !IsStale
+        && !IsHidden
+        && Notification.Kind == NotificationKind.Question
+        && Standing is NotificationStanding.Answerable or NotificationStanding.Rejected or NotificationStanding.OwnerOnly;
+
+    /// <summary>Whether Dismiss hides it on this phone alone, sending nothing: it is stale, and
+    /// not already hidden.</summary>
     /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-a-stale-card-is-dismissed-on-the-phone-alone</remarks>
-    public bool CanDismissHere => IsStale;
+    public bool CanDismissHere => IsStale && !IsHidden;
 
     public bool IsOpen => Notification.State == NotificationState.Open;
 }
@@ -200,6 +213,10 @@ public static class NotificationStandings
     /// <summary>What every notification screen says when the phone could not keep a reply —
     /// its own file, not the network, which the outbox rides out.</summary>
     public const string CouldNotKeepAnswer = "This phone could not keep your answer. Try again.";
+
+    /// <summary>What every notification screen says when the phone could not keep that a question
+    /// was hidden or shown again.</summary>
+    public const string CouldNotKeepHidden = "This phone could not keep that. Try again.";
 
     /// <summary>How many characters of a typed answer the pager's confirmation repeats.</summary>
     public const int ConfirmationTextLength = 40;

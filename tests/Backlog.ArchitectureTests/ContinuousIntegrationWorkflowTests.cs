@@ -583,6 +583,22 @@ public class ContinuousIntegrationWorkflowTests
     }
 
     /// <summary>
+    /// The template takes the Cosmos account's region from <c>AZURE_COSMOS_LOCATION</c>. The
+    /// GitHub variable reaches azd before anything provisions, and an unset one is not
+    /// passed on, so the template's own default holds.
+    /// </summary>
+    [Fact]
+    public void The_Cosmos_region_of_the_environment_reaches_azd_when_set()
+    {
+        var job = JobText(DeploySyncWorkflow, "sync");
+        var select = Step(job, "Select azd environment");
+
+        Assert.Contains("COSMOS_LOCATION: ${{ vars.AZURE_COSMOS_LOCATION }}", job, StringComparison.Ordinal);
+        Assert.Matches(new Regex(@"if \(\$env:COSMOS_LOCATION\) \{\s+azd env set AZURE_COSMOS_LOCATION \$env:COSMOS_LOCATION\s"), select);
+        Assert.Contains("AZURE_COSMOS_LOCATION", File.ReadAllText(RepositoryRoot.File("infra", "sync", "main.parameters.json")), StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// The release number reaches the service's assembly as the MSBuild
     /// <c>BacklogRelease</c> property (assembly metadata GET / reports as
     /// <c>release</c>), through the environment of the one step that publishes the

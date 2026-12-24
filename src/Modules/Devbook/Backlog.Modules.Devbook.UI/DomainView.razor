@@ -61,6 +61,7 @@ else
 <CascadingValue Value="@StatusDisplay" IsFixed="false">
 <CascadingValue Value="@Links" IsFixed="false">
 <CascadingValue Value="@Remarks" IsFixed="false">
+<DomainRemarkSelection>
     @if (Page == DomainViewPage.ContextMap)
     {
         @* Through OpenAsync, so an owner's model.md#events opens Model on Events. *@
@@ -127,6 +128,7 @@ else
                 TestId="domain-view-placeholder"
                 role="status" />
     }
+</DomainRemarkSelection>
 </CascadingValue>
 </CascadingValue>
 </CascadingValue>
@@ -703,8 +705,9 @@ else
         });
     }
 
-    /// <summary>A remark started on a card: against its chapter's heading block, by
-    /// index and digest, as As written stores one left beside that heading.</summary>
+    /// <summary>A remark started on a card: against its chapter's heading or the block
+    /// that holds the selected words, by index and digest, as As written stores one left
+    /// beside that block.</summary>
     private async Task AddRemark(DomainRemarkStart start)
     {
         if (_remarkedView is not { RepositoryArchived: false } view) return;

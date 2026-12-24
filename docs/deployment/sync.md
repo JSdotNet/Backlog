@@ -23,15 +23,15 @@ One environment. A personal tool does not earn a staging ring.
 | GitHub environment | `backlog-sync` |
 | azd environment | `backlog-sync` (same name) |
 | Authentication | OIDC federated credential — no stored secret |
-| Resource group | *(created by hand; see below)* |
+| Resource group | `rg-backlog-sync`, created by hand (see below) |
+| Region | West Europe; the Cosmos account is in Sweden Central |
 | Infrastructure | `infra/sync/main.bicep`, resource-group scoped |
 | Service definition | `azure.yaml` at the repository root |
 
 ## Manual prerequisites
 
-Five things are done by hand, once, before the workflow can run. They are manual on
-purpose: each one either costs money, grants trust, holds a secret, or cannot be undone
-by re-running a template.
+These things are done by hand, once. They are manual on purpose: each one either costs
+money, grants trust, holds a secret, or cannot be undone by re-running a template.
 
 ### 1. Create the resource group
 
@@ -56,17 +56,22 @@ az ad app create --display-name backlog-sync-deploy
 The subject must be the **environment** form, not the branch form:
 
 ```powershell
-az ad app federated-credential create --id <app-object-id> --parameters '{\"name\":\"backlog-sync-environment\",\"issuer\":\"https://token.actions.githubusercontent.com\",\"subject\":\"repo:JSdotNet/Backlog:environment:backlog-sync\",\"audiences\":[\"api://AzureADTokenExchange\"]}'
+az ad app federated-credential create --id <app-object-id> --parameters '{\"name\":\"backlog-sync-environment\",\"issuer\":\"https://token.actions.githubusercontent.com\",\"subject\":\"repo:JSdotNet@7655166/Backlog@1316560452:environment:backlog-sync\",\"audiences\":[\"api://AzureADTokenExchange\"]}'
 ```
 
-This is the one that has to exist, and a `repo:JSdotNet/Backlog:ref:refs/heads/main`
-credential on its own will never authenticate anything. GitHub derives the subject from the
-job: when a job declares an `environment`, the token's subject is
-`repo:<org>/<repo>:environment:<name>` **on every trigger**, a manual run and a call from
-`Deploy All` alike — and the `sync` job always declares one. An earlier version of this document had it the other way
-round, presenting the branch subject as primary and the environment subject as an optional
-extra for `workflow_dispatch` runs. Nobody caught it because the workflow has never got past
-its first step (see *Current state* below).
+GitHub derives the subject from the job: when a job declares an `environment`, the token's
+subject is the environment form **on every trigger**, a manual run and a call from
+`Deploy All` alike, and the `sync` job always declares one. A
+`…:ref:refs/heads/main` credential on its own never authenticates anything.
+
+The subject carries the ids of the owner and the repository after their names,
+`repo:<org>@<owner id>/<repo>@<repository id>:environment:<name>`. A credential with the
+names alone fails at `Sign in to Azure` with `AADSTS700213`, as run 51524250663 did on
+2026-12-24. That error quotes the subject GitHub presented; the ids also come from:
+
+```powershell
+gh api repos/JSdotNet/Backlog --jq '"\(.owner.id) \(.id)"'
+```
 
 The environment subject is not scoped to a branch, so the environment's protection rules
 are the only branch restriction there can be; the credential carries none. **Today
@@ -90,16 +95,18 @@ fails and names the missing one rather than letting `azd` fail halfway.
 | `AZURE_TENANT_ID` | Directory (tenant) id |
 | `AZURE_SUBSCRIPTION_ID` | Subscription holding the resource group (must be a GUID) |
 | `AZURE_RESOURCE_GROUP` | The group created in step 1 |
-| `AZURE_LOCATION` | Azure region, e.g. `swedencentral` |
+| `AZURE_LOCATION` | Azure region, `westeurope` today |
 
-One optional variable: `AZURE_COSMOS_LOCATION` places the Cosmos account in a different
-region from everything else. It defaults to `swedencentral`,
-because West Europe and North Europe both refuse to create new Cosmos accounts for this
-subscription ("high demand in <region>", `ServiceUnavailable`, zone redundancy off or not —
-verified 2026-09-14; the error points at a region-access request, `aka.ms/cosmosdbquota`).
-Set it to `westeurope` once that request is granted.
+The Cosmos account's region is separate. The template reads it from the azd value
+`AZURE_COSMOS_LOCATION` and defaults to `swedencentral`, because West Europe and North
+Europe both refused to create new Cosmos accounts on the previous subscription ("high
+demand in <region>", `ServiceUnavailable`, verified 2026-09-14; the error points at a
+region-access request, `aka.ms/cosmosdbquota`). To choose another region, set the optional
+variable `AZURE_COSMOS_LOCATION` on the GitHub environment, which `deploy-sync.yml` passes to
+azd. It is not set today. A local run does not read that variable: give its azd environment
+the same value with `azd env set AZURE_COSMOS_LOCATION <region>`.
 
-A second optional variable: `SYNC_OWNER_ID` pins the existing owner id the owner's devices
+One optional variable: `SYNC_OWNER_ID` pins the existing owner id the owner's devices
 join; see [*The owner and the OAuth App's client id*](#6-the-owner-and-the-oauth-apps-client-id).
 
 One more, on the **repository** rather than the environment: `BACKLOG_SYNC_SERVICE_URL`,
@@ -107,9 +114,10 @@ read by `Release All` (`.github/workflows/release-all.yml`). The sideloaded APK 
 no Settings field for the address, so the workflow compiles this value into it through the
 `BacklogSyncServiceUrl` MSBuild property. Set it once, after the first deploy, to the
 `SYNC_SERVICE_URI` that `Deploy Sync` prints under "Service endpoint" in its step summary;
-it only changes if the Container Apps environment is recreated. It is a variable rather
-than a secret because the address is public. A tag or manual release fails when it is
-unset, and the nightly skips — desktop included, so the two apps keep one number — with a
+it only changes if the Container Apps environment is recreated, and then it has to be set
+before the next Release All: an APK built earlier keeps calling the old address. It is a
+variable rather than a secret because the address is public. A tag or manual release
+fails when it is unset, and the nightly skips — desktop included, so the two apps keep one number — with a
 note in its summary. `build/Install-AndroidApp.ps1`
 passes the same property from `-SyncServiceUrl`, or from the address the desktop app's
 Devices page saved in `%LOCALAPPDATA%\Backlog\sync-service.json`.
@@ -125,7 +133,7 @@ az consumption budget create --budget-name backlog-sync --amount 10 --time-grain
 ```
 
 > **Still outstanding:** current Cosmos serverless pricing has not been re-verified
-> against the numbers ADR 0087 quotes. Check it before the first `provision` run.
+> against the numbers ADR 0087 quotes.
 
 ### 5. Create the Key Vault and seed the device-token signing key
 
@@ -137,11 +145,12 @@ same resource group and region as the container app) as the secret
 (local ADR 0093 §16). Nothing in GitHub carries it.
 
 The vault and the identity's *Key Vault Secrets User* role are declared in
-`infra/sync/main.bicep`, so a `provision` creates or keeps them. Creating them by hand first
-— the way it was done for this deployment — is:
+`infra/sync/main.bicep`, so a `provision` creates or keeps them; that is how the current
+vault was made. Creating them by hand first is only needed to seed the key before the
+template's first run:
 
 ```powershell
-az keyvault create --name kv-backlog-sync-we --resource-group JS-AI --location <sync region> `
+az keyvault create --name kv-backlog-sync-we --resource-group rg-backlog-sync --location <sync region> `
   --enable-rbac-authorization true --retention-days 7 `
   --tags workload=Backlog component=sync managedBy=azd azd-env-name=backlog-sync
 az role assignment create --assignee-object-id <id-sync principal id> --assignee-principal-type ServicePrincipal `
@@ -153,10 +162,7 @@ assignment under any other name makes the next `provision` fail with `RoleAssign
 
 Seeding the key needs a role that may *write* secrets, which the service never holds:
 give yourself *Key Vault Secrets Officer* on the vault, then store the first version the
-way [*Rotating the signing key*](#rotating-the-signing-key) does. To keep the devices'
-tokens through the move, store the key the container app holds today
-(`az containerapp secret show ... --secret-name sync-token-signing-key`) as the first
-version instead of a fresh one, before the first deploy of this template.
+way [*Rotating the signing key*](#rotating-the-signing-key) does.
 
 The GitHub OAuth App's client secret goes into the same vault as
 **`github-oauth-client-secret`** once the app is registered; the service reads it as
@@ -250,35 +256,49 @@ answered 403 `insufficient_scope`.
 
 ## Current state
 
-Verified 2026-09-09: **none of the first four prerequisites above had been done**. The
-fifth was added on 2026-09-14 and had not been set either. The table below is that day's
-state. Since then the workflow has completed a run: Deploy Sync succeeded from
-`workflow_dispatch` on 2026-10-20 at 20:44 UTC (run 39494451800).
+The sync tier was deployed fresh on 2026-12-24 into `rg-backlog-sync`, on a different
+subscription and Entra tenant from the one before it. Deploy Sync's `provision` run
+51525127695 created the resources, its `service` run 51527101442 deployed the service, and
+Release All has redeployed it since (0.1.180).
 
-| Prerequisite | State |
+| Prerequisite | State on 2026-12-24 |
 | --- | --- |
-| 1. Resource group | Not created. No sync group exists in the subscription. |
-| 2. Federated credential | Not created. No `backlog-sync-deploy` app registration exists in the tenant. |
-| 3. Environment variables | All five unset on `backlog-sync`. |
+| 1. Resource group | `rg-backlog-sync`, West Europe. It holds the sync tier and nothing else. |
+| 2. Federated credential | On `backlog-sync-deploy`, with the id form of the subject. |
+| 3. Environment variables | All five set, and `SYNC_OWNER_ID`. `BACKLOG_SYNC_SERVICE_URL` holds the new address. |
 | 4. Budget alert | Not created. |
-| 5. Signing key secret | Not set. (Since local ADR 0093 §16 the key is a Key Vault secret, not a GitHub one; see prerequisite 5.) |
+| 5. Signing key secret | Set, a new key. `github-oauth-client-secret` is set too. |
+| 6. Owner and OAuth App | Owner id pinned; the app's callback points at the new address. |
+| Android push credential | FCM v1 entered on the `backlog` hub. |
 
-So every run then failed in `Verify deployment target`, before touching Azure, with:
+The previous resources are still in `JS-AI` on the old subscription, with the container
+app's ingress disabled and its vault purged. They wait to be deleted by hand.
 
-```text
-Set these variables on the GitHub environment 'backlog-sync': AZURE_LOCATION,
-AZURE_RESOURCE_GROUP, AZURE_TENANT_ID, AZURE_CLIENT_ID, AZURE_SUBSCRIPTION_ID.
-```
+### Moving to another subscription
 
-That is the step doing its job — it names what is missing rather than letting `azd` fail
-halfway — but it meant the later steps had not executed by then, so nothing past step one
-of this document was proven by a workflow run until the run above.
+The move above copied no cloud data. It worked because the desktop holds its own copy of
+the tasks and uploads it when it registers as a new device. What was only in the cloud
+stays behind: session records of machines no longer in use, and attachments no desktop has
+taken in. Sync is down from step 2 until each device is registered again.
 
-The template itself *has* been provisioned, from a local run of `build/Deploy-Azure.ps1`
-into `JS-AI` on 2026-09-14 — and every revision of the container app it produced sits in
-`ActivationFailed` with zero replicas, because the template of that day handed the service
-no signing key and the service refuses to start without one. That is the gap prerequisite 5
-closes; the first revision provisioned with a key is the first one that can come up.
+1. Do prerequisites 1 to 3 in the new subscription and run Deploy Sync in `preview` mode.
+   From here every Release All, the nightly included, deploys to the new subscription and
+   fails until step 4 is done, so finish step 5 before the next nightly.
+2. Sync every phone, then the desktop, and check that each capture reached the Inbox.
+   Then stop the old service with `az containerapp ingress disable`.
+3. Delete **and purge** the old `kv-backlog-sync-we`. The template fixes that name and
+   vault names are unique across Azure, so the new vault cannot be created while the old
+   one exists, soft-deleted included. Purging cannot be undone, so first have the OAuth App's
+   client secret at hand, or generate a new one on the app.
+4. Run Deploy Sync in `provision` mode, then seed both secrets (prerequisite 5) and enter
+   the [Android push credential](#the-android-push-credential).
+5. Run Deploy Sync in `service` mode and take the new `SYNC_SERVICE_URI`.
+6. Set the OAuth App's callback to `<SYNC_SERVICE_URI>/oauth/github/callback` and
+   `BACKLOG_SYNC_SERVICE_URL` to the new address, then run Release All.
+7. On the desktop, under **Settings > Devices**, set the Service URL, choose **Forget this
+   device** and register again. Then install the new APK on each phone, choose **Forget and
+   pair again** and pair it with a code from the desktop.
+8. Connect claude.ai again with the new URL (prerequisite 7).
 
 ## Resources
 
@@ -302,7 +322,7 @@ closes; the first revision provisioned with a key is the first one that can come
 | Log Analytics workspace | 30-day retention, 1 GB/day ingestion cap |
 | Application Insights | Workspace-based, ingesting into that workspace |
 | Notification Hubs namespace `ntfns-<token>` | Free tier; the Android push (local ADR 0039 §4) |
-| Notification hub `backlog` | Rules `sync-send` (Send) and `sync-manage` (Listen, Manage, Send); no FCM credential |
+| Notification hub `backlog` | Rules `sync-send` (Send) and `sync-manage` (Listen, Manage, Send). The template declares no FCM credential; it is entered by hand |
 
 The container registry is there because `azd`
 deploying a container app has to push the built image somewhere; it issues no
@@ -379,8 +399,8 @@ count and duration are carried but not indexed, because nothing queries on them.
 The hub relays the push to Firebase Cloud Messaging (FCM v1), and it needs the Firebase
 project's credential for that: the project id, the service account's client email and its
 private key. The template does not declare it. It is entered by hand on the `backlog` hub
-(Azure portal, the hub, **Settings > Google (FCM v1)**) once Firebase is set up — the
-Backlog plan entry for the FCM credential. Until then the hub keeps the phones'
+(Azure portal, the hub, **Settings > Google (FCM v1)**), once per hub: a hub in a new
+resource group starts without it. Until then the hub keeps the phones'
 installations and drops every send, and the service carries on: a push is best effort, and
 a phone finds every notification on its next pull. The namespace and hub names are in the
 `NOTIFICATION_HUBS_NAMESPACE_NAME` and `NOTIFICATION_HUBS_HUB` outputs.
@@ -556,14 +576,12 @@ the resource group already includes it. The component is found by listing the gr
 set `APPLICATIONINSIGHTS_NAME` on the environment only if the group ever holds a second
 one. `workflow_dispatch` takes a `dry_run` input that reports without filing.
 
-The nightly schedule is off. The workflow runs by hand only until the `backlog-sync`
-environment holds `AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID` and
-`AZURE_RESOURCE_GROUP`: with them blank its preflight fails, and the schedule filed a
-failed run every day. To turn it back on:
+The nightly schedule is off, and the workflow runs by hand only. It was turned off while the
+`backlog-sync` environment held no Azure variables: its preflight failed, and the schedule
+filed a failed run every day. The variables are set now. To turn it back on:
 
-1. Set the variables on the `backlog-sync` environment (prerequisite 3 above).
-2. Run the workflow once from the Actions tab with `dry_run` ticked, and see it succeed.
-3. Restore the `schedule:` block under `on:`, beside `workflow_dispatch`:
+1. Run the workflow once from the Actions tab with `dry_run` ticked, and see it succeed.
+2. Restore the `schedule:` block under `on:`, beside `workflow_dispatch`:
 
    ```yaml
    schedule:
@@ -571,7 +589,7 @@ failed run every day. To turn it back on:
      - cron: '23 4 * * *'
    ```
 
-Verified 2026-09-15: the query API answers for `appi-u47q76w3zjori` in `JS-AI`, and its
+Verified 2026-09-15 on the previous deployment: the query API answers, and the component's
 `exceptions` table is empty over thirty days — not because nothing failed, but because
 nothing exports to it. `AddServiceDefaults()` wires only the OTLP exporter, which is the
 Aspire dashboard's, and no `Azure.Monitor.OpenTelemetry` package is referenced, so
@@ -718,24 +736,35 @@ because `GET /` reads no container.
 ## Run locally
 
 `build/Deploy-Azure.ps1` wraps this. A local run uses your own sign-in, so of the
-prerequisites only 1 and 5 apply — and the script's default `-SyncResourceGroup` is
-`JS-AI`, which already exists on the Sponsorship subscription, so nothing
-needs creating. The script needs no secret in the shell: it only warns when
+prerequisites only 1 and 5 apply. The script needs no secret in the shell: it only warns when
 `kv-backlog-sync-we` does not list `sync-token-signing-key` (or cannot be listed), because the
 service then refuses to start.
+
+**Pass the subscription.** `-SubscriptionId` has no default, and the script stops without it.
+`-SyncResourceGroup` defaults to `rg-backlog-sync`. Sign in to the current tenant with
+`az login --tenant <tenant-id>` first; the script then signs azd in to the tenant of that
+subscription.
+
+**Pass the owner id on the first deploy** from a machine, with `-OwnerId`. The script keeps it
+in the azd environment as `SYNC_OWNER_ID`, and later runs without `-OwnerId` use it from there.
+A deploy that finds no owner id fails before it changes anything, because a
+provision without one removes the pin from the running service, which then refuses to enrol a
+device ([prerequisite 6](#6-the-owner-and-the-oauth-apps-client-id)). A preview only warns.
+
+The script refuses an azd environment that belongs to another subscription, such as one from
+before the move. Remove its folder under `.azure/` and run again with `-OwnerId`.
 
 Sync is its only component:
 
 ```powershell
-./build/Deploy-Azure.ps1 -Mode deploy
+./build/Deploy-Azure.ps1 -Mode deploy -SubscriptionId <subscription-id> -OwnerId <owner guid>
 ```
 
-It selects the azd environment rather than recreating it, so it is safe to re-run. The steps
+It selects an existing azd environment rather than recreating it, so it is safe to re-run. The steps
 below are what it does.
 
-Sharing the group has one hazard: **never run `azd down`** on the
-`backlog-sync` environment. With `AZURE_RESOURCE_GROUP` set, `azd down` deletes that
-resource group — with everything else in it. Remove the sync resources by hand instead.
+**Never run `azd down`** on the `backlog-sync` environment. With `AZURE_RESOURCE_GROUP`
+set, `azd down` deletes that whole resource group: the live sync tier and its data.
 
 Install the Azure Developer CLI (it is a separate download from the Azure CLI):
 
@@ -746,7 +775,7 @@ winget install Microsoft.Azd
 Sign in and create the environment:
 
 ```powershell
-azd auth login
+azd auth login --tenant-id <tenant-id>
 ```
 
 ```powershell
@@ -754,7 +783,11 @@ azd env new backlog-sync --subscription <subscription-id> --location <region>
 ```
 
 ```powershell
-azd env set AZURE_RESOURCE_GROUP JS-AI
+azd env set AZURE_RESOURCE_GROUP rg-backlog-sync
+```
+
+```powershell
+azd env set SYNC_OWNER_ID <owner guid>
 ```
 
 Preview, then apply:
@@ -795,21 +828,22 @@ compares the two and offers Update when they differ.
   "group": "Backlog cloud",
   "enabled": true,
   "note": "Update deploys the sync tier from this machine with your own Azure sign-in.",
-  "detect":    { "command": "pwsh", "args": ["-NoProfile", "-File", "D:\\Repos\\Backlog\\build\\Get-SyncServiceVersion.ps1", "-Side", "deployed"] },
-  "available": { "command": "pwsh", "args": ["-NoProfile", "-File", "D:\\Repos\\Backlog\\build\\Get-SyncServiceVersion.ps1", "-Side", "wanted"] },
-  "install":   { "command": "pwsh", "args": ["-NoProfile", "-File", "D:\\Repos\\Backlog\\build\\Deploy-Azure.ps1", "-Component", "sync", "-Mode", "deploy"] }
+  "detect":    { "command": "pwsh", "args": ["-NoProfile", "-File", "D:\\Repos\\Backlog\\build\\Get-SyncServiceVersion.ps1", "-Side", "deployed", "-Endpoint", "<SYNC_SERVICE_URI>"] },
+  "available": { "command": "pwsh", "args": ["-NoProfile", "-File", "D:\\Repos\\Backlog\\build\\Get-SyncServiceVersion.ps1", "-Side", "wanted", "-Endpoint", "<SYNC_SERVICE_URI>"] },
+  "install":   { "command": "pwsh", "args": ["-NoProfile", "-File", "D:\\Repos\\Backlog\\build\\Deploy-Azure.ps1", "-Component", "sync", "-Mode", "deploy", "-SubscriptionId", "<subscription-id>", "-OwnerId", "<owner guid>"] }
 }
 ```
 
-Replace the path with your clone's. `build/Get-SyncServiceVersion.ps1` does the two
-lookups:
+Replace the path with your clone's, and the three placeholders with the current deployment's
+values. The scripts have no default for any of them.
+`build/Get-SyncServiceVersion.ps1` does the two lookups:
 
 - **`-Side deployed`** asks the service. Its anonymous root (`GET /`) reports the commit
   the running container was built from — the SDK stamps `HEAD` into the assembly's
   informational version on every build, so `azd deploy` needs no extra step. The
-  container app is found through `az` by the same tags `Deploy-Azure.ps1` uses; pass
-  `-Endpoint <url>` in the `args` to skip that and make the check a single unauthenticated
-  request.
+  entry above passes `-Endpoint` to both sides, because `wanted` compares with the
+  deployed build too. Without it the container app is found through `az` by its azd tags, and then `-SubscriptionId` has
+  to be passed instead.
 - **`-Side wanted`** asks the repository: the newest `origin/main` commit touching what
   the image is built from. The projects are not listed by hand: `build/Get-ReleasePaths.ps1`
   follows the project references from `src/App/Backlog.Sync.Api` in your checkout, as the

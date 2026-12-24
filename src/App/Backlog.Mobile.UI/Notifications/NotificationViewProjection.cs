@@ -12,9 +12,10 @@ namespace Backlog.Mobile.UI.Notifications;
 /// <summary>
 /// The phone's notifications: the owner's notification feed folded into
 /// <see cref="INotificationViewStore"/>, read back as <see cref="PhoneNotification"/>s, and the
-/// phone's one write, a reply (an acknowledgement is an empty one), queued through the
-/// <see cref="DeviceOutbox"/> as a <see cref="ReplyOutboxKind"/> entry. A viewer, never an owner.
-/// One per device, a singleton.
+/// one thing the phone sends, a reply (an acknowledgement is an empty one), queued through the
+/// <see cref="DeviceOutbox"/> as a <see cref="ReplyOutboxKind"/> entry. What the person puts away
+/// on this phone, a hidden question or a stale card, is kept here and never sent. A viewer, never
+/// an owner. One per device, a singleton.
 /// </summary>
 /// <remarks>Decision: local ADR 0039 §2</remarks>
 public sealed class NotificationViewProjection : IDisposable
@@ -28,30 +29,39 @@ public sealed class NotificationViewProjection : IDisposable
     private readonly CloudSyncClient _sync;
     private readonly IDeviceCredentialStore _credentials;
     private readonly TimeProvider _clock;
+    private readonly INotificationTray _tray;
 
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly Lock _rowsLock = new();
     private readonly Dictionary<Guid, NotificationChangeRecord> _rows;
     private readonly List<NotificationReplyPost> _sent;
     private readonly Dictionary<Guid, DateTimeOffset> _dismissed;
+    private readonly HashSet<Guid> _hidden;
+
+    /// <summary>How many bulk clears are under way: the outbox changes with every reply one
+    /// queues, and the screens are told once, after the last.</summary>
+    private int _clearing;
 
     public NotificationViewProjection(
         INotificationViewStore store,
         DeviceOutbox outbox,
         CloudSyncClient sync,
         IDeviceCredentialStore credentials,
-        TimeProvider clock)
+        TimeProvider clock,
+        INotificationTray tray)
     {
         _store = store;
         _outbox = outbox;
         _sync = sync;
         _credentials = credentials;
         _clock = clock;
+        _tray = tray;
 
         // Read once, here: the pages are drawn from this before any pull answers.
         _rows = store.ReadRows().ToDictionary(row => row.Change.Id);
         _sent = [.. store.ReadSentReplies()];
         _dismissed = new Dictionary<Guid, DateTimeOffset>(store.ReadDismissed());
+        _hidden = [.. store.ReadHidden()];
 
         _outbox.Changed += OnOutboxChanged;
     }
@@ -69,7 +79,8 @@ public sealed class NotificationViewProjection : IDisposable
     /// Every notification the phone shows: the open ones first, newest first, then the settled
     /// ones by when they settled, newest first. A record this build cannot read, a settled
     /// one the replica has expired by now, and a stale one dismissed here at its current stamp
-    /// are passed over.
+    /// are passed over. A question hidden here is not: it is among them, marked
+    /// <see cref="PhoneNotification.IsHidden"/>, so the tray and the detail still know it.
     /// </summary>
     public IReadOnlyList<PhoneNotification> Notifications()
     {
@@ -78,10 +89,12 @@ public sealed class NotificationViewProjection : IDisposable
 
         List<NotificationReplyPost> sent;
         Dictionary<Guid, DateTimeOffset> dismissed;
+        HashSet<Guid> hidden;
         lock (_rowsLock)
         {
             sent = [.. _sent];
             dismissed = new Dictionary<Guid, DateTimeOffset>(_dismissed);
+            hidden = [.. _hidden];
         }
 
         var now = _clock.GetUtcNow();
@@ -108,7 +121,7 @@ public sealed class NotificationViewProjection : IDisposable
         [
             .. read
                 .Where(item => !dismissed.TryGetValue(item.Row.Change.Id, out var at) || item.Row.Change.UpdatedAt > at)
-                .Select(item => View(item.Row, item.Payload, sent, queued, deviceId, seen, now))
+                .Select(item => View(item.Row, item.Payload, sent, queued, deviceId, seen, hidden, now))
                 .OrderByDescending(view => view.IsOpen)
                 .ThenByDescending(view => view.IsOpen ? view.Notification.CreatedAt : view.Notification.SettledAt ?? view.Notification.CreatedAt)
                 .ThenBy(view => view.Id)
@@ -226,14 +239,106 @@ public sealed class NotificationViewProjection : IDisposable
     {
         if (Find(notificationId) is not { CanDismissHere: true } notification) return false;
 
-        await _store.AddDismissedAsync(notification.Id, notification.StampedAt, cancellationToken);
-        lock (_rowsLock) _dismissed[notification.Id] = notification.StampedAt;
+        await KeepDismissedAsync(notification, cancellationToken);
 
         Changed?.Invoke();
         return true;
     }
 
+    private async Task KeepDismissedAsync(PhoneNotification notification, CancellationToken cancellationToken)
+    {
+        await _store.AddDismissedAsync(notification.Id, notification.StampedAt, cancellationToken);
+        lock (_rowsLock) _dismissed[notification.Id] = notification.StampedAt;
+    }
+
+    /// <summary>
+    /// Hides a waiting question on this phone alone, sending nothing, and takes its entry out of
+    /// the tray. Its owner still holds it open; no later push shows it again, only
+    /// <see cref="ShowAgainAsync"/>. Answers false when the notification is not a question that
+    /// waits here.
+    /// </summary>
+    /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-a-question-is-hidden-on-the-phone-alone</remarks>
+    public async Task<bool> HideAsync(Guid notificationId, CancellationToken cancellationToken = default)
+    {
+        if (Find(notificationId) is not { CanHide: true }) return false;
+
+        await KeepHiddenAsync([notificationId], cancellationToken);
+
+        Changed?.Invoke();
+        return true;
+    }
+
+    private async Task KeepHiddenAsync(IReadOnlyCollection<Guid> notificationIds, CancellationToken cancellationToken)
+    {
+        if (notificationIds.Count == 0) return;
+
+        await _store.AddHiddenAsync(notificationIds, _clock.GetUtcNow(), cancellationToken);
+        lock (_rowsLock) _hidden.UnionWith(notificationIds);
+
+        foreach (var id in notificationIds) _tray.Cancel(id);
+    }
+
+    /// <summary>Shows the hidden questions among <paramref name="notificationIds"/> again; an id
+    /// that is not hidden changes nothing.</summary>
+    /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-hidden-questions-can-be-shown-again</remarks>
+    public async Task ShowAgainAsync(IReadOnlyCollection<Guid> notificationIds, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(notificationIds);
+
+        await _store.RemoveHiddenAsync(notificationIds, cancellationToken);
+        lock (_rowsLock) _hidden.ExceptWith(notificationIds);
+
+        Changed?.Invoke();
+    }
+
+    /// <summary>
+    /// Clears what <paramref name="counted"/> names, each by what it is now: a waiting question is
+    /// hidden, a stale card dismissed on this phone, a waiting alert acknowledged through its
+    /// owner. A write the phone's file refuses is thrown and what was cleared before it stays
+    /// cleared, so clearing again does the rest.
+    /// </summary>
+    /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-clear-all-settles-alerts-and-hides-questions</remarks>
+    public async Task ClearAsync(NotificationClearing counted, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(counted);
+
+        // One read for all of them: every read parses every payload the phone holds.
+        HashSet<Guid> ids = [.. counted.Alerts, .. counted.Questions, .. counted.Stale];
+        var held = Notifications().Where(notification => ids.Contains(notification.Id)).ToList();
+
+        Interlocked.Increment(ref _clearing);
+
+        try
+        {
+            await KeepHiddenAsync([.. held.Where(notification => notification.CanHide).Select(notification => notification.Id)], cancellationToken);
+
+            foreach (var stale in held.Where(notification => notification.CanDismissHere))
+                await KeepDismissedAsync(stale, cancellationToken);
+
+            foreach (var alert in held.Where(notification => notification.CanDismiss))
+                await QueueReplyAsync(alert, [], text: null, note: null, cancellationToken);
+        }
+        finally
+        {
+            Interlocked.Decrement(ref _clearing);
+            Changed?.Invoke();
+        }
+    }
+
     private async Task<NotificationReplyPost> SendAsync(
+        PhoneNotification notification,
+        IReadOnlyList<string> choiceIds,
+        string? text,
+        string? note,
+        CancellationToken cancellationToken)
+    {
+        var reply = await QueueReplyAsync(notification, choiceIds, text, note, cancellationToken);
+
+        Changed?.Invoke();
+        return reply;
+    }
+
+    private async Task<NotificationReplyPost> QueueReplyAsync(
         PhoneNotification notification,
         IReadOnlyList<string> choiceIds,
         string? text,
@@ -252,10 +357,34 @@ public sealed class NotificationViewProjection : IDisposable
         await _store.AddSentReplyAsync(reply, cancellationToken);
         lock (_rowsLock) _sent.Add(reply);
 
-        await _outbox.EnqueueAsync(ReplyOutboxKind.Token, reply.Id, ReplyOutboxKind.Write(reply), cancellationToken);
+        try
+        {
+            await _outbox.EnqueueAsync(ReplyOutboxKind.Token, reply.Id, ReplyOutboxKind.Write(reply), cancellationToken);
+        }
+        catch
+        {
+            // Nothing carries it, so the notification must not read as sent: it waits again.
+            lock (_rowsLock) _sent.Remove(reply);
+            await ForgetReplyAsync(reply.Id);
+            throw;
+        }
 
-        Changed?.Invoke();
         return reply;
+    }
+
+    /// <summary>Takes a reply that was never queued out of the phone's file, so it does not read as
+    /// sent after a restart either. Not cancellable, since a cancelled send needs it too, and it
+    /// never throws: the caller is already reporting why the reply was not queued.</summary>
+    private async Task ForgetReplyAsync(Guid replyId)
+    {
+        try
+        {
+            await _store.RemoveSentReplyAsync(replyId, CancellationToken.None);
+        }
+        catch (Exception)
+        {
+            // The file that refused the reply may refuse this as well.
+        }
     }
 
     public void Dispose()
@@ -277,6 +406,7 @@ public sealed class NotificationViewProjection : IDisposable
         IReadOnlyDictionary<Guid, OutboxEntry> queued,
         Guid? deviceId,
         IReadOnlyDictionary<Guid, DateTimeOffset> seen,
+        IReadOnlySet<Guid> hidden,
         DateTimeOffset now)
     {
         var mine = sent.Where(reply => reply.NotificationId == row.Change.Id).ToList();
@@ -290,11 +420,15 @@ public sealed class NotificationViewProjection : IDisposable
 
         var waiting = mine.LastOrDefault() is { } last && queued.TryGetValue(last.Id, out var entry) ? entry : null;
         var stale = notification.State == NotificationState.Open && now - row.Change.UpdatedAt > NotificationSyncSession.StaleAfter;
+        var isHidden = notification is { State: NotificationState.Open, Kind: NotificationKind.Question } && hidden.Contains(row.Change.Id);
 
         return new PhoneNotification(notification, payload.OwnerName, presence, seenAt, standing, verdict, waiting, payload.Repository, row.Change.Attachments,
-            row.Change.UpdatedAt, stale);
+            row.Change.UpdatedAt, stale, isHidden);
     }
 
     /// <summary>A reply leaving the outbox, or parking there, moves its card.</summary>
-    private void OnOutboxChanged() => Changed?.Invoke();
+    private void OnOutboxChanged()
+    {
+        if (Volatile.Read(ref _clearing) == 0) Changed?.Invoke();
+    }
 }

@@ -178,6 +178,29 @@ public sealed class NotificationFilterScreenTests
         Assert.Empty(app.FindAll("[data-testid='notifications-clear-filters']"));
     }
 
+    /// <remarks>Rule: .devbook/domain/notifications/requirements.md#requirement-clear-all-settles-alerts-and-hides-questions</remarks>
+    [Fact]
+    public void Clearing_under_a_filter()
+    {
+        var kept = Asked("Which rounding rule?", "spec-manager", 2);
+        var elsewhere = Asked("Approve the run?", "Claude Code", 3);
+        var (host, _) = Phone((kept, null), (elsewhere, null));
+        using var disposing = host;
+        host.NotificationFilters.Current = new NotificationFilter("spec-manager", null);
+        var app = host.Open("notifications");
+        app.WaitForAssertion(() => Assert.Equal("1 / 1", Position(app)));
+
+        app.Find("[data-testid='notifications-pager-clear']").Click();
+        app.WaitForAssertion(() => Assert.NotNull(app.Find("[data-testid='notifications-clear-confirm']")));
+        app.Find("[data-testid='notifications-clear-confirm']").Click();
+
+        app.WaitForAssertion(() => Assert.Contains("1 hidden on this phone", app.Find("[data-testid='notifications-pager-hidden']").TextContent));
+        var projection = host.Service<NotificationViewProjection>();
+        Assert.True(projection.Find(kept.Id)!.IsHidden);
+        Assert.True(projection.Find(elsewhere.Id)!.CanAnswer);
+        Assert.Equal("1", Hidden(app));
+    }
+
     // Counts of what waits
 
     [Fact]

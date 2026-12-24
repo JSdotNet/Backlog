@@ -263,6 +263,8 @@ public sealed class DomainViewCardRemarksTests : IDisposable
         view.WaitForAssertion(() => Assert.Equal("1", OpenCount(view)), Patience);
         Assert.Contains("Kept from before the archive.", view.Find(DetailThread).TextContent, StringComparison.Ordinal);
         Assert.Empty(view.FindAll("[data-testid='domain-card-remark-add']"));
+        Assert.Empty(view.FindAll("[data-md-select]"));
+        Assert.Empty(view.FindAll("[data-remark-chapter]"));
         Assert.Empty(view.FindAll("[data-testid^='markdown-comment-resolve-']"));
         Assert.Empty(view.FindAll("[data-testid^='markdown-comment-edit-']"));
         Assert.Empty(view.FindAll("[data-testid^='markdown-comment-reply-start-']"));
@@ -283,7 +285,7 @@ public sealed class DomainViewCardRemarksTests : IDisposable
         var thread = $"{CaptureNode} [data-testid='domain-behaviour-feature-body'] [data-testid='domain-card-remarks']";
         view.WaitForAssertion(() => Assert.Contains("Still true?", view.Find(thread).TextContent, StringComparison.Ordinal), Patience);
 
-        await view.InvokeAsync(() => view.Find($"{thread} [data-testid='domain-card-remark-add']").Click());
+        await view.InvokeAsync(() => view.Find($"{CaptureNode} > .domain-behaviour__remarks [data-testid='domain-card-remark-add']").Click());
 
         var added = Assert.Single(harness.Store.List(Alias, FeaturesPath), remark => remark.Body is not { Length: > 0 });
         Assert.Equal(CaptureHeading, added.BlockIndex);
@@ -310,9 +312,9 @@ public sealed class DomainViewCardRemarksTests : IDisposable
     {
         using var harness = CreateHarness();
         var view = await harness.RenderAlwaysTrueAsync();
-        view.WaitForAssertion(() => Assert.Single(view.FindAll($"{GroupThread} > [data-testid='domain-card-remark-add']")), Patience);
+        view.WaitForAssertion(() => Assert.Single(view.FindAll($"{GroupHeader} [data-testid='domain-card-remark-add']")), Patience);
 
-        await view.InvokeAsync(() => view.Find($"{GroupThread} > [data-testid='domain-card-remark-add']").Click());
+        await view.InvokeAsync(() => view.Find($"{GroupHeader} [data-testid='domain-card-remark-add']").Click());
 
         var group = IndexOf(InvariantBlocks, block => block is MdHeading heading && MarkdownRender.PlainText(heading.Content) == "Task");
         var added = Assert.Single(harness.Store.List(Alias, InvariantsPath));
@@ -339,10 +341,31 @@ public sealed class DomainViewCardRemarksTests : IDisposable
                 Assert.Single(view.FindAll($"{ContextThread} [data-testid='markdown-comment-body-{remark.Id:D}']"))),
             Patience);
 
-        await view.InvokeAsync(() => view.FindAll($"{ContextThread} > [data-testid='domain-card-remark-add']")[0].Click());
+        await view.InvokeAsync(() => Assert.Single(view.FindAll("[data-testid='domain-context-page-header'] [data-testid='domain-card-remark-add']")).Click());
 
         var added = Assert.Single(harness.Store.List(Alias, ContextPath), remark => remark.Body is not { Length: > 0 });
         Assert.Equal(0, added.BlockIndex);
+    }
+
+    [Fact]
+    public async Task Starting_a_remark_on_the_words_selected_in_a_card()
+    {
+        using var harness = CreateHarness();
+        var view = harness.RenderFeatures();
+        view.WaitForAssertion(() => Assert.Single(view.FindAll(DetailAdd)), Patience);
+        var card = view.Find("[data-testid='domain-feature-detail']").GetAttribute("data-remark-chapter")!;
+
+        var selection = view.FindComponent<DomainRemarkSelection>();
+        await view.InvokeAsync(() => selection.Instance.CommentOnSelectionAsync(card, "then Enter"));
+
+        var draft = Assert.Single(harness.Store.List(Alias, FeaturesPath));
+        Assert.Equal(SecondParagraph, draft.BlockIndex);
+        Assert.Equal(MdBlockDigest.Of(Blocks, SecondParagraph), draft.BlockHash);
+        await TypeAsync(view, $"[data-testid='markdown-comment-editor-{draft.Id:D}']", "Two lines, surely?");
+        Assert.Contains("then Enter", view.Find($"{DetailThread} .md-comment__quote").TextContent, StringComparison.Ordinal);
+
+        await view.InvokeAsync(() => view.Find("[data-testid='domain-view-mode-written']").Click());
+        view.WaitForAssertion(() => Assert.Contains("One line, then Enter.", RowOf(view, draft.Id).TextContent, StringComparison.Ordinal), Patience);
     }
 
     // --- Fixtures --------------------------------------------------------------

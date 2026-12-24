@@ -33,6 +33,7 @@ reading each slice while Implement builds the next.
 
 | Not built, or not proved | Where |
 | --- | --- |
+| Plan usage still comes from Backlog's estimate, not from Claude's own weekly reading | §13 |
 | No stand-in reviewer on another provider is registered, so at Factory and Dark a Personal Validation waits for the person | §26 |
 | The map draws no work in the lanes | §23 |
 | Gate approval needs the `factory` flag on in the app; it is off by default, and without it Backlog holds no gate | §17, §22 |
@@ -458,10 +459,9 @@ stateDiagram-v2
 ```meta
 ```
 
-Backlog measures working dispatched sessions, plan usage from its own
-[Weekly Usage](../../domain/sessions/domain.md#weekly-usage) estimate, CPU over the last 30 seconds
-and free memory. A dispatcher's check-in answer carries them as `capacity`, with `hasRoom` and the
-limits that hold it in `heldBy`.
+Backlog measures working dispatched sessions, plan usage, CPU over the last 30 seconds and free
+memory. A dispatcher's check-in answer carries them as `capacity`, with `hasRoom` and the limits that
+hold it in `heldBy`.
 
 | Limit the loop sends | Default | Refused when |
 | --- | --- | --- |
@@ -471,7 +471,23 @@ limits that hold it in `heldBy`.
 | `minFreeMemoryGb` | 4 GB | Negative |
 
 A figure Backlog cannot measure is `null` and holds nothing back. The dispatcher counts each start
-since the answer, and measures a figure itself only where the answer lacks it.
+since the answer, and measures a figure itself only where the answer lacks it. For plan usage it may
+use only a percentage its own host reports from Claude, as Claude Desktop does, never an estimate.
+
+**Plan usage is the weekly percentage Claude itself reports** over all models, for one account: the
+one the dispatcher starts its sessions on (§21).
+
+- **Source.** Backlog reads `sevenDay` and its reset time, `sevenDayResets`, from
+  `<account folder>/statusline/.usage-cache.json`. The `statusline.mjs` of herdr-ide's `backlog-usage`
+  mod writes that file from Claude Code's `rate_limits.seven_day`. Wiring that status line is the
+  person's.
+- **Account.** The dispatcher names the account's folder in its check-in. Without one, Backlog reads
+  the account the checking-in session runs on.
+- **Unavailable.** A reading counts until its own reset time. One that is missing, unreadable, without
+  a reset time or past it leaves plan usage `null`.
+
+Backlog's own estimate, [Weekly Usage](../../domain/sessions/domain.md#weekly-usage), never feeds
+`capacity`.
 
 ### 14. Alerts use the notification centre, and the screens sit in Sessions
 
@@ -1051,6 +1067,9 @@ Reports and loops:
 - **A reporting step in each schedule prompt.** The next `delivery-schedule:update` removes it.
 - **Watching the loop's process alone.** A hung loop keeps its process.
 - **An alert per skipped run.** One held schedule would alert every week.
+- **Backlog's cost estimate as plan usage.** Telemetry names no account, so the estimate adds up every
+  account's cost and divides it by the limit one account hit. An old refusal sets both that limit and
+  the week. On 2026-12-24 it read 163% while Claude reported 14%, and the queue was held.
 
 Orchestration:
 
@@ -1121,6 +1140,11 @@ The factory:
 - **Two budgets, counted two ways.** The IDE counts only the sessions it started, from their
   transcripts; Backlog counts the usage it records. The two meters differ, and the top bar shows only
   the IDE's.
+- **Plan usage holds nothing until the account's status line is wired,** or once its last reading is
+  past its reset.
+- **One account's usage holds every repository.** A repository with its own account (§21) is held by
+  the dispatcher's account, not by its own.
+- **Fable's separate weekly limit is not measured,** because the reading does not carry it.
 - **A plan shown in the IDE is as old as its last write.** A plan no `execute-plan` in herdr runs,
   Claude Desktop's included, shows as unknown.
 - **An edit to the factory configuration reaches runs only once merged.**
@@ -1134,6 +1158,7 @@ The factory:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-24 | §13: plan usage is the weekly percentage Claude reports for the account the dispatcher starts its sessions on, no longer Backlog's cost estimate. Without a current reading it holds nothing back. Not built yet. | The estimate mixed every account's cost and held the queue at 163% while Claude reported 14%. |
 | 2026-12-24 | Carried from ADRs 0080 §3 and 0081 §5 as amended on `plan/proof-of-intent` (PR #2912). Status: the 2026-12-21 amendment of §17 and §26 is built. The gate judge reads the specs the run's trace marks as touched, sends a failed one, a run without a trace and an unchaptered criterion to the person, and names each spec with its result and evidence in the approval's note, in PR #2898. The path check that lets a requirement or invariant chapter pass was built in PR #2779. Both sections stay proposed: being built accepts nothing. No decision changes. | Plan `proof-of-intent`'s items `standin-specs` and `judge-proof` landed on the plan's branch, and the Status still named the judge's reading as not built. Plan item `adr-proof-built`. |
 | 2026-12-23 | A person accepted the start of a resume and a ship request (§1), the Resume and Ship kinds and a ship watch's limits (§2), the session-host port and a dispatcher started by hand (§4), that the dialog always opens (§8), how an answer is delivered (§9), and, with ADR 0103, that Backlog's own Settings installs the hooks (§10). The update fixer, everything about the project managers, and §15 to §29 stay proposed. No decision text changes. | The person, on [PR #2806](https://github.com/JSdotNet/Backlog/pull/2806): nothing in §15 to §21 has run live from end to end, so those parts wait. |
 | 2026-12-23 | Carried from ADR 0080 as amended on `main` (`7dbd6eb59`, PR #2859, landed by `4d08d2a30`). Status: the Delivery tab's Plan view and Projects read only the plan file (§29), built in the `backlog-delivery` and `backlog-projects` herdr mods (`plan-file.js`), `herdr-ide` 0.63.0. §29 stays proposed: being built accepts nothing. No decision changes. | Neither calls a Backlog tool any more; the Queue still reads `get_plan_items`. |

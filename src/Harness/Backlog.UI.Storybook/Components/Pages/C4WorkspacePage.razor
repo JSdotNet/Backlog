@@ -56,7 +56,9 @@ Here the Devbook component has code folders, so it carries a chip on the Desktop
     <Story Name="The architecture surface"
            Description="`C4ZoomExplorer` handed a `Navigation`: the design's every screen, as the Architecture pane always draws it. A top row with the **Overlay** switch, the zoom bar, then three columns — the host's **left navigation**, the **picture** with its title, its source, what documents it and the **− / Fit / +** that size it, and the **inspector** of the selected element. While nothing is selected the right-hand column is the **view summary** (`C4ViewSummary`) instead: the view's kind, what it shows in a line, a way into each element with a deeper view, and the elements to pick from. On a dynamic view the steps panel heads that column, beside the picture.
 
-The navigation is the host's: the explorer knows nothing of chapters. Here it is the C4 views list `C4ViewIndex` builds — the zoom chain indented under the system it opens, each level counting what it opens onto, a Code line under a component that has code, then the dynamic and deployment views. A line opens its view through `OpenView`; `OnLocationChanged` tells the host where the explorer went, which is what marks the open line."
+The navigation is the host's: the explorer knows nothing of chapters. Here it is the C4 views list `C4ViewIndex` builds — the zoom chain indented under the system it opens, each level counting what it opens onto, a Code line under a component that has code, then the dynamic and deployment views. A line opens its view through `OpenView`; `OnLocationChanged` tells the host where the explorer went, which is what marks the open line.
+
+Both side columns are resized at their edge, by drag or from the keyboard, and a folded one has no edge. Unbound, as here, the explorer keeps the widths; a host binds `NavigationWidthRem` and `PanelWidthRem` to keep them longer than the explorer is on screen."
            Code="@SurfaceUsage">
         <div class="sb-c4-stage sb-c4-stage--zoom">
             <C4ZoomExplorer Workspace="@Parsed"
@@ -73,13 +75,14 @@ The navigation is the host's: the explorer knows nothing of chapters. Here it is
     </Story>
 
     <Story Name="A document in place of the picture"
-           Description="The same surface with a `Document` open — on the Architecture pane, an arc42 chapter, an ADR or a TDR. The document takes the picture's and the inspector's room; the bar stays, drawn with **no step current**, since the reader is on no view. Any press on it — the step they came from included — moves the picture and raises `OnNavigate`, and the host closes the document: press *Context* here."
+           Description="The same surface with a `Document` open — on the Architecture pane, an arc42 chapter, an ADR or a TDR. The document takes the picture's and the inspector's room, and a host with a panel of its own beside it draws the same split, on the same `PanelWidthRem`; the bar stays, drawn with **no step current**, since the reader is on no view. Any press on it — the step they came from included — moves the picture and raises `OnNavigate`, and the host closes the document: press *Context* here."
            Code="@DocumentUsage">
         <div class="sb-c4-stage sb-c4-stage--zoom">
             <C4ZoomExplorer Workspace="@Parsed"
                             HintDismissed="true"
                             Navigation="@SurfaceNavigation"
                             Document="@(_documentOpen ? SampleDocument : null)"
+                            @bind-PanelWidthRem="_panelWidth"
                             OnNavigate="() => _documentOpen = false"
                             TestId="sb-c4-zoom-surface-document" />
             @if (!_documentOpen)
@@ -142,7 +145,7 @@ An internal or nested type shows only at the **All** detail: this sample opens a
     </Story>
 
     <Story Name="The Code level on the surface"
-           Description="The design's Code screen: the surface opened on the Devbook component's Code level. The host's **left navigation** stays beside it, as on every level — on the Architecture pane headed by the find field, and with the component's code line marked — and the level's own type panel is the right-hand column, so the inspector of the component stands down while the level is open."
+           Description="The design's Code screen: the surface opened on the Devbook component's Code level. The host's **left navigation** stays beside it, as on every level — on the Architecture pane headed by the find field, and with the component's code line marked — and the level's own type panel is the right-hand column, resized and folded as the inspector is, so the inspector of the component stands down while the level is open."
            Code="@CodeSurfaceUsage">
         <div class="sb-c4-stage sb-c4-stage--zoom">
             <C4ZoomExplorer Workspace="@Parsed"
@@ -387,6 +390,7 @@ That behaviour is the whole safeguard. This reader is a second implementation of
     private C4ZoomOpen? _surfaceOpen;
     private C4ZoomLocation? _surfaceLocation;
     private bool _documentOpen = true;
+    private double _panelWidth = C4SurfaceColumns.PanelRem;
 
     private static readonly IReadOnlyList<C4ViewIndexEntry> SurfaceViews = C4ViewIndex.For(Parsed, HasCode);
 
@@ -445,16 +449,29 @@ That behaviour is the whole safeguard. This reader is a second implementation of
 
     private static readonly RenderFragment<C4View> SurfaceCaption = view => @<span> · documented by 03, 05</span>;
 
-    private static readonly RenderFragment SampleDocument = @<article class="sb-c4-surface-document">
-        <h2>05. Building Block View</h2>
-        <p>The chapter, read on the surface in place of the picture. The zoom bar above still moves the picture; pressing it brings the picture back.</p>
-    </article>;
+    private RenderFragment SampleDocument => @<SplitPane CssClass="c4-zoom-split"
+                                                         Anchor="SplitPaneAnchor.End"
+                                                         AriaLabel="Details width"
+                                                         @bind-FixedWidthRem="_panelWidth"
+                                                         MinRem="C4SurfaceColumns.PanelMinRem">
+        <Start>
+            <article class="sb-c4-surface-document">
+                <h2>05. Building Block View</h2>
+                <p>The chapter, read on the surface in place of the picture. The zoom bar above still moves the picture; pressing it brings the picture back.</p>
+            </article>
+        </Start>
+        <End>
+            <p class="sb-state">The host's own panel: what the chapter is linked to.</p>
+        </End>
+    </SplitPane>;
 
     private const string SurfaceUsage = """
         <C4ZoomExplorer Workspace="@workspace"
                         OpenView="@_open"
                         Navigation="@LeftNavigation"
                         Document="@(_showDocument ? Chapter : null)"
+                        @bind-NavigationWidthRem="_navigationWidth"
+                        @bind-PanelWidthRem="_panelWidth"
                         ViewCaption="@(view => @<span> · documented by …</span>)"
                         OnNavigate="() => _showDocument = false"
                         OnLocationChanged="location => _location = location" />
@@ -464,7 +481,15 @@ That behaviour is the whole safeguard. This reader is a second implementation of
         <C4ZoomExplorer Workspace="@workspace"
                         Navigation="@LeftNavigation"
                         Document="@Chapter"
+                        @bind-PanelWidthRem="_panelWidth"
                         OnNavigate="() => _showDocument = false" />
+
+        @* Chapter: the host's split, on the surface's right-hand width. *@
+        <SplitPane CssClass="c4-zoom-split" Anchor="SplitPaneAnchor.End" AriaLabel="Details width"
+                   @bind-FixedWidthRem="_panelWidth" MinRem="C4SurfaceColumns.PanelMinRem">
+            <Start>…</Start>
+            <End>…</End>
+        </SplitPane>
         """;
 
     private const string ZoomUsage = """

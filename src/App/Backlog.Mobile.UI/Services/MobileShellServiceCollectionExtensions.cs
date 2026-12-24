@@ -97,6 +97,7 @@ public static class MobileShellServiceCollectionExtensions
         services.TryAddSingleton<JournalComposeRequests>();
         services.TryAddSingleton<IPushTokenSource, NoPushTokenSource>();
         services.TryAddSingleton<PushRegistration>();
+        services.TryAddSingleton<INotificationTray, NoNotificationTray>();
 
         return services;
     }

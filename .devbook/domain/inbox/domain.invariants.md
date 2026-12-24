@@ -498,7 +498,7 @@ tests: unit:dotnet:Backlog.Modules.Inbox.UnitTests.SuggestionTests.Suggesting_ch
 Asking for suggestions leaves the item exactly as it was: no tag, repository,
 status or stamp changes until the reader takes a suggestion through its own act.
 
-Enforced at: structure — `InboxClassifier.Suggest()`
+Enforced at: structure — `InboxClassifier.Suggest()`; its ordinary test is `SuggestionTests.Suggesting_changes_nothing_about_the_item`
 
 ### Invariant: A turned-down suggestion is never offered again
 
