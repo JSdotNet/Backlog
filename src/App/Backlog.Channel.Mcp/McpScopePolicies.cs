@@ -51,7 +51,7 @@ public static class McpScopePolicies
     /// run's static token, accepted only where a debug setting switched it on. Every grantable
     /// scope but <see cref="McpScopes.TelemetryWrite"/>, <see cref="McpScopes.AgentsGrant"/> and
     /// <see cref="McpScopes.HerdrMods"/>: it stands in for no particular agent, yet it is a static
-    /// secret, so a leaked one neither feeds the logs route, makes grants nor answers the person's
+    /// secret, so a leaked one neither feeds the telemetry routes, makes grants nor answers the person's
     /// questions. Audited as <see cref="McpAudit.SharedTokenCaller"/>, the name the retired shared
     /// token had.</summary>
     public static ClaimsPrincipal SharedTokenCaller { get; } = Static(
@@ -116,9 +116,8 @@ public static class McpScopePolicies
 
     /// <summary>
     /// The policy a request to <paramref name="path"/> must pass on the listener: the OTLP logs
-    /// route <see cref="McpScopes.TelemetryWrite"/>, the hook telemetry route
-    /// <see cref="McpScopes.RunsWrite"/>, the schedule-run report route
-    /// <see cref="McpScopes.RunsWrite"/> too, the wait route <see cref="McpScopes.SessionsDispatch"/>,
+    /// route and the hook telemetry route <see cref="McpScopes.TelemetryWrite"/>, the schedule-run
+    /// report route <see cref="McpScopes.RunsWrite"/>, the wait route <see cref="McpScopes.SessionsDispatch"/>,
     /// the hook script <see cref="McpScopes.NotifyAsk"/>, the Changes mod's note route
     /// <see cref="McpScopes.HerdrMods"/>, <c>/mcp</c> <see cref="Caller"/>, and
     /// any other path <see cref="Fallback"/>. A path matches itself or its trailing-slash
@@ -132,7 +131,7 @@ public static class McpScopePolicies
 
         if (Is(McpLoopbackGuard.McpPath)) return Caller;
         if (Is(ClaudeCodeLogsEndpoint.RoutePath)) return PolicyName(McpScopes.TelemetryWrite);
-        if (Is(BacklogTelemetryEndpoint.RoutePath)) return PolicyName(McpScopes.RunsWrite);
+        if (Is(BacklogTelemetryEndpoint.RoutePath)) return PolicyName(McpScopes.TelemetryWrite);
         if (Is(ScheduleRunReportEndpoint.RoutePath)) return PolicyName(McpScopes.RunsWrite);
         if (Is(SessionRequestWaitEndpoint.RoutePath)) return PolicyName(McpScopes.SessionsDispatch);
         if (Is(AskBacklogHook.RoutePath)) return PolicyName(McpScopes.NotifyAsk);

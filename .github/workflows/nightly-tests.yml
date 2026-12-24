@@ -48,6 +48,16 @@ jobs:
       - name: Restore dependencies
         run: dotnet restore Backlog.WithoutAppHeads.slnf --locked-mode
 
+      # Unpacked before the build, for the reason pull-request.yml gives at this step.
+      - name: Prepare the Aspire CLI bundle
+        timeout-minutes: 10
+        shell: pwsh
+        run: |
+          $packages = [xml](Get-Content Directory.Packages.props -Raw)
+          $version = $packages.SelectSingleNode("//PackageVersion[@Include='Aspire.Hosting.AppHost']").Version
+          if (-not $version) { throw 'Directory.Packages.props names no Aspire.Hosting.AppHost version.' }
+          dotnet dnx --yes "aspire.cli@$version" -- setup --install-path (Join-Path $HOME '.aspire')
+
       - name: Build
         run: >
           dotnet build Backlog.WithoutAppHeads.slnf

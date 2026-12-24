@@ -196,9 +196,9 @@ public sealed class ToolsPaneRequirementCaseTests : IDisposable
         pane.Find("[data-testid='tools-create-catalog']").Click();
 
         // Then the catalog names the server and carries neither secret
-        pane.WaitForAssertion(() => Assert.True(File.Exists(catalogPath)));
+        // The file is there before it is written in full, so the wait is for its content.
+        pane.WaitForAssertion(() => Assert.Contains("search-server", File.ReadAllText(catalogPath), StringComparison.Ordinal));
         var written = await File.ReadAllTextAsync(catalogPath, TestContext.Current.CancellationToken);
-        Assert.Contains("search-server", written, StringComparison.Ordinal);
         Assert.DoesNotContain("sk-live-header-1234", written, StringComparison.Ordinal);
         Assert.DoesNotContain("sk-live-env-5678", written, StringComparison.Ordinal);
         Assert.DoesNotContain("Bearer", written, StringComparison.Ordinal);

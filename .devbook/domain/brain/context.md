@@ -24,7 +24,11 @@ Outside it:
 
 Every write the Brain's screens, the Inbox's **To Brain** and a harvested Talk note make is a use case (local ADR 0085 §6): its request — `WriteNote`, `FileInboxNote`, `JournalInboxNote`, `ProcessInboxNote`, `RateBook`, `SetBookNote`, `MarkBookRead`, `AddBook`, `AddMeeting`, `AddPerson`, `CreateConventions`, `CreateTaskFromNote`, `CreateTasksFromNote`, `RepointNoteTasks`, `AppendJournalEntry`, `SendJournalTasksToInbox` — in `Backlog.Modules.Brain.Contracts`, and its `<UseCase>Handler` at the module's root. `capture_note` and `list_brain_reviews` are the module's own `CaptureNote` and `ListBrainReviews`.
 
-A note is a file, which no transaction holds, so a Brain command runs in no unit of work. Sent alone, it writes at once and answers what the write did. `WriteNote` sent from inside another command's unit of work — **To Brain**, the harvest — answers where the note will go and writes it once that unit of work commits, in the order asked, tried again. A refusal it can see before the commit — no title, no Brain, no such area, a folder it cannot make — refuses the command that asked; a name taken since moves the note to the next free name; a write that still fails after the commit is logged, and the item routed **To Brain** stays routed without its note. The other writes answer what their write did, so they are refused there. The stores the handlers write through stay in the Contracts as ports, beside the settings the person picks — the Brain folder, Show hidden, the lens, the journal's send time — which are no use case.
+A note is a file, which no transaction holds, so a Brain command runs in no unit of work. Sent alone, it writes at once and answers what the write did. Sent from inside another command's unit of work, it is refused.
+
+**To Brain** and the harvest send `WriteNote` alone and ask for its write to be tried three times. They change their own record only once the note is written: the item is then routed, the Talk note then linked and archived. A write that still fails leaves the item or the Talk note open in the Inbox. **To Brain** says why; the harvest logs it. A later try finishes the file a broken one left, so one note never becomes two files.
+
+The stores the handlers write through stay in the Contracts as ports, beside the settings the person picks — the Brain folder, Show hidden, the lens, the journal's send time — which are no use case.
 
 ## Brain folder
 

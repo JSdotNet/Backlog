@@ -448,8 +448,8 @@ attachment.
 title and body kept. It records the routing target as `devbook`, with no
 repository and no task. Devbook is asked first, through an in-process port, and
 the item is routed only once the note is written.
-[No Brain folder, no route](requirements.md#requirement-no-brain-folder-no-route), and a failed write
-leaves the item unrouted. A note routed To Brain stays on the phone as the Inbox note it was,
+[No Brain folder, no route](requirements.md#requirement-no-brain-folder-no-route), and
+[a failed write leaves the item unrouted](requirements.md#requirement-a-note-that-cannot-be-written-leaves-the-item-unrouted). A note routed To Brain stays on the phone as the Inbox note it was,
 as one routed to Tasks does.
 
 **To Event** hands the item's title, link and [Event Facts](#event-facts) to

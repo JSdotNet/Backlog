@@ -160,7 +160,10 @@ The skills that read a Brain note or a devbook chapter call `devbook_list_contex
   file per item id where the rules file it, else `_inbox/` — where the next tick files it as input —
   with the item's words verbatim, its source URL, tags and attachments by path, `source:
   backlog-inbox <id>` and any task id in `tasks:`. An unclear item, or one whose attachments are
-  not downloaded yet, stays in the app inbox, its reason reported. Only once its file exists is an
+  not downloaded yet, stays in the app inbox, its reason reported. A YouTube item's file also gets a short
+  timestamped summary, marked as Claude's, when the third-party `watch:watch` skill is installed: made on this
+  machine from the captions in the video's own language, never from its audio; without the skill the item is
+  filed as before and the report says so. Only once its file exists is an
   item archived with `archive_inbox_item` — never deleted — and the report says, per item, where
   its file went, the task id it created, and whether it was archived or left waiting.
   A remark the person routes to the rules' Backlog follow-up heading, with
@@ -369,7 +372,8 @@ kept in a file. `BACKLOG_MCP_TOKEN`, the dev and CI escape hatch, is sent only w
 Telemetry grant is recorded, and `BACKLOG_MCP_PORT` overrides the port. The tool-call events
 are matched to shell, edits, sub-agents, skills and MCP tools, the calls a run's figures are
 read for, so a session is not paying a process spawn on every `Read` and `Grep`. The script
-needs Node and drops the tool's output. The hook itself only spools the event to a temp file and
+needs Node and drops the tool's output, except the id, status and totals of a sub-agent an
+`Agent` call or a forked skill ran, which the app joins to that agent's own transcript. The hook itself only spools the event to a temp file and
 hands it to a detached copy of the script, which asks for the token, posts, and removes the file;
 so the hook returns once the event is read, however slow the helper, the app or the machine, and
 never runs into its timeout. Senders finish in any order, so each event carries the moment its

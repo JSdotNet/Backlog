@@ -174,7 +174,7 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
             {
                 Hosts = hosts,
                 EnabledOn = enabled && DevToolConfiguration.EnabledHosts(plugin, hosts) is var on && on != hosts ? on : null,
-                HostStates = HostStates(hosts, enabled, installedVersion, availableVersion),
+                HostStates = HostStates(hosts, InstalledOn(plugin, hosts), installedVersion, availableVersion),
                 CachedVersions = CachedVersions(plugin, key)
             });
         }
@@ -200,7 +200,7 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
         // or it is a branch nobody has ever looked at.
         foreach (var application in DevToolConfiguration.ReadApplications(config.Root))
         {
-            tools.Add(CatalogApplication(application));
+            tools.Add(Sampled(CatalogApplication(application), DevToolConfiguration.EntryOf(config.Root, application.Key)));
         }
 
         tools.AddRange(DevToolConfiguration.ReadCliTools(config.Root).Select(DevToolService.DescribeCliTool));
@@ -495,19 +495,19 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
 
         yield return Application(
             "ms-dotnettools.csdevkit", "C# Dev Kit", DevToolProvider.VsCodeExtension,
-            "VS Code extensions", "1.31.9", "1.31.9", installed: true,
+            "Visual Studio Code", "1.31.9", "1.31.9", installed: true,
             status: "Extension installed");
 
         yield return Application(
             "ms-azuretools.vscode-docker", "Docker", DevToolProvider.VsCodeExtension,
-            "VS Code extensions", "2.0.0", "2.1.0", installed: true,
+            "Visual Studio Code", "2.0.0", "2.1.0", installed: true,
             status: "Update available for extension");
 
         // An extension the marketplace could not be asked about. Not "up to date":
         // there is no version to have matched.
         yield return Application(
             "ms-vscode.PowerShell", "PowerShell", DevToolProvider.VsCodeExtension,
-            "VS Code extensions", "2025.2.0", DevToolOutput.Unknown, installed: true,
+            "Visual Studio Code", "2025.2.0", DevToolOutput.Unknown, installed: true,
             status: "Extension installed");
 
         // The checklist rows: no version on either side, so the column says
@@ -517,14 +517,14 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
             "Dev Drive and package caches", DevToolOutput.NoVersion, DevToolOutput.NoVersion, installed: true,
             installable: false,
             note: "A heuristic. The authoritative per-volume flag, fsutil devdrv query D:, needs elevation and returns Access Denied without it, so this checks for ReFS on D: instead.",
-            status: "Checklist item: done");
+            status: "Checklist item: done") with { IsSetting = true };
 
         yield return Application(
             "npm-cache-on-dev-drive", "npm cache on Dev Drive", DevToolProvider.Command,
             "Dev Drive and package caches", DevToolOutput.NoVersion, DevToolOutput.NoVersion, installed: false,
             installable: false,
             note: "The HowTo scopes this to \"when npm is installed\", so an absent npm is not a failure.",
-            status: "Checklist item: not done yet");
+            status: "Checklist item: not done yet") with { IsSetting = true };
 
         // The command row that answers its own Available column: a deployed
         // service against the repository it is built from. Both columns are
@@ -543,12 +543,12 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
             "git-pull-rebase", "git pull.rebase is true", DevToolProvider.Command,
             "Git configuration", DevToolOutput.NoVersion, DevToolOutput.NoVersion, installed: false,
             note: "An unset key exits 1 with empty output. That is \"not configured\", not an error.",
-            status: "Not configured");
+            status: "Not configured") with { IsSetting = true };
 
         yield return Application(
             "git-rebase-autostash", "git rebase.autoStash is true", DevToolProvider.Command,
             "Git configuration", DevToolOutput.NoVersion, DevToolOutput.NoVersion, installed: true,
-            status: "Configured");
+            status: "Configured") with { IsSetting = true };
 
         // The two manual rows, one ticked and one not. Both are only ever what
         // somebody said; neither is ever drawn as a thing that was found.
@@ -565,6 +565,13 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
             note: "No standalone winget package exists — OneNote ships inside Microsoft.Office. The only standalone is the Store package XPFFZHVGQWWLHB, which needs a signed-in Store account.",
             status: "Nothing can check this — confirm it by hand");
     }
+
+    /// <summary>The row with the versions its entry samples, as a plugin's does; an entry with no
+    /// <c>installedVersion</c> stays not installed.</summary>
+    private static DevToolInfo Sampled(DevToolInfo row, JsonNode? entry) =>
+        entry is null || GetString(entry, "installedVersion") is not { Length: > 0 } installed
+            ? row
+            : row with { Installed = true, InstalledVersion = installed, AvailableVersion = VersionOr(entry, "availableVersion", installed) };
 
     /// <summary>
     /// A real catalog entry as a row, without running anything for it.
@@ -601,7 +608,10 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
             download: application.Download,
             status: manual
                 ? "Nothing can check this — confirm it by hand"
-                : "Read from the catalog; this harness starts no processes");
+                : "Read from the catalog; this harness starts no processes") with
+        {
+            IsSetting = application.IsSetting
+        };
     }
 
     /// <summary>
@@ -777,23 +787,27 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
 
     private static bool GetBool(JsonNode node, string name) => node[name] is JsonValue value && value.TryGetValue<bool>(out var flag) && flag;
 
-    /// <summary>One state per host the entry targets, all saying the same thing.
-    /// Nothing was probed here, so the hosts cannot honestly disagree — what this
-    /// gives the browser is the <em>shape</em>: a row with two host states, so the
-    /// pane's per-host rendering is reachable without a machine that has both CLIs
-    /// on it.</summary>
-    private static IReadOnlyList<DevToolHostState> HostStates(DevToolHosts hosts, bool enabled, string installedVersion, string availableVersion)
+    /// <summary>The hosts a plugin reads as installed on: the entry's own <c>installedOn</c> sample, which
+    /// can leave one on a host it is off for, else every host it is on for.</summary>
+    private static DevToolHosts InstalledOn(JsonNode plugin, DevToolHosts hosts) =>
+        plugin["installedOn"] is JsonArray sample
+            ? sample.Aggregate(DevToolHosts.None, (found, host) => found | DevToolOutput.ParseHosts([host?.ToString()]))
+            : DevToolConfiguration.EnabledHosts(plugin, hosts);
+
+    /// <summary>One state per host the entry targets, with the same versions: nothing was probed here, so
+    /// what this gives the browser is a row with two host states without a machine that has both CLIs.</summary>
+    private static IReadOnlyList<DevToolHostState> HostStates(DevToolHosts hosts, DevToolHosts installedOn, string installedVersion, string availableVersion)
     {
         var states = new List<DevToolHostState>();
 
         if (hosts.HasFlag(DevToolHosts.Copilot))
         {
-            states.Add(new DevToolHostState(DevToolHosts.Copilot, enabled, installedVersion, availableVersion, "Configured from local JSON"));
+            states.Add(new DevToolHostState(DevToolHosts.Copilot, installedOn.HasFlag(DevToolHosts.Copilot), installedVersion, availableVersion, "Configured from local JSON"));
         }
 
         if (hosts.HasFlag(DevToolHosts.Claude))
         {
-            states.Add(new DevToolHostState(DevToolHosts.Claude, enabled, installedVersion, availableVersion, "Configured from local JSON"));
+            states.Add(new DevToolHostState(DevToolHosts.Claude, installedOn.HasFlag(DevToolHosts.Claude), installedVersion, availableVersion, "Configured from local JSON"));
         }
 
         return states;

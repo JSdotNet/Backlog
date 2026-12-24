@@ -30,6 +30,7 @@ public static class DevPcModuleRegistration
         {
             handlers.AddTransient<ICommandHandler<UpdateDevTool.Command, DevToolActionResult>, UpdateDevToolHandler>();
             handlers.AddTransient<ICommandHandler<UpdateAllDevTools.Command, DevToolActionResult>, UpdateAllDevToolsHandler>();
+            handlers.AddTransient<ICommandHandler<UpdateDevToolPlugins.Command, DevToolActionResult>, UpdateDevToolPluginsHandler>();
             handlers.AddTransient<ICommandHandler<EnableDevTool.Command, DevToolActionResult>, EnableDevToolHandler>();
             handlers.AddTransient<ICommandHandler<DisableDevTool.Command, DevToolActionResult>, DisableDevToolHandler>();
             handlers.AddTransient<ICommandHandler<AcknowledgeDevTool.Command, DevToolActionResult>, AcknowledgeDevToolHandler>();

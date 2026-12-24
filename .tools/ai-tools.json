@@ -29,6 +29,10 @@
       {
         "name": "jsdotnet-app-defaults",
         "source": "https://github.com/JSdotNet/app-defaults.git"
+      },
+      {
+        "name": "claude-video",
+        "source": "https://github.com/bradautomates/claude-video.git"
       }
     ]
   },
@@ -218,10 +222,7 @@
       "name": "devbook-changes",
       "source": "JSdotNet/devbook:plugins/devbook-changes",
       "claudeMarketplace": "jsdotnet-devbook",
-      "enabled": [
-        "claude",
-        "herdr"
-      ]
+      "enabled": false
     },
     {
       "name": "delivery",
@@ -366,6 +367,15 @@
         "claude",
         "herdr"
       ]
+    },
+    {
+      "name": "watch",
+      "source": "bradautomates/claude-video",
+      "claudeMarketplace": "claude-video",
+      "hosts": [
+        "claude"
+      ],
+      "enabled": true
     },
     {
       "name": "jsdotnet-project-guidelines",
@@ -523,6 +533,7 @@
       "name": "Dev Drive configured",
       "provider": "command",
       "group": "Windows",
+      "setting": true,
       "guideHeading": "Create a Dev Drive",
       "detect": {
         "command": "powershell",
@@ -541,6 +552,7 @@
       "name": "Windows features for WSL 2",
       "provider": "command",
       "group": "Windows",
+      "setting": true,
       "needs": [
         "bios-virtualization"
       ],
@@ -575,6 +587,7 @@
       "name": "Worktree folders on the Dev Drive",
       "provider": "command",
       "group": "Windows",
+      "setting": true,
       "needs": [
         "dev-drive"
       ],
@@ -690,8 +703,9 @@
       "probe": {
         "command": "dotnet",
         "args": [
-          "--version"
-        ]
+          "--list-sdks"
+        ],
+        "expect": "10.0."
       },
       "note": "Several SDK bands register under this one package id; winget reports the newest.",
       "enabled": true
@@ -708,6 +722,7 @@
           "--version"
         ]
       },
+      "probeAtLeast": "22",
       "note": "The Windows Developer Configurations baseline does not install Node.js, so it is a row of its own.",
       "enabled": true
     },
@@ -719,6 +734,9 @@
       "guideHeading": "Set up Microsoft 365",
       "detectOnly": true,
       "note": "Click-to-Run updates on its own channel, so the winget manifest version routinely reads lower than what is installed. Sign-in and activation are interactive.",
+      "alsoInstalledAs": [
+        "ARP\\Machine\\X64\\O365*"
+      ],
       "enabled": true
     },
     {
@@ -749,7 +767,7 @@
       "id": "Microsoft.VisualStudioCode",
       "name": "Visual Studio Code",
       "provider": "winget",
-      "group": "Team developer tools",
+      "group": "Visual Studio Code",
       "guideHeading": "Install Visual Studio Code",
       "probe": {
         "command": "code",
@@ -761,65 +779,147 @@
       "enabled": true
     },
     {
-      "id": "Anthropic.Claude",
-      "name": "Claude Desktop",
-      "provider": "winget",
-      "group": "Team developer tools",
-      "guideHeading": "Install Claude",
-      "installerType": "exe",
-      "note": "The MSIX distribution versions independently of the winget exe manifest, so the installed version routinely reads ahead of the available one. That is not an update. The exe installer is pinned so the install stays on the manifest the version columns are read against.",
-      "enabled": true
-    },
-    {
-      "id": "Anthropic.ClaudeCode",
-      "name": "Claude Code",
-      "provider": "winget",
-      "group": "Team developer tools",
-      "guideHeading": "Install Claude",
-      "enabled": true
-    },
-    {
-      "id": "Microsoft.Aspire",
-      "name": "Aspire CLI",
-      "provider": "winget",
-      "group": "Team developer tools",
+      "id": "ms-dotnettools.vscode-dotnet-runtime",
+      "name": ".NET Install Tool",
+      "provider": "vscode-extension",
+      "group": "Visual Studio Code",
       "needs": [
-        "Microsoft.DotNet.SDK.10"
+        "Microsoft.VisualStudioCode"
       ],
-      "guideHeading": "Install the Aspire CLI",
-      "probe": {
-        "command": "aspire",
-        "args": [
-          "--version"
-        ]
-      },
+      "guideHeading": "Install the Visual Studio Code extensions",
       "enabled": true
     },
     {
-      "id": "Microsoft.Azure.StorageExplorer",
-      "name": "Azure Storage Explorer",
-      "provider": "winget",
-      "group": "Team developer tools",
-      "guideHeading": "Install the optional tools",
+      "id": "microsoft-aspire.aspire-vscode",
+      "name": "Aspire",
+      "provider": "vscode-extension",
+      "group": "Visual Studio Code",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
       "enabled": true
     },
     {
-      "id": "GitHub.GitHubDesktop",
-      "name": "GitHub Desktop",
-      "provider": "winget",
-      "group": "Team developer tools",
-      "guideHeading": "Install the optional tools",
-      "note": "Marked \"if needed\" in the guide, so catalogued, not expected on every machine.",
-      "enabled": false
+      "id": "ms-vscode.azurecli",
+      "name": "Azure CLI Tools",
+      "provider": "vscode-extension",
+      "group": "Visual Studio Code",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
     },
     {
-      "id": "Atlassian.Sourcetree",
-      "name": "Sourcetree",
-      "provider": "winget",
-      "group": "Team developer tools",
-      "guideHeading": "Install the optional tools",
-      "note": "Marked \"if needed\" in the guide. Installs silently, then requires interactive account setup on first run.",
-      "enabled": false
+      "id": "ms-azure-devops.azure-pipelines",
+      "name": "Azure Pipelines",
+      "provider": "vscode-extension",
+      "group": "Visual Studio Code",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
+    },
+    {
+      "id": "ms-dotnettools.csharp",
+      "name": "C#",
+      "provider": "vscode-extension",
+      "group": "Visual Studio Code",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
+    },
+    {
+      "id": "ms-dotnettools.csdevkit",
+      "name": "C# Dev Kit",
+      "provider": "vscode-extension",
+      "group": "Visual Studio Code",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
+    },
+    {
+      "id": "streetsidesoftware.code-spell-checker",
+      "name": "Code Spell Checker",
+      "provider": "vscode-extension",
+      "group": "Visual Studio Code",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
+    },
+    {
+      "id": "GitHub.vscode-pull-request-github",
+      "name": "GitHub Pull Requests",
+      "provider": "vscode-extension",
+      "group": "Visual Studio Code",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
+    },
+    {
+      "id": "yzane.markdown-pdf",
+      "name": "Markdown PDF",
+      "provider": "vscode-extension",
+      "group": "Visual Studio Code",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
+    },
+    {
+      "id": "DavidAnson.vscode-markdownlint",
+      "name": "markdownlint",
+      "provider": "vscode-extension",
+      "group": "Visual Studio Code",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
+    },
+    {
+      "id": "jebbs.plantuml",
+      "name": "PlantUML",
+      "provider": "vscode-extension",
+      "group": "Visual Studio Code",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
+    },
+    {
+      "id": "ms-vscode.PowerShell",
+      "name": "PowerShell",
+      "provider": "vscode-extension",
+      "group": "Visual Studio Code",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
+    },
+    {
+      "id": "esbenp.prettier-vscode",
+      "name": "Prettier - Code formatter",
+      "provider": "vscode-extension",
+      "group": "Visual Studio Code",
+      "needs": [
+        "Microsoft.VisualStudioCode"
+      ],
+      "guideHeading": "Install the Visual Studio Code extensions",
+      "enabled": true
     },
     {
       "id": "Microsoft.VisualStudio.Enterprise",
@@ -828,6 +928,9 @@
       "group": "Visual Studio family",
       "guideHeading": "Install Visual Studio",
       "detectOnly": true,
+      "alsoInstalledAs": [
+        "Microsoft.VisualStudio.Enterprise.Insiders"
+      ],
       "note": "winget installs the shell only; workloads need --override and 20-60 minutes. The 2026 products dropped the year from the package id, unlike 2017/2019/2022.",
       "enabled": true
     },
@@ -867,146 +970,46 @@
       "enabled": true
     },
     {
-      "id": "ms-dotnettools.vscode-dotnet-runtime",
-      "name": ".NET Install Tool",
-      "provider": "vscode-extension",
-      "group": "VS Code extensions",
-      "needs": [
-        "Microsoft.VisualStudioCode"
-      ],
-      "guideHeading": "Install the Visual Studio Code extensions",
+      "id": "Microsoft.Azure.StorageExplorer",
+      "name": "Azure Storage Explorer",
+      "provider": "winget",
+      "group": "Team developer tools",
+      "guideHeading": "Install the optional tools",
       "enabled": true
     },
     {
-      "id": "microsoft-aspire.aspire-vscode",
-      "name": "Aspire",
-      "provider": "vscode-extension",
-      "group": "VS Code extensions",
-      "needs": [
-        "Microsoft.VisualStudioCode"
-      ],
-      "guideHeading": "Install the Visual Studio Code extensions",
-      "enabled": true
+      "id": "GitHub.GitHubDesktop",
+      "name": "GitHub Desktop",
+      "provider": "winget",
+      "group": "Team developer tools",
+      "guideHeading": "Install the optional tools",
+      "note": "Marked \"if needed\" in the guide, so catalogued, not expected on every machine.",
+      "enabled": false
     },
     {
-      "id": "ms-vscode.azurecli",
-      "name": "Azure CLI Tools",
-      "provider": "vscode-extension",
-      "group": "VS Code extensions",
-      "needs": [
-        "Microsoft.VisualStudioCode"
-      ],
-      "guideHeading": "Install the Visual Studio Code extensions",
-      "enabled": true
+      "id": "Atlassian.Sourcetree",
+      "name": "Sourcetree",
+      "provider": "winget",
+      "group": "Team developer tools",
+      "guideHeading": "Install the optional tools",
+      "note": "Marked \"if needed\" in the guide. Installs silently, then requires interactive account setup on first run.",
+      "enabled": false
     },
     {
-      "id": "ms-azure-devops.azure-pipelines",
-      "name": "Azure Pipelines",
-      "provider": "vscode-extension",
-      "group": "VS Code extensions",
+      "id": "Microsoft.Aspire",
+      "name": "Aspire CLI",
+      "provider": "winget",
+      "group": "Team developer tools",
       "needs": [
-        "Microsoft.VisualStudioCode"
+        "Microsoft.DotNet.SDK.10"
       ],
-      "guideHeading": "Install the Visual Studio Code extensions",
-      "enabled": true
-    },
-    {
-      "id": "ms-dotnettools.csharp",
-      "name": "C#",
-      "provider": "vscode-extension",
-      "group": "VS Code extensions",
-      "needs": [
-        "Microsoft.VisualStudioCode"
-      ],
-      "guideHeading": "Install the Visual Studio Code extensions",
-      "enabled": true
-    },
-    {
-      "id": "ms-dotnettools.csdevkit",
-      "name": "C# Dev Kit",
-      "provider": "vscode-extension",
-      "group": "VS Code extensions",
-      "needs": [
-        "Microsoft.VisualStudioCode"
-      ],
-      "guideHeading": "Install the Visual Studio Code extensions",
-      "enabled": true
-    },
-    {
-      "id": "streetsidesoftware.code-spell-checker",
-      "name": "Code Spell Checker",
-      "provider": "vscode-extension",
-      "group": "VS Code extensions",
-      "needs": [
-        "Microsoft.VisualStudioCode"
-      ],
-      "guideHeading": "Install the Visual Studio Code extensions",
-      "enabled": true
-    },
-    {
-      "id": "GitHub.vscode-pull-request-github",
-      "name": "GitHub Pull Requests",
-      "provider": "vscode-extension",
-      "group": "VS Code extensions",
-      "needs": [
-        "Microsoft.VisualStudioCode"
-      ],
-      "guideHeading": "Install the Visual Studio Code extensions",
-      "enabled": true
-    },
-    {
-      "id": "yzane.markdown-pdf",
-      "name": "Markdown PDF",
-      "provider": "vscode-extension",
-      "group": "VS Code extensions",
-      "needs": [
-        "Microsoft.VisualStudioCode"
-      ],
-      "guideHeading": "Install the Visual Studio Code extensions",
-      "enabled": true
-    },
-    {
-      "id": "DavidAnson.vscode-markdownlint",
-      "name": "markdownlint",
-      "provider": "vscode-extension",
-      "group": "VS Code extensions",
-      "needs": [
-        "Microsoft.VisualStudioCode"
-      ],
-      "guideHeading": "Install the Visual Studio Code extensions",
-      "enabled": true
-    },
-    {
-      "id": "jebbs.plantuml",
-      "name": "PlantUML",
-      "provider": "vscode-extension",
-      "group": "VS Code extensions",
-      "needs": [
-        "Microsoft.VisualStudioCode"
-      ],
-      "guideHeading": "Install the Visual Studio Code extensions",
-      "enabled": true
-    },
-    {
-      "id": "ms-vscode.PowerShell",
-      "name": "PowerShell",
-      "provider": "vscode-extension",
-      "group": "VS Code extensions",
-      "needs": [
-        "Microsoft.VisualStudioCode"
-      ],
-      "guideHeading": "Install the Visual Studio Code extensions",
-      "enabled": true
-    },
-    {
-      "id": "esbenp.prettier-vscode",
-      "name": "Prettier - Code formatter",
-      "provider": "vscode-extension",
-      "group": "VS Code extensions",
-      "needs": [
-        "Microsoft.VisualStudioCode"
-      ],
-      "guideHeading": "Install the Visual Studio Code extensions",
+      "guideHeading": "Install the Aspire CLI",
+      "probe": {
+        "command": "aspire",
+        "args": [
+          "--version"
+        ]
+      },
       "enabled": true
     },
     {
@@ -1061,6 +1064,7 @@
       "name": "NuGet and npm caches on the Dev Drive",
       "provider": "command",
       "group": "Dev Drive and package caches",
+      "setting": true,
       "needs": [
         "dev-drive",
         "Microsoft.DotNet.SDK.10",
@@ -1097,6 +1101,7 @@
       "name": "NuGet cache on Dev Drive",
       "provider": "command",
       "group": "Dev Drive and package caches",
+      "setting": true,
       "needs": [
         "package-caches-on-dev-drive"
       ],
@@ -1118,6 +1123,7 @@
       "name": "npm cache on Dev Drive",
       "provider": "command",
       "group": "Dev Drive and package caches",
+      "setting": true,
       "needs": [
         "package-caches-on-dev-drive"
       ],
@@ -1139,6 +1145,7 @@
       "name": "git pull.rebase is true",
       "provider": "command",
       "group": "Git configuration",
+      "setting": true,
       "needs": [
         "Git.Git"
       ],
@@ -1169,6 +1176,7 @@
       "name": "git rebase.autoStash is true",
       "provider": "command",
       "group": "Git configuration",
+      "setting": true,
       "needs": [
         "Git.Git"
       ],
@@ -1198,6 +1206,7 @@
       "name": "GitHub CLI signed in",
       "provider": "command",
       "group": "Git configuration",
+      "setting": true,
       "needs": [
         "GitHub.cli"
       ],
@@ -1213,10 +1222,100 @@
       "enabled": true
     },
     {
+      "id": "Anthropic.Claude",
+      "name": "Claude Desktop",
+      "provider": "winget",
+      "group": "AI tools",
+      "guideHeading": "Install Claude",
+      "installerType": "exe",
+      "note": "The MSIX distribution versions independently of the winget exe manifest, so the installed version routinely reads ahead of the available one. That is not an update. The exe installer is pinned so the install stays on the manifest the version columns are read against.",
+      "enabled": true
+    },
+    {
+      "id": "Anthropic.ClaudeCode",
+      "name": "Claude Code",
+      "provider": "winget",
+      "group": "AI tools",
+      "guideHeading": "Install Claude",
+      "probe": {
+        "command": "claude",
+        "args": [
+          "--version"
+        ]
+      },
+      "enabled": true
+    },
+    {
+      "id": "Python.Python.3.14",
+      "name": "Python 3.14",
+      "provider": "winget",
+      "group": "AI tools",
+      "guideHeading": "Install the tools for watching videos",
+      "probe": {
+        "command": "python",
+        "args": [
+          "--version"
+        ]
+      },
+      "note": "The watch plugin needs Python 3.10 or newer.",
+      "enabled": true
+    },
+    {
+      "id": "yt-dlp.yt-dlp",
+      "name": "yt-dlp",
+      "provider": "winget",
+      "group": "AI tools",
+      "guideHeading": "Install the tools for watching videos",
+      "probe": {
+        "command": "yt-dlp",
+        "args": [
+          "--version"
+        ]
+      },
+      "note": "winget installs FFmpeg and Deno with it, which it also needs.",
+      "enabled": true
+    },
+    {
+      "id": "claude-worktree-folder",
+      "name": "Claude Desktop's worktree folder",
+      "provider": "manual",
+      "group": "AI tools",
+      "needs": [
+        "Anthropic.Claude",
+        "worktree-folders"
+      ],
+      "guideHeading": "Point Claude Desktop at the worktree folder",
+      "enabled": true
+    },
+    {
+      "id": "claude-second-instance",
+      "name": "A second Claude Desktop instance",
+      "provider": "command",
+      "group": "AI tools",
+      "setting": true,
+      "needs": [
+        "Anthropic.Claude"
+      ],
+      "script": "setup-claude-instance.ps1",
+      "guideHeading": "Add a second Claude Desktop instance",
+      "detect": {
+        "command": "powershell",
+        "args": [
+          "-NoProfile",
+          "-Command",
+          "Test-Path 'D:\\.claude-instances'"
+        ],
+        "expect": "True"
+      },
+      "note": "Only when you keep two Claude accounts apart. The script takes the instance name as its first argument.",
+      "enabled": false
+    },
+    {
       "id": "plugin-programs-closed",
       "name": "Close the programs that lock plugin files",
       "provider": "command",
       "group": "AI tools",
+      "setting": true,
       "script": "stop-pluginprocesses.ps1",
       "guideHeading": "Close the programs that lock plugin files",
       "detect": {
@@ -1342,6 +1441,7 @@
       "name": "Backlog checkout on the Dev Drive",
       "provider": "command",
       "group": "AI tools",
+      "setting": true,
       "needs": [
         "Git.Git",
         "dev-drive"
@@ -1405,40 +1505,6 @@
         ]
       },
       "enabled": true
-    },
-    {
-      "id": "claude-worktree-folder",
-      "name": "Claude Desktop's worktree folder",
-      "provider": "manual",
-      "group": "AI tools",
-      "needs": [
-        "Anthropic.Claude",
-        "worktree-folders"
-      ],
-      "guideHeading": "Point Claude Desktop at the worktree folder",
-      "enabled": true
-    },
-    {
-      "id": "claude-second-instance",
-      "name": "A second Claude Desktop instance",
-      "provider": "command",
-      "group": "AI tools",
-      "needs": [
-        "Anthropic.Claude"
-      ],
-      "script": "setup-claude-instance.ps1",
-      "guideHeading": "Add a second Claude Desktop instance",
-      "detect": {
-        "command": "powershell",
-        "args": [
-          "-NoProfile",
-          "-Command",
-          "Test-Path 'D:\\.claude-instances'"
-        ],
-        "expect": "True"
-      },
-      "note": "Only when you keep two Claude accounts apart. The script takes the instance name as its first argument.",
-      "enabled": false
     },
     {
       "id": "office-signed-in",

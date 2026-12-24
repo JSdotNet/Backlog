@@ -138,11 +138,13 @@ depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
 related: [.devbook/domain/dev-pc-management/requirements.md#tool-list-format]
 ```
 
-Keep one maintained tool list for every machine, older catalogs readable. A row
+Keep one tool list for every machine, in install order, older catalogs readable. A row
 is [on for the hosts it names](requirements.md#requirement-a-row-is-on-for-the-hosts-its-list-names),
-herdr among them, and carries the fields a [setup run](#setup-run) needs: command-line
-tools, Claude's rules, a marketplace's earlier names, and per row what it needs first,
-its script and its check. The setup run runs them.
+herdr among them, says whether it
+[sets up the PC](requirements.md#requirement-a-row-that-sets-up-the-pc-is-not-an-application),
+and carries its needs, script and check for a [setup run](#setup-run), and
+[other ids it installs as](requirements.md#requirement-a-program-installed-another-way-is-not-missing).
+The list also holds Claude's rules and a marketplace's earlier names.
 
 ### System tools pane
 
@@ -323,16 +325,33 @@ flowchart LR
     List[Tool list page] --> Entries[Add, import, remove entries]
     List --> Switch[Switch an entry on or off here]
     Overview[Overview] --> Check[Check again, Update all, Update, Install]
+    Overview --> Repo[Update a repository's plugins]
     Overview --> Hand[Done here, Undo]
     Overview --> Cache[Clear the stale cache]
     Overview --> Output[Last run output]
     Setup[Set up this PC] --> Run[Review, Install, Finish by hand]
 ```
 
-Keep the list in Dev PCs on a page of its own: one tab per kind, the host and name filters, and
-per entry its hosts, notes and setup fields, its on-or-off switch for this PC and, where the list
+Keep the list in Dev PCs on [a page of its Settings](requirements.md#requirement-settings-holds-the-tool-list-page):
+one tab per kind, a name filter,
+[a host filter where entries name hosts](requirements.md#requirement-the-tool-list-page-filters-by-host-only-where-entries-name-hosts), and per entry its hosts, notes and setup fields, its on-or-off switch for this PC and, where the list
 can be edited, Remove; Add, Import and Create sit beside it. Nothing on it checks, installs or
 updates this PC. Backlog's own tools pane keeps all of it until it leaves (local ADR 0103 §9).
+
+### Overview list
+
+```meta
+type: sub-feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#tool-list-format]
+related: [.devbook/domain/dev-pc-management/requirements.md#overview-list, .devbook/domain/dev-pc-management/features.md#local-tool-enablement-and-updates]
+```
+
+See on Dev PCs' Overview [what needs the person or the whole list](requirements.md#requirement-the-overview-shows-what-needs-the-person-or-the-whole-list),
+[one type at a time](requirements.md#requirement-the-overview-filters-on-type) if they want, each row with
+[what to do about it](requirements.md#requirement-every-row-on-the-overview-says-what-to-do). Plugins show
+[by repository, on or off](requirements.md#requirement-plugins-show-by-repository-with-what-is-on-and-off),
+and [one Update per repository](requirements.md#requirement-a-repositorys-update-leaves-its-plugins-as-the-list-has-them)
+installs, updates and removes them to match the list.
 
 ## Disk space
 
@@ -372,6 +391,18 @@ See what Docker holds beside the worktrees: images, containers, volumes and buil
 with its size. Clean up stopped containers, untagged images and the build cache after
 confirming the list. When Docker is missing or silent, the card says so and the worktrees
 still work.
+
+### Containers by repository
+
+```meta
+type: sub-feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#docker-data]
+```
+
+Clean up one project's stopped containers and keep another's. They are listed per repository that
+created them, with their number, size and when the last one stopped. Where only a Compose project or
+an Aspire application is known, that is the group. The rest are a group of their own. Nothing is
+ticked at first.
 
 ## Security
 

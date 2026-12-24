@@ -10,21 +10,21 @@
 // question answered on the phone or in the Backlog app closes the card (./session.js).
 
 import { View, div, svg } from "gpui-kit";
-import { v_flex, h_flex, TextView, TextareaState, Textarea, InputState, Input, Popover, ScrollHandle, Scrollbar,
+import { v_flex, h_flex, TextView, TextareaState, Textarea, InputState, Input, Popover, Popup, ScrollHandle, Scrollbar,
   SliderState, Slider, SliderTrack, SliderIndicator, SliderThumb } from "gpui-base";
 import { readFile, readdir, exists, writeFile, unlink } from "fs/promises";
 import os from "os";
 import { Buffer } from "buffer";
-import { agents, terminals, panes, focused, props, layout, hc, exec, home, run, theme, settings, watchFolder, shared, setShared, openOverlay, appHome, readTextFile, writeTextFile, fonts, checking, pickFiles, pickFolder, window as app } from "herdr";
+import { agents, terminals, panes, focused, props, layout, hc, exec, home, run, theme, settings, watchFolder, shared, setShared, openOverlay, appHome, readTextFile, writeTextFile, fonts, checking, pickFiles, pickFolder, notify, window as app } from "herdr";
 // Backlog's look (../../theme): herdr's own `fonts()` keeps its name, so the theme's families come in as backlogFonts.
-import { design, fonts as backlogFonts, message as messageStyle, palette } from "./backlog-theme.js";
-import { claudeFoldersReader } from "./agent-settings.js";
+import { design, fonts as backlogFonts, hoverButton, hoverItem, message as messageStyle, palette } from "./backlog-theme.js";
+import { claudeFoldersReader, repositoryOfOrigin } from "./agent-settings.js";
 import { claudeFiles, sessionFolders, transcriptIn } from "./claude-files.js";
 import COMMANDS from "./commands.js";
 import * as ask from "./question.js";
 import { BacklogClient } from "./backlog.js";
 import { SHARED as NEEDS_YOU, answerArgs, without } from "./needs-you.js";
-import { SELECTED, followed, titleParts, subtitle, sessionTitle, repositoryFor, questionsFor, bellSaysNone, pickBlocker, NO_CLAUDE } from "./session.js";
+import { SELECTED, followed, titleParts, subtitle, sessionTitle, repositoryFor, questionsFor, bellSaysNone, pickBlocker, NO_CLAUDE, pinnedPrompts, promptLine } from "./session.js";
 import { cleanScreen, promptGone, pickMono, widestLine, screenChanged, modeFrom, modeName, launchMode, modeChoices, modeLabel, turnOver, screenHeight, SCREEN_LINE, SCREEN_PAD } from "./screen.js";
 import { slashAt, sameSlash, parseSkillListing, matchSlash, plusMenu, pluginRows, pluginSkills, insertAt, fileRef } from "./composer.js";
 import { discoverSkills } from "./skills.js";
@@ -34,8 +34,11 @@ import { queuePick, cancelPick, queuedFor, statusOf, idleSince, canApply, nextPi
 import { ANNOTATED, annotatedFor, attachmentsFrom, clipboardResult, clipboardScript, composeMessage, containerTarget, dockerCopyArgs, viewerRequestId, nameOf, withAttachments, withReplacedAttachment, withoutAttachment } from "./attachments.js";
 import ImageViewer from "./image-viewer.js";
 import { hostPath, imagePathsIn, imagePathsOfTool } from "./image-view.js";
+import { linkTarget } from "./link-target.js";
+import { openCommand } from "./open-file.js";
 import { AGENT_TOOLS, GROUPS, GROUP_DEFAULTS, collapseRuns, filterTip, forgetRuns, groupTip, groupsChanged, lookGroups, lookReset, runKey, runSummary, seekRows } from "./filter.js";
-import { closesFence, fenceOpener, hardBreaks } from "./markdown.js";
+import { MODELS, MODEL_LIST, modelName } from "./models.js";
+import { closesFence, fenceOpener, hardBreaks, linkCodePaths, linkPullRequests, recommendationRanges } from "./markdown.js";
 
 // Backlog's open questions are read at most this often while the chat shows; after a failure (the
 // app closed, the grant revoked) it backs off. Titles change rarely.
@@ -63,8 +66,9 @@ const LOOK = "chat.look";
 // The Chat / Terminal stack, for the tab bar and the agents list to flip ahead of a tab switch.
 const VIEWS = "chat.views";
 const FLIPPED = "chat.flipped";
-// history: earlier turns "fold" (one row each) or "show".
-const LOOK_DEFAULT = { size: 13, font: "ui", width: "full", history: "fold", accent: "theme", mine: "box", bg: "theme", fg: "theme", space: "normal" };
+// history: earlier turns "fold" (one row each) or "show"; pins: the first and last prompt under the
+// header on "two" lines or side by side on "one".
+const LOOK_DEFAULT = { size: 13, font: "ui", width: "full", history: "fold", accent: "theme", mine: "box", bg: "theme", fg: "theme", space: "normal", pins: "two" };
 const HEX = /^#[0-9a-f]{6}$/i;
 // Ready-made picks beside the hex boxes: dark and light backgrounds, and text for either.
 // Four each, so a row stays one line: the dial (the last swatch) does any other color.
@@ -132,7 +136,7 @@ const setLook = (change) => {
   setShared(LOOK, change ? { ...chatLook(), ...change } : null);
   if (!change || GLOBAL.some((key) => key in change)) syncColors();
 };
-// The ⚙ Reset: every choice back to its default but the tool groups (./filter.js lookReset).
+// The ⚙ Reset: every choice back to its default but the tool groups and the pins (./filter.js lookReset).
 const resetLook = () => {
   setShared(LOOK, lookReset(shared(LOOK)));
   syncColors();
@@ -288,6 +292,8 @@ const NARROW = 820;
 // The http(s) links in some markdown or plain text, in order, each once: [label](url), <url> and
 // bare addresses (trailing punctuation left off). label = the address without its scheme.
 const MAX_LINKS = 5;
+// Run by node: exits 0 when argv names an existing file (herdr's fs reads only its own roots).
+const IS_FILE = 'process.exit(require("fs").statSync(process.argv[1], { throwIfNoEntry: false })?.isFile() ? 0 : 1)';
 function linksIn(text) {
   const out = [], seen = new Set();
   // Code is left out (an address there is an example, and TextView doesn't link it): fenced blocks,
@@ -335,16 +341,12 @@ const DISK = {
 // A folder's skills found on disk are read again after this long (the "+" menu reads them on open).
 const DISK_MS = 60_000;
 
-// The header's model / effort bar (see pick), as Claude's /model list names them; the alias is
-// how settings.json's "model" names the default. Read off Claude 2.1.318, 2026-11-05. The
-// version numbers go stale (the list still said "Fable 5.1" on 2.1.322, which runs Fable 5.2),
-// so only the family counts: the dropdown shows the running model's own name for its family,
-// and a pick takes the family's row in Claude's list, whatever version it says.
-const MODELS = [["opus", "Opus 5.5"], ["fable", "Fable 5.2"], ["sonnet", "Sonnet 5.5"], ["haiku", "Haiku 5.5"]];
+// The header's model / effort bar (see pick) names the models as ./models.js does. Its version
+// numbers go stale, so only the family counts: the dropdown shows the running model's own name
+// for its family, and a pick takes the family's row in Claude's list, whatever version it says.
 const family = (label) => String(label ?? "").split(" ")[0];
 // Claude's real list, read off its /model picker (2026-11-17: the older ones, Fable 5.1 among
-// them, are behind its "More models" row): shared { "<container id | local>": { main, more, at } }.
-const MODEL_LIST = "chat.models";
+// them, are behind its "More models" row), is shared as MODEL_LIST.
 const MORE = "More models";
 // The /model picker on a screen: its rows in order ("N.  Opus 5.5 ✔   For…"; `at` = presses of
 // Down from the top row, `cursor` = the ❯ is on it, `older` = under "More models") and that
@@ -383,6 +385,10 @@ function caretAfter(was, now) {
   while (b < was.length - a && b < now.length - a && was[was.length - 1 - b] === now[now.length - 1 - b]) b++;
   return now.length - b;
 }
+
+// How tall an opened pinned prompt may be before it scrolls: px, and a share of the chat's height,
+// so an opened one leaves room for a question's card in a short window (cardMax).
+const PIN_MAX = 180, PIN_SHARE = 0.2;
 
 // The header's measures, in px: its side padding, the gap between its parts, the state dot, and
 // each icon with the padding around it.
@@ -777,6 +783,10 @@ function starting(tab) {
   return tab != null && panes().some((p) => p.tab === tab && p.terminal && /^claude/.test(p.program?.key ?? ""));
 }
 
+// How long the pointer rests on a message or a code block before its button shows: a redraw
+// rebuilds every message, so scrolling them past the pointer makes none.
+const HOVER_REST_MS = 80;
+
 export default class ClaudeChat extends View {
   init(_props, cx) {
     // The image viewer, a dialog of this mod the chips and the transcript's image links open
@@ -866,6 +876,8 @@ export default class ClaudeChat extends View {
     this.typed = ""; this.menuAt = 0; this.menuTop = 0; this.menuOff = false;
     // The skills on disk for each folder a session runs in: { at, plugins, skills } (see readDisk).
     this.disk = new Map();
+    // Each session folder's GitHub owner/name: { at, repository }, null when none was found (readOrigin).
+    this.origins = new Map();
     // The "+" menu: null (closed), "root", "plugins" or { plugin: name } (that plugin's skills).
     this.plus = null;
     // Whether the header's filter dropdown is open.
@@ -1123,7 +1135,8 @@ export default class ClaudeChat extends View {
   modelNow() {
     if (this.model) return this.model;
     const m = this.settingsNow()?.model;
-    return MODELS.find(([alias]) => alias === m)?.[1] ?? (/^claude-/.test(m ?? "") ? modelLabel(m) : null);
+    if (MODELS.some(([alias]) => alias === m)) return modelName(m, shared(MODEL_LIST)?.[this.modelsKey()]?.main);
+    return /^claude-/.test(m ?? "") ? modelLabel(m) : null;
   }
 
   // A pick from the model / effort bar, made in Claude's own /model or /effort picker with its
@@ -1794,6 +1807,7 @@ export default class ClaudeChat extends View {
     this.shareFill();
     // The skills on disk for the shown session's folder, for the / and "+" menus.
     this.readDisk(cx);
+    this.readOrigin(cx);
     // Claude's own settings, for the effort a session starts on (see effortNow), every 30 s, and
     // at once when the shown session runs under another Claude folder (another account).
     const claudeNow = this.where?.claude ?? CLAUDE;
@@ -2114,7 +2128,7 @@ export default class ClaudeChat extends View {
         const held = (u?.input_tokens ?? 0) + (u?.cache_creation_input_tokens ?? 0) + (u?.cache_read_input_tokens ?? 0);
         if (into === this && held > 0) this.fill = { tokens: held + (u.output_tokens ?? 0), model: d.message.model };
         for (const b of content ?? []) {
-          if (b.type === "text" && b.text.trim()) into.items.push({ kind: "claude", text: b.text.trim() });
+          if (b.type === "text" && b.text.trim()) into.items.push({ kind: "claude", text: b.text.trim(), cwd: d.cwd });
           else if (b.type === "tool_use") {
             const tool = { kind: "tool", id: b.id, name: b.name, input: b.input };
             into.tools.set(b.id, tool);
@@ -2172,6 +2186,22 @@ export default class ClaudeChat extends View {
       try { found = await discoverSkills({ home: home(), folder, fs: DISK, claude }); } catch {}
       const now = this.disk.get(key);
       this.disk.set(key, { ...(found ?? { plugins: now?.plugins ?? [], skills: now?.skills ?? [] }), at: Date.now(), busy: false });
+      cx.notify();
+    });
+  }
+
+  // Reads the GitHub repository of the shown session's folder, again every DISK_MS until it is found.
+  // Not in a dev container, whose folder is not on this machine.
+  readOrigin(cx) {
+    const folder = this.session?.cwd;
+    const kept = this.origins.get(folder);
+    if (checking() || this.where?.container || !folder || kept?.repository || Date.now() - (kept?.at ?? 0) < DISK_MS) return;
+    this.origins.set(folder, { at: Date.now(), repository: null });
+    cx.spawn(async (cx) => {
+      const out = await exec("git", ["-C", folder, "remote", "get-url", "origin"], { timeout: 10_000 }).catch(() => null);
+      const repository = out?.code === 0 ? repositoryOfOrigin(out.stdout) : null;
+      if (!repository) return;
+      this.origins.set(folder, { at: Date.now(), repository });
       cx.notify();
     });
   }
@@ -2570,6 +2600,31 @@ export default class ClaudeChat extends View {
     } } });
   }
 
+  // Opens a link of the chat's text (./link-target.js): a web address in the browser, an image in the
+  // viewer, a file with the desktop's app where ./open-file.js allows its kind, and any other, which
+  // the desktop could run, as text (./open-in-editor.mjs). What is not opened says so.
+  openLink(url, folder, cx) {
+    const platform = os.platform();
+    const target = linkTarget(url, { folder: folder ?? this.session?.cwd, home: home(), windows: /^win/.test(platform) });
+    if (target?.kind === "web") return cx.open_url(target.url);
+    const refused = (body) => notify({ title: "Link not opened", body, level: "warning" });
+    if (!target) return refused(`The chat opens web links and files on this computer, not ${url}`);
+    if (this.where?.container) return refused(`${target.path} is in the dev container.`);
+    if (target.kind === "image") return this.openImage(target.path);
+    const opener = openCommand(platform, target.path)
+      ?? { command: "node", args: [`${appHome()}/mods/backlog-chat/open-in-editor.mjs`, target.path, ...(target.line ? [String(target.line)] : [])] };
+    cx.spawn(async () => {
+      try {
+        // A missing "x.md" makes Windows' `start` run an "x.md.cmd" beside it, so the file must be there.
+        const there = await exec("node", ["-e", IS_FILE, target.path], { timeout: 15_000 });
+        if (there.code !== 0) return refused(`There is no file ${target.path}`);
+        const r = await exec(opener.command, opener.args, { timeout: 15_000 });
+        // Explorer answers 1 whether or not it opened the file.
+        if (r.code !== 0 && opener.command !== "explorer.exe") throw new Error(String(r.stderr || `exit ${r.code}`).trim().slice(0, 200));
+      } catch (e) { refused(`${target.path}: ${e?.message ?? e}`); }
+    });
+  }
+
   // A viewer's save for one this view opened: the annotated copy takes its chip's place (a saved
   // paste it replaces is deleted, a file of the person's own never touched), or attaches as a new
   // image when it came from the transcript or the chip went with a send meanwhile. A dev container
@@ -2715,7 +2770,7 @@ export default class ClaudeChat extends View {
       // Full width on the left: a box like the VS Code extension's, tinted with the accent, or a bar.
       const mine = chatLook().mine;
       const images = this.imagesOf(item);
-      return div().w_full().px(12).py(8).text_color(t.foreground)
+      return hoverItem(div().id(`mine-${i}`), this, `mine-${i}`, { restMs: HOVER_REST_MS }).w_full().px(12).py(8).text_color(t.foreground)
         .on_mouse_down("right", (e) => this.ctxHit(e, item))
         .when(mine === "box", (el) => el.rounded(8).bg(t.surface).border(1).border_color(t.border))
         .when(mine === "tint", (el) => el.rounded(8).bg(fade(t.accent, "1f")).border(1).border_color(fade(t.accent, "59")))
@@ -2726,36 +2781,52 @@ export default class ClaudeChat extends View {
             this.markIn(i) ? plainMarked(item.text, this.marks.re, this.markIn(i)) : plainMarkdown(item.text))))
           // Sent while Claude worked: it read this at its next step, not as a turn of its own.
           .when(Boolean(item.mid), (el) => el.child(div().flex_none().text_size(px(11)).text_color(t.dim).tooltip("Sent while Claude was working; it read it at its next step").child("mid-turn")))
-          .when(Boolean(item.before && this.agentNow), (el) => el.child(div().id(`fork-${i}`).flex_none().p(2).rounded(4)
+          .when(Boolean(item.before && this.agentNow), (el) => el.child(hoverButton(div().id(`fork-${i}`), this.hovered === `mine-${i}`).flex_none().p(2).rounded(4)
             .text_color(t.dim).cursor_pointer().hover((s) => s.bg(t.hover).text_color(t.foreground))
             .tooltip("Fork from here: a copy of the conversation up to just before this message, in a new tab")
+            .accessibility_label("Fork from here")
             .on_click((_e, cx) => { const agent = this.agentNow; cx.spawn(async (cx) => { await this.fork(agent, item.before, cx); }); })
             .child(svg("mods/workspace-chrome/git-branch.svg").size(13))))
         // The images it attached, each a link to the viewer.
         .when(images.length > 0, (el) => el.child(this.imageLinks(t, images, `me-${i}`))));
     }
     if (item.kind === "claude") {
-      // Hits marked first, then each of Claude's line breaks kept (./markdown.js hardBreaks): a
+      // A file's path in inline code and a pull request's number made links (./markdown.js
+      // linkCodePaths, linkPullRequests), kept on the holder too, until the repository is known.
+      // Then hits marked, then each of Claude's line breaks kept (./markdown.js hardBreaks): a
       // single newline in markdown joins the lines, so a report's lines ran together. Unmarked,
       // the result is kept on the text's holder (`o`: the item, or a piece of it).
-      const shown = (o, md) => this.markIn(i) ? hardBreaks(markMarkdown(md, this.marks.re, this.markIn(i))) : (o.broken ??= hardBreaks(md));
+      const repository = (!this.where?.container && this.origins.get(this.session?.cwd)?.repository) || null;
+      const shown = (o, md) => {
+        if (o.linkedIn !== repository) { o.linkedIn = repository; o.linked = o.broken = o.recommended = undefined; }
+        const linked = (o.linked ??= linkPullRequests(linkCodePaths(md), repository));
+        return this.markIn(i) ? hardBreaks(markMarkdown(linked, this.marks.re, this.markIn(i))) : (o.broken ??= hardBreaks(linked));
+      };
+      // "Recommendation" stands out in the accent, except while the message shows search hits:
+      // their marks are HTML in the source, and only the hits should stand out then.
+      const claudeView = (id, o, md) => {
+        const src = shown(o, md);
+        const ranges = this.markIn(i) ? [] : (o.recommended ??= recommendationRanges(src));
+        return ranges.reduce((view, r) => view.highlight_range(r.start, r.end, fade(t.accent, "59")), this.selView(id, src, item.cwd));
+      };
       const parts = codeParts(item);
       return h_flex().w_full().gap(8).items_start()
         .on_mouse_down("right", (e) => this.ctxHit(e, item))
         .child(div().mt(4).size(8).flex_none().rounded(4).bg(t.accent))
         .when(!parts, (el) => el.child(div().flex_1().min_w(0).text_color(t.foreground)
-          .child(this.selView(`md-${i}`, shown(item, item.text)))))
+          .child(claudeView(`md-${i}`, item, item.text))))
         // With code blocks: a TextView per piece, each block with its copy button on top.
         .when(Boolean(parts), (el) => el.child(v_flex().flex_1().min_w(0).gap(8).text_color(t.foreground)
           .children(parts.map((p, k) => {
-            const view = this.selView(`md-${i}-${k}`, p.code === undefined ? shown(p, p.md) : p.md);
+            const view = p.code === undefined ? claudeView(`md-${i}-${k}`, p, p.md) : this.selView(`md-${i}-${k}`, p.md, item.cwd);
             if (p.code === undefined) return div().w_full().child(view);
             const id = `copy-${i}-${k}`, done = this.copied === id;
-            return div().relative().w_full().child(view)
-              .child(div().id(id).absolute().top(4).right(4).p(4).rounded(4).bg(t.surface)
+            return hoverItem(div().id(`code-${i}-${k}`), this, id, { restMs: HOVER_REST_MS }).relative().w_full().child(view)
+              .child(hoverButton(div().id(id), done || this.hovered === id).absolute().top(4).right(4).p(4).rounded(4).bg(t.surface)
                 .text_color(done ? t.accent : t.dim).cursor_pointer()
                 .hover((s) => s.bg(t.hover).text_color(t.foreground))
                 .tooltip(done ? "Copied" : "Copy code")
+                .accessibility_label(done ? "Copied" : "Copy code")
                 .on_click((_e, cx) => {
                   cx.write_to_clipboard(p.code);
                   this.copied = id; cx.notify();
@@ -2887,6 +2958,41 @@ export default class ClaudeChat extends View {
   // it opens each of its calls' keys, so the run stays open as it grows or a failed call splits it.
   runRow(t, run, found) {
     return this.foldRow(t, run, run.run, runSummary(run.run), found, this.runsOpen, run.run.map((e) => runKey(this.address, e)));
+  }
+
+  // The session's first and latest prompt (./session.js pinnedPrompts), in a card of their own under
+  // the header while the messages scroll: a line each, or side by side on one line (the look's
+  // `pins`, for every chat). A click opens one's whole text under them, one at a time. `pinOpen`
+  // names the session too, so a prompt opened in one is closed in the next.
+  pins(t) {
+    const { first, last } = pinnedPrompts(this.items);
+    if (!first) { this.pinsH = 0; return null; }
+    const keyOf = (label) => `${this.address}:${this.sessionId()}:${label}`;
+    const head = (label, item) => {
+      const key = keyOf(label), open = this.pinOpen === key;
+      return h_flex().id(`pin-${label}`).flex_1().min_w(0).h(28).px(10).gap(8).items_center().cursor_pointer().hover((s) => s.bg(t.hover))
+        .tooltip(open ? "Close the prompt" : "Show the whole prompt")
+        .on_click((_e, cx) => { this.pinOpen = open ? null : key; cx.notify(); })
+        .child(div().w(8).flex_none().text_color(t.dim).child(open ? "▾" : "▸"))
+        .child(div().flex_none().text_color(t.dim).child(label))
+        .child(div().flex_1().min_w(0).truncate().text_color(t.foreground).child(promptLine(item.text)));
+    };
+    const text = (label, item) => (this.pinOpen !== keyOf(label) ? null
+      : div().id(`pin-text-${keyOf(label)}`).w_full().max_h(Math.min(PIN_MAX, Math.round((this.rootH ?? 600) * PIN_SHARE))).overflow_y_scrollbar()
+        .px(10).pb(8).text_color(t.muted).child(item.text));
+    const shown = [["First", first], ...(last ? [["Last", last]] : [])];
+    const one = Boolean(last) && chatLook().pins === "one";
+    const rows = one ? [h_flex().w_full().children(shown.map(([label, item]) => head(label, item))), ...shown.map(([label, item]) => text(label, item))]
+      : shown.flatMap(([label, item]) => [h_flex().w_full().child(head(label, item)), text(label, item)]);
+    return v_flex().id("pins").flex_none().w_full().px(HEADER.padX).py(10).text_size(12)
+      .on_size_change((s, cx) => { if (s.height !== this.pinsH) { this.pinsH = s.height; cx.notify(); } })
+      .child(h_flex().w_full().items_start().rounded(8).border(1).border_color(t.border).bg(t.surface).overflow_hidden()
+        .child(v_flex().flex_1().min_w(0).children(rows.filter(Boolean)))
+        .when(Boolean(last), (el) => el.child(h_flex().id("pins-lines").flex_none().h(28).px(10).items_center().cursor_pointer()
+          .text_color(t.dim).hover((s) => s.bg(t.hover).text_color(t.foreground))
+          .tooltip(one ? "Give each prompt its own line" : "Put both prompts on one line")
+          .on_click((_e, cx) => { this.pinOpen = null; setLook({ pins: one ? "two" : "one" }); cx.notify(); })
+          .child(one ? "Two lines" : "One line"))));
   }
 
   // The bar over an opened sub-agent's conversation: back to the chat (or the sub-agent that started it).
@@ -3195,10 +3301,10 @@ export default class ClaudeChat extends View {
   }
 
   // How tall the middle of a card over the box (a question's options, a prompt's screen) may be
-  // before it scrolls: the chat's height less its header, the box and the card's own head and
+  // before it scrolls: the chat's height less its header, the pinned prompts, the box and the card's own head and
   // buttons. Without it a long question pushed the card's top off the window (the user's report
   // 2026-11-18).
-  cardMax() { return Math.max(120, (this.rootH ?? 600) - 380); }
+  cardMax() { return Math.max(120, (this.rootH ?? 600) - 380 - (this.pinsH ?? 0)); }
 
   status(t, agent) {
     // A box of Claude's own while Herdr says idle or done (boxText): shown like a blocked prompt.
@@ -3492,9 +3598,10 @@ export default class ClaudeChat extends View {
 
   // A selectable message view that reports its selection (Herdr 0.1.18's on_selection_change: on
   // release, double/triple click, select-all; null when it's cleared). `src` is the markdown the
-  // view draws, so the selection's range maps into it and the links inside can be found.
-  selView(id, src) {
-    return TextView.markdown(id, src).selectable(true).on_selection_change((s) => {
+  // view draws, so the selection's range maps into it and the links inside can be found. A link in it opens
+  // through openLink, a relative one from `folder`, else the session's.
+  selView(id, src, folder) {
+    return TextView.markdown(id, src).selectable(true).on_link_click((url, cx) => this.openLink(url, folder, cx)).on_selection_change((s) => {
       if (s && s.text) {
         this.sel = { id, text: s.text, md: s.range ? src.slice(s.range.start, s.range.end) : s.text };
       } else if (this.sel?.id === id) {
@@ -3546,7 +3653,7 @@ export default class ClaudeChat extends View {
         .hover((s) => s.bg(t.surface).text_color(t.foreground)).tooltip("Copy link")
         .on_click((_e, cx) => { cx.stop_propagation(); cx.write_to_clipboard(l.url); close(cx); })
         .child("Copy"));
-    return v_flex().id("ctx-menu").absolute().left(x).top(y).w(W).p(4).gap(1).rounded(8)
+    const menu = v_flex().id("ctx-menu").w(W).p(4).gap(1).rounded(8)
       .bg(t.popover).border(1).border_color(t.border).shadow_md()
       .on_mouse_down_out((_e, cx) => close(cx))
       .when(Boolean(sel), (el) => el.child(row("copy-sel", "Copy selection", (cx) => cx.write_to_clipboard(sel.text))))
@@ -3555,6 +3662,8 @@ export default class ClaudeChat extends View {
       .when(links.length > 0, (el) => el
         .child(div().my(4).h(1).bg(t.border))
         .children(links.map(linkRow)));
+    // A Popup, unlike an absolute element, keeps the pointer from the messages the menu covers.
+    return Popup.new("ctx-popup", div()).absolute().left(x).top(y).anchor("top_left").content(menu);
   }
 
   // Puts text into the box as a markdown quote, after what's there, and gives the box the keyboard.
@@ -3771,7 +3880,10 @@ export default class ClaudeChat extends View {
       const queued = this.queuedNow(agent);
       rows.push(...queued.map((q, k) => this.queuedRow(t, q, k, agent)));
     }
-    // Built once each: they're shown only when there is one.
+    // Built once each: they're shown only when there is one. The pins come before the cards, whose
+    // height allows for them (cardMax).
+    const pins = sub ? null : this.pins(t);
+    if (sub) this.pinsH = 0;
     const chips = this.subChips(t);
     // Backlog's question for this session first: its relay holds Claude's own question until
     // Backlog answers it, so the card that answers through Backlog is the one to show.
@@ -3814,6 +3926,7 @@ export default class ClaudeChat extends View {
           .child(svg("mods/workspace-chrome/settings.svg").size(HEADER.icon)))
         // Stacked, the session area's header (backlog-area) carries the Chat / Terminal switch.
         .when(!props()?.stack, (el) => el.child(this.button(t, "terminal", "Terminal", () => this.toTerminal(agent.address)))))
+      .when(Boolean(pins), (el) => el.child(pins))
       .when(Boolean(sub), (el) => el.child(this.subBar(t, sub)))
       .when(this.findOpen, (el) => el.child(this.findBar(t)))
       .child(font(this.log(t, agent, rows, sub)))

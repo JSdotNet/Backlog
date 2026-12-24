@@ -44,10 +44,16 @@ public sealed class RouteToBrainHandler(
 
         async Task<Result<RouteToBrain.Response>> RoutedAsync(InboxBrainNoteWrittenDto note)
         {
-            item.RouteToBrain(clock.GetUtcNow()).Expect("the route To Brain it was checked for");
-            await items.SaveAsync(item, cancellationToken).ConfigureAwait(false);
+            // Read again: a note's write can be tried for a while, and the save writes the item whole, so
+            // the copy read before it would take back what changed since.
+            var current = await items.GetAsync(command.Id, cancellationToken).ConfigureAwait(false);
+            if (current is null) return InboxErrors.ItemNotFound;
+            if (RouteToBacklogHandler.Refusal(current) is { } decidedSince) return decidedSince;
 
-            return new RouteToBrain.Response(item.Id, note.NotePath, note.Area);
+            current.RouteToBrain(clock.GetUtcNow()).Expect("the route To Brain it was checked for");
+            await items.SaveAsync(current, cancellationToken).ConfigureAwait(false);
+
+            return new RouteToBrain.Response(current.Id, note.NotePath, note.Area);
         }
     }
 }

@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
+using System.Text;
 using System.Text.Json.Nodes;
 
 using Backlog.Channel.Mcp;
@@ -268,6 +269,47 @@ public sealed class McpServerWorkerTests : IDisposable
         }
 
         Assert.Equal(["req_011CYfixture0000000000001", "req_011CYfixture0000000000002"], store.Added.Select(request => request.RequestId));
+    }
+
+    /// <summary>
+    /// The plugin's hook telemetry reaches the run recorder through the real listener under the
+    /// grant the app itself makes for the forwarder, and under no other installed grant
+    /// (local ADR 0093 §10 and §11).
+    /// </summary>
+    [Fact]
+    public async Task The_installed_telemetry_grant_posts_a_hook_event_and_the_delivery_grant_is_refused()
+    {
+        var telemetry = new RecordingTelemetry();
+        var grants = new FileMcpGrantStore(Path.Combine(_temp.Path, "grants-" + Guid.NewGuid().ToString("N"), FileMcpGrantStore.FileName));
+        var tokens = new McpGrantTokens(grants, TimeProvider.System);
+        var services = new GatedProvider(new ServiceCollection()
+            .AddSingleton<IDeliveryRunTelemetry>(telemetry)
+            .AddSingleton(tokens)
+            .BuildServiceProvider());
+        var settings = Settings(FreePort());
+        var installed = McpTokenRetirement.EnsureGrants(settings, grants);
+
+        using var worker = new McpServerWorker(services, settings);
+        await ListeningAsync(worker, settings.McpServerPort);
+
+        using var client = new HttpClient { BaseAddress = new Uri($"http://127.0.0.1:{settings.McpServerPort}") };
+
+        async Task<HttpStatusCode> PostAsync(string grant)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, BacklogTelemetryEndpoint.RoutePath)
+            {
+                Content = new StringContent("""{"hook_event_name":"Stop","session_id":"s"}""", Encoding.UTF8, "application/json")
+            };
+            request.Headers.Authorization = new("Bearer", tokens.Mint(grant).Token!.Value);
+            using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+            return response.StatusCode;
+        }
+
+        Assert.Equal(HttpStatusCode.Forbidden, await PostAsync(installed.Delivery));
+        Assert.Empty(telemetry.Events);
+
+        Assert.Equal(HttpStatusCode.NoContent, await PostAsync(installed.Telemetry));
+        Assert.Equal(["Stop"], telemetry.Events);
     }
 
     /// <summary>

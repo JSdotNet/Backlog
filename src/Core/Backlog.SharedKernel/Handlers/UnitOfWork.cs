@@ -93,8 +93,8 @@ public abstract partial class UnitOfWork : IAsyncDisposable
     /// <summary>
     /// Writes <paramref name="write"/> once the current unit of work commits, in the order asked, each
     /// tried up to three times; at once, with the same tries, when none is current. For a store that
-    /// cannot join the transaction, such as a Brain note or <c>devbook.db</c>: so the write is
-    /// idempotent.
+    /// cannot join the transaction, such as <c>devbook.db</c>, and a write the command need not see hold:
+    /// a final failure is only logged. The write is idempotent.
     /// </summary>
     /// <param name="write">The write, given the token it may honour.</param>
     /// <param name="cancellationToken">Cancels a write made at once; a queued write runs to its end, as the commit does.</param>
@@ -109,7 +109,7 @@ public abstract partial class UnitOfWork : IAsyncDisposable
             return Task.CompletedTask;
         }
 
-        return RetriedAsync(write, TimeProvider.System, cancellationToken);
+        return RetriedAsync(write, cancellationToken: cancellationToken);
     }
 
     /// <summary>
@@ -174,8 +174,20 @@ public abstract partial class UnitOfWork : IAsyncDisposable
         lock (_gate) _afterCommit.Add(work);
     }
 
-    private static async Task RetriedAsync(Func<CancellationToken, Task> write, TimeProvider clock, CancellationToken cancellationToken)
+    /// <summary>
+    /// Makes <paramref name="write"/> now, with the tries and pauses an after-commit write gets, whether
+    /// or not a unit of work is current: for a caller outside one that acts on the write having held.
+    /// </summary>
+    /// <param name="write">The write; idempotent, since a failed try is made again.</param>
+    /// <param name="clock">Times the pause between tries; the system's when null.</param>
+    /// <param name="cancellationToken">Cancels the write; nothing is tried again after it.</param>
+    /// <returns>Completes when a try held; the last try's exception reaches the caller.</returns>
+    public static async Task RetriedAsync(
+        Func<CancellationToken, Task> write, TimeProvider? clock = null, CancellationToken cancellationToken = default)
     {
+        ArgumentNullException.ThrowIfNull(write);
+        clock ??= TimeProvider.System;
+
         for (var attempt = 1; ; attempt++)
         {
             try

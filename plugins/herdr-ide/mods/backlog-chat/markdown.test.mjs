@@ -1,7 +1,7 @@
 // node --test plugins/herdr-ide/mods/backlog-chat/markdown.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { closesFence, fenceOpener, hardBreaks } from "./markdown.js";
+import { closesFence, fenceOpener, hardBreaks, linkCodePaths, linkPullRequests, recommendationRanges } from "./markdown.js";
 
 test("the orchestrator's end-of-tick report keeps a line each", () => {
   const report = [
@@ -163,4 +163,99 @@ test("an HTML block is left as written to its end", () => {
   // A tag alone on its line after a blank line starts one too; a search mark is no block.
   assert.equal(hardBreaks("<custom-el>\na\nb"), "<custom-el>\na\nb");
   assert.equal(hardBreaks('<mark style="x">hit</mark> one\ntwo'), '<mark style="x">hit</mark> one\\\ntwo');
+});
+
+const recommended = (md) => recommendationRanges(md).map(({ start, end }) => md.slice(start, end));
+
+test("each Recommendation in Claude's prose is found at its place in the source", () => {
+  const md = "Done.\n\n**Recommendation:** drop it.\n\n- Recommendations below";
+  assert.deepEqual(recommendationRanges(md), [{ start: 9, end: 23 }, { start: 39, end: 54 }]);
+  assert.deepEqual(recommended("## Recommendation\n\n| Recommendation | Why |\n| --- | --- |"), ["Recommendation", "Recommendation"]);
+});
+
+test("the word in lower case or inside another word is no Recommendation", () => {
+  assert.deepEqual(recommended("my recommendation, RecommendationCard, PreRecommendation, my_Recommendation_x"), []);
+  assert.deepEqual(recommended(""), []);
+});
+
+test("a Recommendation in code or in a link's address is left alone", () => {
+  assert.deepEqual(recommended("```\nRecommendation\n```\nRecommendation"), ["Recommendation"]);
+  assert.deepEqual(recommendationRanges("```\nRecommendation\n```\nRecommendation"), [{ start: 23, end: 37 }]);
+  assert.deepEqual(recommended("a `Recommendation` and ``x ` Recommendation``"), []);
+  assert.deepEqual(recommended("[Recommendation](docs/Recommendation.md)"), ["Recommendation"]);
+  // A backtick nothing closes in its paragraph opens no code span.
+  assert.deepEqual(recommended("it`s\n\nRecommendation: `x`"), ["Recommendation"]);
+});
+
+test("a backtick that opens no code span hides no Recommendation after it", () => {
+  for (const md of ["Use \\` here. Recommendation: run `x`", "- it`s odd\n- Recommendation: use `x`",
+    "## a ` b\nRecommendation: use `x`", "| it`s | x |\n| --- | --- |\n| Recommendation | `x` |",
+    "it`s | x\n--- | ---\nRecommendation | `x`"]) {
+    assert.deepEqual(recommended(md), ["Recommendation"], md);
+  }
+});
+
+test("a Recommendation in an indented block or a bare URL is left alone", () => {
+  assert.deepEqual(recommended("text\n\n    Recommendation"), []);
+  assert.deepEqual(recommended("see https://a.example/Recommendation now"), []);
+});
+
+test("a Recommendation in emphasis, stars or underscores, is found", () => {
+  for (const md of ["**Recommendation:** x", "__Recommendation:__ x", "_Recommendation_ x"]) {
+    assert.deepEqual(recommended(md), ["Recommendation"], md);
+  }
+});
+
+test("a Recommendation in a table's code cell is left alone", () => {
+  assert.deepEqual(recommended("a | b\n--- | ---\n`Recommendation` | x"), []);
+  // A bracketed label is prose.
+  assert.deepEqual(recommended("**[High]: Recommendation** drop it\n\n[High]: Recommendation drop it"), ["Recommendation", "Recommendation"]);
+});
+
+test("a file's path in inline code becomes a link, still drawn as code", () => {
+  assert.equal(linkCodePaths("See `D:\\.herdr\\shared\\settings.json`."), "See [`D:\\.herdr\\shared\\settings.json`](file:///D:/.herdr/shared/settings.json).");
+  assert.equal(linkCodePaths("`src/main.js:42` and `~/notes.md`"), "[`src/main.js:42`](src/main.js:42) and [`~/notes.md`](~/notes.md)");
+  assert.equal(linkCodePaths("- `/home/me/a b.md`"), "- [`/home/me/a b.md`](file:///home/me/a%20b.md)");
+  assert.equal(linkCodePaths("`D:/a (1)/100%.md:3`"), "[`D:/a (1)/100%.md:3`](file:///D:/a%20%281%29/100%25.md:3)");
+  assert.equal(linkCodePaths("`src/a.ts#L4`, `app/(group)/page.tsx`"), "[`src/a.ts#L4`](src/a.ts#L4), [`app/(group)/page.tsx`](app/%28group%29/page.tsx)");
+  assert.equal(linkCodePaths("`~\\.claude\\settings.json`, `repo\\.github\\ci.yml`"), "[`~\\.claude\\settings.json`](~/.claude/settings.json), [`repo\\.github\\ci.yml`](repo/.github/ci.yml)");
+  assert.equal(linkCodePaths("| `src/.gitignore` | x |\n| --- | --- |"), "| [`src/.gitignore`](src/.gitignore) | x |\n| --- | --- |");
+});
+
+test("inline code that names no file stays as it is", () => {
+  for (const code of ["application/json", "/permissions", "main.js", "origin/main", "v1.2/3.4", "src/**/*.ts", "https://example.com/a.html", "//server/share/a.png",
+    "\\\\server\\share\\a.png", "D:\\folder", "npm run a/b.js", "C:\\x\\y.exe --flag a.txt", "src/<name>/a.ts", "${dir}/a.ts", "a/b.method()", "foo\\.bar"]) {
+    assert.equal(linkCodePaths(`Use \`${code}\` here`), `Use \`${code}\` here`, code);
+  }
+});
+
+test("a path in a code block or already in a link is left alone", () => {
+  for (const md of ["```\n`src/a.js`\n```", "    `src/a.js`", "[`src/a.js`](https://example.com)", "[see `src/a.js` here](src/a.js)", "[`src/a.js`][ref]\n\n[ref]: src/a.js", "[a [b] `x[` `src/a.js`](y)", "Wow!`src/a.png`"]) {
+    assert.equal(linkCodePaths(md), md);
+  }
+});
+
+test("a long message full of open brackets is read in one pass", () => {
+  const md = `${"[\\`".repeat(20_000)} \`src/a.js\``;
+  const start = performance.now();
+  linkCodePaths(md);
+  assert.ok(performance.now() - start < 500);
+});
+
+test("a pull request named by number becomes a link to it", () => {
+  const link = (n, repository = "o/r") => `(https://github.com/${repository}/pull/${n})`;
+  assert.equal(linkPullRequests("| 6, 7 | Done: #2773, #2779 |\n| --- | --- |\n| 9 | Landed: #2898 |", "o/r"),
+    `| 6, 7 | Done: [#2773]${link(2773)}, [#2779]${link(2779)} |\n| --- | --- |\n| 9 | Landed: [#2898]${link(2898)} |`);
+  assert.equal(linkPullRequests("**#12** (#13). `x` #14", "o/r"), `**[#12]${link(12)}** ([#13]${link(13)}). \`x\` [#14]${link(14)}`);
+  assert.equal(linkPullRequests("#12 and a/b.c#13", "o/r"), `[#12]${link(12)} and [a/b.c#13]${link(13, "a/b.c")}`);
+  assert.equal(linkPullRequests("_#12_ #13/#14", "o/r"), `_[#12]${link(12)}_ [#13]${link(13)}/[#14]${link(14)}`);
+  assert.equal(linkPullRequests("#12 and a/b#13", null), `#12 and [a/b#13]${link(13, "a/b")}`);
+});
+
+test("a number that names no pull request, or is code or a link already, is left alone", () => {
+  for (const md of ["# 12", "#0", "C#12", "#12ab", "&#39;", "\\#12", "Wow!#12", "`#12`", "```\n#12\n```", "    #12", "[#12](https://example.com)", "[see #12 here][ref]",
+    "https://example.com/a#12", "[a](b.md#12)", "[a](b_(c)#12)", "[#12]\n\n[#12]: https://example.com", "[a]\n\n[a]: https://example.com \"t #12\"",
+    "docs/plan.md#3", "#123456", "<b title='a #12'>x</b>", "a <!-- #12 --> b"]) {
+    assert.equal(linkPullRequests(md, "o/r"), md);
+  }
 });

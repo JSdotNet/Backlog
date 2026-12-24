@@ -12,7 +12,8 @@ public interface IEventTalkNotes
     /// <summary>Writes the Inbox note <paramref name="noteId"/> as a new note in the Brain's inbox
     /// area, its title and body as the Inbox holds them, and answers the new note's path from
     /// the Brain's root and its title. Null when nothing was written: no Brain set, a Brain that
-    /// refuses the note, or no such note in the Inbox. Never throws for any of those.</summary>
+    /// refuses the note, or no such note in the Inbox. Never throws for any of those; a Brain folder
+    /// that still cannot be written after the write was tried again throws.</summary>
     Task<EventBrainNoteDto?> FileIntoBrainAsync(Guid noteId, CancellationToken cancellationToken = default);
 
     /// <summary>Archives the Inbox note <paramref name="noteId"/>, once its words are in the

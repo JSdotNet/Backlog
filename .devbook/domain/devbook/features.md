@@ -193,6 +193,17 @@ still opens.
 [The pane checks once per session and warns when a pull is needed](requirements.md#requirement-the-version-control-is-offered-only-for-the-clone);
 pulling waits for a press, since someone may be editing there.
 
+### Reading the devbook again
+
+```meta
+type: sub-feature
+related: [.devbook/domain/devbook/requirements.md#requirement-a-refresh-reads-the-source-again]
+```
+
+Refresh the devbook in view with the button beside the source field, whichever
+area is open. [A refresh reads the source again](requirements.md#requirement-a-refresh-reads-the-source-again),
+so chapters somebody just pushed show without a restart.
+
 ### Choosing where the devbook is read from
 
 ```meta

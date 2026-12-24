@@ -25,9 +25,12 @@ public sealed class DockerCliTests
     [Fact]
     public async Task A_read_gives_each_kind_its_count_size_and_reclaimable_space_and_the_dangling_images()
     {
-        var runner = new AnsweringRunner(launch => launch.Arguments[0] == "system"
-            ? new DevToolProcessResult(0, Df, string.Empty)
-            : new DevToolProcessResult(0, "4GB\n3.5GB\n512MB\n", string.Empty));
+        var runner = new AnsweringRunner(launch => launch.Arguments[0] switch
+        {
+            "system" => new DevToolProcessResult(0, Df, string.Empty),
+            "image" => new DevToolProcessResult(0, "4GB\n3.5GB\n512MB\n", string.Empty),
+            _ => new DevToolProcessResult(0, string.Empty, string.Empty)
+        });
 
         var usage = await new DockerCli(runner).ReadAsync(Ct);
 
@@ -38,8 +41,95 @@ public sealed class DockerCliTests
         Assert.Equal(new DockerDataRow(DockerDataKind.BuildCache, 212, 0, 9_800_000_000, 9_800_000_000), usage.Row(DockerDataKind.BuildCache));
         Assert.Equal(3, usage.DanglingImages);
         Assert.Equal(8_012_000_000, usage.DanglingImageBytes);
-        Assert.Equal(["system", "df", "--format", "{{json .}}"], runner.Launches[0].Arguments);
+        Assert.Empty(usage.StoppedContainers);
+        Assert.Contains(runner.Launches, launch => launch.Arguments.SequenceEqual(["system", "df", "--format", "{{json .}}"]));
         Assert.All(runner.Launches, launch => Assert.Equal("docker", launch.FileName));
+    }
+
+    [Fact]
+    public async Task A_read_gives_each_stopped_container_its_origin_size_and_when_it_stopped()
+    {
+        var usage = await new DockerCli(Containers(), repositoryOf: path => path == @"D:\wt\one" ? @"D:\Repos\Backlog" : null).ReadAsync(Ct);
+
+        Assert.Equal(
+            [
+                new StoppedContainer("aaa", "cosmos", new ContainerOrigin(ContainerOriginKind.Repository, "Backlog", @"D:\Repos\Backlog"), new DateTimeOffset(2026, 12, 20, 8, 0, 0, TimeSpan.Zero), 700_000_000),
+                new StoppedContainer("bbb", "db", ContainerOrigin.Unknown, null, 0, AnonymousVolumes: 1)
+            ],
+            usage.StoppedContainers);
+    }
+
+    [Fact]
+    public async Task Sizes_that_take_too_long_leave_the_containers_on_the_list()
+    {
+        var time = new FakeTimeProvider();
+        var runner = Containers(sizes: false);
+
+        var reading = new DockerCli(runner, time).ReadAsync(Ct);
+        await Polling.WaitUntilAsync(() => Task.FromResult(runner.Launches.Count == 5));
+        time.Advance(DockerCli.SizeDeadline);
+        var usage = await reading.WaitAsync(Ct);
+
+        Assert.Equal(DockerState.Ready, usage.State);
+        Assert.Equal("Docker did not answer within 60 seconds and was stopped. Is Docker Desktop running?", usage.SizeProblem);
+        Assert.Equal(2, usage.StoppedContainers.Count);
+        Assert.All(usage.StoppedByOrigin, group => Assert.Null(group.SizeBytes));
+    }
+
+    [Fact]
+    public async Task A_container_removed_while_docker_is_read_does_not_fail_the_read()
+    {
+        var usage = await new DockerCli(Containers(inspectExit: 1, inspectError: "Error response from daemon: No such container: ccc\n")).ReadAsync(Ct);
+
+        Assert.Equal(DockerState.Ready, usage.State);
+        Assert.Equal(["aaa", "bbb"], usage.StoppedContainers.Select(container => container.Id));
+    }
+
+    [Fact]
+    public async Task The_condition_of_a_container_says_whether_it_runs_and_leaves_out_one_that_is_gone()
+    {
+        var conditions = await new DockerCli(Containers(inspectExit: 1, inspectError: "Error response from daemon: No such container: ddd\n")).ConditionsAsync(["aaa", "bbb", "ccc", "ddd"], Ct);
+
+        Assert.Null(conditions.Problem);
+        Assert.Equal([("aaa", true), ("bbb", true), ("ccc", false)], conditions.Containers.Select(container => (container.Id, container.IsStopped)));
+    }
+
+    [Fact]
+    public async Task A_removal_names_the_containers_takes_their_volumes_without_a_name_and_never_forces()
+    {
+        var ids = Enumerable.Range(0, DockerCli.RemovalBatch + 1).Select(index => $"id{index}").ToList();
+        var runner = new AnsweringRunner(launch => new DevToolProcessResult(0, string.Join('\n', launch.Arguments.Skip(3)), string.Empty));
+
+        var removal = await new DockerCli(runner).RemoveAsync(ids, Ct);
+
+        Assert.Equal(new DockerRemoval(ids.Count), removal);
+        Assert.Equal(2, runner.Launches.Count);
+        Assert.All(runner.Launches, launch => Assert.Equal(["container", "rm", "--volumes"], launch.Arguments.Take(3)));
+        Assert.Equal(ids, runner.Launches.SelectMany(launch => launch.Arguments.Skip(3)));
+        Assert.DoesNotContain(runner.Launches.SelectMany(launch => launch.Arguments), argument => argument is "--force" or "-f");
+    }
+
+    [Fact]
+    public async Task A_container_that_runs_again_stays_and_the_others_go()
+    {
+        var runner = new AnsweringRunner(_ => new DevToolProcessResult(1, "aaa\n", "Error response from daemon: cannot remove container \"db\": container is running\n"));
+
+        var removal = await new DockerCli(runner).RemoveAsync(["aaa", "bbb"], Ct);
+
+        Assert.Equal(new DockerRemoval(1, "Docker refused: Error response from daemon: cannot remove container \"db\": container is running"), removal);
+    }
+
+    [Fact]
+    public async Task A_removal_that_hangs_is_stopped_at_its_deadline()
+    {
+        var time = new FakeTimeProvider();
+        var runner = new AnsweringRunner(_ => null);
+
+        var removing = new DockerCli(runner, time).RemoveAsync(["aaa"], Ct);
+        await runner.Started.Task.WaitAsync(Ct);
+        time.Advance(DockerCli.CleanUpDeadline);
+
+        Assert.Equal(new DockerRemoval(0, "Docker did not answer within 5 minutes and was stopped. Is Docker Desktop running?"), await removing.WaitAsync(Ct));
     }
 
     [Theory]
@@ -92,7 +182,6 @@ public sealed class DockerCliTests
     }
 
     [Theory]
-    [InlineData(DockerCleanupTarget.StoppedContainers, "container prune --force")]
     [InlineData(DockerCleanupTarget.DanglingImages, "image prune --force")]
     [InlineData(DockerCleanupTarget.BuildCache, "builder prune --force")]
     public async Task A_clean_up_runs_the_one_prune_of_its_target_and_never_all_or_a_volume(DockerCleanupTarget target, string arguments)
@@ -118,6 +207,22 @@ public sealed class DockerCliTests
         Assert.Equal("Docker refused: Error response from daemon: a prune operation is already running", step.Problem);
     }
 
+    /// <summary>A Docker with two stopped containers, one from a worktree, and one that started since it was listed.</summary>
+    private static AnsweringRunner Containers(bool sizes = true, int inspectExit = 0, string inspectError = "") => new(launch => launch.Arguments switch
+    {
+        ["ps", ..] when launch.Arguments.Contains("--size") => sizes ? new DevToolProcessResult(0, "aaa 700MB (virtual 3GB)\nbbb 0B (virtual 90MB)\n", string.Empty) : null,
+        ["ps", ..] => new DevToolProcessResult(0, "aaa\nbbb\nccc\n", string.Empty),
+        ["container", "inspect", ..] => new DevToolProcessResult(inspectExit, Inspected, inspectError),
+        ["system", ..] => sizes ? new DevToolProcessResult(0, Df, string.Empty) : null,
+        _ => new DevToolProcessResult(0, string.Empty, string.Empty)
+    });
+
+    private const string Inspected = """
+        {"Id":"aaa","Name":"/cosmos","State":{"Status":"exited","FinishedAt":"2026-12-20T08:00:00Z"},"Labels":{"backlog.worktree":"D:\\wt\\one"},"Networks":{"bridge":{}},"Mounts":[]}
+        {"Id":"bbb","Name":"/db","State":{"Status":"created","FinishedAt":"0001-01-01T00:00:00Z"},"Labels":null,"Networks":{},"Mounts":[{"Type":"volume","Name":"73adc16d76c9d0c40bc5564e7d66aa56ff869e58b5d0772541d225fcb8906813","Source":""},{"Type":"volume","Name":"db-data","Source":""}]}
+        {"Id":"ccc","Name":"/web","State":{"Status":"running","FinishedAt":"0001-01-01T00:00:00Z"},"Labels":{},"Networks":{},"Mounts":[]}
+        """;
+
     /// <summary>Records each launch and answers it; a null answer hangs until the launch is cancelled.</summary>
     private sealed class AnsweringRunner(Func<DevToolProcessLaunch, DevToolProcessResult?> answer) : IDevToolProcessRunner
     {
@@ -129,7 +234,7 @@ public sealed class DockerCliTests
 
         public async Task<DevToolProcessResult> RunAsync(DevToolProcessLaunch launch, CancellationToken ct)
         {
-            Launches.Add(launch);
+            lock (Launches) Launches.Add(launch);
             Token = ct;
             var result = answer(launch);
             Started.TrySetResult();

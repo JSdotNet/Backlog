@@ -84,6 +84,25 @@ public class DevbookSnapshotCacheTests : IDisposable
         Assert.Equal("sha-1", snapshot.Sha);
     }
 
+    /// <summary>A panel reading the listing at the moment a new commit lands delays the
+    /// fetch; it does not fail it.</summary>
+    [Fact]
+    public async Task A_listing_open_in_a_reader_is_replaced_once_it_is_closed()
+    {
+        var trees = new StubTreeClient().WithFile("readme.md", "x");
+        await Cache(trees, new StubBranchCatalog("main", "sha-1")).FetchAsync(Repository, "main", Token);
+        var next = Cache(trees, new StubBranchCatalog("main", "sha-2"));
+        var index = Path.Combine(Path.GetDirectoryName(next.SnapshotPath(Repository, "main"))!, "index.json");
+        var reader = new FileStream(index, FileMode.Open, FileAccess.Read, FileShare.Read);
+
+        var fetching = Task.Run(() => next.FetchAsync(Repository, "main", Token), Token);
+        await Task.Delay(100, Token);
+        await reader.DisposeAsync();
+
+        Assert.True((await fetching).Updated);
+        Assert.Equal("sha-2", next.TryRead(Repository, "main")?.Sha);
+    }
+
     [Fact]
     public void Nothing_fetched_reads_as_no_snapshot()
     {

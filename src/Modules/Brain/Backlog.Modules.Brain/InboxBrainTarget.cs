@@ -9,9 +9,8 @@ namespace Backlog.Modules.Brain;
 
 /// <summary>Answers the Inbox's <see cref="IInboxBrainTarget"/> over the Brain's <see cref="WriteNote"/> use case:
 /// an item routed To Brain becomes a note with the item's title, body and link, source <see cref="BrainNoteSource.Inbox"/>.
-/// Sent from inside the route's unit of work, the note is written once the route commits, in order and tried again
-/// (<see cref="BrainNoteFiles.WriteNoteAsync"/>); the destinations are read from the <see cref="IBrainNoteWriter"/>.</summary>
-/// <remarks>Rule: .devbook/domain/brain/features.md#capture-into-the-brain</remarks>
+/// The note is written at once, and a failed write is tried again; the destinations are read from the <see cref="IBrainNoteWriter"/>.</summary>
+/// <remarks>Rule: .devbook/domain/inbox/requirements.md#requirement-a-note-that-cannot-be-written-leaves-the-item-unrouted</remarks>
 /// <param name="writer">The Brain's note writer, which lists the destinations.</param>
 /// <param name="brain">Devbook's personal source, which says whether the Brain folder resolves.</param>
 /// <param name="folders">The Brain's folder source, which counts the unfiled notes.</param>
@@ -54,9 +53,16 @@ public sealed class InboxBrainTarget(
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        var written = await _write
-            .Handle(new WriteNote.Command(new BrainNoteDraft(request.Title, BodyOf(request), BrainNoteSource.Inbox, request.Folder)), cancellationToken)
-            .ConfigureAwait(false);
+        var draft = new BrainNoteDraft(request.Title, BodyOf(request), BrainNoteSource.Inbox, request.Folder);
+        BrainNoteWrite written;
+        try
+        {
+            written = await _write.Handle(new WriteNote.Command(draft, Retried: true), cancellationToken).ConfigureAwait(false);
+        }
+        catch (IOException exception)
+        {
+            return Result.Failure<InboxBrainNoteWrittenDto>(InboxErrors.BrainUnavailable(exception.Message));
+        }
 
         return written.Written
             ? Result.Success(new InboxBrainNoteWrittenDto(written.RelativePath!, written.Area ?? AreaOf(written.RelativePath!)))
