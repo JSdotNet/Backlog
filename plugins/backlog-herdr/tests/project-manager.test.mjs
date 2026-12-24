@@ -1639,6 +1639,23 @@ test("facts reads the trace Spec Check reported in the run's worktree, hands the
   assert.match(note, /- \.devbook\/domain\/work\/requirements\.md#old: removed/);
 });
 
+// What get_run answers for a run past Spec Check, stages unchanged: GetRunFixtureTests holds it to the app.
+const answeredRun = () => JSON.parse(fs.readFileSync(new URL("./fixtures/get-run.json", import.meta.url), "utf8"));
+
+test("facts given the stages as get_run answers them reads the trace Spec Check named, with nothing copied by hand", () => {
+  const h = heldGate({});
+  const facts = factsOf(h, { worktree: provedWorktree(h, "proof/b"), stages: answeredRun().stages });
+  assert.deepEqual([facts.failures, facts.judge], [[], true]);
+  assert.deepEqual(facts.proof.marked.map((s) => s.chapter), [SPEC]);
+});
+
+test("facts given the stages as get_run answers them reads the unchaptered criterion in Scope's output", () => {
+  const h = heldGate({});
+  const stages = answeredRun().stages.map((s) => (s.name === "Scope" ? { ...s, output: "Kind: feature.\nUnchaptered criteria:\n- AC 4: the digest lists it" } : s));
+  const facts = factsOf(h, { worktree: provedWorktree(h, "proof/b"), stages });
+  assert.deepEqual([facts.failures, facts.judge], [["Scope recorded an unchaptered criterion, which only the person may accept: AC 4: the digest lists it"], false]);
+});
+
 test("facts links no evidence commit whose tip does not hold the run's folder, and says why", () => {
   const h = heldGate({ "ls-remote": "e1e1e1e1\trefs/heads/evidence/proof-b\n", "fetch --no-tags origin refs/heads/evidence/proof-b": "", "ls-tree --name-only e1e1e1e1": "0ld0000\n" });
   const manifest = { version: 1, branch: "proof/b", commit: "abc1234", artifact: "https://ci/artifact/9", items: [{ claim: SPEC, kind: "screenshot", path: "capture/01.png", outcome: "captured" }] };

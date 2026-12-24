@@ -49,6 +49,8 @@
     <!-- Recorded run files the stage resolution is tested over, trimmed copies of real
          ones. Shared from tests/Fixtures beside the telemetry recordings. -->
     <None Include="..\Fixtures\delivery-runs\*" Link="Fixtures\delivery-runs\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The get_run answer the project manager's own tests read, held here to what the tool answers. -->
+    <None Include="..\..\plugins\backlog-herdr\tests\fixtures\get-run.json" Link="Fixtures\backlog-herdr\get-run.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

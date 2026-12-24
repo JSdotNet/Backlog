@@ -1660,6 +1660,39 @@ The system SHALL answer a session's request to see the runs with whether the win
 - **When** a session asks to see the runs
 - **Then** the answer says no window is open and carries no address
 
+### Requirement: A run read back carries each stage's last output
+
+```meta
+type: requirement
+tests: [integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_stage_that_names_its_trace_is_read_back_with_that_text, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_stage_updated_for_its_status_alone_keeps_its_text, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_stage_that_reports_again_is_read_back_with_the_later_text, integration:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.DeliverySurfaceLifecycleTests.A_stage_that_reported_nothing_reads_as_having_none, seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SurfaceToolsTests.Get_run_carries_each_stage_output_under_the_key_output, seam:dotnet:Backlog.Modules.Sessions.Adapters.UnitTests.Mcp.SurfaceToolsTests.List_runs_carries_each_stage_output_of_every_run]
+```
+
+The system SHALL answer a session that reads a run back, alone or in the list of its worktree's runs, with the last output each stage reported, as it was sent, and with none for a stage that reported none.
+
+#### Scenario: A stage that names its trace is read back with that text
+
+- **Given** a stage reported an output of several lines that names its trace
+- **When** a session reads the run back
+- **Then** the stage carries that text, uncut and with its line breaks
+
+#### Scenario: A stage updated for its status alone keeps its text
+
+- **Given** a stage reported an output
+- **When** the stage is updated with a status and no output
+- **Then** the stage is read back with the output it reported before
+
+#### Scenario: A stage that reports again is read back with the later text
+
+- **Given** a stage reported an output
+- **When** the stage reports another output
+- **Then** the stage is read back with the later output alone
+
+#### Scenario: A stage that reported nothing reads as having none
+
+- **Given** no update of a stage carried any text
+- **When** a session reads the run back
+- **Then** the stage reads as having no output
+
 ## A price table for runs without telemetry
 
 ```meta
