@@ -174,7 +174,7 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
             {
                 Hosts = hosts,
                 EnabledOn = enabled && DevToolConfiguration.EnabledHosts(plugin, hosts) is var on && on != hosts ? on : null,
-                HostStates = HostStates(hosts, enabled, installedVersion, availableVersion),
+                HostStates = HostStates(hosts, InstalledOn(plugin, hosts), installedVersion, availableVersion),
                 CachedVersions = CachedVersions(plugin, key)
             });
         }
@@ -200,7 +200,7 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
         // or it is a branch nobody has ever looked at.
         foreach (var application in DevToolConfiguration.ReadApplications(config.Root))
         {
-            tools.Add(CatalogApplication(application));
+            tools.Add(Sampled(CatalogApplication(application), DevToolConfiguration.EntryOf(config.Root, application.Key)));
         }
 
         tools.AddRange(DevToolConfiguration.ReadCliTools(config.Root).Select(DevToolService.DescribeCliTool));
@@ -566,6 +566,13 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
             status: "Nothing can check this — confirm it by hand");
     }
 
+    /// <summary>The row with the versions its entry samples, as a plugin's does; an entry with no
+    /// <c>installedVersion</c> stays not installed.</summary>
+    private static DevToolInfo Sampled(DevToolInfo row, JsonNode? entry) =>
+        entry is null || GetString(entry, "installedVersion") is not { Length: > 0 } installed
+            ? row
+            : row with { Installed = true, InstalledVersion = installed, AvailableVersion = VersionOr(entry, "availableVersion", installed) };
+
     /// <summary>
     /// A real catalog entry as a row, without running anything for it.
     ///
@@ -777,23 +784,27 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
 
     private static bool GetBool(JsonNode node, string name) => node[name] is JsonValue value && value.TryGetValue<bool>(out var flag) && flag;
 
-    /// <summary>One state per host the entry targets, all saying the same thing.
-    /// Nothing was probed here, so the hosts cannot honestly disagree — what this
-    /// gives the browser is the <em>shape</em>: a row with two host states, so the
-    /// pane's per-host rendering is reachable without a machine that has both CLIs
-    /// on it.</summary>
-    private static IReadOnlyList<DevToolHostState> HostStates(DevToolHosts hosts, bool enabled, string installedVersion, string availableVersion)
+    /// <summary>The hosts a plugin reads as installed on: the entry's own <c>installedOn</c> sample, which
+    /// can leave one on a host it is off for, else every host it is on for.</summary>
+    private static DevToolHosts InstalledOn(JsonNode plugin, DevToolHosts hosts) =>
+        plugin["installedOn"] is JsonArray sample
+            ? sample.Aggregate(DevToolHosts.None, (found, host) => found | DevToolOutput.ParseHosts([host?.ToString()]))
+            : DevToolConfiguration.EnabledHosts(plugin, hosts);
+
+    /// <summary>One state per host the entry targets, with the same versions: nothing was probed here, so
+    /// what this gives the browser is a row with two host states without a machine that has both CLIs.</summary>
+    private static IReadOnlyList<DevToolHostState> HostStates(DevToolHosts hosts, DevToolHosts installedOn, string installedVersion, string availableVersion)
     {
         var states = new List<DevToolHostState>();
 
         if (hosts.HasFlag(DevToolHosts.Copilot))
         {
-            states.Add(new DevToolHostState(DevToolHosts.Copilot, enabled, installedVersion, availableVersion, "Configured from local JSON"));
+            states.Add(new DevToolHostState(DevToolHosts.Copilot, installedOn.HasFlag(DevToolHosts.Copilot), installedVersion, availableVersion, "Configured from local JSON"));
         }
 
         if (hosts.HasFlag(DevToolHosts.Claude))
         {
-            states.Add(new DevToolHostState(DevToolHosts.Claude, enabled, installedVersion, availableVersion, "Configured from local JSON"));
+            states.Add(new DevToolHostState(DevToolHosts.Claude, installedOn.HasFlag(DevToolHosts.Claude), installedVersion, availableVersion, "Configured from local JSON"));
         }
 
         return states;

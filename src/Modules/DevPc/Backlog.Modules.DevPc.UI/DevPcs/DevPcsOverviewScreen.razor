@@ -5,6 +5,7 @@
 @inject ICommandHandler<SaveDevToolLastRun.Command> SendSaveLastRun
 @inject ICommandHandler<UpdateDevTool.Command, DevToolActionResult> SendUpdate
 @inject ICommandHandler<UpdateAllDevTools.Command, DevToolActionResult> SendUpdateAll
+@inject ICommandHandler<UpdateDevToolPlugins.Command, DevToolActionResult> SendUpdatePlugins
 @inject ICommandHandler<AcknowledgeDevTool.Command, DevToolActionResult> SendAcknowledge
 @inject ICommandHandler<RemoveStaleDevToolCache.Command, DevToolActionResult> SendRemoveStaleCache
 @inject IDevPcsToolList ToolList
@@ -13,11 +14,11 @@
 @implements IDisposable
 
 @*
-    The Dev PCs overview (the design's Overview artboard): what on this PC needs the person, a low
-    drive first (.devbook/domain/dev-pc-management/features.md#disk-space), Claude's stale plugin
-    cache last, the list counted per kind, and the last run with its output. The list's entries are
-    the Tool list page's, which OpenTools shows on the tab it names; a low drive's row opens the
-    Disk space screen through OpenDisk.
+    The Dev PCs overview (the design's Overview artboard): what on this PC needs the person, or the
+    whole list, by type and filtered on type; a low drive first
+    (.devbook/domain/dev-pc-management/features.md#disk-space), the plugins by repository, Claude's
+    stale plugin cache last; then the list counted per type and the last run with its output. Entries
+    are edited on the Tool list page, which OpenTools shows on the tab it names.
     Feature: .devbook/domain/dev-pc-management/features.md#tool-list-page
 *@
 <main class="devpcs-page devpcs-page--wide" data-testid="devpcs-overview">
@@ -52,9 +53,26 @@
         </div>
     }
 
-    @if (NeedCount > 0)
+    @if (_catalog is { CatalogExists: true })
     {
-        <section class="devpcs-card devpcs-needs" aria-label="Needs you" data-testid="devpcs-overview-needs">
+        <div class="devpcs-filters">
+            <ButtonGroup Radio="true" AriaLabel="Rows to show" TestId="devpcs-overview-scope">
+                <ToggleButton Pressed="!_wholeList" PressedChanged="_ => Press(() => _wholeList = false)" TestId="devpcs-overview-scope-needs">Needs you (@NeedCount)</ToggleButton>
+                <ToggleButton Pressed="_wholeList" PressedChanged="_ => Press(() => _wholeList = true)" TestId="devpcs-overview-scope-all">Whole list (@Rows.Count)</ToggleButton>
+            </ButtonGroup>
+            <ButtonGroup Radio="true" AriaLabel="Type to show" CssClass="devpcs-filters__types" TestId="devpcs-overview-types">
+                <ToggleButton Pressed="_type is null" PressedChanged="_ => Press(() => _type = null)" TestId="devpcs-type-all">All types</ToggleButton>
+                @foreach (var kind in Types)
+                {
+                    <ToggleButton Pressed="_type == kind.Slug" PressedChanged="_ => Press(() => _type = kind.Slug)" TestId="@($"devpcs-type-{kind.Slug}")">@kind.Title (@Shown(kind).Count)</ToggleButton>
+                }
+            </ButtonGroup>
+        </div>
+    }
+
+    @if (_type is null && LowDrives.Count > 0)
+    {
+        <section class="devpcs-card devpcs-needs" aria-label="Disk space" data-testid="devpcs-overview-drives">
             @foreach (var drive in LowDrives)
             {
                 <div class="devpcs-row" data-testid="@($"devpcs-need-disk-{DiskText.Slug(drive.Name)}")">
@@ -68,39 +86,69 @@
                                TestId="@($"devpcs-need-disk-{DiskText.Slug(drive.Name)}-act")">Free up space</AppButton>
                 </div>
             }
-            @foreach (var tool in Outstanding)
+        </section>
+    }
+
+    @if (_type is null or OverviewRows.PluginSlug && (Groups.Count > 0 || StaleCache > 0))
+    {
+        <section class="devpcs-type" aria-labelledby="devpcs-type-title-plugins" data-testid="devpcs-overview-plugins">
+            <h2 id="devpcs-type-title-plugins" class="devpcs-card__title">Plugins by repository</h2>
+            @foreach (var group in Groups)
             {
-                var state = DevToolStates.Of(tool);
-                <div class="devpcs-row" data-testid="devpcs-need-@tool.Key">
-                    <div class="devpcs-row__text">
-                        <div class="devpcs-row__name">@tool.Name</div>
-                        <div class="devpcs-quiet">@NeedLine(tool, state)</div>
-                    </div>
-                    @if (ActionOf(tool, state) is { } action)
-                    {
-                        <AppButton Variant="ButtonVariant.Secondary"
-                                   Disabled="_busy"
-                                   OnClick="() => ActAsync(tool, state)"
-                                   aria-label="@($"{action} {tool.Name}")"
-                                   TestId="@($"devpcs-need-{tool.Key}-act")">@action</AppButton>
-                    }
-                </div>
+                <DevPcsPluginGroup @key="group.Name" Group="group" Disabled="_busy" Updating="_updatingPlugins == group.Name" OnUpdate="UpdatePluginsAsync" />
             }
             @if (StaleCache > 0)
             {
-                <div class="devpcs-row" data-testid="devpcs-need-stale-cache">
-                    <div class="devpcs-row__text">
-                        <div class="devpcs-row__name">Claude's plugin cache</div>
-                        <div class="devpcs-quiet">@StaleCacheLine</div>
+                <div class="devpcs-card devpcs-needs">
+                    <div class="devpcs-row" data-testid="devpcs-need-stale-cache">
+                        <div class="devpcs-row__text">
+                            <div class="devpcs-row__name">Claude's plugin cache</div>
+                            <div class="devpcs-quiet">@StaleCacheLine</div>
+                        </div>
+                        <AppButton Variant="ButtonVariant.Secondary"
+                                   Disabled="_busy"
+                                   OnClick="() => Press(() => _clearingCache = true)"
+                                   aria-label="Clear the stale cache"
+                                   TestId="devpcs-need-stale-cache-act">Clear</AppButton>
                     </div>
-                    <AppButton Variant="ButtonVariant.Secondary"
-                               Disabled="_busy"
-                               OnClick="() => Press(() => _clearingCache = true)"
-                               aria-label="Clear the stale cache"
-                               TestId="devpcs-need-stale-cache-act">Clear</AppButton>
                 </div>
             }
         </section>
+    }
+
+    @foreach (var kind in Types.Where(kind => kind.Slug != OverviewRows.PluginSlug && (_type is null || _type == kind.Slug)))
+    {
+        var rows = Shown(kind);
+        if (rows.Count == 0) continue;
+
+        <section class="devpcs-type" aria-labelledby="@($"devpcs-type-title-{kind.Slug}")" data-testid="@($"devpcs-overview-{kind.Slug}")">
+            <h2 id="@($"devpcs-type-title-{kind.Slug}")" class="devpcs-card__title">@kind.Title</h2>
+            <div class="devpcs-card devpcs-needs">
+                @foreach (var tool in rows)
+                {
+                    var (act, label) = OverviewRows.ActOf(tool);
+                    <div class="devpcs-row" data-testid="devpcs-need-@tool.Key">
+                        <div class="devpcs-row__text">
+                            <div class="devpcs-row__name">@tool.Name</div>
+                            <div class="devpcs-quiet">@OverviewRows.LineOf(tool)</div>
+                        </div>
+                        @if (act is not OverviewAct.None)
+                        {
+                            <AppButton Variant="ButtonVariant.Secondary"
+                                       Disabled="_busy"
+                                       OnClick="() => ActAsync(tool, act)"
+                                       aria-label="@($"{label}: {tool.Name}")"
+                                       TestId="@($"devpcs-need-{tool.Key}-act")">@label</AppButton>
+                        }
+                    </div>
+                }
+            </div>
+        </section>
+    }
+
+    @if (_catalog is { CatalogExists: true } && NothingShown)
+    {
+        <p class="devpcs-quiet" data-testid="devpcs-overview-empty">@(_wholeList ? "The list has nothing of this type." : "Nothing of this type needs you.")</p>
     }
 
     <section class="devpcs-list" aria-labelledby="devpcs-overview-list">
@@ -111,20 +159,20 @@
         <div class="devpcs-table-scroll">
             <table class="devpcs-table" data-testid="devpcs-overview-kinds">
                 <thead>
-                    <tr><th scope="col">Kind</th><th scope="col">In the list</th><th scope="col">Match</th><th scope="col">Needs you</th></tr>
+                    <tr><th scope="col">Type</th><th scope="col">In the list</th><th scope="col">Match</th><th scope="col">Needs you</th></tr>
                 </thead>
                 <tbody>
-                    @foreach (var kind in Kinds)
+                    @foreach (var kind in OverviewRows.Kinds)
                     {
                         var rows = Rows.Where(kind.Holds).ToList();
                         var states = rows.Select(DevToolStates.Of).ToList();
                         <tr>
                             <th scope="row">
-                                <AppButton Variant="ButtonVariant.None" BaseClass="devpcs-link" OnClick="() => OpenToolsAsync(kind.Tab)" TestId="@($"devpcs-kind-{kind.Tab}")">@kind.Title</AppButton>
+                                <AppButton Variant="ButtonVariant.None" BaseClass="devpcs-link" OnClick="() => OpenToolsAsync(kind.Tab)" TestId="@($"devpcs-kind-{kind.Slug}")">@kind.Title</AppButton>
                             </th>
                             <td>@rows.Count</td>
                             <td>@states.Count(state => state is DevToolState.Current or DevToolState.Confirmed)</td>
-                            <td class="@(states.Any(DevToolStates.IsOutstanding) ? null : "devpcs-quiet")">@NeedsYou(states)</td>
+                            <td class="@(rows.Any(OverviewRows.Needs) ? null : "devpcs-quiet")">@NeedsYou(rows)</td>
                         </tr>
                     }
                 </tbody>
@@ -175,18 +223,16 @@
     [Parameter]
     public EventCallback OpenDisk { get; set; }
 
-    private sealed record Kind(string Title, string Tab, Func<DevToolInfo, bool> Holds);
+    /// <summary>Raised to show Set up this PC, from a row its run does.</summary>
+    [Parameter]
+    public EventCallback OpenSetup { get; set; }
 
-    /// <summary>The kinds the overview counts, by the tools pane's own tabs.</summary>
-    private static readonly Kind[] Kinds =
-    [
-        new("Programs", "applications", tool => tool.Kind is DevToolKind.Application && !tool.ConfirmedByHand),
-        new("Plugins", "plugins", tool => tool.Kind is DevToolKind.Plugin),
-        new("Marketplaces", "marketplaces", tool => tool.Kind is DevToolKind.Marketplace),
-        new("MCP servers", "mcp-servers", tool => tool.Kind is DevToolKind.McpServer),
-        new("Command lines", "cli-tools", tool => tool.Kind is DevToolKind.CliTool),
-        new("By hand", "checklist", tool => tool.Kind is DevToolKind.Application && tool.ConfirmedByHand)
-    ];
+    /// <summary>Raised to show the setup guide at the heading it names, from a row installed by hand.</summary>
+    [Parameter]
+    public EventCallback<string?> OpenGuide { get; set; }
+
+    /// <summary>The types the filter offers; a marketplace is drawn with its repository's plugins.</summary>
+    private static readonly IReadOnlyList<OverviewKind> Types = [.. OverviewRows.Kinds.Where(kind => kind.Slug != "marketplaces")];
 
     private DevToolCatalog? _catalog;
     private DevToolLastRun? _lastRun;
@@ -195,6 +241,15 @@
     private bool _loading;
     private bool _busy;
     private bool _updatingAll;
+
+    /// <summary>The repository whose plugins are being updated, or null.</summary>
+    private string? _updatingPlugins;
+
+    /// <summary>Whether every entry is shown rather than only what needs the person.</summary>
+    private bool _wholeList;
+
+    /// <summary>The slug of the one type shown, or null for every type.</summary>
+    private string? _type;
     private bool _clearingCache;
     private bool _outputOpen;
 
@@ -205,7 +260,23 @@
 
     private IReadOnlyList<DevToolInfo> Rows => _catalog?.Tools ?? [];
 
-    private List<DevToolInfo> Outstanding => Rows.Where(tool => DevToolStates.IsOutstanding(DevToolStates.Of(tool))).ToList();
+    private List<DevToolInfo> Outstanding => Rows.Where(OverviewRows.Needs).ToList();
+
+    /// <summary>The rows of <paramref name="kind"/> the chosen scope shows; the plugins with their marketplaces.</summary>
+    private List<DevToolInfo> Shown(OverviewKind kind) => Rows
+        .Where(tool => kind.Slug == OverviewRows.PluginSlug ? OverviewRows.InPluginGroup(tool) : kind.Holds(tool))
+        .Where(tool => _wholeList || OverviewRows.Needs(tool))
+        .ToList();
+
+    /// <summary>The repositories the chosen scope shows, each with all of its plugins, so what is off shows
+    /// beside what is on.</summary>
+    private List<DevToolPluginGroup> Groups => DevToolPluginGroup.Of(Rows)
+        .Where(group => _wholeList || group.Marketplaces.Any(OverviewRows.Needs) || group.Plugins.Any(OverviewRows.Needs))
+        .ToList();
+
+    private bool NothingShown => Types.Where(kind => _type is null || _type == kind.Slug).All(kind => Shown(kind).Count == 0)
+        && !(_type is null && LowDrives.Count > 0)
+        && !(_type is null or OverviewRows.PluginSlug && StaleCache > 0);
 
     /// <summary>The drives below their limit at the last check, each a row of its own before the tools'.</summary>
     private IReadOnlyList<DriveReading> LowDrives => Disk.Current.LowDrives;
@@ -220,7 +291,7 @@
     /// <summary>The rows Needs you draws: the low drives, the tools and the stale cache as one.</summary>
     private int NeedCount => LowDrives.Count + Outstanding.Count + (StaleCache > 0 ? 1 : 0);
 
-    private int Updatable => Rows.Count(tool => DevToolStates.Of(tool) is DevToolState.Update);
+    private int Updatable => Rows.Count(DevToolRunQueueItem.InUpdateAll);
 
     private TimeProvider Time => Services.GetService(typeof(TimeProvider)) as TimeProvider ?? TimeProvider.System;
 
@@ -242,11 +313,11 @@
             if (_catalog is null) return ToolList.Current?.Message ?? "Reading the tool list.";
             if (!_catalog.CatalogExists) return _catalog.Message;
 
-            var counted = Rows.Select(DevToolStates.Of).Where(DevToolStates.IsCounted).ToList();
-            var matches = counted.Count(state => !DevToolStates.IsOutstanding(state));
+            var needs = Outstanding.Count;
+            var off = Rows.Count(tool => !tool.ConfiguredEnabled && !OverviewRows.Needs(tool));
             var when = _checkedAt is { } at ? $" Checked {Ago(at)}." : string.Empty;
 
-            return $"{matches} of {counted.Count} entries match your tool list.{when}";
+            return $"Of {Rows.Count} entries in your list, {Rows.Count - needs - off} are fine, {needs} need you and {off} are off.{when}";
         }
     }
 
@@ -312,17 +383,49 @@
         await LoadAsync();
     }
 
-    private async Task ActAsync(DevToolInfo tool, DevToolState state)
+    /// <summary>Brings one repository's plugins in line with the list, kept as this PC's last run.</summary>
+    private async Task UpdatePluginsAsync(DevToolPluginGroup group)
     {
         _undo = null;
         _busy = true;
+        _updatingPlugins = group.Name;
         try
         {
-            var result = state is DevToolState.NotConfirmed
+            var result = await RecordRunAsync(DevToolRunKind.UpdateAll, () => SendUpdatePlugins.Handle(new UpdateDevToolPlugins.Command(group.Name)));
+            _message = $"{group.Name}: {result.Message}";
+        }
+        finally
+        {
+            _busy = false;
+            _updatingPlugins = null;
+        }
+
+        await LoadAsync();
+    }
+
+    private async Task ActAsync(DevToolInfo tool, OverviewAct act)
+    {
+        _undo = null;
+        if (act is OverviewAct.OpenSetup)
+        {
+            await OpenSetup.InvokeAsync();
+            return;
+        }
+
+        if (act is OverviewAct.OpenGuide)
+        {
+            await OpenGuide.InvokeAsync(tool.Setup?.GuideHeading);
+            return;
+        }
+
+        _busy = true;
+        try
+        {
+            var result = act is OverviewAct.Confirm
                 ? await SendAcknowledge.Handle(new AcknowledgeDevTool.Command(tool.Key, true))
                 : await RecordRunAsync(DevToolLastRun.KindFor(tool), () => SendUpdate.Handle(new UpdateDevTool.Command(tool.Key)), tool);
             _message = result.Message;
-            if (state is DevToolState.NotConfirmed && result.Succeeded) _undo = tool;
+            if (act is OverviewAct.Confirm && result.Succeeded) _undo = tool;
         }
         finally
         {
@@ -402,23 +505,6 @@
         await OpenTools.InvokeAsync(tab);
     }
 
-    /// <summary>The one press a row offers here; null when it is installed by hand, which the setup run's Finish by hand guides.</summary>
-    private static string? ActionOf(DevToolInfo tool, DevToolState state) => state switch
-    {
-        DevToolState.NotConfirmed => "Done here",
-        DevToolState.Update => "Update",
-        DevToolState.Missing when tool.CanInstall || tool.Kind is DevToolKind.Marketplace => "Install",
-        _ => null
-    };
-
-    private static string NeedLine(DevToolInfo tool, DevToolState state) => state switch
-    {
-        DevToolState.Update => $"{KindName(tool)}. Version {tool.InstalledVersion}, newest is {tool.AvailableVersion}.",
-        DevToolState.Missing => $"{KindName(tool)}. In your list, not on this PC.",
-        DevToolState.NotConfirmed => "By hand. Dev PCs cannot check this.",
-        _ => tool.Status
-    };
-
     /// <summary>"60 GB free, 12%. You can free 38.4 GB.", the last sentence once the worktrees are listed.</summary>
     private static string DriveLine(DriveReading drive)
     {
@@ -432,24 +518,18 @@
         };
     }
 
-    private static string KindName(DevToolInfo tool) => tool.Kind switch
-    {
-        DevToolKind.Plugin => "Plugin",
-        DevToolKind.McpServer => "MCP server",
-        DevToolKind.Marketplace => "Marketplace",
-        DevToolKind.CliTool => "Command line",
-        _ => "Program"
-    };
-
-    private static string NeedsYou(IReadOnlyList<DevToolState> states)
+    private static string NeedsYou(IReadOnlyList<DevToolInfo> rows)
     {
         var parts = new List<string>();
+        var states = rows.Where(OverviewRows.Needs).Select(DevToolStates.Of).ToList();
         var missing = states.Count(state => state is DevToolState.Missing);
         var updates = states.Count(state => state is DevToolState.Update);
         var unconfirmed = states.Count(state => state is DevToolState.NotConfirmed);
+        var leftovers = states.Count - missing - updates - unconfirmed;
 
         if (missing > 0) parts.Add($"{missing} missing");
         if (updates > 0) parts.Add(updates == 1 ? "1 update" : $"{updates} updates");
+        if (leftovers > 0) parts.Add($"{leftovers} to remove");
         if (unconfirmed > 0) parts.Add($"{unconfirmed} to confirm");
 
         return parts.Count == 0 ? "Nothing" : string.Join(", ", parts);

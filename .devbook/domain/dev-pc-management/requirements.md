@@ -1083,6 +1083,144 @@ The Overview SHALL show the last run's whole output in a dialog of its own, with
 - **When** the person presses Show output
 - **Then** a dialog shows the output and the Overview stays open
 
+## Overview list
+
+```meta
+type: requirements
+related: [.devbook/domain/dev-pc-management/features.md#overview-list]
+```
+
+> The requirements of the list on Dev PCs' Overview.
+
+### Requirement: The Overview shows what needs the person or the whole list
+
+```meta
+type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsOverviewTests.The_whole_list_also_shows_what_is_fine_and_what_is_off
+```
+
+The Overview SHALL show either only the entries that need the person, which it opens on, or every entry in the list, and count both.
+
+#### Scenario: The whole list also shows what is fine and what is off
+
+- **Given** a list with a program missing, one installed and one switched off
+- **When** the person presses Whole list
+- **Then** all three show, with the third switched off for this PC
+
+### Requirement: The Overview filters on type
+
+```meta
+type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsOverviewTests.The_type_filter_shows_one_type_and_an_extension_is_a_type_of_its_own
+```
+
+The Overview SHALL narrow to one type of entry the person picks: plugins, programs, VS Code extensions, MCP servers, command lines or steps by hand.
+
+#### Scenario: The type filter shows one type and an extension is a type of its own
+
+- **Given** a program, a VS Code extension and a plugin that need the person
+- **When** the person picks VS Code extensions
+- **Then** only the extension shows
+
+### Requirement: Every row on the Overview says what to do
+
+```meta
+type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsOverviewTests.A_row_the_app_cannot_install_leads_to_the_setup_run_or_the_guide
+```
+
+The Overview SHALL give every row that needs the person where it stands and the button that helps, leading to Set up this PC or the setup guide where the Overview cannot do it.
+
+#### Scenario: A row the app cannot install leads to the setup run or the guide
+
+- **Given** a program installed by hand and a step the setup run does
+- **When** the person presses each row's button
+- **Then** the first opens the guide at its heading and the second opens Set up this PC
+
+### Requirement: A step nothing can check does not need the person
+
+```meta
+type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsOverviewTests.A_step_without_a_check_does_not_need_the_person
+```
+
+The Overview SHALL leave a setup step whose script has no check out of what needs the person.
+
+#### Scenario: A step without a check does not need the person
+
+- **Given** a list whose only entry is a step with a script and no check
+- **When** the Overview opens
+- **Then** it says nothing needs the person
+
+### Requirement: Plugins show by repository with what is on and off
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsOverviewTests.A_repositorys_plugins_show_what_is_on_and_what_is_off, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolPluginGroupTests.Plugins_group_by_the_repository_they_come_from_with_its_marketplace]
+```
+
+The Overview SHALL group the plugins by the repository they come from and show for each plugin whether it is on for this PC, for which hosts, and where it stands.
+
+#### Scenario: A repositorys plugins show what is on and what is off
+
+- **Given** a repository with a plugin on and behind and one off but still installed
+- **When** the Overview opens
+- **Then** both show under the repository, the first On and the second Off and still in its host
+
+#### Scenario: Plugins group by the repository they come from with its marketplace
+
+- **Given** plugins from two repositories
+- **When** the Overview groups them
+- **Then** each repository has its own plugins and marketplace
+
+### Requirement: A repository's update leaves its plugins as the list has them
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolPluginGroupTests.An_update_takes_what_is_on_and_behind_or_missing_and_what_is_off_and_installed, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolPluginGroupTests.An_update_of_a_repository_acts_on_its_own_rows_marketplace_first_and_no_other_repositorys, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsOverviewTests.A_repositorys_update_runs_its_plugins_and_is_the_last_run, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolPluginGroupTests.An_update_switches_on_what_the_host_has_switched_off]
+```
+
+A repository's Update SHALL install, update or switch on each of its plugins on the hosts it is on for, remove it from each host it is off for, and touch no other repository's plugins.
+
+#### Scenario: An update takes what is on and behind or missing and what is off and installed
+
+- **Given** a repository with one plugin behind and one that is off but installed
+- **When** the person presses Update
+- **Then** the run takes both
+
+#### Scenario: An update of a repository acts on its own rows marketplace first and no other repositorys
+
+- **Given** two repositories that both need an update
+- **When** the person updates one
+- **Then** its marketplace goes first and the other repository is left alone
+
+#### Scenario: A repositorys update runs its plugins and is the last run
+
+- **Given** a repository that needs an update
+- **When** its Update finishes
+- **Then** it is this PC's last run
+
+#### Scenario: An update switches on what the host has switched off
+
+- **Given** a plugin that is on in the list and switched off in Claude
+- **When** the person updates its repository
+- **Then** Claude has it switched on
+
+### Requirement: Taking a plugin off leaves what came from elsewhere
+
+```meta
+type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolDetectionTests.Taking_a_plugin_off_leaves_what_came_from_elsewhere
+```
+
+An Update SHALL leave a plugin it is to take off where it is when Copilot got it from another source than the list names, or when only a project installed it in Claude.
+
+#### Scenario: Taking a plugin off leaves what came from elsewhere
+
+- **Given** a plugin that is off, with a Copilot copy of the same name from another owner
+- **When** the person updates its repository
+- **Then** the copy stays in Copilot
+
 ## Local tool enablement and updates
 
 ```meta
@@ -1128,6 +1266,54 @@ For an installed tool it can update, other than a marketplace, the system tools 
 - **Given** a plugin whose installed and available versions come from different sources
 - **When** the pane shows its row
 - **Then** the row's note reads "Version unknown" with no Update offered
+
+### Requirement: A program installed another way is not missing
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolDetectionTests.A_program_that_answers_on_path_is_installed_though_winget_does_not_list_it, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolDetectionTests.A_program_installed_as_a_package_the_entry_names_is_installed, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolDetectionTests.An_mcp_server_an_enabled_claude_plugin_brings_is_installed]
+```
+
+A check SHALL read an entry as installed when its program answers on PATH in a version the entry accepts, when a package it also goes by is installed, or when an enabled Claude plugin brings its MCP server.
+
+#### Scenario: A program that answers on path is installed though winget does not list it
+
+- **Given** a program that winget does not list and that answers on PATH
+- **When** the list is checked
+- **Then** the program is installed and its newest version is unknown
+
+#### Scenario: A program installed as a package the entry names is installed
+
+- **Given** an installed package whose id the entry names as its other id
+- **When** the list is checked
+- **Then** the entry is installed
+
+#### Scenario: An mcp server an enabled claude plugin brings is installed
+
+- **Given** an MCP server declared by an enabled Claude plugin
+- **When** the list is checked
+- **Then** the server is installed
+
+### Requirement: A command-line tool is looked up where it installs
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolDetectionTests.A_command_line_tool_is_looked_up_where_it_installs, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevToolDetectionTests.A_command_line_tool_nothing_could_look_up_is_unknown_not_missing]
+```
+
+A check SHALL look a command-line tool up in npm, in the .NET tools or by its command, and call it unknown rather than missing when none of them could answer.
+
+#### Scenario: A command line tool is looked up where it installs
+
+- **Given** a command-line tool installed through npm
+- **When** the list is checked
+- **Then** it is installed at the version npm lists
+
+#### Scenario: A command line tool nothing could look up is unknown not missing
+
+- **Given** a command-line tool from npm on a PC where npm does not answer
+- **When** the list is checked
+- **Then** its state is unknown
 
 ### Requirement: A running Update all shows its progress
 

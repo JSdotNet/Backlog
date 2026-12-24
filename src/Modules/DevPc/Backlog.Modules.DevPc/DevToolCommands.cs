@@ -87,6 +87,10 @@ public static class DevToolCommands
     public static DevToolCommandSpec WingetSourceUpdate() =>
         new("winget", ["source", "update", "--name", WingetSource, "--disable-interactivity"]);
 
+    /// <summary>Every global npm package and its version in one call.</summary>
+    public static DevToolCommandSpec NpmGlobalList() =>
+        new("npm", ["ls", "--global", "--depth=0", "--json"], Shell: true);
+
     /// <inheritdoc cref="DevToolCommandSpec.FileName" />
     public static DevToolCommandSpec VsCodeVersion() => new("code", ["--version"], Shell: true);
 

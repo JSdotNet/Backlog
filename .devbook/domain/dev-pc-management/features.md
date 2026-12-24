@@ -142,7 +142,7 @@ Keep one maintained tool list for every machine, older catalogs readable. A row
 is [on for the hosts it names](requirements.md#requirement-a-row-is-on-for-the-hosts-its-list-names),
 herdr among them, and carries the fields a [setup run](#setup-run) needs: command-line
 tools, Claude's rules, a marketplace's earlier names, and per row what it needs first,
-its script and its check. The setup run runs them.
+its script, its check and [other ids it installs as](requirements.md#requirement-a-program-installed-another-way-is-not-missing).
 
 ### System tools pane
 
@@ -323,6 +323,7 @@ flowchart LR
     List[Tool list page] --> Entries[Add, import, remove entries]
     List --> Switch[Switch an entry on or off here]
     Overview[Overview] --> Check[Check again, Update all, Update, Install]
+    Overview --> Repo[Update a repository's plugins]
     Overview --> Hand[Done here, Undo]
     Overview --> Cache[Clear the stale cache]
     Overview --> Output[Last run output]
@@ -333,6 +334,21 @@ Keep the list in Dev PCs on a page of its own: one tab per kind, the host and na
 per entry its hosts, notes and setup fields, its on-or-off switch for this PC and, where the list
 can be edited, Remove; Add, Import and Create sit beside it. Nothing on it checks, installs or
 updates this PC. Backlog's own tools pane keeps all of it until it leaves (local ADR 0103 §9).
+
+### Overview list
+
+```meta
+type: sub-feature
+depends-on: [.devbook/domain/dev-pc-management/features.md#tool-list-format]
+related: [.devbook/domain/dev-pc-management/requirements.md#overview-list, .devbook/domain/dev-pc-management/features.md#local-tool-enablement-and-updates]
+```
+
+See on Dev PCs' Overview [what needs the person or the whole list](requirements.md#requirement-the-overview-shows-what-needs-the-person-or-the-whole-list),
+[one type at a time](requirements.md#requirement-the-overview-filters-on-type) if they want, each row with
+[what to do about it](requirements.md#requirement-every-row-on-the-overview-says-what-to-do). Plugins show
+[by repository, on or off](requirements.md#requirement-plugins-show-by-repository-with-what-is-on-and-off),
+and [one Update per repository](requirements.md#requirement-a-repositorys-update-leaves-its-plugins-as-the-list-has-them)
+installs, updates and removes them to match the list.
 
 ## Disk space
 
