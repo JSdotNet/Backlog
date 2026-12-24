@@ -20,7 +20,7 @@ public sealed class InboxItemRuleProofs
     private static readonly string Digest = new('a', 64);
 
     private static InboxAttachment File(string name = "photo.jpg", Guid? id = null) =>
-        InboxAttachment.Named(id ?? Guid.CreateVersion7(), name, "image/jpeg", 10, Digest);
+        InboxAttachment.Named(id ?? Guid.CreateVersion7(), name, "image/jpeg", 10, Digest).Expect("a file a fetch could honour");
 
     // --- Lifecycle -------------------------------------------------------------
 

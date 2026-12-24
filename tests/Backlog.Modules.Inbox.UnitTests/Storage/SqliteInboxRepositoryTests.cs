@@ -175,8 +175,8 @@ public sealed class SqliteInboxRepositoryTests : IDisposable
     {
         var digest = new string('c', 64);
         var item = Manual("Planning session");
-        var photo = InboxAttachment.Named(Guid.CreateVersion7(), "board.jpg", "image/jpeg", 2048, digest);
-        var contract = InboxAttachment.Named(Guid.CreateVersion7(), "contract.pdf", "application/pdf", 9000, digest);
+        var photo = InboxAttachment.Named(Guid.CreateVersion7(), "board.jpg", "image/jpeg", 2048, digest).Expect("a file a fetch could honour");
+        var contract = InboxAttachment.Named(Guid.CreateVersion7(), "contract.pdf", "application/pdf", 9000, digest).Expect("a file a fetch could honour");
         item.RecordAttachments([photo, contract]);
         item.MarkAttachmentDownloaded(photo.Id, @"C:\ws\_inbox\attachments\x\board.jpg", Noon.AddMinutes(1));
         item.MarkAttachmentFailed(contract.Id, "The file is no longer on the sync service.", Noon.AddMinutes(1));
@@ -222,12 +222,12 @@ public sealed class SqliteInboxRepositoryTests : IDisposable
     {
         var digest = new string('c', 64);
         var withFiles = Manual("With files");
-        var photo = InboxAttachment.Named(Guid.CreateVersion7(), "board.jpg", "image/jpeg", 2048, digest);
-        var contract = InboxAttachment.Named(Guid.CreateVersion7(), "contract.pdf", "application/pdf", 9000, digest);
+        var photo = InboxAttachment.Named(Guid.CreateVersion7(), "board.jpg", "image/jpeg", 2048, digest).Expect("a file a fetch could honour");
+        var contract = InboxAttachment.Named(Guid.CreateVersion7(), "contract.pdf", "application/pdf", 9000, digest).Expect("a file a fetch could honour");
         withFiles.RecordAttachments([photo, contract]);
         var plain = Manual("Plain");
         var notAsked = Manual("Not asked");
-        notAsked.RecordAttachments([InboxAttachment.Named(Guid.CreateVersion7(), "other.txt", "text/plain", 3, digest)]);
+        notAsked.RecordAttachments([InboxAttachment.Named(Guid.CreateVersion7(), "other.txt", "text/plain", 3, digest).Expect("a file a fetch could honour")]);
 
         await _repository.SaveAsync(withFiles, TestContext.Current.CancellationToken);
         await _repository.SaveAsync(plain, TestContext.Current.CancellationToken);
@@ -310,7 +310,7 @@ public sealed class SqliteInboxRepositoryTests : IDisposable
     public async Task A_deleted_item_is_gone_and_only_an_owed_acknowledgement_stays()
     {
         var owed = FromPhone("Still on the phone");
-        owed.RecordAttachments([InboxAttachment.Named(Guid.CreateVersion7(), "board.jpg", "image/jpeg", 2048, new string('c', 64))]);
+        owed.RecordAttachments([InboxAttachment.Named(Guid.CreateVersion7(), "board.jpg", "image/jpeg", 2048, new string('c', 64)).Expect("a file a fetch could honour")]);
         var local = Manual("Typed at the desk");
 
         foreach (var item in new[] { owed, local })
