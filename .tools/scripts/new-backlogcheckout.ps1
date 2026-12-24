@@ -5,8 +5,8 @@ param(
 
 $ErrorActionPreference = 'Stop'
 
-# Clones the Backlog repository to <DevDrive>\Repos\Backlog, the checkout install-herdr.ps1
-# installs herdr's mods from. The repository is public, so this needs no sign-in.
+# Clones the Backlog repository to <DevDrive>\Repos\Backlog.
+# The repository is public, so this needs no sign-in.
 # A setup step of the Dev PCs app: asks nothing, can run again without harm, and ends with
 # exit 0 (done) or 1 (failed). Run again, it leaves an existing checkout as it is: it may
 # hold work of yours, so it is never pulled or reset here.

@@ -422,8 +422,6 @@ project's `.claude/settings.json`, so check for a change to commit or undo in th
 
 ### Clone the Backlog repository
 
-herdr's mods and layout come from the Backlog repository, so clone it first:
-
 ```powershell
 .\scripts\new-backlogcheckout.ps1
 ```
@@ -437,13 +435,17 @@ public, and leaves a checkout that is already there as it is.
 .\scripts\install-herdr.ps1
 ```
 
-It installs the herdr app and herdr-core (`hc`), the mods and layouts Backlog pins in
-`plugins/backlog-herdr/mods.lock.json`, creates `D:\worktrees\herdr` and points herdr at it. It
-reads the Backlog checkout this script sits in, else `D:\Repos\Backlog`; pass `-BacklogRoot` for
-another. It needs `sh`
-on PATH, from Git for Windows' `usr\bin` folder. On a new PC the first run stops once herdr is
-installed, because herdr writes its settings file only when it first opens: open the herdr app
-once, then run the script again.
+It installs the herdr app and herdr-core (`hc`), the mods and layouts the
+[`herdr-ide` repository](https://github.com/JSdotNet/herdr-ide) pins in
+`plugins/herdr-ide/mods.lock.json`, creates `D:\worktrees\herdr` and points herdr at it.
+
+The mods come from the checkout at `D:\Repos\herdr-ide`; pass `-HerdrRoot` for another. The script
+clones the public repository when there is no checkout, and leaves one that is there as it is: pull
+it yourself, then run the script again, to install newer mods.
+
+The script needs `sh` on PATH, from Git for Windows' `usr\bin` folder. On a new PC the first run
+stops once herdr is installed, because herdr writes its settings file only when it first opens: open
+the herdr app once, then run the script again.
 
 When it fails, see [install-herdr says sh is not on PATH](#install-herdr-says-sh-is-not-on-path).
 

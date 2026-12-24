@@ -1,24 +1,26 @@
 param(
   [string]$DevDrive = 'D:',
-  # The Backlog checkout to install from: the one this script sits in, else <DevDrive>\Repos\Backlog,
-  # which the backlog-checkout step makes. Pass another one to install from it instead.
-  [string]$BacklogRoot
+  # The herdr-ide checkout to install the mods from; <DevDrive>\Repos\herdr-ide when left out.
+  # Cloned when it is not there yet.
+  [string]$HerdrRoot,
+  [string]$Repository = 'https://github.com/JSdotNet/herdr-ide.git'
 )
 
 $ErrorActionPreference = 'Stop'
 
 # Installs or updates herdr in one run: the desktop app and herdr-core (hc), the mods and
-# layouts Backlog pins in plugins/backlog-herdr/mods.lock.json, the herdr worktree folder and
+# layouts JSdotNet/herdr-ide pins in plugins/herdr-ide/mods.lock.json, the herdr worktree folder and
 # the backlog layout. Run it again after every fix; a second run changes nothing new.
 # Needs no elevation: both herdr installers write under %LOCALAPPDATA%\Programs.
 # A setup step of the Dev PCs app: asks nothing and ends with exit 0 (done) or 1 (failed).
-# Its row needs the backlog-checkout row: the app reads this script from a copy of the list,
-# not from a checkout, so the mods come from the checkout at <DevDrive>\Repos\Backlog.
+# The mods come from a herdr-ide checkout, not from the installed herdr-ide plugin: on a new PC no
+# herdr account has that plugin yet. A checkout that is already there may hold work of yours, so it
+# is never pulled or reset here: pull it yourself to install newer mods.
 #
 # mods.lock.json is a JSON list. Each entry:
 #   { "kind": "mod" | "layout" | "file", "name": "<installed name>",
 #     "source": "github:<owner>/<repo>", "path": "<folder or file in that repo>", "commit": "<sha>" }
-#   { "kind": "mod" | "layout" | "file", "name": "<installed name>", "source": "local:<path under plugins/backlog-herdr/>" }
+#   { "kind": "mod" | "layout" | "file", "name": "<installed name>", "source": "local:<path under plugins/herdr-ide/>" }
 # A mod is a folder installed as mods/<name>/; a layout is a .json file installed as layouts/<name>.json;
 # a file (the start-claude.ps1 launcher) is installed as bin/<name>.
 
@@ -53,16 +55,6 @@ function Get-HerdrAppHome {
 
 function Read-ModLock {
   param([string]$LockPath)
-
-  if (-not (Test-Path -Path $LockPath -PathType Leaf)) {
-    # A Backlog checkout from before the lock file existed: start it empty.
-    $lockFolder = Split-Path -Parent $LockPath
-    if (-not (Test-Path -Path $lockFolder -PathType Container)) {
-      throw "Backlog's herdr plugin folder is missing: $lockFolder. Pass -BacklogRoot with the Backlog checkout."
-    }
-    [System.IO.File]::WriteAllText($LockPath, "[]`n", (New-Object System.Text.UTF8Encoding($false)))
-    Write-Host "Created an empty $LockPath" -ForegroundColor Green
-  }
 
   $raw = Get-Content -Path $LockPath -Raw
   if ([string]::IsNullOrWhiteSpace($raw)) { return @() }
@@ -212,25 +204,35 @@ if (-not (Test-Path -Path "$DevDrive\")) {
   exit 1
 }
 
-if ([string]::IsNullOrWhiteSpace($BacklogRoot)) {
-  $ownCheckout = Join-Path $PSScriptRoot '..\..'
-  $BacklogRoot = if (Test-Path -Path (Join-Path $ownCheckout 'plugins\backlog-herdr') -PathType Container) { $ownCheckout } else { "$DevDrive\Repos\Backlog" }
-}
+if ([string]::IsNullOrWhiteSpace($HerdrRoot)) { $HerdrRoot = "$DevDrive\Repos\herdr-ide" }
+$HerdrRoot = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($HerdrRoot)
 
-if (-not (Test-Path -Path (Join-Path $BacklogRoot 'plugins\backlog-herdr') -PathType Container)) {
-  Write-Error ("No Backlog checkout at $BacklogRoot. Clone it first (new-backlogcheckout.ps1 does), " +
-    'or pass -BacklogRoot with the checkout.')
+Update-SessionPath
+if (-not (Test-CommandAvailable -CommandName 'git')) {
+  Write-Error 'git is not on PATH. Install Git for Windows, then run this script again.'
   exit 1
 }
 
-Update-SessionPath
+# An empty folder is cloned into, as git allows; anything else there is left as it is.
+if (-not (Test-Path -Path $HerdrRoot) -or -not (Get-ChildItem -Path $HerdrRoot -Force | Select-Object -First 1)) {
+  Write-Host "Cloning $Repository to $HerdrRoot..."
+  & git clone --quiet $Repository $HerdrRoot
+  if ($LASTEXITCODE -ne 0) {
+    Write-Error "git clone failed with exit code $LASTEXITCODE."
+    exit 1
+  }
+}
+$pluginRoot = Join-Path $HerdrRoot 'plugins\herdr-ide'
+$lockPath = Join-Path $pluginRoot 'mods.lock.json'
+if (-not (Test-Path -Path $lockPath -PathType Leaf)) {
+  Write-Error ("No herdr lock file at $lockPath. Move or update what is at $HerdrRoot, " +
+    'or pass -HerdrRoot with a herdr-ide checkout.')
+  exit 1
+}
+
 if (-not (Test-CommandAvailable -CommandName 'sh')) {
   Write-Error ("sh is not on PATH. herdr-core needs it on Windows for templates. Install Git for Windows and add " +
     "its 'usr\bin' folder (usually C:\Program Files\Git\usr\bin) to your user PATH, then run this script again.")
-  exit 1
-}
-if (-not (Test-CommandAvailable -CommandName 'git')) {
-  Write-Error 'git is not on PATH. Install Git for Windows, then run this script again.'
   exit 1
 }
 
@@ -261,10 +263,8 @@ if (-not (Test-CommandAvailable -CommandName 'hc')) {
 Write-Host 'herdr-app and hc are installed and up to date.' -ForegroundColor Green
 Write-Host ''
 
-# Step 2: Backlog's lock file, with every GitHub source fetched at its pinned commit
+# Step 2: herdr-ide's lock file, with every GitHub source fetched at its pinned commit
 Write-Host 'Step 2: mods.lock.json...'
-$pluginRoot = Join-Path $BacklogRoot 'plugins\backlog-herdr'
-$lockPath = Join-Path $pluginRoot 'mods.lock.json'
 $cacheRoot = Join-Path $env:LOCALAPPDATA 'herdr-install\cache'
 $appHome = Get-HerdrAppHome
 try {
@@ -347,5 +347,5 @@ if (-not (Test-Path -Path $backlogLayout -PathType Leaf)) {
 Write-Host ''
 
 Write-Host 'herdr is ready.' -ForegroundColor Green
-Write-Host 'The backlog-herdr Claude plugin comes from .tools\scripts\update-herdrplugins.ps1.'
+Write-Host 'The herdr-ide and backlog-herdr Claude plugins come from .tools\scripts\update-herdrplugins.ps1.'
 exit 0
