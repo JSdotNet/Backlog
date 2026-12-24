@@ -12,7 +12,8 @@ and its code in the direction Backlog keeps, and one that keeps a person's goals
 What only works in Claude Desktop — `execute-plan`, `dispatch-sessions`, the scheduled-run report
 hooks and the plan-progress pane — is in [`backlog-desktop`](../backlog-desktop/README.md); what only
 works in herdr is in [`backlog-herdr`](../backlog-herdr/README.md) — the `orchestrator`, project manager,
-`execute-plan` and `sequencer` — and [`herdr-ide`](../herdr-ide/README.md), the layout and mods they show in. The parts moved out are
+`execute-plan` and `sequencer`. The layout and mods they show in are
+[`herdr-ide`](https://github.com/JSdotNet/herdr-ide/blob/main/plugins/herdr-ide/README.md), a plugin of its own repository. The parts moved out are
 the ones `grep -rlE "start_session|ccd_|send_message|wake_when_done|local_"` listed here, with what
 they import. **Install** below says which to install where.
 
@@ -418,13 +419,13 @@ but not `todoTask`. So a task moved between two exports is imported a second tim
 
 ## Install
 
-Four plugins, one marketplace (`jsdotnet-backlog`, `.claude-plugin/marketplace.json` at the
+Three plugins, one marketplace (`jsdotnet-backlog`, `.claude-plugin/marketplace.json` at the
 repository root). `backlog-tools` is the shared one; each host adds its own beside it:
 
 | Host | Install |
 | --- | --- |
 | Claude Desktop | `backlog-tools` and `backlog-desktop` |
-| herdr | `backlog-herdr`, which brings `herdr-ide` and `backlog-tools`; `herdr-ide` alone for the IDE without Backlog's skills |
+| herdr | `backlog-herdr`, which brings `backlog-tools` and, from the marketplace of JSdotNet/herdr-ide, `herdr-ide`; `herdr-ide` alone for the IDE without Backlog's skills |
 
 **Claude Code**, inside a session started at the repository root:
 
@@ -434,5 +435,5 @@ repository root). `backlog-tools` is the shared one; each host adds its own besi
 ```
 
 then `/plugin install backlog-desktop@jsdotnet-backlog` in Claude Desktop, or
-`/plugin install backlog-herdr@jsdotnet-backlog` under herdr. Both declare `backlog-tools` as a
-dependency, `backlog-herdr` `herdr-ide` too.
+`/plugin marketplace add JSdotNet/herdr-ide` and `/plugin install backlog-herdr@jsdotnet-backlog` under
+herdr. Both declare `backlog-tools` as a dependency, `backlog-herdr` `herdr-ide@jsdotnet-herdr` too.

@@ -7,14 +7,16 @@ Backlog's own skills for herdr. Install it under herdr only; Claude Desktop inst
 
 | It depends on | For |
 | --- | --- |
-| [`herdr-ide`](../herdr-ide/README.md) | the launcher its sessions start through, the agent settings they start with, and the menu that starts the orchestrator and the project managers |
+| [`herdr-ide`](https://github.com/JSdotNet/herdr-ide/blob/main/plugins/herdr-ide/README.md) | the launcher its sessions start through, the agent settings they start with, and the menu that starts the orchestrator and the project managers |
 | [`backlog-tools`](../backlog-tools/README.md) | the resources each skill reads as it runs; a skill that finds it missing says to install it and stops |
 
 It is the home of the parts of Backlog that only work in herdr — the herdr side of the session-host
 port local ADR 0094 §4 names — so a herdr counterpart of `backlog-desktop`'s `execute-plan` or
-`dispatch-sessions` lands here, never in `backlog-tools` or `herdr-ide`. What it shares with the two
-is copied and held byte for byte by `tests/shared-copies.test.mjs`. How herdr behaves when it drives a
-session is measured in [herdr-ide's `docs/rehearsal.md`](../herdr-ide/docs/rehearsal.md).
+`dispatch-sessions` lands here, never in `backlog-tools` or `herdr-ide`. What it shares with
+`backlog-tools` is copied and held byte for byte by `tests/shared-copies.test.mjs`. That test holds its
+two copies of herdr-ide's `mods/backlog-agents/agent-settings.js` to each other; the weekly contract
+check in JSdotNet/herdr-ide holds them to the original. How herdr behaves when it drives a session is
+measured in [herdr-ide's `docs/rehearsal.md`](https://github.com/JSdotNet/herdr-ide/blob/main/plugins/herdr-ide/docs/rehearsal.md).
 
 The plugin ships both manifests: `.claude-plugin/plugin.json` for Claude Code, which declares the two
 dependencies, and `.github/plugin/plugin.json` for GitHub Copilot, which lists the skills only.
@@ -24,14 +26,16 @@ dependencies, and `.github/plugin/plugin.json` for GitHub Copilot, which lists t
 Under herdr, inside a session started at the repository root:
 
 ```
+/plugin marketplace add JSdotNet/herdr-ide
 /plugin marketplace add .
 /plugin install backlog-herdr@jsdotnet-backlog
 ```
 
-Claude Code installs `herdr-ide` and `backlog-tools` with it, and does the same on an update from
-0.60.1 or older, whose IDE half is now `herdr-ide`:
-[herdr-ide's Install](../herdr-ide/README.md#install) has the steps for a machine that has it, and which
-plugins to leave off at user scope.
+Claude Code installs `herdr-ide`, from the marketplace the first line adds, and `backlog-tools` with
+it. A machine that has `herdr-ide@jsdotnet-backlog`, or `backlog-herdr` 0.60.1 or older, which held the
+IDE itself, follows the steps in
+[herdr-ide's Install](https://github.com/JSdotNet/herdr-ide/blob/main/plugins/herdr-ide/README.md#install), which also says which plugins to leave off at
+user scope.
 
 ## The orchestrator
 
@@ -47,7 +51,7 @@ model turn.
 
 | Port operation | herdr |
 | --- | --- |
-| Start | `git worktree add -b herdr/<name> D:/worktrees/herdr/<repo>/<name>` in the clone folder, then `git config branch.herdr/<name>.gh-merge-base <default branch>`, the branch `origin/HEAD` names, which Backlog reads as the run's target (local ADR 0094 §22) and `gh pr create` as the base (a failed read or write is answered as `mergeBaseUnset`, and the start goes on), then `herdr-app do tab.new` with that folder, `argv` running `pwsh -NoExit -File start-claude.ps1 --backlog-unattended orchestrator --backlog-worktree <folder> --session-id <new id>` with the entry-session profile's flags ([Launch settings](../herdr-ide/README.md#launch-settings); `--permission-mode auto` when none is set) and the `--config-dir` of the account chosen for the clone's `origin` repository ([Accounts](../herdr-ide/README.md#accounts); none for Default), and the brief as `task` — a plan's brief, which the app writes for `/backlog-desktop:execute-plan`, as `/backlog-herdr:execute-plan` with the same tag and landing (`herdrBrief`), every other brief unchanged; the marker lets the session open its own pull request ([Pull requests](../herdr-ide/README.md#pull-requests)), and `-NoExit` keeps the launcher's own shell, marked and on the same account, once Claude ends |
+| Start | `git worktree add -b herdr/<name> D:/worktrees/herdr/<repo>/<name>` in the clone folder, then `git config branch.herdr/<name>.gh-merge-base <default branch>`, the branch `origin/HEAD` names, which Backlog reads as the run's target (local ADR 0094 §22) and `gh pr create` as the base (a failed read or write is answered as `mergeBaseUnset`, and the start goes on), then `herdr-app do tab.new` with that folder, `argv` running `pwsh -NoExit -File start-claude.ps1 --backlog-unattended orchestrator --backlog-worktree <folder> --session-id <new id>` with the entry-session profile's flags ([Launch settings](https://github.com/JSdotNet/herdr-ide/blob/main/plugins/herdr-ide/README.md#launch-settings); `--permission-mode auto` when none is set) and the `--config-dir` of the account chosen for the clone's `origin` repository ([Accounts](https://github.com/JSdotNet/herdr-ide/blob/main/plugins/herdr-ide/README.md#accounts); none for Default), and the brief as `task` — a plan's brief, which the app writes for `/backlog-desktop:execute-plan`, as `/backlog-herdr:execute-plan` with the same tag and landing (`herdrBrief`), every other brief unchanged; the marker lets the session open its own pull request ([Pull requests](https://github.com/JSdotNet/herdr-ide/blob/main/plugins/herdr-ide/README.md#pull-requests)), and `-NoExit` keeps the launcher's own shell, marked and on the same account, once Claude ends |
 | Report id | that new id — Claude's transcript id, the one its `link_session` carries |
 | List | `hc ls --json --all`: the sessions started here by transcript id, and the person's own Claude terminals by address |
 | Read state | the terminal's status: `working` working, `blocked` waiting, `idle` or `done` idle; a live terminal that has not reported yet working |
@@ -70,7 +74,7 @@ dispatcher name.
 The orchestrator claims a session's resources at its start and releases none of them (local ADR
 0094 §15): releasing them is the repository's project manager's ([Release](#release)). Ownership is
 by label. Every start passes the worktree to the launcher as `--backlog-worktree
-<folder>` ([Claude after a reboot](../herdr-ide/README.md#claude-after-a-reboot)), which sets `BACKLOG_WORKTREE` in the session's
+<folder>` ([Claude after a reboot](https://github.com/JSdotNet/herdr-ide/blob/main/plugins/herdr-ide/README.md#claude-after-a-reboot)), which sets `BACKLOG_WORKTREE` in the session's
 environment; whatever the session's runs create carries `backlog.worktree=<folder>`, and Release
 removes that and nothing else:
 
@@ -132,7 +136,7 @@ itself.
 
 `skills/project-manager` is local ADR 0094 §16's project manager: one per repository, started as
 `/loop /backlog-herdr:project-manager <owner/name> [stall=30] [gateProvider=…] [gateModel=…]` from that repository's head row in
-the [Projects](../herdr-ide/README.md#projects) menu, in a pinned tab in its clone folder. It queues nothing — only the
+the [Projects](https://github.com/JSdotNet/herdr-ide/blob/main/plugins/herdr-ide/README.md#projects) menu, in a pinned tab in its clone folder. It queues nothing — only the
 person queues, and the orchestrator starts — and reads the repository's goals and arc42 chapters
 1, 2 and 10 only to answer. Each tick:
 
@@ -190,7 +194,7 @@ is nothing to remove. The kill switch and the herdr IDE's Stop all hold it, and 
 warns, naming each, of unlabelled containers whose `com.docker.compose.project.working_dir` or
 `devcontainer.local_folder` lies inside the worktree, and removes none of them.
 
-It runs under its repository's account, else the long-running agents' ([Accounts](../herdr-ide/README.md#accounts)), so a
+It runs under its repository's account, else the long-running agents' ([Accounts](https://github.com/JSdotNet/herdr-ide/blob/main/plugins/herdr-ide/README.md#accounts)), so a
 repository's project manager and its sessions use the same Claude account.
 
 It calls Backlog under its repository's own **project manager** grant (`assets/pm-grant.mjs`): the
@@ -216,7 +220,7 @@ starts runs this skill, not `backlog-desktop`'s, both installed in one `~/.claud
 
 | | herdr |
 | --- | --- |
-| Start | `assets/children-call.mjs start`: the entry branch's worktree under `D:/worktrees/herdr/<repo>/` (`BACKLOG_HERDR_WORKTREES` moves it), then `hc run --bg --keep` from the plan's terminal running `start-claude.ps1 --backlog-unattended plan --session-id <new id>`, the entry-session profile's flags ([Launch settings](../herdr-ide/README.md#launch-settings); `--permission-mode auto` when none is set), `--backlog-worktree <folder>` when the launcher takes it ([Claim](#claim)), the `--config-dir` of the plan repository's account, else of the account the plan session runs under, else the entry sessions' ([Accounts](../herdr-ide/README.md#accounts)), and `<brief>`; its answer names the `account` and `accountReason`. A newly cut branch gets `gh-merge-base` set to the branch it was cut from, `plan/<slug>` or a stacked parent, without `origin/`; an existing branch keeps its own. Each child started is recorded in `~/.config/herdr-app/backlog/plan-children.json`, with its clone, worktree, branch, entry, terminal and account, for the project manager's [Release](#release); the marker lets the child open its own pull request ([Pull requests](../herdr-ide/README.md#pull-requests)) |
+| Start | `assets/children-call.mjs start`: the entry branch's worktree under `D:/worktrees/herdr/<repo>/` (`BACKLOG_HERDR_WORKTREES` moves it), then `hc run --bg --keep` from the plan's terminal running `start-claude.ps1 --backlog-unattended plan --session-id <new id>`, the entry-session profile's flags ([Launch settings](https://github.com/JSdotNet/herdr-ide/blob/main/plugins/herdr-ide/README.md#launch-settings); `--permission-mode auto` when none is set), `--backlog-worktree <folder>` when the launcher takes it ([Claim](#claim)), the `--config-dir` of the plan repository's account, else of the account the plan session runs under, else the entry sessions' ([Accounts](https://github.com/JSdotNet/herdr-ide/blob/main/plugins/herdr-ide/README.md#accounts)), and `<brief>`; its answer names the `account` and `accountReason`. A newly cut branch gets `gh-merge-base` set to the branch it was cut from, `plan/<slug>` or a stacked parent, without `origin/`; an existing branch keeps its own. Each child started is recorded in `~/.config/herdr-app/backlog/plan-children.json`, with its clone, worktree, branch, entry, terminal and account, for the project manager's [Release](#release); the marker lets the child open its own pull request ([Pull requests](https://github.com/JSdotNet/herdr-ide/blob/main/plugins/herdr-ide/README.md#pull-requests)) |
 | Tab | labels `herdr.space` (the plan tab's own) and `herdr.tab` (a new one), so the child shows as its own tab under the plan, then `herdr-app do tab.rename` names that tab `<n> - <Title>`, cut to 60 characters, so the sidebar shows the plan's numbering rather than herdr's tab counter (herdr-app refuses a tab it has not seen yet, so the rename is tried up to five times a second apart, each try bounded to 10 seconds; a failed rename leaves the number, answered as `tabNamed: false`, and the start goes on); `backlog.entry` and `claude.session` say which entry and conversation |
 | Wait | `hc wait --children any`, which answers on a child's news — a turn ended, it blocked, failed or exited — instead of polling; herdr also types a note into the plan session when a child blocks, fails or exits. A plan session resumed in a new tab still lists the children it started before (`children-call.mjs children`, through the orchestrator's record), and waits on those with `hc wait <parent> --children any`, the terminal they were started under |
 | Read, steer | `hc read`, `hc send` (never `--force`: a blocked child waits on the person) |
