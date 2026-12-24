@@ -446,6 +446,14 @@ tab cannot be shown, the tools column or the tab turned off in Layout settings o
 screen, it opens the conversation as any other card does; the running sub-agent chips over the box
 always do. `delivery-card.js` decides, held by `delivery-card.test.mjs`.
 
+On Windows the microphone at the box's right end is the talk button: it puts the keyboard in the box
+and presses Win+H, which opens Windows voice typing there, and pressed again stops it. Windows
+listens in the person's input language and types the words at the caret; nothing is sent until Enter.
+Its speech recognition is Microsoft's online service, so the audio goes to Microsoft; Backlog and the mod
+never hear or keep it. The keys are pressed only while herdr is the window in front, else a line above
+the box says so. `voice.js` holds it, with `voice.test.mjs`; `backlog-sessions` holds a
+byte-for-byte copy.
+
 Left of the model / effort dropdown at the right of the box, a chip names the session's permission
 mode in New session's words, `Auto ▾`, and switches it for this session only:
 
@@ -486,14 +494,13 @@ rules, held by `deferred-picks.test.mjs`. Leaving Don't ask changes what
 `gh pr create` it denied there now asks the person. `screen.js` reads the footer and the command
 line and lists the choices, held by `screen.test.mjs`.
 
-The chips at the right of the chat header's subtitle line, before search and ⚙, set per group of
-tool calls whether its rows show (the chip lit in the accent) or collapse (dim); a click flips one,
-its tooltip names the group's tools, and nothing is hidden. Every chat follows them (`chat.look`'s
-`groups`). In a pane too narrow for them beside the title, they move to a line of their own
-under the header, wrapping right-aligned onto more lines rather than cutting a chip. A fork note
-in the header truncates instead of moving them.
+The filter button left of search and ⚙ in the chat header opens a dropdown with a row per group of
+tool calls: ticked, the group's rows show; unticked, they collapse. A click flips one and leaves the
+dropdown open, its tooltip names the group's tools, and nothing is hidden. Every chat follows them
+(`chat.look`'s `groups`). The button's tooltip names the groups that show, and it is lit in the
+accent while one differs from its default.
 
-| Chip | Calls | By default |
+| Group | Calls | By default |
 | --- | --- | --- |
 | (none) | messages: yours, Claude's, notes and its questions | always shown |
 | Failed | any call whose result is an error, whatever its tool | Show |
@@ -507,9 +514,9 @@ in the header truncates instead of moving them.
 Consecutive collapsed calls fold into one row, `▸ 7 steps · 3 commands · 4 reading`, that a
 click opens in place, in the last turn, each earlier turn's reply, an earlier turn once opened, and
 a sub-agent's conversation. A search hit inside one opens it, and a folded one says how many hits
-it holds. The Reset at the chips' end, there while a group differs from its default, takes the
+it holds. The Reset at the dropdown's foot, there while a group differs from its default, takes the
 defaults for the groups alone; the ⚙ Reset leaves them. A look saved with the old Tool calls: Hide
-collapses every group. `filter.js` holds the groups, the chips' words and placement, and the runs,
+collapses every group. `filter.js` holds the groups, the dropdown's words, and the runs,
 held by `filter.test.mjs`.
 
 Claude's text keeps its line breaks, as the terminal shows them: a multi-line report, such as the
@@ -610,8 +617,8 @@ follows the session Changes follows: the one picked in the menu or in Notificati
 else the focused agent, else the session it shows while its terminal lives (`devbook.js` `tabAddress`);
 another session's *This session* list is read afresh. It reads that session's devbook the way the
 desktop app does, from the Markdown in the session's worktree (its pane's folder, else its
-terminal's), and draws it as soon as it opens. Its tab is drawn while *This session* lists a
-chapter for any reason — Referenced, Changed or Noted, or, for a project manager, read by it
+terminal's), and draws it as soon as it opens. Its tab is drawn while a chapter of any area
+relates to the session for any reason — Referenced, Changed or Noted, or, for a project manager, read by it
 (`session-list.js` `hasContent`) — and, for a question,
 when its evidence names the devbook. With no folder known it says so rather than waiting. It calls
 the Backlog app for nothing; where the app is installed, its links open it. Parsing the chapters and their delivery states runs
@@ -621,7 +628,7 @@ is more than that; a read still busy after two minutes was stopped, and the next
 For a plan session, "This session" lists the `.devbook` files `origin/plan/<slug>` changed since its
 merge base with the default branch, and those each entry branch on `origin` (`<slug>/<id>`) changed
 against the plan branch. For a project manager, the tree is the default branch's and "This session"
-lists arc42 chapters 1, 2 and 10, the ones it reads.
+lists arc42 chapters 1, 2 and 10, the ones it reads. Either way it draws those of the picked area.
 
 | Part | Shows | Through |
 | --- | --- | --- |
@@ -629,7 +636,7 @@ lists arc42 chapters 1, 2 and 10, the ones it reads.
 | Area menu | Domain, arc42, ADR, C4, Quality, Tech, Design, AI, each with its chapter count — C4 and Quality marked as views. One area is always picked, and there is none of everything: the tab opens on the area of the session's first related chapter, else Domain, until the reader picks one. Only the picked area's chapters are read; the others are counted from the file list, and while a search is typed only the picked area is counted. Domain, arc42, Tech, Design and AI lead with the desktop's `DevbookAreaIcon` glyph — Lucide's boxes, landmark, cpu, palette and sparkles — drawn at 14 px as a stroke SVG | `area-<key>.svg` beside the mod |
 | Search | filters the picked area's list to the chapters whose name or path holds every word | — |
 | States | the filter's popover: Built, Building, Planned and Drift toggles with their counts; a state toggled off is struck through and its chapters, requirements and invariants leave the list | the delivery states below |
-| This session | a 30 px strip under the bar: a teal dot, "This session", the session's name and its entry's title and how many chapters relate, and an "Only these" toggle that narrows the list to them. Pressed, it unfolds into each chapter related to the session with an 8 px dot in its sync verdict's ink — the header badge's verdict, none when it has none — and a chip per reason | see below |
+| This session | a 30 px strip under the bar: a teal dot, "This session", the session's name and its entry's title and how many of its related chapters are in the picked area (`1 of 3 chapters`, or `3 chapters` when all are), and an "Only these" toggle that narrows the list to them. Pressed, it unfolds into each related chapter of the picked area — with none there it names the areas that hold them, as it does for a view area — with an 8 px dot in its sync verdict's ink — the header badge's verdict, none when it has none — and a chip per reason | see below |
 | Body | one region under the strip, its scrollbar always drawn: the picked area's list; an open chapter, under a back bar that returns to the area; the C4 view; or Quality's proof per boundary | — |
 | List | the picked area's subfolders and chapters, the domain by context, then by aggregate (Task: Domain, Model, Invariants, Features, Requirements); arc42 holds its C4 chapters and its quality chapter, ADR its decision records; each row with its kind tag, its status in the desktop's word and tone, a 64 px built/building bar with `built/total` on a requirement or invariant row and on a closed group, its open notes, and a 7 px teal dot on a chapter related to the session and on each group holding one | `git -C <worktree> ls-files .devbook` (tracked and untracked, ignored files left out), the picked area's chapters read with `readTextFile`; read again every 30 seconds and when another area is picked |
 | Quality | the desktop's Quality tab: a boundary picker — Architecture, then each bounded context, each with how many of its claims block the next testing level — over the boundary's proof: the trace's commit, run and testing level, the blocking count, the testing-level ladder, a bar per kind of claim by highest linked level, its shape, then its claims grouped by the first flag that blocks them, each row with its level chips, proof mark and level-tagged flags. A claim opens its chapter's Requirement view at that rule, its card shown | the latest `trace.json` on `origin/evidence/main` (else `evidence/main`), `git show` from the session's checkout; the domain requirements and invariants files and arc42 10 with `readTextFile`; `mods/backlog-devbook/quality-proof.js` ports `Backlog.Modules.Devbook/Quality`, held by `quality-proof.test.mjs`; an untraced claim carries no `no run` or `stale run` flag, since herdr has no scenario catalog to check runs against |
@@ -1433,7 +1440,7 @@ tool panes and the Queue. `layout.switch {"name":"backlog"}` shows it;
 | Area | Node id | Shows | Mod |
 | --- | --- | --- | --- |
 | Top bar | `topbar` | the window's title bar: the Backlog mark, Claude's weekly limit, today's token budget, the notifications bell — the [needs-you](#needs-you) poll — Stop all agents and, on Windows and Linux, the window buttons | `backlog-topbar` |
-| Menu | `sidebar` | the mode switcher under the header, then one mode at a time in the `menu-modes` stack: Work — shaping sessions, the long-running agents, the sessions by repository — or the bell, the open questions; New session and the session menu, over a one-row footer: Add machine with the layout settings and Settings buttons beside it | `backlog-area` (`props.modes`, the switcher), `backlog-shaping`, `backlog-agents`, `backlog-projects`, `backlog-notify` (`props.role: "menu"`), `backlog-sessions` (the session menu popup), `backlog-area` (`props.footer`) |
+| Menu | `sidebar` | the mode switcher in the header, then one mode at a time in the `menu-modes` stack: Work — shaping sessions, the long-running agents, the sessions by repository — or the bell, the open questions; New session and the session menu, over a one-row footer: Add machine with the layout settings and Settings buttons beside it | `backlog-area` (`props.modes`, the switcher), `backlog-shaping`, `backlog-agents`, `backlog-projects`, `backlog-notify` (`props.role: "menu"`), `backlog-sessions` (the session menu popup), `backlog-area` (`props.footer`) |
 | Session | `session` | the selected or focused agent's chat, or the tab's terminals, or New session, or one of its two pages: the Notifications page or a [pull request's page](#a-pull-requests-page) | `backlog-chat`, the tab, `backlog-sessions` (New session), `backlog-notify` (`props.view: "question"`) and `backlog-reviews` (`props.view: "review"`) in a `views` stack: `chat`, `main`, `new`, `question`, `review` |
 | Activity, inside Session | `activity` | that session's entry, branch, pull request, tasks, context and artifacts, on the right of the `views` stack; shown and hidden by the Session header's Activity button, and hidden on both pages | `backlog-session` |
 | Tool panes | `tools` | a `tool-tabs` stack, a tab each — drawn only while it has content: Changes, the selected session's diff; Devbook, the followed session's repository devbook; Artifacts, what the session published; Plan, a plan session's entries in waves; Delivery, a task session's delivery run; Evidence, the files its runs left in `.evidence/` | `backlog-changes`; `backlog-devbook`; `backlog-artifacts`; `backlog-delivery` (`props.view: "plan"`); `backlog-delivery`; `backlog-evidence` |
@@ -1799,9 +1806,9 @@ them.
 
 ## The menu column
 
-The menu column is a mode switcher over one mode at a time. The switcher is a 42 px strip under the
-Menu header (`sidebar-modes`, `backlog-area` with `props.modes`): **Work**, **Reviews**, then a bell.
-Under it the `menu-modes` stack holds one child per mode — `menu-work`, a column of Shaping, Agents
+The menu column is a mode switcher over one mode at a time. The switcher sits in the
+Menu header (`sidebar-head`, `backlog-area` with `props.modes`), on one row with New session and
+Collapse: **Work**, **Reviews**, then a bell. Under it the `menu-modes` stack holds one child per mode — `menu-work`, a column of Shaping, Agents
 and Projects, `backlog-reviews`, the team members' [pull requests](#reviews), and
 `backlog-notifications`, the [Notifications](#needs-you) list. A click selects that child
 (`layout.select`), as the Session header switches its `views`; it never hides or shows a part, so
@@ -1814,8 +1821,8 @@ draws its word and the count of pull requests waiting on the person that `backlo
 Every count shows in every mode; a tooltip, herdr's accessible name, reads *Notifications, 4
 waiting* or *Reviews, 3 for you*. The top bar's bell, a
 toast's click and the palette's **Answer what Backlog is waiting on** switch the menu to the bell
-mode as they open the page. Each mode is as wide as its word, or its icon and count, with the strip's
-spare width shared out, and none wraps, so at the Menu's 200 px minimum every mode stays readable. Collapsed, the Menu's rail shows Expand, then one
+mode as they open the page. Each mode is as wide as its word, or its icon and count, with the switcher's
+spare width shared out, and none wraps, so at the Menu's 240 px minimum every mode stays readable. Collapsed, the Menu's rail shows Expand, then one
 icon per mode with its count under it; an icon opens the Menu in that mode.
 `mods/backlog-area/menu-modes.js` holds the rules, held by `menu-modes.test.mjs` and, against the
 layout, `tests/layout.test.mjs`.
@@ -2297,7 +2304,8 @@ When the list is missing, cannot be read or offers no repository with a clone, t
 live session works in (git's common dir), the live sessions' folders and the recent starts stand in, under a
 **Choose the repositories listed here…** row that opens the Repositories tab (*Set a clone folder…*
 when the list holds only repositories without one). At the bottom, where the chat's composer sits,
-one box — *Describe a task or ask a question*, Enter starts, Shift+Enter a new line — and under it
+one box — *Describe a task or ask a question*, one line high until the text needs more, Enter starts,
+Shift+Enter a new line, **+** at its left end and the chat's talk button at its right — and under it
 the chips, each with a small dropdown of its own:
 
 | Chip | Offers | Becomes |
