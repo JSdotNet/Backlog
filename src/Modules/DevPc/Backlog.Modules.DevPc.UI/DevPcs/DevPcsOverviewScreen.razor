@@ -16,7 +16,7 @@
     The Dev PCs overview (the design's Overview artboard): what on this PC needs the person, a low
     drive first (.devbook/domain/dev-pc-management/features.md#disk-space), Claude's stale plugin
     cache last, the list counted per kind, and the last run with its output. The list's entries are
-    the Tool list page's, which OpenTools shows on the tab it names; a low drive's row opens the
+    the Tool list page's in Settings, which OpenTools shows on the tab it names; a low drive's row opens the
     Disk space screen through OpenDisk.
     Feature: .devbook/domain/dev-pc-management/features.md#tool-list-page
 *@
@@ -180,7 +180,8 @@
     /// <summary>The kinds the overview counts, by the tools pane's own tabs.</summary>
     private static readonly Kind[] Kinds =
     [
-        new("Programs", "applications", tool => tool.Kind is DevToolKind.Application && !tool.ConfirmedByHand),
+        new("Programs", "applications", tool => tool.Kind is DevToolKind.Application && !tool.ConfirmedByHand && !tool.IsSetting),
+        new("PC settings", "pc-settings", tool => tool.Kind is DevToolKind.Application && !tool.ConfirmedByHand && tool.IsSetting),
         new("Plugins", "plugins", tool => tool.Kind is DevToolKind.Plugin),
         new("Marketplaces", "marketplaces", tool => tool.Kind is DevToolKind.Marketplace),
         new("MCP servers", "mcp-servers", tool => tool.Kind is DevToolKind.McpServer),
@@ -438,6 +439,7 @@
         DevToolKind.McpServer => "MCP server",
         DevToolKind.Marketplace => "Marketplace",
         DevToolKind.CliTool => "Command line",
+        _ when tool.IsSetting => "PC setting",
         _ => "Program"
     };
 

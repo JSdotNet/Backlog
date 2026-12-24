@@ -1274,9 +1274,9 @@ public sealed class ToolsPaneTests
         var kinds = pane.FindAll("[data-testid='tools-kind']");
 
         // One tab per kind, every one drawn whether or not it holds rows, with the
-        // rows confirmed by hand split off as the Checklist and command-line tools last.
+        // rows that set up the PC and those confirmed by hand split off, and command-line tools last.
         Assert.Equal(
-            [nameof(DevToolKind.Plugin), nameof(DevToolKind.Marketplace), nameof(DevToolKind.McpServer), nameof(DevToolKind.Application), "Checklist", nameof(DevToolKind.CliTool)],
+            [nameof(DevToolKind.Plugin), nameof(DevToolKind.Marketplace), nameof(DevToolKind.McpServer), nameof(DevToolKind.Application), "PcSetting", "Checklist", nameof(DevToolKind.CliTool)],
             kinds.Select(section => section.GetAttribute("data-tool-kind")));
         Assert.NotNull(kinds[0].QuerySelector("[data-tool-key='plugin:architecture']"));
         Assert.NotNull(kinds[2].QuerySelector("[data-tool-key='mcp:Guidelines']"));

@@ -433,10 +433,99 @@ body {
     cursor: pointer;
 }
 
-.devpcs-tools {
-    flex: 1;
-    min-height: 0;
-    padding: var(--spacing-md);
+/* Settings: the menu of its pages beside the page, above it where there is no room for both. */
+.devpcs-settings {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--spacing-lg) var(--spacing-xl);
+    align-items: flex-start;
+}
+
+.devpcs-settings__menu {
+    display: flex;
+    flex: 1 1 160px;
+    flex-wrap: wrap;
+    gap: var(--spacing-xs);
+}
+
+.devpcs-settings__link {
+    flex: 1 1 100%;
+    min-height: 44px;
+    padding: var(--spacing-xs) var(--spacing-md);
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--color-text-secondary);
+    font: inherit;
+    font-size: var(--font-size-sm);
+    text-align: left;
+    cursor: pointer;
+}
+
+.devpcs-settings__link--current {
+    background: var(--color-background-alt);
+    color: var(--color-text-primary);
+    font-weight: 600;
+}
+
+.devpcs-settings__page {
+    display: flex;
+    flex: 999 1 560px;
+    flex-direction: column;
+    gap: var(--spacing-xl);
+    min-width: 0;
+}
+
+@media (max-width: 48rem) {
+    .devpcs-settings__page {
+        flex-basis: 100%;
+    }
+
+    .devpcs-settings__link {
+        flex: 0 1 auto;
+    }
+}
+
+/* The tool list as a page of Settings: the tools pane without its own frame and accent, its
+   groups as this app's cards. */
+.devpcs-app .tools-panel--list {
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.devpcs-app .tools-panel--list .tools-panel__title {
+    color: var(--color-text-primary);
+    font-size: var(--font-size-xl);
+    font-weight: 600;
+}
+
+.devpcs-app .tools-panel--list .tools-group {
+    border: 0;
+    border-radius: 16px;
+    background: var(--color-background-alt);
+}
+
+.devpcs-app .tools-panel--list .data-table__scroll {
+    border: 0;
+    border-radius: 0;
+}
+
+.devpcs-app .tools-panel--list .data-table__table thead th {
+    background: transparent;
+    color: var(--color-text-secondary);
+    font-weight: 400;
+}
+
+.devpcs-app .tools-panel--list .data-table__table td {
+    border-bottom-color: var(--color-border);
+}
+
+.devpcs-app .tools-panel--list .data-table__row {
+    border-bottom-color: var(--color-border);
+    background: transparent;
 }
 
 /* The setup run: a step behind the one shown. */
