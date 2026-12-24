@@ -334,6 +334,25 @@ It creates a profile folder and a launcher under `D:\.claude-instances` (pass `-
 another folder) and a desktop shortcut. `setup-claude-instance-root.ps1` does the same for a
 desktop folder that sits directly under your user profile.
 
+### Install the tools for watching videos
+
+The `watch` plugin lets Claude read a video's captions and look at its frames. It needs Python
+and yt-dlp; winget installs FFmpeg and Deno with yt-dlp:
+
+```powershell
+winget install Python.Python.3.14
+winget install yt-dlp.yt-dlp
+```
+
+Once the plugin itself is installed ([below](#install-the-plugins-and-mcp-servers)), open a new
+terminal and set it to work on this PC only, from a video's own captions:
+
+```powershell
+$watch = ((claude plugin list --json | ConvertFrom-Json) | Where-Object id -eq 'watch@claude-video').installPath
+python "$watch\skills\watch\scripts\setup.py" --engine local
+python "$watch\skills\watch\scripts\setup.py" --backend none
+```
+
 ### Install GitHub Copilot
 
 - Install the Copilot CLI: `npm install -g @github/copilot`, then run `copilot` and sign in.
