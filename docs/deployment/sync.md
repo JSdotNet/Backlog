@@ -101,10 +101,10 @@ The Cosmos account's region is separate. The template reads it from the azd valu
 `AZURE_COSMOS_LOCATION` and defaults to `swedencentral`, because West Europe and North
 Europe both refused to create new Cosmos accounts on the previous subscription ("high
 demand in <region>", `ServiceUnavailable`, verified 2026-09-14; the error points at a
-region-access request, `aka.ms/cosmosdbquota`). **`deploy-sync.yml` does not pass that
-value on**, so setting it on the GitHub environment has no effect and every workflow run
-uses `swedencentral`. Only a local run can override it, with
-`azd env set AZURE_COSMOS_LOCATION <region>`.
+region-access request, `aka.ms/cosmosdbquota`). To choose another region, set the optional
+variable `AZURE_COSMOS_LOCATION` on the GitHub environment, which `deploy-sync.yml` passes to
+azd. It is not set today. A local run does not read that variable: give its azd environment
+the same value with `azd env set AZURE_COSMOS_LOCATION <region>`.
 
 One optional variable: `SYNC_OWNER_ID` pins the existing owner id the owner's devices
 join; see [*The owner and the OAuth App's client id*](#6-the-owner-and-the-oauth-apps-client-id).
@@ -740,34 +740,27 @@ prerequisites only 1 and 5 apply. The script needs no secret in the shell: it on
 `kv-backlog-sync-we` does not list `sync-token-signing-key` (or cannot be listed), because the
 service then refuses to start.
 
-**Always pass the subscription and the resource group.** The defaults of `-SubscriptionId`
-and `-SyncResourceGroup` still name the previous subscription and `JS-AI`, so a run without
-them acts on the old deployment. Sign in to the current tenant with
-`az login --tenant <tenant-id>` first; the script starts the azd sign-in itself.
+**Pass the subscription.** `-SubscriptionId` has no default, and the script stops without it.
+`-SyncResourceGroup` defaults to `rg-backlog-sync`. Sign in to the current tenant with
+`az login --tenant <tenant-id>` first; the script then signs azd in to the tenant of that
+subscription.
 
-**Make the azd environment and pin the owner before the first local run**, the Update row
-below included. The script creates a missing environment without `SYNC_OWNER_ID`, and a
-provision without it removes the pin from the running service, which then refuses to
-enrol a device ([prerequisite 6](#6-the-owner-and-the-oauth-apps-client-id)). Do not
-reuse an azd environment from before the move: it still names the old subscription and an
-image in the old registry. Remove it from `.azure/`, sign in with
-`azd auth login --tenant-id <tenant-id>`, then:
+**Pass the owner id on the first deploy** from a machine, with `-OwnerId`. The script keeps it
+in the azd environment as `SYNC_OWNER_ID`, and later runs without `-OwnerId` use it from there.
+A deploy that finds no owner id fails before it changes anything, because a
+provision without one removes the pin from the running service, which then refuses to enrol a
+device ([prerequisite 6](#6-the-owner-and-the-oauth-apps-client-id)). A preview only warns.
 
-```powershell
-azd env new backlog-sync --subscription <subscription-id> --location westeurope
-```
-
-```powershell
-azd env set SYNC_OWNER_ID <owner guid>
-```
+The script refuses an azd environment that belongs to another subscription, such as one from
+before the move. Remove its folder under `.azure/` and run again with `-OwnerId`.
 
 Sync is its only component:
 
 ```powershell
-./build/Deploy-Azure.ps1 -Mode deploy -SubscriptionId <subscription-id> -SyncResourceGroup rg-backlog-sync
+./build/Deploy-Azure.ps1 -Mode deploy -SubscriptionId <subscription-id> -OwnerId <owner guid>
 ```
 
-It selects the azd environment rather than recreating it, so it is safe to re-run. The steps
+It selects an existing azd environment rather than recreating it, so it is safe to re-run. The steps
 below are what it does.
 
 **Never run `azd down`** on the `backlog-sync` environment. With `AZURE_RESOURCE_GROUP`
@@ -837,20 +830,20 @@ compares the two and offers Update when they differ.
   "note": "Update deploys the sync tier from this machine with your own Azure sign-in.",
   "detect":    { "command": "pwsh", "args": ["-NoProfile", "-File", "D:\\Repos\\Backlog\\build\\Get-SyncServiceVersion.ps1", "-Side", "deployed", "-Endpoint", "<SYNC_SERVICE_URI>"] },
   "available": { "command": "pwsh", "args": ["-NoProfile", "-File", "D:\\Repos\\Backlog\\build\\Get-SyncServiceVersion.ps1", "-Side", "wanted", "-Endpoint", "<SYNC_SERVICE_URI>"] },
-  "install":   { "command": "pwsh", "args": ["-NoProfile", "-File", "D:\\Repos\\Backlog\\build\\Deploy-Azure.ps1", "-Component", "sync", "-Mode", "deploy", "-SubscriptionId", "<subscription-id>", "-SyncResourceGroup", "rg-backlog-sync"] }
+  "install":   { "command": "pwsh", "args": ["-NoProfile", "-File", "D:\\Repos\\Backlog\\build\\Deploy-Azure.ps1", "-Component", "sync", "-Mode", "deploy", "-SubscriptionId", "<subscription-id>", "-OwnerId", "<owner guid>"] }
 }
 ```
 
-Replace the path with your clone's, and the two placeholders with the current deployment's
-values: the scripts' own defaults still name the previous one.
+Replace the path with your clone's, and the three placeholders with the current deployment's
+values. The scripts have no default for any of them.
 `build/Get-SyncServiceVersion.ps1` does the two lookups:
 
 - **`-Side deployed`** asks the service. Its anonymous root (`GET /`) reports the commit
   the running container was built from — the SDK stamps `HEAD` into the assembly's
   informational version on every build, so `azd deploy` needs no extra step. The
   entry above passes `-Endpoint` to both sides, because `wanted` compares with the
-  deployed build too. Without it the container app is found through `az` by its azd tags, and then `-SubscriptionId` and
-  `-SyncResourceGroup` have to be passed instead.
+  deployed build too. Without it the container app is found through `az` by its azd tags, and then `-SubscriptionId` has
+  to be passed instead.
 - **`-Side wanted`** asks the repository: the newest `origin/main` commit touching what
   the image is built from. The projects are not listed by hand: `build/Get-ReleasePaths.ps1`
   follows the project references from `src/App/Backlog.Sync.Api` in your checkout, as the
