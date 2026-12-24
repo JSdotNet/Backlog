@@ -54,7 +54,7 @@ internal static partial class ReadShape
         [typeof(IDevbookFileTree)] = [nameof(IDevbookFileTree.DirectoryExists), nameof(IDevbookFileTree.FileExists)],
         [typeof(IDevbookFolderSource)] =
         [
-            nameof(IDevbookFolderSource.FileTree), nameof(IDevbookFolderSource.Folders), nameof(IDevbookFolderSource.RemarkBranch), nameof(IDevbookFolderSource.ReviewFolders),
+            nameof(IDevbookFolderSource.EvidenceRef), nameof(IDevbookFolderSource.FileTree), nameof(IDevbookFolderSource.Folders), nameof(IDevbookFolderSource.RemarkBranch), nameof(IDevbookFolderSource.ReviewFolders),
             // These fetch what is about to be read; the repository's own files stay as they are.
             nameof(IDevbookFolderSource.PrepareContentAsync), nameof(IDevbookFolderSource.PrepareEvidenceAsync),
             nameof(IDevbookFolderSource.PrepareEvidenceFilesAsync), nameof(IDevbookFolderSource.PrepareListingAsync),

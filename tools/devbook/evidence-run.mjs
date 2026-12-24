@@ -20,8 +20,8 @@
 // .agents/skills/journey-run.md "Return" lists, claiming the journey — a run whose
 // journey is gone or whose signature is no longer the journey's is left out, so
 // an edited journey never keeps an old run's `passed`. The nightly
-// passes --journeys the runs it carried forward from evidence/main, since its
-// runner cannot walk them. The links are read from the
+// passes --journeys the runs it carried forward from evidence/main with the ones
+// its Linux e2e job walked that night laid over them. The links are read from the
 // graph `build.mjs --print` writes; no runner format reaches devbook, which reads
 // the manifest alone. It prints the links no result answered, one per line, and
 // never drops a failed result.
@@ -37,6 +37,7 @@ import { fileURLToPath } from 'node:url';
 
 import { parseScenariosFile, resolveInside, SCENARIO_FOLDER, splitAddress } from '../../.devbook/_tools/scenarios/parse.mjs';
 import { journeySignature } from '../../.devbook/_tools/scenarios/signature.mjs';
+import { validateManifest } from '../../.devbook/_tools/devbook-meta/evidence-manifest.mjs';
 import { specJourneys } from '../../.devbook/_tools/devbook-meta/scenario.mjs';
 
 const PICTURES = new Set(['.png', '.jpg', '.jpeg', '.webp']);
@@ -104,7 +105,8 @@ export function selects(selector, name) {
 }
 
 /**
- * Each chapter's `dotnet` selectors: `[{ claim, selector }]`. An entry in
+ * Each chapter's `dotnet` selectors: `[{ claim, selector, entry }]`, `entry` the
+ * link as the chapter writes it. An entry in
  * `journeyEntries` is left out: it is the `e2e` entry devbook derives from a
  * journey's `[Journey]` class, which the trace answers with that journey's
  * `journey` item and never with a `test` item, so the class's TRX result is not
@@ -122,10 +124,10 @@ export function dotnetLinks(graph, journeyEntries = new Set()) {
       for (const entry of Array.isArray(node.tests) ? node.tests : node.tests ? [node.tests] : []) {
         if (journeyEntries.has(String(entry).trim())) continue;
         const match = /^[^:]+:dotnet:(.+)$/.exec(String(entry).trim());
-        const key = match && `${node.id}\u0000${match[1].trim()}`;
+        const key = match && `${node.id}\u0000${match[0]}`;
         if (match && !seen.has(key)) {
           seen.add(key);
-          links.push({ claim: node.id, selector: match[1].trim() });
+          links.push({ claim: node.id, selector: match[1].trim(), entry });
         }
       }
     }
@@ -169,25 +171,33 @@ export async function journeyEntries(root) {
 /**
  * The manifest items the results answer: one per (claim, TRX file, outcome), so
  * a chapter whose tests sit in one project reads as one passed item, and a failed
- * result is never folded into a passed one. `unanswered` lists each link no
- * result answered.
+ * result is never folded into a passed one. With `withLink` it is one per link
+ * as well, each item naming the `tests` entry it answers, so the trace sees which of
+ * a chapter's links went unanswered. `unanswered` lists each link no result answered.
  */
-export function mapResults(links, files) {
+export function mapResults(links, files, { withLink = false } = {}) {
   const items = new Map();
   const unanswered = [];
-  for (const { claim, selector } of links) {
+  for (const { claim, selector, entry } of links) {
     let answered = false;
     for (const { path, results } of files) {
       for (const result of results) {
         if (!result.names.some((name) => selects(selector, name))) continue;
         answered = true;
-        const key = `${claim}\u0000${path}\u0000${result.outcome}`;
-        if (!items.has(key)) items.set(key, { claim, kind: 'test', path, outcome: result.outcome });
+        const link = withLink ? { link: entry } : {};
+        const key = `${claim}\u0000${path}\u0000${result.outcome}\u0000${link.link ?? ''}`;
+        if (!items.has(key)) items.set(key, { claim, ...link, kind: 'test', path, outcome: result.outcome });
       }
     }
     if (!answered) unanswered.push(`${claim} ${selector}`);
   }
   return { items: [...items.values()], unanswered };
+}
+
+/** Whether the vendored manifest takes an item's `link`; one from before it refuses the field. */
+export function manifestTakesLink(validate = validateManifest) {
+  const item = { claim: 'a.md#b', link: 'unit:dotnet:A', kind: 'test', path: 'a.trx', outcome: 'passed' };
+  return !validate({ version: 1, branch: 'main', commit: 'abcdef1', ranAt: '2026-01-01T00:00:00Z', depth: 'full', items: [item] }).length;
 }
 
 /** Whether a run.json's path below a root is a journey run's: `.devbook/domain/<context>/scenarios<.name>/<journey>/run.json`. */
@@ -393,7 +403,7 @@ async function main(args) {
   }
 
   // Without --trx no test ran, so no link went unanswered: only the pictures are indexed.
-  const { items, unanswered } = trxFolder ? mapResults(dotnetLinks(printGraph(root), await journeyEntries(root)), files) : { items: [], unanswered: [] };
+  const { items, unanswered } = trxFolder ? mapResults(dotnetLinks(printGraph(root), await journeyEntries(root)), files, { withLink: manifestTakesLink() }) : { items: [], unanswered: [] };
 
   const captureFolder = option(args, '--capture');
   const claimsFile = option(args, '--claims');

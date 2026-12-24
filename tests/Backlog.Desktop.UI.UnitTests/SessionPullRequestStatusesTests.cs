@@ -69,6 +69,12 @@ public sealed class SessionPullRequestStatusesTests
         Assert.EndsWith("and it waits on #41, which has to merge first.", status.Reason, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(PullRequestState.Open)]
+    [InlineData(PullRequestState.Closed)]
+    public void A_pull_request_s_status_names_its_head_branch(PullRequestState state) =>
+        Assert.Equal("feature/thing", SessionPullRequestStatuses.Of(Pull() with { State = state }).HeadBranch);
+
     [Fact]
     public void A_merged_pull_request_is_merged_and_settled()
     {

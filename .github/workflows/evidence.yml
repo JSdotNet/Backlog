@@ -254,12 +254,15 @@ jobs:
           exit "$CHECK"
 
   cleanup:
-    name: Delete the pull request's evidence branch
-    if: github.event_name == 'pull_request'
+    name: Delete closed pull requests' evidence branches
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    permissions:
+      contents: write
+      pull-requests: read
     steps:
       - name: Delete the pull request's evidence branch
+        if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_REF: ${{ github.event.pull_request.head.ref }}
@@ -267,3 +270,25 @@ jobs:
         run: |
           SLUG=$(printf '%s' "$HEAD_REF" | tr 'A-Z' 'a-z' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g')
           gh api -X DELETE "repos/$REPOSITORY/git/refs/heads/evidence/$SLUG" || echo "no evidence/$SLUG"
+      # A pull request merged with the workflow token sends no `closed` event, so the
+      # nightly run deletes what the step above never saw.
+      - name: Delete the evidence branches closed pull requests left
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          slugs() { tr 'A-Z' 'a-z' | sed -E 's/[^a-z0-9]+/-/g; s/^-+|-+$//g'; }
+          # Both lists are read whole first: a failed read stops the step before any deletion.
+          REFS=$(gh api --paginate "repos/$REPOSITORY/git/matching-refs/heads/" --jq '.[].ref | ltrimstr("refs/heads/")')
+          CLOSED=$(gh pr list --repo "$REPOSITORY" --state closed --search "sort:updated-desc" --limit 500 --json headRefName,isCrossRepository --jq '.[] | select(.isCrossRepository | not) | .headRefName')
+          CLOSED=$(printf '%s\n' "$CLOSED" | slugs)
+          # A branch that still exists keeps its evidence: its name may be in use again.
+          LIVE=$(printf '%s\n' "$REFS" | sed '/^evidence\//d' | slugs)
+          for SLUG in $(printf '%s\n' "$REFS" | sed -n 's|^evidence/||p'); do
+            [ "$SLUG" != main ] || continue
+            printf '%s\n' "$CLOSED" | grep -qxF -- "$SLUG" || continue
+            if printf '%s\n' "$LIVE" | grep -qxF -- "$SLUG"; then continue; fi
+            echo "deleting evidence/$SLUG"
+            gh api -X DELETE "repos/$REPOSITORY/git/refs/heads/evidence/$SLUG" || echo "::warning::could not delete evidence/$SLUG"
+          done

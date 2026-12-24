@@ -134,7 +134,7 @@
 
         @if (Run.Stages.Count > 0)
         {
-            <DeliveryRunStages Run="Run" Costs="Costs" Comparison="Comparison" />
+            <DeliveryRunStages Run="Run" Branch="@Branch" Costs="Costs" Comparison="Comparison" />
 
             <p class="sessions-run__footnote" data-testid="sessions-run-footnote">@Footnote</p>
         }
@@ -290,6 +290,11 @@
 
     [Parameter, EditorRequired]
     public DeliveryRun Run { get; set; } = default!;
+
+    /// <summary>The branch the run most likely worked on — its pull request's head, else its
+    /// session's branch — or null where neither is known.</summary>
+    [Parameter]
+    public string? Branch { get; set; }
 
     /// <summary>Folds the card to its header until opened: an earlier run on a row
     /// whose latest run is drawn whole above it.</summary>

@@ -74,25 +74,35 @@ public sealed partial record DevbookProof(
     /// <summary>The chapter's heading, as the fold's trigger names it.</summary>
     public string Title { get; init; } = string.Empty;
 
+    /// <summary>The ref the repository is configured to read its evidence from, or null
+    /// when its evidence source is turned off.</summary>
+    public string? EvidenceRef { get; init; } = DevbookEvidence.DefaultRef;
+
     /// <summary>The source line: where the fold's proof was read from.</summary>
     public string SourceLine => Source switch
     {
         DevbookProofSource.Evidence =>
-            $"Proof from {Table?.EvidenceRef ?? DevbookEvidence.DefaultRef} · trace of {Table?.ShortCommit ?? "an unnamed commit"}"
+            $"Proof from {Table?.EvidenceRef ?? EvidenceRef ?? DevbookEvidence.DefaultRef} · trace of {Table?.ShortCommit ?? "an unnamed commit"}"
             + (Table?.RanAt is { } at ? $", run {at.ToLocalTime().ToString("d MMM yyyy", CultureInfo.InvariantCulture)}" : string.Empty)
             + $" · testing level {Table?.TestingLevel ?? 1}",
         DevbookProofSource.Committed =>
             $"Proof from the run committed beside scenarios.md{CommittedRanAt} · {NoRow}",
+        _ when Table is null && EvidenceRef is null => "The evidence source is turned off · ran, passed and proven stay hidden",
         _ => Table is null
             ? "No trace yet · ran, passed and proven show once a run publishes one"
             : $"{char.ToUpperInvariant(NoRow[0])}{NoRow[1..]} · ran, passed and proven show once a run traces it"
     };
 
-    /// <summary>Why no trace row speaks for the chapter: the evidence ref holds no
-    /// trace, or the trace it holds has no row for this chapter.</summary>
+    /// <summary>Why a source line has no trace to name: the configured ref holds none, or
+    /// the evidence source is turned off (null).</summary>
+    internal static string NoTrace(string? evidenceRef) =>
+        evidenceRef is null ? "the evidence source is turned off" : $"{evidenceRef} holds no trace";
+
+    /// <summary>Why no trace row speaks for the chapter: there is no trace
+    /// (<see cref="NoTrace"/>), or the trace it holds has no row for this chapter.</summary>
     private string NoRow => Table is null
-        ? $"{DevbookEvidence.DefaultRef} holds no trace"
-        : $"the trace of {Table.ShortCommit ?? "an unnamed commit"} on {Table.EvidenceRef ?? DevbookEvidence.DefaultRef} has no row for this chapter";
+        ? NoTrace(EvidenceRef)
+        : $"the trace of {Table.ShortCommit ?? "an unnamed commit"} on {Table.EvidenceRef ?? EvidenceRef ?? DevbookEvidence.DefaultRef} has no row for this chapter";
 
     private string CommittedRanAt =>
         Journeys.Select(journey => journey.Scenario?.Run?.RanAt).Where(at => at is not null).Max() is { } ranAt
@@ -114,13 +124,17 @@ public sealed partial record DevbookProof(
     /// <param name="chapter">The chapter, its heading and everything under it.</param>
     /// <param name="trace">The trace table on the evidence ref, or null.</param>
     /// <param name="catalog">The journeys and their runs, or null.</param>
+    /// <param name="folders">The repository's devbook folders, or null for the defaults.</param>
+    /// <param name="rows">The trace's rows for this file, where the caller already read them.</param>
+    /// <param name="evidenceRef">The configured evidence ref, or null when the source is off.</param>
     public static DevbookProof? For(
         string documentPath,
         MarkdownChapter chapter,
         DevbookTraceTable? trace,
         DevbookScenarioCatalog? catalog,
         IReadOnlyList<DevbookFolderSetting>? folders = null,
-        IReadOnlyDictionary<string, DevbookTraceRow>? rows = null)
+        IReadOnlyDictionary<string, DevbookTraceRow>? rows = null,
+        string? evidenceRef = DevbookEvidence.DefaultRef)
     {
         ArgumentNullException.ThrowIfNull(documentPath);
         ArgumentNullException.ThrowIfNull(chapter);
@@ -162,7 +176,8 @@ public sealed partial record DevbookProof(
             flags,
             source)
         {
-            Title = chapter.Title
+            Title = chapter.Title,
+            EvidenceRef = evidenceRef
         };
     }
 

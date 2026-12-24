@@ -44,7 +44,7 @@
     private CancellationTokenSource? _loading;
     private bool _disposed;
 
-    private (DomainViewContextRead Read, DevbookTraceTable? Trace, DevbookScenarioCatalog? Catalog, DomainBehaviour Graph)? _built;
+    private (DomainViewContextRead Read, DevbookTraceTable? Trace, DevbookScenarioCatalog? Catalog, string? EvidenceRef, DomainBehaviour Graph)? _built;
 
     protected override void OnInitialized()
     {
@@ -120,17 +120,19 @@
         }
     }
 
-    /// <summary>The graph of what was read, built once per read, trace and catalog.</summary>
+    /// <summary>The graph of what was read, built once per read, trace, catalog and evidence ref.</summary>
     private DomainBehaviour GraphOf(DomainViewContextRead read)
     {
-        if (_built is { } built && ReferenceEquals(built.Read, read) && ReferenceEquals(built.Trace, _trace) && ReferenceEquals(built.Catalog, _catalog))
+        var evidenceRef = _folders is null ? DevbookEvidence.DefaultRef : _folders.EvidenceRef(RepositoryAlias);
+        if (_built is { } built && ReferenceEquals(built.Read, read) && ReferenceEquals(built.Trace, _trace) && ReferenceEquals(built.Catalog, _catalog)
+            && built.EvidenceRef == evidenceRef)
         {
             return built.Graph;
         }
 
         var slug = (SelectedPath ?? string.Empty).Replace('\\', '/').Trim('/').Split('/')[0];
-        var graph = DomainBehaviourGraph.Build(read.ContextName, slug, read.Files, _trace, _catalog, _folders?.Folders(RepositoryAlias));
-        _built = (read, _trace, _catalog, graph);
+        var graph = DomainBehaviourGraph.Build(read.ContextName, slug, read.Files, _trace, _catalog, _folders?.Folders(RepositoryAlias), evidenceRef);
+        _built = (read, _trace, _catalog, evidenceRef, graph);
         return graph;
     }
 
