@@ -71,6 +71,13 @@ public interface IDevbookFolderSource
     string? RemarkBranch(string? repositoryAlias) => null;
 
     /// <summary>
+    /// The ref the repository is configured to read its evidence from, whether or not it was
+    /// ever published; null when its evidence source is turned off. Read from the settings
+    /// alone, so it starts no fetch. Defaults to <see cref="DevbookEvidence.DefaultRef"/>.
+    /// </summary>
+    string? EvidenceRef(string? repositoryAlias) => DevbookEvidence.DefaultRef;
+
+    /// <summary>
     /// The repository's evidence source with its index current, or null when it has
     /// none: a ref never published, a composition that reads no branch, a repository not
     /// configured. Fetched on demand like a branch snapshot — the index only, its head

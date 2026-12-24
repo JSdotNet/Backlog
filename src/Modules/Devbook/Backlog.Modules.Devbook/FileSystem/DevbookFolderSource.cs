@@ -124,6 +124,14 @@ public sealed class DevbookFolderSource : IDevbookFolderSource
         };
     }
 
+    /// <summary>The configured ref of the repository a question is about; the default for
+    /// one the registry does not hold.</summary>
+    public string? EvidenceRef(string? repositoryAlias)
+    {
+        var alias = string.IsNullOrWhiteSpace(repositoryAlias) ? FallbackAlias() : repositoryAlias;
+        return alias is not null && _settings.Current.Find(alias) is { } repository ? EvidenceRefOf(repository) : DevbookEvidence.DefaultRef;
+    }
+
     /// <summary>
     /// The evidence on disk, after making sure its ref is being looked after. Never waits
     /// on the network: a ref nobody fetched starts its download and answers none, and
