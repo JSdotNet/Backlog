@@ -2711,7 +2711,28 @@
     /// </summary>
     /// <remarks><c>Important</c> is unset (no such entry field), <c>Body</c> is left off so
     /// rows grow no disclosure, and <c>Status</c> is the row's picker, not a badge.</remarks>
-    private IReadOnlyList<TaskRow> EntryTasks() => ToTaskRows(State.FilteredRows);
+    private IReadOnlyList<TaskRow> EntryTasks()
+    {
+        var shown = State.FilteredRows;
+        return State.Read(_entryTasks, _ => ToTaskRows(shown), TaskRowInputs(shown));
+    }
+
+    private readonly TasksDesktopState.RowsReading<IReadOnlyList<TaskRow>> _entryTasks = new();
+
+    private readonly TasksDesktopState.RowsReading<IReadOnlyList<TaskRow>> _dependencyUniverse = new();
+
+    /// <summary>What <see cref="ToTaskRows"/> reads besides the rows themselves, so a kept
+    /// list is dropped when one of these moves. A new input there belongs here too, unless
+    /// <see cref="TasksDesktopState.Changed"/> follows it.</summary>
+    private sealed record RowInputs(
+        List<EntryRow>? Shown,
+        EntryRow? RenamePreviewRow,
+        string? RenamePreviewText,
+        DateOnly Today,
+        bool ClearsMyDayOvernight);
+
+    private RowInputs TaskRowInputs(List<EntryRow>? shown) =>
+        new(shown, _renamePreviewRow, _renamePreviewText, Today, State.ClearsMyDayOvernight);
 
     /// <summary>
     /// Every entry the store holds, in the same shape <see cref="EntryTasks"/>
@@ -2721,7 +2742,10 @@
     /// </summary>
     /// <remarks>Term: .devbook/domain/work/domain.md#task-dependency</remarks>
     private IReadOnlyList<TaskRow> DependencyUniverse() =>
-        [.. State.Rows.Zip(ToTaskRows(State.Rows), (row, task) => task with { Done = row.IsPreviewFinished })];
+        State.Read(
+            _dependencyUniverse,
+            rows => [.. rows.Zip(ToTaskRows(rows), (row, task) => task with { Done = row.IsPreviewFinished })],
+            TaskRowInputs(shown: null));
 
     /// <summary>What a row is called in the list, live: the open panel's draft
     /// while that row is the one being retitled there, its saved title the rest
@@ -2776,8 +2800,7 @@
     /// <remarks>Term: .devbook/domain/work/domain.md#area</remarks>
     private string? EntryGroup(EntryRow row) => row.PreviewArea;
 
-    private EntryRow? EntryFor(string id) =>
-        State.Rows.FirstOrDefault(row => string.Equals(EntryTaskId(row), id, StringComparison.Ordinal));
+    private EntryRow? EntryFor(string id) => State.RowByTaskId(id);
 
     /// <summary>
     /// What a row in the entry list copies, and what the panel it opens into

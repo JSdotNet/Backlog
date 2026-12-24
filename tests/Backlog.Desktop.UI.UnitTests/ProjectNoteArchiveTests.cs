@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using Microsoft.Extensions.DependencyInjection;
 using Backlog.Modules.Brain;
 using Backlog.Modules.Brain.Extensions;
@@ -9,6 +10,7 @@ using Backlog.Modules.Work.Contracts.Plans;
 using Backlog.Modules.Work.Contracts.Plans.DataTransferObjects;
 using Backlog.Modules.Work.Contracts.Plans.Services;
 using Backlog.Modules.Work.UI.Roadmap;
+using Backlog.SharedKernel.Changes;
 using Backlog.UI.Components.Feedback;
 
 namespace Backlog.Desktop.UI.UnitTests;
@@ -255,6 +257,159 @@ public sealed class ProjectNoteArchiveTests : IDisposable
         _rollup.Set(item.Id, new RoadmapItemRollupDto([Entry(done: true)], [], [BrainNote("projects/house.md")]));
 
         Assert.Empty(await Archive().FinishedAsync(Ct));
+    }
+
+    // --- Changes heard while the app is open ----------------------------------------
+
+    public static TheoryData<string> Signals => ["a task change", "a plan change"];
+
+    /// <summary>Proves <c>.devbook/design/interaction-guidelines.md#press-feedback</c>: no
+    /// synchronous IO on the UI thread.</summary>
+    [Theory]
+    [MemberData(nameof(Signals))]
+    public async Task A_change_is_checked_off_the_thread_that_raised_it_and_outside_its_change_set(string signal)
+    {
+        var archive = new ScriptedArchive();
+        var changes = new Changes();
+        using var offers = new ProjectNoteArchiveOffers(archive, changes, _toasts, changes);
+        await offers.StartAsync(Ct);
+
+        // A thread of its own, because the pool may hand a test's own thread to the check.
+        var writer = new Thread(() =>
+        {
+            using var write = ChangeContext.Begin(ChangeActor.Person, "ticking a task off");
+            changes.Raise(signal);
+        });
+        writer.Start();
+        writer.Join();
+
+        await Polling.WaitUntilAsync(() => Task.FromResult(archive.Looks.Count == 2));
+        var look = archive.Looks.Last();
+        Assert.NotSame(writer, look.Thread);
+        Assert.Null(look.ChangeSet);
+    }
+
+    [Fact]
+    public async Task Changes_during_a_check_cost_one_more_check_that_sees_the_last_of_them()
+    {
+        var archive = new ScriptedArchive();
+        var changes = new Changes();
+        using var offers = new ProjectNoteArchiveOffers(archive, changes, _toasts, changes);
+        await offers.StartAsync(Ct);
+        var started = archive.Looks.Count;
+        var held = archive.HoldNextLook();
+        changes.Raise("a task change");
+        await Polling.WaitUntilAsync(() => Task.FromResult(archive.Looks.Count == started + 1));
+
+        for (var i = 0; i < 4; i++) changes.Raise("a task change");
+        archive.Finish("House move");
+        changes.Raise("a task change");
+        held.SetResult();
+
+        await Polling.WaitUntilAsync(() => Task.FromResult(_toasts.Visible.Count == 1));
+        Assert.Equal("House move is done", _toasts.Visible[0].Title);
+
+        // Waits its turn behind any check still queued, so the count is the final one.
+        await offers.CheckAsync(Ct);
+        const int asked = 1;
+        Assert.Equal(started + 2 + asked, archive.Looks.Count);
+    }
+
+    [Fact]
+    public async Task A_check_that_fails_is_made_again_on_the_next_change()
+    {
+        var archive = new ScriptedArchive();
+        var changes = new Changes();
+        using var offers = new ProjectNoteArchiveOffers(archive, changes, _toasts, changes);
+        await offers.StartAsync(Ct);
+        archive.HoldNextLook().SetException(new IOException("The workspace is not ready."));
+        changes.Raise("a plan change");
+        await Polling.WaitUntilAsync(() => Task.FromResult(archive.Looks.Count == 2));
+
+        archive.Finish("House move");
+        changes.Raise("a plan change");
+
+        await Polling.WaitUntilAsync(() => Task.FromResult(_toasts.Visible.Count == 1));
+    }
+
+    [Fact]
+    public async Task A_check_still_running_when_the_app_closes_offers_nothing()
+    {
+        var archive = new ScriptedArchive();
+        var offers = new ProjectNoteArchiveOffers(archive, new Changes(), _toasts);
+        await offers.StartAsync(Ct);
+        archive.Finish("House move");
+        var held = archive.HoldNextLook();
+        var check = offers.CheckAsync(Ct);
+
+        offers.Dispose();
+        held.SetResult();
+        await check;
+
+        Assert.Empty(_toasts.Visible);
+    }
+
+    /// <summary>Both signals the offers listen to, raised by the test on its own thread.</summary>
+    private sealed class Changes : IPlanChangeNotice, IRoadmapWorkChanges
+    {
+        private Action? _plan;
+        private Action? _work;
+
+        event Action? IPlanChangeNotice.Changed
+        {
+            add => _plan += value;
+            remove => _plan -= value;
+        }
+
+        event Action? IRoadmapWorkChanges.Changed
+        {
+            add => _work += value;
+            remove => _work -= value;
+        }
+
+        public void Raise(string signal) => (signal == "a plan change" ? _plan : _work)?.Invoke();
+    }
+
+    /// <summary>Says which plans are finished as a look begins, notes who looked, and can hold
+    /// a look open.</summary>
+    private sealed class ScriptedArchive : IRoadmapProjectNoteArchive
+    {
+        private readonly ConcurrentDictionary<Guid, bool> _offered = new();
+        private volatile RoadmapFinishedPlans _finished = RoadmapFinishedPlans.None;
+        private TaskCompletionSource? _hold;
+
+        public ConcurrentQueue<(Thread Thread, ChangeSet? ChangeSet)> Looks { get; } = new();
+
+        public void Finish(string planTitle)
+        {
+            var id = Guid.NewGuid();
+            _finished = new RoadmapFinishedPlans(
+                new HashSet<Guid> { id },
+                [new FinishedProjectNote(id, planTitle, "projects/house.md", planTitle)]);
+        }
+
+        /// <summary>The next look answers only once the source completes.</summary>
+        public TaskCompletionSource HoldNextLook() =>
+            _hold = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public async Task<RoadmapFinishedPlans> FinishedPlansAsync(CancellationToken cancellationToken = default)
+        {
+            var finished = _finished;
+            var hold = Interlocked.Exchange(ref _hold, null);
+            Looks.Enqueue((Thread.CurrentThread, ChangeContext.Current));
+            if (hold is not null) await hold.Task;
+            return finished;
+        }
+
+        public async Task<IReadOnlyList<FinishedProjectNote>> FinishedAsync(CancellationToken cancellationToken = default) =>
+            (await FinishedPlansAsync(cancellationToken)).Notes;
+
+        public Task<Result<string>> ArchiveAsync(FinishedProjectNote note, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException("These tests press no offer.");
+
+        public bool WasOffered(Guid itemId) => _offered.ContainsKey(itemId);
+
+        public void MarkOffered(Guid itemId) => _offered[itemId] = true;
     }
 
     /// <summary>The gathering, said per item by the test.</summary>

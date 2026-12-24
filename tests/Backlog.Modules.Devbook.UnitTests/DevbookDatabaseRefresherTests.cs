@@ -233,6 +233,31 @@ public class DevbookDatabaseRefresherTests : IDisposable
         Assert.False(File.Exists(Target), "a cancelled build leaves no database");
     }
 
+    /// <summary>Two checks of one repository take turns, so a build that started on
+    /// older files cannot land after the newer one.</summary>
+    [Fact]
+    public async Task Checks_of_one_repository_run_one_at_a_time()
+    {
+        using var gate = new ManualResetEventSlim();
+        var entered = 0;
+        using var refresher = new DevbookDatabaseRefresher(() =>
+        {
+            Interlocked.Increment(ref entered);
+            return gate.Wait(TimeSpan.FromSeconds(10)) ? _cache : null;
+        });
+
+        var first = refresher.RefreshAsync(_root, TestContext.Current.CancellationToken);
+        await Polling.WaitUntilAsync(() => Task.FromResult(Volatile.Read(ref entered) == 1));
+        var second = refresher.RefreshAsync(_root, TestContext.Current.CancellationToken);
+
+        // Long enough for the second to reach the build, had nothing held it.
+        await Task.WhenAny(second, Task.Delay(500, TestContext.Current.CancellationToken));
+        Assert.Equal(1, Volatile.Read(ref entered));
+        gate.Set();
+        Assert.True(await first);
+        Assert.False(await second, "the second check found the first one's database current");
+    }
+
     /// <summary>Two worktrees of one repository are two databases, each built from
     /// its own files.</summary>
     [Fact]

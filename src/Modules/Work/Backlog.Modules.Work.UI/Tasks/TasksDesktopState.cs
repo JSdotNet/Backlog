@@ -2727,10 +2727,19 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             // actions, which shows them by context.
             if (InGroupedSlice) return false;
 
-            var visible = SortableVisibleRows().ToList();
-            return !visible.SequenceEqual(StatusSortOrder(visible));
+            var shown = FilteredRows;
+            return Read(
+                _canSortVisibleByStatus,
+                _ =>
+                {
+                    var visible = SortableRows(shown).ToList();
+                    return !visible.SequenceEqual(StatusSortOrder(visible));
+                },
+                alsoFrom: shown);
         }
     }
+
+    private readonly RowsReading<bool> _canSortVisibleByStatus = new();
 
     /// <summary>Re-ranks the rows the filters show by status — done, in progress, ready, draft,
     /// archived — then by title number, then hand-made order, never above a row they wait
@@ -2738,7 +2747,7 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     /// hidden rows and unsaved drafts keep their exact position.</summary>
     public async Task SortVisibleByStatusAsync()
     {
-        var visible = SortableVisibleRows().ToList();
+        var visible = SortableRows(FilteredRows).ToList();
         if (visible.Count < 2 || !CanSortVisibleByStatus) return;
 
         using var change = ChangeContext.BeginIfNone(ChangeActor.Person, "sorting by status");
@@ -2755,8 +2764,8 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
         Changed?.Invoke();
     }
 
-    private IEnumerable<EntryRow> SortableVisibleRows() =>
-        FilteredRows.Where(row => row.IsPersisted && !row.IsReadOnly);
+    private static IEnumerable<EntryRow> SortableRows(IEnumerable<EntryRow> rows) =>
+        rows.Where(row => row.IsPersisted && !row.IsReadOnly);
 
     /// <summary>The status order of <paramref name="visible"/> (given in list order), held to
     /// one constraint: a row comes after every open row it waits for through the resolved
@@ -2786,23 +2795,38 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
             }
         }
 
-        var number = visible.ToDictionary(row => row, row => TitleNumber(row.PreviewTitle));
-        var remaining = visible.ToList();
+        var best = visible
+            .OrderBy(row => rank[row])
+            .ThenBy(row => TitleNumber(row.PreviewTitle), Comparer<int[]?>.Create(CompareTitleNumbers))
+            .ToList();
+
+        var position = best.Index().ToDictionary(entry => entry.Item, entry => entry.Index);
+        var waitingOn = visible
+            .SelectMany(row => waitsFor[row], (row, predecessor) => (Row: row, Predecessor: predecessor))
+            .ToLookup(wait => wait.Predecessor, wait => wait.Row);
+        var outstanding = visible.ToDictionary(row => row, row => waitsFor[row].Count);
+        var unblocked = new PriorityQueue<EntryRow, int>(
+            best.Where(row => outstanding[row] == 0).Select(row => (row, position[row])));
+
         var placed = new HashSet<EntryRow>();
         var sorted = new List<EntryRow>(visible.Count);
-        while (remaining.Count > 0)
+        var bestLeft = 0;
+        while (sorted.Count < visible.Count)
         {
-            var unblocked = remaining.Where(row => waitsFor[row].All(placed.Contains)).ToList();
-            var next = (unblocked.Count > 0 ? unblocked : remaining)
-                .Aggregate((best, row) =>
-                    rank[row] < rank[best]
-                    || (rank[row] == rank[best] && CompareTitleNumbers(number[row], number[best]) < 0)
-                        ? row
-                        : best);
+            if (!unblocked.TryDequeue(out var next, out _))
+            {
+                // Every row left is in a cycle or behind one: the best-ranked goes first.
+                while (placed.Contains(best[bestLeft])) bestLeft++;
+                next = best[bestLeft];
+            }
 
-            remaining.Remove(next);
             placed.Add(next);
             sorted.Add(next);
+
+            foreach (var waiting in waitingOn[next])
+            {
+                if (--outstanding[waiting] == 0 && !placed.Contains(waiting)) unblocked.Enqueue(waiting, position[waiting]);
+            }
         }
 
         return sorted;
@@ -3133,17 +3157,17 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
 
     /// <summary>One value built over the rows, kept until anything it was built from may have
     /// moved: a row's text, id or plan (<see cref="EntryRow.EditStamp"/>), the list itself,
-    /// or <see cref="_rowsVersion"/>.</summary>
+    /// <see cref="_rowsVersion"/>, or whatever else the reader names as its own input.</summary>
     /// <remarks>The stamps are read before the build and stored with it as one object, so a
     /// change on another thread mid-build forces a rebuild and no reader pairs one change's
     /// value with another's stamps.</remarks>
-    private sealed class RowsReading<T>
+    internal sealed class RowsReading<T>
     {
-        private sealed record Reading(List<EntryRow> Rows, int Count, int Version, int EditStamp, T Value);
+        private sealed record Reading(List<EntryRow> Rows, int Count, int Version, int EditStamp, object? AlsoFrom, T Value);
 
         private volatile Reading? _last;
 
-        public T Of(List<EntryRow> rows, int version, Func<List<EntryRow>, T> build)
+        public T Of(List<EntryRow> rows, int version, object? alsoFrom, Func<List<EntryRow>, T> build)
         {
             var count = rows.Count;
             var edits = EntryRow.EditStamp;
@@ -3153,13 +3177,14 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
                 && last.Version == version
                 && last.EditStamp == edits
                 && ReferenceEquals(last.Rows, rows)
-                && last.Count == count)
+                && last.Count == count
+                && Equals(last.AlsoFrom, alsoFrom))
             {
                 return last.Value;
             }
 
             var value = build(rows);
-            _last = new Reading(rows, count, version, edits, value);
+            _last = new Reading(rows, count, version, edits, alsoFrom, value);
             return value;
         }
     }
@@ -3172,9 +3197,22 @@ public sealed partial class TasksDesktopState : IDisposable, IAsyncDisposable, I
     private void ForgetRowReadings() => Interlocked.Increment(ref _rowsVersion);
 
     /// <summary>Builds <paramref name="reading"/>'s value over the rows as they stand,
-    /// or hands back the one it kept.</summary>
-    private T Read<T>(RowsReading<T> reading, Func<List<EntryRow>, T> build) =>
-        reading.Of(Rows, Volatile.Read(ref _rowsVersion), build);
+    /// or hands back the one it kept. <paramref name="alsoFrom"/> is what
+    /// <paramref name="build"/> reads besides the rows, compared by value.</summary>
+    internal T Read<T>(RowsReading<T> reading, Func<List<EntryRow>, T> build, object? alsoFrom = null) =>
+        reading.Of(Rows, Volatile.Read(ref _rowsVersion), alsoFrom, build);
+
+    private readonly RowsReading<Dictionary<string, EntryRow>> _rowsByTaskId = new();
+
+    /// <summary>The row a list names by <paramref name="taskId"/> (<see cref="EntryRow.TaskId"/>),
+    /// or null when no row goes by it. The first row wins a duplicate.</summary>
+    internal EntryRow? RowByTaskId(string taskId) =>
+        Read(_rowsByTaskId, static rows =>
+        {
+            var byId = new Dictionary<string, EntryRow>(rows.Count, StringComparer.Ordinal);
+            foreach (var row in rows) byId.TryAdd(row.TaskId, row);
+            return byId;
+        }).GetValueOrDefault(taskId);
 
     private readonly RowsReading<DependencyResolution.CandidateIndex> _dependencyIndex = new();
 
@@ -6608,17 +6646,22 @@ public sealed class EntryRow
         set
         {
             _id = value;
+            _idText = value?.ToString();
             Interlocked.Increment(ref _edits);
         }
     }
 
     private Guid? _id;
 
+    private string? _idText;
+
+    private string? _keyText;
+
     /// <summary>How a list names this row: its stored id once it has one, and its
     /// per-instance key until then.</summary>
     /// <remarks>One answer for the list's rows, the pane's selection and the picked set; the
     /// stored id first because it survives a reload, so a persisted row stays picked.</remarks>
-    public string TaskId => (Id ?? Key).ToString();
+    public string TaskId => _idText ?? (_keyText ??= Key.ToString());
 
     public string RawText
     {
