@@ -228,7 +228,7 @@ tests: [unit:dotnet:Backlog.Sync.Api.UnitTests.Rules.SyncServiceRuleProofs.A_pus
 A push carrying more documents than its feed's cap stores none of them (`sync.push_batch_too_large`, `sync.session_batch_too_large`, `sync.annotation_batch_too_large`, `sync.devbook_subject_batch_too_large`).
 Storing the first part and answering success would leave the device believing the rest was stored too, and its watermark would move past it.
 
-Enforced at: `SyncRequestLimits.PushOverTheCapRefusedWhole` (`sync.change-precedence.push-over-the-cap-refused-whole`), checked in `TaskSyncEndpoints`, `SessionSyncEndpoints`, `AnnotationSyncEndpoints` and `DevbookSubjectSyncEndpoints`, each refusing with the rule id, published as its feed's own code in a 400 validation problem (the caps are in `SyncRequestLimits`)
+Enforced at: `SyncRequestLimits.PushOverTheCapRefusedWhole` (`sync.change-precedence.push-over-the-cap-refused-whole`), checked in `TaskSyncEndpoints`, `SessionSyncEndpoints`, `AnnotationSyncEndpoints` and `DevbookSubjectSyncEndpoints`, each refusing with its own code as a 400 validation problem (the caps are in `SyncRequestLimits`)
 
 ### Invariant: A devbook subject state the service would not store refuses its whole push
 
