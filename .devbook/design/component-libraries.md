@@ -1,12 +1,12 @@
 # Component Libraries
 
 ```meta
-related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/design/color-scheme.md#per-stack-token-mapping", ".devbook/design/content-editing.md", ".devbook/design/interaction-guidelines.md#drag-and-drop-reordering", ".devbook/design/accessibility.md#keyboard-navigation"]
+related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook/arc42/adr/guidelines/0010-frontend.md", ".devbook/design/color-scheme.md#per-stack-token-mapping", ".devbook/design/content-editing.md", ".devbook/design/interaction-guidelines.md#drag-and-drop-reordering", ".devbook/design/accessibility.md#keyboard-navigation"]
 ```
 
 > Research and recommendation of component libraries covering the **full**
 > Backlog architecture: Desktop (.NET MAUI Blazor Hybrid, Razor in WebView2),
-> Mobile (.NET MAUI), IDE (VS Code and Visual Studio extensions), and Cloud
+> Mobile (.NET MAUI Blazor Hybrid), IDE (VS Code and Visual Studio extensions), and Cloud
 > (headless). The channel stacks are fixed by
 > `.devbook/arc42/04-solution-strategy.md#technology-choices` and
 > `.devbook/arc42/adr/0098-the-desktop-shell-stack-view-switch-and-windows.md`. This file
@@ -24,7 +24,7 @@ related: [".devbook/arc42/04-solution-strategy.md#technology-choices", ".devbook
 | # | Criterion | Why it matters |
 |---|---|---|
 | EC1 | Dark-mode-only support | Product ships a single dark theme; libraries must theme cleanly to dark without fighting a built-in light default. |
-| EC2 | Design-token / theming story | One logical token set must drive MAUI (desktop's Razor/WebView2 surface, mobile's native XAML), and web/webview (see `color-scheme.md#per-stack-token-mapping`). |
+| EC2 | Design-token / theming story | One logical token set must drive the Razor heads (desktop and mobile), the IDE webviews and the Visual Studio extension's WPF (see `color-scheme.md#per-stack-token-mapping`). |
 | EC3 | Markdown rich-text / WYSIWYG editor | Core editing surface where Markdown is canonical (see `content-editing.md`). |
 | EC4 | Accessible drag-and-drop reorder (list + tree) | Reorder of items and chapters with keyboard parity (see `interaction-guidelines.md#drag-and-drop-reordering`). |
 | EC5 | Accessibility (WCAG AA) | Platform a11y semantics must be first-class (see `accessibility.md`). |
@@ -40,21 +40,15 @@ apart from the C4 model in [C4 workspaces](#c4-workspaces).
 related: [".devbook/design/color-scheme.md#per-stack-token-mapping"]
 ```
 
-> **There is no single cross-stack component library** that spans native MAUI
-> XAML and web or webview content: they are different rendering technologies.
-> The **shared layer is the design-token set**, not shared components. Desktop
-> and the IDE webviews share one rendering technology (Chromium, through WebView2
-> or the VS Code webview). They can therefore also share one web component library
-> and one editor. A native mobile app would be the outlier, with its own native
-> library mapped to the same logical tokens (`color-scheme.md`). The mobile head
-> as built is not native: it hosts `Backlog.Mobile.UI` in a `BlazorWebView`, over
-> the same shared library as the desktop (see [Materialization](#materialization)).
+> **No single component library spans every channel.** Desktop and mobile share
+> one: both are .NET MAUI Blazor Hybrid heads that draw Razor over
+> `Backlog.UI.Components`. The VS Code webview renders web content but not Razor,
+> and the Visual Studio extension renders WPF. The layer **all** channels share is
+> the design-token set (`color-scheme.md`).
 
-The **Markdown WYSIWYG editor** is the one component worth sharing where
-possible. A web-based editor (TipTap, ProseMirror or Milkdown, or Monaco for raw)
-can run in the IDE webviews, in the desktop's WebView2 (`BlazorWebView`) and in
-mobile's MAUI `BlazorWebView`. That gives one editor implementation across
-channels, which is the primary reuse opportunity.
+The **Markdown WYSIWYG editor** is the one component worth sharing between the IDE
+channels. A web-based editor (TipTap, ProseMirror or Milkdown, or Monaco for raw)
+can run in the VS Code webview and in the Visual Studio extension's WebView2.
 
 ## Per-Channel Recommendations
 
@@ -95,20 +89,26 @@ are the product's own work rather than inherited.
   - Each needs its UI Automation name, tooltip and toggle state checked there,
     since no bUnit test or storybook page can render them.
 
-### Mobile — .NET MAUI
+### Mobile — .NET MAUI Blazor Hybrid (Razor in BlazorWebView)
 
 ```meta
+related: [".devbook/arc42/adr/guidelines/0010-frontend.md", ".devbook/arc42/05-building-block-view.md#mobile-app"]
 ```
 
-| Aspect | Recommendation |
-|---|---|
-| Base controls | **.NET MAUI + .NET MAUI Community Toolkit.** Preferred per architecture. Fallbacks: Blazor Hybrid / Blazor WASM PWA. |
-| Theming (EC1/EC2) | Single dark resource dictionary of the same tokens; disable system light/dark switching (`UserAppTheme = Dark`, no toggle). |
-| Markdown editor (EC3) | Host the shared **web editor via `BlazorWebView`/WebView**; native MAUI has no first-class Markdown WYSIWYG control. |
-| Reorder (EC4) | `CollectionView` supports drag reorder (`CanReorderItems`); **keyboard/switch-accessible reorder commands must be added**, and single-column autoscroll. |
-| A11y (EC5) | `SemanticProperties`; test Narrator/VoiceOver/TalkBack + OS text scaling. |
+The phone renders its whole UI as Razor components in a `BlazorWebView`, as the
+desktop does. This is the permanent choice, not a fallback for a native UI:
+[guideline ADR 0010](../arc42/adr/guidelines/0010-frontend.md) puts one component
+library under both.
 
-None of this is built yet; see `#materialization`.
+**Adopted: `Backlog.UI.Components`**, the library the desktop uses. Native MAUI
+controls with the Community Toolkit were considered and not taken.
+
+| Aspect | How the library meets it |
+|---|---|
+| Theming (EC1/EC2) | The same `--color-*` CSS custom properties as the desktop, from the library's `components.css`; no MAUI resource dictionary. |
+| Markdown editor (EC3) | The library's own `NoteEditor`, per `content-editing.md`. |
+| Reorder (EC4) | Not built. When it is, it takes the library's pointer gesture and keyboard commands, with `interaction-guidelines.md#autoscroll` in the single column. |
+| A11y (EC5) | ARIA within the web view, per `accessibility.md`; test TalkBack and OS text scaling. |
 
 ### IDE — VS Code extension (TypeScript webview)
 
@@ -156,9 +156,9 @@ Rating: ✔ strong · ◑ partial/with work · ✘ weak/absent · — n/a.
 
 | Candidate | Channel fit | EC1 Dark-only | EC2 Tokens | EC3 MD editor | EC4 DnD reorder | EC5 A11y | EC6 Maint/License |
 |---|---|---|---|---|---|---|---|
-| **.NET MAUI + Community Toolkit** | Mobile | ✔ (`UserAppTheme`) | ✔ (resources) | ✘ native (host web editor) | ◑ (`CanReorderItems`; keyboard manual) | ✔ (SemanticProperties) | ✔ MIT / first-party |
-| **FluentUI-Blazor** | Mobile fallback / web | ✔ | ◑ (Fluent tokens; map to product) | ✘ (no MD editor) | ◑ | ✔ | ✔ MIT |
-| **MudBlazor** | Mobile fallback / web | ✔ | ◑ (MudTheme; light-oriented defaults) | ✘ | ◑ (MudDropContainer) | ◑ | ✔ MIT |
+| **.NET MAUI + Community Toolkit** | (evaluated for mobile, not adopted) | ✔ (`UserAppTheme`) | ✔ (resources) | ✘ native (host web editor) | ◑ (`CanReorderItems`; keyboard manual) | ✔ (SemanticProperties) | ✔ MIT / first-party |
+| **FluentUI-Blazor** | (evaluated for the Razor heads, not adopted) | ✔ | ◑ (Fluent tokens; map to product) | ✘ (no MD editor) | ◑ | ✔ | ✔ MIT |
+| **MudBlazor** | (evaluated for the Razor heads, not adopted) | ✔ | ◑ (MudTheme; light-oriented defaults) | ✘ | ◑ (MudDropContainer) | ◑ | ✔ MIT |
 | **Fluent UI Web Components / React** | Webview | ✔ | ✔ (design tokens) | ✘ (no MD editor) | ✘ (bring your own) | ✔ | ✔ MIT |
 | **`@vscode-elements/elements`** | VS Code webview | ✔ (theme vars) | ◑ (host theme vars) | ✘ | ✘ | ✔ | ✔ MIT (maintained successor) |
 | **Radix + shadcn/ui** | Webview | ✔ | ✔ (CSS vars) | ✘ | ◑ (pair with dnd-kit) | ✔ (Radix primitives) | ✔ MIT |
@@ -171,7 +171,7 @@ Rating: ✔ strong · ◑ partial/with work · ✘ weak/absent · — n/a.
 | **Mermaid** | Devbook Markdown diagrams | ✔ | ◑ (theme variables and CSS) | — | — | ◑ (SVG semantics need labels) | ✔ MIT / active |
 | **AntV G6** | (evaluated, not adopted — see `#diagram-and-graph-strategy`) | ✔ | ✔ (CSS/container styling + node palettes) | — | ◑ (canvas interactions; keyboard companion list required) | ◑ | ✔ MIT / active |
 | **AntV X6** | Future editable flow editor | ✔ | ✔ | — | ◑ | ◑ | ✔ MIT / active |
-| **Apache ECharts** | Charts and dashboards | ✔ | ✔ | — | — | ◑ | ✔ Apache-2.0 / active |
+| **Apache ECharts** | (evaluated, not adopted — see `#diagram-and-graph-strategy`) | ✔ | ✔ | — | — | ◑ | ✔ Apache-2.0 / active |
 | **diagrams.net / draw.io** | Optional full GUI diagram editor | ✔ | ◑ | — | ◑ | ◑ | ✔ Apache-2.0 / active |
 
 ## Recommendation Summary
@@ -181,9 +181,9 @@ Rating: ✔ strong · ◑ partial/with work · ✘ weak/absent · — n/a.
 
 | Layer | Recommendation | Rationale |
 |---|---|---|
-| Shared design layer | **Tokens, not components** — one logical token set (`color-scheme.md`) emitted to XAML + CSS. | No cross-stack component library also covers mobile's native XAML; tokens are the durable contract. |
+| Shared design layer | **Tokens, not components** — one logical token set (`color-scheme.md`) emitted to CSS and, for the Visual Studio extension, WPF XAML. | No component library covers Razor, the VS Code webview and WPF; tokens are the durable contract. |
 | Desktop | **`Backlog.UI.Components`** (adopted), first-party, over the product CSS tokens. | See `#desktop--net-maui-blazor-hybrid-razor-in-webview2`. |
-| Mobile | **.NET MAUI + Community Toolkit** (`UserAppTheme = Dark`). | Preferred stack; native mobile feel. |
+| Mobile | **`Backlog.UI.Components`** (adopted), the desktop's library, in a `BlazorWebView`. | See `#mobile--net-maui-blazor-hybrid-razor-in-blazorwebview`. |
 | VS Code | **`@vscode-elements`/Fluent Web Components** + product CSS tokens. | Themeable, host-aligned, maintained. |
 | Visual Studio | **WPF + shared tokens**, editor via WebView2. | Reuses the shared web editor; avoids a second editor. |
 | Markdown WYSIWYG editor (IDE channels) | **TipTap or Milkdown** (WYSIWYG) + **Monaco** for the raw hatch, in each IDE channel's web host. | The single highest-value reuse: Markdown-canonical, round-trip-friendly, one implementation. |
@@ -192,7 +192,7 @@ Rating: ✔ strong · ◑ partial/with work · ✘ weak/absent · — n/a.
 | Technology graph | **Blazor components positioned with CSS**, drawing the `.devbook/tech` graph as the views of the Technology area. | Every technology is a real `button`, in the accessibility tree; CSS places tens of nodes unaided. |
 | Knowledge graphs | **A first-party canvas renderer** in `Backlog.UI.Components`, drawing a 3D-projected, area-clustered atlas. | Both graphs are local Markdown; writing the projection is smaller than vendoring the alternative. |
 | Future editable diagramming | **AntV X6** for node/edge flow editors; **diagrams.net/draw.io** only if a full general-purpose GUI editor is needed. | Still true, and still future: nothing in the product edits a diagram yet. |
-| Charts and dashboards | **Apache ECharts**. | Broad chart coverage, active maintenance, permissive license, dark theme support, and strong dashboard fit. |
+| Charts and dashboards | **The first-party `Metric*` components** (adopted) in `Backlog.UI.Components`. | Razor over the product tokens, with no script library to vendor or theme. |
 
 - **Markdown WYSIWYG editor (IDE channels):** the web hosts are VS's WebView2
   and VS Code's webview. The desktop and the phone use the library's own editor.
@@ -228,7 +228,7 @@ Backlog should solve diagrams in layers instead of relying on one component suit
 | Knowledge graph exploration | **A first-party canvas renderer** | Draw the Brain's atlas and the repository devbook atlas as a 3D-projected map. |
 | Geographic map of event places | **A vendored slippy map with online tiles** | Draw the Events pane's map. The library and the tile and geocoding services are local ADR 0101's. |
 | Editable workflow/flowchart designer | **AntV X6** (future) | Add when users need to create or edit node-edge diagrams visually. |
-| Charts and operational dashboards | **Apache ECharts** (future) | Preferred for metrics, trend charts, dependency health, and monitoring dashboards. |
+| Charts and dashboards | **The first-party `Metric*` components** | Draw metrics, trends and part-to-whole charts, in the roles of `color-scheme.md#chart-roles`. |
 | Full general-purpose diagram editor | **diagrams.net / draw.io** (optional future) | Consider only when a broad GUI editor outweighs Markdown-first diagrams. |
 
 - **Mermaid:** it is the only renderer for a fence. Archify, which offered a
@@ -249,6 +249,10 @@ Backlog should solve diagrams in layers instead of relying on one component suit
   list below the map is the keyboard companion. Offline, the map shows a note
   in place of the tiles, per `interaction-guidelines.md#offline`. Marks and
   their halo are `color-scheme.md#events-map-marks`.
+- **The first-party `Metric*` components:** they replace Apache ECharts for good.
+  Each is a Razor component that draws inline SVG or CSS, so a chart takes the
+  product tokens directly. A chart type the family lacks is added to it, not
+  brought in with a charting library.
 - **A first-party canvas renderer:**
   - The repository devbook atlas covers every folder but `.devbook/tech`. The
     map has one cluster per area and sizes nodes by in-degree. It draws curved
@@ -409,27 +413,24 @@ sample demo.
 
 | Risk / gap | Impact | Mitigation |
 |---|---|---|
-| No shared cross-stack component library covering mobile | Duplicated component effort between mobile's native MAUI XAML and the web-rendered channels | Accept it; invest in the shared **token pipeline** and the shared **web editor** as the reuse points. |
-| Token pipeline not yet decided | Drift between XAML and CSS token values | Adopt a build-time token source (e.g. Style Dictionary → XAML + CSS). `[TODO: clarify]` if in scope for v1. |
-| Native controls lack accessible keyboard reorder out of the box | EC4 gap on mobile MAUI/WPF | Implement explicit Move up/down/top/bottom commands + live announcements per `interaction-guidelines.md#keyboard-accessible-reordering`. |
-| Web editor hosted in WebView2/BlazorWebView | Startup cost, bridge complexity, offline asset bundling | Bundle editor assets locally (local-first); measure cold-start; keep a native raw-text fallback. |
-| Diagram libraries can become remote-CDN dependencies | Local-first UX breaks offline and can leak usage metadata | Prefer vendored/local static assets for Mermaid, X6, and ECharts in production. |
+| No component library shared with the IDE channels | Duplicated component effort between the Razor heads and the two IDE extensions | Accept it; invest in the shared **token pipeline** and, between the IDE channels, the shared **web editor**. |
+| Token pipeline not yet decided | Drift between CSS and the Visual Studio extension's XAML token values | Adopt a build-time token source (e.g. Style Dictionary → XAML + CSS). `[TODO: clarify]` if in scope for v1. |
+| Native controls lack accessible keyboard reorder out of the box | EC4 gap on the Visual Studio extension's WPF | Implement explicit Move up/down/top/bottom commands + live announcements per `interaction-guidelines.md#keyboard-accessible-reordering`. |
+| Web editor hosted in an IDE webview | Startup cost, bridge complexity, offline asset bundling | Bundle editor assets locally (local-first); measure cold-start; keep a native raw-text fallback. |
+| Diagram libraries can become remote-CDN dependencies | Local-first UX breaks offline and can leak usage metadata | Vendor every diagram library, as Mermaid is; a future X6 arrives the same way. |
 | Canvas graphics have no native keyboard semantics | Users may be unable to inspect graph-only relationships by keyboard or screen reader | The focusable node list in `#diagram-and-graph-strategy` is the answer, and the primary surface. |
 | A first-party renderer inherits every semantic a library would have brought | Keyboard operability, focus order, announcements and reduced motion are all the product's own work | Pin them with a test that fails when the node list stops matching the model. |
 | A hand-written projection has no upstream to inherit fixes from | Layout bugs, depth-sorting artefacts and performance regressions are found here or not at all | Keep the renderer data-driven and free of domain knowledge, as `components.js` already is. |
 | Round-trip Markdown fidelity | Editor could rewrite/lose untouched content | Enforce `content-editing.md#round-trip-fidelity` and add round-trip tests; prefer Milkdown or ProseMirror with a strict serializer. |
 | TipTap "Pro" modules / SortableJS keyboard a11y | Cost or accessibility shortfall | Prefer TipTap/ProseMirror OSS core or Milkdown; prefer dnd-kit over SortableJS for accessible reorder. |
 | Fluent/Mud default palettes are light-oriented | Fighting built-in light themes (EC1) | Override with product dark tokens; verify no light defaults leak; test high-contrast. |
-| Blazor Hybrid fallback (mobile) reduces native feel | UX divergence if fallback is used | Keep MAUI native primary on mobile; Blazor Hybrid is only the fallback, per architecture. |
+| Razor in a web view can feel less native on the phone | Touch, scrolling and system gestures are the product's own work | Accept it for one library on both heads; check each phone screen on a device. |
 
-- **No shared cross-stack component library covering mobile:** desktop does not
-  duplicate this effort, because ADR 0098 §1 puts its UI in Razor/WebView2.
-- **Native controls lack accessible keyboard reorder out of the box:** desktop
-  reuses neither. It has its own pointer gesture in the shared library, with the
+- **Native controls lack accessible keyboard reorder out of the box:** the desktop
+  uses none. It has its own pointer gesture in the shared library, with the
   arrow-key route built in.
-- **Diagram libraries can become remote-CDN dependencies:** remote loading is
-  acceptable only as a development fallback with source-visible fallback
-  rendering. This is what took the graph renderer first-party; see
+- **Diagram libraries can become remote-CDN dependencies:** no diagram library
+  loads from a CDN today. This is what took the graph renderer first-party; see
   `#materialization`.
 - **Canvas graphics have no native keyboard semantics:** preserve the layer
   cards, relationship chips and source Markdown alongside the list, and announce
@@ -437,8 +438,6 @@ sample demo.
 - **A hand-written projection has no upstream to inherit fixes from:** the
   renderer can be exercised from the storybook against models the app never
   produces.
-- **Blazor Hybrid fallback (mobile) reduces native feel:** this does not apply to
-  desktop, where Blazor Hybrid is the accepted choice (ADR 0098 §1).
 
 `[TODO: clarify]` final selection between **TipTap** vs **Milkdown** for the
 shared editor, and whether the token pipeline is delivered in the first release.
@@ -457,12 +456,12 @@ is [UI Components](../arc42/05-building-block-view.md#ui-components).
 | Layer | Recommended | In use |
 |---|---|---|
 | Design tokens | One logical set emitted per stack | One `:root` block in `components.css`, linked by every host; hand-maintained, not generated. The herdr mods read `plugins/herdr-ide/theme/backlog-theme.js`, generated from that plugin's own `tokens.json`, which follows no stylesheet here. Every herdr mod, the vendored ones included, takes its colours through the module's `palette()`, so a herdr theme pick cannot change them |
-| Mobile base controls | .NET MAUI + Community Toolkit | None. The Android head hosts `Backlog.Mobile.UI`, Razor over `Backlog.UI.Components`, in a `BlazorWebView` |
-| Reorder — mobile | `CollectionView` with `CanReorderItems`, plus explicit move commands and autoscroll | None. `src/App/Backlog.Mobile*` holds no `CollectionView` and reorders nothing, so the mobile row in `#per-channel-recommendations` is a requirement |
+| Mobile base controls | `Backlog.UI.Components` | The Android head hosts `Backlog.Mobile.UI`, Razor over the library, in a `BlazorWebView` |
+| Reorder — mobile | The library's pointer gesture and keyboard commands, plus autoscroll | None. `src/App/Backlog.Mobile*` reorders nothing, so the mobile row in `#per-channel-recommendations` is a requirement |
 | Diagrams | Mermaid | `DiagramView`, storybook *Diagrams* |
 | Technology graph | Blazor components positioned with CSS | `TechnologyClustersView` and `TechnologyComplexityView`, in the Devbook module |
 | Knowledge graphs | A first-party canvas renderer | `GraphAtlas` and `backlogLobesAtlas`; storybook *Graph atlas*, *Lobes atlas*, *Graph explorer* |
-| Charts | Apache ECharts | None yet |
+| Charts | The first-party `Metric*` components | `src/Core/Backlog.UI.Components/Metrics/`, drawn mostly by the Insights parts; storybook *Usage metrics*, *AI usage and cost*, *Productivity over time* |
 
 `MarkdownLiveEditor` renders every block except the one holding the caret, which
 opens as its own source. `GraphAtlas` draws over the Brain and over a
