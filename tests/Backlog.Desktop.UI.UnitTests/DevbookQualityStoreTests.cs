@@ -81,6 +81,21 @@ public sealed class DevbookQualityStoreTests : IDisposable
         Assert.Equal(2, harness.Reads);
     }
 
+    [Theory]
+    [InlineData("evidence/release", "No trace on evidence/release · ran, passed and proven show once a run publishes one")]
+    [InlineData("", "The evidence source is turned off · ran, passed and proven stay hidden")]
+    public async Task Without_a_trace_the_source_line_follows_the_repository_s_evidence_setting(string evidenceRef, string says)
+    {
+        var harness = Harness(traced: false);
+        var before = await harness.Store.LoadAsync("backlog", TestContext.Current.CancellationToken);
+        Assert.StartsWith("No trace on evidence/main", before.Reading.SourceLine, StringComparison.Ordinal);
+
+        harness.Settings.SetEvidenceSource("backlog", evidenceRef, null);
+        var after = await harness.Store.LoadAsync("backlog", TestContext.Current.CancellationToken);
+
+        Assert.StartsWith(says, after.Reading.SourceLine, StringComparison.Ordinal);
+    }
+
     public void Dispose()
     {
         foreach (var temp in _temps) temp.Dispose();
@@ -89,7 +104,7 @@ public sealed class DevbookQualityStoreTests : IDisposable
     private static IEnumerable<string> Titles(DevbookQualityReading reading, string boundary) =>
         reading.Boundaries.Single(candidate => candidate.Key == boundary).Claims.Select(claim => claim.Title);
 
-    private QualityHarness Harness()
+    private QualityHarness Harness(bool traced = true)
     {
         var repo = TempDir();
         WriteChapters(repo);
@@ -103,9 +118,9 @@ public sealed class DevbookQualityStoreTests : IDisposable
         settings.SetRepositories(repositories);
         settings.SetCloneDirectory("backlog", repo);
 
-        var source = new EvidenceOverClone(new DevbookFolderSource(settings), new DevbookEvidence("backlog", DevbookEvidence.DefaultRef, "e1", evidence, ["e6eae8b/trace.json"]));
+        var source = new EvidenceOverClone(new DevbookFolderSource(settings), new DevbookEvidence("backlog", DevbookEvidence.DefaultRef, "e1", evidence, traced ? ["e6eae8b/trace.json"] : []));
         var time = new FakeTimeProvider(DateTimeOffset.Parse("2026-12-22T10:00:00Z", System.Globalization.CultureInfo.InvariantCulture));
-        var harness = new QualityHarness(repo, evidence, source, time);
+        var harness = new QualityHarness(repo, evidence, source, time, settings);
         harness.Store = new DevbookQualityStore(
             new DomainDevbookStore(source),
             new DevbookTraceStore(source, time),
@@ -165,11 +180,13 @@ public sealed class DevbookQualityStoreTests : IDisposable
         return temp.Path;
     }
 
-    private sealed class QualityHarness(string repo, string evidence, EvidenceOverClone source, FakeTimeProvider time)
+    private sealed class QualityHarness(string repo, string evidence, EvidenceOverClone source, FakeTimeProvider time, GitHubSettingsStore settings)
     {
         public int ReadCount;
 
         public string Repo { get; } = repo;
+
+        public GitHubSettingsStore Settings { get; } = settings;
 
         public string Evidence { get; } = evidence;
 
@@ -204,6 +221,8 @@ public sealed class DevbookQualityStoreTests : IDisposable
             IReadOnlyCollection<string>? relativePaths = null,
             CancellationToken cancellationToken = default) =>
             inner.PrepareContentAsync(key, repositoryAlias, relativePaths, cancellationToken);
+
+        public string? EvidenceRef(string? repositoryAlias) => inner.EvidenceRef(repositoryAlias);
 
         public Task<DevbookEvidence?> PrepareEvidenceAsync(string? repositoryAlias, CancellationToken cancellationToken = default) =>
             Task.FromResult<DevbookEvidence?>(evidence);

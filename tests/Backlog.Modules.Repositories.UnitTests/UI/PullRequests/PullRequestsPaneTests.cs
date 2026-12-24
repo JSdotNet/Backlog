@@ -3311,7 +3311,7 @@ public sealed class PullRequestsPaneTests : PullRequestsPaneFixture
 
         public List<(string, string)> Read { get; } = [];
 
-        public Task<DeliveryStageFrames?> FramesAsync(DeliveryRun run, int stageIndex, CancellationToken cancellationToken = default) =>
+        public Task<DeliveryStageFrames?> FramesAsync(DeliveryRun run, int stageIndex, string? branch = null, CancellationToken cancellationToken = default) =>
             Task.FromResult<DeliveryStageFrames?>(null);
 
         public Task<DeliveryBranchEvidence?> BranchEvidenceAsync(string repository, string branch, CancellationToken cancellationToken = default)

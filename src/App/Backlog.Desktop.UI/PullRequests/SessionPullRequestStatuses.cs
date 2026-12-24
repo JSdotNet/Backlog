@@ -71,9 +71,11 @@ internal static partial class SessionPullRequestStatuses
     {
         ArgumentNullException.ThrowIfNull(pull);
 
-        return PullRequestVerdict.Of(pull) is { } verdict
+        var status = PullRequestVerdict.Of(pull) is { } verdict
             ? new SessionPullRequestStatus(verdict.Label, verdict.Tone.ToString().ToLowerInvariant(), pull.Title, verdict.Reason)
             : new SessionPullRequestStatus("Closed", "archived", pull.Title, "Closed without merging.");
+
+        return status with { HeadBranch = pull.HeadRefName };
     }
 
     /// <summary>

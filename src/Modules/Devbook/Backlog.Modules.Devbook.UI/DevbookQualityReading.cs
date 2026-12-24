@@ -25,6 +25,10 @@ public sealed record DevbookQualityReading(
     /// <summary>The trace row of each traced claim, by its address: what its proof mark reads.</summary>
     public IReadOnlyDictionary<string, DevbookTraceRow> Rows { get; init; } = new Dictionary<string, DevbookTraceRow>();
 
+    /// <summary>The ref the repository is configured to read its evidence from, or null
+    /// when its evidence source is turned off.</summary>
+    public string? EvidenceRef { get; init; } = DevbookEvidence.DefaultRef;
+
     /// <summary>The arc42 chapter quality scenarios are written in.</summary>
     public const string QualityChapter = "10-quality-requirements.md";
 
@@ -33,10 +37,12 @@ public sealed record DevbookQualityReading(
 
     /// <summary>Where the proof was read from, worded as the Proof fold's source line.</summary>
     public string SourceLine => Trace is { } table
-        ? $"Proof from {table.EvidenceRef ?? DevbookEvidence.DefaultRef} · trace of {table.ShortCommit ?? "an unnamed commit"}"
+        ? $"Proof from {table.EvidenceRef ?? EvidenceRef ?? DevbookEvidence.DefaultRef} · trace of {table.ShortCommit ?? "an unnamed commit"}"
           + (table.RanAt is { } at ? $", run {at.ToLocalTime().ToString("d MMM yyyy", System.Globalization.CultureInfo.InvariantCulture)}" : string.Empty)
           + $" · testing level {TestingLevel}"
-        : $"No trace on {DevbookEvidence.DefaultRef} · ran, passed and proven show once a run publishes one · testing level {TestingLevel}";
+        : EvidenceRef is null
+            ? $"The evidence source is turned off · ran, passed and proven stay hidden · testing level {TestingLevel}"
+            : $"No trace on {EvidenceRef} · ran, passed and proven show once a run publishes one · testing level {TestingLevel}";
 
     /// <summary>
     /// Reads the boundaries from a domain view: arc42's quality chapter for

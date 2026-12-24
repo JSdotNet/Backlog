@@ -17,7 +17,7 @@ internal static class DevbookProofInsert
 {
     private static readonly ConditionalWeakTable<string, Reading> Cache = new();
 
-    private sealed record Reading(string Path, DevbookTraceTable? Trace, DevbookScenarioCatalog? Catalog, IReadOnlyDictionary<int, DevbookProof> Proofs);
+    private sealed record Reading(string Path, DevbookTraceTable? Trace, DevbookScenarioCatalog? Catalog, string? EvidenceRef, IReadOnlyDictionary<int, DevbookProof> Proofs);
 
     internal static Func<int, string, int, RenderFragment?>? For(
         IDevbookFolderSource? folders,
@@ -30,22 +30,24 @@ internal static class DevbookProofInsert
         if (string.IsNullOrWhiteSpace(documentPath) || string.IsNullOrWhiteSpace(body)) return null;
 
         var settings = folders?.Folders(repositoryAlias);
+        var evidenceRef = folders is null ? DevbookEvidence.DefaultRef : folders.EvidenceRef(repositoryAlias);
         var scenarios = ScenarioImages(images);
         var catalog = scenarios?.Catalog;
 
-        // The pane asks on every render; the same text, trace and catalog read the same.
+        // The pane asks on every render; the same text, trace, catalog and evidence ref read the same.
         if (!Cache.TryGetValue(body, out var kept)
-            || kept.Path != documentPath || !ReferenceEquals(kept.Trace, trace) || !ReferenceEquals(kept.Catalog, catalog))
+            || kept.Path != documentPath || !ReferenceEquals(kept.Trace, trace) || !ReferenceEquals(kept.Catalog, catalog)
+            || kept.EvidenceRef != evidenceRef)
         {
             var chapters = MarkdownChapters.Split(body);
             var rows = trace?.ForDocument(documentPath, settings);
             var read = new Dictionary<int, DevbookProof>();
             for (var position = 0; position < chapters.Count; position++)
             {
-                if (DevbookProof.For(documentPath, chapters[position], trace, catalog, settings, rows) is { } proof) read[position] = proof;
+                if (DevbookProof.For(documentPath, chapters[position], trace, catalog, settings, rows, evidenceRef) is { } proof) read[position] = proof;
             }
 
-            kept = new Reading(documentPath, trace, catalog, read);
+            kept = new Reading(documentPath, trace, catalog, evidenceRef, read);
             Cache.AddOrUpdate(body, kept);
         }
 

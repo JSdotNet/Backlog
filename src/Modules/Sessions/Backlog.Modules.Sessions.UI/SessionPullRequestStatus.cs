@@ -13,7 +13,11 @@ namespace Backlog.Modules.Sessions.UI;
 /// settled — or archived for a pull request closed without merging.</param>
 /// <param name="Title">The pull request's own title, where GitHub gave one.</param>
 /// <param name="Reason">Why the verdict is what it is, for the chip's tooltip.</param>
-public sealed record SessionPullRequestStatus(string Label, string Tone, string? Title = null, string? Reason = null);
+public sealed record SessionPullRequestStatus(string Label, string Tone, string? Title = null, string? Reason = null)
+{
+    /// <summary>The branch the pull request merges from, or null where the host read none.</summary>
+    public string? HeadBranch { get; init; }
+}
 
 /// <summary>
 /// Where a delivery run stands, in the words the list row shows beside its stage

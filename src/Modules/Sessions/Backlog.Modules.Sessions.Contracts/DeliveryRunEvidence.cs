@@ -13,10 +13,15 @@ public interface IDeliveryRunEvidence
 {
     /// <summary>
     /// The frames the stage at <paramref name="stageIndex"/> resolves through its
-    /// published manifest, or null where it names none, the manifest is not on the
-    /// repository's evidence ref, or the repository has no evidence ref at all.
+    /// published manifest, or null where it names none, no evidence ref it could be on
+    /// holds it, or the evidence source is off.
     /// </summary>
-    Task<DeliveryStageFrames?> FramesAsync(DeliveryRun run, int stageIndex, CancellationToken cancellationToken = default);
+    /// <param name="run">The run the stage belongs to.</param>
+    /// <param name="stageIndex">The stage's position in the run.</param>
+    /// <param name="branch">The branch the run worked on, as git names it, whose own evidence
+    /// refs are read too; null where the caller does not know it.</param>
+    /// <param name="cancellationToken">Cancels the read.</param>
+    Task<DeliveryStageFrames?> FramesAsync(DeliveryRun run, int stageIndex, string? branch = null, CancellationToken cancellationToken = default);
 
     /// <summary>
     /// The manifests published for a branch, read from its own orphan ref

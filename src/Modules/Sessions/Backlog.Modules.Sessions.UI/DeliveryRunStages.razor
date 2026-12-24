@@ -320,12 +320,15 @@
     /// re-render of the same run keeps the open panel and costs nothing.</summary>
     private DeliveryRun? _resolvedFor;
 
+    /// <summary>The branch the frames were last asked for with.</summary>
+    private string? _resolvedBranch;
+
     /// <summary>The one open stage, or -1 for none.</summary>
     private int _open = -1;
 
     /// <summary>The open stage's frames from its published evidence, by position, with
-    /// the manifest they were read through. A stage that resolved none has no entry.</summary>
-    private readonly Dictionary<int, (DeliveryEvidenceManifestRef Manifest, DeliveryStageFrames Frames)> _frames = [];
+    /// the manifest and branch they were read through. A stage that resolved none has no entry.</summary>
+    private readonly Dictionary<int, (DeliveryEvidenceManifestRef Manifest, string? Branch, DeliveryStageFrames Frames)> _frames = [];
 
     /// <summary>The stages whose frames are being read, so a second open waits for the first.</summary>
     private readonly HashSet<int> _loading = [];
@@ -337,6 +340,11 @@
 
     [Parameter, EditorRequired]
     public DeliveryRun Run { get; set; } = default!;
+
+    /// <summary>The branch the run worked on, whose evidence refs may hold a stage's
+    /// manifest; null where the session behind the run names none.</summary>
+    [Parameter]
+    public string? Branch { get; set; }
 
     /// <summary>What each stage cost, in stage order, or null where the host worked
     /// none out.</summary>
@@ -428,17 +436,18 @@
 
     protected override async Task OnParametersSetAsync()
     {
-        if (ReferenceEquals(Run, _resolvedFor)) return;
+        if (ReferenceEquals(Run, _resolvedFor) && Branch == _resolvedBranch) return;
 
         _resolvedFor = Run;
+        _resolvedBranch = Branch;
         _stages = DeliveryRunStageResolution.Of(Run);
 
         // A refreshed run is a new instance of mostly the same run: a stage that still
-        // names the manifest its frames came from keeps them, rather than blinking back
+        // names the manifest its frames came from, on the same branch, keeps them, rather than blinking back
         // to file names on every stage update; any other is dropped.
         foreach (var (stage, held) in _frames.ToList())
         {
-            if (stage >= Run.Stages.Count || DeliveryEvidenceManifestRef.Of(Run.Stages[stage]) != held.Manifest) _frames.Remove(stage);
+            if (!StillNames(stage, held.Manifest, held.Branch)) _frames.Remove(stage);
         }
 
         if (_open >= _stages.Count) _open = -1;
@@ -461,42 +470,58 @@
     /// the evidence ref is fetched on demand, and a run nobody opens costs nothing. A
     /// stage that resolved nothing is asked again the next time it opens: the first ask
     /// of an unfetched ref answers nothing while it fetches. A host without the port
-    /// keeps the file names.
+    /// keeps the file names. A run or branch that moved during a read is asked about once
+    /// more; each further ask needs another move, so a settled one ends it.
     /// </summary>
     private async Task LoadFramesAsync(int stage)
     {
-        var run = Run;
-
-        if (_frames.ContainsKey(stage) || stage >= run.Stages.Count || !_loading.Add(stage)) return;
+        if (_frames.ContainsKey(stage) || !_loading.Add(stage)) return;
 
         try
         {
             if (Services.GetService(typeof(IDeliveryRunEvidence)) is not IDeliveryRunEvidence evidence) return;
-            if (DeliveryEvidenceManifestRef.Of(run.Stages[stage]) is not { } manifest) return;
 
-            DeliveryStageFrames? frames;
+            DeliveryRun run;
+            string? branch;
 
-            try
+            do
             {
-                frames = await evidence.FramesAsync(run, stage);
-            }
-            catch (Exception)
-            {
-                // An evidence ref that could not be read, or timed out, is the stage as
-                // it was: file names.
-                frames = null;
-            }
+                (run, branch) = (Run, Branch);
+                if (stage >= run.Stages.Count || DeliveryEvidenceManifestRef.Of(run.Stages[stage]) is not { } manifest) return;
 
-            if (!ReferenceEquals(run, Run) || frames is null || _open != stage) return;
+                DeliveryStageFrames? frames;
 
-            _frames[stage] = (manifest, frames);
-            StateHasChanged();
+                try
+                {
+                    frames = await evidence.FramesAsync(run, stage, branch);
+                }
+                catch (Exception)
+                {
+                    // An evidence ref that could not be read, or timed out, is the stage as
+                    // it was: file names.
+                    frames = null;
+                }
+
+                if (_open != stage) return;
+
+                if (frames is not null && StillNames(stage, manifest, branch))
+                {
+                    _frames[stage] = (manifest, branch, frames);
+                    StateHasChanged();
+                    return;
+                }
+            }
+            while (!ReferenceEquals(run, Run) || branch != Branch);
         }
         finally
         {
             _loading.Remove(stage);
         }
     }
+
+    /// <summary>Whether frames read through a manifest and branch are still the stage's.</summary>
+    private bool StillNames(int stage, DeliveryEvidenceManifestRef manifest, string? branch) =>
+        branch == Branch && stage < Run.Stages.Count && DeliveryEvidenceManifestRef.Of(Run.Stages[stage]) == manifest;
 
     private DeliveryStageFrames? FramesOf(int stage) => _frames.TryGetValue(stage, out var held) ? held.Frames : null;
 

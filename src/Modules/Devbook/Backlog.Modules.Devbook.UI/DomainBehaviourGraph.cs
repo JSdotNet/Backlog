@@ -28,13 +28,16 @@ public static class DomainBehaviourGraph
     /// <param name="files">Every file of the context the page read, scenarios files included.</param>
     /// <param name="trace">The trace table on the evidence ref, or null.</param>
     /// <param name="catalog">The repository's journeys and their runs, or null.</param>
+    /// <param name="folders">The repository's devbook folders, or null for the defaults.</param>
+    /// <param name="evidenceRef">The configured evidence ref, or null when the source is off.</param>
     public static DomainBehaviour Build(
         string contextName,
         string contextSlug,
         IReadOnlyList<DomainChapterFile> files,
         DevbookTraceTable? trace,
         DevbookScenarioCatalog? catalog,
-        IReadOnlyList<DevbookFolderSetting>? folders = null)
+        IReadOnlyList<DevbookFolderSetting>? folders = null,
+        string? evidenceRef = DevbookEvidence.DefaultRef)
     {
         ArgumentNullException.ThrowIfNull(files);
 
@@ -97,7 +100,7 @@ public static class DomainBehaviourGraph
                 })]))
             .ToList();
 
-        var (source, line) = Source(trace, scenarios);
+        var (source, line) = Source(trace, scenarios, evidenceRef);
         return new DomainBehaviour(contextName, groups, requirements, journeys, source, line);
     }
 
@@ -368,12 +371,12 @@ public static class DomainBehaviourGraph
         ];
 
     /// <summary>Where the proof came from, and the line that says so.</summary>
-    private static (DomainBehaviourSource Source, string Line) Source(DevbookTraceTable? trace, IReadOnlyList<DevbookScenario> scenarios)
+    private static (DomainBehaviourSource Source, string Line) Source(DevbookTraceTable? trace, IReadOnlyList<DevbookScenario> scenarios, string? evidenceRef)
     {
         if (trace is not null)
         {
             return (DomainBehaviourSource.Evidence,
-                $"Proof from {trace.EvidenceRef ?? DevbookEvidence.DefaultRef} · trace of {trace.ShortCommit ?? "an unnamed commit"}"
+                $"Proof from {trace.EvidenceRef ?? evidenceRef ?? DevbookEvidence.DefaultRef} · trace of {trace.ShortCommit ?? "an unnamed commit"}"
                 + (trace.RanAt is { } at ? $", run {DomainBehaviourWords.LongDate(at)}" : string.Empty)
                 + $" · testing level {trace.TestingLevel}");
         }
@@ -397,10 +400,10 @@ public static class DomainBehaviourGraph
             return (DomainBehaviourSource.Committed,
                 "Proof from the run committed beside scenarios.md"
                 + (ranAt is { } at ? $" ({DomainBehaviourWords.LongDate(at)})" : string.Empty)
-                + $" · {DevbookEvidence.DefaultRef} holds no trace");
+                + $" · {DevbookProof.NoTrace(evidenceRef)}");
         }
 
-        return (DomainBehaviourSource.None, "No evidence yet · marks stop at linked, and no run has left a screenshot");
+        return (DomainBehaviourSource.None, $"{(evidenceRef is null ? "The evidence source is turned off" : "No evidence yet")} · marks stop at linked, and no run has left a screenshot");
     }
 
     /// <summary>A feature's lead: its own paragraphs before its first sub-heading, as

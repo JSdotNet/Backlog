@@ -163,6 +163,21 @@ public class DevbookFolderSourceBranchTests : IDisposable
         Assert.Empty(cache.Refs);
     }
 
+    [Theory]
+    [InlineData(null, "evidence/main")]
+    [InlineData("evidence/release", "evidence/release")]
+    [InlineData("", null)]
+    public void The_configured_evidence_ref_is_answered_from_the_settings_alone(string? configured, string? expected)
+    {
+        var cache = new StubSnapshotCache(Path.Combine(_root, "evidence"), fetched: false, PublishedRun);
+        var settings = Settings();
+        Assert.IsType<Ok>(settings.SetEvidenceSource("backlog", configured, null).Value);
+        IDevbookFolderSource source = Source(settings, cache);
+
+        Assert.Equal(expected, source.EvidenceRef("backlog"));
+        Assert.Equal(0, cache.Fetches);
+    }
+
     /// <summary>A prefix narrows the evidence to the folder it names inside the ref: a
     /// run published outside it is no run of this repository's, and the files keep
     /// their ref-relative paths so they are fetched where they are.</summary>

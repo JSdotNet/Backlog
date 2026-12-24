@@ -901,7 +901,7 @@ else
                         @for (var index = 0; index < row.Runs.Count; index++)
                         {
                             var run = row.Runs[index];
-                            <DeliveryRunLine @key="@($"{run.Dashboard}/{run.Worktree}/{run.Id}")" Run="run" Collapsible="@(index > 0)" StartExpanded="@ReopensOnReturn(run)" References="@ReferencesOf(row, run)" Costs="@CostsOf(row)?.StagesOf(run)" Comparison="@CostsOf(row)?.ComparisonOf(run)" OnOpenTask="OnOpenTask" OnOpenEconomics="OpenEconomicsFrom" Usage="@UsageOf(row, run)" />
+                            <DeliveryRunLine @key="@($"{run.Dashboard}/{run.Worktree}/{run.Id}")" Run="run" Branch="@BranchOf(row, run)" Collapsible="@(index > 0)" StartExpanded="@ReopensOnReturn(run)" References="@ReferencesOf(row, run)" Costs="@CostsOf(row)?.StagesOf(run)" Comparison="@CostsOf(row)?.ComparisonOf(run)" OnOpenTask="OnOpenTask" OnOpenEconomics="OpenEconomicsFrom" Usage="@UsageOf(row, run)" />
                         }
                     </div>
                 </section>
@@ -1769,6 +1769,24 @@ else
     private SessionPullRequestStatus? StatusOf(DeliveryRunReference pull) =>
         _statuses.TryGetValue(PullKey(pull), out var status) ? status : null;
 
+    /// <summary>The head branch of each pull request read so far, by its address. Kept across
+    /// a refresh, unlike the verdicts: a head does not move, and a branch that came and went
+    /// with every refresh would blink the open stage's pictures.</summary>
+    private readonly Dictionary<string, string> _heads = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>The branch a run most likely worked on: the head of the last pull request the
+    /// run itself names that the host has read, else of one only its session links, else the
+    /// session's, which is the one it began on.</summary>
+    private string? BranchOf(SessionRow row, DeliveryRun run) =>
+        HeadOf(run.References, run) ?? HeadOf(ReferencesOf(row, run), run) ?? row.Branch;
+
+    private string? HeadOf(IReadOnlyList<DeliveryRunReference> references, DeliveryRun run) =>
+        references
+            .Where(reference => reference.Kind is DeliveryRunReferenceKind.PullRequest)
+            .Where(pull => pull.Repository is null || run.Repository is null || string.Equals(pull.Repository, run.Repository, StringComparison.OrdinalIgnoreCase))
+            .Select(pull => _heads.GetValueOrDefault(PullKey(pull)))
+            .LastOrDefault(head => head is not null);
+
     private string? PullTitle(DeliveryRunReference pull) =>
         !string.IsNullOrWhiteSpace(pull.Title) ? pull.Title : StatusOf(pull)?.Title;
 
@@ -1812,6 +1830,7 @@ else
         if (_disposed || generation != _statusGeneration) return;
 
         _statuses[key] = status;
+        if (!string.IsNullOrWhiteSpace(status?.HeadBranch)) _heads[key] = status.HeadBranch;
     }
 
     private async Task RedrawWhenAnsweredAsync(List<Task> asks, int generation)
