@@ -72,7 +72,7 @@ type: requirement
 tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.ToolsPaneTabsTests.The_rows_confirmed_by_hand_are_the_checklist_and_the_rest_are_applications
 ```
 
-The system tools pane SHALL list the applications confirmed by hand under the Checklist tab and every other application under the Applications tab.
+The system tools pane SHALL list the applications confirmed by hand under the Checklist tab and every other application under the Applications tab, or PC settings when it [sets up the PC](#requirement-a-row-that-sets-up-the-pc-is-not-an-application).
 
 #### Scenario: Split
 
@@ -1011,6 +1011,63 @@ Each row of the tool list page SHALL show the entry with its on-or-off switch fo
 - **When** the person switches it off
 - **Then** it is switched off for this PC
 
+### Requirement: Settings holds the tool list page
+
+```meta
+type: requirement
+tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.Settings_opens_the_tool_list_on_a_page_of_its_own
+```
+
+Dev PCs SHALL show the tool list page as a page of its Settings, beside the page with where the list comes from.
+
+#### Scenario: Settings opens the tool list on a page of its own
+
+- **Given** a list with a plugin
+- **When** the person opens Tool list in Settings
+- **Then** the plugin shows without the General settings
+
+### Requirement: The tool list page filters by host only where entries name hosts
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.The_list_alone_offers_the_host_filter_only_where_entries_name_hosts, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.A_remembered_host_leaves_the_applications_on_the_list_alone]
+```
+
+The tool list page SHALL offer and apply the host filter on Plugins and MCP servers, and on no other kind.
+
+#### Scenario: The list alone offers the host filter only where entries name hosts
+
+- **Given** the tool list page
+- **When** the person opens Applications
+- **Then** no host filter shows
+
+#### Scenario: A remembered host leaves the applications on the list alone
+
+- **Given** a PC whose host filter was last left on Copilot
+- **When** the person opens Applications
+- **Then** every application shows
+
+### Requirement: A row that sets up the PC is not an application
+
+```meta
+type: requirement
+tests: [seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.A_row_that_sets_up_the_pc_is_a_pc_setting_and_not_an_application, seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsToolListTests.The_overview_counts_a_pc_setting_apart_from_the_programs]
+```
+
+The tools pane, the tool list page and the Overview SHALL file a row the list marks as a setting under PC settings and not under the applications.
+
+#### Scenario: A row that sets up the PC is a PC setting and not an application
+
+- **Given** a list whose Dev Drive row is marked as a setting
+- **When** the tool list page opens
+- **Then** the Dev Drive is under PC settings only
+
+#### Scenario: The Overview counts a PC setting apart from the programs
+
+- **Given** a list with one program and a Dev Drive row marked as a setting
+- **When** the Overview opens
+- **Then** Programs and PC settings each count one
+
 ### Requirement: The tool list page counts the list
 
 ```meta
@@ -1114,7 +1171,7 @@ type: requirement
 tests: seam:dotnet:Backlog.Modules.DevPc.UnitTests.DevPcsOverviewTests.The_type_filter_shows_one_type_and_an_extension_is_a_type_of_its_own
 ```
 
-The Overview SHALL narrow to one type of entry the person picks: plugins, programs, VS Code extensions, MCP servers, command lines or steps by hand.
+The Overview SHALL narrow to one type of entry the person picks: plugins, programs, PC settings, VS Code extensions, MCP servers, command lines or steps by hand.
 
 #### Scenario: The type filter shows one type and an extension is a type of its own
 

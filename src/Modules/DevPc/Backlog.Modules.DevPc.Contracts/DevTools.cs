@@ -209,6 +209,9 @@ public sealed record DevToolApplication(
     /// array order, which nothing preserves once a person hand-edits the file.</summary>
     public string? Group { get; init; }
 
+    /// <inheritdoc cref="DevToolInfo.IsSetting" />
+    public bool IsSetting { get; init; }
+
     /// <summary>Something the row has to say to the person reading it: an install
     /// that needs a reboot, a version that legitimately reads backwards.</summary>
     public string? Note { get; init; }
@@ -571,6 +574,11 @@ public sealed record DevToolInfo(
     /// <summary>Which heading the row files under, or <see langword="null"/> for the ungrouped rest.
     /// A property of the entry rather than of array order, which a hand edit does not keep.</summary>
     public string? Group { get; init; }
+
+    /// <summary>Whether the row sets something up on the PC, such as a drive, a folder or a Git setting,
+    /// rather than installing a program. The list says so with <c>"setting": true</c>.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/requirements.md#requirement-a-row-that-sets-up-the-pc-is-not-an-application</remarks>
+    public bool IsSetting { get; init; }
 
     /// <summary>Whether the person said they had done this, for a row nothing can
     /// probe.
@@ -1714,6 +1722,7 @@ public static partial class DevToolConfiguration
             IsEnabled(entry))
         {
             Group = GetOptionalString(entry, "group"),
+            IsSetting = GetBool(entry, "setting"),
             Note = GetOptionalString(entry, "note"),
             DetectOnly = GetBool(entry, "detectOnly"),
             Probe = ReadCommandSpec(entry["probe"]),

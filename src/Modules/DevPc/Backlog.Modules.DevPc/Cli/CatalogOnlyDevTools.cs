@@ -495,19 +495,19 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
 
         yield return Application(
             "ms-dotnettools.csdevkit", "C# Dev Kit", DevToolProvider.VsCodeExtension,
-            "VS Code extensions", "1.31.9", "1.31.9", installed: true,
+            "Visual Studio Code", "1.31.9", "1.31.9", installed: true,
             status: "Extension installed");
 
         yield return Application(
             "ms-azuretools.vscode-docker", "Docker", DevToolProvider.VsCodeExtension,
-            "VS Code extensions", "2.0.0", "2.1.0", installed: true,
+            "Visual Studio Code", "2.0.0", "2.1.0", installed: true,
             status: "Update available for extension");
 
         // An extension the marketplace could not be asked about. Not "up to date":
         // there is no version to have matched.
         yield return Application(
             "ms-vscode.PowerShell", "PowerShell", DevToolProvider.VsCodeExtension,
-            "VS Code extensions", "2025.2.0", DevToolOutput.Unknown, installed: true,
+            "Visual Studio Code", "2025.2.0", DevToolOutput.Unknown, installed: true,
             status: "Extension installed");
 
         // The checklist rows: no version on either side, so the column says
@@ -517,14 +517,14 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
             "Dev Drive and package caches", DevToolOutput.NoVersion, DevToolOutput.NoVersion, installed: true,
             installable: false,
             note: "A heuristic. The authoritative per-volume flag, fsutil devdrv query D:, needs elevation and returns Access Denied without it, so this checks for ReFS on D: instead.",
-            status: "Checklist item: done");
+            status: "Checklist item: done") with { IsSetting = true };
 
         yield return Application(
             "npm-cache-on-dev-drive", "npm cache on Dev Drive", DevToolProvider.Command,
             "Dev Drive and package caches", DevToolOutput.NoVersion, DevToolOutput.NoVersion, installed: false,
             installable: false,
             note: "The HowTo scopes this to \"when npm is installed\", so an absent npm is not a failure.",
-            status: "Checklist item: not done yet");
+            status: "Checklist item: not done yet") with { IsSetting = true };
 
         // The command row that answers its own Available column: a deployed
         // service against the repository it is built from. Both columns are
@@ -543,12 +543,12 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
             "git-pull-rebase", "git pull.rebase is true", DevToolProvider.Command,
             "Git configuration", DevToolOutput.NoVersion, DevToolOutput.NoVersion, installed: false,
             note: "An unset key exits 1 with empty output. That is \"not configured\", not an error.",
-            status: "Not configured");
+            status: "Not configured") with { IsSetting = true };
 
         yield return Application(
             "git-rebase-autostash", "git rebase.autoStash is true", DevToolProvider.Command,
             "Git configuration", DevToolOutput.NoVersion, DevToolOutput.NoVersion, installed: true,
-            status: "Configured");
+            status: "Configured") with { IsSetting = true };
 
         // The two manual rows, one ticked and one not. Both are only ever what
         // somebody said; neither is ever drawn as a thing that was found.
@@ -608,7 +608,10 @@ internal sealed class CatalogOnlyDevTools : IDevToolService
             download: application.Download,
             status: manual
                 ? "Nothing can check this — confirm it by hand"
-                : "Read from the catalog; this harness starts no processes");
+                : "Read from the catalog; this harness starts no processes") with
+        {
+            IsSetting = application.IsSetting
+        };
     }
 
     /// <summary>

@@ -31,7 +31,8 @@ internal static class OverviewRows
     [
         new("Plugins", PluginSlug, "plugins", tool => tool.Kind is DevToolKind.Plugin),
         new("Marketplaces", "marketplaces", "marketplaces", tool => tool.Kind is DevToolKind.Marketplace),
-        new("Programs", "applications", "applications", tool => tool.Kind is DevToolKind.Application && !tool.ConfirmedByHand && !IsExtension(tool)),
+        new("Programs", "applications", "applications", tool => tool.Kind is DevToolKind.Application && tool is { ConfirmedByHand: false, IsSetting: false } && !IsExtension(tool)),
+        new("PC settings", "pc-settings", "pc-settings", tool => tool.Kind is DevToolKind.Application && tool is { ConfirmedByHand: false, IsSetting: true } && !IsExtension(tool)),
         new("VS Code extensions", "extensions", "applications", IsExtension),
         new("MCP servers", "mcp-servers", "mcp-servers", tool => tool.Kind is DevToolKind.McpServer),
         new("Command lines", "cli-tools", "cli-tools", tool => tool.Kind is DevToolKind.CliTool),
@@ -171,7 +172,7 @@ internal static class OverviewRows
     };
 
     /// <summary>Whether the row is a step on this PC rather than something installed.</summary>
-    private static bool IsStep(DevToolInfo tool) => tool.Source == DevToolConfiguration.ProviderName(DevToolProvider.Command);
+    private static bool IsStep(DevToolInfo tool) => tool.IsSetting || tool.Source == DevToolConfiguration.ProviderName(DevToolProvider.Command);
 
     private static string Absent(DevToolInfo tool) => IsStep(tool) ? "Not done yet" : "Not on this PC";
 

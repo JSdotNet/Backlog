@@ -103,6 +103,88 @@ public sealed class DevPcsToolListTests
         Assert.Empty(pane.FindAll("[data-testid='tools-row-cache']"));
     }
 
+    [Theory]
+    [InlineData("plugins", true)]
+    [InlineData("marketplaces", false)]
+    [InlineData("mcp-servers", true)]
+    [InlineData("applications", false)]
+    [InlineData("pc-settings", false)]
+    [InlineData("checklist", false)]
+    [InlineData("cli-tools", false)]
+    public void The_list_alone_offers_the_host_filter_only_where_entries_name_hosts(string tab, bool offered)
+    {
+        using var context = Context(FakeDevToolService.With(Tool("plugin:devbook", "devbook")));
+        var pane = context.Render<ToolsPane>(parameters => parameters.Add(p => p.ListOnly, true));
+
+        pane.Find($"[data-testid='tools-tab-{tab}']").Click();
+
+        Assert.Equal(offered ? 1 : 0, pane.FindAll("[data-testid='tools-host-filter']").Count);
+    }
+
+    [Fact]
+    public void A_remembered_host_leaves_the_applications_on_the_list_alone()
+    {
+        using var context = Context(FakeDevToolService.With(Program("herdr")));
+        var preferences = new ToolsViewPreferences(null);
+        preferences.SetTab("applications");
+        preferences.SetHostFilter("copilot");
+        context.Services.AddSingleton<IToolsViewPreferences>(preferences);
+
+        var pane = context.Render<ToolsPane>(parameters => parameters.Add(p => p.ListOnly, true));
+
+        Assert.Single(pane.FindAll("[data-testid='tools-applications'] [data-tool-key='app:herdr']"));
+        Assert.Equal("One application in the list", pane.Find("#installed-tools-title").TextContent.Trim());
+    }
+
+    [Fact]
+    public void A_row_that_sets_up_the_pc_is_a_pc_setting_and_not_an_application()
+    {
+        using var context = Context(FakeDevToolService.With(Program("herdr"), Program("dev-drive") with { IsSetting = true }));
+        var pane = context.Render<ToolsPane>(parameters => parameters.Add(p => p.ListOnly, true));
+
+        Assert.Empty(pane.FindAll("[data-testid='tools-applications'] [data-tool-key='app:dev-drive']"));
+        Assert.Single(pane.FindAll("[data-testid='tools-pc-settings'] [data-tool-key='app:dev-drive']"));
+        Assert.Empty(pane.FindAll("[data-testid='tools-pc-settings'] [data-tool-key='app:herdr']"));
+    }
+
+    [Fact]
+    public void Settings_opens_the_tool_list_on_a_page_of_its_own()
+    {
+        using var context = OverviewContext(FakeDevToolService.With(Tool("plugin:devbook", "devbook")));
+
+        var settings = context.Render<DevPcsSettingsScreen>(parameters => parameters.Add(p => p.Page, DevPcsSettingsPage.ToolList));
+
+        Assert.Equal("page", settings.Find("[data-testid='devpcs-settings-page-toollist']").GetAttribute("aria-current"));
+        Assert.Single(settings.FindAll("[data-tool-key='plugin:devbook']"));
+        Assert.Empty(settings.FindAll("[data-testid='devpcs-source']"));
+    }
+
+    [Fact]
+    public void The_overview_counts_a_pc_setting_apart_from_the_programs()
+    {
+        using var context = OverviewContext(FakeDevToolService.With(Program("herdr"), Program("dev-drive") with { IsSetting = true }));
+
+        var overview = context.Render<DevPcsOverviewScreen>();
+
+        Assert.Equal("1", CountOf(overview, "applications"));
+        Assert.Equal("1", CountOf(overview, "pc-settings"));
+    }
+
+    [Fact]
+    public void The_overviews_link_opens_the_tool_list_in_settings()
+    {
+        using var context = OverviewContext(FakeDevToolService.With(Tool("plugin:devbook", "devbook")));
+        context.Services.AddSingleton<IDevPcsSettingsStore>(new NoSettings(new DevPcsSettings { FirstStartDone = true }));
+        context.Services.AddSingleton<ISetupRun>(new NoSetupRun());
+        var app = context.Render<DevPcsApp>();
+
+        app.Find("[data-testid='devpcs-kind-plugins']").Click();
+
+        app.WaitForAssertion(() => Assert.Single(app.FindAll("[data-tool-key='plugin:devbook']")));
+        Assert.Equal("page", app.Find("[data-testid='devpcs-nav-settings']").GetAttribute("aria-current"));
+        Assert.Equal("page", app.Find("[data-testid='devpcs-settings-page-toollist']").GetAttribute("aria-current"));
+    }
+
     [Fact]
     public void Clear_asks_first()
     {
@@ -164,6 +246,12 @@ public sealed class DevPcsToolListTests
         Assert.Equal(0, opened);
     }
 
+    private static string? CountOf(IRenderedComponent<DevPcsOverviewScreen> overview, string kind) =>
+        overview.Find($"[data-testid='devpcs-kind-{kind}']").Closest("tr")?.QuerySelector("td")?.TextContent.Trim();
+
+    private static DevToolInfo Program(string id) =>
+        Tool($"app:{id}", id) with { Kind = DevToolKind.Application, Hosts = DevToolHosts.None };
+
     private static DevToolInfo Behind(string key) =>
         Tool(key, key["plugin:".Length..]) with { AvailableVersion = "1.1.0" };
 
@@ -182,7 +270,49 @@ public sealed class DevPcsToolListTests
         var context = Context(service);
         context.Services.AddSingleton<IDiskSpace>(new NoDisk());
         context.Services.AddSingleton<IDevPcsToolList>(new NoToolList());
+        context.Services.AddSingleton<IDevPcsSettingsStore>(new NoSettings());
+        context.Services.AddSingleton(new DevPcsFolders(Path.Combine(Path.GetTempPath(), "devpcs-tool-list-tests")));
         return context;
+    }
+
+    /// <summary>The settings given, or the defaults; never written.</summary>
+    private sealed class NoSettings(DevPcsSettings? settings = null) : IDevPcsSettingsStore
+    {
+        public DevPcsSettings Load() => settings ?? new();
+
+        public bool Save(DevPcsSettings settings) => false;
+    }
+
+    /// <summary>No setup run saved, and none may start.</summary>
+    private sealed class NoSetupRun : ISetupRun
+    {
+        public SetupRunState? Current => null;
+
+        public bool IsRunning => false;
+
+        public event Action? Changed
+        {
+            add { }
+            remove { }
+        }
+
+        public Task<bool> ResumeAsync(CancellationToken ct = default) => Task.FromResult(false);
+
+        public Task<SetupReview> ReviewAsync(CancellationToken ct = default) => throw new NotSupportedException();
+
+        public Task StartAsync(SetupReview review, IReadOnlyCollection<string> leftOut, CancellationToken ct = default) => throw new NotSupportedException();
+
+        public Task RetryAsync(string key, CancellationToken ct = default) => throw new NotSupportedException();
+
+        public void RequestStop() => throw new NotSupportedException();
+
+        public Task<(bool Restarting, string Message)> RestartNowAsync(CancellationToken ct = default) => throw new NotSupportedException();
+
+        public Task RestartLaterAsync(CancellationToken ct = default) => throw new NotSupportedException();
+
+        public Task SetHandDoneAsync(string key, bool done, CancellationToken ct = default) => throw new NotSupportedException();
+
+        public Task DiscardAsync(CancellationToken ct = default) => throw new NotSupportedException();
     }
 
     /// <summary>No drive watched, so Needs you holds the tools alone.</summary>

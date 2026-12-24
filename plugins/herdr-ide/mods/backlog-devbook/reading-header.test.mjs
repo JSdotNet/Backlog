@@ -27,6 +27,11 @@ test("the badge shows the file's own verdict, else the most serious section's, n
   assert.equal(chapterVerdict([v("a", "aligned"), v("b", "conflict"), v("c", "code-ahead")]).key, "conflict");
 });
 
+test("the header shows a rated chapter's rating as its status", () => {
+  const path = ".devbook/tech/shared.md";
+  assert.deepEqual(headerOf(path, chapterOf(path, file("Shared", ["rating: trial"]))).status, { word: "trial", tone: "provisional", modifier: "draft" });
+});
+
 test("the body starts after the title and its meta block, so the header is not drawn twice", () => {
   const md = file("ADR 0003: SQLite", ["related: []"]);
   const start = bodyStart(md);
@@ -111,4 +116,12 @@ test("Open in Backlog is the app's own window link, each key and value escaped",
   );
   assert.equal(backlogLinkOf("tasks", [["entry", "17c9d3b3"], ["plan", null]]), "backlog://window/tasks?entry=17c9d3b3");
   assert.equal(backlogLinkOf("devbook"), "backlog://window/devbook");
+});
+
+test("a C4 chip falls back to the C4 chapter documenting its element, before a numbered one or a decision", () => {
+  const c4 = file("X", ["c4: [backlog.cloud]"]);
+  const models = [".devbook/arc42/05-other.md", ".devbook/arc42/adr/0001-a.md", ".devbook/arc42/c4/containers.md"].map((p) => chapterOf(p, c4));
+  const chip = (list) => linksOf(chapterOf(".devbook/domain/work/context.md", c4), { models: list }).find((x) => x.kind === "c4").path;
+  assert.equal(chip(models), ".devbook/arc42/c4/containers.md");
+  assert.equal(chip(models.slice(0, 2)), ".devbook/arc42/05-other.md");
 });

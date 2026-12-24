@@ -138,11 +138,13 @@ depends-on: [.devbook/domain/dev-pc-management/features.md#copilot-tool-catalog]
 related: [.devbook/domain/dev-pc-management/requirements.md#tool-list-format]
 ```
 
-Keep one maintained tool list for every machine, older catalogs readable. A row
+Keep one tool list for every machine, in install order, older catalogs readable. A row
 is [on for the hosts it names](requirements.md#requirement-a-row-is-on-for-the-hosts-its-list-names),
-herdr among them, and carries the fields a [setup run](#setup-run) needs: command-line
-tools, Claude's rules, a marketplace's earlier names, and per row what it needs first,
-its script, its check and [other ids it installs as](requirements.md#requirement-a-program-installed-another-way-is-not-missing).
+herdr among them, says whether it
+[sets up the PC](requirements.md#requirement-a-row-that-sets-up-the-pc-is-not-an-application),
+and carries its needs, script and check for a [setup run](#setup-run), and
+[other ids it installs as](requirements.md#requirement-a-program-installed-another-way-is-not-missing).
+The list also holds Claude's rules and a marketplace's earlier names.
 
 ### System tools pane
 
@@ -330,8 +332,9 @@ flowchart LR
     Setup[Set up this PC] --> Run[Review, Install, Finish by hand]
 ```
 
-Keep the list in Dev PCs on a page of its own: one tab per kind, the host and name filters, and
-per entry its hosts, notes and setup fields, its on-or-off switch for this PC and, where the list
+Keep the list in Dev PCs on [a page of its Settings](requirements.md#requirement-settings-holds-the-tool-list-page):
+one tab per kind, a name filter,
+[a host filter where entries name hosts](requirements.md#requirement-the-tool-list-page-filters-by-host-only-where-entries-name-hosts), and per entry its hosts, notes and setup fields, its on-or-off switch for this PC and, where the list
 can be edited, Remove; Add, Import and Create sit beside it. Nothing on it checks, installs or
 updates this PC. Backlog's own tools pane keeps all of it until it leaves (local ADR 0103 §9).
 
