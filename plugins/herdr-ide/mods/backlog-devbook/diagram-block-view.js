@@ -13,7 +13,7 @@
 //   diagramBody(view, t, { path, body, offset, base, facts })  // null when no block is drawn
 //   diagramRuns(view, t, { path, text, offset, base })         // one arc42 block, null likewise
 //   withDiagramContext(view, t, el, { path, facts })           // el with the context list under it
-//   readDiagramFacts({ root, paths, path, markdown })          // the context's diagram blocks
+//   readDiagramFacts({ root, paths, path, markdown, inSlices }) // the context's diagram blocks
 
 import { PathBuilder, div } from "gpui-kit";
 import { h_flex, v_flex } from "gpui-base";
@@ -22,8 +22,9 @@ import { colors, fontWeight, fonts, state as stateTones } from "./backlog-theme.
 import { METRICS, MIN_ZOOM, SURFACE, TOOLS_FULL, boundsOf } from "./diagram.js";
 import { layoutGraph } from "./diagram-layout.js";
 import { DiagramSurface } from "./diagram-view.js";
-import { SEQUENCE, changedSteps, classGraph, clip, contextDiagrams, contextOf, diagramBlocksOf, drawsBlock, parseSequence, parseState, segmentsOf, sequenceLayout, stateGraph, stepsOf } from "./diagram-blocks.js";
+import { SEQUENCE, changedSteps, classGraph, clip, contextDiagrams, contextOf, diagramBlocksOf, drawsBlock, hasOwnView, parseSequence, parseState, segmentsOf, sequenceLayout, stateGraph, stepsOf } from "./diagram-blocks.js";
 import { flowGraph, notDrawn, parseFlowchart } from "./flowchart.js";
+import { withGutterLine, withLine } from "./change-line-view.js";
 import { isModelChapter } from "./model-view.js";
 
 // Whether the chapter open in the tab at `path` is a model chapter, whose class blocks its Model
@@ -42,8 +43,8 @@ const held = new Map(); // root|context → { at, files }
 
 // The diagram blocks in the chapters of `path`'s context: [{ path, index, kind, tag, name, where,
 // drawn }]. With a worktree each chapter of the context `paths` lists is read from the disk; without
-// one only the open chapter's own blocks are known.
-export async function readDiagramFacts({ root, paths = [], path, markdown }) {
+// one only the open chapter's own blocks are known. `inSlices` main.js's, so no script turn runs long.
+export async function readDiagramFacts({ root, paths = [], path, markdown, inSlices }) {
   const context = contextOf(path);
   if (!root || !context) return contextDiagrams([{ path, markdown }], path);
   const key = `${root}|${context}`;
@@ -56,14 +57,13 @@ export async function readDiagramFacts({ root, paths = [], path, markdown }) {
   }
   // The open chapter as read now, not as kept.
   const files = kept.files.some((f) => f.path === path) ? kept.files.map((f) => (f.path === path ? { path, markdown } : f)) : [...kept.files, { path, markdown }];
-  return contextDiagrams(files, path);
+  return (await inSlices(files, (f) => contextDiagrams([f], path))).flat();
 }
 
-// What a card keeps between renders: its tab, the step lit, its state diagram's surface and the
-// layout of its source.
+// What a card keeps between renders: its tab, the step lit and its graph's surface.
 function cardState(view, key) {
   view.diagramCards ??= new Map();
-  if (!view.diagramCards.has(key)) view.diagramCards.set(key, { tab: "diagram", step: null, surface: null, source: null, drawn: null });
+  if (!view.diagramCards.has(key)) view.diagramCards.set(key, { tab: "diagram", step: null, surface: null });
   return view.diagramCards.get(key);
 }
 
@@ -180,37 +180,93 @@ const GRAPHS = {
 // The widest flowchart drawn, px at 100%: past it even the smallest zoom shows only a part.
 const MAX_W = 900 / MIN_ZOOM;
 
+// What is read of a block, kept by its text, so the chapter shown and its next reading each find
+// theirs; the oldest goes past MAX_KEPT.
+const MAX_KEPT = 200;
+const stepsRead = new Map(); // kind|source → { base, changed, count }
+const layouts = new Map(); // kind|source|changed steps → { why, drawn }
+function keep(map, key, value, most = MAX_KEPT) {
+  map.delete(key);
+  map.set(key, value);
+  if (map.size > most) map.delete(map.keys().next().value);
+  return value;
+}
+
+// Every Mermaid block of a chapter, or of its merge-base copy.
+const chapterBlocks = new Map(); // markdown → diagramBlocksOf's answer
+const blocksOfChapter = (markdown) => chapterBlocks.get(markdown) ?? keep(chapterBlocks, markdown, diagramBlocksOf(markdown), 4);
+
+// The blocks in `text`, the open chapter's from `offset`, their offsets `text`'s own: taken from the
+// chapter's, so a render reads no text again.
+function blocksIn(view, text, offset) {
+  const markdown = view.open?.markdown;
+  if (typeof markdown !== "string" || !markdown.startsWith(text, offset)) return diagramBlocksOf(text);
+  return blocksOfChapter(markdown).filter((b) => b.start >= offset && b.end <= offset + text.length)
+    .map((b) => ({ ...b, start: b.start - offset, end: b.end - offset }));
+}
+
+// The steps the branch changes against `base`, and how many the block has.
+function readSteps(block, base) {
+  const key = `${block.kind}|${block.source}`;
+  const held = stepsRead.get(key);
+  return held && held.base === base ? held : keep(stepsRead, key, { base, changed: changedSteps(block, base, base ? blocksOfChapter(base) : null), count: stepsOf(block).length });
+}
+
+// A block's graph laid out, or `why` it is not drawn.
+function layoutOf(block, changed) {
+  const key = `${block.kind}|${block.source}|${[...changed].join(",")}`;
+  const held = layouts.get(key);
+  if (held) return held;
+  const why = block.kind === "flow" ? notDrawn(parseFlowchart(block.source)) : null;
+  const drawn = why ? null : layoutGraph(GRAPHS[block.kind](block.source, changed));
+  const wide = block.kind === "flow" && !why && boundsOf(drawn).w > MAX_W;
+  return keep(layouts, key, { why: wide ? "Not drawn: too wide to show." : why, drawn });
+}
+
+// Reads a chapter's drawn blocks ahead of the render that first shows them, each comparison and each
+// layout on a script turn of its own: herdr stops a render that lays out several. `model` is the
+// chapter's, `base` its merge-base copy, and `pause()` ends a turn.
+export async function readyDiagrams(model, markdown, base, pause) {
+  if (hasOwnView(model.path)) return;
+  if (base) {
+    blocksOfChapter(base);
+    await pause();
+  }
+  for (const block of blocksOfChapter(markdown).filter((b) => drawsBlock(b.kind, { model: isModelChapter(model) }))) {
+    await pause();
+    const { changed } = readSteps(block, base);
+    if (block.kind === "sequence") continue;
+    await pause();
+    layoutOf(block, changed);
+  }
+  await pause();
+}
+
 function graphPanel(t, id, block, s, changed) {
   s.surface ??= new DiagramSurface(`${id}-surface`);
-  const key = `${block.source}|${[...changed].join(",")}`;
-  if (s.source !== key) {
-    s.source = key;
-    s.why = block.kind === "flow" ? notDrawn(parseFlowchart(block.source)) : null;
-    s.drawn = s.why ? null : layoutGraph(GRAPHS[block.kind](block.source, changed));
-    if (block.kind === "flow" && !s.why && boundsOf(s.drawn).w > MAX_W) s.why = "Not drawn: too wide to show.";
-  }
-  if (s.why) return v_flex().gap(6).child(div().text_size(11).text_color(colors.textSecondary).child(s.why)).child(sourcePanel(id, block));
+  const { why, drawn } = layoutOf(block, changed);
+  if (why) return v_flex().gap(6).child(div().text_size(11).text_color(colors.textSecondary).child(why)).child(sourcePanel(id, block));
   // Tall enough for the whole graph at 100% and the surface's controls, up to MAX_H.
-  const h = Math.min(MAX_H, Math.max(220, Math.ceil((boundsOf(s.drawn)?.h ?? 0) + 32 + FOOT)));
-  return s.surface.render(t, s.drawn, { height: h });
+  const h = Math.min(MAX_H, Math.max(220, Math.ceil((boundsOf(drawn)?.h ?? 0) + 32 + FOOT)));
+  return s.surface.render(t, drawn, { height: h });
 }
 
 // What a kind's steps are called on their tab.
 const STEP_WORDS = { class: "Relations", flow: "Links" };
 
-function stepsPanel(t, id, block, s, changed) {
+function stepsPanel(t, id, block, s, changed, fresh) {
   const list = v_flex().id(`${id}-steps`).gap(1);
   for (const st of stepsOf(block)) {
     const teal = changed.has(st.n);
     const on = s.step === st.n;
     const ink = on ? INK.on : teal ? INK.teal : colors.textSecondary;
-    list.child(h_flex().id(`${id}-step-${st.n}`).gap(10).px(8).py(4).items_start().rounded(4)
+    list.child(withLine(h_flex().id(`${id}-step-${st.n}`), `${id}-step-${st.n}`, teal ? fresh ? "added" : "changed" : null).gap(10).px(8).py(4).items_start().rounded(4)
       .when(on, (e) => e.bg(t.selected))
       .when(block.kind === "sequence", (e) => e.cursor_pointer().hover((x) => x.bg(t.hover))
         .tooltip("Light this message in the diagram").on_click((_e, cx) => { s.step = st.n; s.tab = "diagram"; cx.notify(); }))
       .child(div().w(22).flex_none().text_size(12).font_weight(fontWeight.semibold).text_color(ink).child(String(st.n)))
       .child(v_flex().flex_1().min_w(0).gap(2)
-        .child(div().text_size(11).text_color(ink).child(`${st.from} → ${st.to}${teal ? " · changed here" : ""}`))
+        .child(div().text_size(11).text_color(ink).child(`${st.from} → ${st.to}`))
         .when(Boolean(st.label), (e) => e.child(div().text_size(12).text_color(teal || on ? ink : t.foreground).child(st.label)))));
   }
   return list;
@@ -227,12 +283,12 @@ function sourcePanel(id, block) {
 function card(view, t, path, block, base, at) {
   const id = `diagram-${path}@${at}`;
   const s = cardState(view, `${path}@${at}`);
-  const changed = changedSteps(block, base);
-  const count = stepsOf(block).length;
-  const shown = s.tab === "steps" ? stepsPanel(t, id, block, s, changed)
+  const { changed, count } = readSteps(block, base);
+  const shown = s.tab === "steps" ? stepsPanel(t, id, block, s, changed, base === null)
     : s.tab === "source" ? sourcePanel(id, block)
       : block.kind === "sequence" ? sequencePanel(id, block, s, changed) : graphPanel(t, id, block, s, changed);
-  return v_flex().id(id).gap(8).w_full().child(tabs(t, id, s, count, STEP_WORDS[block.kind])).child(shown);
+  const line = view.open?.path === path ? view.changeAt(at, at + 1) : null;
+  return withGutterLine(v_flex().id(id), id, line).gap(8).w_full().child(tabs(t, id, s, count, STEP_WORDS[block.kind])).child(shown);
 }
 
 // DIAGRAMS IN THIS CONTEXT: each block's kind, name and chapter; a drawn one opens its view, any
@@ -266,7 +322,7 @@ function contextList(view, t, path, facts) {
 // block of its own (main.js's words with `block` true), so a note still lands at its words. The
 // arc42 view hands each of its Markdown blocks here; diagramBody hands the whole body.
 export function diagramRuns(view, t, { path, text, offset, base }) {
-  const blocks = diagramBlocksOf(text);
+  const blocks = blocksIn(view, text, offset);
   const model = modelOpen(view, path);
   if (!blocks.some((b) => drawsBlock(b.kind, { model }))) return null;
   const pane = v_flex().id(`diagram-runs-${path}@${offset}`).gap(12).w_full();
@@ -292,7 +348,7 @@ export function withDiagramContext(view, t, el, { path, facts }) {
 // not change the chapter, null when it is new or could not be read) and `facts` what
 // readDiagramFacts answered. While a block is opened from the context list it is shown alone.
 export function diagramBody(view, t, { path, body, offset, base, facts }) {
-  const blocks = diagramBlocksOf(body);
+  const blocks = blocksIn(view, body, offset);
   const model = modelOpen(view, path);
   if (!blocks.some((b) => drawsBlock(b.kind, { model }))) return null;
   const focus = view.diagramFocus?.path === path ? blocks.find((b) => b.index === view.diagramFocus.index && drawsBlock(b.kind, { model })) : null;

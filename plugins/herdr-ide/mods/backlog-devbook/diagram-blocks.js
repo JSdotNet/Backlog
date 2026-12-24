@@ -388,12 +388,12 @@ const normal = (line) => String(line ?? "").trim().replace(/\s+/g, " ");
 // one whose merge-base copy could not be read), else each step that no block of the same kind in
 // the merge-base copy has: the same source line for a message or transition, the same ends, kind,
 // cardinalities and words for a class relation, the same ends, line, heads and words for a link.
-export function changedSteps(block, base) {
+export function changedSteps(block, base, blocks = null) {
   const steps = stepsOf(block);
   if (base === undefined) return new Set();
   if (base === null) return new Set(steps.map((s) => s.n));
   const before = new Set();
-  for (const b of diagramBlocksOf(base)) {
+  for (const b of blocks ?? diagramBlocksOf(base)) {
     if (b.kind !== block.kind) continue;
     for (const s of stepsOf(b)) before.add(normal(s.text));
   }

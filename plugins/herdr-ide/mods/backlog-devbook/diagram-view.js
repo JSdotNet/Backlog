@@ -91,6 +91,13 @@ export class DiagramSurface {
     cx?.notify();
   }
 
+  // The diagram's scene at a zoom, kept while neither changes: a chapter with several diagrams draws
+  // them all in one render, which herdr stops when it runs long.
+  sceneOf(diagram, zoom) {
+    if (this.drawn?.diagram !== diagram || this.drawn.zoom !== zoom) this.drawn = { diagram, zoom, scene: scene(diagram, zoom) };
+    return this.drawn.scene;
+  }
+
   // The connectors' solid lines in one stroked path, the dashed in another and their heads in one
   // filled path, at a zoom; null for a path nothing is in.
   shapes(diagram, s) {
@@ -203,7 +210,7 @@ export class DiagramSurface {
   render(_t, diagram, { height = 470, onSelect = null } = {}) {
     this.height = height;
     const view = this.current(diagram);
-    const s = scene(diagram, view.zoom);
+    const s = this.sceneOf(diagram, view.zoom);
     const z = s.zoom;
     const { lines, dashes, heads } = this.shapes(diagram, s);
     // The layer reaches the diagram's far corner, so no path is cut at its edge.
