@@ -93,8 +93,8 @@ public abstract partial class UnitOfWork : IAsyncDisposable
     /// <summary>
     /// Writes <paramref name="write"/> once the current unit of work commits, in the order asked, each
     /// tried up to three times; at once, with the same tries, when none is current. For a store that
-    /// cannot join the transaction, such as a Brain note or <c>devbook.db</c>: so the write is
-    /// idempotent.
+    /// cannot join the transaction, such as <c>devbook.db</c>, and a write the command need not see hold:
+    /// a final failure is only logged. The write is idempotent.
     /// </summary>
     /// <param name="write">The write, given the token it may honour.</param>
     /// <param name="cancellationToken">Cancels a write made at once; a queued write runs to its end, as the commit does.</param>
