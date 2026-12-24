@@ -78,6 +78,20 @@ public sealed class NoteTests
     }
 
     [Fact]
+    public async Task A_note_naming_a_file_no_fetch_could_honour_is_received_without_it()
+    {
+        var store = new InMemoryInboxStore();
+        var slide = new InboxCaptureAttachmentDto(Guid.CreateVersion7(), "slide.jpg", "image/jpeg", 12, new string('a', 64));
+        var unfetchable = slide with { Id = Guid.CreateVersion7(), Sha256 = "not-a-digest" };
+        var note = Note("Keynote", null, Items.Noon) with { Attachments = [unfetchable, slide] };
+
+        var outcome = await Receive(store, note);
+
+        Assert.Equal(InboxIntakeOutcome.Received, outcome);
+        Assert.Equal(slide.Id, Assert.Single(store.Items[note.Id].Attachments).Id);
+    }
+
+    [Fact]
     public async Task A_tombstone_from_another_desktop_archives_the_note_without_echoing_it()
     {
         var store = new InMemoryInboxStore();

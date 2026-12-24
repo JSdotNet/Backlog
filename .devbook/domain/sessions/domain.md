@@ -47,6 +47,10 @@ on a position, not a key, and two stages may carry one name.
 [An index outside the list is refused](domain.invariants.md#invariant-a-stage-outside-the-runs-list-is-refused)
 rather than ignored.
 
+**A stage moves only to a status a caller may ask for.**
+[Any other is refused](domain.invariants.md#invariant-an-unknown-stage-status-is-refused),
+`pending` included, because only starting a run writes it.
+
 **What started a run is
 [written once](domain.invariants.md#invariant-what-started-a-run-is-never-rewritten).**
 Starting a run takes the trigger, the schedule and the repository, and

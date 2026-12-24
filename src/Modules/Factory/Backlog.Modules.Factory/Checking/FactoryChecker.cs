@@ -45,7 +45,7 @@ public static class FactoryChecker
     /// <summary>Every refusal <paramref name="configuration"/> trips; empty when it passes.</summary>
     public static IReadOnlyList<FactoryRefusal> Check(JsonNode? configuration)
     {
-        if (!FactoryShape.IsValid(configuration))
+        if (!FactoryConfigurationRules.BadShapeIsRefusedAlone.Check(configuration))
         {
             return [new FactoryRefusal(FactoryRefusalCodes.Shape, string.Empty)];
         }
@@ -55,7 +55,7 @@ public static class FactoryChecker
         void Refuse(string code, string where)
         {
             var refusal = new FactoryRefusal(code, where);
-            if (!found.Contains(refusal)) found.Add(refusal);
+            if (FactoryConfigurationRules.EveryRefusalIsReportedOnce.Check((found, refusal))) found.Add(refusal);
         }
 
         var start = config["start"]!.AsArray();
@@ -216,8 +216,9 @@ public static class FactoryChecker
         else
         {
             var gate = step["gate"]!.AsObject();
-            if (keys.Any(key => key is not ("gate" or "next" or "budget"))
-                || gate.Any(pair => !FactoryBlocks.GateKeys.Contains(pair.Key)))
+            string[] allowed = ["gate", "next", "budget"];
+            if (keys.Any(key => !FactoryConfigurationRules.AKeyOutsideAStepsFieldsIsRefused.Check((key, allowed)))
+                || gate.Any(pair => !FactoryConfigurationRules.AKeyOutsideAStepsFieldsIsRefused.Check((pair.Key, FactoryBlocks.GateKeys))))
             {
                 refuse(FactoryRefusalCodes.UnknownField, where);
             }
@@ -251,7 +252,7 @@ public static class FactoryChecker
         foreach (var key in keys)
         {
             if (FactoryBlocks.PromptKeys.Contains(key)) refuse(FactoryRefusalCodes.PromptText, where);
-            else if (!allowed.Contains(key)) refuse(FactoryRefusalCodes.UnknownField, where);
+            else if (!FactoryConfigurationRules.AKeyOutsideAStepsFieldsIsRefused.Check((key, allowed))) refuse(FactoryRefusalCodes.UnknownField, where);
         }
     }
 

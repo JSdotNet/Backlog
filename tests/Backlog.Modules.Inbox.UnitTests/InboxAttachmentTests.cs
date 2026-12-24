@@ -17,8 +17,8 @@ public sealed class InboxAttachmentTests
         var item = Items.FromPhone();
         var id = Guid.CreateVersion7();
 
-        Assert.Equal(1, item.RecordAttachments([InboxAttachment.Named(id, "a.jpg", "image/jpeg", 3, Digest)]));
-        Assert.Equal(0, item.RecordAttachments([InboxAttachment.Named(id, "renamed.jpg", "image/png", 9, Digest)]));
+        Assert.Equal(1, item.RecordAttachments([InboxAttachment.Named(id, "a.jpg", "image/jpeg", 3, Digest).Expect("a file a fetch could honour")]));
+        Assert.Equal(0, item.RecordAttachments([InboxAttachment.Named(id, "renamed.jpg", "image/png", 9, Digest).Expect("a file a fetch could honour")]));
 
         var attachment = Assert.Single(item.Attachments);
         Assert.Equal("a.jpg", attachment.Name);
@@ -30,7 +30,7 @@ public sealed class InboxAttachmentTests
     public void Recording_again_does_not_reset_a_downloaded_file()
     {
         var item = Items.FromPhone();
-        var named = InboxAttachment.Named(Guid.CreateVersion7(), "a.jpg", "image/jpeg", 3, Digest);
+        var named = InboxAttachment.Named(Guid.CreateVersion7(), "a.jpg", "image/jpeg", 3, Digest).Expect("a file a fetch could honour");
         item.RecordAttachments([named]);
         item.MarkAttachmentDownloaded(named.Id, "folder/a.jpg", Items.Noon);
 
@@ -43,7 +43,7 @@ public sealed class InboxAttachmentTests
     public void A_file_is_downloaded_or_failed_never_both()
     {
         var item = Items.FromPhone();
-        var named = InboxAttachment.Named(Guid.CreateVersion7(), "a.pdf", "application/pdf", 3, Digest);
+        var named = InboxAttachment.Named(Guid.CreateVersion7(), "a.pdf", "application/pdf", 3, Digest).Expect("a file a fetch could honour");
         item.RecordAttachments([named]);
 
         item.MarkAttachmentDownloaded(named.Id, "folder/a.pdf", Items.Noon);
@@ -71,7 +71,9 @@ public sealed class InboxAttachmentTests
     {
         var attachmentId = id.Length == 0 ? Guid.Empty : Guid.CreateVersion7();
 
-        Assert.ThrowsAny<ArgumentException>(() => InboxAttachment.Named(attachmentId, "a", "image/png", size, sha256));
+        var refused = InboxAttachment.Named(attachmentId, "a", "image/png", size, sha256);
+
+        Assert.True(refused is Failure { Error: { Code: "inbox.item.unfetchable-file-is-refused" } });
     }
 
     [Fact]
@@ -79,7 +81,7 @@ public sealed class InboxAttachmentTests
     {
         var id = Guid.CreateVersion7();
 
-        var attachment = InboxAttachment.Named(id, "  ", null, 0, Digest.ToUpperInvariant());
+        var attachment = InboxAttachment.Named(id, "  ", null, 0, Digest.ToUpperInvariant()).Expect("a file a fetch could honour");
 
         Assert.Equal(id.ToString("D"), attachment.Name);
         Assert.Equal("application/octet-stream", attachment.ContentType);
@@ -90,9 +92,9 @@ public sealed class InboxAttachmentTests
     public void File_names_are_safe_and_the_second_file_under_a_name_gets_its_id()
     {
         var item = Items.FromPhone();
-        var first = InboxAttachment.Named(Guid.CreateVersion7(), "IMG 1.jpg", "image/jpeg", 1, Digest);
-        var second = InboxAttachment.Named(Guid.CreateVersion7(), "img 1.jpg", "image/jpeg", 1, Digest);
-        var unsafeName = InboxAttachment.Named(Guid.CreateVersion7(), "../notes: v2?.txt", "text/plain", 1, Digest);
+        var first = InboxAttachment.Named(Guid.CreateVersion7(), "IMG 1.jpg", "image/jpeg", 1, Digest).Expect("a file a fetch could honour");
+        var second = InboxAttachment.Named(Guid.CreateVersion7(), "img 1.jpg", "image/jpeg", 1, Digest).Expect("a file a fetch could honour");
+        var unsafeName = InboxAttachment.Named(Guid.CreateVersion7(), "../notes: v2?.txt", "text/plain", 1, Digest).Expect("a file a fetch could honour");
         item.RecordAttachments([first, second, unsafeName]);
 
         Assert.Equal("IMG 1.jpg", item.AttachmentFileName(first.Id));

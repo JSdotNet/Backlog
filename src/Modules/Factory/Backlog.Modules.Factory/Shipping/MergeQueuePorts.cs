@@ -123,13 +123,16 @@ public sealed record RepositoryPause(
 
         if (existing is null) return arriving with { Beneath = null };
 
-        return (existing.Cause, arriving.Cause) switch
-        {
-            (PauseCause.FailuresInARow, PauseCause.TargetRed) => existing with { Beneath = arriving with { Beneath = null } },
-            (PauseCause.TargetRed, PauseCause.FailuresInARow) => arriving with { Beneath = existing with { Beneath = null } },
-            (PauseCause.FailuresInARow, PauseCause.FailuresInARow) => arriving with { Beneath = existing.Beneath },
-            _ => arriving with { Beneath = null },
-        };
+        return RepositoryPauseRules.ARedTargetGoesBeneathAFailuresPause.Apply(
+            arriving with { Beneath = null },
+            existing,
+            static (landing, held) => (held.Cause, landing.Cause) switch
+            {
+                (PauseCause.FailuresInARow, PauseCause.TargetRed) => held with { Beneath = landing },
+                (PauseCause.TargetRed, PauseCause.FailuresInARow) => landing with { Beneath = held with { Beneath = null } },
+                (PauseCause.FailuresInARow, PauseCause.FailuresInARow) => landing with { Beneath = held.Beneath },
+                _ => landing,
+            });
     }
 }
 

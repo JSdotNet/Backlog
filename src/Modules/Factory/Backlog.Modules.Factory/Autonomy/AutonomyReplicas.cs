@@ -27,7 +27,7 @@ public static class AutonomyReplicas
 
         var current = held ?? AutonomyRecord.Default(arriving.RepositoryAlias);
         var settingsLater = arriving.UpdatedAt > current.UpdatedAt;
-        var lowered = arriving.Level < current.Level && arriving.LevelSetAt > current.LevelSetAt;
+        var lowered = AutonomyRecordRules.APulledLevelAppliesOnlyWhenLowerAndLater.Check((arriving, current));
         var seen = arriving.LevelSetAt > current.LevelSetAt
             && arriving.LevelSetAt > (current.OtherDeviceLevelSetAt ?? DateTimeOffset.MinValue);
 

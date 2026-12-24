@@ -705,7 +705,7 @@ public class SessionSyncEndpointTests : IDisposable
 
     private static string Long(int limit) => new('x', limit + 1);
 
-    private static PushSessionsRequest Batch(int count) =>
+    internal static PushSessionsRequest Batch(int count) =>
         new([.. Enumerable.Range(0, count).Select(index => Session($"s-{index}"))]);
 
     private static readonly DateTimeOffset LastActivity = new(2026, 9, 8, 10, 30, 0, TimeSpan.Zero);

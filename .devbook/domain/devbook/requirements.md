@@ -1202,7 +1202,7 @@ The system SHALL fold under a rule chapter's heading a Proof holding its linked 
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.Without_a_trace_the_run_committed_beside_scenarios_is_the_source_and_ran_passed_proven_are_hidden, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.Without_a_trace_or_a_run_the_fold_shows_the_links_and_the_checks_flags, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.A_trace_with_no_row_for_the_chapter_says_so_rather_than_that_there_is_no_trace, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.A_journey_the_catalog_does_not_hold_yet_raises_no_run_flag]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.Without_a_trace_the_run_committed_beside_scenarios_is_the_source_and_ran_passed_proven_are_hidden, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.Without_a_trace_or_a_run_the_fold_shows_the_links_and_the_checks_flags, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.A_trace_with_no_row_for_the_chapter_says_so_rather_than_that_there_is_no_trace, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.A_journey_the_catalog_does_not_hold_yet_raises_no_run_flag, seam:dotnet:Backlog.Desktop.UI.UnitTests.DevbookProofFoldTests.Without_a_trace_the_source_names_the_configured_ref_or_says_the_source_is_off]
 ```
 
 The system SHALL, when no trace row speaks for a rule chapter, show in its Proof fold the chapter's links and own flags, the journey run committed beside `scenarios.md`, and no ran, passed or proven.
@@ -1217,8 +1217,15 @@ The system SHALL, when no trace row speaks for a rule chapter, show in its Proof
 #### Scenario: Nothing run yet
 
 - **Given** an untraced, unrun requirement that links no test
+- **And** the repository's evidence source is on
 - **When** the reader opens its Proof fold
 - **Then** it reads "No trace yet" and carries the flag `no test linked`
+
+#### Scenario: The evidence source is off
+
+- **Given** a repository whose evidence source is turned off
+- **When** the reader opens an unrun requirement's Proof fold
+- **Then** it reads "The evidence source is turned off"
 
 ### Requirement: No trace table, no mark
 
@@ -1341,19 +1348,24 @@ The system SHALL open, from a claim's title or its "Proof on the chapter →" li
 
 ```meta
 type: requirement
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.Without_a_trace_the_claims_keep_their_links_and_check_flags_and_hide_ran_passed_proven, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityBoundaryTests.Without_a_trace_the_check_flags_alone_count_and_group, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityLevelsTests.A_claim_with_no_link_and_no_journey_has_no_test_linked, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityLevelsTests.A_quality_scenario_is_held_to_no_level_so_the_check_flags_none_of_its_links]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityViewTests.Without_a_trace_the_claims_keep_their_links_and_check_flags_and_hide_ran_passed_proven, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityBoundaryTests.Without_a_trace_the_check_flags_alone_count_and_group, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityLevelsTests.A_claim_with_no_link_and_no_journey_has_no_test_linked, unit:dotnet:Backlog.Modules.Devbook.UnitTests.DevbookQualityLevelsTests.A_quality_scenario_is_held_to_no_level_so_the_check_flags_none_of_its_links, integration:dotnet:Backlog.Desktop.UI.UnitTests.DevbookQualityStoreTests.Without_a_trace_the_source_line_follows_the_repository_s_evidence_setting]
 ```
 
-The system SHALL, when `evidence/main` holds no trace, list each claim with its linked levels and the flags the check raises on its chapter, and show no ran, passed or proven.
+The system SHALL, when the repository's evidence branch holds no trace or its evidence source is off, list each claim with its linked levels and the flags the check raises on its chapter, and show no ran, passed or proven.
 
 #### Scenario: A repository that publishes no trace
 
-- **Given** `evidence/main` holds no `trace.json`
+- **Given** a repository reading `evidence/release`, which holds no `trace.json`
 - **When** the reader opens a context on the Quality tab
-- **Then** it reads "No trace on evidence/main"
-- **And** each row shows whether a test is linked
-- **And** each row shows its check flags
+- **Then** it reads "No trace on evidence/release"
+- **And** each row shows its linked levels and check flags
 - **And** no row shows a proof mark
+
+#### Scenario: A repository whose evidence source is off
+
+- **Given** a repository whose evidence source is turned off
+- **When** the reader opens a context on the Quality tab
+- **Then** it reads "The evidence source is turned off"
 
 ## Choosing where the devbook is read from
 
@@ -3859,10 +3871,10 @@ The system SHALL show on a feature's detail and on each requirement the tasks wh
 ```meta
 type: requirement
 related: [.devbook/domain/devbook/domain.md#remark, .devbook/domain/devbook/requirements.md#remarks-on-a-chapter, .devbook/domain/repositories/requirements.md#requirement-remarks-are-not-written-into-an-archived-devbook]
-tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Leaving_a_remark_on_a_card, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.A_remark_left_in_as_written_on_the_heading, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.A_remark_on_a_paragraph_inside_the_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Replying_to_and_resolving_a_remark_from_the_card, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Editing_and_deleting_a_remark_from_the_card, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.A_remark_left_on_a_named_branch, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.An_archived_repository]
+tests: [integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Leaving_a_remark_on_a_card, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.A_remark_left_in_as_written_on_the_heading, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.A_remark_on_a_paragraph_inside_the_chapter, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Replying_to_and_resolving_a_remark_from_the_card, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Editing_and_deleting_a_remark_from_the_card, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.A_remark_left_on_a_named_branch, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.An_archived_repository, integration:dotnet:Backlog.Desktop.UI.UnitTests.DomainViewCardRemarksTests.Starting_a_remark_on_the_words_selected_in_a_card, seam:dotnet:Backlog.UI.Components.UnitTests.DomainCardRemarksTests.The_icon_keeps_the_words_selected_in_its_card]
 ```
 
-The system SHALL show on each card drawn from a chapter the remarks on all its blocks and their open count, to leave, read, reply to, edit, resolve and delete, storing a new one on the chapter's heading.
+The system SHALL show on each card drawn from a chapter the remarks on all its blocks and their open count, to leave, read, reply to, edit, resolve and delete, storing new ones on its heading or the selected passage.
 
 #### Scenario: Leaving a remark on a card
 
@@ -3901,6 +3913,13 @@ Proved by: scenarios.md#resolving-it-from-the-card-leaves-the-resolved-ring
 - **When** the reader edits the first to "Right?" and deletes the second
 - **Then** As written shows "Right?" beside Capture's heading
 - **And** "Drop this" shows on neither
+
+#### Scenario: Starting a remark on the words selected in a card
+
+- **Given** the reader selected "then Enter" in the second paragraph Capture's card shows
+- **When** they press the comment button beside the selection and keep a remark
+- **Then** the card shows the remark with that quote
+- **And** As written shows it beside the second paragraph
 
 #### Scenario: A remark left on a named branch
 
@@ -4298,10 +4317,10 @@ The system SHALL warn on an unfolded stale journey of its page's signature and i
 
 ```meta
 type: requirement
-tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.DomainBehaviourGraphTests.A_trace_table_makes_the_evidence_the_source, seam:dotnet:Backlog.Desktop.UI.UnitTests.DomainBehaviourGraphTests.Without_a_trace_a_committed_run_is_the_source, seam:dotnet:Backlog.Desktop.UI.UnitTests.DomainBehaviourGraphTests.Without_a_trace_runs_published_on_the_evidence_ref_keep_the_evidence_the_source, seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.The_source_line_says_where_the_proof_came_from_in_its_tone, seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.A_committed_run_badges_its_shots, seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.With_no_source_the_shots_read_not_run_yet]
+tests: [seam:dotnet:Backlog.Desktop.UI.UnitTests.DomainBehaviourGraphTests.A_trace_table_makes_the_evidence_the_source, seam:dotnet:Backlog.Desktop.UI.UnitTests.DomainBehaviourGraphTests.Without_a_trace_a_committed_run_is_the_source, seam:dotnet:Backlog.Desktop.UI.UnitTests.DomainBehaviourGraphTests.Without_a_trace_runs_published_on_the_evidence_ref_keep_the_evidence_the_source, seam:dotnet:Backlog.Desktop.UI.UnitTests.DomainBehaviourGraphTests.Without_a_trace_the_source_line_follows_the_configured_evidence_ref, seam:dotnet:Backlog.Desktop.UI.UnitTests.DomainBehaviourGraphTests.Without_a_trace_or_a_run_the_source_line_says_when_the_source_is_off, seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.The_source_line_says_where_the_proof_came_from_in_its_tone, seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.A_committed_run_badges_its_shots, seam:dotnet:Backlog.UI.Components.UnitTests.DomainBehaviourViewTests.With_no_source_the_shots_read_not_run_yet]
 ```
 
-The system SHALL name under the page's header whether its proof came from the evidence ref's trace, from the run committed beside `scenarios.md`, or from nothing yet.
+The system SHALL name under the page's header whether its proof came from the evidence ref's trace, from the run committed beside `scenarios.md`, or from nothing yet, and say when the evidence source is off.
 
 #### Scenario: Without a trace a committed run is the source
 
@@ -4321,6 +4340,13 @@ The system SHALL name under the page's header whether its proof came from the ev
 - **Given** the evidence ref holds the journeys' runs but no readable trace table
 - **When** the reader opens the Behaviour page
 - **Then** the source line names the evidence ref, not a committed run
+
+#### Scenario: Without a trace or a run the source line says when the source is off
+
+- **Given** a repository whose evidence source is turned off
+- **And** no run is committed beside `scenarios.md`
+- **When** the reader opens the Behaviour page
+- **Then** the source line reads "The evidence source is turned off"
 
 #### Scenario: The source line says where the proof came from in its tone
 

@@ -454,6 +454,17 @@ public sealed record DevToolHostState(
     string AvailableVersion,
     string Status)
 {
+    /// <summary>The two version columns share an authority, or either is
+    /// <see cref="DevToolVersionAuthority.Unattributed" />.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/domain.invariants.md#invariant-versions-are-compared-only-within-one-authority</remarks>
+    public static readonly Guard<(DevToolVersionAuthority Installed, DevToolVersionAuthority Available)> VersionsAreComparedWithinOneAuthority =
+        Rule.Guard<(DevToolVersionAuthority Installed, DevToolVersionAuthority Available)>(
+            "dev-pc-management.machine-registry.versions-are-compared-within-one-authority",
+            authorities => authorities.Installed is DevToolVersionAuthority.Unattributed
+                || authorities.Available is DevToolVersionAuthority.Unattributed
+                || authorities.Installed == authorities.Available,
+            authorities => $"The installed version is {authorities.Installed}'s and the available one {authorities.Available}'s, so they are not compared.");
+
     /// <summary>The source <see cref="InstalledVersion" /> speaks for;
     /// <see cref="DevToolVersionAuthority.Unattributed" /> where nobody named one.</summary>
     public DevToolVersionAuthority InstalledAuthority { get; init; } = DevToolVersionAuthority.Unattributed;
@@ -480,13 +491,10 @@ public sealed record DevToolHostState(
     /// <summary>Whether the plugin is there but the host itself has it switched off, so it does not load.</summary>
     public bool SwitchedOff { get; init; }
 
-    /// <summary>Whether the two version columns may be compared: true when they share an authority or
-    /// either is <see cref="DevToolVersionAuthority.Unattributed" />.</summary>
-    /// <remarks>Rule: .devbook/domain/dev-pc-management/domain.invariants.md#invariant-versions-are-compared-only-within-one-authority</remarks>
+    /// <summary>Whether the two version columns may be compared, by
+    /// <see cref="VersionsAreComparedWithinOneAuthority" />.</summary>
     public bool ComparableAuthorities =>
-        InstalledAuthority is DevToolVersionAuthority.Unattributed
-        || AvailableAuthority is DevToolVersionAuthority.Unattributed
-        || InstalledAuthority == AvailableAuthority;
+        VersionsAreComparedWithinOneAuthority.Check((InstalledAuthority, AvailableAuthority));
 
     /// <summary>Whether this host has an update to offer: a real version
     /// difference, on one authority. Anything else is a defect to report rather
@@ -513,6 +521,20 @@ public sealed record DevToolInfo(
     string AvailableVersion,
     string Status)
 {
+    /// <summary>Of two dotted versions, the available one is newer. The value is how it orders
+    /// against the installed one, positive when newer.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/domain.invariants.md#invariant-only-a-newer-dotted-version-is-an-update</remarks>
+    public static readonly Guard<int> OnlyANewerDottedVersionIsAnUpdate = Rule.Guard<int>(
+        "dev-pc-management.machine-registry.only-a-newer-dotted-version-is-an-update",
+        comparison => comparison > 0,
+        "The available version is not newer than the installed one.");
+
+    /// <summary>Two different versions that do not order are an update. The effect is that answer,
+    /// in <see cref="VersionDiffers"/>.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/domain.invariants.md#invariant-a-version-without-an-order-updates-on-any-difference</remarks>
+    public static readonly Effect AVersionWithoutAnOrderUpdatesOnAnyDifference =
+        Rule.Effect("dev-pc-management.machine-registry.a-version-without-an-order-updates-on-any-difference");
+
     /// <summary>Which hosts this entry is for. Init-only with a default, so the
     /// harness, the unsupported service and every test that builds one
     /// positionally still compile — and so an entry nobody has thought about
@@ -684,7 +706,6 @@ public sealed record DevToolInfo(
 
     /// <summary>Whether the available version is an update to the installed one; <see langword="false"/>
     /// when either column holds no version.</summary>
-    /// <remarks>Rule: .devbook/domain/dev-pc-management/domain.invariants.md#invariant-only-a-newer-dotted-version-is-an-update</remarks>
     public static bool VersionDiffers(string installedVersion, string availableVersion)
     {
         var installed = NormalizeVersion(installedVersion);
@@ -700,7 +721,9 @@ public sealed record DevToolInfo(
             return false;
         }
 
-        return CompareNumeric(installed, available) is not { } comparison || comparison > 0;
+        return CompareNumeric(installed, available) is { } comparison
+            ? OnlyANewerDottedVersionIsAnUpdate.Check(comparison)
+            : AVersionWithoutAnOrderUpdatesOnAnyDifference.Apply(false, 0, static (_, _) => true);
     }
 
     /// <summary>
@@ -708,7 +731,6 @@ public sealed record DevToolInfo(
     /// either lacks a dot (a bare run of digits may be a short commit). Missing trailing components
     /// are zero, so <c>1.2</c> and <c>1.2.0</c> are one version.
     /// </summary>
-    /// <remarks>Rule: .devbook/domain/dev-pc-management/domain.invariants.md#invariant-a-version-without-an-order-updates-on-any-difference</remarks>
     private static int? CompareNumeric(string installed, string available)
     {
         if (TryReadComponents(installed) is not { } installedParts || TryReadComponents(available) is not { } availableParts)

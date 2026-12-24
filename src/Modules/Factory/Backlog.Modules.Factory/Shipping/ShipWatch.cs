@@ -194,7 +194,7 @@ public sealed record ShipLimits(IReadOnlyDictionary<string, int> Budgets, int Wa
             budgets[@event] = Int(ship[@event]?["budget"]) is { } budget && budget >= 1 ? budget : DefaultBudget;
         }
 
-        var days = Int(ship["watchDays"]) is { } watch && watch is >= 1 and <= MostDays ? watch : MostDays;
+        var days = Int(ship["watchDays"]) is { } watch && watch >= 1 && ShipWatchRules.AWatchLastsAtMostSevenDays.Check(watch) ? watch : MostDays;
 
         return new ShipLimits(budgets, days);
     }

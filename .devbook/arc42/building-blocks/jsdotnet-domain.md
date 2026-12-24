@@ -71,8 +71,7 @@ return await handler.Handle(command, ct) switch
   `<context>.<aggregate>.<rule>`, and a violation is an `Error` whose `Code` is that id
   ([local ADR 0079 §3](../adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md#3-behaviour-returns-result-coded-by-the-rule-id)).
   The id is the code inside a domain only: each published edge translates it to the code it already
-  publishes. An edge that never published one a client relied on for that refusal answers with the
-  rule id, as Work's goal and impediment refusals do.
+  publishes. The edges §3 names as exceptions answer with the rule id.
 - **Proofs:** a `[ProofFact("<rule-id>")]` from `JSdotNet.Domain.Testing` runs once with the
   rule on and once knocked out, and fails `dotnet test` unless the verdict is PROVEN
   ([§4](../adr/0079-domain-rules-are-named-return-result-and-are-proved-by-knockout-tests.md#4-a-rule-is-proved-by-a-knockout-test)).

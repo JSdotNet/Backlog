@@ -140,6 +140,11 @@
 </section>
 
 @code {
+    /// <summary>The remarks on the chapters the page draws, which say where one can be
+    /// started; unset, nowhere.</summary>
+    [CascadingParameter]
+    public DomainChapterRemarks? Remarks { get; set; }
+
     /// <summary>The graph to read.</summary>
     [Parameter, EditorRequired]
     public DomainBehaviour Graph { get; set; } = default!;
@@ -353,7 +358,7 @@
         @<Badge Kind="behaviour-run" Slug="@DomainBehaviourWords.Slug(run.State)" TestId="@testId" data-state="@DomainBehaviourWords.Slug(run.State)">@label</Badge>;
 
     private RenderFragment Feature(DomainBehaviourFeature feature) =>
-        @<div class="domain-behaviour__node domain-behaviour__node--feature domain-behaviour__node--remarked" data-testid="domain-behaviour-feature" data-key="@feature.Key">
+        @<div class="domain-behaviour__node domain-behaviour__node--feature domain-behaviour__node--remarked" data-testid="domain-behaviour-feature" data-key="@feature.Key" data-remark-chapter="@(IsOpen(FeatureKey(feature.Key)) ? Remarks?.RegionOf(feature.Key) : null)">
             <FoldControl Expanded="@IsOpen(FeatureKey(feature.Key))"
                          ExpandedChanged="@(open => Toggle(FeatureKey(feature.Key), open))"
                          CssClass="domain-behaviour__fold"
@@ -391,7 +396,10 @@
                     </div>
                 }
             </FoldControl>
-            <span class="domain-behaviour__remarks"><DomainCardRemarks Reference="@feature.Key" /></span>
+            <span class="domain-behaviour__remarks"><DomainCardRemarks Reference="@feature.Key" />@if (IsOpen(FeatureKey(feature.Key)))
+            {
+                <DomainCardRemarks Reference="@feature.Key" Shape="DomainCardRemarksShape.Add" />
+            }</span>
         </div>;
 
     private RenderFragment FeatureLabel(DomainBehaviourFeature feature) =>
@@ -428,7 +436,7 @@
     }
 
     private RenderFragment Requirement(DomainBehaviourRequirement requirement, bool belongs) =>
-        @<div class="domain-behaviour__node domain-behaviour__node--requirement domain-behaviour__node--remarked" data-testid="domain-behaviour-requirement" data-key="@requirement.Key" data-rung="@requirement.Mark.Slug">
+        @<div class="domain-behaviour__node domain-behaviour__node--requirement domain-behaviour__node--remarked" data-testid="domain-behaviour-requirement" data-key="@requirement.Key" data-remark-chapter="@(IsOpen(RequirementKey(requirement.Key)) ? Remarks?.RegionOf(requirement.Key) : null)" data-rung="@requirement.Mark.Slug">
             <FoldControl Expanded="@IsOpen(RequirementKey(requirement.Key))"
                          ExpandedChanged="@(open => Toggle(RequirementKey(requirement.Key), open))"
                          CssClass="domain-behaviour__fold"
@@ -460,7 +468,10 @@
                     </div>
                 }
             </FoldControl>
-            <span class="domain-behaviour__remarks"><DomainCardRemarks Reference="@requirement.Key" /></span>
+            <span class="domain-behaviour__remarks"><DomainCardRemarks Reference="@requirement.Key" />@if (IsOpen(RequirementKey(requirement.Key)))
+            {
+                <DomainCardRemarks Reference="@requirement.Key" Shape="DomainCardRemarksShape.Add" />
+            }</span>
         </div>;
 
     private static RenderFragment RequirementLabel(DomainBehaviourRequirement requirement) =>

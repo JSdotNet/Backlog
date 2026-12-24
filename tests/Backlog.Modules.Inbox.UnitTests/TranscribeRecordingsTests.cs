@@ -427,7 +427,7 @@ public sealed class TranscribeRecordingsTests
     [InlineData("Recording.aac", "audio/aac", false)]
     [InlineData("Recording (interrupted) 2", "audio/aac", false)]
     public void Only_a_recorder_name_with_a_recording_type_is_a_recording(string name, string contentType, bool isRecording) =>
-        Assert.Equal(isRecording, InboxAttachment.Named(Guid.CreateVersion7(), name, contentType, 1, new string('a', 64)).IsRecording);
+        Assert.Equal(isRecording, InboxAttachment.Named(Guid.CreateVersion7(), name, contentType, 1, new string('a', 64)).Expect("a file a fetch could honour").IsRecording);
 
     private async Task<int> Handle(Guid noteId) =>
         Assert.IsType<Ok<TranscribeRecordings.Response>>((await new TranscribeRecordings.Handler(_store, new FakeTimeProvider(Now), _records, _transcriber, _files)
@@ -475,7 +475,7 @@ public sealed class TranscribeRecordingsTests
         new(Guid.CreateVersion7(), name, "audio/aac", [0xFF, 0xF1, 0x60, 0x40, (byte)seed, 0x1F, 0xFC]);
 
     private static InboxAttachment Attachment(TestFile file) =>
-        InboxAttachment.Named(file.Id, file.Name, file.ContentType, file.Bytes.Length, file.Sha256);
+        InboxAttachment.Named(file.Id, file.Name, file.ContentType, file.Bytes.Length, file.Sha256).Expect("a file a fetch could honour");
 
     private sealed class FakeTranscriber : IInboxRecordingTranscriber
     {

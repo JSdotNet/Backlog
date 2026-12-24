@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.DevPc.Contracts;
 
@@ -11,6 +12,14 @@ namespace Backlog.Modules.DevPc.Contracts;
 /// this context agree on, and a fixture of real output tests it directly.</remarks>
 public static partial class DevToolOutput
 {
+    /// <summary>A published version an extension's row may offer is not a pre-release. The value is
+    /// whether it is one.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/domain.invariants.md#invariant-an-extensions-available-version-is-never-a-pre-release</remarks>
+    public static readonly Guard<bool> AnExtensionsAvailableVersionIsNeverAPreRelease = Rule.Guard<bool>(
+        "dev-pc-management.machine-registry.an-extensions-available-version-is-never-a-pre-release",
+        preRelease => !preRelease,
+        "The version is a pre-release, which the extension's install does not take.");
+
     /// <summary>What a version reads as when the tool is absent, when no lookup
     /// answered, and when the tool is present but said nothing about which
     /// version it is. Spelled once because three files compare against them and
@@ -828,7 +837,7 @@ public static partial class DevToolOutput
         foreach (var version in versions.EnumerateArray())
         {
             if (version.ValueKind is JsonValueKind.Object
-                && !IsPreRelease(version)
+                && AnExtensionsAvailableVersionIsNeverAPreRelease.Check(IsPreRelease(version))
                 && ReadString(version, "version") is { Length: > 0 } value)
             {
                 return value;
