@@ -11,7 +11,7 @@ paths:
 is `.agents/rules/context-loading.md`. A skill added to a plugin gets its path there and its
 relation to the gate here.
 
-None of the twenty skills, nor the plugins' hooks, is a flow or adds an execution path beside the
+None of the eighteen skills, nor the plugins' hooks, is a flow or adds an execution path beside the
 gate. The plan-progress band and pane (`plugins/backlog-desktop/hooks/register.tsx`) only read the
 calls an `execute-plan` run makes.
 
@@ -91,16 +91,6 @@ calls an `execute-plan` run makes.
   start only while the repository's project manager is checked in, else unavailable, and every later
   operation on that run whatever the heartbeat. It writes nothing and
   answers inside a flow already past the gate.
-
-## Pull requests
-
-- **`pr-walkthrough`** (`herdr-ide`) — user-invoked and changes no repository: it reads a pull
-  request as the repository's GitHub account and walks the person through it step by step against its
-  lines, posts nothing, never checks out the branch, and keeps its walkthrough and the person's
-  remarks, for the herdr Remarks tab, under the herdr app home.
-- **`pr-review`** (`herdr-ide`) — user-invoked and changes no repository: it reads a pull request
-  the same way at its head commit, drafts its remarks beside the person's under the herdr app home,
-  replacing its own undecided ones on a rerun, and posts nothing.
 
 ## The person's own records
 

@@ -20,6 +20,10 @@
         ]
       },
       {
+        "name": "jsdotnet-herdr",
+        "source": "https://github.com/JSdotNet/herdr-ide.git"
+      },
+      {
         "name": "jsdotnet-backlog",
         "source": "https://github.com/JSdotNet/Backlog.git",
         "previousNames": [

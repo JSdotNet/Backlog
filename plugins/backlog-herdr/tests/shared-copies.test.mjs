@@ -1,6 +1,7 @@
 // An installed plugin reaches no sibling's files, so backlog-herdr ships its own copy of what it
-// shares with backlog-tools and herdr-ide. The copies must not drift: each is its original, byte for
-// byte.
+// shares with backlog-tools and herdr-ide. The copies must not drift: each of backlog-tools' is its
+// original, byte for byte. herdr-ide is in its own repository, so its copies are held to each other
+// here, and to the original by the weekly contract check in JSdotNet/herdr-ide.
 //   node --test plugins/backlog-herdr/tests/shared-copies.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
@@ -9,7 +10,6 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
-const IDE = path.join(ROOT, "..", "herdr-ide");
 const SHARED = path.join(ROOT, "..", "backlog-tools");
 
 // The dispatcher's host-neutral assets live in backlog-tools/resources/dispatch/assets; the
@@ -44,13 +44,12 @@ for (const [own, shared] of copies) {
 
 // The orchestrator's and execute-plan's starts read the person's agent settings by the rules of
 // herdr-ide's Agents mod, as .mjs so node loads the copy as a module.
-for (const copy of [`${ADAPTER}/agent-settings.mjs`, `${PLAN_OWN_FOLDER}/agent-settings.mjs`]) {
-  test(`${copy} is herdr-ide's mods/backlog-agents/agent-settings.js, unchanged`, () => {
-    const mine = fs.readFileSync(path.join(ROOT, copy), "utf8").replace(/\r\n/g, "\n");
-    const theirs = fs.readFileSync(path.join(IDE, "mods/backlog-agents/agent-settings.js"), "utf8").replace(/\r\n/g, "\n");
-    assert.equal(mine, theirs, `edit plugins/herdr-ide/mods/backlog-agents/agent-settings.js and copy it to plugins/backlog-herdr/${copy}`);
-  });
-}
+test("the orchestrator's and execute-plan's agent-settings.mjs are the same copy", () => {
+  const [orchestrator, plan] = [ADAPTER, PLAN_OWN_FOLDER].map((folder) =>
+    fs.readFileSync(path.join(ROOT, folder, "agent-settings.mjs"), "utf8").replace(/\r\n/g, "\n"));
+  assert.equal(orchestrator, plan,
+    `copy plugins/herdr-ide/mods/backlog-agents/agent-settings.js in JSdotNet/herdr-ide to agent-settings.mjs in plugins/backlog-herdr/${ADAPTER} and plugins/backlog-herdr/${PLAN_OWN_FOLDER}; the weekly contract check there reports a copy that is behind`);
+});
 
 test("the adapter's assets folder holds every shared dispatch asset and the herdr adapter alone besides", () => {
   const held = fs.readdirSync(path.join(ROOT, ADAPTER)).sort();
