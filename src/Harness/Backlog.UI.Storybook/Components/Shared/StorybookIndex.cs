@@ -591,7 +591,7 @@ internal static class StorybookIndex
         // so the argument that placed the file pane does not reach it.
         new("Combined usage",
         [
-            new("markdown-document", "Markdown document", "MarkdownDocument and every option a read view takes: a way into the editor, a copy button, comments inline and comments in the margin."),
+            new("markdown-document", "Markdown document", "MarkdownDocument and every option a read view takes: a way into the editor, a copy button, comments inline, comments in the margin, and remarks on a document the host draws."),
             new("folder-view", "Folder view", "FolderView with all of its options: a folder's header, and what is in it as a tree."),
             new("entry-edit", "Entry edit", "The same markdown being written: source beside read view, auto-save, task toggling, sub-items."),
 

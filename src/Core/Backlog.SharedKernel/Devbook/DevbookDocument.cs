@@ -18,6 +18,10 @@ public sealed record DevbookDocument(
     /// reports those as a warning, and there is no column to read a date from.</summary>
     public IReadOnlyList<DevbookHistoryRow> History { get; init; } = [];
 
+    /// <summary>The <see cref="DevbookBlock.BlockIndex"/> of the table <see cref="History"/>
+    /// was read from; null when there is none, or its place in the file is unknown.</summary>
+    public int? HistoryBlockIndex { get; init; }
+
     /// <summary>A decision record's parts — its choice, Why, Rejected, Consequences and
     /// an open proposal — read once with the rest of the file; null for every path that
     /// is no decision record. Not <see cref="StandingChoice"/>, which is the newest
@@ -152,7 +156,13 @@ public sealed record DevbookHistoryRow(string Date, string Change, string Why);
 
 public sealed record DevbookHeadingSummary(int Level, string Text, DevbookMeta Metadata);
 
-public abstract record DevbookBlock;
+public abstract record DevbookBlock
+{
+    /// <summary>The block's index in its file as <see cref="MarkdownPreview.ParseDocument"/>
+    /// reads it, which is what a remark on it is anchored to; null for a block built by hand,
+    /// or one whose place in the file is unknown.</summary>
+    public int? BlockIndex { get; init; }
+}
 
 public sealed record DevbookHeadingBlock(int Level, string Text, DevbookMeta Metadata) : DevbookBlock;
 

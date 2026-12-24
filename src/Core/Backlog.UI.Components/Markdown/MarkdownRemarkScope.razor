@@ -1,0 +1,105 @@
+@implements IAsyncDisposable
+@inject IJSRuntime Js
+@*
+    The root of a document a host draws in its own shape and takes remarks on: what
+    MarkdownView is to the blocks it draws itself. Each MarkdownRemarkPassage inside is
+    one block of the file with its comment button, and the selection script finds both by
+    markup alone, a data-md-select root and its .md-block-row children.
+
+    Always the same CascadingValue, handing down null while nobody listens: swapping it in
+    and out would rebuild everything inside, and an open remark box with it.
+*@
+
+<div class="@CssClass"
+     data-md-select="@(TakesRemarks ? Selection.Id : null)"
+     data-testid="@TestId"><CascadingValue Value="@(TakesRemarks ? this : null)">@ChildContent</CascadingValue></div>
+
+@code {
+    private readonly HashSet<MarkdownRemarkPassage> _passages = [];
+
+    /// <summary>Whether a passage came, went or was renamed since the names were last told
+    /// apart.</summary>
+    private bool _namesChanged;
+
+    private MarkdownSelectionScript<MarkdownRemarkScope>? _selection;
+
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    [Parameter]
+    public string? CssClass { get; set; }
+
+    [Parameter]
+    public string? TestId { get; set; }
+
+    /// <summary>A new remark, raised with the passage's block index in the file and the words
+    /// selected in it. Without a listener the scope is a plain <c>div</c> and no passage
+    /// offers a remark.</summary>
+    [Parameter]
+    public EventCallback<MarkdownCommentStart> OnAddComment { get; set; }
+
+    private bool TakesRemarks => OnAddComment.HasDelegate;
+
+    private MarkdownSelectionScript<MarkdownRemarkScope> Selection => _selection ??= new(Js, this);
+
+    /// <summary>
+    /// The floating button beside a selection was pressed, or Ctrl+Alt+M: a remark on the
+    /// passage the selection starts in, its words as the quote. An index none of the drawn
+    /// passages carries asks for nothing.
+    /// </summary>
+    [JSInvokable]
+    public Task CommentOnSelectionAsync(int blockIndex, string? quote = null) =>
+        TakesRemarks && _passages.Any(passage => passage.BlockIndex == blockIndex)
+            ? InvokeAsync(() => OnAddComment.InvokeAsync(new MarkdownCommentStart(blockIndex, quote)))
+            : Task.CompletedTask;
+
+    internal void Add(MarkdownRemarkPassage passage)
+    {
+        _passages.Add(passage);
+        NamesChanged();
+    }
+
+    internal void Remove(MarkdownRemarkPassage passage)
+    {
+        _passages.Remove(passage);
+        NamesChanged();
+    }
+
+    internal void NamesChanged() => _namesChanged = true;
+
+    /// <summary>
+    /// Numbers the passages whose buttons share a name, by their place in the file. Called
+    /// after a render, since only then has every passage of it been added; the names depend on
+    /// the passages alone and not on the order they were added in.
+    /// </summary>
+    internal void SettleNames()
+    {
+        if (!_namesChanged) return;
+
+        _namesChanged = false;
+
+        foreach (var named in _passages.Where(passage => passage.BlockIndex is not null).GroupBy(passage => passage.Name, StringComparer.Ordinal))
+        {
+            var alike = named.OrderBy(passage => passage.BlockIndex).ToList();
+            for (var place = 0; place < alike.Count; place++)
+            {
+                alike[place].SetPlace(alike.Count == 1 ? null : $", {place + 1} of {alike.Count}");
+            }
+        }
+    }
+
+    /// <summary>A passage's own button was pressed.</summary>
+    internal async Task CommentAsync(int blockIndex) =>
+        await OnAddComment.InvokeAsync(new MarkdownCommentStart(blockIndex, await Selection.QuoteAsync(blockIndex)));
+
+    protected override Task OnAfterRenderAsync(bool firstRender)
+    {
+        SettleNames();
+        return Selection.SyncAsync(TakesRemarks);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_selection is not null) await _selection.DisposeAsync();
+    }
+}

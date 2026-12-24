@@ -777,6 +777,7 @@
         return @<DecisionRecordView @key="document.Path"
                                     Parts="@parts"
                                     History="@document.History"
+                                    HistoryBlockIndex="@document.HistoryBlockIndex"
                                     DebtBadge="@DebtBadgeFor"
                                     InlineTarget="@DevbookInlineTargets.For(DocumentPath(selected), null, EventCallback.Factory.Create<DevbookReference>(this, NavigateDevbookReferenceAsync))"
                                     OnDevbookNavigate="NavigateDevbookReferenceAsync"
@@ -1027,8 +1028,8 @@
         // Asked of the view rather than worked out here: it owns the block list
         // the index came from, and this panel holds the file's whole text. While a
         // decision record's parts are the body the file view parses nothing, and the
-        // remark came from the parts view's Remarks, whose index is already mapped
-        // onto the whole file's blocks the panel parsed with the parts.
+        // remark came from one of the parts or from their Remarks: either way its index
+        // counts in the whole file's blocks, which the panel parsed with the parts.
         await _writes.AddRemark.Handle(new AddRemark.Command(
             RepositoryAlias,
             document.Path,

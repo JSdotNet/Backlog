@@ -259,6 +259,140 @@ public sealed class DecisionRecordPartsTests
         Assert.Equal([".devbook/arc42/tdr/0001-x.md"], Assert.Single(document.Decision!.ConsequenceItems).DebtLinks);
     }
 
+    // --- Where each part sits in the file ---------------------------------------
+
+    /// <summary>Every index a part carries names the block of the file the part was read
+    /// from: over records in both shapes, with <c>meta</c> fences between.</summary>
+    [Theory]
+    [InlineData(Path0003)]
+    [InlineData(Path0010)]
+    [InlineData(Path0082)]
+    [InlineData(Path0083)]
+    [InlineData(PathGuideline0003)]
+    public void Every_part_names_the_file_block_it_was_read_from(string path)
+    {
+        var markdown = File.ReadAllText(Fixture(path));
+        var file = MarkdownPreview.ParseDocument(markdown);
+        var document = DevbookMarkdownParser.Parse(path, markdown);
+        var parts = document.Decision!;
+
+        Assert.All(document.Blocks, block => Assert.Equal(FileText(file[block.BlockIndex!.Value]), PartText(block)));
+
+        var drawn = Drawn(document).ToList();
+        Assert.DoesNotContain(null, drawn);
+        Assert.Equal(drawn.Count, drawn.Distinct().Count());
+
+        if (parts.Choice.Headline.Count > 0)
+        {
+            Assert.Equal(Squeeze(Text(parts.Choice.Headline)), FileText(file[parts.Choice.HeadlineBlockIndex!.Value]));
+        }
+
+        // The guideline is the one fixture with no History.
+        Assert.Equal(path == PathGuideline0003, document.HistoryBlockIndex is null);
+    }
+
+    [Fact]
+    public void A_heading_names_itself_and_not_the_meta_fence_under_it()
+    {
+        var document = DevbookMarkdownParser.Parse(".devbook/arc42/adr/0099-storage.md", NewShape);
+
+        // 0 title, 1 its meta, 2 the choice, 3 Why, 4 its meta, 5 the list.
+        Assert.Equal([0, 2, 3, 5], document.Blocks.Take(4).Select(block => block.BlockIndex));
+        Assert.Equal(2, document.Decision!.Choice.HeadlineBlockIndex);
+        Assert.Equal([new DevbookItemGroup(5, 0, 2)], document.Decision.Why!.ItemGroups);
+        Assert.Equal(11, document.HistoryBlockIndex);
+    }
+
+    [Fact]
+    public void Two_passages_with_the_same_text_keep_their_own_place()
+    {
+        var document = DevbookMarkdownParser.Parse(".devbook/arc42/adr/0092-x.md", "# X\n\nSame.\n\nSame.\n\n## Why\n\nSame.\n");
+
+        Assert.Equal(1, document.Decision!.Choice.HeadlineBlockIndex);
+        Assert.Equal(2, Assert.Single(document.Decision.Choice.Detail).BlockIndex);
+        Assert.Equal([new DevbookItemGroup(4, 0, 1)], document.Decision.Why!.ItemGroups);
+    }
+
+    [Fact]
+    public void A_sections_items_are_grouped_by_the_block_they_came_from()
+    {
+        var document = DevbookMarkdownParser.Parse(
+            ".devbook/arc42/adr/0091-x.md",
+            "# X\n\nChoice.\n\n## Why\n\nLead in.\n\n- One.\n  - Nested.\n- Two.\n\n```text\nNo item.\n```\n\nClosing.\n");
+
+        Assert.Equal(
+            [new DevbookItemGroup(3, 0, 1), new DevbookItemGroup(4, 1, 3), new DevbookItemGroup(6, 4, 1)],
+            document.Decision!.Why!.ItemGroups);
+        Assert.Equal(["Lead in.", "One.", "Nested.", "Two.", "Closing."], document.Decision.Why.Items.Select(Text));
+    }
+
+    /// <summary>The file view reads a lone carriage return as text and this parser as a line
+    /// break, so the two can count differently and no place is claimed.</summary>
+    [Fact]
+    public void A_file_holding_a_lone_carriage_return_names_no_place()
+    {
+        var document = DevbookMarkdownParser.Parse(
+            ".devbook/arc42/adr/0090-x.md",
+            "# X\n\nOne.\r\rTwo.\n\n## Why\n\n- A.\n\n## History\n\n| Date | Change | Why |\n| --- | --- | --- |\n| 2026-12-16 | A. | B. |\n");
+
+        Assert.All(document.Blocks, block => Assert.Null(block.BlockIndex));
+        Assert.All(Drawn(document), Assert.Null);
+        Assert.Single(document.History);
+    }
+
+    [Fact]
+    public void Windows_line_endings_keep_every_place()
+    {
+        var document = DevbookMarkdownParser.Parse(".devbook/arc42/adr/0089-x.md", NewShape.ReplaceLineEndings("\r\n"));
+
+        Assert.Equal(2, document.Decision!.Choice.HeadlineBlockIndex);
+        Assert.Equal(11, document.HistoryBlockIndex);
+    }
+
+    /// <summary>The index of every passage the parts view draws.</summary>
+    private static IEnumerable<int?> Drawn(DevbookDocument document)
+    {
+        var parts = document.Decision!;
+        if (parts.Choice.Headline.Count > 0) yield return parts.Choice.HeadlineBlockIndex;
+        foreach (var block in parts.Lead.Concat(parts.Choice.Detail)) yield return block.BlockIndex;
+        foreach (var group in (parts.Why?.ItemGroups ?? []).Concat(parts.Consequences?.ItemGroups ?? [])) yield return group.BlockIndex;
+        foreach (var block in new[] { parts.Rejected, parts.Proposed }.OfType<DevbookDecisionSection>().Concat(parts.OtherSections).SelectMany(section => section.Blocks)) yield return block.BlockIndex;
+        if (document.History.Count > 0) yield return document.HistoryBlockIndex;
+    }
+
+    /// <summary>A block's words without spaces, so a list this parser flattens reads as the
+    /// nested one it came from. A table compares by its first row.</summary>
+    private static string PartText(DevbookBlock block) => Squeeze(block switch
+    {
+        DevbookHeadingBlock heading => Text(MarkdownPreview.ParseInlines(heading.Text)),
+        DevbookParagraphBlock paragraph => Text(paragraph.Content),
+        DevbookQuoteBlock quote => Text(quote.Content),
+        DevbookListBlock list => string.Concat(list.Items.Select(Text)),
+        DevbookCodeBlock code => code.Text,
+        DevbookDiagramBlock diagram => diagram.Text,
+        DevbookTableBlock table => Text(table.Rows[0]).Replace("|", string.Empty, StringComparison.Ordinal),
+        _ => string.Empty,
+    });
+
+    private static string FileText(MdBlock block)
+    {
+        return Squeeze(block switch
+        {
+            MdHeading heading => Text(heading.Content),
+            MdParagraph paragraph => Text(paragraph.Content),
+            MdQuote quote => Text(quote.Content),
+            MdList list => ListText(list),
+            MdCode code => code.Text,
+            MdTable table => string.Concat(table.Header.Cells.Select(cell => Text(cell.Content))),
+            _ => string.Empty,
+        });
+
+        static string ListText(MdList list) =>
+            string.Concat(list.Items.Select(item => Text(item.Content) + string.Concat(item.Nested.Select(ListText))));
+    }
+
+    private static string Squeeze(string text) => string.Concat(text.Where(character => !char.IsWhiteSpace(character)));
+
     private static DevbookDocument Parse(string path) =>
         DevbookMarkdownParser.Parse(path, File.ReadAllText(Fixture(path)));
 

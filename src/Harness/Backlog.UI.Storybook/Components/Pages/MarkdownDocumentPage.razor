@@ -5,8 +5,9 @@
 @*
     Combined usage. Everything here is MarkdownView or MarkdownDocument with the
     options a real surface turns on at once — a way into the editor, a copy
-    button, remarks in two layouts — so it follows the Markdown chapter, which is
-    where each block and inline is shown on its own.
+    button, remarks in two layouts and on a document the host draws — so it
+    follows the Markdown chapter, which is where each block and inline is shown
+    on its own.
 *@
 
 <StoryPage Title="Markdown document"
@@ -141,6 +142,28 @@ The spacing is measured: a small script (`backlogMarginNotes`) lifts each row's 
         </div>
     </Story>
 
+    <Story Name="Remarks on a document the host draws"
+           Description="`MarkdownRemarkScope` goes around a document a host draws in its own shape rather than through `MarkdownView`, and `MarkdownRemarkPassage` around each block of the file in it: a decision record drawn as its parts takes its remarks this way. `DevbookMarkdownView` draws its own passages inside a scope, and the headline here is one the host wraps itself.
+
+A passage's comment button, the button beside selected words, and Ctrl+Alt+M all raise `OnAddComment` with the block's index in the file and the words selected. A passage with no `BlockIndex` is its content and nothing more, as the last line here shows. Without a listener the scope is a plain `div`, which is how an archived repository's record reads."
+           Code="@RemarkScopeCode">
+        <div class="sb-columns">
+            <div class="sb-stack">
+                <p class="sb-label">Taking remarks</p>
+                <MarkdownRemarkScope TestId="markdown-remark-scope" OnAddComment="@(start => _startedRemark = start)">
+                    @RemarkedChapter
+                </MarkdownRemarkScope>
+                <p class="sb-state" role="status" data-testid="markdown-remark-started">@StartedRemarkSummary</p>
+            </div>
+            <div class="sb-stack">
+                <p class="sb-label">Read only</p>
+                <MarkdownRemarkScope TestId="markdown-remark-scope-read-only">
+                    @RemarkedChapter
+                </MarkdownRemarkScope>
+            </div>
+        </div>
+    </Story>
+
 </StoryPage>
 
 @code {
@@ -149,9 +172,47 @@ The spacing is measured: a small script (`backlogMarginNotes`) lifts each row's 
         new("content-editing.md#editing-model", "Why a body opens as a rendering, and what an edit is."),
         new("content-editing.md#raw-markdown-escape-hatch", "When the source itself is the surface."),
         new("interaction-guidelines.md#auto-save-no-save-buttons", "Why a flush is not an exit, and what the save state says."),
+        new("interaction-guidelines.md#margin-remarks", "How a remark is started, kept and discarded."),
         new("design-principles.md#low-chrome-content-first", "How much of a document may be affordance."),
         new("accessibility.md#screen-reader--announcements", "What a mode change and a saved edit announce.")
     ];
+
+    private static readonly IReadOnlyList<MdInline> RemarkHeadline = MarkdownPreview.ParseInlines("One SQLite file holds the backlog.");
+
+    /// <summary>Blocks that know their place in the file, as the chapter parser hands them over.</summary>
+    private static readonly IReadOnlyList<DevbookBlock> RemarkBlocks =
+    [
+        new DevbookParagraphBlock(MarkdownPreview.ParseInlines("Every channel reads it through **one store**.")) { BlockIndex = 3 },
+        new DevbookListBlock(false, [MarkdownPreview.ParseInlines("The app is the only writer."), MarkdownPreview.ParseInlines("A backup is one file to copy.")]) { BlockIndex = 4 },
+        new DevbookParagraphBlock(MarkdownPreview.ParseInlines("This line has no known place in the file.")),
+    ];
+
+    private static readonly RenderFragment RemarkedChapter =
+        @<text>
+            <MarkdownRemarkPassage BlockIndex="2" Label="@MarkdownRemarkPassage.LabelFor(MarkdownRender.PlainText(RemarkHeadline))">
+                <p><strong>@MarkdownRender.Inlines(RemarkHeadline)</strong></p>
+            </MarkdownRemarkPassage>
+            <DevbookMarkdownView Blocks="@RemarkBlocks" />
+        </text>;
+
+    private MarkdownCommentStart? _startedRemark;
+
+    private string StartedRemarkSummary => _startedRemark switch
+    {
+        null => "No remark started yet.",
+        { Quote: { } quote } start => $"A remark on block {start.BlockIndex}, about “{quote.Trim()}”.",
+        { } start => $"A remark on block {start.BlockIndex}.",
+    };
+
+    private const string RemarkScopeCode = """
+        <MarkdownRemarkScope OnAddComment="StartRemarkAsync">
+            <MarkdownRemarkPassage BlockIndex="@choice.HeadlineBlockIndex"
+                                   Label="@MarkdownRemarkPassage.LabelFor(headlineText)">
+                <p>@MarkdownRender.Inlines(choice.Headline)</p>
+            </MarkdownRemarkPassage>
+            <DevbookMarkdownView Blocks="@choice.Detail" />
+        </MarkdownRemarkScope>
+        """;
 
     private const string CopySample = """
         # A section worth taking with you
