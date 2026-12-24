@@ -1,7 +1,7 @@
 # ADR 0080: An orchestrator and one project manager per repository run the agents, inside Backlog's limits
 
 ```meta
-date: 2026-12-22
+date: 2026-12-24
 related: [".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0075-goals-merge-into-work-and-the-roadmap-draws-them.md", ".devbook/arc42/adr/0081-backlog-keeps-each-repositorys-factory-configuration-and-answers-the-sequencer.md", ".devbook/arc42/01-introduction-and-goals.md", ".devbook/arc42/02-constraints.md", ".devbook/arc42/10-quality-requirements.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/domain/sessions/context.md#session-requests", ".devbook/domain/notifications/requirements.md#asking-from-the-contexts"]
 ```
 
@@ -29,10 +29,11 @@ the `herdr-ide` plan. Amended 2026-12-15, proposed, by the flow-spec run `run-mx
 `amend-adrs` item of the `orchestrator-pm-roles` plan, and since then as [History](#history) lists.
 Both runs were unattended, so the record stays *proposed* until a person accepts it.
 
-Every section is built and merged to `main` but §3's amendment of 2026-12-21, whose rows read
-*not built*, and the herdr IDE's quotas (§4, §6) and the IDE's reading of the plan file (§8),
-decided on 2026-12-22. The skills named below are in the `backlog-herdr` plugin, the herdr mods and
-the launcher in `herdr-ide`.
+Every section is built and merged to `main` but the herdr IDE's quotas (§4, §6) and the IDE's
+reading of the plan file (§8), decided on 2026-12-22, and §3's amendment of 2026-12-21, which is
+built on the plan branch `plan/proof-of-intent` (#2779, #2898) and reaches `main` with that plan.
+The skills named below are in the `backlog-herdr` plugin, the herdr mods and the launcher in
+`herdr-ide`.
 
 | Section | What is built | Where |
 | --- | --- | --- |
@@ -56,8 +57,8 @@ the launcher in `herdr-ide`.
 | §3 | Knows a herdr run's target branch from the merge base its starter writes | App, `orchestrator` and `execute-plan` skills |
 | §3 | Judges a gate in a fresh context | `project-manager` skill (#2558) |
 | §3 | Refuses an approval that fails a check Backlog can know itself | App, `decide_gate` (#2667) |
-| §3 | Lets a requirement or invariant chapter pass the path check | Not built: plan `proof-of-intent`, item `standin-specs` |
-| §3 | Reads the specs the change touched with their proof, and names them in the approval's note | Not built: plan `proof-of-intent`, item `judge-proof` |
+| §3 | Lets a requirement or invariant chapter pass the path check | App, `StandIn`, and `project-manager` skill (#2779, on `plan/proof-of-intent`) |
+| §3 | Reads the specs the change touched with their proof, and names them in the approval's note | `project-manager` skill (#2898, on `plan/proof-of-intent`) |
 | §3 | A plan's entries wait at their gates while a project manager is checked in | `execute-plan` skill (#2560) |
 | §4–§6 | Budget, cap, failure pause and kill switch, held on every claim and the wait | App, [Agent Limits](../../domain/sessions/domain.md#agent-limits) |
 | §4–§6 | Budget meter, Stop all agents, paused repositories | `backlog-topbar` and `backlog-queue` herdr mods |
@@ -682,6 +683,7 @@ Negative:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-24 | Status: §3's amendment of 2026-12-21 is built, on the plan branch `plan/proof-of-intent`. A requirement or invariant chapter passes the path check in the app and the `project-manager` skill, in PR #2779. The gate judge reads the specs the run's trace marks as touched, sends a failed or unmarked one and an unchaptered criterion to the person, and names each spec with its result and evidence in the approval's note, in PR #2898. No decision changes. | Plan `proof-of-intent`'s items `standin-specs` and `judge-proof` landed, and the Status still called the amendment unbuilt. Plan item `adr-proof-built`. |
 | 2026-12-22 | Status: `execute-plan` writes the plan file, built. No decision changes. | `backlog-herdr`'s `execute-plan` writes it at each plan read. |
 | 2026-12-22 | §4, §6 built in the `orchestrator` and `project-manager` skills: both read `quotas.json` at every step and the stricter limit holds, each hold naming whose. The IDE's budget and cap are held against Backlog's count of the spend — the check-in's spend today, and an entry's from `list_run_usage`, which the orchestrator asks for only when the IDE's cap is the stricter — so the IDE's own meter may show another figure; a spend Backlog does not answer holds nothing more. Stop all stops both as the kill switch does. No decision changes. | The quotas the IDE keeps hold Backlog's agents too, with no spend written by the IDE. |
 | 2026-12-22 | Proposed, not built. §4: the herdr IDE keeps its own quotas in `<herdr app home>/backlog/quotas.json`, version 1 — a daily budget counted over the UTC day from the transcripts of the sessions it started, a per-entry cap, `sessions`, `plans` and Stop all — set in its Agents tab; the orchestrator and project managers merge it into Backlog's limits and the stricter wins; a missing, unreadable or partial file limits nothing more than Backlog does; the top bar shows and sets the IDE's quotas, not Backlog's. §5: the queue and both pauses stay Backlog's. §6: Stop all stops the agents as the kill switch does, and the kill switch stays the app's and the phone's. §8 added: the plan file the IDE defines, written by `backlog-herdr`'s `execute-plan` at each `get_plan_items` read and read alone by the Plan view and Projects; other sources may write it later, Claude Desktop's `execute-plan` does not. | The herdr IDE moves to its own repository. The person's words: "Backlog keeps the queue, herdr IDE has quotas on how much it may pickup", and "Plan file can come from multiple sources"; the IDE's day is the UTC day, like Backlog's. |

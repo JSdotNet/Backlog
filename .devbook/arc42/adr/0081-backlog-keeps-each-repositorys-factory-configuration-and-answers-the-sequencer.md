@@ -1,7 +1,7 @@
 # ADR 0081: Backlog keeps each repository's factory configuration and answers the delivery sequencer
 
 ```meta
-date: 2026-12-22
+date: 2026-12-24
 related: [".devbook/arc42/adr/0038-backlog-queues-session-requests-and-a-manager-session-dispatches-them.md", ".devbook/arc42/adr/0039-notifications-are-an-owned-document-kind-and-push-only-nudges.md", ".devbook/arc42/adr/0041-agent-questions-reach-backlog-by-presence-and-come-back-through-the-hook-or-the-manager.md", ".devbook/arc42/adr/0042-repository-management-owns-pull-request-state.md", ".devbook/arc42/adr/0043-a-surface-can-open-in-its-own-window.md", ".devbook/arc42/adr/0044-devbook-subject-state-lives-in-backlogs-own-store.md", ".devbook/arc42/adr/0051-scheduled-runs-and-loop-sessions-report-to-backlog-over-mcp.md", ".devbook/arc42/adr/0058-agents-and-devices-authenticate-by-grant-and-key-the-owner-by-github-sign-in.md", ".devbook/arc42/adr/0012-backlog-is-an-mcp-server-inside-the-desktop-app.md", ".devbook/arc42/08-crosscutting-concepts.md#feature-enablement", ".devbook/arc42/09-architecture-decisions.md", ".devbook/arc42/adr/0080-an-orchestrator-and-one-project-manager-per-repository-run-the-agents-inside-backlogs-limits.md"]
 c4: [backlog.desktop.factory]
 c4-touches: [backlog.desktop.mcp, backlog.desktop.sessions, backlog.desktop.repositories, backlog.desktop.sync, backlog.desktop.shell, backlog.cloud.syncService]
@@ -47,8 +47,8 @@ It amends local ADR 0038 §1 and §2. A **local** decision; bare ADR numbers are
 Amended 2026-12-15, proposed, by the `amend-adrs` item of plan `orchestrator-pm-roles`: §5's
 stand-in at Personal Validation for work the person queued is the repository's project manager
 (local ADR 0080 §3). Built; since 2026-12-20 it answers in the engine's delegated shape. Amended
-2026-12-21, proposed: §5 lets a requirement or invariant chapter pass the stand-in's path check. Not
-built: plan `proof-of-intent`, item `standin-specs`, builds it.
+2026-12-21, proposed: §5 lets a requirement or invariant chapter pass the stand-in's path check.
+Built, in PR #2779, on the plan branch `plan/proof-of-intent`.
 
 Amended 2026-12-16, proposed, by the flow-spec run that records `backlog-herdr:sequencer`: §8 adds
 the herdr session's provider, which reaches Backlog's tools only while the repository's project
@@ -489,6 +489,7 @@ Neutral:
 
 | Date | Change | Why |
 | --- | --- | --- |
+| 2026-12-24 | Status: §5's amendment of 2026-12-21 is built, in PR #2779, on the plan branch `plan/proof-of-intent`: a requirement or invariant chapter in the domain folder passes the stand-in's path check in the app and the project manager's script. No decision changes. | PR #2779 merged, and the Status and the 2026-12-21 row still called the amendment unbuilt. Plan `proof-of-intent`, item `adr-proof-built`. |
 | 2026-12-22 | §8: a heartbeat is fresh for the pace the project manager declares plus 10 minutes, where it was 40 minutes for every pace. No decision changes. | A project manager's pace runs from 1 to 1440 minutes (local ADR 0080 §2); at a slower one the sequencer answered unavailable between ticks. |
 | 2026-12-21 | §5 amended, proposed, not built: a requirement or invariant chapter in the domain folder no longer sends the stand-in's gate to the person. Every other path under `.devbook/` still does, and a run on the spec lane too while the `devbookChanges` switch is on. | Such a chapter is proof the judge reads with its evidence, not a decision (local ADR 0080 §3). Plan `proof-of-intent`, item `judge-decision`. |
 | 2026-12-20 | §8: an operation on a run Backlog already holds is relayed whatever the project manager's heartbeat; only `get_configuration` and `start_run` answer unavailable without one. §1: the target branch is read from the branch's `gh-merge-base`, then its upstream, and read once more at approval when still unknown. | A run whose project manager went quiet answered unavailable mid-run, against the text that it keeps waiting; and herdr's worktrees have no upstream, so every approval was refused for an unknown target. Plan `orchestrator-pm-roles`'s fourth final check. |
