@@ -50,6 +50,5 @@ React, Angular, Vue and Svelte are not options.
   `src/Harness/`.
 - **The product is dark mode only** by decision (`.devbook/design/design-principles.md`), so there is
   one set of token values.
-- **The VS Code extension is TypeScript**, the language its host runs.
 - Only the planned-hours field validates through `JSdotNet.Validation.Blazor`.
 - No lint rule catches a hard-coded value inside a component. The test checks where tokens are defined.

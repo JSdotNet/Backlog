@@ -68,7 +68,7 @@ internal static class FileFixtures
         alternatives: ["Node.js only", "Rust + Tauri"]
         ```
 
-        The primary managed runtime for the desktop, mobile, IDE and cloud channels.
+        The primary managed runtime for the desktop, mobile and cloud channels.
         """;
 
     public const string CSharpBody = """

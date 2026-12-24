@@ -171,9 +171,8 @@ The product is an authoring tool used in long sessions; default to a
 
 Channel guidance:
 
-- **Desktop (.NET MAUI Blazor Hybrid, Razor/WebView2)** and **IDE webviews**
-  target the `lg`+ range and a multi-pane layout (navigation rail + list +
-  editor).
+- **Desktop (.NET MAUI Blazor Hybrid, Razor/WebView2)** targets the `lg`+ range
+  and a multi-pane layout (navigation rail + list + editor).
 - **Mobile (.NET MAUI)** targets `sm`; panes collapse to a single-column,
   navigation-drawer layout. Reorder and editing MUST remain fully usable in the
   single-column layout.

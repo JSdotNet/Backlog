@@ -452,7 +452,7 @@ related: [".devbook/design/typography-and-layout.md#z-index-scale"]
 | Rule | Requirement |
 |---|---|
 | Non-blocking | Toasts/snackbars are brief, non-blocking, and self-dismissing; they MUST NOT steal keyboard focus. |
-| Placement | Prefer bottom-right on desktop/IDE, bottom-center on mobile; stack with `spacing-sm`; show ≤ 3 and queue the rest. |
+| Placement | Prefer bottom-right on desktop, bottom-center on mobile; stack with `spacing-sm`; show ≤ 3 and queue the rest. |
 | Roles | Use `role="status"` for success/info toasts and `role="alert"` for warning/error (see `accessibility.md`). |
 | Dismiss | The dismiss control MUST have an accessible label ("Dismiss notification"). |
 | No redundant save toasts | Routine auto-saves MUST NOT spam toasts, which are for failures and notable events only. |

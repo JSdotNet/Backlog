@@ -29,7 +29,7 @@ public sealed class InboxCaptureEndpointTests : IDisposable
         GC.SuppressFinalize(this);
     }
 
-    /// <summary>The desktop pane, the editor extension and an older phone send
+    /// <summary>The desktop pane and an older phone send
     /// <c>{ title, source }</c> and nothing else. Sent as raw JSON, so nothing
     /// the widened record defaults can hide a difference: 201, a service-minted
     /// id, and a document with no body and no tags.</summary>
@@ -265,7 +265,7 @@ public sealed class InboxCaptureEndpointTests : IDisposable
         Assert.Equal(taken, Assert.Single((await device.GetFromJsonAsync<List<InboxItem>>(Inbox, Cancellation))!).CapturedAt);
     }
 
-    /// <summary>The desktop pane, the editor extension and an older phone send
+    /// <summary>The desktop pane and an older phone send
     /// no time, and the capture is stamped when it arrives, as it always
     /// was.</summary>
     [Fact]

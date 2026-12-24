@@ -20,7 +20,7 @@ related: [".devbook/arc42/08-crosscutting-concepts.md#storage-and-sync", ".devbo
 | **All capture runs locally** | Desktop workers poll YouTube, websites and email, so credentials stay on the machine. |
 | **Cloud is a thin sync/coordination layer** | The cloud holds only sync state, webhook forwarding, push, and the machine registry. |
 | **Scope-portable dot-folder contract** | `.inbox/` exists at workspace, repo, and project levels; the workspace-root `.tags/` holds shared tags and relationships. |
-| **Cloud service targets the .NET stack** | It follows the organization's .NET guidance (`.devbook/arc42/09-architecture-decisions.md`); desktop, phone and IDE use their own stacks. |
+| **Cloud service targets the .NET stack** | It follows the organization's .NET guidance (`.devbook/arc42/09-architecture-decisions.md`); desktop and phone use their own stacks. |
 
 - **All capture runs locally:** Dictation goes to the phone's own recogniser, and no capture is sent to a hosted model (`.devbook/arc42/adr/0095-model-calls-and-audio.md`).
 - **Local-first canonical storage:** Tasks live in one SQLite database, and a task's content is markdown text inside it (`.devbook/arc42/adr/0086-local-persistence-sqlite-units-of-work-and-the-change-journal.md`). A second device's canonical copy reconciles through the cloud replica; neither the replica nor any other device becomes the system of record.

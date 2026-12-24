@@ -589,7 +589,7 @@ That behaviour is the whole safeguard. This reader is a second implementation of
     /// <summary>The system's lines on its context view, as the explorer hands them.</summary>
     private static readonly IReadOnlyList<C4InspectorRelationship> BacklogRelationships =
     [
-        new("ME", Outgoing: false, "Captures, triages, plans", "desktop, mobile, IDE"),
+        new("ME", Outgoing: false, "Captures, triages, plans", "desktop, mobile"),
         new("GitHub", Outgoing: true, "Syncs issues, gets webhooks", "HTTPS, gh CLI"),
         new("Application Insights", Outgoing: true, "Reads telemetry", "HTTPS")
     ];

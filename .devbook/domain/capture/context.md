@@ -16,8 +16,7 @@ sources are:
 - automated monitors;
 - email subscriptions;
 - web clippers;
-- IDE-class hosts: IDE extensions, and agentic session tools such as the GitHub
-  Copilot App;
+- agentic session tools such as the GitHub Copilot App;
 - manual import.
 
 Outside it: triage, routing, and everything that happens to an item after it

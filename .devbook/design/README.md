@@ -6,7 +6,7 @@ related: [".devbook/arc42/02-constraints.md#technical-constraints", ".devbook/ar
 
 > `.devbook/design` is the checked-in record of the Backlog product's UX and
 > visual design guidelines. It says *how the product should look and behave*
-> across desktop, mobile and IDE extensions. It complements `.devbook/arc42`
+> across desktop and mobile. It complements `.devbook/arc42`
 > (architecture) and `.devbook/domain` (domain model). Design tokens and UX
 > guidance were adapted from the JSdotNet design style guide. This folder holds
 > the relevant, product-specific rules and **is the authoritative source for

@@ -39,7 +39,7 @@ public sealed partial class NotificationSyncSession
     /// paired devices now (<c>.devbook/domain/notifications/domain.invariants.md#reply</c>, ADR
     /// 0093 §16, local ADR 0079). Asked of the sender's standing before the owner's gate
     /// takes the reply; a refusal is answered with <c>reply.unpaired_device</c>, the code the
-    /// phone and the extension already read, and audited as a dropped answer.
+    /// phone already reads, and audited as a dropped answer.
     /// </summary>
     public static readonly Guard<DeviceStanding> ReplyComesFromADevicePairedNow =
         Rule.Guard<DeviceStanding>(

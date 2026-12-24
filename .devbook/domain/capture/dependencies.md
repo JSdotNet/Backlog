@@ -24,7 +24,7 @@ related: [.devbook/arc42/05-building-block-view.md#desktop-app]
   - websites/RSS;
   - IMAP email;
   - the browser;
-  - IDE-class hosts: VS Code, Visual Studio, and the GitHub Copilot App.
+  - the GitHub Copilot App.
 
 ## Inbound dependents (known)
 
@@ -39,9 +39,9 @@ related: [.devbook/arc42/05-building-block-view.md#desktop-app]
   - video metadata;
   - RSS diffs;
   - email MIME;
-  - selections from an IDE or an agentic session.
+  - notes from an agentic session.
 - The GitHub Copilot App adapter is planned. It would run locally against the
-  session's worktree, like the IDE extension adapters, with no new credential surface.
+  session's worktree, with no new credential surface.
 - Delivery to Inbox is intentionally one-way and fire-and-forget; Capture never
   reads Inbox state.
 - [Composable monitors](features.md#composable-monitors) may one day run on an

@@ -30,7 +30,6 @@ flowchart TB
       YTWorker["YouTube Fetcher"]
       WebWorker["Website Monitor"]
       EmailWorker["Email Fetcher\n(IMAP)"]
-      IDECap["IDE Capture\n(adapter)"]
       ManualCap["Manual / Web Clipper"]
     end
 
@@ -44,10 +43,6 @@ flowchart TB
       DevPCSvc["Dev PC Management\n(tool catalog, updates)"]
       SessionsSvc["Sessions\n(agent session record)"]
       RepoMgmtSvc["Repositories\n(repo registry, health)"]
-    end
-
-    subgraph "IDE Extensions"
-      IDEBrowse["Browse Backlog\n& Devbook"]
     end
 
     subgraph "Cloud Service (optional)"
@@ -81,7 +76,6 @@ flowchart TB
   YTWorker --> InboxQueue
   WebWorker --> InboxQueue
   EmailWorker --> InboxQueue
-  IDECap --> InboxQueue
   ManualCap --> InboxQueue
 
   YTWorker -->|poll| YouTube
@@ -100,9 +94,6 @@ flowchart TB
   SessionsSvc -->|session facts, machine list| InsightsSvc
   RepoMgmtSvc -->|registered repositories| InsightsSvc
   DevbookSvc -.->|tech/ ratings| RepoMgmtSvc
-
-  IDEBrowse -->|read| WorkSvc
-  IDEBrowse -->|read| DevbookSvc
 
   WorkSvc -->|sync issues| GitHub
   RepoMgmtSvc -->|repo metadata| GitHub
@@ -162,7 +153,7 @@ The desktop app is the local-first Windows client and the one channel that serve
 
 ```mermaid
 graph TB
-  McpCallers["MCP clients\n(agents, IDE extensions)"]
+  McpCallers["MCP clients\n(agents)"]
 
   subgraph "Desktop App (Backlog.Desktop)"
     Shell["Shell UI — Backlog.Desktop.UI\n(.NET MAUI Blazor Hybrid)"]
@@ -295,7 +286,7 @@ Their `RootedSqlite*` repositories bind the tables to the person's workspace roo
 
 **Background workers** are in-process hosted services: the sync workers, `BackupWorker`, `McpServerWorker`, `LinkedTaskSyncWorker` and the Events harvest worker. Fetching stays local, which keeps external credentials off the cloud (quality goal 2). Capture runs on demand, not as a worker; email capture and stale-item detection are designed as further workers and not built.
 
-**MCP server** is hosted by `McpServerWorker` on its own Kestrel listener bound to `127.0.0.1` and `::1`, never a wildcard address (local ADR 0093 §1). `Backlog.Infrastructure.Mcp` holds its context-free half: the tool group and catalog shapes, the feature and scope gating, and the channel's own tools. Agents and IDE extensions on the machine reach the contexts through it, as the [MCP channel](#mcp-channel) draws; `McpServerRegistrationTests` holds the binding.
+**MCP server** is hosted by `McpServerWorker` on its own Kestrel listener bound to `127.0.0.1` and `::1`, never a wildcard address (local ADR 0093 §1). `Backlog.Infrastructure.Mcp` holds its context-free half: the tool group and catalog shapes, the feature and scope gating, and the channel's own tools. Agents on the machine reach the contexts through it, as the [MCP channel](#mcp-channel) draws; `McpServerRegistrationTests` holds the binding.
 
 The shell also registers that server with Claude, from the **Claude registration** card on Settings › MCP server. `BacklogClaudeRegistrar` writes the entry and the [question hooks](#sessions-adapters) into this person's Claude folder and into each herdr account folder the setting `mcpServer.herdrAccounts` names. The entry is `mcpServers.backlog`: the endpoint and a `headersHelper`, never a token. `BacklogClaudeRegistration` refuses to register before the app has its delivery grant, and changes the hooks only once the entry is written. Only the desktop head composes the registrar, so the web harness registers nothing.
 
@@ -311,7 +302,7 @@ Each such module declares one `<Context>McpTools` set in its `Mcp/` folder, and 
 
 ```mermaid
 flowchart LR
-  Agents["MCP clients\n(agents, IDE extensions)"]
+  Agents["MCP clients\n(agents)"]
 
   subgraph Channel["MCP channel (loopback only)"]
     Own["Backlog.Infrastructure.Mcp\ncatalog, gating, ToolArguments\nGrantTools, AccessTools, WindowTools"]
@@ -837,8 +828,7 @@ It keeps them on a finished task, whose title colour it takes.
   host Razor components in a WebView (the phone's from `Backlog.Mobile.UI` over
   the shared library). Every accessibility rule therefore applies as written. MAUI's
   `SemanticProperties` govern only a popped-out window's two caption toggles,
-  which are native (`design/component-libraries.md`). The IDE webviews have no
-  implementation to check.
+  which are native (`design/component-libraries.md`).
 
 #### Colour tokens
 
@@ -1015,65 +1005,17 @@ audio anywhere (local ADR 0095 §3).
 The phone reaches the cloud only through the sync API. No device store goes
 through a file-sync product (`.devbook/arc42/02-constraints.md#technical-constraints`).
 
-## IDE Extensions
+## Agent Sessions
 
 ```meta
-related: [".devbook/arc42/06-runtime-view.md#ide-context-aware-capture", ".devbook/arc42/06-runtime-view.md#copilot-app-session-capture", ".devbook/arc42/adr/0087-multi-device-sync-the-replica-its-documents-and-its-identity.md", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md", ".devbook/tech/ide.md#vs-code-extension-api"]
+related: [".devbook/arc42/06-runtime-view.md#copilot-app-session-capture", ".devbook/arc42/adr/0093-backlogs-mcp-server-hosting-telemetry-grants-and-scopes.md"]
 ```
 
 ![Component Diagram — herdr Plugin](c4:components-herdr)
 
-```mermaid
-graph LR
-  subgraph "VS Code extension (Backlog.Ide.VsCode)"
-    Tree["backlogInbox\n(explorer tree view)"]
-    Refresh["backlog.refreshInbox"]
-    Capture["backlog.capture\n(selection to title)"]
-    Pair["backlog.pair / backlog.unpair"]
-    Client["sync-client\n(token cache)"]
-    Secrets[("SecretStorage\ndevice id + credential")]
-  end
+Claude Code and GitHub Copilot sessions are not a container of their own. Local ADR 0093 §1 has them call the MCP server inside the desktop app, `Backlog.Infrastructure.Mcp`. Its tools read and change the desktop's store: tasks, the roadmap, devbook chapters and their [remarks](../domain/devbook/domain.md#remark), sessions and delivery runs. The chapters include the Brain's notes, and a new note is written into the Brain's inbox area.
 
-  subgraph "Agent sessions"
-    Claude["Claude Code"]
-    Copilot["GitHub Copilot"]
-  end
-
-  Sync["Sync service\n(/api/sync at backlog.cloudUrl)"]
-  Mcp["MCP server in the desktop app\n(Backlog.Infrastructure.Mcp)"]
-
-  Refresh --> Tree
-  Tree --> Client
-  Capture --> Client
-  Pair --> Client
-  Client <-->|"credential"| Secrets
-  Client -->|"POST /devices/pair (code)"| Sync
-  Client -->|"POST /devices/token (credential)"| Sync
-  Client -->|"GET, POST /inbox (Bearer)"| Sync
-  Claude -->|"Streamable HTTP, loopback"| Mcp
-  Copilot -->|"Streamable HTTP, loopback"| Mcp
-```
-
-The VS Code extension talks to the sync service; Claude Code and GitHub Copilot sessions talk to the desktop app through its MCP server. Domain lifecycle rules stay with the owning domains.
-
-The VS Code extension, `Backlog.Ide.VsCode`, serves the Inbox (capture intake). It adds one explorer tree view, `backlogInbox`, and four commands:
-
-- `backlog.refreshInbox` reloads the tree from `GET /api/sync/inbox`.
-- `backlog.capture` sends the editor selection as a title to `POST /api/sync/inbox` with the source `vscode`.
-- `backlog.pair` redeems a pairing code from the desktop's Devices settings at `POST /api/sync/devices/pair`.
-- `backlog.unpair` forgets the pairing.
-
-The extension reads the service's base URL from `backlog.cloudUrl`. Local ADR 0087 §7 fixes the shape of both inbox calls. Local ADR 0087 is why it goes to the sync service rather than the desktop's files: only the service can serve an editor on a second machine.
-
-The inbox routes require a paired device, so the extension joins the desktop's owner as a second device (local ADR 0087 §11). It redeems a code rather than registering, because a registration mints a new owner with an empty inbox. The device id and credential go into `SecretStorage`. `src/sync-client.ts` trades the credential for a short-lived token at `POST /api/sync/devices/token`, reuses it until two minutes before expiry, and sends it as `Authorization: Bearer` on both inbox calls. It handles its 401 cases as [IDE Context-aware Capture](06-runtime-view.md#ide-context-aware-capture) describes. The extension has no webview and caches nothing but the token.
-
-The extension is a TypeScript project outside `Backlog.slnx`. In development the AppHost hosts it through two explicit-start resources: `ide-vscode-build` runs `npm run watch`, and `ide-vscode-host` opens a VS Code Extension Development Host with it side-loaded. `.devbook/tech/ide.md#vs-code-extension-api` has the detail.
-
-Agent sessions reach Backlog the way an IDE does and are not a container of their own. Local ADR 0093 §1 has them call the MCP server inside the desktop app, `Backlog.Infrastructure.Mcp`. Its tools read and change the desktop's store: tasks, the roadmap, devbook chapters and their [remarks](../domain/devbook/domain.md#remark), sessions and delivery runs. The chapters include the Brain's notes, and a new note is written into the Brain's inbox area.
-
-Visual Studio has no extension yet; `.devbook/tech/ide.md` lists Visual Studio extensibility and a VS Code webview UI as candidates.
-
-This capture channel is distinct from the session record Sessions keeps for monitoring (`.devbook/domain/sessions/domain.session-log.md#session-log`); capture uses session context to create backlog and knowledge items.
+Capturing from a session is distinct from the session record Sessions keeps for monitoring (`.devbook/domain/sessions/domain.session-log.md#session-log`); capture uses session context to create backlog and knowledge items.
 
 ## Cloud Service
 

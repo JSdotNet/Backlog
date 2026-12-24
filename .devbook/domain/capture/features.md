@@ -238,16 +238,14 @@ A browser extension or bookmarklet clips web content:
 
 It converts the clip to markdown and keeps the source link.
 
-## IDE capture
+## Agent session capture
 
 ```meta
 type: feature
 ```
 
-An adapter lets an IDE-class host capture selected code or text, or a session
-note. The capture carries context metadata: the file path, line number and
-branch, or the session and worktree. It covers editor extensions (VS Code, Visual
-Studio) and agentic session tools (GitHub Copilot App).
+An adapter lets an agentic session tool capture a session note. The capture carries
+the session, its worktree and its branch as context.
 
 ### Copilot App session capture
 

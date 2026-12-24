@@ -7,7 +7,6 @@
     "desktop-web-harness",
     "mobile-tunnel",
     "mobile-tunnel-*",
-    "ide-vscode-build",
     "chat"
   ],
   "resources": {
@@ -24,12 +23,6 @@
       "technology": ".NET MAUI Blazor Hybrid"
     },
     "mobile-maui-android-emulator": { "element": "backlog.mobile" },
-    "ide-vscode-host": {
-      "element": "backlog.ide",
-      "name": "IDE Extension",
-      "description": "VS Code extension that captures into the inbox as a paired device.",
-      "technology": "TypeScript"
-    },
     "sync": {
       "element": "backlog.cloud",
       "name": "Cloud Service",

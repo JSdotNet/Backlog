@@ -59,7 +59,6 @@ related: [".devbook/arc42/05-building-block-view.md#container-view"]
 |---|---|
 | **Desktop App** | Local-first full client; runs all fetch workers and manages all domains. |
 | **Mobile App** | Mobile-first, offline-first capture; syncs via cloud. |
-| **IDE Extensions** | VS Code, Visual Studio & GitHub Copilot App integration for backlog/knowledge browsing and capture. |
 | **Cloud Service** (optional) | Thin sync/coordination layer: device sync, webhook forwarding, push, machine registry. |
 | **MCP endpoint** (inside the Desktop App) | An AI session's tool surface over the running desktop app, on loopback. |
 

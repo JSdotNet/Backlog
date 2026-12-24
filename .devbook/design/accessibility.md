@@ -5,8 +5,7 @@ related: [".devbook/design/color-scheme.md#contrast-rules-wcag-aa-minimum", ".de
 ```
 
 > Target: **WCAG 2.1 Level AA** as a minimum across every channel: the desktop
-> and mobile .NET MAUI Blazor Hybrid apps, and the VS Code and Visual Studio
-> webviews. The product is dark-mode-only, keyboard-first, and has no save
+> and mobile .NET MAUI Blazor Hybrid apps. The product is dark-mode-only, keyboard-first, and has no save
 > buttons. Adapted from the JSdotNet design style guide
 > (`04-motion-and-interaction`, `06-component-patterns`, `07-iconography`,
 > `09-interaction-patterns`).
@@ -24,10 +23,9 @@ related: [".devbook/design/color-scheme.md#contrast-rules-wcag-aa-minimum", ".de
 | Testable | Each rule below is a review acceptance criterion. |
 
 **Platform APIs** map to channels as follows. UIA/`AutomationProperties` covers
-native shell chrome (desktop's thin MAUI/WinUI 3 shell, and WPF).
+native shell chrome (desktop's thin MAUI/WinUI 3 shell).
 SemanticProperties covers any native MAUI XAML on mobile. ARIA covers
-webview-rendered content (the desktop's and the mobile head's Razor UI, and VS
-Code / VS webviews).
+webview-rendered content (the desktop's and the mobile head's Razor UI).
 
 ## Contrast
 
@@ -344,9 +342,8 @@ related: [".devbook/design/component-libraries.md", ".devbook/arc42/04-solution-
 
 | Channel | Accessibility notes |
 |---|---|
-| Desktop — .NET MAUI Blazor Hybrid | UI is Razor in WebView2 (ADR 0098 §1): use ARIA for the app content, same as the IDE webviews. |
+| Desktop — .NET MAUI Blazor Hybrid | UI is Razor in WebView2 (ADR 0098 §1): use ARIA for the app content. |
 | Mobile — .NET MAUI Blazor Hybrid | UI is Razor in a `BlazorWebView`: use ARIA for the app content, as on desktop. |
-| IDE webviews (VS Code / VS) | Use ARIA; announce via `aria-live`; keep focus visible against the webview surface. |
 
 - **Desktop:** `AutomationProperties` still applies to the thin native
   shell/window chrome. Verify with Accessibility Insights, and keep focus visible
@@ -354,8 +351,6 @@ related: [".devbook/design/component-libraries.md", ".devbook/arc42/04-solution-
 - **Mobile:** `SemanticProperties` applies only to native MAUI XAML. Support
   Narrator/VoiceOver/TalkBack and OS text-scaling, and keep single-column
   reorder keyboard/switch accessible.
-- **IDE webviews:** respect the host's reduced-motion and high-contrast signals,
-  but keep product tokens for content contrast.
 
 `[TODO: clarify]` whether a formal accessibility audit / VPAT is required per
 release, and which assistive technologies are in the supported test matrix.

@@ -80,7 +80,7 @@ depends-on: [.devbook/domain/sync/features.md#pairing-a-device]
 ```
 
 
-A capture made on the phone or in the IDE reaches the desktop's
+A capture made on the phone reaches the desktop's
 [Inbox](../inbox/domain.md#inbox-item) with its attachments, so a thought jotted
 away from the desk is waiting there. Until the desktop deals with it, the person
 can reword or withdraw it from the phone. Once the desktop routes or archives the
