@@ -39,7 +39,8 @@ public static class CheckIn
         double? MaxUsagePercent = null,
         double? MaxCpuPercent = null,
         double? MinFreeMemoryGb = null,
-        string? Repository = null);
+        string? Repository = null,
+        string? AccountFolder = null);
 
     /// <summary>Records the check-in, with the room and the limits measured for a dispatcher.</summary>
     /// <param name="register">This machine's Loop Register.</param>
@@ -66,7 +67,7 @@ public static class CheckIn
         public async Task<LoopCheckInPayload> Handle(Command command, CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(command);
-            var (kind, sessionId, state, heartbeatMinutes, _, _, _, _, maxSessions, maxUsagePercent, maxCpuPercent, minFreeMemoryGb, repository) = command;
+            var (kind, sessionId, state, heartbeatMinutes, _, _, _, _, maxSessions, maxUsagePercent, maxCpuPercent, minFreeMemoryGb, repository, accountFolder) = command;
 
             var now = _clock.GetUtcNow();
             var loopKind = KindOf(kind);
@@ -94,6 +95,7 @@ public static class CheckIn
             // keeps what the app read with it; the Brain tender has no queue to hold back. None
             // of these reads may cost the loop its check-in: one that fails reads unknown, and
             // the check-in is recorded all the same, so the loop never drifts to Stalled over it.
+            var account = loopKind == LoopKind.Dispatcher && !string.IsNullOrWhiteSpace(accountFolder) ? accountFolder.Trim() : null;
             LoopWaitingPayload? waiting = null;
             int? workWaiting = null;
             CapacityReading? reading = null;
@@ -109,7 +111,7 @@ public static class CheckIn
                 waiting = new LoopWaitingPayload(
                     workWaiting ?? 0,
                     await PendingDeliveriesAsync(now, cancellationToken).ConfigureAwait(false) ?? 0);
-                reading = await ReadingAsync(limits, cancellationToken).ConfigureAwait(false);
+                reading = await ReadingAsync(limits, new PlanUsageAccount(account, sessionId.Trim()), cancellationToken).ConfigureAwait(false);
             }
             else if (loopKind == LoopKind.ProjectManager)
             {
@@ -126,7 +128,8 @@ public static class CheckIn
                 Limits = limits,
                 Reading = reading,
                 WorkWaiting = workWaiting,
-                Repository = loopKind == LoopKind.ProjectManager ? repository!.Trim() : null
+                Repository = loopKind == LoopKind.ProjectManager ? repository!.Trim() : null,
+                AccountFolder = account
             };
             var loop = await register.CheckInAsync(checkIn, cancellationToken).ConfigureAwait(false);
 
@@ -197,13 +200,13 @@ public static class CheckIn
         /// <summary>The room against <paramref name="limits"/>, or null where no reader is
         /// composed or it fails. One Manager per machine, and <c>check_in</c> names no
         /// dispatcher: every dispatched session counts against the limit.</summary>
-        private async Task<CapacityReading?> ReadingAsync(CapacityLimits limits, CancellationToken cancellationToken)
+        private async Task<CapacityReading?> ReadingAsync(CapacityLimits limits, PlanUsageAccount account, CancellationToken cancellationToken)
         {
             if (capacity is null) return null;
 
             try
             {
-                return await capacity.ReadAsync(limits, dispatcher: null, cancellationToken).ConfigureAwait(false);
+                return await capacity.ReadAsync(limits, dispatcher: null, account, cancellationToken).ConfigureAwait(false);
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
@@ -228,7 +231,8 @@ public static class CheckIn
             + "heartbeat), 'resume' (carry on), 'stop' (end the loop and say so) or null when the person set none; and for "
             + "a dispatcher the session requests and answer deliveries waiting, and capacity: the room Backlog measured "
             + "against the limits - hasRoom, heldBy (the limits reached: sessions, usage, cpu, memory), workingSessions, "
-            + "planUsagePercent, cpuPercent, freeMemoryGb (null where Backlog could not measure it) and the limits - or "
+            + "planUsagePercent (the weekly percentage Claude reports for accountFolder), cpuPercent, freeMemoryGb (null "
+            + "where Backlog could not measure it, which holds nothing back) and the limits - or "
             + "null where this host measures none. A dispatcher's answer also carries limits: Backlog's daily token budget "
             + "beside today's spend (budget.reached: start nothing), the per-item cap with entriesAtCap among the waiting "
             + "requests (start none of them), pausedRepositories (start none of their requests) and killSwitch - while it "
@@ -263,9 +267,11 @@ public static class CheckIn
             double? minFreeMemoryGb = null,
             [Description("A project manager's repository, in owner/name form, e.g. JSdotNet/Backlog; required for 'project-manager', refused for the other kinds.")]
             string? repository = null,
+            [Description("Optional, a dispatcher's only: the Claude config folder (CLAUDE_CONFIG_DIR) of the account it starts sessions on, whose plan usage counts; this session's own account when left out.")]
+            string? accountFolder = null,
             CancellationToken cancellationToken = default) =>
             handler.Handle(
-                new Command(kind, sessionId, state, heartbeatMinutes, requests, deliveries, sessions, notes, maxSessions, maxUsagePercent, maxCpuPercent, minFreeMemoryGb, repository),
+                new Command(kind, sessionId, state, heartbeatMinutes, requests, deliveries, sessions, notes, maxSessions, maxUsagePercent, maxCpuPercent, minFreeMemoryGb, repository, accountFolder),
                 cancellationToken);
     }
 }
