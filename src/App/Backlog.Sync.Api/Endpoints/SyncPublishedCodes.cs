@@ -11,8 +11,8 @@ namespace Backlog.Sync.Api.Endpoints;
 /// <remarks>Decision: local ADR 0079 §3</remarks>
 internal static class SyncPublishedCodes
 {
-    /// <summary>The rule a push over its feed's cap breaks. One rule over four feeds, each of
-    /// which publishes its own code, so the refused field names the feed.</summary>
+    /// <summary>The rule a push over its feed's cap breaks. One rule over every pushed feed, each
+    /// of which publishes its own code, so the refused field names the feed.</summary>
     private const string PushOverTheCap = "sync.change-precedence.push-over-the-cap-refused-whole";
 
     /// <summary>The rule a presented secret that is not the one on file breaks. One rule over
@@ -27,9 +27,9 @@ internal static class SyncPublishedCodes
     /// <summary><paramref name="error"/> under the code this service publishes for it, with its
     /// message and type unchanged.</summary>
     /// <param name="error">The refusal as the module made it.</param>
-    /// <param name="field">The request field a validation problem is keyed by, which names the
-    /// feed a push cap refused, or <see cref="CursorField"/> on a pull; null where the refusal is
-    /// about no one field.</param>
+    /// <param name="field">The request field the refusal is about, whether or not the body shows it:
+    /// the feed's field where a push cap refused, or <see cref="CursorField"/> on a pull; null where
+    /// the refusal is about no one field.</param>
     internal static Error Published(this Error error, string? field = null) =>
         error with { Code = For(error.Code, field) };
 
@@ -66,6 +66,9 @@ internal static class SyncPublishedCodes
             "sessions" => SyncErrorCodes.SessionBatchTooLarge,
             "annotations" => SyncErrorCodes.AnnotationBatchTooLarge,
             "subjects" => SyncErrorCodes.DevbookSubjectBatchTooLarge,
+            "configurations" => SyncErrorCodes.FactoryConfigurationBatchTooLarge,
+            "events" => SyncErrorCodes.KnowledgeEventBatchTooLarge,
+            "notifications" => SyncErrorCodes.NotificationBatchTooLarge,
             _ => throw new ArgumentOutOfRangeException(nameof(field), field, "A push cap refusal names the feed it refused."),
         },
 

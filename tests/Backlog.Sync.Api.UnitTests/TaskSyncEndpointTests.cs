@@ -520,7 +520,7 @@ public class TaskSyncEndpointTests : IDisposable
 
     /// <summary>A batch of the least a task can be, which is all the count cap
     /// is about.</summary>
-    private static PushTasksRequest Batch(int count) =>
+    internal static PushTasksRequest Batch(int count) =>
         new([.. Enumerable.Range(0, count).Select(index =>
             new TaskChange(Guid.CreateVersion7(), DateTimeOffset.UtcNow, DeletedAt: null, TaskSyncClientExtensions.Payload($"Task {index}")))]);
 

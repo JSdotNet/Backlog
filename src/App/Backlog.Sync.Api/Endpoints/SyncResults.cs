@@ -22,8 +22,9 @@ internal static class SyncResults
     /// <summary>Renders a result: <paramref name="onSuccess"/> when it
     /// succeeded, a problem body when it did not.</summary>
     /// <param name="field">The request field the refusal is about, where one rule's refusal
-    /// publishes a different code per field — <see cref="SyncPublishedCodes.CursorField"/> on a
-    /// pull, whose cursor signature the credential's rule compares; null elsewhere.</param>
+    /// publishes a different code per field: <see cref="SyncPublishedCodes.CursorField"/> on a
+    /// pull, whose cursor signature the credential's rule compares, and the feed's field on a push
+    /// over its cap; null elsewhere.</param>
     internal static IResult From<TValue>(HttpContext context, Result<TValue> result, Func<TValue, IResult> onSuccess, string? field = null)
     {
         ArgumentNullException.ThrowIfNull(onSuccess);

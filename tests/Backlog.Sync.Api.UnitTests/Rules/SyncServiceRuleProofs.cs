@@ -5,14 +5,15 @@ using Backlog.Sync.Api.Endpoints;
 using Backlog.Sync.Api.Options;
 using Backlog.Sync.Api.Security;
 using Backlog.Modules.Sync.Contracts;
+using Backlog.Modules.Sync.Contracts.DataTransferObjects;
 using Backlog.Modules.Sync.Domain;
 using JSdotNet.Domain.Testing;
 
 namespace Backlog.Sync.Api.UnitTests.Rules;
 
 /// <summary>
-/// One proving test per Sync rule the sync service holds at its edge (local ADR 0079 §4): the
-/// push caps, the devbook subject states it would not store, and a cursor's owner. Each
+/// The proving tests of the Sync rules the sync service holds at its edge (local ADR 0079 §4):
+/// the push cap, the devbook subject states it would not store, and a cursor's owner. Each
 /// <c>[ProofFact]</c> runs twice: as written, and with its rule knocked out, where it has to fail
 /// on an assertion for the rule to read PROVEN. The id is the invariant chapter's <c>rule:</c> in
 /// <c>.devbook/domain/sync/domain.invariants.md</c>.
@@ -40,6 +41,87 @@ public sealed class SyncServiceRuleProofs : IDisposable
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
         Assert.Equal(SyncErrorCodes.DevbookSubjectBatchTooLarge, await RefusedField(response, "subjects"));
         Assert.Empty((await device.PullSubjects()).Subjects);
+    }
+
+    [ProofFact("sync.change-precedence.push-over-the-cap-refused-whole")]
+    public async Task A_factory_configuration_push_over_the_cap_is_refused_and_stores_nothing()
+    {
+        var device = await _service.CreateClient().RegisteredDevice("Study desktop");
+
+        var response = await device.PushConfigurations(
+            [.. Enumerable.Range(0, SyncRequestLimits.MaximumPushFactoryConfigurations + 1)
+                .Select(_ => FactoryConfigurationSyncEndpointTests.Record(Guid.CreateVersion7(), DateTimeOffset.UtcNow, "assisted"))]);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(SyncErrorCodes.FactoryConfigurationBatchTooLarge, (await response.Content.ReadFromJsonAsync<ProblemBody>(Cancellation))?.Code);
+        Assert.Empty((await device.PullConfigurations()).Configurations);
+    }
+
+    [ProofFact("sync.change-precedence.push-over-the-cap-refused-whole")]
+    public async Task A_knowledge_event_push_over_the_cap_is_refused_and_stores_nothing()
+    {
+        var device = await _service.CreateClient().RegisteredDevice("Study desktop");
+
+        var response = await device.PushEvents(
+            [.. Enumerable.Range(0, SyncRequestLimits.MaximumPushKnowledgeEvents + 1)
+                .Select(_ => KnowledgeEventSyncEndpointTests.Event(Guid.CreateVersion7(), DateTimeOffset.UtcNow, "Planned"))]);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(SyncErrorCodes.KnowledgeEventBatchTooLarge, (await response.Content.ReadFromJsonAsync<ProblemBody>(Cancellation))?.Code);
+        Assert.Empty((await device.PullEvents()).Events);
+    }
+
+    [ProofFact("sync.change-precedence.push-over-the-cap-refused-whole")]
+    public async Task A_notification_push_over_the_cap_is_refused_and_stores_nothing()
+    {
+        var device = await _service.CreateClient().RegisteredDevice("Study desktop");
+
+        var response = await device.PushNotifications(
+            [.. Enumerable.Range(0, SyncRequestLimits.MaximumPushNotifications + 1)
+                .Select(_ => NotificationSyncEndpointTests.Change(Guid.CreateVersion7(), NotificationStates.Open, "Run the migration?"))]);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(SyncErrorCodes.NotificationBatchTooLarge, (await response.Content.ReadFromJsonAsync<ProblemBody>(Cancellation))?.Code);
+        Assert.Empty((await device.PullNotifications()).Notifications);
+    }
+
+    [ProofFact("sync.change-precedence.push-over-the-cap-refused-whole")]
+    public async Task A_task_push_over_the_cap_is_refused_and_stores_nothing()
+    {
+        var device = await _service.CreateClient().RegisteredDevice("Study desktop");
+
+        var response = await device.PostAsJsonAsync(
+            SyncRoutes.Absolute(SyncRoutes.Tasks), TaskSyncEndpointTests.Batch(SyncRequestLimits.MaximumPushTasks + 1), Cancellation);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(SyncErrorCodes.PushBatchTooLarge, await RefusedField(response, "tasks"));
+        Assert.Empty((await device.PullTasks()).Tasks);
+    }
+
+    [ProofFact("sync.change-precedence.push-over-the-cap-refused-whole")]
+    public async Task A_session_push_over_the_cap_is_refused_and_stores_nothing()
+    {
+        var device = await _service.CreateClient().RegisteredDevice("Study desktop");
+
+        var response = await device.PostAsJsonAsync(
+            SyncRoutes.Absolute(SyncRoutes.Sessions), SessionSyncEndpointTests.Batch(SyncRequestLimits.MaximumPushSessions + 1), Cancellation);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(SyncErrorCodes.SessionBatchTooLarge, await RefusedField(response, "sessions"));
+        Assert.Empty((await device.PullSessions()).Sessions);
+    }
+
+    [ProofFact("sync.change-precedence.push-over-the-cap-refused-whole")]
+    public async Task An_annotation_push_over_the_cap_is_refused_and_stores_nothing()
+    {
+        var device = await _service.CreateClient().RegisteredDevice("Study desktop");
+
+        var response = await device.PostAsJsonAsync(
+            SyncRoutes.Absolute(SyncRoutes.Annotations), AnnotationSyncEndpointTests.Batch(SyncRequestLimits.MaximumPushAnnotations + 1), Cancellation);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal(SyncErrorCodes.AnnotationBatchTooLarge, await RefusedField(response, "annotations"));
+        Assert.Empty((await device.PullAnnotations()).Annotations);
     }
 
     [ProofFact("sync.change-precedence.devbook-subject-unstorable-refuses-push")]
