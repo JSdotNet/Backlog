@@ -268,9 +268,9 @@ The system SHALL list a verify stage's screenshots by file name when the stage n
 - **Given** a Verify stage naming its manifest by commit
 - **And** its run worked on `claude/guest-checkout`
 - **And** the only manifest for its commit is on `evidence/claude-guest-checkout`
-- **And** that manifest names another branch
+- **And** it names another branch
 - **When** the person opens the stage's panel
-- **Then** the screenshots are listed by file name
+- **Then** its screenshots are listed by file name
 
 #### Scenario: A manifest item that climbs out of the evidence
 
