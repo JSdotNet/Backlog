@@ -1,9 +1,4 @@
 /* The harness's own chrome: the build footer under the app. */
-body {
-    margin: 0;
-    background: var(--color-background);
-}
-
 .harness-footer {
     display: flex;
     flex-wrap: wrap;

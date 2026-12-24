@@ -46,8 +46,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Backlog's mark for now, so BrandAssetTests holds the three heads to one set of assets;
-         color-background (#121214) from .devbook/design/color-scheme.md. -->
+    <!-- Color is color-background from .devbook/design/color-scheme.md. -->
     <MauiIcon Include="Resources\AppIcon\appicon.svg" ForegroundFile="Resources\AppIcon\appiconfg.svg" Color="#121214" />
     <MauiSplashScreen Include="Resources\Splash\splash.svg" Color="#121214" BaseSize="128,128" />
     <MauiFont Include="Resources\Fonts\*" />
