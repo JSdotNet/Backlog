@@ -809,9 +809,12 @@ test("an unchaptered criterion Scope recorded sends the gate to the person, the 
     ["Scope recorded an unchaptered criterion, which only the person may accept: Unchaptered: AC 3, the export runs nightly"]);
   assert.deepEqual(logic.proofChecksOf({ trace, branch: "b", unchaptered: ["AC 2: the badge is blue"] }).failures,
     ["Scope recorded an unchaptered criterion, which only the person may accept: AC 2: the badge is blue"]);
-  for (const none of ["Unchaptered: none", "Unchaptered criteria: none.", "No unchaptered criterion.", "0 unchaptered criteria", "Unchaptered — none", "Unchaptered:"]) {
+  for (const none of ["Unchaptered: none", "Unchaptered criteria: none.", "No unchaptered criterion.", "0 unchaptered criteria", "Unchaptered — none"]) {
     assert.deepEqual(logic.proofChecksOf({ trace, branch: "b", stages: scope(none) }).failures, [], none);
   }
+  assert.deepEqual(logic.unchapteredOf({ stages: scope("Unchaptered criteria:\n- AC 3: the export runs nightly\n- AC 5: it logs a line\n\nAssumptions: none") }), ["AC 3: the export runs nightly", "AC 5: it logs a line"], "a heading names the list under it");
+  assert.deepEqual(logic.unchapteredOf({ stages: scope("Unchaptered criteria:") }), ["Unchaptered criteria:"], "a heading with no list still names one");
+  assert.deepEqual(logic.unchapteredOf({ stages: scope("Unchaptered: no-op export must log a line") }), ["Unchaptered: no-op export must log a line"], "a criterion that starts with no");
 });
 
 test("the judge gets each marked spec with the captures that claim it; its link is the evidence commit's, else the CI artifact", () => {

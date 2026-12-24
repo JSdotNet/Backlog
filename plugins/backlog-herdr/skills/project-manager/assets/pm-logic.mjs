@@ -611,10 +611,19 @@ export function skippedForReason(stages, name) {
 // Scope stage's output naming one — a line that says there are none names none.
 export function unchapteredOf({ stages = null, unchaptered = [] } = {}) {
   const named = (unchaptered ?? []).map((c) => String(c ?? "").trim()).filter(Boolean);
-  for (const line of stageText(stageNamed(stages, "Scope")).split(/\r?\n/)) {
-    const text = line.replace(/^[\s*#>-]+/, "").trim();
-    if (!/unchaptered/i.test(text) || /unchaptered[^:—-]*[:—-]\s*(none|no\b|nothing|0\b|$)/i.test(text) || /\b(no|0|zero) unchaptered\b/i.test(text)) continue;
-    if (!named.includes(text)) named.push(text);
+  const add = (text) => { if (text && !named.includes(text)) named.push(text); };
+  const lines = stageText(stageNamed(stages, "Scope")).split(/\r?\n/);
+  for (let i = 0; i < lines.length; i++) {
+    const text = lines[i].replace(/^[\s*#>-]+/, "").trim();
+    if (!/unchaptered/i.test(text)) continue;
+    if (/unchaptered[^:—-]*[:—-]\s*(none|no|nothing|0)\.?\s*$/i.test(text) || /\b(no|0|zero) unchaptered\b/i.test(text)) continue;
+    // A heading with nothing after it names the list under it: each item is one criterion.
+    if (/[:—-]\s*$/.test(text)) {
+      const items = [];
+      for (let j = i + 1; j < lines.length && /^\s*([-*]|\d+[.)])\s+\S/.test(lines[j]); j++) items.push(lines[j].replace(/^\s*([-*]|\d+[.)])\s+/, "").trim());
+      if (items.length) { items.forEach(add); continue; }
+    }
+    add(text);
   }
   return named;
 }
