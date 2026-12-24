@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using JSdotNet.Domain.Rules;
 
 namespace Backlog.Modules.DevPc.Contracts;
 
@@ -34,6 +35,19 @@ public sealed record DevToolRunQueueItem(
     string? ToVersion,
     DevToolRunStepState State)
 {
+    /// <summary>A tool Update all has no update for is taken only when it is a missing marketplace or
+    /// an application the app can install.</summary>
+    /// <remarks>Rule: .devbook/domain/dev-pc-management/domain.invariants.md#invariant-the-only-missing-tools-update-all-takes-are-marketplaces-and-installable-applications</remarks>
+    public static readonly Guard<DevToolInfo> UpdateAllTakesOnlyMissingMarketplacesAndInstallableApplications = Rule.Guard<DevToolInfo>(
+        "dev-pc-management.machine-registry.update-all-takes-only-missing-marketplaces-and-installable-applications",
+        tool => tool.Kind switch
+        {
+            DevToolKind.Marketplace => !tool.Installed,
+            DevToolKind.Application => tool.CanInstall,
+            _ => false
+        },
+        tool => $"{tool.Name} has no update, and is neither a missing marketplace nor an application the app can install.");
+
     /// <summary>How long the step took. Null until it has finished.</summary>
     public TimeSpan? Duration { get; init; }
 
@@ -43,17 +57,11 @@ public sealed record DevToolRunQueueItem(
 
     /// <summary>Whether Update all takes this row. The port runs by it and the pane draws its queue
     /// by it, so the two cannot disagree about what a run holds.</summary>
-    /// <remarks>Rule: .devbook/domain/dev-pc-management/domain.invariants.md#invariant-the-only-missing-tools-update-all-takes-are-marketplaces-and-installable-applications</remarks>
     public static bool InUpdateAll(DevToolInfo tool)
     {
         ArgumentNullException.ThrowIfNull(tool);
 
-        return tool.Kind switch
-        {
-            DevToolKind.Marketplace => tool.CanUpdate || !tool.Installed,
-            DevToolKind.Application => tool.CanUpdate || tool.CanInstall,
-            _ => tool.CanUpdate
-        };
+        return tool.CanUpdate || UpdateAllTakesOnlyMissingMarketplacesAndInstallableApplications.Check(tool);
     }
 
     /// <summary>The queue item a row starts a run as: queued, read off the row as
