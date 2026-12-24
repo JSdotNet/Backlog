@@ -96,7 +96,7 @@ public sealed class HerdrScriptTests : IDisposable
 
         start.Environment["HERDR_APP_HOME"] = AppHome;
 
-        // Windows PowerShell wraps an error at the console's width, anywhere in the text.
+        // Windows PowerShell wraps an error at the console's width, between two words.
         var (exit, output) = Finish(start);
         return (exit, string.Join(' ', output.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)));
     }
