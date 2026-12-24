@@ -9,7 +9,8 @@ Backlog holds each for one tick only.
 - **`judge`**:
   1. Find the run's worktree (the `watch` session's `get_run`, or the `watch` session of its
      entry) and write `{"worktree":"…","base":"origin/<the branch the run targets>","flow":"<the run's skillId>","stages":[the run's stages],"itemSpentTokens":<the entry's runs' tokens so far, from list_run_usage>,"protectedPaths":[the protected argument's globs]}`.
-     Each stage keeps its `output`. When `get_run` gives none, add `"trace":"<the trace.json path its latest Spec Check
+     Copy each stage as `get_run` answers it, its `output` uncut: `facts` reads the trace and the unchaptered criteria there.
+     Only when the stages carry no `output` key, an older app's answer, add `"trace":"<the trace.json path its latest Spec Check
      stage reported, relative to the worktree>"` and `"unchaptered":[each unchaptered criterion its Scope recorded]`.
   2. `pm-call.mjs facts <repo> <run> @<file>`, with `--gate-provider <gateProvider>` and `--gate-model <gateModel>` when given, runs the scripted checks: no protected path, decision
      record or devbook chapter touched, but for a requirement or invariant; not a `flow-spec` run; checks green, else Review, Build & Test and Verify done;

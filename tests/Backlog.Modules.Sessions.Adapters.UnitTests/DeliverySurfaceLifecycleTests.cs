@@ -614,6 +614,64 @@ public sealed class DeliverySurfaceLifecycleTests : IDisposable
         Assert.False(StageOf(started.RunId, 0).ContainsKey("execution"));
     }
 
+    [Fact]
+    public async Task A_stage_that_names_its_trace_is_read_back_with_that_text()
+    {
+        var surface = Surface();
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+
+        await surface.UpdateStageAsync(Worktree, started.RunId, 2, "done", output: ReportedOutput, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+
+        var got = await surface.GetRunAsync(Worktree, started.RunId, TestContext.Current.CancellationToken);
+        var listed = Assert.Single(await surface.ListRunsAsync(Worktree, TestContext.Current.CancellationToken));
+
+        Assert.Equal(ReportedOutput, got!.Stages[2].Output);
+        Assert.Equal(ReportedOutput, listed.Stages[2].Output);
+    }
+
+    [Fact]
+    public async Task A_stage_updated_for_its_status_alone_keeps_its_text()
+    {
+        var surface = Surface();
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+
+        await surface.UpdateStageAsync(Worktree, started.RunId, 2, "in_progress", output: ReportedOutput, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+        await surface.UpdateStageAsync(Worktree, started.RunId, 2, "done", cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+
+        var run = await surface.GetRunAsync(Worktree, started.RunId, TestContext.Current.CancellationToken);
+
+        Assert.Equal(ReportedOutput, run!.Stages[2].Output);
+    }
+
+    [Fact]
+    public async Task A_stage_that_reports_again_is_read_back_with_the_later_text()
+    {
+        var surface = Surface();
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+
+        await surface.UpdateStageAsync(Worktree, started.RunId, 2, "blocked", output: "One spec failed.", cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+        await surface.UpdateStageAsync(Worktree, started.RunId, 2, "done", output: ReportedOutput, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+
+        var run = await surface.GetRunAsync(Worktree, started.RunId, TestContext.Current.CancellationToken);
+
+        Assert.Equal(ReportedOutput, run!.Stages[2].Output);
+    }
+
+    [Fact]
+    public async Task A_stage_that_reported_nothing_reads_as_having_none()
+    {
+        var surface = Surface();
+        var started = await surface.StartRunAsync(Worktree, "flow-code", "Run", Stages, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+
+        await surface.UpdateStageAsync(Worktree, started.RunId, 1, "done", output: string.Empty, cancellationToken: TestContext.Current.CancellationToken).OkAsync();
+
+        var run = await surface.GetRunAsync(Worktree, started.RunId, TestContext.Current.CancellationToken);
+
+        Assert.All(run!.Stages, stage => Assert.Null(stage.Output));
+    }
+
+    private const string ReportedOutput = "  2 marked rows, both passed.\n\nTrace: `.evidence/publish/abc1234/trace.json`\n";
+
     private static JsonObject RunContext() => new()
     {
         ["phases"] = new JsonObject

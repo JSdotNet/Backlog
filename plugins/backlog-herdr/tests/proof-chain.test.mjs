@@ -88,7 +88,7 @@ test("a change that adjusts a requirement reaches the approval's note with its c
   assert.equal(trace.base.ref, "main");
   assert.match(markdown, /\| Chapter \| Change \|/);
 
-  const checks = proofChecksOf({ trace, branch: BRANCH, stages: SCOPE });
+  const checks = proofChecksOf({ trace, branch: BRANCH, head: manifest.commit, stages: SCOPE });
   assert.deepEqual(checks.failures, []);
   const proof = proofOf({ repository: "o/r", trace, manifest, evidenceCommit: "abc1234", folder: manifest.commit, checks });
   assert.deepEqual(proof.marked[0].captures, [capture]);
@@ -103,7 +103,7 @@ test("a change that touches only the linked test is marked test and reaches the 
   const { trace, manifest } = runOf({ [SHIP_TEST]: "class ShipTests { void pay_an_order() { /* stricter */ } }\n" }, [{ kind: "test", claim: SHIPS, path: "tests/results.trx", outcome: "passed" }]);
 
   assert.deepEqual(marked(trace), [{ chapter: SHIPS, change: "test", result: "passed" }]);
-  const checks = proofChecksOf({ trace, branch: BRANCH, stages: SCOPE });
+  const checks = proofChecksOf({ trace, branch: BRANCH, head: manifest.commit, stages: SCOPE });
   assert.deepEqual(checks.failures, []);
   const proof = proofOf({ repository: "o/r", trace, manifest, evidenceCommit: "abc1234", folder: manifest.commit, checks });
   const decision = gateDecisionOf({ gate: QUEUED, failures: checks.failures, judge: JUDGE, proof });
@@ -115,8 +115,8 @@ test("a change that touches only the linked test is marked test and reaches the 
 // that merely says "Today" marks the requirement whose test is DayTests.Today, with no result, and
 // the gate goes to the person. Drop the todo once devbook matches the test's class too.
 test("a file that only names a linked test's method marks no spec", { todo: "devbook marks it test: plan +proof-of-intent, id:test-mark-bare-name" }, () => {
-  const { trace } = runOf({ "tools/notes.mjs": "export const notes = []; // Today\n" }, []);
+  const { trace, manifest } = runOf({ "tools/notes.mjs": "export const notes = []; // Today\n" }, []);
 
   assert.deepEqual(marked(trace), []);
-  assert.deepEqual(proofChecksOf({ trace, branch: BRANCH, stages: SCOPE }).failures, []);
+  assert.deepEqual(proofChecksOf({ trace, branch: BRANCH, head: manifest.commit, stages: SCOPE }).failures, []);
 });

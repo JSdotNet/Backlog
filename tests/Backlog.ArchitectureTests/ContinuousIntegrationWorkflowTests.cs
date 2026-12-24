@@ -233,6 +233,32 @@ public class ContinuousIntegrationWorkflowTests
     }
 
     /// <summary>
+    /// Plugin scope runs one architecture test class, so a file under <c>plugins/</c>
+    /// that another test project links is code scope: changed alone, it still runs
+    /// the suite that holds it to the app.
+    /// </summary>
+    [Fact]
+    public void A_plugin_file_a_test_project_links_is_code_scope()
+    {
+        var linked = Directory.EnumerateFiles(RepositoryRoot.Directory("tests"), "*.csproj", SearchOption.AllDirectories)
+            .SelectMany(project => Regex.Matches(File.ReadAllText(project), @"Include=""(?:\.\.[\\/])+(plugins[\\/][^""]+)"""))
+            .Select(include => include.Groups[1].Value.Replace('\\', '/'))
+            .ToArray();
+        Assert.Contains("plugins/backlog-herdr/tests/fixtures/get-run.json", linked);
+
+        var workflow = Workflow(PullRequestWorkflow);
+        var pattern = Regex.Match(workflow, @"dotnet_plugin_files=.*grep -c -E '([^']+)'");
+        Assert.True(pattern.Success, "pull-request.yml has no dotnet_plugin_files pattern.");
+
+        var missed = linked.Where(file => !Regex.IsMatch(file, pattern.Groups[1].Value)).ToArray();
+        Assert.True(missed.Length == 0, $"dotnet_plugin_files in pull-request.yml does not match {string.Join(", ", missed)}.");
+        Assert.Contains(
+            """elif [ -n "$files" ] && [ "$outside_plugin" -eq 0 ] && [ "$dotnet_plugin_files" -eq 0 ]; then""",
+            workflow,
+            StringComparison.Ordinal);
+    }
+
+    /// <summary>
     /// The plan job numbers the release once for both channels, through
     /// <c>build/Get-NextReleaseVersion.ps1</c> (whose own cases are
     /// <see cref="NextReleaseVersionScriptTests"/>), from the tags of both namespaces,
