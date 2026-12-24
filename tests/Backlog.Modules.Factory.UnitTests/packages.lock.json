@@ -30,6 +30,16 @@
           "JSdotNet.Results": "1.0.32"
         }
       },
+      "JSdotNet.Domain.Testing": {
+        "type": "Direct",
+        "requested": "[1.0.32, )",
+        "resolved": "1.0.32",
+        "contentHash": "KK1lRoYSyUmXB2Fr2EH4DPuRP4qY/S12xAUdGQDeHbojtqfIRqszp76ylvwezdIr9xa2TI55XHSh5BdvyUz4RA==",
+        "dependencies": {
+          "JSdotNet.Domain": "1.0.32",
+          "xunit.v3.extensibility.core": "4.0.0"
+        }
+      },
       "JSdotNet.Results": {
         "type": "Direct",
         "requested": "[1.0.32, )",

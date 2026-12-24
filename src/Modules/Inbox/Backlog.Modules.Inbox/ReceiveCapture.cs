@@ -292,14 +292,11 @@ public static class ReceiveCapture
 
             foreach (var named in files ?? [])
             {
-                try
+                attachments.AddRange(InboxAttachment.Named(named.Id, named.Name, named.ContentType, named.SizeBytes, named.Sha256) switch
                 {
-                    attachments.Add(InboxAttachment.Named(named.Id, named.Name, named.ContentType, named.SizeBytes, named.Sha256));
-                }
-                catch (ArgumentException)
-                {
-                    // Dropped; see above.
-                }
+                    Ok<InboxAttachment>(var file) => [file],
+                    Failure => [],
+                });
             }
 
             return attachments;

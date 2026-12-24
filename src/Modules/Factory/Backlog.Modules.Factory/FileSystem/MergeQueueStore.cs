@@ -88,7 +88,7 @@ public sealed class MergeQueueStore : IMergeQueueStore
         {
             var path = PathFor(Paused, Key(repository));
             var pause = Read<RepositoryPause>(path);
-            if (pause is null || pause.Cause != cause) return null;
+            if (pause is null || !RepositoryPauseRules.APauseLiftsOnlyForItsOwnCause.Check((pause.Cause, cause))) return null;
 
             // Only the person's Resume of a failures pause starts the count of failures afresh;
             // a red target lifting on its own leaves it standing.

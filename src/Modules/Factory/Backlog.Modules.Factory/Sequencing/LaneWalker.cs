@@ -151,7 +151,7 @@ public static class LaneWalker
         else
         {
             var outcomes = FactoryChecker.OutcomesOf(step);
-            if (!outcomes.Contains(outcome, StringComparer.Ordinal))
+            if (!SequencerRunRules.AStepOutOfTurnIsRefused.Check((outcome, outcomes)))
             {
                 throw new SequencerRefusal(
                     "sequencer.unknown_outcome",
@@ -326,7 +326,7 @@ public static class LaneWalker
 
         if (outcome == spends && target is not null && IsBefore(Lane(configuration, run.Lane!), stepId, target))
         {
-            if (run.Spent.GetValueOrDefault(stepId) >= budget)
+            if (!SequencerRunRules.ASpentBudgetTakesTheFirstOutcome.Check((run.Spent.GetValueOrDefault(stepId), budget)))
             {
                 return Edge(step, stepId, FactoryChecker.OutcomesOf(step)[0]);
             }
@@ -533,7 +533,7 @@ public static class LaneWalker
 
     private static void RequireCurrent(SequencerRun run, string stepId)
     {
-        if (!string.Equals(run.Current, stepId, StringComparison.Ordinal))
+        if (!SequencerRunRules.AStepOutOfTurnIsRefused.Check((stepId, [run.Current])))
         {
             throw new SequencerRefusal(
                 "sequencer.wrong_step",
@@ -543,11 +543,12 @@ public static class LaneWalker
 
     private static void RequireOutcome(string phase, string outcome)
     {
-        if (!SequencerBlocks.Outcomes.TryGetValue(phase, out var outcomes) || !outcomes.Contains(outcome, StringComparer.Ordinal))
+        var outcomes = SequencerBlocks.Outcomes.GetValueOrDefault(phase) ?? [];
+        if (!SequencerRunRules.AStepOutOfTurnIsRefused.Check((outcome, outcomes)))
         {
             throw new SequencerRefusal(
                 "sequencer.unknown_outcome",
-                $"'{outcome}' is not an outcome {phase} reports. It reports {string.Join(", ", outcomes ?? [])}.");
+                $"'{outcome}' is not an outcome {phase} reports. It reports {string.Join(", ", outcomes)}.");
         }
     }
 }

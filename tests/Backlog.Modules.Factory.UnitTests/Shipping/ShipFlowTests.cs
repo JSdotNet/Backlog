@@ -188,6 +188,19 @@ public sealed class ShipFlowTests
         Assert.Equal("pushed", Assert.Single(Watch.Steps).Outcome);
     }
 
+    [Fact]
+    public async Task A_branch_event_answered_on_a_head_is_not_queued_again_on_it()
+    {
+        RunAt();
+        _pulls.Pull = Open(Head, behind: true);
+        await _flow.TickAsync(Cancellation);
+
+        await _flow.CompleteStepAsync(Repository, 42, Head, "update-pr-branch", "current", null, Cancellation);
+        await _flow.TickAsync(Cancellation);
+
+        Assert.Equal("update-pr-branch", Assert.Single(_queue.Queued).Block);
+    }
+
     [Theory]
     [InlineData("waiting")]
     [InlineData("rerun")]

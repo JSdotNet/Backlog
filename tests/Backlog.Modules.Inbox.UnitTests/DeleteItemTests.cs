@@ -144,7 +144,7 @@ public sealed class DeleteItemTests
         var store = new InMemoryInboxStore();
         var files = new FakeAttachmentFiles();
         var item = Items.FromPhone();
-        item.RecordAttachments([InboxAttachment.Named(Guid.CreateVersion7(), "photo.jpg", "image/jpeg", 10, new string('a', 64))]);
+        item.RecordAttachments([InboxAttachment.Named(Guid.CreateVersion7(), "photo.jpg", "image/jpeg", 10, new string('a', 64)).Expect("a file a fetch could honour")]);
         store.Seed(item);
 
         await Delete(store, item.Id, files);
@@ -160,7 +160,7 @@ public sealed class DeleteItemTests
         var store = new InMemoryInboxStore();
         var files = new FakeAttachmentFiles();
         var item = Items.FromPhone();
-        item.RecordAttachments([InboxAttachment.Named(Guid.CreateVersion7(), "photo.jpg", "image/jpeg", 10, new string('a', 64))]);
+        item.RecordAttachments([InboxAttachment.Named(Guid.CreateVersion7(), "photo.jpg", "image/jpeg", 10, new string('a', 64)).Expect("a file a fetch could honour")]);
         item.RouteToBacklog([Guid.CreateVersion7()], [], Items.Noon.AddMinutes(10));
         store.Seed(item);
 

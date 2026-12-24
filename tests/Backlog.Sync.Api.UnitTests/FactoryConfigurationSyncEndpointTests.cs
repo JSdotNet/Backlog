@@ -222,7 +222,7 @@ public class FactoryConfigurationSyncEndpointTests : IDisposable
             [.. Enumerable.Range(1, versions).Select(number => new FactoryConfigurationVersionPayload(
                 number, $$"""{"lanes":[{"name":"build","agents":{{number}}}]}""", by, at.AddMinutes(-versions + number)))]));
 
-    private static FactoryConfigurationChange Record(Guid id, DateTimeOffset at, string level, string by = "DEV-TOWER") =>
+    internal static FactoryConfigurationChange Record(Guid id, DateTimeOffset at, string level, string by = "DEV-TOWER") =>
         new(id, at, new FactoryConfigurationPayload(
             Repository,
             FactoryRecordKinds.Autonomy,
